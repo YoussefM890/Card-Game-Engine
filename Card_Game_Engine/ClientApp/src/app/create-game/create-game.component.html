@@ -19,6 +19,10 @@
             <mat-icon>touch_app</mat-icon>
             <span class="hide-mobile">{{ manualTriggersArray.length === 0 ? 'Add' : 'Edit' }} Triggers</span>
           </button>
+          <button (click)="openAiChat()" class="action-btn" color="accent" mat-raised-button>
+            <mat-icon>auto_awesome</mat-icon>
+            <span class="hide-mobile">Create with AI</span>
+          </button>
           <button (click)="importRules()" class="action-btn" color="primary" mat-raised-button>
             <mat-icon>upload</mat-icon>
             <span class="hide-mobile">Import</span>

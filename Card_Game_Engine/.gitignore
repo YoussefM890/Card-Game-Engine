@@ -229,3 +229,6 @@ _Pvt_Extensions
 
 # FAKE - F# Make
 .fake/
+
+# Local development settings (contains API keys — never commit)
+appsettings.Development.json

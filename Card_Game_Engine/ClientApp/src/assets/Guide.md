@@ -103,6 +103,26 @@ Manual triggers allow you to create custom buttons that can trigger actions duri
 - Each manual trigger you create will appear as a trigger option in your rules, with its name followed by "(Manual)".
 - You can select these manual triggers when setting up your game rules, allowing assigned players to trigger specific actions by clicking the manual trigger buttons during gameplay.
 
+### Creating a Game with AI
+
+Instead of building everything by hand, you can describe a game and let an AI build the setup for you.
+
+1. **Open the Chat**: Click the `Create with AI` button in the top bar of the game setup screen.
+2. **Describe Your Game**: Write the game's rules in your own words (players, dealing, turns, scoring, who sees which cards). You can also click one of the example prompts.
+3. **Answer Questions**: If something important is unclear, the AI asks up to 3 short questions, each with a suggested default. Reply, or click `Generate now` to let it use the defaults.
+4. **Read the Result**: The AI replies with:
+    - **Cells**: what each grid cell is used for and who can see it
+    - **How to Play**: which cards to move by hand and what each button does
+    - **A Game Card**: a summary of the generated setup (players, rules, cards, manual triggers, grid size)
+5. **Load the Game**: Click `Load into game builder` on the game card. The players, grid, cell visibility, deck, manual triggers and rules are filled in, and you can edit everything by hand as usual.
+6. **Refine**: Keep chatting to change the game ("make the deck 32 cards", "add a reset scores button"). Every reply contains the complete updated setup.
+
+- **Choosing the AI**: Pick the AI provider from the `AI` list under the message box.
+- **Conversation**: The conversation stays while the app is open, even if you close the chat. Click `New chat` to start over.
+- **If Loading Fails**: The app shows what is wrong; click `Ask the AI to fix it` to send the error back to the AI.
+- **Copy JSON**: Use the copy icon on the game card to copy the generated setup and later paste it with the `Import` button.
+- **Hand Moves First**: Generated games use card moves by hand where possible, and manual triggers only for bulk moves (dealing, collecting), checks and scores.
+
 ---
 
 ## Creating Game Rules

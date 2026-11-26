@@ -1,0 +1,70 @@
+using System.Text.Json;
+using Card_Game_Engine.Models.Ai;
+using Card_Game_Engine.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Card_Game_Engine.Controllers;
+
+/// <summary>
+/// Streams AI replies as Server-Sent Events. Every event is one `data:` line holding JSON,
+/// so line breaks inside the text are escaped and never break the SSE framing:
+///   data: {"text":"..."}     a piece of the reply (append pieces in order)
+///   data: {"status":"thinking"}  the model is working but has no text yet (show progress)
+///   data: {"error":"..."}    the provider failed; no more text follows
+///   data: [DONE]             end of the stream (always sent last)
+/// </summary>
+[ApiController]
+[Route("api/[controller]")]
+public class AiController : ControllerBase
+{
+    private readonly AiProxyService _aiProxy;
+
+    public AiController(AiProxyService aiProxy)
+    {
+        _aiProxy = aiProxy;
+    }
+
+    /// <summary>The AI providers this server offers, default first.</summary>
+    [HttpGet("providers")]
+    public IEnumerable<object> Providers() =>
+        _aiProxy.Providers.Select(p => new { id = p.Id, label = p.Label });
+
+    [HttpPost("chat")]
+    public async Task Chat([FromBody] AiChatRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.Append("Content-Type", "text/event-stream");
+        Response.Headers.Append("Cache-Control", "no-cache");
+        Response.Headers.Append("Connection", "keep-alive");
+
+        try
+        {
+            await foreach (var chunk in _aiProxy.StreamAsync(request, cancellationToken))
+            {
+                if (cancellationToken.IsCancellationRequested) break;
+
+                if (chunk.Text != null)
+                    await WriteEventAsync(new { text = chunk.Text }, cancellationToken);
+                else if (chunk.Status != null)
+                    await WriteEventAsync(new { status = chunk.Status }, cancellationToken);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Client disconnected — expected, not an error
+        }
+        catch (Exception ex) when (ex is HttpRequestException or ArgumentException)
+        {
+            // Provider error or unknown provider — forward to client as an SSE error event
+            await WriteEventAsync(new { error = ex.Message }, cancellationToken);
+        }
+
+        await Response.WriteAsync("data: [DONE]\n\n", CancellationToken.None);
+        await Response.Body.FlushAsync(CancellationToken.None);
+    }
+
+    private async Task WriteEventAsync(object payload, CancellationToken cancellationToken)
+    {
+        await Response.WriteAsync($"data: {JsonSerializer.Serialize(payload)}\n\n", cancellationToken);
+        await Response.Body.FlushAsync(cancellationToken);
+    }
+}

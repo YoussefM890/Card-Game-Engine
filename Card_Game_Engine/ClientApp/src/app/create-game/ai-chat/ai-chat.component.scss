@@ -1,0 +1,346 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.ai-chat-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0 !important;
+  max-height: none !important;
+  overflow: hidden;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background: var(--bg-secondary);
+}
+
+// Empty state
+.empty-state {
+  margin: auto;
+  max-width: 440px;
+  text-align: center;
+  color: var(--text-secondary);
+
+  h3 {
+    color: var(--text-primary);
+    margin: var(--space-2) 0;
+  }
+
+  p {
+    margin: 0 0 var(--space-4);
+    line-height: 1.5;
+  }
+}
+
+.empty-icon {
+  font-size: 44px;
+  width: 44px;
+  height: 44px;
+  color: var(--accent-500);
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+.example-chip {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-radius: var(--radius-full);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  font: inherit;
+  transition: all var(--transition-fast);
+
+  &:hover {
+    border-color: var(--accent-500);
+    color: var(--accent-600);
+  }
+}
+
+// Messages
+.message {
+  display: flex;
+
+  &.user {
+    justify-content: flex-end;
+  }
+}
+
+.bubble {
+  max-width: 85%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  .user & {
+    background: var(--primary-600);
+    color: white;
+    border-bottom-right-radius: var(--radius-sm);
+  }
+
+  .assistant & {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-bottom-left-radius: var(--radius-sm);
+    min-width: 60px;
+  }
+}
+
+.user-text {
+  white-space: pre-wrap;
+}
+
+.markdown {
+  display: block;
+
+  ::ng-deep {
+    p, ul, ol {
+      margin: 0 0 var(--space-2);
+    }
+
+    > *:last-child {
+      margin-bottom: 0;
+    }
+
+    ul, ol {
+      padding-left: var(--space-5);
+    }
+
+    code {
+      background: var(--bg-secondary);
+      padding: 1px 4px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9em;
+    }
+
+    pre {
+      overflow-x: auto;
+      background: var(--bg-secondary);
+      padding: var(--space-2);
+      border-radius: var(--radius-sm);
+    }
+  }
+}
+
+// Typing indicator
+.typing {
+  display: flex;
+  gap: 4px;
+  padding: var(--space-1) 0;
+
+  span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    animation: blink 1.2s infinite ease-in-out;
+
+    &:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+  }
+}
+
+@keyframes blink {
+  0%, 80%, 100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.thinking {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: 0.9em;
+}
+
+.thinking-hint {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+.writing-game {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--text-secondary);
+  font-size: 0.9em;
+}
+
+.spin {
+  animation: spin 1.2s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Generated game card
+.game-card {
+  margin-top: var(--space-3);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--success);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+
+  &.invalid {
+    border-left-color: var(--error);
+  }
+}
+
+.game-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+
+  mat-icon {
+    color: var(--success);
+
+    .invalid & {
+      color: var(--error);
+    }
+  }
+}
+
+.game-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0;
+  font-size: 0.9em;
+  color: var(--text-secondary);
+
+  b {
+    color: var(--text-primary);
+  }
+}
+
+.game-error {
+  margin: var(--space-2) 0;
+  color: var(--error);
+  font-size: 0.9em;
+}
+
+.game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.json-view {
+  margin: var(--space-3) 0 0;
+  max-height: 260px;
+  overflow: auto;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  font-size: 12px;
+}
+
+.error-text {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--error);
+  font-size: 0.9em;
+  white-space: pre-wrap;
+
+  mat-icon {
+    flex-shrink: 0;
+  }
+}
+
+// Composer
+.composer {
+  display: block !important;
+  padding: var(--space-3) var(--space-4) !important;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  min-height: 0 !important;
+}
+
+.composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.composer-input {
+  flex: 1;
+  resize: none;
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  outline: none;
+
+  &:focus {
+    border-color: var(--accent-500);
+  }
+}
+
+.send-btn {
+  flex-shrink: 0;
+}
+
+.composer-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.provider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: 0.9em;
+
+  select {
+    font: inherit;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+  }
+}

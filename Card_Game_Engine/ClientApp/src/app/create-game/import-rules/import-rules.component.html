@@ -5,6 +5,9 @@
     <mat-label>Game Setup JSON</mat-label>
     <textarea [(ngModel)]="gameJson" matInput placeholder="Paste your JSON here" rows="6"></textarea>
   </mat-form-field>
+  @if (error) {
+    <p class="import-error">{{ error }}</p>
+  }
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <button (click)="onSubmit()" color="accent" mat-raised-button>Import</button>

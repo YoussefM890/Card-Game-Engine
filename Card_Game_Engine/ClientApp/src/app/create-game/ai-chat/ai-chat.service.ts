@@ -1,0 +1,143 @@
+import {Injectable, NgZone} from '@angular/core';
+import {ConfigService} from "../../shared/services/config.service";
+
+export type AiRole = 'user' | 'assistant';
+
+/** An AI backend offered by the server (GET /api/ai/providers), default first. */
+export interface AiProvider {
+  id: string;
+  label: string;
+}
+
+export interface AiMessage {
+  role: AiRole;
+  content: string;
+  error?: string;
+  streaming?: boolean;
+  /** When the model started thinking (no text yet); used to show a live timer. */
+  thinkingSince?: number;
+}
+
+/**
+ * Holds the AI game-design conversation (kept while the app is open, so closing the
+ * dialog doesn't lose it) and streams replies from the backend's /api/ai/chat endpoint.
+ */
+@Injectable({providedIn: 'root'})
+export class AiChatService {
+  messages: AiMessage[] = [];
+  providers: AiProvider[] = [];
+  /** Id of the selected provider. */
+  provider = '';
+  busy = false;
+  private abort?: AbortController;
+  private providersLoaded?: Promise<void>;
+
+  constructor(private config: ConfigService, private zone: NgZone) {
+  }
+
+  private get apiBase(): string {
+    let baseUrl = this.config.baseUrl;
+    if (baseUrl.includes('localhost')) baseUrl = baseUrl.replace('4200', '5000');
+    return `${baseUrl}/api/ai`;
+  }
+
+  /** Loads the server's provider list once and selects the default (the first). */
+  loadProviders(): Promise<void> {
+    this.providersLoaded ??= fetch(`${this.apiBase}/providers`)
+      .then(r => r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${r.statusText}`)))
+      .then((list: AiProvider[]) => this.zone.run(() => {
+        this.providers = list;
+        if (!list.some(p => p.id === this.provider)) this.provider = list[0]?.id ?? '';
+      }))
+      .catch(() => {
+        this.providersLoaded = undefined; // try again next time the chat opens
+      });
+    return this.providersLoaded;
+  }
+
+  reset() {
+    this.stop();
+    this.messages = [];
+  }
+
+  stop() {
+    this.abort?.abort();
+  }
+
+  /**
+   * Sends a user message and streams the assistant's reply into a new message.
+   * `onUpdate` is called after every chunk so the view can scroll/refresh.
+   */
+  async send(text: string, onUpdate: () => void, phase: 'gathering' | 'generating' = 'gathering') {
+    if (this.busy || !text.trim()) return;
+    this.busy = true;
+
+    this.messages.push({role: 'user', content: text.trim()});
+    const history = this.messages
+      .filter(m => !m.error && m.content)
+      .map(m => ({role: m.role, content: m.content}));
+    const reply: AiMessage = {role: 'assistant', content: '', streaming: true};
+    this.messages.push(reply);
+    onUpdate();
+
+    this.abort = new AbortController();
+    try {
+      if (!this.provider) await this.loadProviders();
+      const response = await fetch(`${this.apiBase}/chat`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({messages: history, provider: this.provider, phase}),
+        signal: this.abort.signal,
+      });
+      if (!response.ok || !response.body) {
+        throw new Error(`Server returned ${response.status} ${response.statusText}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let done = false;
+      while (!done) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, {stream: true});
+
+        // SSE events are separated by a blank line; each holds one "data: <json>" line.
+        let sep: number;
+        while ((sep = buffer.indexOf('\n\n')) >= 0) {
+          const event = buffer.slice(0, sep);
+          buffer = buffer.slice(sep + 2);
+          for (const line of event.split('\n')) {
+            if (!line.startsWith('data: ')) continue;
+            const data = line.slice(6);
+            if (data === '[DONE]') {
+              done = true;
+              continue;
+            }
+            const payload = JSON.parse(data);
+            this.zone.run(() => {
+              if (payload.status === 'thinking') reply.thinkingSince ??= Date.now();
+              if (payload.text) reply.content += payload.text;
+              if (payload.error) reply.error = payload.error;
+              onUpdate();
+            });
+          }
+        }
+      }
+    } catch (e: any) {
+      if (e?.name !== 'AbortError') {
+        reply.error = `Could not reach the AI: ${e?.message ?? e}`;
+      } else if (!reply.content) {
+        reply.error = 'Stopped.';
+      }
+    } finally {
+      this.zone.run(() => {
+        if (!reply.content && !reply.error) reply.error = 'The AI returned an empty reply.';
+        reply.streaming = false;
+        this.busy = false;
+        this.abort = undefined;
+        onUpdate();
+      });
+    }
+  }
+}

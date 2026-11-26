@@ -1,0 +1,188 @@
+import {FormArray, FormBuilder, FormGroup} from "@angular/forms";
+
+/**
+ * Shared by the Import dialog and the AI chat: turns game-setup JSON text into the
+ * create-game form.
+ */
+
+/**
+ * Parses game JSON leniently: strips // and /* *\/ comments and trailing commas (both common
+ * in AI output), then fills in missing top-level arrays. Throws an Error with a readable
+ * message if the text still isn't usable.
+ */
+export function parseGameJson(text: string): any {
+  const cleaned = removeTrailingCommas(stripJsonComments(text.trim()));
+  let data: any;
+  try {
+    data = JSON.parse(cleaned);
+  } catch (e: any) {
+    throw new Error(`The game JSON is not valid: ${e?.message ?? e}`);
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('The game JSON must be an object with rules, players, grid, etc.');
+  }
+  for (const key of ['rules', 'players', 'startingDeck', 'manualTriggers']) {
+    data[key] ??= [];
+    if (!Array.isArray(data[key])) throw new Error(`"${key}" must be a list.`);
+  }
+  data.grid ??= {};
+  if (typeof data.width !== 'number' || typeof data.height !== 'number') {
+    throw new Error('"width" and "height" must be numbers.');
+  }
+  return data;
+}
+
+/** Finds the last ```json code block in a chat message, or null if there is none. */
+export function extractJsonBlock(message: string): string | null {
+  const blocks = [...message.matchAll(/```(?:json)?\s*\n([\s\S]*?)```/g)];
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const body = blocks[i][1].trim();
+    if (body.startsWith('{')) return body;
+  }
+  return null;
+}
+
+/** Replaces the contents of the create-game form with the given game data. */
+export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any) {
+  // Clear existing form arrays without emitting events
+  const playersArray = form.get('players') as FormArray;
+  const rulesArray = form.get('rules') as FormArray;
+  const startingDeckArray = form.get('startingDeck') as FormArray;
+  const manualTriggersArray = form.get('manualTriggers') as FormArray;
+
+  playersArray.clear({emitEvent: false});
+  rulesArray.clear({emitEvent: false});
+  startingDeckArray.clear({emitEvent: false});
+  manualTriggersArray.clear({emitEvent: false});
+
+  // Push new values without emitting events
+  data.players.forEach(player => playersArray.push(createPlayerFormGroup(fb, player), {emitEvent: false}));
+  data.rules.forEach(rule => rulesArray.push(createRuleFormGroup(fb, rule), {emitEvent: false}));
+  data.startingDeck.forEach(card => startingDeckArray.push(createCardFormGroup(fb, card), {emitEvent: false}));
+  data.manualTriggers.forEach(trigger => manualTriggersArray.push(createManualTriggerFormGroup(fb, trigger), {emitEvent: false}));
+
+  // Set new values for simple form controls
+  form.get('width').setValue(data.width);
+  form.get('height').setValue(data.height);
+  form.setControl('grid', fb.control(data.grid));
+
+  // Emit a single event after all updates are complete
+  playersArray.updateValueAndValidity({emitEvent: true});
+  rulesArray.updateValueAndValidity({emitEvent: true});
+  startingDeckArray.updateValueAndValidity({emitEvent: true});
+  manualTriggersArray.updateValueAndValidity({emitEvent: true});
+}
+
+function createParameterFormGroup(fb: FormBuilder, parameter: any): FormGroup {
+  return fb.group({
+    id: parameter.id,
+    value: [parameter.value]
+  });
+}
+
+function createActionFormGroup(fb: FormBuilder, action: any): FormGroup {
+  return fb.group({
+    id: action.id,
+    parameters: fb.array((action.parameters ?? []).map(param => createParameterFormGroup(fb, param)))
+  });
+}
+
+function createTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup {
+  return fb.group({
+    id: trigger.id,
+    parameters: fb.array((trigger.parameters ?? []).map(param => createParameterFormGroup(fb, param)))
+  });
+}
+
+function createRuleFormGroup(fb: FormBuilder, rule: any): FormGroup {
+  return fb.group({
+    triggers: fb.array((rule.triggers ?? []).map(trigger => createTriggerFormGroup(fb, trigger))),
+    actions: fb.array((rule.actions ?? []).map(action => createActionFormGroup(fb, action))),
+    rules: fb.array((rule.rules ?? []).map(subRule => createRuleFormGroup(fb, subRule)))
+  });
+}
+
+function createCardFormGroup(fb: FormBuilder, card: any): FormGroup {
+  return fb.group({
+    value: card.value,
+    suit: card.suit,
+  });
+}
+
+function createManualTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup {
+  return fb.group({
+    id: trigger.id,
+    name: trigger.name,
+    description: trigger.description,
+    visibleTo: fb.array(trigger.visibleTo || []),
+  });
+}
+
+function createPlayerFormGroup(fb: FormBuilder, player: any): FormGroup {
+  return fb.group({
+    id: player.id,
+    role: player.role,
+    description: player.description,
+    perspective: player.perspective
+  });
+}
+
+/** Removes // line comments and /* block comments *\/ that are outside of strings. */
+function stripJsonComments(text: string): string {
+  let out = '';
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    const next = text[i + 1];
+    if (inString) {
+      out += c;
+      if (c === '\\') {
+        out += next ?? '';
+        i++;
+      } else if (c === '"') {
+        inString = false;
+      }
+    } else if (c === '"') {
+      inString = true;
+      out += c;
+    } else if (c === '/' && next === '/') {
+      while (i < text.length && text[i] !== '\n') i++;
+      out += '\n';
+    } else if (c === '/' && next === '*') {
+      i += 2;
+      while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i++;
+      i++;
+    } else {
+      out += c;
+    }
+  }
+  return out;
+}
+
+/** Removes commas that directly precede } or ] (outside of strings). */
+function removeTrailingCommas(text: string): string {
+  let out = '';
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      out += c;
+      if (c === '\\') {
+        out += text[i + 1] ?? '';
+        i++;
+      } else if (c === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (c === '"') {
+      inString = true;
+    } else if (c === ',') {
+      let j = i + 1;
+      while (j < text.length && /\s/.test(text[j])) j++;
+      if (text[j] === '}' || text[j] === ']') continue;
+    }
+    out += c;
+  }
+  return out;
+}

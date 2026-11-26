@@ -1,0 +1,142 @@
+<app-dialog-header icon="auto_awesome" title="Create with AI"></app-dialog-header>
+
+<mat-dialog-content class="ai-chat-content">
+  <div #scroller (scroll)="onScroll()" class="messages">
+    @if (chat.messages.length === 0) {
+      <div class="empty-state">
+        <mat-icon class="empty-icon">auto_awesome</mat-icon>
+        <h3>Describe the card game you want</h3>
+        <p>The AI asks a few questions if needed, then builds the game. You can load it into the builder with one click.</p>
+        <div class="examples">
+          @for (example of examples; track example) {
+            <button (click)="send(example)" class="example-chip" type="button">{{ example }}</button>
+          }
+        </div>
+      </div>
+    }
+
+    @for (message of chat.messages; track $index) {
+      <div class="message" [class.user]="message.role === 'user'" [class.assistant]="message.role === 'assistant'">
+        <div class="bubble">
+          @if (message.role === 'user') {
+            <div class="user-text">{{ message.content }}</div>
+          } @else {
+            @if (displayText(message)) {
+              <markdown [data]="displayText(message)" class="markdown"></markdown>
+            }
+            @if (message.streaming && !message.content) {
+              @if (message.thinkingSince) {
+                <div class="thinking">
+                  <mat-icon class="spin">autorenew</mat-icon>
+                  Thinking… {{ elapsed(message.thinkingSince) }}
+                  <span class="thinking-hint">Designing a full game can take a few minutes.</span>
+                </div>
+              } @else {
+                <div class="typing"><span></span><span></span><span></span></div>
+              }
+            }
+            @if (isWritingGame(message)) {
+              <div class="writing-game">
+                <mat-icon class="spin">autorenew</mat-icon>
+                Writing the game configuration… ({{ message.content.length | number }} characters)
+              </div>
+            }
+
+            @if (gameJson(message); as json) {
+              <div class="game-card" [class.invalid]="parseError(message)">
+                <div class="game-card-header">
+                  <mat-icon>{{ parseError(message) ? 'error_outline' : 'style' }}</mat-icon>
+                  <span>{{ parseError(message) ? 'Game configuration has a problem' : 'Game configuration ready' }}</span>
+                </div>
+
+                @if (summary(message); as s) {
+                  <div class="game-stats">
+                    <span><b>{{ s.players }}</b> players</span>
+                    <span><b>{{ s.size }}</b> grid</span>
+                    <span><b>{{ s.cards }}</b> cards</span>
+                    <span><b>{{ s.rules }}</b> rules</span>
+                    <span><b>{{ s.triggers }}</b> buttons</span>
+                  </div>
+                }
+
+                @if (parseError(message) || loadErrors.get(message); as error) {
+                  <p class="game-error">{{ error }}</p>
+                }
+
+                <div class="game-actions">
+                  @if (!parseError(message) && !loadErrors.get(message)) {
+                    <button (click)="loadGame(message)" color="accent" mat-raised-button [disabled]="chat.busy">
+                      <mat-icon>download</mat-icon>
+                      Load into game builder
+                    </button>
+                  } @else {
+                    <button (click)="askToFix(message)" color="accent" mat-raised-button [disabled]="chat.busy">
+                      <mat-icon>build</mat-icon>
+                      Ask the AI to fix it
+                    </button>
+                  }
+                  <button (click)="toggleJson(message)" mat-button>
+                    <mat-icon>code</mat-icon>
+                    {{ openJson.has(message) ? 'Hide' : 'View' }} JSON
+                  </button>
+                  <button (click)="copyJson(message)" mat-icon-button matTooltip="Copy JSON">
+                    <mat-icon>content_copy</mat-icon>
+                  </button>
+                </div>
+
+                @if (openJson.has(message)) {
+                  <pre class="json-view">{{ json }}</pre>
+                }
+              </div>
+            }
+
+            @if (message.error) {
+              <div class="error-text">
+                <mat-icon>warning</mat-icon>
+                <span>{{ message.error }}</span>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions class="composer">
+  <div class="composer-row">
+    <textarea #input (keydown)="onKeydown($event)" [(ngModel)]="draft" [disabled]="chat.busy"
+              class="composer-input" placeholder="Describe your game, or answer the AI's questions… (Enter to send, Shift+Enter for a new line)"
+              rows="2"></textarea>
+    @if (chat.busy) {
+      <button (click)="chat.stop()" class="send-btn" color="warn" mat-mini-fab matTooltip="Stop">
+        <mat-icon>stop</mat-icon>
+      </button>
+    } @else {
+      <button (click)="send()" [disabled]="!draft.trim()" class="send-btn" color="accent" mat-mini-fab matTooltip="Send">
+        <mat-icon>send</mat-icon>
+      </button>
+    }
+  </div>
+  <div class="composer-tools">
+    <label class="provider">
+      <span>AI:</span>
+      <select [(ngModel)]="chat.provider" [disabled]="chat.busy">
+        @for (p of chat.providers; track p.id) {
+          <option [value]="p.id">{{ p.label }}</option>
+        }
+      </select>
+    </label>
+    <span class="flex-spacer"></span>
+    @if (chat.messages.length > 0) {
+      <button (click)="generateNow()" [disabled]="chat.busy" mat-button>
+        <mat-icon>bolt</mat-icon>
+        Generate now
+      </button>
+      <button (click)="newConversation()" [disabled]="chat.busy" mat-button>
+        <mat-icon>restart_alt</mat-icon>
+        New chat
+      </button>
+    }
+  </div>
+</mat-dialog-actions>

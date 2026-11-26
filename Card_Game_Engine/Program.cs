@@ -1,5 +1,6 @@
 using Card_Game_Engine.Controllers;
 using Card_Game_Engine.Services;
+using Card_Game_Engine.Services.Providers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +14,15 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddSingleton<RoomsService>();
+
+builder.Services.AddHttpClient("AiProxy");         // Named client for AI provider requests
+builder.Services.AddScoped<AiProxyService>();       // AI proxy service (scoped per request)
+// Every IAiProvider class in the app is a chat provider: register them all, so adding one is just adding a class.
+foreach (var providerType in typeof(IAiProvider).Assembly.GetTypes()
+             .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IAiProvider).IsAssignableFrom(t)))
+{
+    builder.Services.AddScoped(typeof(IAiProvider), providerType);
+}
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR(); // Add this line to add SignalR services

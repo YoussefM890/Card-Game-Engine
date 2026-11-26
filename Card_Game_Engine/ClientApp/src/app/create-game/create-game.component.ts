@@ -12,6 +12,7 @@ import {
 } from "@angular/forms";
 import {MatIcon} from "@angular/material/icon";
 import {ImportRulesComponent} from "./import-rules/import-rules.component";
+import {AiChatComponent} from "./ai-chat/ai-chat.component";
 import {MatDialog} from "@angular/material/dialog";
 import {MatCheckbox} from "@angular/material/checkbox";
 import {CardLineComponent} from "../_reusable-components/card-line/card-line.component";
@@ -132,6 +133,17 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       height: '700px',
     }).afterClosed().subscribe(() => {
       this.fillSelectedCards(this.gameForm.value.startingDeck);
+    });
+  }
+
+  openAiChat() {
+    this.dialog.open(AiChatComponent, {
+      width: '760px',
+      maxWidth: '95vw',
+      height: '85vh',
+      autoFocus: false,
+    }).afterClosed().subscribe(result => {
+      if (result === 'loaded') this.fillDisplay(this.gameForm);
     });
   }
 
