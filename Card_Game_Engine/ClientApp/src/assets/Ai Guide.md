@@ -1,7 +1,7 @@
 # Card Game Engine (CGE) - Complete Reference Guide
 
-**Last Updated**: 2026-01-04
-**Version**: 1.1 (Integrated - Hearts Learnings)
+**Last Updated**: 2026-11-27
+**Version**: 2.0 (Features, teams, variables, formulas, button conditions)
 
 ## File Organization Note
 
@@ -15,6 +15,7 @@
 
 ## Table of Contents
 1. [Core Concepts](#core-concepts)
+1b. [Features, Teams, Variables and Formulas](#features-teams-variables-and-formulas-read-first-overrides-older-sections) ⭐ NEW, READ FIRST
 2. [Enums Reference](#enums-reference)
 3. [Game Object Structure](#game-object-structure)
 4. [Filter Syntax](#filter-syntax)
@@ -83,7 +84,7 @@ Then drawing (draw pile → my holding cell), peeking (slot → my peek cell and
 1. **Many cards at once**: dealing, collecting, new round, reveal all, reshuffling the discard into the draw pile
 2. **Fixed multi-step sequences** where the order matters and is easy to get wrong by hand
 3. **Checks and automation** a player can't do by hand: formulas, conditions, card-count checks
-4. **Score changes** (players cannot change scores by hand)
+4. **Score and variable changes** (players cannot change variables by hand)
 
 **Button budget**: aim for about 3–6 buttons. **6 manual triggers is the hard maximum** (the game builder can't hold more), so a game with 7+ buttons can't be edited by hand. **Never create one button per slot, per card or per player combination** ("Swap with slot 1", "Swap with slot 2", … is an anti-pattern: that's a hand move). If two players need the same button for their own cells, give each player their own version with `visibleTo: [thatPlayer]`, never one shared "my cards" button that hard-codes one player's cells.
 
@@ -109,11 +110,12 @@ Then drawing (draw pile → my holding cell), peeking (slot → my peek cell and
 ```
 (Here 16 is the draw pile; add the deal actions after the shuffle, or leave dealing to a Deal button.) If the draw pile IS cell 0, skip the first move.
 
-**Score buttons: as few as possible.** Players can't change scores by hand, so scores need buttons, but:
-- One button per player per amount the rules use (e.g. "+1 Player 1", "+1 Player 2"). Add "−1" buttons only if the rules really take points away.
+**Score buttons: as few as possible.** Scores are a "Score" player variable (see "Features, Teams, Variables and Formulas"). Players can't change it by hand, so scores need buttons, but:
+- One button per player per amount the rules use ("+1 Player 1", "+1 Player 2"), each Add To Variable on Score for that player. Add "−1" buttons only if the rules really take points away.
+- When the engine can see the result (card counts with `cards(n)`, other variables), score automatically with a Condition or Variable trigger instead of a button.
 - Don't split the same score change by reason ("P1 called Pablo and won" and "P1 won the round" are both +1 for P1: one button).
-- Always add one **"Reset scores"** button (SetScore 0 for all players) to undo mistakes.
-- The engine can't total custom card values or remember who did what (e.g. who called), so players decide the result and press the button.
+- Always add one **"Reset scores"** button (Set Variable Score = 0, no Players = everyone) to undo mistakes.
+- Variables can now remember things (who called, whose turn, the phase, bids), so track them instead of asking players to remember.
 
 **Don't call a rule "impossible" just because it can't be automated.** If a player can do it by hand (peeking via their peek cell, throwing a card out of turn, taking a penalty card), say "done by hand" and make sure the board has the cells for it.
 
@@ -158,6 +160,129 @@ Player: Positions 22-26 (5 cards spread so player can see all options)
 - Cannot stack all 13 in one cell (would only see top card)
 
 ---
+
+## Features, Teams, Variables and Formulas (READ FIRST: overrides older sections)
+
+The engine now has **features (modules)**, **teams**, **variables**, a **formula language**, **button conditions** and **team visibility**. Scores are no longer special: a score is just a variable. The generated **ENGINE CATALOG** at the end of this prompt is the authority on ids and parameters.
+
+### Features (modules)
+A game lists the optional features it uses in a top-level `"modules"` array. Core (cards, grid, moving, shuffling, buttons) is always on.
+- `"variables"`: variables, Set/Add/Advance Variable, Change Player List, Variable and Condition triggers. **On in almost every game** (scores are variables).
+- `"teams"`: players grouped into teams.
+
+Only list what the game uses. A module the rules use is switched on automatically anyway.
+
+### Scores are variables
+Every game that keeps score declares a **player variable named "Score"** (convention: id 1):
+```json
+"variables": [
+  {"id": 1, "name": "Score", "type": 0, "scope": 1, "initialValue": "0", "options": [],
+   "visibility": {"audiences": [0], "playerIds": [], "teamIds": []}}
+]
+```
+- Add points: **Add To Variable** (action 7) with Variable = 1, Players = who, Amount.
+- Reset scores: **Set Variable** (action 6) with Variable = 1, Value "0" and **no Players** (= everyone).
+- Win checks: **Condition** trigger (8), e.g. `max([Score]) >= 21`.
+- The old AddScore (4), SetScore (5) and score triggers (3, 5, 6) **no longer exist**. Never use them.
+
+### Teams
+```json
+"teams": [{"id": 1, "name": "North-South"}, {"id": 2, "name": "East-West"}],
+"players": [
+  {"id": -1, "role": "North", "perspective": 2, "teamId": 1},
+  {"id": -2, "role": "East",  "perspective": 4, "teamId": 2},
+  {"id": -3, "role": "South", "perspective": 1, "teamId": 1},
+  {"id": -4, "role": "West",  "perspective": 3, "teamId": 2}
+]
+```
+- Team ids are **positive** (1, 2, ...). Player ids stay negative.
+- A player with no `teamId` plays on their own (the engine gives them a one-person team).
+- Add `"teams"` to `"modules"`.
+
+### Variables
+Top-level `"variables"` list. Each variable:
+
+| Field | Meaning |
+|---|---|
+| `id` | Positive, unique (1, 2, 3...). Rules refer to it by id. |
+| `name` | Shown to players and used in formulas: `[Round]`. |
+| `type` | 0 Number, 1 Yes/No, 2 Choice (ordered list), 3 Player, 4 Player list |
+| `scope` | 0 one value for the game, 1 one value per player, 2 one value per team |
+| `initialValue` | Text. Number "0"; Yes/No "true"/"false"; Choice: an option id or name; Player: a player id; Player list: ids comma-separated, e.g. "-1,-2,-3,-4" |
+| `options` | Choice only, in order: `[{"id": 1, "name": "Deal"}, {"id": 2, "name": "Bid"}, {"id": 3, "name": "Play"}]` |
+| `visibility` | `{"audiences": [...], "playerIds": [], "teamIds": []}`: audiences 0 Everyone, 1 the owner (the player / the team's members), 2 the owner's team (player variables), 3 specific players, 4 specific teams. `[]` = hidden (only rules use it). Game variables can't use 1 or 2. |
+
+All variables go back to their `initialValue` when **Game Start** fires.
+
+Common variables:
+- **Turn order**: Player list, game scope, initial = all players in seating order.
+- **Current player**: Player, game scope, initial = the first player.
+- **Phase**: Choice, game scope, options in play order.
+- **Round**: Number, game scope.
+- **Bid / Tricks won**: Number, player (or team) scope; a secret bid uses audience 1 (owner only).
+
+### Variable actions
+All take Variable (param 12). For player/team variables, **Players (10)** and **Teams (13)** pick whose value changes; picking a player for a team variable means that player's team. **No Players and no Teams = everyone's value.**
+
+| Action | id | Parameters |
+|---|---|---|
+| Set Variable | 6 | 12 Variable, 9 Value (plain value or formula), 10 Players, 13 Teams |
+| Add To Variable | 7 | 12 Variable (Number), 9 Amount (default 1, can be negative or a formula), 10, 13 |
+| Advance Variable | 8 | 12 Variable, 9 Steps (default 1; 2 skips one, -1 goes back), 14 Order (a game Player list variable; default seating order), 10, 13 |
+| Change Player List | 9 | 12 Variable (Player list), 15 Change: "0" Reverse, "1" Remove player, "2" Add player, "3" Rotate, "4" Shuffle; 16 Player (name, `me`, or a formula like `[Current]`) |
+
+**Advance Variable** is how turns and phases move: on a Player variable it goes to the next player in the Order (wrapping round); on a Choice variable to the next choice; on a Number it adds Steps.
+
+### Variable and Condition triggers
+- **Variable (7)**: 19 Variable, 17 Player / 20 Team (default: any), comparisons 7 =, 8 <>, 5 <, 6 > (values may be formulas), 11 Behavior ("0" on change, "1" continuous). Choices compare by their order, so `> Bid` means "past bidding".
+- **Condition (8)**: 13 Condition = a formula that must be true, 11 Behavior ("0" fires when it becomes true). Use it for win checks and anything combining several values.
+
+### Formula language
+Used in Set/Add/Advance values, Variable trigger comparisons, Condition triggers and button `availableWhen`.
+- **Values**: numbers, `true`/`false`, names (a choice or player name; use quotes if it has spaces: `"Big Blind"`).
+- **References**: `[Round]`; `[Score:Alice]` (a player's value), `[Tricks:North-South]` (a team's value), `[Score:me]` (the player who pressed the button / moved the card), `[Score:Current]` (owner = whoever the Player variable "Current" holds). Inside a per-player action or trigger, a bare `[Bid]` means that player's value.
+- **Operators**: `+ - * /` (whole-number division), `= <> < > <= >=`, `and`, `or`, `not`, parentheses.
+- **Functions**: `max([Score])`, `min(...)`, `sum(...)`, `avg(...)`, `count(...)` over every player's or team's value; `cards(16)` = number of cards at cell 16 (`cards(16, 18)` adds them up); `rank(16, 7)` = how many 7s are at cell 16 (ranks 1-13 or Ace, Jack, Queen, King); `suit(16, Diamonds)` = how many diamonds (Hearts, Diamonds, Clubs, Spades); `rank(6, 28, 7)` counts over several cells; `abs(x)`.
+- **Combine checks with `and` / `or` in one Condition** instead of nesting rules. Example, Barmila in Chkobba (cells 28 and 6 are the two capture piles): player 1 wins it with `rank(28, 7) >= 3 or (rank(28, 7) = 2 and rank(6, 7) = 2 and rank(28, 6) > rank(6, 6))`.
+- `me` alone is the acting player, e.g. `[Current] = me`.
+
+Examples: `max([Score]) >= 21`, `[Score:North] - [Score:East] > 10`, `[Phase] = Play and cards(24) = 4`, `[Round] + 1`, `[Bid] * 10`.
+
+### Button conditions (availableWhen)
+A manual trigger can carry `"availableWhen": "<formula>"`. While it is false the button is greyed out for that player and the server refuses it. `me` is the player looking at / pressing it.
+```json
+{"id": -1, "name": "End turn", "description": "Pass to the next player", "visibleTo": [-1, -2, -3],
+ "availableWhen": "[Current] = me"}
+```
+This is how to enforce turns: give each turn-dependent button `availableWhen: "[Current] = me"`, and `"[Phase] = Bid"` style conditions for phases. Leave it out (or empty) for buttons anyone may use at any time.
+
+### Team visibility
+- Cells: `"grid": {"12": {"id": 12, "visibility": 4, "visibleTo": [], "visibleToTeams": [1]}}` = visible to everyone on team 1. `visibleTo` and `visibleToTeams` can be combined.
+- Move Cards (action 2): Visibility (4) also accepts `"4"` Only the mover and `"5"` Mover's team. **Visible To (11)** = players and **Visible To Teams (17)** = teams set exact viewers (don't combine them with param 4).
+- On the play screen, players moving cards by hand get a "Team" option in team games.
+
+### Turn-based template (use this shape)
+```json
+"modules": ["variables"],
+"variables": [
+  {"id": 1, "name": "Score", "type": 0, "scope": 1, "initialValue": "0", "options": [], "visibility": {"audiences": [0], "playerIds": [], "teamIds": []}},
+  {"id": 2, "name": "Turn order", "type": 4, "scope": 0, "initialValue": "-1,-2,-3,-4", "options": [], "visibility": {"audiences": [0], "playerIds": [], "teamIds": []}},
+  {"id": 3, "name": "Current", "type": 3, "scope": 0, "initialValue": "-1", "options": [], "visibility": {"audiences": [0], "playerIds": [], "teamIds": []}}
+],
+"manualTriggers": [
+  {"id": -1, "name": "End turn", "description": "Pass to the next player", "visibleTo": [-1, -2, -3, -4], "availableWhen": "[Current] = me"}
+],
+"rules": [
+  {"triggers": [{"id": -1, "parameters": []}],
+   "actions": [{"id": 8, "parameters": [{"id": 12, "value": "3"}, {"id": 14, "value": "2"}]}],
+   "rules": []},
+  {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "max([Score]) >= 21"}]}],
+   "actions": [], "rules": []}
+]
+```
+Trick-taking "winner leads": players still pick the winner (the engine can't rank cards), so add one small "Won trick" button per player or a single button whose `availableWhen` is `[Current] = me`, with **Set Variable** Current = `me`.
+
+---
 ## Enums Reference
 
 ### Trigger Enums
@@ -166,10 +291,10 @@ enum TriggerEnum {
   GameStart = 0,
   CardMoved = 1,
   DeckCardCount = 2,
-  ScoreSingle = 3,
-  Formula = 4,
-  ScoreGroup = 5,
-  ScorePair = 6,
+  // 3, 5, 6 were score triggers: REMOVED (use Variable / Condition)
+  Formula = 4,      // old card-chain formulas (cards only); prefer Condition (8)
+  Variable = 7,     // compare a variable
+  Condition = 8,    // formula condition (variables, cards(n), max/sum...)
 }
 ```
 
@@ -178,8 +303,11 @@ enum TriggerEnum {
 enum ActionEnum {
   MoveCard = 2,
   ShuffleDeck = 3,
-  AddScore = 4,
-  SetScore = 5,
+  // 4 (AddScore) and 5 (SetScore) were REMOVED: scores are variables
+  SetVariable = 6,
+  AddToVariable = 7,
+  AdvanceVariable = 8,   // next player / next phase / +n
+  ChangePlayerList = 9,  // reverse, remove, add, rotate, shuffle a Player list
 }
 ```
 
@@ -196,15 +324,13 @@ enum TriggerParameterEnum {
   EqualTo = 7,
   NotEqualTo = 8,
   PositionsRelation = 9,
-  ScoreMode = 10,
   TriggerBehavior = 11,
   Filter = 12,
-  Condition = 13,
-  PlayerA = 14,
-  PlayerB = 15,
-  Aggregate = 16,
-  Player = 17,
-  Players = 18,
+  Condition = 13,   // Condition trigger formula
+  Player = 17,      // Variable trigger: whose value
+  Variable = 19,    // Variable trigger: which variable
+  Team = 20,        // Variable trigger: which team's value
+  // 10, 14, 15, 16, 18 belonged to removed score triggers
 }
 ```
 
@@ -220,9 +346,15 @@ enum ActionParameterEnum {
   AllCards = 6,
   FromPositions = 7,
   ToPositions = 8,
-  Value = 9,
-  Players = 10,
-  VisibleTo = 11,
+  Value = 9,         // Set/Add/Advance value (plain or formula)
+  Players = 10,      // whose value (variable actions)
+  VisibleTo = 11,    // Move Cards: exact players who see the cards
+  Variable = 12,     // variable actions: which variable
+  Teams = 13,        // variable actions: which teams' values
+  Order = 14,        // Advance Variable: Player list to follow
+  Operation = 15,    // Change Player List: "0" reverse, "1" remove, "2" add, "3" rotate, "4" shuffle
+  Player = 16,       // Change Player List: the player to remove/add
+  VisibleToTeams = 17, // Move Cards: teams whose members see the cards
 }
 ```
 
@@ -240,6 +372,7 @@ enum VisibilityOptionEnum {
   Visible = "2", // Visible to all
   Hidden = "3",  // Hidden from all
   Private = "4", // Visible only to the player who triggered the move (button or hand move)
+  MoversTeam = "5", // Visible to the mover and their team
 }
 ```
 
@@ -277,14 +410,6 @@ enum TriggerBehaviorOptionEnum {
   Continuous = '1'   // Trigger continuously while condition met
 }
 
-enum AggregationOptionEnum {
-  Max = 1,  // Highest score
-  Min = 2,  // Lowest score
-  Sum = 3,  // Total sum
-  Avg = 4,  // Average
-  Any = 5,  // Any player meets condition
-  All = 6   // All players meet condition
-}
 ```
 
 ### Reference & Operator Enums
@@ -341,7 +466,8 @@ enum LogicalOperatorEnum {
           ]
         }
       ],
-      "rules": []               // Inner rules (nested)
+      "rules": [],              // Inner rules (nested)
+      "description": "Deal 3 cards to each player when both hands are empty"  // What the rule is for
     }
   ],
   "width": 7,                   // Grid width
@@ -357,7 +483,8 @@ enum LogicalOperatorEnum {
       "id": -1,                 // Negative IDs starting from -1
       "name": "Draw Card",
       "description": "Draw a card from deck",
-      "visibleTo": [-1, -2]     // Player IDs who can see this trigger
+      "visibleTo": [-1, -2],    // Player IDs who can see this trigger
+      "availableWhen": ""       // Optional formula, e.g. "[Current] = me"; empty = always
     }
   ],
   "players": [
@@ -365,16 +492,22 @@ enum LogicalOperatorEnum {
       "id": -1,                 // Negative IDs starting from -1
       "role": "Player 1",
       "description": "Main player",
-      "perspective": 1          // PerspectiveEnum value
+      "perspective": 1,         // PerspectiveEnum value
+      "teamId": 1               // Optional (teams module): a team id from "teams"
     }
   ],
   "grid": {
     "0": {
       "id": 0,
       "visibility": 2,          // VisibilityEnum value
-      "visibleTo": []           // Empty if visibility=2 or 3, player IDs if visibility=4
+      "visibleTo": [],          // Player IDs if visibility=4
+      "visibleToTeams": [],     // Team IDs if visibility=4 (teams module)
+      "label": "Draw pile"      // Short name shown on the cell (give every cell that matters one)
     }
-  }
+  },
+  "modules": ["variables"],     // Optional features used: "variables", "teams"
+  "teams": [],                  // Teams module: [{"id": 1, "name": "Team A"}]
+  "variables": []               // Variables module: see "Features, Teams, Variables and Formulas"
 }
 ```
 
@@ -470,6 +603,23 @@ For a grid of width W and height H:
 10 11 12 13 14
 ```
 
+
+### Table Layout: Symmetry and Room to Play
+
+- **Keep the board symmetric.** Each player's area mirrors the opponent's, and shared cells sit in the
+  middle. With an odd width, the middle column is the centre line.
+- **Table cards don't go in a single row.** For a 4-card table, use a centred square with a gap cell
+  between cards:
+  ```
+  c . c
+  . . .
+  c . c
+  ```
+  or a centred row with the board widened so the row is in the exact middle.
+- **Leave room for more cards on the table.** In games where cards pile up on the table (Chkobba,
+  Casino, Rummy melds), give the table area several extra empty visible cells around the starting cards,
+  so players can lay down cards by hand.
+- Label the cells (`"label"`) so players see "Table", "Draw pile", "Alice's captures" on the board.
 
 ### Grid Efficiency Guidelines
 
@@ -725,85 +875,26 @@ Triggers based on card count at specific positions, with optional filtering.
 
 ---
 
-### ScoreSingle (id: 3)
-Triggers based on a single player's score.
+### Variable (id: 7)
+Fires when a variable meets a comparison. Parameters: Variable (19), Player (17) or Team (20) for per-player/per-team variables (default: any), EqualTo (7), NotEqualTo (8), LessThan (5), GreaterThan (6) (values may be formulas), TriggerBehavior (11: "0" on change, "1" continuous). Choices compare by their order.
 
-**Parameters**:
-- `Player` (id: 17): Player ID (e.g., "-1")
-- Comparison operator (pick ONE):
-  - `EqualTo` (id: 7)
-  - `NotEqualTo` (id: 8)
-  - `LessThan` (id: 5)
-  - `GreaterThan` (id: 6)
-- `TriggerBehavior` (id: 11): Optional (default: OnChange)
-  - `"0"` = OnChange: Trigger when score changes to meet condition
-  - `"1"` = Continuous: Trigger continuously while condition met
-
-**Example**: Player -1 reaches score ≥ 21
+**Example**: when the Phase variable (id 5) reaches "Play":
 ```json
-{
-  "id": 3,
-  "parameters": [
-    {"id": 17, "value": "-1"},
-    {"id": 6, "value": "21"},
-    {"id": 11, "value": "0"}
-  ]
-}
+{"id": 7, "parameters": [{"id": 19, "value": "5"}, {"id": 7, "value": "Play"}]}
 ```
 
----
+### Condition (id: 8)
+Fires when a formula is true (see "Formula language"). Parameters: Condition (13), TriggerBehavior (11: "0" fires when it becomes true, "1" while true).
 
-### ScoreGroup (id: 5)
-Triggers based on aggregate score across multiple players.
-
-**Parameters**:
-- `Players` (id: 18): Comma-separated player IDs (e.g., "-1,-2,-3")
-- `Aggregate` (id: 16):
-  - `1` = Max (highest score)
-  - `2` = Min (lowest score)
-  - `3` = Sum (total)
-  - `4` = Avg (average)
-  - `5` = Any (any player meets condition)
-  - `6` = All (all players meet condition)
-- Comparison operator (pick ONE)
-- `TriggerBehavior` (id: 11): Optional
-
-**Example**: Team total score ≥ 100
+**Example**: someone reaches 21 points:
 ```json
-{
-  "id": 5,
-  "parameters": [
-    {"id": 18, "value": "-1,-3"},
-    {"id": 16, "value": "3"},
-    {"id": 6, "value": "100"}
-  ]
-}
+{"id": 8, "parameters": [{"id": 13, "value": "max([Score]) >= 21"}]}
 ```
 
----
-
-### ScorePair (id: 6)
-Triggers based on score difference between two players.
-
-**Parameters**:
-- `PlayerA` (id: 14): First player ID
-- `PlayerB` (id: 15): Second player ID
-- Comparison operator applies to: Score(A) - Score(B)
-- `TriggerBehavior` (id: 11): Optional
-
-**Example**: Player -1 is ahead by 10+ points
+**Example**: team difference above 10 (teams "North-South" and "East-West", team variable "Points"):
 ```json
-{
-  "id": 6,
-  "parameters": [
-    {"id": 14, "value": "-1"},
-    {"id": 15, "value": "-2"},
-    {"id": 6, "value": "10"}
-  ]
-}
+{"id": 8, "parameters": [{"id": 13, "value": "abs([Points:North-South] - [Points:East-West]) > 10"}]}
 ```
-
----
 
 ### Formula (id: 4)
 Triggers when a custom formula evaluates to true.
@@ -905,8 +996,11 @@ Moves cards between positions.
 - When collecting for a new round, use `Visibility "3"` (Hidden), not `"0"` (Keep): otherwise cards that were face up stay face up inside the draw pile.
 
 **IMPORTANT**:
-- Don't mix `Visibility` and `VisibleTo`
-- If using `VisibleTo`, set `Visibility` to "Specific" or omit it
+- **Leave out parameters that repeat their default**: Card Count 1, Visibility "1" (Cell), Steps 1, Amount 1,
+  Behavior "0". Only set Visibility to **override** the target cell's visibility: moving onto a visible cell
+  needs no Visibility "2", onto a hidden cell no "3". The import also strips such parameters.
+- Don't mix `Visibility` with `VisibleTo` (11) / `VisibleToTeams` (17): the lists set the exact viewers
+- `Visibility` "4" = only the mover, "5" = the mover's team
 - If you've designed grid visibility properly, use default `Visibility: Cell`
 
 **Examples**:
@@ -950,52 +1044,46 @@ Moves cards between positions.
 
 ---
 
-### AddScore (id: 4)
-Adds points to player(s) score.
+### Set Variable (id: 6)
+Sets a variable. Parameters: Variable (12), Value (9: a plain value or a formula), Players (10) / Teams (13) for per-player/per-team variables (none = everyone).
 
-**Parameters**:
-- `Players` (id: 10): Comma-separated player IDs
-- `Value` (id: 9): Points to add (default: 1)
-
-**Example**: Add 1 point to players -1 and -3
+**Example**: reset every player's Score (variable 1):
 ```json
-{
-  "id": 4,
-  "parameters": [
-    {"id": 10, "value": "-1,-3"},
-    {"id": 9, "value": "1"}
-  ]
-}
+{"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "0"}]}
 ```
 
-If `Value` omitted, defaults to 1:
+**Example**: the player who pressed the button becomes the current player (variable 3):
 ```json
-{
-  "id": 4,
-  "parameters": [
-    {"id": 10, "value": "-1,-3"}
-  ]
-}
+{"id": 6, "parameters": [{"id": 12, "value": "3"}, {"id": 9, "value": "me"}]}
 ```
 
----
+### Add To Variable (id: 7)
+Adds to a Number variable. Parameters: Variable (12), Amount (9, default 1, may be negative or a formula), Players (10) / Teams (13).
 
-### SetScore (id: 5)
-Sets player(s) score to specific value.
-
-**Parameters**:
-- `Players` (id: 10): Comma-separated player IDs
-- `Value` (id: 9): New score value (default: 1)
-
-**Example**: Reset scores to 0
+**Example**: +1 Score for Player 1:
 ```json
-{
-  "id": 5,
-  "parameters": [
-    {"id": 10, "value": "-1,-2,-3,-4"},
-    {"id": 9, "value": "0"}
-  ]
-}
+{"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 10, "value": "-1"}, {"id": 9, "value": "1"}]}
+```
+
+**Example**: every player scores their bid times 10 (bare `[Bid]` = that player's bid):
+```json
+{"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "[Bid] * 10"}]}
+```
+
+### Advance Variable (id: 8)
+Moves a Player variable to the next player (following the Order Player list, default seating order), a Choice variable to the next choice, or adds Steps to a Number. Wraps around. Parameters: Variable (12), Steps (9, default 1; 2 skips one, -1 goes back), Order (14), Players (10) / Teams (13).
+
+**Example**: next player's turn following "Turn order" (variable 2):
+```json
+{"id": 8, "parameters": [{"id": 12, "value": "3"}, {"id": 14, "value": "2"}]}
+```
+
+### Change Player List (id: 9)
+Edits a Player list variable. Parameters: Variable (12), Operation (15: "0" reverse, "1" remove player, "2" add player, "3" rotate, "4" shuffle), Player (16: a name, `me`, or `[Current]`).
+
+**Example**: Uno reverse card:
+```json
+{"id": 9, "parameters": [{"id": 12, "value": "2"}, {"id": 15, "value": "0"}]}
 ```
 
 ---
@@ -1031,41 +1119,40 @@ Sets player(s) score to specific value.
 
 ### Execution Order
 
-**CRITICAL UNDERSTANDING**:
-
-1. **Parent actions execute FIRST**
-2. **Then inner rules execute depth-first, left-to-right**
+When an event fires (Game Start or a button), the engine goes **rule by rule, in order**:
+1. The rule's own actions.
+2. Then the actions of its inner rules whose triggers match, depth-first, in order.
+3. Then the next rule with the same trigger.
 
 **Example**:
 ```
-Parent Rule
-├─ Action A
-├─ Action B
-├─ Inner Rule 1
-│  ├─ Action C
-│  ├─ Action D
-│  └─ Inner Rule 1.1
-│     └─ Action E
-└─ Inner Rule 2
-   └─ Action F
+Rule 1 (button -2)          Rule 2 (button -2)
+├─ Action A                 └─ Action F
+├─ Inner Rule 1.1 (match)
+│  └─ Action C
+└─ Inner Rule 1.2 (match)
+   └─ Action D
 
-Execution order: A → B → C → D → E → F
+Execution order: A → C → D → F
 ```
 
-**Depth-first means**: Complete entire first inner rule (including all its nested children) before moving to second inner rule.
+So when one button both **scores** and **collects** cards, put the scoring rule **first** (or put scoring
+in the inner rules of the first rule): scoring formulas such as `cards(27)` are worked out when their action
+runs, and must run before the collect empties those cells.
 
 ### State Checking
-- **Inner rules check against INITIAL state** when parent rule triggered
-- Actions in parent do NOT affect inner rule conditions during same execution
-- New state changes trigger new rule evaluations
+- Inner rules under a button or Game Start are checked against the state **at the moment of the press**,
+  before any action runs. Their "on change" setting doesn't block them there (nothing has changed yet).
+- After every action, all rules are checked again against the state before and after that action.
 
 ### Trigger Evaluation
 - Triggers check after every action (manual, automated, or player card move)
 - All rules evaluate; all matching rules execute
-- Duplicate action prevention: Backend deduplicates identical actions in execution queue
 
-### Duplicate Action Prevention
-If the action queue already contains an identical action (same type, same parameters), it won't be added again. This rarely causes issues in practice.
+### Duplicate Actions
+Actions listed in a rule or button **all run**, even identical ones (e.g. two "+1 Score" for two different
+reasons both count). Only actions fired automatically by state checks are not queued twice while one is
+already waiting (protection against loops).
 
 ---
 
@@ -1647,8 +1734,9 @@ This section shows **what NOT to do** and **why it fails**. Learning from mistak
   ],
   "rules": [{
     "actions": [{
-      "id": 4,  // AddScore
+      "id": 7,  // Add To Variable (Score)
       "parameters": [
+        {"id": 12, "value": "1"},
         {"id": 10, "value": "-1,-2,-3,-4"}  // Players -3 and -4 don't exist!
       ]
     }]
@@ -1666,8 +1754,9 @@ This section shows **what NOT to do** and **why it fails**. Learning from mistak
   ],
   "rules": [{
     "actions": [{
-      "id": 4,
+      "id": 7,  // Add To Variable (Score)
       "parameters": [
+        {"id": 12, "value": "1"},
         {"id": 10, "value": "-1,-2"}  // Only defined players
       ]
     }]
@@ -1799,10 +1888,9 @@ What should trigger the rule?
 │     Need specific cards? → Add Filter parameter
 │     Multiple positions? → Set PositionsRelation
 │
-├─ Player score condition
-│  ├─ Single player → ScoreSingle (id: 3)
-│  ├─ Group aggregate → ScoreGroup (id: 5)
-│  └─ Difference between two → ScorePair (id: 6)
+├─ Score / variable condition
+│  ├─ One variable compared to a value → Variable (id: 7)
+│  └─ Anything combined (max, sums, differences, cards(n)) → Condition (id: 8)
 │
 ├─ Player clicks button
 │  └─ Manual trigger (id: -1, -2, -3...)
@@ -1910,23 +1998,9 @@ Need to access the Nth card in a deck?
 
 Through implementation attempts (particularly Hearts), fundamental limitations have been identified. **Check these BEFORE starting implementation** to save time.
 
-#### Limitation 1: Cannot Track Variable Turn Order
+#### (Solved) Turn order, phases and "winner leads"
 
-**Problem**: In trick-taking games, the winner of one trick leads the next trick.
-
-**What's needed:**
-- Turn order changes dynamically based on game state
-- Track "who won last trick" to determine "who goes first this trick"
-- Cannot be determined in advance
-
-**Why CGE can't handle it:**
-- No variables to store "last winner"
-- No way to conditionally map "if Player X won, position 31 = Player X this trick"
-- Position assignments are static
-
-**Games affected:**
-- Hearts, Spades, Bridge, Euchre (winner leads next)
-- Any game where turn order is determined by previous round outcome
+Variables now cover this: a "Turn order" Player list, a "Current" Player variable moved with **Advance Variable**, a "Phase" Choice variable, and buttons limited with `availableWhen: "[Current] = me"`. The winner of a trick is still chosen by the players (the engine can't rank cards), e.g. with a "Won trick" button that sets Current = `me`. Hearts, Spades, Euchre and similar games are now **feasible**.
 
 #### Limitation 2: Cannot Track "First Card Played" Suit
 
@@ -2210,14 +2284,15 @@ Visibility:
 ```
 
 ### Rule 3: Reset Scores
+(The game declares the Score variable: `"variables": [{"id": 1, "name": "Score", "type": 0, "scope": 1, "initialValue": "0", "options": [], "visibility": {"audiences": [0], "playerIds": [], "teamIds": []}}]` and `"modules": ["variables"]`.)
 ```json
 {
   "triggers": [{"id": -2, "parameters": []}],
   "actions": [
     {
-      "id": 5,
+      "id": 6,
       "parameters": [
-        {"id": 10, "value": "-1,-2,-3,-4"},
+        {"id": 12, "value": "1"},
         {"id": 9, "value": "0"}
       ]
     }
@@ -2267,7 +2342,7 @@ Team 2 positions: 7,13,41,35
         }
       ],
       "actions": [
-        {"id": 4, "parameters": [{"id": 10, "value": "-1,-3"}]}
+        {"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 10, "value": "-1,-3"}]}
       ],
       "rules": []
     },
@@ -2284,7 +2359,7 @@ Team 2 positions: 7,13,41,35
         }
       ],
       "actions": [
-        {"id": 4, "parameters": [{"id": 10, "value": "-1,-3"}]}
+        {"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 10, "value": "-1,-3"}]}
       ],
       "rules": []
     },
@@ -2301,7 +2376,7 @@ Team 2 positions: 7,13,41,35
         }
       ],
       "actions": [
-        {"id": 4, "parameters": [{"id": 10, "value": "-1,-3"}]}
+        {"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 10, "value": "-1,-3"}]}
       ],
       "rules": []
     },
@@ -2318,7 +2393,7 @@ Team 2 positions: 7,13,41,35
         }
       ],
       "actions": [
-        {"id": 4, "parameters": [{"id": 10, "value": "-1,-3"}]}
+        {"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 10, "value": "-1,-3"}]}
       ],
       "rules": []
     },
@@ -2348,7 +2423,7 @@ Team 2 positions: 7,13,41,35
             }
           ],
           "actions": [
-            {"id": 4, "parameters": [{"id": 10, "value": "-1,-3"}]}
+            {"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 10, "value": "-1,-3"}]}
           ],
           "rules": []
         }
@@ -2734,7 +2809,7 @@ Learning from diverse examples significantly improves LLM pattern recognition. E
                 {"id": 0, "value": "0"}
               ]
             },
-            {"id": 4, "parameters": [{"id": 10, "value": "-1"}]}  // +1 point to P1
+            {"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 10, "value": "-1"}]}  // +1 point to P1
           ]
         }
       ]
@@ -3013,9 +3088,10 @@ Learning from diverse examples significantly improves LLM pattern recognition. E
       ],
       "actions": [
         {
-          "id": 4,  // AddScore to BOTH team A players
+          "id": 7,  // Add To Variable: team variable "Points" (id 2) of team 1
           "parameters": [
-            {"id": 10, "value": "-1,-3"},  // Players 1 and 3 (partners)
+            {"id": 12, "value": "2"},
+            {"id": 13, "value": "1"},
             {"id": 9, "value": "1"}
           ]
         }
@@ -3026,8 +3102,8 @@ Learning from diverse examples significantly improves LLM pattern recognition. E
 ```
 
 **Key Patterns**:
-- Partners have IDs that are offset by 2 (e.g., -1 and -3, -2 and -4)
-- Team scoring affects multiple player IDs simultaneously
+- Use the teams module: "teams": [{"id": 1, "name": "Team A"}, {"id": 2, "name": "Team B"}] and a teamId per player
+- Keep team points in a team variable (scope 2); partners share it
 - Shared collection areas for team tricks
 - Symmetric positioning (partners across from each other)
 
@@ -3095,7 +3171,7 @@ Learning from diverse examples significantly improves LLM pattern recognition. E
                 {"id": 0, "value": "0"}
               ]
             },
-            {"id": 4, "parameters": [{"id": 10, "value": "-1"}]}  // +1 point
+            {"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 10, "value": "-1"}]}  // +1 point
           ]
         }
       ]
@@ -3277,9 +3353,9 @@ Efficiency: Only 35 cells instead of 49 (7×7)
 4. **Accessing Nth card**: Use the temporary position pattern (move N-1 cards to temp, move 1 card to target, move temp back)
 
 ### Scoring
-1. **Use AddScore** for incremental scoring
-2. **Use SetScore** for resets or absolute values
-3. **Score triggers**: Use OnChange for events, Continuous for conditions
+1. **Scores are a "Score" player variable** (id 1 by convention)
+2. **Add To Variable** for points, **Set Variable** (no Players = everyone) for resets
+3. **Condition** trigger for win checks (`max([Score]) >= 21`); OnChange for events, Continuous for conditions
 
 ### Positions
 1. **Document your grid layout** (which cells = what)
@@ -3444,7 +3520,7 @@ Value  | Card
     }
   ],
   "actions": [
-    {"id": 4, "parameters": [{"id": 10, "value": "-1"}]}
+    {"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 10, "value": "-1"}]}
   ],
   "rules": []
 }

@@ -60,7 +60,7 @@ export interface Data {
 })
 export class AddEditManualTriggerComponent implements OnInit {
   form: FormGroup;
-  displayedColumns: string[] = ['name', 'description', 'visibleTo', 'actions'];
+  displayedColumns: string[] = ['name', 'description', 'visibleTo', 'availableWhen', 'actions'];
   dataSource = []
   visibilityOptions = visibilityOptions.filter(option => option.value !== VisibilityEnum.None)
   players: Player[] = [];
@@ -92,7 +92,8 @@ export class AddEditManualTriggerComponent implements OnInit {
     this.form = this.fb.group({
       manualTriggers: this.fb.array([]),
     });
-    recreateFormArray(this.manualTriggersArray, this.data.manualTriggers)
+    recreateFormArray(this.manualTriggersArray,
+      this.data.manualTriggers.map((t: any) => ({...t, availableWhen: t.availableWhen ?? ''})))
     if (this.manualTriggersArray.length === 0) {
       this.addManualTrigger();
     }
@@ -109,6 +110,7 @@ export class AddEditManualTriggerComponent implements OnInit {
       name: [null, Validators.required],
       description: [null],
       visibleTo: [defaultVisibleTo],
+      availableWhen: [''],
     }));
     this.dataSource = [...this.manualTriggersArray.controls];
   }
@@ -125,6 +127,7 @@ export class AddEditManualTriggerComponent implements OnInit {
       name: [triggerToDuplicate.value.name, Validators.required],
       description: [triggerToDuplicate.value.description],
       visibleTo: [[...(triggerToDuplicate.value.visibleTo || [])]],
+      availableWhen: [triggerToDuplicate.value.availableWhen ?? ''],
     });
     this.manualTriggersArray.insert(index + 1, newTrigger);
     this.dataSource = [...this.manualTriggersArray.controls];

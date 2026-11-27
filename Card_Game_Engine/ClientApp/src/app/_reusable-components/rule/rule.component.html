@@ -1,4 +1,7 @@
 <div [formGroup]="ruleForm" class="rule">
+  <!-- What the rule is for (optional; the AI fills it in to explain its intention) -->
+  <textarea cdkTextareaAutosize class="rule-description" formControlName="description" rows="1"
+            placeholder="What this rule does (optional note)" aria-label="Rule description"></textarea>
 
   <!-- Triggers Section -->
   <div class="section-header triggers-header">

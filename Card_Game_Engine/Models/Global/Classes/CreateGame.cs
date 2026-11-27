@@ -11,4 +11,13 @@ public class CreateGame
     public int Height { get; set; }
     public List<CreateNamespace.ManualTrigger> ManualTriggers { get; set; } = new();
     public List<Player> Players { get; set; } = new();
+
+    /// <summary>Feature module keys the game switches on (see EngineModules). Core is always on.</summary>
+    public List<string>? Modules { get; set; }
+
+    /// <summary>Creator-made teams (teams module). Players join one through their TeamId.</summary>
+    public List<Team>? Teams { get; set; }
+
+    /// <summary>Game variables (variables module).</summary>
+    public List<Card_Game_Engine.Engine.Variables.VariableDefinition>? Variables { get; set; }
 }

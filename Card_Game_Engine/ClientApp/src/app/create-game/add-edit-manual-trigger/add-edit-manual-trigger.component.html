@@ -42,6 +42,17 @@
     </ng-container>
 
 
+    <ng-container matColumnDef="availableWhen">
+      <th *matHeaderCellDef mat-header-cell>Available&nbsp;when</th>
+      <td *matCellDef="let row" mat-cell>
+        <mat-form-field appearance="fill" class="w-100">
+          <mat-label>Always</mat-label>
+          <input [formControl]="row.get('availableWhen')" matInput placeholder="e.g. [Current] = me"
+                 title="A formula; the button is greyed out while it is false. me = the player pressing it.">
+        </mat-form-field>
+      </td>
+    </ng-container>
+
     <ng-container matColumnDef="actions">
       <th *matHeaderCellDef mat-header-cell> Actions</th>
       <td *matCellDef="let element; let i = index" mat-cell>

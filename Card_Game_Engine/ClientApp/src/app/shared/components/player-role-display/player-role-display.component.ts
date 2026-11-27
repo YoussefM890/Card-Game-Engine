@@ -1,3 +1,4 @@
+import {VariableScopeEnum, VariableValue} from "../../../create-game/namespace/classes/variable";
 import {Component, Input, OnDestroy, OnInit} from '@angular/core';
 import {SignalRService} from "../../services/signalr.service";
 import {Subscription} from "rxjs";
@@ -64,8 +65,28 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
     return this.game.players.find(p => p.id === assignment.playerId);
   }
 
-  getPlayerScore(assignment: UserPlayerAssignment): number {
+  /** Name of the player's team, or null when they play on their own. */
+  getTeamName(assignment: UserPlayerAssignment): string | null {
     const player = this.getPlayerForAssignment(assignment);
-    return player?.score || 0;
+    const team = this.game?.teams?.find(t => t.id === player?.teamId);
+    return team && !team.solo ? team.name : null;
+  }
+
+  /** Game and team variable values this user may see ("Red Team: Tricks" for team values). */
+  get sharedVariables(): { label: string, display: string }[] {
+    return (this.game?.variables ?? [])
+      .filter(v => v.scope !== VariableScopeEnum.Player)
+      .map(v => ({
+        label: v.scope === VariableScopeEnum.Team
+          ? `${this.game?.teams?.find(t => t.id === v.ownerId)?.name ?? 'Team'}: ${v.name}`
+          : v.name,
+        display: v.display,
+      }));
+  }
+
+  /** The player variable values of one player that this user may see. */
+  getPlayerVariables(assignment: UserPlayerAssignment): VariableValue[] {
+    return (this.game?.variables ?? [])
+      .filter(v => v.scope === VariableScopeEnum.Player && v.ownerId === assignment.playerId);
   }
 }

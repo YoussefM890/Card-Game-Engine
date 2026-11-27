@@ -80,27 +80,51 @@ public class ActionFunctions
                 switch (action.CardVisibility)
                 {
                     case VisibilityOptionEnum.Keep:
+                        // A card that follows its cell takes the new cell's visibility, viewers included
+                        // (copying only the kind left "Specific" cards with nobody allowed to see them).
                         if (card.Visibility == CardVisibilityEnum.Cell)
+                        {
                             card.Visibility = (CardVisibilityEnum)toGridItem.Visibility;
+                            card.VisibleTo = new List<int>(toGridItem.VisibleTo);
+                            card.VisibleToTeams = new List<int>(toGridItem.VisibleToTeams);
+                        }
+
                         break;
                     case VisibilityOptionEnum.Cell:
                         card.Visibility = (CardVisibilityEnum)toGridItem.Visibility;
-                        card.VisibleTo = toGridItem.VisibleTo;
+                        card.VisibleTo = new List<int>(toGridItem.VisibleTo);
+                        card.VisibleToTeams = new List<int>(toGridItem.VisibleToTeams);
                         break;
                     case VisibilityOptionEnum.Visible:
                         card.Visibility = CardVisibilityEnum.Visible;
-                        card.VisibleTo.Clear();
+                        card.VisibleTo = new();
+                        card.VisibleToTeams = new();
                         break;
                     case VisibilityOptionEnum.Hidden:
                         card.Visibility = CardVisibilityEnum.Hidden;
-                        card.VisibleTo.Clear();
+                        card.VisibleTo = new();
+                        card.VisibleToTeams = new();
                         break;
                     case VisibilityOptionEnum.Private:
                         card.Visibility = CardVisibilityEnum.Specific;
-                        card.VisibleTo.Clear();
-                        if (currentPlayerId.HasValue)
-                            card.VisibleTo.Add(currentPlayerId.Value);
+                        card.VisibleTo = currentPlayerId.HasValue ? new() { currentPlayerId.Value } : new();
+                        card.VisibleToTeams = new();
                         break;
+                    case VisibilityOptionEnum.MoversTeam:
+                        card.Visibility = CardVisibilityEnum.Specific;
+                        card.VisibleTo = currentPlayerId.HasValue ? new() { currentPlayerId.Value } : new();
+                        card.VisibleToTeams = currentPlayerId.HasValue && _room.GetTeamOf(currentPlayerId.Value) is { } team
+                            ? new() { team }
+                            : new();
+                        break;
+                }
+
+                // Explicit players/teams win over the visibility option.
+                if (action.VisibleTo != null || action.VisibleToTeams != null)
+                {
+                    card.Visibility = CardVisibilityEnum.Specific;
+                    card.VisibleTo = action.VisibleTo ?? new();
+                    card.VisibleToTeams = action.VisibleToTeams ?? new();
                 }
 
                 toGridItem.Cards.Insert(0, card);
@@ -116,26 +140,6 @@ public class ActionFunctions
             var shuffledCards = gridItem.Cards.OrderBy(x => Guid.NewGuid()).ToList();
             gridItem.Cards.Clear();
             gridItem.Cards.AddRange(shuffledCards);
-        }
-    }
-
-    public void AddScore(int valueToAdd, List<int> playerIds)
-    {
-        List<User> users = new();
-        foreach (var playerId in playerIds)
-        {
-            Player player = _players.First(p => p.Id == playerId);
-            player.Score += valueToAdd;
-        }
-    }
-
-    public void SetScore(int value, List<int> playerIds)
-    {
-        List<User> users = new();
-        foreach (var playerId in playerIds)
-        {
-            Player player = _players.First(p => p.Id == playerId);
-            player.Score = value;
         }
     }
 }

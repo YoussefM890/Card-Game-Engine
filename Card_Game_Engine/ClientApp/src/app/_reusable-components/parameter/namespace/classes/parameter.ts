@@ -12,6 +12,8 @@ export class Parameter {
   args?: SelectOption[] | FilterEnum;
   cannotBeUsedWith?: TriggerParameterEnum[] | ActionParameterEnum[];
   canBeDuplicated?: boolean;
+  /** Id of the sibling parameter this one depends on (VariableValue: the variable parameter). */
+  dependsOn?: number;
 
   constructor(
     id: ActionParameterEnum | TriggerParameterEnum,

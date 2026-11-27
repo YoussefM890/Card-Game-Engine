@@ -147,6 +147,11 @@ export class PlayGameComponent implements OnInit, OnDestroy {
     this.updateItemStyles();
   }
 
+  /** The "Team" layer only makes sense when the game has real (non-solo) teams. */
+  get hasTeams(): boolean {
+    return !!this.game?.teams?.some(t => !t.solo);
+  }
+
   listenToGameObject() {
     this.signalrService.game$.subscribe((gameObject: Game) => {
       this.game = gameObject;

@@ -65,6 +65,12 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any) {
   form.get('width').setValue(data.width);
   form.get('height').setValue(data.height);
   form.setControl('grid', fb.control(data.grid));
+  // Modules the rules use are added on top by the builder and the server, so a missing list is fine.
+  form.get('modules').setValue(Array.isArray(data.modules) ? data.modules : []);
+  form.get('teams').setValue(Array.isArray(data.teams) ? data.teams.filter(t => !t?.solo) : []);
+  form.get('variables').setValue(Array.isArray(data.variables)
+    ? data.variables.map(v => normalizeVariable(v, data.players))
+    : []);
 
   // Emit a single event after all updates are complete
   playersArray.updateValueAndValidity({emitEvent: true});
@@ -96,6 +102,7 @@ function createTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup {
 
 function createRuleFormGroup(fb: FormBuilder, rule: any): FormGroup {
   return fb.group({
+    description: rule.description ?? '',
     triggers: fb.array((rule.triggers ?? []).map(trigger => createTriggerFormGroup(fb, trigger))),
     actions: fb.array((rule.actions ?? []).map(action => createActionFormGroup(fb, action))),
     rules: fb.array((rule.rules ?? []).map(subRule => createRuleFormGroup(fb, subRule)))
@@ -115,6 +122,7 @@ function createManualTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup 
     name: trigger.name,
     description: trigger.description,
     visibleTo: fb.array(trigger.visibleTo || []),
+    availableWhen: trigger.availableWhen ?? '',
   });
 }
 
@@ -123,8 +131,36 @@ function createPlayerFormGroup(fb: FormBuilder, player: any): FormGroup {
     id: player.id,
     role: player.role,
     description: player.description,
-    perspective: player.perspective
+    perspective: player.perspective,
+    teamId: player.teamId ?? null,
   });
+}
+
+/**
+ * Fills in the optional parts of a variable definition (options, visibility) and turns a starting value
+ * given by name (a choice name, a player role) into the id the builder's dropdowns use.
+ */
+function normalizeVariable(v: any, players: any[]): any {
+  const options: any[] = Array.isArray(v.options) ? v.options : [];
+  const byName = (list: any[], name: string, key: string) =>
+    list.find(x => String(x.id) === name || String(x[key]).toLowerCase() === name.toLowerCase());
+  let initialValue = v.initialValue == null ? null : String(v.initialValue).trim();
+  if (initialValue) {
+    if (v.type === 2) initialValue = String(byName(options, initialValue, 'name')?.id ?? initialValue);
+    if (v.type === 3) initialValue = String(byName(players, initialValue, 'role')?.id ?? initialValue);
+    if (v.type === 4) initialValue = initialValue.split(',')
+      .map(p => String(byName(players, p.trim(), 'role')?.id ?? p.trim())).join(',');
+  }
+  return {
+    ...v,
+    initialValue,
+    options,
+    visibility: {
+      audiences: v.visibility?.audiences ?? [0],
+      playerIds: v.visibility?.playerIds ?? [],
+      teamIds: v.visibility?.teamIds ?? [],
+    },
+  };
 }
 
 /** Removes // line comments and /* block comments *\/ that are outside of strings. */

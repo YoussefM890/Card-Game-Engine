@@ -31,3 +31,43 @@
   }
 }
 
+
+.teams-editor {
+  padding: 12px 16px 4px;
+}
+
+.teams-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  margin-bottom: 8px;
+
+  .teams-hint {
+    font-weight: 400;
+    font-size: 13px;
+    opacity: 0.7;
+  }
+}
+
+.teams-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.team-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  .team-name {
+    width: 180px;
+  }
+}
+
+// Wide tables (e.g. with the Team column) scroll sideways instead of being cut off.
+.table-scroll {
+  overflow-x: auto;
+}

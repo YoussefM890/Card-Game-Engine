@@ -12,6 +12,7 @@
         <app-parameter class="flex-grow-1"
                        [parameterForm]="convertToFormGroup(paramCtrl)"
                        [availableParameters]="parameters[i]"
+                       [siblings]="parametersArray"
                        (parameterChange)="updateParameters()"
         ></app-parameter>
         <button (click)="removeParameter(i)" class="remove-param-btn" title="Remove">

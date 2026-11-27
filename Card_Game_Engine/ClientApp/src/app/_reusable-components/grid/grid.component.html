@@ -5,10 +5,12 @@
   @if (mode === GridDisplayMode.DECK) {
     @for (gridItem of grid; track gridItem.topCard) {
       <div class="grid-item disable-text-selection" (click)="onCellClick(gridItem)"
-           [style]="getItemStyle(gridItem.id)"
+           [style]="getItemStyle(gridItem.id)" [attr.title]="gridItem.label || null"
       >
         @if (gridItem.topCard) {
           <app-card class="max" [card]="gridItem.topCard"></app-card>
+        } @else if (gridItem.label) {
+          <span class="cell-label">{{ gridItem.label }}</span>
         }
       </div>
     }
@@ -20,8 +22,12 @@
     }
   } @else if (mode === GridDisplayMode.INDEX) {
     @for (value of range(cols * rows); track value) {
-      <div (click)="onCellClick(value)" class="grid-item disable-text-selection" [style]="getItemStyle(value)">
+      <div (click)="onCellClick(value)" class="grid-item disable-text-selection" [style]="getItemStyle(value)"
+           [attr.title]="labels?.[value] || null">
         <span>{{ $index }}</span>
+        @if (labels?.[value]) {
+          <span class="cell-label">{{ labels[value] }}</span>
+        }
       </div>
     }
   } @else if (mode === GridDisplayMode.DEFAULT) {

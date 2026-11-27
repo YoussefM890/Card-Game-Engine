@@ -7,6 +7,7 @@ export namespace play_game {
     Visible = "2",
     Hidden = "3",
     Private = "4",
+    Team = "5",
   }
 
   export const VisibilityEnumView: Readonly<Record<VisibilityEnum, string>> = {
@@ -15,6 +16,7 @@ export namespace play_game {
     [VisibilityEnum.Visible]: "Visible",
     [VisibilityEnum.Hidden]: "Hidden",
     [VisibilityEnum.Private]: "Private",
+    [VisibilityEnum.Team]: "Team",
   };
 
   export class VisibilityOption {
@@ -67,6 +69,12 @@ export namespace play_game {
       ColorEnum.DarkYellow,
       ColorEnum.Yellow,
       'make the card visible only to you'
+    ),
+    new VisibilityOption(
+      VisibilityEnum.Team,
+      ColorEnum.DarkBlue,
+      ColorEnum.BabyBlue,
+      'make the card visible to you and your team'
     ),
     new VisibilityOption(
       VisibilityEnum.Hidden,

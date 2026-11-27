@@ -1,6 +1,16 @@
 <div class="player-role-display-compact">
   <!-- Enhanced vertical scoreboard with modern design -->
   <div class="scoreboard">
+    @if (sharedVariables.length > 0) {
+      <div class="game-variables">
+        @for (variable of sharedVariables; track variable.label) {
+          <div class="variable-line">
+            <span class="variable-name">{{ variable.label }}</span>
+            <span class="variable-value">{{ variable.display }}</span>
+          </div>
+        }
+      </div>
+    }
     @for (assignment of assignedUsers; track assignment.userId) {
       <div class="player-card"
            [class.current-user]="isCurrentUser(assignment)"
@@ -18,9 +28,14 @@
           <span [title]="assignment.userName" class="user-name">
             {{ assignment.userName }}
           </span>
-          <span class="score">
-            {{ getPlayerScore(assignment) }} pts
-          </span>
+          @if (getTeamName(assignment); as teamName) {
+            <span class="team-badge">
+              <mat-icon>groups</mat-icon>{{ teamName }}
+            </span>
+          }
+          @for (variable of getPlayerVariables(assignment); track variable.variableId) {
+            <span class="player-variable">{{ variable.name }}: {{ variable.display }}</span>
+          }
         </div>
       </div>
     }

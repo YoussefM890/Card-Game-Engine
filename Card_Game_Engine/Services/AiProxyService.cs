@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Card_Game_Engine.Engine;
 using Card_Game_Engine.Models.Ai;
 using Card_Game_Engine.Services.Providers;
 
@@ -24,7 +25,8 @@ public class AiProxyService
     {
         var provider = _providers.FirstOrDefault(p => p.Id == request.Provider)
                        ?? throw new ArgumentException($"Unknown provider: {request.Provider}");
-        var providerRequest = new AiProviderRequest(request.Messages, BuildSystemPrompt(), GetTemperature(request.Phase));
+        var providerRequest = new AiProviderRequest(request.Messages, BuildSystemPrompt(request.AskMode),
+            GetTemperature(request.Phase));
 
         await foreach (var chunk in provider.StreamAsync(providerRequest, ct))
         {
@@ -37,10 +39,37 @@ public class AiProxyService
         return phase == "generating" ? 0.1 : 0.7;
     }
 
-    private string BuildSystemPrompt()
+    private string BuildSystemPrompt(string askMode)
     {
-        return ConversationInstructions + "\n\n# CGE REFERENCE GUIDE\n\n" + LoadGuide(_env.ContentRootPath);
+        return ConversationInstructions + "\n\n" + AskModeInstructions(askMode) +
+               "\n\n# CGE REFERENCE GUIDE\n\n" + LoadGuide(_env.ContentRootPath)
+               + "\n\n# ENGINE CATALOG (GENERATED)\n\n" + CatalogMarkdown.Build();
     }
+
+    /// <summary>How much to ask before generating, as chosen in the chat (it can change between messages).</summary>
+    private static string AskModeInstructions(string askMode) => askMode switch
+    {
+        "build" => """
+            ## Question mode: JUST BUILD IT
+            The user chose not to be asked questions. Never ask. Pick the most common way to play for every
+            open choice and generate right away; list the choices you made in one short "Choices made" line
+            under "How to play" so the user can ask for changes.
+            """,
+        "thorough" => """
+            ## Question mode: ASK ABOUT EVERY CHOICE
+            Before generating, ask about every point where the game could reasonably be built in more than
+            one way: house rules, how a new hand/round starts (automatically when hands are empty, or with a
+            button), who deals, how scoring is triggered (automatic or a button), turn enforcement (buttons
+            locked to the current player or free play), what players may see, table layout. Ask in one
+            numbered list, each with a suggested default. Don't generate until the user answers or says go.
+            """,
+        _ => """
+            ## Question mode: ASK A LITTLE
+            Ask only when an important choice is really unclear and would change the game a lot (at most 3
+            short numbered questions, each with a suggested default). For well-known games, generate with the
+            usual rules and list the choices you made in one short "Choices made" line.
+            """,
+    };
 
     // How the assistant behaves inside the app's AI chat. The full reference guide is appended after this.
     private const string ConversationInstructions = """
@@ -52,23 +81,39 @@ public class AiProxyService
         its enums, its Game Object Structure, its patterns, its anti-patterns and its validation checklist.
 
         ## How to run the conversation
-        - If the description leaves something important unclear (players, deck, dealing, turn flow,
-          scoring, win condition, who can see which cards), ask at most 3 short, numbered questions.
-          Suggest a sensible default for each so the user can just say "ok".
-        - If the game is well known (War, Blackjack, Hearts, Chkobba, ...) or the user says to go ahead,
-          don't ask questions: just generate.
+        - Whether and how much to ask before generating is set by the QUESTION MODE section below
+          (the user can change it between messages; always follow the latest one). If the user says
+          "go ahead" or "just do it", generate.
         - Players can move any card by hand during play, so single-card moves are done by hand, not with
           buttons. Set each cell's visibility so hand moves work with the default "Cell" option (one click).
           Use manual triggers only for bulk moves (deal, collect, reveal all, new round), fixed multi-step
           sequences, automatic checks and score changes, with as few score buttons as possible plus a
           "Reset scores" button (see "Moving Cards by Hand vs Buttons" in the guide). Keep it to about 3-6 buttons:
           the builder allows at most 6 players and at most 6 manual triggers, so never generate more.
+        - Use the engine's features (section "Features, Teams, Variables and Formulas" in the guide):
+          scores are a "Score" player variable; track turns, phases, rounds and bids with variables;
+          move turns with Advance Variable; limit turn buttons with "availableWhen": "[Current] = me";
+          use teams for partnership games; automate win checks with a Condition trigger.
         - Don't call a rule impossible when players can do it by hand or on trust.
+
+        ## Rules that matter most (these win over older examples in the guide)
+        - Counting or comparing specific cards (most 7s, ties, diamonds, a card's presence): use ONE Condition
+          trigger (id 8) with rank(cell, 7), suit(cell, Diamonds), cards(cell) and and/or, e.g.
+          "rank(14, 7) >= 3 or (rank(14, 7) = 2 and rank(15, 7) = 2 and rank(14, 6) > rank(15, 6))".
+          Never approximate with nested Deck Card Count rules.
+        - Board layout: symmetric. Player 1's cells in the bottom rows, the opponent's in the top rows, shared
+          cells in the middle. Put 4 table cards in a centred square with gap cells (c . c / . . . / c . c) and
+          add spare empty table cells for cards that pile up. Never a single long strip.
+        - Deal and move with the default visibility (Cell): give each cell the right visibility and let cards
+          take it. Never use Visibility "4" (Only the mover) or "5" (Mover's team) to deal; only for a card a
+          player hides for themselves.
 
         ## Keep replies short: results only
         The user reads this in a small chat window and wants the result, not your reasoning.
-        - Never show your thinking, drafts, alternatives, corrections ("let me redo this") or long assumption lists.
-          Decide everything first, then write the reply once.
+        - Never show your thinking, drafts, alternatives, corrections ("let me redo this", "revised layout")
+          or long assumption lists. Decide the whole layout and every rule BEFORE writing anything; then write
+          the reply once, starting directly with "**Cells**". There is exactly one Cells table and one JSON
+          block in the whole reply. If you notice a mistake while writing, fix it silently in that one version.
         - No feasibility essays. If something is left to players' trust, say it in one line under "How to play".
 
         ## How to deliver the game
@@ -81,13 +126,34 @@ public class AiProxyService
         The app parses that code block with a strict JSON parser and loads it straight into the game builder, so:
         - It must be plain JSON: NO comments of any kind (ignore the guide's commented "Output Format" example),
           no trailing commas, no "..." placeholders, no omitted sections.
-        - Top-level keys exactly: "rules", "width", "height", "startingDeck", "manualTriggers", "players", "grid".
-        - Players use "id", "role", "description", "perspective". Manual triggers use "id", "name", "description", "visibleTo".
+        - Top-level keys: "rules", "width", "height", "startingDeck", "manualTriggers", "players", "grid",
+          plus "modules", "variables" and "teams" when the game uses them (most games: "modules": ["variables"]
+          and a "Score" variable).
+        - Players use "id", "role", "description", "perspective" (and "teamId" in team games). Manual triggers
+          use "id", "name", "description", "visibleTo" (and optionally "availableWhen").
+        - Never use the removed score actions (4, 5) or score triggers (3, 5, 6).
         - Every rule has "triggers", "actions" and "rules" arrays (use [] when empty).
         - Parameter values are always strings.
         - Every grid position referenced by a rule exists in "grid" (0 to width*height-1), with visibility set correctly.
+        - Give every cell that matters a short "label" in "grid" ("Draw pile", "Table", "Alice's hand") and every
+          rule a one-line "description" saying what it is for; players see both in the builder and on the board.
+        - Leave out parameters that only repeat their default (Card Count 1, Visibility "1" Cell, Behavior "0",
+          Steps 1, Amount 1). Set Move Cards visibility only to override the target cell's own visibility.
         - List the full starting deck card by card.
-        Before answering, run through the guide's Configuration Validation Checklist silently and fix any problems.
+        Before answering, check the game silently (never print this) and fix anything that fails:
+        1. Fixed checks (the app runs the same ones on your answer and shows the user what fails):
+           - Every player who holds cards has hand cells visible to them (visibility 4, visibleTo that player).
+             Never deal a player's hand into cells hidden from everyone.
+           - The board is symmetric: turned 180°, each player's own cells face another player's own cells and
+             shared cells face shared cells. Shared cells (table, draw pile) are in the middle.
+           - No parameter just repeats its default, and Move Cards sets no visibility the target cells already have.
+           - Every cell a rule uses is on the board; "grid" lists only cells that are labelled or used.
+           - Player values are player ids, names or "me"; formulas only use variables that exist.
+           - Every button has a rule; at most 6 buttons and 6 players; no removed score ids (actions 4, 5;
+             triggers 3, 5, 6).
+        2. Game-specific checks: write 3 to 5 checks for THIS game for yourself (e.g. "the redeal only touches
+           hands", "scoring runs before the collect", "the 2-2 sevens tie looks at sixes") and verify each.
+        Then also run the guide's Configuration Validation Checklist.
         If the user asks for a change later, reply with the full updated JSON again, not a partial diff.
         """;
 

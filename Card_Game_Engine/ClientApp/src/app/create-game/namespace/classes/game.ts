@@ -3,6 +3,8 @@ import {Rule} from "../../../_reusable-components/rule/namespace/classes/rule";
 import {GridItem} from "./grid-item";
 import {ManualTrigger} from "./manual-trigger";
 import {Player} from "./player";
+import {Team} from "./team";
+import {VariableDefinition} from "./variable";
 
 export class Game {
   rules: Rule[]
@@ -12,6 +14,12 @@ export class Game {
   height: number
   manualTriggers: ManualTrigger[]
   players: Player[]
+  /** Feature module keys the game switches on; core is always on. */
+  modules?: string[]
+  /** Creator-made teams (teams module). */
+  teams?: Team[]
+  /** Game variables (variables module). */
+  variables?: VariableDefinition[]
 
   constructor(
     rules: Rule[],

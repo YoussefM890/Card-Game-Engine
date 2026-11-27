@@ -1,3 +1,5 @@
+using Card_Game_Engine.Engine;
+using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Exceptions;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
@@ -137,6 +139,11 @@ public class GameEngineController : Hub
         room.Players = createGame.Players;
         room.ManualTriggers = createGame.ManualTriggers;
         room.UpdateRules(createGame.Rules);
+        room.Modules = EngineModules.Resolve(createGame.Modules, createGame.Rules,
+            EngineModules.UsedBySetup(createGame));
+        room.Teams = Team.Resolve(room.Modules.Contains(Modules.Teams), createGame.Teams, room.Players);
+        room.Variables = room.Modules.Contains(Modules.Variables) ? createGame.Variables ?? new() : new();
+        room.ResetVariables();
 
         // Broadcast updated room state AND game object (so players update in real-time)
         await BroadcastRoomState(room);
@@ -151,37 +158,29 @@ public class GameEngineController : Hub
         Console.WriteLine("InvokeExplicitAction called!");
         var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
         room!.RuleService.ProcessActions(new List<Action> { action }, Context.ConnectionId);
-        var width = room.CardContainerService.GetWidth();
-        var height = room.CardContainerService.GetHeight();
-        var players = room.Players;
-        var userAssignments = GetUserAssignments(room);
-
-        foreach (var user in room.Users)
-        {
-            var transferGrid = room.GetTransferGrid(user.Id);
-            var manualTriggers = room.GetManualTriggersByUser(user.Id);
-            GameObject gameObject = new(transferGrid, width, height, manualTriggers, players, userAssignments);
-            await Clients.Client(user.Id).SendAsync("ReceiveGameObject", gameObject);
-        }
+        await BroadcastGameObject(room);
     }
 
     public async Task InvokeExplicitTrigger(int triggerId)
     {
         // Console.WriteLine("InvokeExplicitTrigger called!");
         var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
-        room!.RuleService.FireTriggerIfFound(triggerId, Context.ConnectionId);
-        var width = room.CardContainerService.GetWidth();
-        var height = room.CardContainerService.GetHeight();
-        var players = room.Players;
-        var userAssignments = GetUserAssignments(room);
 
-        foreach (var user in room.Users)
+        // Buttons (negative ids) only work for players who see them and while their condition holds.
+        if (triggerId < 0)
         {
-            var transferGrid = room.GetTransferGrid(user.Id);
-            var manualTriggers = room.GetManualTriggersByUser(user.Id);
-            GameObject gameObject = new(transferGrid, width, height, manualTriggers, players, userAssignments);
-            await Clients.Client(user.Id).SendAsync("ReceiveGameObject", gameObject);
+            var button = room!.ManualTriggers.FirstOrDefault(t => t.Id == triggerId);
+            var playerId = room.GetPlayerIdForUser(Context.ConnectionId);
+            if (button == null || playerId == null || !room.IsManualTriggerAvailable(button, playerId.Value))
+            {
+                await Clients.Caller.SendAsync("ReceiveAlert",
+                    new Alert($"\"{button?.Name ?? "This button"}\" can't be used right now.", AlertTypeEnum.Warning));
+                return;
+            }
         }
+
+        room!.RuleService.FireTriggerIfFound(triggerId, Context.ConnectionId);
+        await BroadcastGameObject(room);
     }
 
     public async Task AssignPlayerToUser(string userId, int playerId)
@@ -266,32 +265,59 @@ public class GameEngineController : Hub
     // Helper method to broadcast game object to all users
     private async Task BroadcastGameObject(Room room)
     {
-        var width = room.CardContainerService.GetWidth();
-        var height = room.CardContainerService.GetHeight();
-        var players = room.Players;
-        var userAssignments = GetUserAssignments(room);
-
         foreach (var user in room.Users)
         {
-            var transferGrid = room.GetTransferGrid(user.Id);
-            var manualTriggers = room.GetManualTriggersByUser(user.Id);
-            GameObject gameObject = new(transferGrid, width, height, manualTriggers, players, userAssignments);
-            await Clients.Client(user.Id).SendAsync("ReceiveGameObject", gameObject);
+            await Clients.Client(user.Id).SendAsync("ReceiveGameObject", BuildGameObject(room, user.Id));
         }
     }
 
     // Helper method to send game object to a specific user
     private async Task BroadcastGameObjectToUser(Room room, string userId)
     {
-        var width = room.CardContainerService.GetWidth();
-        var height = room.CardContainerService.GetHeight();
-        var players = room.Players;
-        var userAssignments = GetUserAssignments(room);
+        await Clients.Client(userId).SendAsync("ReceiveGameObject", BuildGameObject(room, userId));
+    }
 
-        var transferGrid = room.GetTransferGrid(userId);
-        var manualTriggers = room.GetManualTriggersByUser(userId);
-        GameObject gameObject = new(transferGrid, width, height, manualTriggers, players, userAssignments);
-        await Clients.Client(userId).SendAsync("ReceiveGameObject", gameObject);
+    // The game state one user may see (their view of the grid and their buttons).
+    private GameObject BuildGameObject(Room room, string userId)
+    {
+        return new GameObject(
+            room.GetTransferGrid(userId),
+            room.CardContainerService.GetWidth(),
+            room.CardContainerService.GetHeight(),
+            room.GetManualTriggersByUser(userId),
+            room.Players,
+            GetUserAssignments(room))
+        {
+            Teams = room.Teams,
+            Modules = room.Modules.ToList(),
+            Variables = VisibleVariables(room, userId),
+        };
+    }
+
+    // The variable values this user may see, ready to show.
+    private static List<VariableValueDto> VisibleVariables(Room room, string userId)
+    {
+        var viewer = room.GetPlayerIdForUser(userId);
+        var result = new List<VariableValueDto>();
+        foreach (var def in room.Variables)
+        {
+            foreach (var owner in VariableStore.OwnersOf(def, room.Players, room.Teams))
+            {
+                var ownerPlayers = def.Scope switch
+                {
+                    VariableScopeEnum.Player => new List<int> { owner },
+                    VariableScopeEnum.Team => room.Players.Where(p => p.TeamId == owner).Select(p => p.Id).ToList(),
+                    _ => new List<int>(),
+                };
+                if (!def.Visibility.CanSee(viewer, ownerPlayers, room.GetTeamOf)) continue;
+
+                var value = room.VariableValues.Get(def.Id, owner) ?? "";
+                result.Add(new VariableValueDto(def.Id, def.Name, def.Scope, owner,
+                    VariableValues.Display(def, value, room.Players)));
+            }
+        }
+
+        return result;
     }
 
     // Helper method to get user assignments for GameObject (maps from existing RoomUserPlayer)

@@ -7,4 +7,10 @@ public class GridItem
     public int Id { get; set; }
     public GridItemVisibility Visibility { get; set; }
     public List<int> VisibleTo { get; set; } = new();
+
+    /// <summary>Teams whose members see this cell (Specific visibility), besides the VisibleTo players.</summary>
+    public List<int> VisibleToTeams { get; set; } = new();
+
+    /// <summary>A short name shown on the cell, e.g. "Draw pile" or "Alice's hand".</summary>
+    public string? Label { get; set; }
 }

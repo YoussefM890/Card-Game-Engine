@@ -1,0 +1,73 @@
+import {ParameterValueTypeEnum} from "../../../_reusable-components/parameter/namespace/enums/parameter-value-type.enum";
+
+/** Mirrors the backend Engine/Definitions.cs records served by GET api/catalog. */
+
+export interface OptionDefinition {
+  value: any;
+  display: string;
+  description?: string;
+}
+
+export interface ParameterDefinition {
+  id: number;
+  key: string;
+  display: string;
+  description?: string;
+  type: ParameterValueTypeEnum;
+  options: OptionDefinition[];
+  /** Runtime option list the builder fills in itself (see OptionSources). */
+  optionSource?: string;
+  filterType?: number;
+  default?: string;
+  cannotBeUsedWith: number[];
+  canBeDuplicated: boolean;
+  /** Id of another parameter of the same trigger/action this one depends on (e.g. its variable). */
+  dependsOn?: number;
+  /** Module this parameter needs; hidden while that module is off. */
+  module?: string;
+}
+
+export interface ElementDefinition {
+  id: number;
+  key: string;
+  display: string;
+  description?: string;
+  module: string;
+  parameters: ParameterDefinition[];
+}
+
+export enum TriggerKindEnum {
+  Event = 0,
+  Condition = 1,
+}
+
+export interface TriggerDefinition extends ElementDefinition {
+  kind: TriggerKindEnum;
+}
+
+export type ActionDefinition = ElementDefinition;
+
+/** A feature module: a group of triggers and actions a game switches on only if it uses it. */
+export interface ModuleDefinition {
+  key: string;
+  display: string;
+  description?: string;
+  /** On in a new game. */
+  defaultEnabled: boolean;
+  /** Always on and not offered as a choice (the core engine). */
+  alwaysOn: boolean;
+}
+
+export interface EngineCatalog {
+  modules: ModuleDefinition[];
+  triggers: TriggerDefinition[];
+  actions: ActionDefinition[];
+}
+
+/** Names of runtime option lists, matching the backend's OptionSources. */
+export const OptionSources = {
+  Players: 'players',
+  PlayersOrMe: 'playersOrMe',
+  Teams: 'teams',
+  Variables: 'variables',
+} as const;

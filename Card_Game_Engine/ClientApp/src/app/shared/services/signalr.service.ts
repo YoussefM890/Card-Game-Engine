@@ -18,6 +18,7 @@ import {Player} from "../../create-game/namespace/classes/player";
 import {User} from "../../play-game/namespace/classes/user";
 import {RoomState} from "../models/classes/room-state";
 import {rotateGrid} from "./signalr.functions";
+import {defaultScoreVariable} from "../../create-game/namespace/classes/variable";
 
 @Injectable({
   providedIn: 'root'
@@ -41,6 +42,12 @@ export class SignalRService {
   public createGameForm: FormGroup;
   private PlayersSubject = new BehaviorSubject<Player[]>([]);
   public Players$ = this.PlayersSubject.asObservable();
+  // Feature module keys chosen in the builder (null until defaults are applied) and the rules being built.
+  private ModulesSubject = new BehaviorSubject<string[] | null>(null);
+  public Modules$ = this.ModulesSubject.asObservable();
+  private DraftSubject = new BehaviorSubject<any>(null);
+  /** The whole game being built (form value), for things that depend on rules, players and teams. */
+  public Draft$ = this.DraftSubject.asObservable();
   private UsersSubject = new BehaviorSubject<User[]>([]);
   public userInfo$ = this.userInfoSubject.asObservable();
   public Users$ = this.UsersSubject.asObservable();
@@ -51,6 +58,7 @@ export class SignalRService {
   private manualTriggersSubscription: Subscription;
   public connectionId$ = this.connectionIdSubject.asObservable();
   private playersSubscription: Subscription;
+  private gameShapeSubscription: Subscription;
 
   constructor(private fb: FormBuilder,
               private configService: ConfigService,
@@ -179,10 +187,14 @@ export class SignalRService {
         grid: {},
         manualTriggers: this.fb.array([]),
         players: this.fb.array([this.buildDefaultPlayer()]),
+        modules: [null],
+        teams: [[]],
+        variables: [[defaultScoreVariable()]],
       });
     // this.createGameForm = JsonToForm(defaultGameObject);
     this.listenToPlayers();
     this.listenToManualTriggers();
+    this.listenToGameShape();
   }
 
   private receiveErrorMessageListener = () => {
@@ -216,6 +228,7 @@ export class SignalRService {
       role: ["Player 1", [Validators.required]],
       description: [null],
       perspective: [PerspectiveEnum.Bottom, [Validators.required]],
+      teamId: [null],
     });
   }
 
@@ -270,6 +283,18 @@ export class SignalRService {
       });
   }
 
+
+  /** Publishes the chosen modules and the rules, which decide what the builder's dropdowns offer. */
+  private listenToGameShape() {
+    this.gameShapeSubscription?.unsubscribe();
+    const modulesControl = this.createGameForm.get('modules');
+    this.gameShapeSubscription = modulesControl.valueChanges
+      .pipe(startWith(modulesControl.value))
+      .subscribe(modules => this.ModulesSubject.next(modules));
+    this.gameShapeSubscription.add(this.createGameForm.valueChanges
+      .pipe(startWith(this.createGameForm.value))
+      .subscribe(draft => this.DraftSubject.next(draft)));
+  }
 
   //implicit player changes
 

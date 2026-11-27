@@ -63,6 +63,19 @@
                   <p class="game-error">{{ error }}</p>
                 }
 
+                @if (checksFor(message); as checks) {
+                  <div class="game-checks">
+                    <div class="game-checks-title">Checked against the engine's rules</div>
+                    <app-game-checks [checks]="checks"></app-game-checks>
+                    @if (hasProblems(checks)) {
+                      <button (click)="askToFixChecks(checks)" [disabled]="chat.busy" mat-stroked-button>
+                        <mat-icon>build</mat-icon>
+                        Ask the AI to fix these
+                      </button>
+                    }
+                  </div>
+                }
+
                 <div class="game-actions">
                   @if (!parseError(message) && !loadErrors.get(message)) {
                     <button (click)="loadGame(message)" color="accent" mat-raised-button [disabled]="chat.busy">
@@ -125,6 +138,14 @@
         @for (p of chat.providers; track p.id) {
           <option [value]="p.id">{{ p.label }}</option>
         }
+      </select>
+    </label>
+    <label class="provider" matTooltip="How much the AI asks before building. You can change it any time.">
+      <span>Questions:</span>
+      <select [(ngModel)]="chat.askMode" [disabled]="chat.busy">
+        <option value="build">Just build it</option>
+        <option value="light">Ask a little</option>
+        <option value="thorough">Ask about every choice</option>
       </select>
     </label>
     <span class="flex-spacer"></span>

@@ -8,6 +8,7 @@ import {CdkDragDrop, CdkDropList, DragDropModule, moveItemInArray} from '@angula
 import {RuleDragDropService} from './rule-drag-drop.service';
 import {MatIcon} from "@angular/material/icon";
 import {Subscription} from 'rxjs';
+import {TextFieldModule} from '@angular/cdk/text-field';
 
 @Component({
   selector: 'app-rule',
@@ -20,7 +21,8 @@ import {Subscription} from 'rxjs';
     MatIconButton,
     TriggerComponent,
     DragDropModule,
-    MatIcon
+    MatIcon,
+    TextFieldModule,
   ],
   templateUrl: './rule.component.html',
   styleUrl: './rule.component.scss'
@@ -120,6 +122,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
 
   addInnerRule() {
     const ruleForm = this.fb.group({
+      description: [''],
       triggers: this.fb.array([]),
       rules: this.fb.array([]),
       actions: this.fb.array([])
@@ -265,6 +268,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private duplicateRuleRecursive(ruleValue: any): FormGroup {
     return this.fb.group({
+      description: [ruleValue.description ?? ''],
       triggers: this.fb.array(
         (ruleValue.triggers || []).map((trigger: any) =>
           this.fb.group({

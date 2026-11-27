@@ -5,8 +5,8 @@ public enum TriggerEnum
     GameStart = 0,
     CardMoved = 1,
     DeckCardCount = 2,
-    ScoreSingle = 3,
+    // 3 (ScoreSingle), 5 (ScoreGroup) and 6 (ScorePair) are retired: use the Variable trigger. Do not reuse.
     Formula = 4,
-    ScoreGroup = 5,
-    ScorePair = 6,
+    Variable = 7,
+    Condition = 8,
 }

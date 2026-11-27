@@ -1,0 +1,103 @@
+namespace Card_Game_Engine.Engine;
+
+/// <summary>
+/// How the builder edits a parameter's value. The numbers match the frontend's ParameterValueTypeEnum.
+/// </summary>
+public enum ParameterTypeEnum
+{
+    Text = 0,
+    Select = 1,
+    Positions = 2,
+    Filter = 3,
+    Formula = 4,
+    MultiSelect = 5,
+
+    /// <summary>A value of the variable chosen in the parameter named by DependsOn (editor follows its type).</summary>
+    VariableValue = 6,
+}
+
+/// <summary>Whether a trigger reacts to a named event (fired explicitly) or to a change in the game state.</summary>
+public enum TriggerKindEnum
+{
+    /// <summary>Fired by name only, e.g. GameStart. Never matched by state checks.</summary>
+    Event = 0,
+
+    /// <summary>Checked after every action against the state before and after it.</summary>
+    Condition = 1,
+}
+
+/// <summary>Names of runtime option lists the builder fills in itself (they depend on the game being built).</summary>
+public static class OptionSources
+{
+    public const string Players = "players";
+
+    /// <summary>The players plus "me" (the player who pressed the button / moved the card).</summary>
+    public const string PlayersOrMe = "playersOrMe";
+    public const string Teams = "teams";
+    public const string Variables = "variables";
+}
+
+/// <summary>Modules group engine features so a game can switch on only what it uses.</summary>
+public static class Modules
+{
+    public const string Core = "core";
+    public const string Teams = "teams";
+    public const string Variables = "variables";
+}
+
+/// <summary>One choice of a Select or MultiSelect parameter. Value keeps its JSON type (number or string).</summary>
+public record OptionDefinition(object Value, string Display, string? Description = null);
+
+/// <summary>Describes one parameter of a trigger or action, for the builder, the AI catalog and validation.</summary>
+public record ParameterDefinition
+{
+    public required int Id { get; init; }
+    public required string Key { get; init; }
+    public required string Display { get; init; }
+    public string? Description { get; init; }
+    public ParameterTypeEnum Type { get; init; } = ParameterTypeEnum.Text;
+
+    /// <summary>Fixed choices for Select / MultiSelect.</summary>
+    public List<OptionDefinition> Options { get; init; } = new();
+
+    /// <summary>Runtime choices filled by the builder instead of fixed Options (see <see cref="OptionSources"/>).</summary>
+    public string? OptionSource { get; init; }
+
+    /// <summary>Filter kind for Filter parameters (FilterEnum value).</summary>
+    public int? FilterType { get; init; }
+
+    /// <summary>Default used by the engine when the parameter is left out, shown to creators and the AI.</summary>
+    public string? Default { get; init; }
+
+    /// <summary>Ids of parameters of the same trigger/action that cannot be set together with this one.</summary>
+    public List<int> CannotBeUsedWith { get; init; } = new();
+
+    public bool CanBeDuplicated { get; init; }
+
+    /// <summary>Id of another parameter of the same trigger/action this one depends on (e.g. its variable).</summary>
+    public int? DependsOn { get; init; }
+
+    /// <summary>Module this parameter needs (null = always offered), e.g. team targets need Teams.</summary>
+    public string? Module { get; init; }
+}
+
+/// <summary>Shared shape of trigger and action definitions.</summary>
+public abstract record ElementDefinition
+{
+    public required int Id { get; init; }
+
+    /// <summary>Stable machine name, e.g. "moveCard". Ids stay the format stored in game JSON.</summary>
+    public required string Key { get; init; }
+
+    public required string Display { get; init; }
+    public string? Description { get; init; }
+    public string Module { get; init; } = Modules.Core;
+    public List<ParameterDefinition> Parameters { get; init; } = new();
+}
+
+public record TriggerDefinition : ElementDefinition
+{
+    public TriggerKindEnum Kind { get; init; } = TriggerKindEnum.Condition;
+}
+
+public record ActionDefinition : ElementDefinition;

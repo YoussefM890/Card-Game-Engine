@@ -88,3 +88,20 @@
     font-size: 0.75rem;
   }
 }
+
+// A cell's label: under the index in the builder, in place of a card when the cell is empty in play.
+.grid-item .cell-label {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  right: 2px;
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.1;
+  text-align: center;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}

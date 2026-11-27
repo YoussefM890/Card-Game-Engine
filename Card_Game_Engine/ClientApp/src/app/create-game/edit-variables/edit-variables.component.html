@@ -1,0 +1,168 @@
+<app-dialog-header icon="data_object" title="Game Variables"></app-dialog-header>
+
+<div [formGroup]="form" class="variables-body">
+  <p class="intro">
+    Values the rules can change and react to: rounds, phases, whose turn it is, bids. Each one starts at its
+    starting value when the game starts.
+  </p>
+
+  <div formArrayName="variables" class="variables-list">
+    @for (variable of variablesArray.controls; track variable; let i = $index) {
+      <div class="variable-card" [formGroupName]="i">
+        <!-- Header: name and delete -->
+        <div class="card-header">
+          <mat-form-field appearance="fill" class="name">
+            <mat-label>Name</mat-label>
+            <input formControlName="name" matInput>
+          </mat-form-field>
+          <button (click)="removeVariable(i)" class="delete-btn" color="warn" mat-icon-button
+                  [matTooltip]="'Delete ' + variable.value.name" [attr.aria-label]="'Delete ' + variable.value.name">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+
+        <!-- What it is -->
+        <div class="row">
+          <mat-form-field appearance="fill">
+            <mat-label>Type</mat-label>
+            <mat-select (selectionChange)="onTypeChange(variable)" formControlName="type">
+              @for (option of typeOptions; track option.value) {
+                <mat-option [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill">
+            <mat-label>Belongs to</mat-label>
+            <mat-select (selectionChange)="onScopeChange(variable)" formControlName="scope">
+              @for (option of scopeOptions; track option.value) {
+                <mat-option [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <!-- Each editor has its own field, so the label always sits correctly -->
+          @switch (variable.value.type) {
+            @case (types.Number) {
+              <mat-form-field appearance="fill">
+                <mat-label>Starting value</mat-label>
+                <input formControlName="initialValue" matInput type="number">
+              </mat-form-field>
+            }
+            @case (types.Boolean) {
+              <mat-form-field appearance="fill">
+                <mat-label>Starting value</mat-label>
+                <mat-select formControlName="initialValue">
+                  <mat-option value="true">Yes</mat-option>
+                  <mat-option value="false">No</mat-option>
+                </mat-select>
+              </mat-form-field>
+            }
+            @case (types.Enum) {
+              <mat-form-field appearance="fill">
+                <mat-label>Starting value</mat-label>
+                <mat-select formControlName="initialValue">
+                  @for (option of variable.value.options; track option.id) {
+                    <mat-option [value]="'' + option.id">{{ option.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+            @case (types.Player) {
+              <mat-form-field appearance="fill">
+                <mat-label>Starting value</mat-label>
+                <mat-select formControlName="initialValue">
+                  <mat-option value="">Nobody</mat-option>
+                  @for (player of data.players; track player.id) {
+                    <mat-option [value]="'' + player.id">{{ player.role }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+            @case (types.PlayerList) {
+              <mat-form-field appearance="fill">
+                <mat-label>Starting value</mat-label>
+                <mat-select (selectionChange)="setPlayerList(variable, $event.value)" [value]="playerList(variable)"
+                            multiple>
+                  @for (player of data.players; track player.id) {
+                    <mat-option [value]="'' + player.id">{{ player.role }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+          }
+        </div>
+
+        <!-- Choices: a vertical list you reorder by dragging -->
+        @if (variable.value.type === types.Enum) {
+          <div class="choices">
+            <span class="label">Choices, in order (drag to reorder)</span>
+            <div (cdkDropListDropped)="dropOption(variable, $event)" cdkDropList class="choice-list"
+                 formArrayName="options">
+              @for (option of options(variable).controls; track option; let o = $index) {
+                <div cdkDrag class="choice" [formGroupName]="o">
+                  <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>
+                  <span class="choice-index">{{ o + 1 }}</span>
+                  <input class="choice-name" formControlName="name" [attr.aria-label]="'Choice ' + (o + 1)">
+                  <button (click)="removeOption(variable, o)" [disabled]="options(variable).length <= 1"
+                          mat-icon-button aria-label="Remove choice" matTooltip="Remove choice">
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </div>
+              }
+            </div>
+            <button (click)="addOption(variable)" class="add-choice" color="primary" mat-stroked-button>
+              <mat-icon>add</mat-icon>
+              Add Choice
+            </button>
+          </div>
+        }
+
+        <!-- Who can see it -->
+        <div class="row" formGroupName="visibility">
+          <mat-form-field appearance="fill">
+            <mat-label>Who can see it</mat-label>
+            <mat-select (selectionChange)="onAudiencesChange(variable, $event.value)" formControlName="audiences"
+                        multiple>
+              @for (option of audiencesFor(variable); track option.value) {
+                <mat-option [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
+              }
+            </mat-select>
+            @if (isHidden(variable)) {
+              <mat-hint>Hidden from everyone (only rules can use it)</mat-hint>
+            }
+          </mat-form-field>
+          @if (hasAudience(variable, audiences.SpecificPlayers)) {
+            <mat-form-field appearance="fill">
+              <mat-label>Players</mat-label>
+              <mat-select formControlName="playerIds" multiple>
+                @for (player of data.players; track player.id) {
+                  <mat-option [value]="player.id">{{ player.role }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+          @if (data.teamsEnabled && hasAudience(variable, audiences.SpecificTeams)) {
+            <mat-form-field appearance="fill">
+              <mat-label>Teams</mat-label>
+              <mat-select formControlName="teamIds" multiple>
+                @for (team of data.teams; track team.value) {
+                  <mat-option [value]="team.value">{{ team.display }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+        </div>
+      </div>
+    } @empty {
+      <p class="intro">No variables yet.</p>
+    }
+  </div>
+</div>
+
+<div class="actions">
+  <button (click)="addVariable()" color="primary" mat-raised-button>
+    <mat-icon>add</mat-icon>
+    Add Variable
+  </button>
+  <button (click)="save()" color="accent" mat-raised-button>Save</button>
+</div>

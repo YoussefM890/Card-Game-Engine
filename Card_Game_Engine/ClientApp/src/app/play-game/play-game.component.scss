@@ -111,6 +111,13 @@
   align-items: center;
   gap: var(--space-1);
   font-size: 0.85rem !important;
+
+  // A button whose "available when" is false: clearly greyed out.
+  &:disabled {
+    background: linear-gradient(135deg, #8d8d8d 0%, #b0b0b0 100%) !important;
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
 }
 
 // ============================================

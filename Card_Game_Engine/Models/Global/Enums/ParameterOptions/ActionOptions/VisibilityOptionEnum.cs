@@ -7,4 +7,5 @@ public enum VisibilityOptionEnum
     Visible = 2,
     Hidden = 3,
     Private = 4, //visible only to the player who moved it
+    MoversTeam = 5, //visible to everyone on the mover's team
 }

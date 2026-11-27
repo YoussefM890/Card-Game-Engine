@@ -7,6 +7,9 @@ import {MatButton} from "@angular/material/button";
 import {gameJson} from "./dummy-rules";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {applyGameToForm, parseGameJson} from "./game-json";
+import {CatalogService, dropDefaultParameters} from "../../shared/services/catalog.service";
+import {GameCheckService} from "../../shared/services/game-check.service";
+import {MatCheckbox} from "@angular/material/checkbox";
 import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/dialog-header.component";
 
 @Component({
@@ -21,6 +24,7 @@ import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/di
     MatButton,
     MatLabel,
     DialogHeaderComponent,
+    MatCheckbox,
   ],
   templateUrl: './import-rules.component.html',
   styleUrls: ['./import-rules.component.scss']
@@ -33,7 +37,9 @@ export class ImportRulesComponent {
     @Inject(MAT_DIALOG_DATA) public data: any,
     public dialogRef: MatDialogRef<ImportRulesComponent>,
     private fb: FormBuilder,
-    private service: SignalRService
+    private service: SignalRService,
+    private catalog: CatalogService,
+    public checker: GameCheckService,
   ) {
   }
 
@@ -41,7 +47,9 @@ export class ImportRulesComponent {
 
   onSubmit() {
     try {
-      applyGameToForm(this.form, this.fb, parseGameJson(this.gameJson));
+      const data = parseGameJson(this.gameJson);
+      applyGameToForm(this.form, this.fb,
+        this.checker.removeDefaultsOnImport ? dropDefaultParameters(data, this.catalog.latest) : data);
       this.dialogRef.close();
     } catch (e: any) {
       this.error = e?.message ?? String(e);

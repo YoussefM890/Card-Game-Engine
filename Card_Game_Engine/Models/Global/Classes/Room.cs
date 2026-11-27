@@ -1,6 +1,9 @@
 using Card_Game_Engine.Models.CreateGame.Classes;
 using Card_Game_Engine.Models.Global.Enums;
 using Card_Game_Engine.Services;
+using Card_Game_Engine.Engine;
+using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Variables;
 
 namespace Card_Game_Engine.Models.Global.Classes;
 
@@ -26,6 +29,28 @@ public class Room
     public List<ManualTrigger> ManualTriggers { get; set; }
     public List<Rule> Rules { get; private set; }
     public List<RoomUserPlayer> UserPlayerAssociations { get; set; } = new List<RoomUserPlayer>();
+
+    /// <summary>Feature modules this game has on (always includes core). Set when a game is created.</summary>
+    public HashSet<string> Modules { get; set; } = new();
+
+    /// <summary>Every team of the game, solo teams included (see <see cref="Team.Resolve"/>).</summary>
+    public List<Team> Teams { get; set; } = new();
+
+    /// <summary>The game's variables (variables module) and their current values.</summary>
+    public List<VariableDefinition> Variables { get; set; } = new();
+
+    public VariableStore VariableValues { get; set; } = new();
+
+    /// <summary>Puts every variable back to its starting value (at game creation and at Game Start).</summary>
+    public void ResetVariables()
+    {
+        VariableValues = VariableStore.Initial(Variables, Players, Teams);
+    }
+
+    public VariableDefinition? GetVariable(int id) => Variables.FirstOrDefault(v => v.Id == id);
+
+    /// <summary>The team id of a player, or null if unknown.</summary>
+    public int? GetTeamOf(int playerId) => Players.FirstOrDefault(p => p.Id == playerId)?.TeamId;
     public RuleService RuleService { get; private set; }
     public CardContainerService CardContainerService { get; private set; }
     public PlayerService PlayerService { get; private set; }
@@ -56,39 +81,34 @@ public class Room
             {
                 Id = item.Id,
                 TopCard = topCardTransfer,
+                Label = item.Label,
             };
         }).ToList();
     }
 
+    /// <summary>
+    /// Whether a viewer sees a card face up: Visible / Hidden, Specific (listed players or members of listed
+    /// teams), or Cell (whatever the cell it lies in says). Spectators only see what is visible to all.
+    /// </summary>
     private bool DetermineCardVisibility(Card card, GridItem gridItem, int? playerId)
     {
-        switch (card.Visibility)
+        return card.Visibility switch
         {
-            case CardVisibilityEnum.Visible:
-                return true;
-
-            case CardVisibilityEnum.Hidden:
-                return false;
-
-            case CardVisibilityEnum.Cell:
-                // Dynamically resolve based on grid item visibility
-                return gridItem.Visibility == GridItemVisibility.Visible;
-
-            case CardVisibilityEnum.Specific:
-                // Check if the current player can see this card
-                if (playerId == null)
-                    return false;
-
-                // First check card-specific visibility
-                return card.VisibleTo.Contains(playerId.Value);
-
-                // If no specific visibility is set, default to hidden
-                return false;
-
-            default:
-                return true;
-        }
+            CardVisibilityEnum.Visible => true,
+            CardVisibilityEnum.Hidden => false,
+            CardVisibilityEnum.Specific => SeesSpecific(card.VisibleTo, card.VisibleToTeams, playerId),
+            CardVisibilityEnum.Cell => gridItem.Visibility switch
+            {
+                GridItemVisibility.Visible => true,
+                GridItemVisibility.Hidden => false,
+                _ => SeesSpecific(gridItem.VisibleTo, gridItem.VisibleToTeams, playerId),
+            },
+            _ => true,
+        };
     }
+
+    private bool SeesSpecific(List<int> players, List<int> teams, int? playerId) =>
+        playerId is { } p && (players.Contains(p) || (GetTeamOf(p) is { } team && teams.Contains(team)));
 
     public List<ManualTrigger> GetManualTriggersByUser(string userId)
     {
@@ -102,10 +122,35 @@ public class Room
 
     public List<ManualTrigger> GetManualTriggersByPlayer(int playerId)
     {
-        // VisibleTo is a List<string> of player IDs
+        // Copies, each saying whether the button works for this player right now.
         return ManualTriggers
             .Where(t => t.VisibleTo.Contains(playerId))
+            .Select(t => new ManualTrigger
+            {
+                Id = t.Id, Name = t.Name, Description = t.Description, VisibleTo = t.VisibleTo,
+                AvailableWhen = t.AvailableWhen, Available = IsManualTriggerAvailable(t, playerId),
+            })
             .ToList();
+    }
+
+    /// <summary>
+    /// Whether a button may be pressed by a player now: it is visible to them and its "available when"
+    /// formula holds ("me" = that player). A broken formula is logged and leaves the button usable.
+    /// </summary>
+    public bool IsManualTriggerAvailable(ManualTrigger trigger, int playerId)
+    {
+        if (!trigger.VisibleTo.Contains(playerId)) return false;
+        if (string.IsNullOrWhiteSpace(trigger.AvailableWhen)) return true;
+        try
+        {
+            var context = new ExpressionContext(this, GameSnapshot.LiveOf(this), playerId);
+            return Expression.Evaluate(trigger.AvailableWhen, context).AsBool();
+        }
+        catch (ExpressionException e)
+        {
+            Console.WriteLine($"Button \"{trigger.Name}\" available-when \"{trigger.AvailableWhen}\": {e.Message}");
+            return true;
+        }
     }
 
     public void UpdateRules(List<Rule> newRules)

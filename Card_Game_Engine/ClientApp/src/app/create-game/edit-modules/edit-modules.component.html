@@ -1,0 +1,34 @@
+<app-dialog-header icon="extension" title="Game Features"></app-dialog-header>
+
+<div class="modules-body">
+  <p class="intro">Switch on only what this game uses. Rule dropdowns show the triggers and actions of the features that are on.</p>
+
+  @for (module of modules; track module.key) {
+    <div class="module-row" [class.on]="isOn(module)">
+      <div class="module-text">
+        <div class="module-name">{{ module.display }}</div>
+        @if (module.description) {
+          <div class="module-description">{{ module.description }}</div>
+        }
+        @if (isUsed(module)) {
+          <div class="module-lock">
+            <mat-icon>lock</mat-icon>
+            <span>Used by this game (its rules or setup). Stop using it to switch it off.</span>
+          </div>
+        }
+      </div>
+      <mat-slide-toggle
+        [checked]="isOn(module)"
+        [disabled]="isUsed(module)"
+        (change)="toggle(module, $event.checked)"
+        [attr.aria-label]="'Use ' + module.display">
+      </mat-slide-toggle>
+    </div>
+  } @empty {
+    <p class="intro">There are no optional features yet.</p>
+  }
+</div>
+
+<div class="modules-actions">
+  <button (click)="save()" color="accent" mat-raised-button>Save</button>
+</div>

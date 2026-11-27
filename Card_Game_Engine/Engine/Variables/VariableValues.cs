@@ -1,0 +1,185 @@
+using Card_Game_Engine.Models.Global.Classes;
+
+namespace Card_Game_Engine.Engine.Variables;
+
+/// <summary>
+/// Reading, writing, comparing and showing variable values. Values are stored as canonical text:
+/// Number "3", Boolean "true"/"false", Enum the option id, Player the player id, PlayerList "id,id,id"
+/// ("" = no player / empty list). Input is forgiving: names (option names, player roles, yes/no) work too.
+/// </summary>
+public static class VariableValues
+{
+    /// <summary>The canonical value for some input text, or throws ArgumentException with a readable message.</summary>
+    public static string Parse(VariableDefinition def, string? input, IReadOnlyList<Player> players)
+    {
+        var text = (input ?? "").Trim();
+        switch (def.Type)
+        {
+            case VariableTypeEnum.Number:
+                if (text == "") return "0";
+                if (int.TryParse(text, out var n)) return n.ToString();
+                throw new ArgumentException($"\"{text}\" is not a whole number (variable {def.Name}).");
+
+            case VariableTypeEnum.Boolean:
+                return text.ToLowerInvariant() switch
+                {
+                    "" or "false" or "no" or "0" or "off" => "false",
+                    "true" or "yes" or "1" or "on" => "true",
+                    _ => throw new ArgumentException($"\"{text}\" is not yes/no (variable {def.Name})."),
+                };
+
+            case VariableTypeEnum.Enum:
+                if (text == "") return def.Options.FirstOrDefault()?.Id.ToString() ?? "";
+                var option = def.Options.FirstOrDefault(o => o.Id.ToString() == text)
+                             ?? def.Options.FirstOrDefault(o =>
+                                 string.Equals(o.Name, text, StringComparison.OrdinalIgnoreCase));
+                return option?.Id.ToString()
+                       ?? throw new ArgumentException($"\"{text}\" is not a choice of variable {def.Name}.");
+
+            case VariableTypeEnum.Player:
+                return text == "" ? "" : ParsePlayer(def, text, players).ToString();
+
+            case VariableTypeEnum.PlayerList:
+                return string.Join(",", text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(p => ParsePlayer(def, p, players)));
+
+            default:
+                throw new ArgumentException($"Unknown variable type {def.Type}.");
+        }
+    }
+
+    /// <summary>The value a variable starts with (its initial value, or its type's default).</summary>
+    public static string Initial(VariableDefinition def, IReadOnlyList<Player> players)
+    {
+        try
+        {
+            return Parse(def, def.InitialValue, players);
+        }
+        catch (ArgumentException e)
+        {
+            Console.WriteLine($"Invalid starting value, using the default instead: {e.Message}");
+            return Parse(def, null, players);
+        }
+    }
+
+    /// <summary>
+    /// Orders two canonical values: numbers by value, Enum choices by their position, everything else
+    /// only equal (0) or not (null).
+    /// </summary>
+    public static int? Compare(VariableDefinition def, string a, string b)
+    {
+        switch (def.Type)
+        {
+            case VariableTypeEnum.Number:
+                return int.Parse(a).CompareTo(int.Parse(b));
+            case VariableTypeEnum.Enum:
+                return OptionIndex(def, a).CompareTo(OptionIndex(def, b));
+            default:
+                return a == b ? 0 : null;
+        }
+    }
+
+    /// <summary>The value as players read it: option names, player roles, Yes/No.</summary>
+    public static string Display(VariableDefinition def, string value, IReadOnlyList<Player> players)
+    {
+        string Role(string id) => players.FirstOrDefault(p => p.Id.ToString() == id)?.Role ?? id;
+        return def.Type switch
+        {
+            VariableTypeEnum.Boolean => value == "true" ? "Yes" : "No",
+            VariableTypeEnum.Enum => def.Options.FirstOrDefault(o => o.Id.ToString() == value)?.Name ?? value,
+            VariableTypeEnum.Player => value == "" ? "-" : Role(value),
+            VariableTypeEnum.PlayerList => value == "" ? "-" : string.Join(", ", value.Split(',').Select(Role)),
+            _ => value,
+        };
+    }
+
+    private static int OptionIndex(VariableDefinition def, string value) =>
+        def.Options.FindIndex(o => o.Id.ToString() == value);
+
+    private static int ParsePlayer(VariableDefinition def, string text, IReadOnlyList<Player> players)
+    {
+        var player = players.FirstOrDefault(p => p.Id.ToString() == text)
+                     ?? players.FirstOrDefault(p => string.Equals(p.Role, text, StringComparison.OrdinalIgnoreCase));
+        return player?.Id ?? throw new ArgumentException($"\"{text}\" is not a player (variable {def.Name}).");
+    }
+}
+
+/// <summary>
+/// Turns the players/teams a rule names into the owners of a variable's values. Players and teams work
+/// for both scopes: picking a player for a team variable means that player's team (on their own or not),
+/// and picking a team for a player variable means its members. Nothing picked means every owner.
+/// </summary>
+public static class VariableOwners
+{
+    public static List<int> Resolve(VariableDefinition def, Room room, IEnumerable<int>? players,
+        IEnumerable<int>? teams)
+    {
+        var all = VariableStore.OwnersOf(def, room.Players, room.Teams);
+        if (def.Scope == VariableScopeEnum.Game || (players == null && teams == null)) return all;
+
+        var chosen = new HashSet<int>();
+        foreach (var playerId in players ?? Enumerable.Empty<int>())
+        {
+            if (def.Scope == VariableScopeEnum.Player) chosen.Add(playerId);
+            else if (room.GetTeamOf(playerId) is { } teamId) chosen.Add(teamId);
+        }
+
+        foreach (var teamId in teams ?? Enumerable.Empty<int>())
+        {
+            if (def.Scope == VariableScopeEnum.Team) chosen.Add(teamId);
+            else chosen.UnionWith(room.Players.Where(p => p.TeamId == teamId).Select(p => p.Id));
+        }
+
+        return all.Where(chosen.Contains).ToList();
+    }
+}
+
+/// <summary>
+/// The current values of all variables of a game: one per (variable, owner). The owner is 0 for game
+/// variables, a player id for player variables and a team id for team variables.
+/// </summary>
+public class VariableStore
+{
+    public const int GameOwner = 0;
+
+    private readonly Dictionary<(int Variable, int Owner), string> _values;
+
+    public VariableStore() : this(new Dictionary<(int, int), string>())
+    {
+    }
+
+    private VariableStore(Dictionary<(int, int), string> values)
+    {
+        _values = values;
+    }
+
+    public string? Get(int variableId, int owner) => _values.GetValueOrDefault((variableId, owner));
+
+    public void Set(int variableId, int owner, string value) => _values[(variableId, owner)] = value;
+
+    public VariableStore DeepCopy() => new(new Dictionary<(int, int), string>(_values));
+
+    /// <summary>The owners a variable has a value for: the game, each player, or each team.</summary>
+    public static List<int> OwnersOf(VariableDefinition def, IReadOnlyList<Player> players, IReadOnlyList<Team> teams) =>
+        def.Scope switch
+        {
+            VariableScopeEnum.Player => players.Select(p => p.Id).ToList(),
+            VariableScopeEnum.Team => teams.Select(t => t.Id).ToList(),
+            _ => new List<int> { GameOwner },
+        };
+
+    /// <summary>A store with every variable at its starting value.</summary>
+    public static VariableStore Initial(IEnumerable<VariableDefinition> defs, IReadOnlyList<Player> players,
+        IReadOnlyList<Team> teams)
+    {
+        var store = new VariableStore();
+        foreach (var def in defs)
+        {
+            var initial = VariableValues.Initial(def, players);
+            foreach (var owner in OwnersOf(def, players, teams))
+                store.Set(def.Id, owner, initial);
+        }
+
+        return store;
+    }
+}

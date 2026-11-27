@@ -1,37 +1,19 @@
 import {Injectable} from "@angular/core";
-import {ActionParameterEnum} from "../../parameter/namespace/enums/parameter.enums";
-import {BehaviorSubject} from "rxjs";
+import {Observable, shareReplay} from "rxjs";
 import {Action} from "./classes/action";
-import {actions} from "./constants/actions";
-import {SignalRService} from "../../../shared/services/signalr.service";
-import {SelectOption} from "../../../shared/models/classes/select-option";
-import {ActionEnum} from "./enums/action.enum";
+import {CatalogService} from "../../../shared/services/catalog.service";
 
+/** Actions the builder offers, straight from the engine catalog. */
 @Injectable({
   providedIn: 'root'
 })
 export class ActionService {
-  private actionsSubject = new BehaviorSubject<Action[]>(actions);
-  actions$ = this.actionsSubject.asObservable();
+  readonly actions$: Observable<Action[]>;
 
-  constructor(private signalRService: SignalRService) {
-    this.listenToPlayers();
+  constructor(catalogService: CatalogService) {
+    this.actions$ = catalogService.elements$(
+      c => c.actions,
+      (d, parameters) => new Action(d.id, d.display, parameters),
+    ).pipe(shareReplay(1));
   }
-
-  listenToPlayers() {
-    this.signalRService.Players$.subscribe((players) => {
-      const playerSelectionOptions: SelectOption[] =
-        players.map(p => new SelectOption(p.id, p.role));
-
-      const setArgs = (actionId: ActionEnum, paramId: ActionParameterEnum) => {
-        const trig = this.actionsSubject.value.find(a => a.id === actionId);
-        const param = trig?.parameters.find(p => p.id === paramId);
-        if (param) param.args = playerSelectionOptions;
-      };
-
-      setArgs(ActionEnum.SetScore, ActionParameterEnum.Players);
-      setArgs(ActionEnum.AddScore, ActionParameterEnum.Players);
-    });
-  }
-
 }

@@ -1,0 +1,154 @@
+using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.Global.Classes;
+using Card_Game_Engine.Models.Global.Enums;
+using Card_Game_Engine.Utils.Global;
+using Action = Card_Game_Engine.Models.Global.Classes.Action;
+using P = Card_Game_Engine.Models.Global.Enums.ActionParameterEnum;
+
+namespace Card_Game_Engine.Engine.Actions;
+
+/// <summary>Parameters and lookups shared by the variable actions.</summary>
+internal static class VariableActionParams
+{
+    public static ParameterDefinition Variable => new()
+    {
+        Id = (int)P.Variable, Key = "variable", Display = "Variable", Type = ParameterTypeEnum.Select,
+        OptionSource = OptionSources.Variables,
+    };
+
+    public static ParameterDefinition Players => new()
+    {
+        Id = (int)P.Players, Key = "players", Display = "For players (default all)",
+        Description = "Player variables: these players' values. Team variables: their teams' values. " +
+                      "Ids, names, or me (the player who pressed / moved).",
+        Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.PlayersOrMe,
+    };
+
+    public static ParameterDefinition Teams => new()
+    {
+        Id = (int)P.Teams, Key = "teams", Display = "For teams (default all)",
+        Description = "Team variables: these teams' values. Player variables: their members' values.",
+        Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Teams, Module = Modules.Teams,
+    };
+
+    /// <summary>The formula context of an action: the live state, "me" = the player who acted.</summary>
+    public static ExpressionContext Formulas(ActionContext context) =>
+        new(context.Room, GameSnapshot.LiveOf(context.Room),
+            context.UserId != null ? context.Room.GetPlayerIdForUser(context.UserId) : null);
+
+    /// <summary>The variable an action names, or throws with a readable message.</summary>
+    public static VariableDefinition GetVariable(Action action, Room room, string actionName)
+    {
+        var id = RetrievalUtils.GetIntParameterValue(action.Parameters, P.Variable);
+        ExceptionHandlingUtils.ThrowExceptionIfAnyNull($"{actionName}: no variable chosen.", id);
+        return room.GetVariable(id!.Value)
+               ?? throw new ArgumentException($"{actionName}: variable {id} does not exist in this game.");
+    }
+
+    /// <summary>
+    /// Whose value the action changes: the game's, or the chosen players'/teams' (all of them when none
+    /// are chosen). See <see cref="VariableOwners.Resolve"/>.
+    /// </summary>
+    public static List<int> Owners(VariableDefinition def, Action action, Room room, ActionContext context) =>
+        VariableOwners.Resolve(def, room,
+            PlayerIds(RetrievalUtils.GetStringParameterValue(action.Parameters, P.Players), room, context),
+            ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(action.Parameters, P.Teams)));
+
+    /// <summary>
+    /// Player ids from a Players value: ids, player names, or "me" (the player who acted), comma-separated.
+    /// Null when nothing is given (meaning everyone).
+    /// </summary>
+    public static List<int>? PlayerIds(string? text, Room room, ActionContext context)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var me = context.UserId != null ? room.GetPlayerIdForUser(context.UserId) : null;
+        return text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(part =>
+            {
+                if (string.Equals(part, "me", StringComparison.OrdinalIgnoreCase))
+                    return me ?? throw new ArgumentException("\"me\" has no meaning here: nobody acted.");
+                if (int.TryParse(part, out var id)) return id;
+                return room.Players.FirstOrDefault(p => string.Equals(p.Role, part, StringComparison.OrdinalIgnoreCase))
+                           ?.Id ?? throw new ArgumentException($"\"{part}\" is not a player.");
+            })
+            .ToList();
+    }
+}
+
+public class SetVariableAction : IActionHandler
+{
+    public ActionDefinition Definition { get; } = new()
+    {
+        Id = (int)ActionEnum.SetVariable, Key = "setVariable", Display = "Set Variable",
+        Description = "Sets a variable to a value (for player/team variables: of the chosen players/teams, or all).",
+        Module = Modules.Variables,
+        Parameters = new()
+        {
+            VariableActionParams.Variable,
+            VariableActionParams.Players,
+            VariableActionParams.Teams,
+            new()
+            {
+                Id = (int)P.Value, Key = "value", Display = "Value", Type = ParameterTypeEnum.VariableValue,
+                DependsOn = (int)P.Variable,
+                Description = "Number, yes/no, a choice name, a player or players - or a formula like [Round] + 1",
+            },
+        },
+    };
+
+    public void Execute(Action action, ActionContext context)
+    {
+        var room = context.Room;
+        var def = VariableActionParams.GetVariable(action, room, "Set Variable");
+        var raw = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Value);
+        var formulas = VariableActionParams.Formulas(context);
+
+        // Work out every new value first, so a formula never sees half-updated values.
+        var updates = VariableActionParams.Owners(def, action, room, context)
+            .Select(owner => (owner, value: Expression.ValueFor(def, raw, formulas.ForOwner(def, owner))))
+            .ToList();
+        foreach (var (owner, value) in updates)
+            room.VariableValues.Set(def.Id, owner, value);
+    }
+}
+
+public class ChangeVariableAction : IActionHandler
+{
+    public ActionDefinition Definition { get; } = new()
+    {
+        Id = (int)ActionEnum.ChangeVariable, Key = "addToVariable", Display = "Add To Variable",
+        Description = "Adds an amount (can be negative) to a number variable.",
+        Module = Modules.Variables,
+        Parameters = new()
+        {
+            VariableActionParams.Variable,
+            VariableActionParams.Players,
+            VariableActionParams.Teams,
+            new()
+            {
+                Id = (int)P.Value, Key = "value", Display = "Amount (default is 1)", Default = "1",
+                Description = "A number (can be negative) or a formula like [Bid] * 2",
+            },
+        },
+    };
+
+    public void Execute(Action action, ActionContext context)
+    {
+        var room = context.Room;
+        var def = VariableActionParams.GetVariable(action, room, "Add To Variable");
+        if (def.Type != VariableTypeEnum.Number)
+            throw new ArgumentException($"Add To Variable: {def.Name} is not a number variable.");
+
+        var raw = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Value) ?? "1";
+        var formulas = VariableActionParams.Formulas(context);
+        var updates = VariableActionParams.Owners(def, action, room, context).Select(owner =>
+        {
+            var amount = int.Parse(Expression.ValueFor(def, raw, formulas.ForOwner(def, owner)));
+            var current = int.TryParse(room.VariableValues.Get(def.Id, owner), out var n) ? n : 0;
+            return (owner, value: (current + amount).ToString());
+        }).ToList();
+        foreach (var (owner, value) in updates)
+            room.VariableValues.Set(def.Id, owner, value);
+    }
+}

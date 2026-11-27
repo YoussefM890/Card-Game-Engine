@@ -21,4 +21,9 @@ public class MoveCardAction
     public List<int>? ToPositions { get; set; }
     public int CardCount { get; set; }
     public VisibilityOptionEnum CardVisibility { get; set; }
+
+    /// <summary>When set (either list), the cards become visible only to these players and teams.</summary>
+    public List<int>? VisibleTo { get; set; }
+
+    public List<int>? VisibleToTeams { get; set; }
 }

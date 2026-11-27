@@ -4,6 +4,9 @@ public enum ActionEnum
 {
     MoveCard = 2,
     ShuffleDeck = 3,
-    AddScore = 4,
-    SetScore = 5,
+    // 4 (AddScore) and 5 (SetScore) are retired: scores are variables now. Do not reuse.
+    SetVariable = 6,
+    ChangeVariable = 7,
+    AdvanceVariable = 8,
+    ChangePlayerList = 9,
 }

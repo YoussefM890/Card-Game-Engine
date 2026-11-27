@@ -2,7 +2,8 @@ import {VisibilityEnum, VisibilityEnumView} from "../enums/visibility.enum";
 import {ColorEnum} from "../../../shared/models/enums/color.enum";
 
 export class VisibilityOption {
-  value: VisibilityEnum | number;
+  /** All / None, a player id, or "team:<id>" for a team. */
+  value: VisibilityEnum | number | string;
   display: string;
   color: ColorEnum;
   background: ColorEnum;
@@ -10,7 +11,7 @@ export class VisibilityOption {
   disabled: boolean;
 
   constructor(
-    value: VisibilityEnum | number,
+    value: VisibilityEnum | number | string,
     display: string,
     color: ColorEnum,
     background: ColorEnum,

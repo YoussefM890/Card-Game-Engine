@@ -28,6 +28,11 @@ export class AiChatService {
   providers: AiProvider[] = [];
   /** Id of the selected provider. */
   provider = '';
+  /**
+   * How much the AI asks before building: "build" (just do it), "light" (only big gaps) or "thorough"
+   * (ask about every design choice). Can be changed mid-chat; it applies from the next message.
+   */
+  askMode: 'build' | 'light' | 'thorough' = 'light';
   busy = false;
   private abort?: AbortController;
   private providersLoaded?: Promise<void>;
@@ -86,7 +91,7 @@ export class AiChatService {
       const response = await fetch(`${this.apiBase}/chat`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({messages: history, provider: this.provider, phase}),
+        body: JSON.stringify({messages: history, provider: this.provider, phase, askMode: this.askMode}),
         signal: this.abort.signal,
       });
       if (!response.ok || !response.body) {

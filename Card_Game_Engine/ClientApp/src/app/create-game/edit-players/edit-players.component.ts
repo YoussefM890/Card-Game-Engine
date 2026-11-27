@@ -57,6 +57,8 @@ import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/di
 export class EditPlayersComponent {
   form: FormGroup;
   displayedColumns: string[] = ['role', 'description', 'side', 'delete'];
+  /** Teams module on: show the teams editor and the Team column. */
+  teamsEnabled = false;
   dataSource = []
   perspectiveOptions = perspectiveOptions;
   usedIds: number[] = [];
@@ -72,6 +74,10 @@ export class EditPlayersComponent {
     return this.form.get('players') as FormArray;
   }
 
+  get teamsArray() {
+    return this.form.get('teams') as FormArray;
+  }
+
 
   ngOnInit() {
     this.createForm();
@@ -80,9 +86,17 @@ export class EditPlayersComponent {
   createForm() {
     this.form = this.fb.group({
       players: this.fb.array([]),
+      teams: this.fb.array([]),
     });
+    this.teamsEnabled = !!this.data.teamsEnabled;
+    if (this.teamsEnabled) {
+      this.displayedColumns = ['role', 'description', 'side', 'team', 'delete'];
+    }
+    for (const team of this.data.teams ?? []) {
+      this.teamsArray.push(this.fb.group({id: [team.id], name: [team.name, [Validators.required]]}));
+    }
     this.usedIds = this.data.players.map((player: any) => player.id);
-    recreateFormArray(this.playersArray, this.data.players)
+    recreateFormArray(this.playersArray, this.data.players.map((p: any) => ({...p, teamId: p.teamId ?? null})))
     this.dataSource = [...this.playersArray.controls]
     if (this.playersArray.length === 0) {
       this.addPlayer();
@@ -98,8 +112,25 @@ export class EditPlayersComponent {
       role: ['Player ' + (length + 1), [Validators.required]],
       description: [null],
       perspective: [this.getDefaultPerspective(), [Validators.required]],
+      teamId: [null],
     }));
     this.dataSource = [...this.playersArray.controls];
+  }
+
+  /** Adds a team with the next free positive id (creator teams are positive, solo teams negative). */
+  addTeam() {
+    const ids = this.teamsArray.value.map((t: any) => t.id);
+    const id = ids.length > 0 ? Math.max(...ids) + 1 : 1;
+    this.teamsArray.push(this.fb.group({id: [id], name: ['Team ' + id, [Validators.required]]}));
+  }
+
+  /** Removes a team; its players go back to playing on their own. */
+  removeTeam(index: number) {
+    const id = this.teamsArray.at(index).value.id;
+    this.teamsArray.removeAt(index);
+    for (const player of this.playersArray.controls) {
+      if (player.get('teamId').value === id) player.get('teamId').setValue(null);
+    }
   }
 
   removePlayer(index: number) {
@@ -111,7 +142,7 @@ export class EditPlayersComponent {
     if (!validateForm(this.form)) {
       return;
     }
-    this.dialogRef.close(this.playersArray.value);
+    this.dialogRef.close({players: this.playersArray.value, teams: this.teamsArray.value});
   }
 
   private getDefaultPerspective(): PerspectiveEnum {

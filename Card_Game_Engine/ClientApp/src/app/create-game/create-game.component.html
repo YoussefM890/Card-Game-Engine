@@ -15,6 +15,18 @@
             <mat-icon>people</mat-icon>
             <span class="hide-mobile">Players</span>
           </button>
+          <button (click)="openEditModules()" class="action-btn" color="primary" mat-raised-button
+                  matTooltip="Choose which features this game uses">
+            <mat-icon>extension</mat-icon>
+            <span class="hide-mobile">Features</span>
+          </button>
+          @if (variablesEnabled) {
+            <button (click)="openEditVariables()" class="action-btn" color="primary" mat-raised-button
+                    matTooltip="Define the game's variables">
+              <mat-icon>data_object</mat-icon>
+              <span class="hide-mobile">Variables</span>
+            </button>
+          }
           <button (click)="addManualTrigger()" class="action-btn" color="primary" mat-raised-button>
             <mat-icon>touch_app</mat-icon>
             <span class="hide-mobile">{{ manualTriggersArray.length === 0 ? 'Add' : 'Edit' }} Triggers</span>
@@ -22,6 +34,11 @@
           <button (click)="openAiChat()" class="action-btn" color="accent" mat-raised-button>
             <mat-icon>auto_awesome</mat-icon>
             <span class="hide-mobile">Create with AI</span>
+          </button>
+          <button (click)="checkGame()" class="action-btn" color="primary" mat-raised-button
+                  matTooltip="Check this game against the engine's rules">
+            <mat-icon>fact_check</mat-icon>
+            <span class="hide-mobile">Check</span>
           </button>
           <button (click)="importRules()" class="action-btn" color="primary" mat-raised-button>
             <mat-icon>upload</mat-icon>
@@ -45,6 +62,36 @@
                     [matTooltip]="trigger.description"
                   >{{ trigger.role }}
                   </mat-chip>
+                }
+              </mat-chip-set>
+            </div>
+          }
+
+          @if (teamsWithPlayers.length > 0) {
+            <div class="info-section">
+              <div class="section-label">
+                <mat-icon>groups</mat-icon>
+                <span>Teams</span>
+              </div>
+              <mat-chip-set class="chip-set">
+                @for (entry of teamsWithPlayers; track entry.team.id) {
+                  <mat-chip [matTooltip]="entry.players.length ? entry.players.join(', ') : 'No players yet'">
+                    {{ entry.team.name }} ({{ entry.players.length }})
+                  </mat-chip>
+                }
+              </mat-chip-set>
+            </div>
+          }
+
+          @if (gameForm.value.variables?.length > 0) {
+            <div class="info-section">
+              <div class="section-label">
+                <mat-icon>data_object</mat-icon>
+                <span>Variables</span>
+              </div>
+              <mat-chip-set class="chip-set">
+                @for (variable of gameForm.value.variables; track variable.id) {
+                  <mat-chip [matTooltip]="describeVariable(variable)">{{ variable.name }}</mat-chip>
                 }
               </mat-chip-set>
             </div>
@@ -168,6 +215,17 @@
               </button>
             }
           </div>
+          <div class="label-tool">
+            <button (click)="labelMode = !labelMode" [class.selected]="labelMode" class="visibility-btn"
+                    mat-raised-button matTooltip="Then click cells to give them this label (empty = remove)">
+              <mat-icon>label</mat-icon>
+              Label cells
+            </button>
+            @if (labelMode) {
+              <input [(ngModel)]="labelText" class="label-input" placeholder="e.g. Draw pile, Table, Alice's hand"
+                     aria-label="Cell label">
+            }
+          </div>
         </div>
       </div>
 
@@ -177,10 +235,11 @@
           <span>Grid Preview</span>
         </div>
         <app-grid
-          (cellClick)="changeCellVisibility($event)"
+          (cellClick)="labelMode ? setCellLabel($event) : changeCellVisibility($event)"
           [cols]="widthControl.value"
           [displayCellIndex]="true"
           [itemStyles]="itemStyles"
+          [labels]="cellLabels"
           [rows]="heightControl.value"
           class="preview-grid"
         ></app-grid>

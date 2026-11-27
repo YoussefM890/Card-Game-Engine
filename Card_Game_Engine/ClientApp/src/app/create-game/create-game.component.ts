@@ -55,6 +55,14 @@ import {Player} from "./namespace/classes/player";
 import {PerspectiveOption} from "./namespace/classes/perspective-option";
 import {playersColors} from "../shared/models/enums/color.enum";
 import {VisibilityEnum} from "./namespace/enums/visibility.enum";
+import {EditModulesComponent, EditModulesData} from "./edit-modules/edit-modules.component";
+import {CatalogService} from "../shared/services/catalog.service";
+import {combineLatest, distinctUntilChanged, map, take} from "rxjs";
+import {Team} from "./namespace/classes/team";
+import {GameCheckService} from "../shared/services/game-check.service";
+import {GameChecksDialogComponent} from "./game-checks-dialog/game-checks-dialog.component";
+import {EditVariablesComponent, EditVariablesData} from "./edit-variables/edit-variables.component";
+import {VariableDefinition, variableScopeOptions, variableTypeOptions} from "./namespace/classes/variable";
 
 @Component({
   selector: 'app-create-game',
@@ -94,6 +102,13 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   userInfo: UserInfo
   showRoomId = false;
   players: Player[] = [];
+  teams: Team[] = [];
+  /** Label mode: clicking a cell gives it labelText instead of painting its visibility. */
+  labelMode = false;
+  labelText = '';
+
+  /** Variables feature on: shows the Variables button. */
+  variablesEnabled = false;
 
   @ViewChild('topLevelRuleDropList') topLevelRuleDropList: CdkDropList;
   private cachedConnectedLists: CdkDropList[] = [];
@@ -104,6 +119,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
               private router: Router,
               public dragDropService: RuleDragDropService,
               private cdr: ChangeDetectorRef,
+              private catalogService: CatalogService,
+              private checker: GameCheckService,
   ) {
     this.gameForm = this.signalrService.createGameForm;
   }
@@ -165,9 +182,17 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   listenToPlayers() {
-    this.signalrService.Players$.subscribe(players => {
-      console.log("players changed", players)
+    const teams$ = this.signalrService.Draft$.pipe(
+      map(draft => JSON.stringify(draft?.teams ?? [])),
+      distinctUntilChanged(),
+      map(json => JSON.parse(json) as Team[]),
+    );
+    combineLatest([this.signalrService.Players$, teams$]).subscribe(([, teams]) => {
+      // Read the players from the form itself: when a game is imported, the teams can change before the
+      // players stream does, and a stale player list would strip the new players from cell visibility.
+      const players: Player[] = this.playersArray.value;
       this.players = players;
+      this.teams = teams;
       const baseOptions = visibilityOptions.filter(
         option => option.value !== VisibilityEnum.Specific
       );
@@ -176,18 +201,28 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         new VisibilityOption(
           player.id,
           player.role,
-          playersColors[index].color,
-          playersColors[index].background,
+          playersColors[index % playersColors.length].color,
+          playersColors[index % playersColors.length].background,
           `make the card visible to ${player.role}`
         )
       );
-      this.visibilityOptions = [...baseOptions, ...playerOptions];
-      this.selectedVisibilityOption = this.visibilityOptions[0];
+      // Teams come after the players, in the next colours.
+      const teamOptions = teams.map((team, index) => {
+        const colors = playersColors[(players.length + index) % playersColors.length];
+        return new VisibilityOption(
+          'team:' + team.id, team.name, colors.color, colors.background,
+          `make the cell visible to everyone on ${team.name}`
+        );
+      });
+      const previous = this.selectedVisibilityOption?.value;
+      this.visibilityOptions = [...baseOptions, ...playerOptions, ...teamOptions];
+      this.selectedVisibilityOption = this.visibilityOptions.find(o => o.value === previous) ?? this.visibilityOptions[0];
       this.updateGridForm();
     });
   }
 
   ngOnInit() {
+    this.catalogService.enabledModules$.subscribe(enabled => this.variablesEnabled = enabled.has('variables'));
     this.listenToPlayers();
     this.createSuitsForm()
     this.fillDisplay(this.gameForm);
@@ -245,6 +280,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
   addRule() {
     const ruleForm = this.fb.group({
+      description: [''],
       triggers: this.fb.array([]),
       actions: this.fb.array([]),
       rules: this.fb.array([])
@@ -264,6 +300,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private duplicateRuleRecursive(ruleValue: any): FormGroup {
     return this.fb.group({
+      description: [ruleValue.description ?? ''],
       triggers: this.fb.array(
         (ruleValue.triggers || []).map((trigger: any) =>
           this.fb.group({
@@ -367,8 +404,10 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     for (let key in currentGrid) {
       const item = currentGrid[key];
       item.visibleTo = item.visibleTo.filter(id => this.players.some(p => p.id === id));
+      item.visibleToTeams = (item.visibleToTeams ?? []).filter(id => this.teams.some(t => t.id === id));
 
-      if (item.visibleTo.length === 0 && item.visibility === VisibilityEnum.Specific) {
+      if (item.visibleTo.length === 0 && item.visibleToTeams.length === 0 &&
+        item.visibility === VisibilityEnum.Specific) {
         item.visibility = VisibilityEnum.None;
       } else if (item.visibleTo.length === this.players.length && item.visibility === VisibilityEnum.Specific) {
         // item.visibility = VisibilityEnum.All;
@@ -392,10 +431,56 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.router.navigate(['/play']);
   }
 
+  /** Cell labels by cell id, for the preview. */
+  get cellLabels(): Record<number, string> {
+    const grid = (this.gameForm.get('grid').value ?? {}) as Record<number, GridItem>;
+    const labels: Record<number, string> = {};
+    for (const key of Object.keys(grid)) {
+      if (grid[key]?.label) labels[Number(key)] = grid[key].label;
+    }
+    return labels;
+  }
+
+  /** Gives a cell the label being typed (an empty label removes it). */
+  setCellLabel(index: number) {
+    const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
+    const label = this.labelText.trim();
+    const cell = grid[index] ?? {id: index, visibility: VisibilityEnum.All, visibleTo: [], visibleToTeams: []};
+    if (label) {
+      cell.label = label;
+    } else {
+      delete cell.label;
+    }
+    // A plain visible cell with no label needs no entry.
+    if (!cell.label && cell.visibility === VisibilityEnum.All && !cell.visibleTo?.length) {
+      delete grid[index];
+    } else {
+      grid[index] = cell;
+    }
+    this.gameForm.setControl('grid', JsonToForm(grid));
+  }
+
   changeCellVisibility(index: number) {
     const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
     const selected = this.selectedVisibilityOption;
-    const isSpecific = selected.value < 0;
+    const teamId = typeof selected.value === 'string' && selected.value.startsWith('team:')
+      ? Number(selected.value.slice(5)) : null;
+    const isSpecific = teamId === null && (selected.value as number) < 0;
+
+    if (teamId !== null) {
+      // A team: All/None become "only this team"; a specific cell toggles the team in or out.
+      const cell = grid[index] ?? {id: index, visibility: VisibilityEnum.None, visibleTo: [], visibleToTeams: []};
+      const teamsOfCell = cell.visibility === VisibilityEnum.Specific ? [...(cell.visibleToTeams ?? [])] : [];
+      const playersOfCell = cell.visibility === VisibilityEnum.Specific ? cell.visibleTo : [];
+      const toggled = teamsOfCell.includes(teamId) ? teamsOfCell.filter(id => id !== teamId) : [...teamsOfCell, teamId];
+      grid[index] = toggled.length === 0 && playersOfCell.length === 0
+        ? {id: index, visibility: VisibilityEnum.None, visibleTo: [], visibleToTeams: [], label: cell.label}
+        : {id: index, visibility: VisibilityEnum.Specific, visibleTo: playersOfCell, visibleToTeams: toggled,
+          label: cell.label};
+      this.itemStyles[index] = this.getStylesForGridItem(grid[index]);
+      this.gameForm.setControl('grid', JsonToForm(grid));
+      return;
+    }
 
     // Use negative numeric IDs
     const allPlayerIds = this.players.map(p => p.id); // [-1, -2, -3, ...]
@@ -404,12 +489,13 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!existing) {
       existing = {
         id: index,
-        visibility: isSpecific ? VisibilityEnum.Specific : selected.value,
-        visibleTo: isSpecific ? [selected.value] : []
+        visibility: isSpecific ? VisibilityEnum.Specific : selected.value as VisibilityEnum,
+        visibleTo: isSpecific ? [selected.value as number] : [],
+        visibleToTeams: [],
       };
     } else {
       if (selected.value === VisibilityEnum.All) {
-        if (existing.visibility === VisibilityEnum.All) {
+        if (existing.visibility === VisibilityEnum.All && !existing.label) {
           delete grid[index];
           delete this.itemStyles[index];
           // Convert back to form
@@ -418,6 +504,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         existing.visibility = VisibilityEnum.All;
         existing.visibleTo = [];
+        existing.visibleToTeams = [];
 
       } else if (selected.value === VisibilityEnum.None) {
         if (existing.visibility === VisibilityEnum.None) {
@@ -428,20 +515,22 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         existing.visibility = VisibilityEnum.None;
-        console.log("here");
         existing.visibleTo = [];
+        existing.visibleToTeams = [];
       } else if (isSpecific) {
         if (existing.visibility === VisibilityEnum.All) {
           existing.visibility = VisibilityEnum.Specific;
           existing.visibleTo = allPlayerIds.filter(id => id !== selected.value);
+          existing.visibleToTeams = [];
         } else if (existing.visibility === VisibilityEnum.None) {
           existing.visibility = VisibilityEnum.Specific;
-          existing.visibleTo = [selected.value];
+          existing.visibleTo = [selected.value as number];
+          existing.visibleToTeams = [];
         } else { // Specific
-          if (existing.visibleTo.includes(selected.value)) {
+          if (existing.visibleTo.includes(selected.value as number)) {
             existing.visibleTo = existing.visibleTo.filter(id => id !== selected.value);
           } else {
-            existing.visibleTo.push(selected.value);
+            existing.visibleTo.push(selected.value as number);
           }
         }
       }
@@ -452,9 +541,10 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       if (existing.visibleTo.length === allPlayerIds.length) {
         // existing.visibility = VisibilityEnum.All;
         // existing.visibleTo = [];
-      } else if (existing.visibleTo.length === 0) {
+      } else if (existing.visibleTo.length === 0 && !(existing.visibleToTeams?.length)) {
         existing.visibility = VisibilityEnum.None;
         existing.visibleTo = [];
+        existing.visibleToTeams = [];
       }
     }
 
@@ -481,11 +571,12 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         styles.push(new CssStyle(CssStyleEnum.BoxShadow, '0 0 5px 2px ' + option.color));
       }
     } else if (item.visibility === VisibilityEnum.Specific) {
-      const themes = item.visibleTo
-        .map(playerId => {
-          const opt = this.visibilityOptions.find(opt => opt.value === playerId);
+      const themes = [...item.visibleTo, ...(item.visibleToTeams ?? []).map(id => 'team:' + id)]
+        .map(value => {
+          const opt = this.visibilityOptions.find(opt => opt.value === value);
           return opt ? {background: opt.background, color: opt.color} : null;
         })
+        .filter(theme => theme !== null)
 
       // console.log("updating grid display")
       if (themes.length === 1) {
@@ -556,19 +647,81 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     };
   }
 
+  /** Opens the Game Features dialog and stores the chosen module keys in the form. */
+  openEditModules() {
+    combineLatest([this.catalogService.catalog$, this.catalogService.usedModules$]).pipe(take(1))
+      .subscribe(([catalog, used]) => {
+        const data: EditModulesData = {
+          modules: catalog.modules,
+          chosen: this.gameForm.get('modules').value ?? [],
+          used: [...used],
+        };
+        this.dialog.open(EditModulesComponent, {width: '560px', maxWidth: '95vw', data})
+          .afterClosed().subscribe((modules?: string[]) => {
+          if (modules) this.gameForm.get('modules').setValue(modules);
+        });
+      });
+  }
+
   openEditPlayers() {
-    this.dialog.open(EditPlayersComponent, {
-      width: '1000px',
-      height: '700px',
-      data: {
-        players: this.playersArray.value
-      }
-    }).afterClosed().subscribe((newPlayers) => {
-      if (newPlayers) {
-        recreateFormArray(this.playersArray, newPlayers);
-      }
-      console.log(this.gameForm.value)
+    this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
+      this.dialog.open(EditPlayersComponent, {
+        width: '1000px',
+        height: '700px',
+        data: {
+          players: this.playersArray.value,
+          teams: this.gameForm.get('teams').value ?? [],
+          teamsEnabled: enabled.has('teams'),
+        }
+      }).afterClosed().subscribe((result?: { players: Player[], teams: Team[] }) => {
+        if (result) {
+          this.gameForm.get('teams').setValue(result.teams);
+          recreateFormArray(this.playersArray, result.players);
+        }
+      });
     });
+  }
+
+  /** Checks the game being built against the engine's rules and shows the findings. */
+  async checkGame() {
+    const game = this.gameForm.value as Game;
+    game.grid = filterDictBySize<number, GridItem>(game.grid, game.width * game.height);
+    const checks = await this.checker.check(game);
+    this.dialog.open(GameChecksDialogComponent, {width: '640px', maxWidth: '95vw', data: {checks}});
+  }
+
+  /** Opens the Game Variables dialog and stores the definitions in the form. */
+  openEditVariables() {
+    this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
+      const draft = this.gameForm.value;
+      const data: EditVariablesData = {
+        variables: draft.variables ?? [],
+        players: draft.players ?? [],
+        // Only creator-made teams: a player on their own is picked under "Specific players" instead.
+        teams: (draft.teams ?? []).map((t: Team) => ({value: t.id, display: t.name})),
+        teamsEnabled: enabled.has('teams'),
+      };
+      this.dialog.open(EditVariablesComponent, {width: '900px', maxWidth: '95vw', data, autoFocus: false})
+        .afterClosed().subscribe((variables?: VariableDefinition[]) => {
+        if (variables) this.gameForm.get('variables').setValue(variables);
+      });
+    });
+  }
+
+  /** "Number, each player" style summary of a variable, for its chip tooltip. */
+  describeVariable(v: VariableDefinition): string {
+    const type = variableTypeOptions.find(o => o.value === v.type)?.display ?? '';
+    const scope = variableScopeOptions.find(o => o.value === v.scope)?.display ?? '';
+    return `${type}, ${scope.toLowerCase()}`;
+  }
+
+  /** Creator-made teams with their players, for the builder's Teams chips. */
+  get teamsWithPlayers(): { team: Team, players: string[] }[] {
+    const players: Player[] = this.playersArray.value;
+    return (this.gameForm.get('teams').value ?? []).map((team: Team) => ({
+      team,
+      players: players.filter(p => p.teamId === team.id).map(p => p.role),
+    }));
   }
 
 }

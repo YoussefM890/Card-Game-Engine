@@ -1,6 +1,34 @@
 <app-dialog-header title="Edit Players"></app-dialog-header>
 
 <div [formGroup]="form">
+  @if (teamsEnabled) {
+    <div class="teams-editor" formArrayName="teams">
+      <div class="teams-title">
+        <mat-icon>groups</mat-icon>
+        <span>Teams</span>
+        <span class="teams-hint">Players in the same team play as one side. Players with no team play on their own.</span>
+      </div>
+      <div class="teams-list">
+        @for (team of teamsArray.controls; track team; let t = $index) {
+          <div class="team-item" [formGroupName]="t">
+            <mat-form-field appearance="fill" class="team-name">
+              <mat-label>Team name</mat-label>
+              <input formControlName="name" matInput>
+            </mat-form-field>
+            <button (click)="removeTeam(t)" color="warn" mat-icon-button [attr.aria-label]="'Remove ' + team.value.name">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        }
+        <button (click)="addTeam()" color="primary" mat-stroked-button>
+          <mat-icon>add</mat-icon>
+          Add Team
+        </button>
+      </div>
+    </div>
+  }
+
+  <div class="table-scroll">
   <table [dataSource]="dataSource" class="mat-elevation-z8" formArrayName="players" mat-table>
 
     <ng-container matColumnDef="role">
@@ -37,6 +65,21 @@
       </td>
     </ng-container>
 
+    <ng-container matColumnDef="team">
+      <th *matHeaderCellDef mat-header-cell> Team</th>
+      <td *matCellDef="let element; let i = index" mat-cell>
+        <mat-form-field appearance="fill">
+          <mat-label>Team</mat-label>
+          <mat-select [formControl]="element.get('teamId')">
+            <mat-option [value]="null">On their own</mat-option>
+            @for (team of teamsArray.value; track team.id) {
+              <mat-option [value]="team.id">{{ team.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </td>
+    </ng-container>
+
     <ng-container matColumnDef="delete">
       <th *matHeaderCellDef mat-header-cell> Delete</th>
       <td *matCellDef="let element; let i = index" mat-cell>
@@ -49,6 +92,7 @@
     <tr *matHeaderRowDef="displayedColumns" mat-header-row></tr>
     <tr *matRowDef="let row; columns: displayedColumns" mat-row></tr>
   </table>
+  </div>
   <div class="w-100 d-flex justify-content-between">
     <button (click)="addPlayer()" [disabled]="playersArray.length >= 6" class="m-3" color="primary" mat-raised-button>
       Add Player

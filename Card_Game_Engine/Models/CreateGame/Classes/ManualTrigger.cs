@@ -6,4 +6,13 @@ public class ManualTrigger
     public string Name { get; set; }
     public string? Description { get; set; }
     public List<int> VisibleTo { get; set; }
+
+    /// <summary>
+    /// A formula that must be true for the button to work, e.g. [Current] = me or [Phase] = Bid.
+    /// Empty = always available. Unavailable buttons are greyed out and refused by the server.
+    /// </summary>
+    public string? AvailableWhen { get; set; }
+
+    /// <summary>Sent to players: whether the button works for them right now (null in the builder).</summary>
+    public bool? Available { get; set; }
 }

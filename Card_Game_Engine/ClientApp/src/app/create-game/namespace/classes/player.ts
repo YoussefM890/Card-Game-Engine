@@ -5,5 +5,6 @@ export class Player {
   role: string;
   description: string;
   perspective: PerspectiveEnum;
-  score: number;
+  /** The player's team; null/undefined = plays on their own. */
+  teamId?: number | null;
 }

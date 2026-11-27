@@ -11,10 +11,11 @@
     <mat-form-field appearance="outline" class="compact-field value-field">
       @switch (selectedParameter.type) {
         @case (types.Text) {
-          <input formControlName="value" matInput placeholder="Value...">
+          <input formControlName="value" matInput [placeholder]="selectedParameter.description || 'Value...'"
+                 [matTooltip]="selectedParameter.description">
         }
         @case (types.Select) {
-          <mat-select formControlName="value" placeholder="Value...">
+          <mat-select [compareWith]="sameValue" formControlName="value" placeholder="Value...">
             @if (Array.isArray(selectedParameter.args)) {
               @for (option of selectedParameter.args; track option.value) {
                 <mat-option [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
@@ -39,6 +40,45 @@
           <button (click)="openFormulaBuilderModal($event)" class="suffix-btn" mat-icon-button matSuffix>
             <mat-icon>functions</mat-icon>
           </button>
+        }
+        @case (types.VariableValue) {
+          @switch (variable?.type) {
+            @case (variableTypes.Number) {
+              <input formControlName="value" matInput placeholder="Number or formula, e.g. [Round] + 1"
+                     matTooltip="A number, or a formula: [Variable], [Score:me], + - * /, max([Score]), cards(5)">
+            }
+            @case (variableTypes.Boolean) {
+              <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Yes / No...">
+                <mat-option value="true">Yes</mat-option>
+                <mat-option value="false">No</mat-option>
+              </mat-select>
+            }
+            @case (variableTypes.Enum) {
+              <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Choice...">
+                @for (option of variable.options; track option.id) {
+                  <mat-option [value]="'' + option.id">{{ option.name }}</mat-option>
+                }
+              </mat-select>
+            }
+            @case (variableTypes.Player) {
+              <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Player...">
+                @for (player of players; track player.id) {
+                  <mat-option [value]="'' + player.id">{{ player.role }}</mat-option>
+                }
+              </mat-select>
+            }
+            @case (variableTypes.PlayerList) {
+              <mat-select (selectionChange)="onPlayerListChange($event.value)" [value]="playerListValue" multiple
+                          placeholder="Players...">
+                @for (player of players; track player.id) {
+                  <mat-option [value]="'' + player.id">{{ player.role }}</mat-option>
+                }
+              </mat-select>
+            }
+            @default {
+              <input formControlName="value" matInput placeholder="Choose a variable first...">
+            }
+          }
         }
         @case (types.MultiSelect) {
           <mat-select (selectionChange)="onMultiSelectChange($event.value)" [value]="displayValue" multiple

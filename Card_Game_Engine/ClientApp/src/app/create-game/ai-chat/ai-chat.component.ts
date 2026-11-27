@@ -10,6 +10,9 @@ import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/di
 import {SignalRService} from "../../shared/services/signalr.service";
 import {AiChatService, AiMessage} from "./ai-chat.service";
 import {applyGameToForm, extractJsonBlock, parseGameJson} from "../import-rules/game-json";
+import {CatalogService, dropDefaultParameters} from "../../shared/services/catalog.service";
+import {CheckSeverityEnum, GameCheck, GameCheckService} from "../../shared/services/game-check.service";
+import {GameChecksComponent} from "../../shared/components/game-checks/game-checks.component";
 
 interface GameSummary {
   players: number;
@@ -23,6 +26,7 @@ interface GameSummary {
   selector: 'app-ai-chat',
   standalone: true,
   imports: [
+    GameChecksComponent,
     FormsModule,
     MatDialogContent,
     MatDialogActions,
@@ -56,7 +60,9 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
               private dialogRef: MatDialogRef<AiChatComponent>,
               private fb: FormBuilder,
               private signalr: SignalRService,
-              private cdr: ChangeDetectorRef) {
+              private cdr: ChangeDetectorRef,
+              private catalog: CatalogService,
+              private checker: GameCheckService) {
   }
 
   // Re-render once a second so the "Thinking… m:ss" timer advances.
@@ -169,11 +175,43 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
     const json = this.gameJson(message);
     if (!json) return;
     try {
-      applyGameToForm(this.signalr.createGameForm, this.fb, parseGameJson(json));
+      const data = parseGameJson(json);
+      applyGameToForm(this.signalr.createGameForm, this.fb,
+        this.checker.removeDefaultsOnImport ? dropDefaultParameters(data, this.catalog.latest) : data);
       this.dialogRef.close('loaded');
     } catch (e: any) {
       this.loadErrors.set(message, e?.message ?? String(e));
     }
+  }
+
+  /** Checker findings per generated game: null until finished, then loaded once from the server. */
+  private checks = new Map<AiMessage, GameCheck[] | 'pending'>();
+
+  /** The checker's findings for a finished game message (starts the check the first time). */
+  checksFor(message: AiMessage): GameCheck[] | null {
+    const stillWriting = this.chat.busy && this.chat.messages[this.chat.messages.length - 1] === message;
+    const json = this.gameJson(message);
+    if (!json || stillWriting || this.parseError(message)) return null;
+    const known = this.checks.get(message);
+    if (known === 'pending') return null;
+    if (known) return known;
+
+    this.checks.set(message, 'pending');
+    this.checker.check(parseGameJson(json)).then(found => {
+      this.checks.set(message, found);
+      this.refresh();
+    });
+    return null;
+  }
+
+  /** Whether the findings include anything worth sending back to the AI. */
+  hasProblems(checks: GameCheck[]): boolean {
+    return checks.some(c => c.severity !== CheckSeverityEnum.Tip);
+  }
+
+  /** Sends the findings back so the AI corrects the game (only when the user asks). */
+  askToFixChecks(checks: GameCheck[]) {
+    this.send(GameCheckService.fixRequest(checks), 'generating');
   }
 
   askToFix(message: AiMessage) {

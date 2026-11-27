@@ -352,3 +352,51 @@
     }
   }
 }
+
+.team-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  border-radius: 8px;
+  font-size: 11px;
+  background: rgba(33, 150, 243, 0.15);
+
+  mat-icon {
+    font-size: 13px;
+    width: 13px;
+    height: 13px;
+  }
+}
+
+.game-variables {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.variable-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+
+  .variable-name {
+    opacity: 0.75;
+  }
+
+  .variable-value {
+    font-weight: 600;
+  }
+}
+
+.player-variable {
+  font-size: 11px;
+  opacity: 0.85;
+  white-space: nowrap;
+}

@@ -1,0 +1,68 @@
+using Card_Game_Engine.Functions;
+using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.Global.Classes;
+
+namespace Card_Game_Engine.Engine;
+
+/// <summary>
+/// A copy of everything triggers can look at. New kinds of state (variables, teams...) are added here,
+/// so trigger handlers and the rule loop never need new signatures.
+/// </summary>
+public class GameSnapshot
+{
+    public GameSnapshot(List<GridItem> grid, List<Player> players, VariableStore variables)
+    {
+        Grid = grid;
+        Players = players;
+        Variables = variables;
+    }
+
+    public List<GridItem> Grid { get; }
+    public List<Player> Players { get; }
+    public VariableStore Variables { get; }
+
+    /// <summary>The live room state (not a copy). Use <see cref="CopyOf"/> to freeze it.</summary>
+    public static GameSnapshot LiveOf(Room room) => new(room.Grid, room.Players, room.VariableValues);
+
+    /// <summary>A deep copy of the room state, taken before an action runs.</summary>
+    public static GameSnapshot CopyOf(Room room) =>
+        new(room.CardContainerService.DeepCopy(), room.PlayerService.DeepCopy(), room.VariableValues.DeepCopy());
+}
+
+/// <summary>What a trigger handler gets: the state before and after the action being checked.</summary>
+public class TriggerContext
+{
+    public TriggerContext(Room room, GameSnapshot before, GameSnapshot after)
+    {
+        Room = room;
+        Before = before;
+        After = after;
+    }
+
+    /// <summary>The room, for definitions that don't change during play (variables, teams, players).</summary>
+    public Room Room { get; }
+
+    public GameSnapshot Before { get; }
+    public GameSnapshot After { get; }
+
+    /// <summary>
+    /// True when inner rules are checked at the moment of an event (a button, Game Start): nothing has
+    /// changed yet, so "on change" conditions are treated as changed.
+    /// </summary>
+    public bool IsEventCheck { get; init; }
+}
+
+/// <summary>What an action handler gets: the room to change and who caused the action (null for rules).</summary>
+public class ActionContext
+{
+    public ActionContext(Room room, ActionFunctions functions, string? userId)
+    {
+        Room = room;
+        Functions = functions;
+        UserId = userId;
+    }
+
+    public Room Room { get; }
+    public ActionFunctions Functions { get; }
+    public string? UserId { get; }
+}

@@ -46,5 +46,12 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller}/{action=Index}/{id?}");
 
+// Unknown api/ addresses are "not found", not the Angular page (an HTML reply there breaks JSON callers).
+app.Map("api/{**path}", context =>
+{
+    context.Response.StatusCode = StatusCodes.Status404NotFound;
+    return Task.CompletedTask;
+});
+
 app.MapFallbackToFile("index.html");
 app.Run();

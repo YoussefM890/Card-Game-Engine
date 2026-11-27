@@ -1,6 +1,7 @@
 export enum ActionEnum {
   MoveCard = 2,
   ShuffleDeck = 3,
-  AddScore = 4,
-  SetScore = 5,
+  // 4 and 5 (AddScore, SetScore) are retired: scores are variables now.
+  SetVariable = 6,
+  ChangeVariable = 7,
 }

@@ -2,15 +2,24 @@
 ## Home (from v0.23)
 ![Home Light](https://github.com/user-attachments/assets/ff33df53-2cd4-4304-98f7-7d53c104277f)
 ![Home Dark](https://github.com/user-attachments/assets/8028852b-c805-4f55-90dd-a2530961b0d0)
-## Create Game (from v0.25)
-![Create Game Light](screenshots/v0.25/create-game-light.png)
-![Create Game Dark](screenshots/v0.25/create-game-dark.png)
-## Create with AI (from v0.25)
-![Create with AI Light](screenshots/v0.25/create-with-ai-light.png)
-![Create with AI Dark](screenshots/v0.25/create-with-ai-dark.png)
-## Play Game (from v0.23)
-![Play Game Light](https://github.com/user-attachments/assets/a72fb8cc-ec1b-4d5d-be1f-b7bc0c7ef099)
-![Play Game Dark](https://github.com/user-attachments/assets/b9d2afa6-0488-47ea-a5cf-6379dd82fd67)
+## Create Game (from v0.26)
+![Create Game Light](screenshots/v0.26/create-game-light.png)
+![Create Game Dark](screenshots/v0.26/create-game-dark.png)
+## Game Features (from v0.26)
+![Game Features Light](screenshots/v0.26/features-light.png)
+![Game Features Dark](screenshots/v0.26/features-dark.png)
+## Game Variables (from v0.26)
+![Game Variables Light](screenshots/v0.26/variables-light.png)
+![Game Variables Dark](screenshots/v0.26/variables-dark.png)
+## Game Check (from v0.26)
+![Game Check Light](screenshots/v0.26/game-check-light.png)
+![Game Check Dark](screenshots/v0.26/game-check-dark.png)
+## Create with AI (from v0.26)
+![Create with AI Light](screenshots/v0.26/create-with-ai-light.png)
+![Create with AI Dark](screenshots/v0.26/create-with-ai-dark.png)
+## Play Game (from v0.26)
+![Play Game Light](screenshots/v0.26/play-game-light.png)
+![Play Game Dark](screenshots/v0.26/play-game-dark.png)
 ## Add Manual Triggers (from v0.23)
 ![Add Manual Triggers Light](https://github.com/user-attachments/assets/e1135745-3ebf-432f-9655-48861d6f8751)
 ![Add Manual Triggers Dark](https://github.com/user-attachments/assets/dcee1d1e-014e-45f3-80f5-40a0d70ad251)
@@ -75,6 +84,22 @@ In CGE, **players** and **users** are separate concepts:
 
 4. **Maximum Players**: You can create up to 6 players.
 
+#### Teams (optional)
+
+Turn on **Teams** in `Features` to group players into teams that play as one side (e.g. 2 vs 2).
+
+- In `Players`, click `Add Team`, name it, and pick each player's team in the **Team** column.
+- Players with no team play on their own (the engine gives them a one-person team).
+- Teams show as chips in the builder and as a badge under each player during play.
+
+### Choosing Game Features
+
+Click `Features` to switch on only what your game uses. Rule dropdowns then show only the triggers and actions of the features that are on.
+
+- **Teams**: players grouped into teams.
+- **Variables**: values the rules change and react to (on by default: scores are variables).
+- A feature your game already uses stays on and is locked until you stop using it.
+
 ### Setting Up the Game Board
 
 #### Select Cards
@@ -118,6 +143,37 @@ Define which players can see each cell by default:
 
 - To remove a player from "All Players" visibility: Select that specific player and click the green cell. It will now be visible to all players *except* that one.
 
+5. **Team Visibility**: When the game has teams, each team gets a button too. Clicking a cell with a team button makes it visible to everyone on that team (click again to remove the team).
+
+#### Label Cells
+
+Give cells short names like "Draw pile", "Table" or "South hand":
+
+1. Click `Label cells` under the visibility buttons.
+2. Type the label, then click the cells it applies to (an empty label removes it).
+
+Labels show in the grid preview and on empty cells during play.
+
+### Game Variables
+
+Turn on **Variables** in `Features`, then click `Variables` to define values your rules can change and react to: rounds, phases, whose turn it is, bids, scores.
+
+- **Name**: what players see and what formulas use, e.g. `[Round]`.
+- **Type**: Number, Yes / No, Choice (an ordered list such as Deal, Bid, Play; drag to reorder), Player, or Player list (e.g. a turn order).
+- **Belongs to**: one value for the Game, one per player, or one per team.
+- **Starting value**: every variable goes back to it when the game starts.
+- **Who can see it**: Everyone, its owner (the player, or the team's members), the owner's team, specific players or teams. Pick nothing to hide it (only rules use it).
+
+New games start with a **Score** variable (a number per player, visible to everyone). Rename it, change it or delete it like any other variable.
+
+### Checking Your Game
+
+Click `Check` to check the game against the engine's rules (no AI involved). It lists:
+
+- **Errors**: things that won't work (a cell outside the board, a player that doesn't exist, a formula with an unknown variable, more than 6 buttons).
+- **Warnings**: things that are probably wrong (a player with no cell only they can see, a hand hidden from its own owner, a button with no rule, a board that isn't symmetric).
+- **Tips**: tidier ways to write the same thing (values that only repeat a default).
+
 ### Adding Manual Triggers
 
 Manual triggers allow you to create custom buttons that can trigger actions during the game.
@@ -128,6 +184,7 @@ Manual triggers allow you to create custom buttons that can trigger actions duri
 - **Name**: Enter a name for the manual trigger button.
 - **Description**: Provide a brief description of what the trigger does.
 - **Visible To**: Multi-select which players can see and use the trigger. You can select multiple players, making the trigger visible only to those players.
+- **Available When** (optional): a formula that must be true for the button to work, e.g. `[Current] = me` (only on your turn) or `[Phase] = Bid`. While it is false the button is greyed out, and the server refuses it.
 
 3. **Managing Manual Triggers**:
 
@@ -141,17 +198,27 @@ Manual triggers allow you to create custom buttons that can trigger actions duri
 - Each manual trigger you create will appear as a trigger option in your rules, with its name followed by "(Manual)".
 - You can select these manual triggers when setting up your game rules, allowing assigned players to trigger specific actions by clicking the manual trigger buttons during gameplay.
 
+### Importing a Game
+
+Click `Import` and paste a game setup (JSON). Tick **Remove values that only repeat a default** if you want parameters such as "Card Count 1" left out; it is off by default, so imports load exactly as written. The choice is remembered and also applies to games loaded from the AI chat.
+
 ### Creating a Game with AI
 
 Instead of building everything by hand, you can describe a game and let an AI build the setup for you.
 
 1. **Open the Chat**: Click the `Create with AI` button in the top bar of the game setup screen.
 2. **Describe Your Game**: Write the game's rules in your own words (players, dealing, turns, scoring, who sees which cards). You can also click one of the example prompts.
-3. **Answer Questions**: If something important is unclear, the AI asks up to 3 short questions, each with a suggested default. Reply, or click `Generate now` to let it use the defaults.
+3. **Answer Questions**: How much the AI asks is set with `Questions` under the message box (you can change it at any time):
+    - **Just build it**: no questions; the AI picks the usual rules and lists the choices it made.
+    - **Ask a little** (default): at most 3 short questions, only when something important is unclear.
+    - **Ask about every choice**: the AI asks about every point the game could be built differently (e.g. start the next hand automatically or with a button).
+
+    Reply, or click `Generate now` to let it use the defaults.
 4. **Read the Result**: The AI replies with:
     - **Cells**: what each grid cell is used for and who can see it
     - **How to Play**: which cards to move by hand and what each button does
     - **A Game Card**: a summary of the generated setup (players, rules, cards, manual triggers, grid size)
+    - **Checks**: the same checks as the `Check` button. Click `Ask the AI to fix these` to send them back to the AI (only when you choose to)
 5. **Load the Game**: Click `Load into game builder` on the game card. The players, grid, cell visibility, deck, manual triggers and rules are filled in, and you can edit everything by hand as usual.
 6. **Refine**: Keep chatting to change the game ("make the deck 32 cards", "add a reset scores button"). Every reply contains the complete updated setup.
 
@@ -160,6 +227,7 @@ Instead of building everything by hand, you can describe a game and let an AI bu
 - **If Loading Fails**: The app shows what is wrong; click `Ask the AI to fix it` to send the error back to the AI.
 - **Copy JSON**: Use the copy icon on the game card to copy the generated setup and later paste it with the `Import` button.
 - **Hand Moves First**: Generated games use card moves by hand where possible, and manual triggers only for bulk moves (dealing, collecting), checks and scores.
+- **Explained Setups**: Generated games label their cells and give every rule a short description of what it is for.
 
 ---
 
@@ -172,6 +240,7 @@ Rules in CGE consist of **Triggers**, **Actions**, and optional **Inner Rules**.
 ### Adding a Rule
 
 - Click **Add Rule** to begin creating a new rule.
+- **Description** (optional): write what the rule is for in the note at the top of the rule.
 
 ### Managing Rules
 
@@ -196,10 +265,9 @@ Within each rule, triggers and actions can also be managed:
     - **Game Start**: Triggered when the game begins.
     - **Card Moved**: Triggered when a card is moved.
     - **Deck Card Count**: Triggered based on the number of cards in specific positions.
-    - **Score (Single Player)**: Triggered based on a specific player's score.
-    - **Score (Group Aggregate)**: Triggered based on aggregate calculations across multiple players (Max, Min, Sum, Average, Any, All).
-    - **Score (Pairwise Difference)**: Triggered based on the difference between two players' scores.
-    - **Formula Trigger**: Triggers when a specified condition evaluates to true.
+    - **Variable**: Triggered when a variable meets a comparison (=, <>, <, >).
+    - **Condition**: Triggered when a formula is true, e.g. `max([Score]) >= 21`.
+    - **Formula Trigger**: Triggers when a card-chain condition evaluates to true.
     - **Manual Triggers**: Any manual triggers you've added will appear here (e.g., "Draw Card (Manual)").
 
 ### Adding Actions
@@ -207,14 +275,17 @@ Within each rule, triggers and actions can also be managed:
 - **Available Actions**:
     - **Shuffle Deck**: Shuffle cards in specific positions.
     - **Move Cards**: Move cards from one position to another.
-    - **Add Score**: Add points to a player's score.
-    - **Set Score**: Set a player's score to a specific value.
+    - **Set Variable**: Set a variable to a value or a formula.
+    - **Add To Variable**: Add an amount to a number variable (e.g. points to a Score).
+    - **Advance Variable**: Move to the next player, the next phase, or +1.
+    - **Change Player List**: Reverse, rotate or shuffle a player list, or remove/add a player.
 
 ### Using Inner Rules
 
 - **Add Inner Rules**: Click **Add Inner Rule** within an existing rule.
 - **Create Complex Logic**: Inner rules allow you to implement "AND" logic within a parent rule, combining multiple conditions.
 - **Important Note**: Inner rules evaluate based on the initial state of the game when the parent rule is triggered. Actions executed by the parent rule do not affect the inner rules during that execution cycle.
+- **Order**: When a button (or Game Start) fires, rules run one by one: a rule's own actions, then the actions of its inner rules that match, then the next rule. So put scoring before collecting cards.
 
 ---
 
@@ -246,40 +317,19 @@ Within each rule, triggers and actions can also be managed:
         - **Any**: The trigger activates if any one of the selected positions meets the condition.
         - **All**: The trigger activates only if all selected positions meet the condition.
 
-### Score (Single Player)
+### Variable
 
 - **Parameters**:
-    - **Player**: Select a specific player from your defined players.
-    - **Comparison**: Choose a comparison operator (Equal To, Not Equal To, Less Than, Greater Than) and provide a value to compare against.
-    - **Trigger Behavior**: Choose when the trigger activates:
-        - **On Change**: Triggers when the selected player's score changes and meets the condition.
-        - **Continuous**: Triggers continuously while the score meets the condition.
+    - **Variable**: The variable to watch.
+    - **For player / For team** (optional): Whose value to check for player or team variables (default: any).
+    - **Comparison**: Equal To, Not Equal To, Less Than, Greater Than. Values can be formulas. Choices compare by their order, so "Greater Than Bid" means "past bidding".
+    - **Trigger Behavior**: **On Change** (when the value changes and meets the condition) or **Continuous** (while it meets it).
 
-### Score (Group Aggregate)
-
-- **Parameters**:
-    - **Players**: Multi-select multiple players to monitor.
-    - **Aggregate**: Choose how to aggregate the scores:
-        - **Max (Highest)**: Uses the highest score among selected players.
-        - **Min (Lowest)**: Uses the lowest score among selected players.
-        - **Sum**: Adds all selected players' scores together.
-        - **Average**: Calculates the average of all selected players' scores.
-        - **Any**: Trigger activates if any selected player meets the condition.
-        - **All**: Trigger activates only if all selected players meet the condition.
-    - **Comparison**: Choose a comparison operator and provide a value.
-    - **Trigger Behavior**: Choose when the trigger activates:
-        - **On Change**: Triggers when the aggregate value changes and meets the condition.
-        - **Continuous**: Triggers continuously while the aggregate meets the condition.
-
-### Score (Pairwise Difference)
+### Condition
 
 - **Parameters**:
-    - **Player A**: Select the first player.
-    - **Player B**: Select the second player.
-    - **Comparison**: Choose a comparison operator and provide a value to compare against Score(A) - Score(B).
-    - **Trigger Behavior**: Choose when the trigger activates:
-        - **On Change**: Triggers when the difference changes and meets the condition.
-        - **Continuous**: Triggers continuously while the difference meets the condition.
+    - **Condition**: A formula that must be true, e.g. `max([Score]) >= 21`, `[Score:Alice] - [Score:Bob] > 10`, `[Phase] = Play and cards(4) = 0`.
+    - **Trigger Behavior**: **On Change** (when it becomes true) or **Continuous** (while it is true).
 
 ### Formula Trigger
 
@@ -287,6 +337,16 @@ Within each rule, triggers and actions can also be managed:
     - **Condition**: A formula-like expression that must evaluate to `true` for the trigger to activate.
     - **Example:** `root.positions.at(9).cards.at(0).rank.biggerThan(root.positions.at(14).cards.at(0).rank)`
     - **Usage:** This trigger allows highly customizable conditions to determine when a rule should be activated.
+
+### Formulas
+
+Formulas are used in Condition triggers, variable values and comparisons, and buttons' "Available When":
+
+- **Variables**: `[Round]`; a player's or team's value: `[Score:Alice]`, `[Score:North-South]`; the acting player's: `[Score:me]`; the value of whoever a Player variable holds: `[Score:Current]`.
+- **Cards**: `cards(16)` = number of cards at cell 16; `rank(16, 7)` = how many 7s; `suit(16, Diamonds)` = how many diamonds.
+- **Maths and logic**: `+ - * /`, `= <> < > <= >=`, `and`, `or`, `not`, parentheses.
+- **Across players or teams**: `max([Score])`, `min`, `sum`, `avg`, `count`; `abs(x)`.
+- `me` is the player who pressed the button or moved the card.
 
 ### Manual Triggers
 
@@ -313,20 +373,39 @@ Within each rule, triggers and actions can also be managed:
         - **Keep**: The card retains its current visibility state.
         - **Cell**: The card adopts the visibility setting of the destination cell.
         - **Visible to All (Green)**: The card is visible to all players, regardless of cell visibility.
-        - **Private (Yellow)**: The card is visible only to the player who moved it.
+        - **Only the Mover**: The card is visible only to the player who moved it.
+        - **Mover's Team**: The card is visible to the mover and their team.
         - **Hidden (Red)**: The card is hidden from all players.
+    - **Visible To / Visible To Teams**: Instead of Visibility, name exactly which players or teams see the cards.
+    - Leave Visibility out to use **Cell**: the card simply takes the destination cell's visibility.
 
-### Add Score
-
-- **Parameters**:
-    - **Value to Add**: Enter how much to add to the score.
-    - **Player**: Select which player's score to modify.
-
-### Set Score
+### Set Variable
 
 - **Parameters**:
-    - **New Score**: Enter the new score value.
-    - **Player**: Select which player's score to set.
+    - **Variable**: The variable to set.
+    - **For players / For teams** (optional): Whose value to set (default: everyone's). `Me` is the player who pressed the button. Picking a player for a team variable means their team.
+    - **Value**: A value matching the variable's type, or a formula such as `[Round] + 1`.
+
+### Add To Variable
+
+- **Parameters**:
+    - **Variable**: A number variable (e.g. Score).
+    - **For players / For teams** (optional): Whose value to change (default: everyone's).
+    - **Amount**: How much to add (default 1; can be negative or a formula like `[Bid] * 10`).
+
+### Advance Variable
+
+- **Parameters**:
+    - **Variable**: A Player variable (next player), a Choice variable (next phase) or a Number (+1).
+    - **Steps** (optional): How far to move (default 1; 2 skips one, -1 goes back).
+    - **Order** (optional): A Player list variable to follow, e.g. Turn order (default: the seating order).
+
+### Change Player List
+
+- **Parameters**:
+    - **Variable**: A Player list variable.
+    - **Change**: Reverse, Remove player, Add player, Rotate, or Shuffle.
+    - **Player**: For remove/add: a player, `me`, or a Player variable like `[Current]`.
 
 ---
 
@@ -337,7 +416,8 @@ Within each rule, triggers and actions can also be managed:
 - **Test Thoroughly**: Regularly test your rules to ensure they work as intended with different numbers of players.
 - **Understand Logic**: Remember, multiple triggers within a rule work as "OR" logic, while inner rules enable "AND" logic.
 - **Avoid Infinite Loops**: Be cautious when creating rules that could trigger each other indefinitely. Currently, the system does not prevent infinite loops automatically.
-- **Duplicate Actions**: For the same game state, an action with the same name and parameters will only execute once, even if you've added it multiple times in your rules.
+- **Duplicate Actions**: Actions listed in your rules all run, even identical ones (e.g. two "+1 Score" for two reasons). Only actions fired automatically by state checks are not queued twice.
+- **Check Often**: Click `Check` to catch mistakes before playing.
 
 ---
 
@@ -382,11 +462,10 @@ Within each rule, triggers and actions can also be managed:
 
 ### Viewing the Interface
 
-- **Scoreboard**: On the right side, you'll see scores displayed vertically for all players, along with:
-    - The player name
-    - The assigned user's name (if assigned)
-    - Current score
-- **Manual Triggers**: Displayed on the top bar (right side) after the game starts. Only manual triggers visible to your assigned player will be shown.
+- **Players Panel**: On the right side:
+    - Game and team variables you may see (e.g. Round, Phase, Current, team scores) at the top
+    - Each assigned player with their user's name, their team badge, and the player variables you may see (e.g. Score, your own Bid)
+- **Manual Triggers**: Displayed on the top bar (right side) after the game starts. Only manual triggers visible to your assigned player will be shown; buttons that aren't available right now (e.g. not your turn) are greyed out.
 - **Spectator Count**: The number of spectators is displayed in the interface.
 
 ### Viewing Decks
@@ -396,12 +475,13 @@ Within each rule, triggers and actions can also be managed:
 ### Moving Cards
 
 1. **Select a Card**: Click on the position where the card is located (currently, you can only move the top card).
-2. **Choose Visibility**: On the left middle side of the screen, you will see five visibility options:
+2. **Choose Visibility**: On the left middle side of the screen, you will see the visibility options:
 
 - **Cell (Blue)**: The card will take the same visibility as the destination cell defined in the game setup. This is the default and most commonly used option.
 - **Keep (Gray)**: The card will keep its current visibility state.
 - **Visible to All (Green)**: The card will be visible to all players, regardless of cell visibility.
 - **Private (Yellow)**: The card will be visible only to your player (the player you're assigned to).
+- **Team (Blue)**: The card will be visible to you and your team (team games only).
 - **Hidden (Red)**: The card will be hidden from all players.
 
 3. **Set Visibility**:
@@ -423,10 +503,10 @@ Within each rule, triggers and actions can also be managed:
 
 ## Notes
 
-1. **No Constraints on Moves**: Currently, the game lacks constraints, so anyone can move any card at any time. The rules of the game should be agreed upon between the players.
+1. **No Constraints on Moves**: Currently, anyone can move any card by hand at any time. Buttons can be limited with "Available When" (e.g. only on your turn), but hand moves rely on the players agreeing on the rules.
 2. **Inner Rules Evaluation**: Inner rules trigger based on the initial state of the parent rule, meaning they do not consider any actions executed by the parent action during that execution cycle.
 3. **Be Careful with Infinite Loops**: The system does not prevent infinite loops automatically. Ensure your rules do not create unintended loops.
-4. **Duplicate Actions Execution**: For the same game state, an action with the same name and parameters will only execute once, even if you've added it multiple times in your rules.
+4. **Duplicate Actions Execution**: Actions listed in your rules all run, even identical ones; only automatic re-triggers are not queued twice.
 5. **Game Continuity**: The game is tied to players, not users. If a user disconnects, another user can be assigned to that player, and the game continues seamlessly.
 
 ---
@@ -440,6 +520,26 @@ Within each rule, triggers and actions can also be managed:
 ---
 
 Enjoy building and playing your custom multiplayer games with CGE!
+# v0.26 UI :
+## Create Game
+![Create Game Light](screenshots/v0.26/create-game-light.png)
+![Create Game Dark](screenshots/v0.26/create-game-dark.png)
+## Game Features
+![Game Features Light](screenshots/v0.26/features-light.png)
+![Game Features Dark](screenshots/v0.26/features-dark.png)
+## Game Variables
+![Game Variables Light](screenshots/v0.26/variables-light.png)
+![Game Variables Dark](screenshots/v0.26/variables-dark.png)
+## Game Check
+![Game Check Light](screenshots/v0.26/game-check-light.png)
+![Game Check Dark](screenshots/v0.26/game-check-dark.png)
+## Create with AI
+![Create with AI Light](screenshots/v0.26/create-with-ai-light.png)
+![Create with AI Dark](screenshots/v0.26/create-with-ai-dark.png)
+## Play Game
+![Play Game Light](screenshots/v0.26/play-game-light.png)
+![Play Game Dark](screenshots/v0.26/play-game-dark.png)
+
 # v0.25 UI :
 ## Create Game
 ![Create Game Light](screenshots/v0.25/create-game-light.png)

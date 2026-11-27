@@ -1,0 +1,241 @@
+import {Component, Inject} from '@angular/core';
+import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
+import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
+import {MatButton, MatIconButton} from "@angular/material/button";
+import {MatIcon} from "@angular/material/icon";
+import {MatFormField, MatHint, MatLabel} from "@angular/material/form-field";
+import {MatInput} from "@angular/material/input";
+import {MatOption, MatSelect} from "@angular/material/select";
+import {MatTooltip} from "@angular/material/tooltip";
+import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/dialog-header.component";
+import {
+  AudienceEnum,
+  audienceOptions,
+  VariableDefinition,
+  VariableScopeEnum,
+  variableScopeOptions,
+  VariableTypeEnum,
+  variableTypeOptions
+} from "../namespace/classes/variable";
+import {validateForm} from "../../shared/functions/global";
+import {CdkDragDrop, DragDropModule} from "@angular/cdk/drag-drop";
+
+export interface EditVariablesData {
+  variables: VariableDefinition[];
+  players: { id: number, role: string }[];
+  /** The creator-made teams (players on their own are picked as specific players). */
+  teams: { value: number, display: string }[];
+  /** Teams feature on: offer team scope and team audiences. */
+  teamsEnabled: boolean;
+}
+
+/** Lets the creator define the game's variables. Closes with the new list of definitions. */
+@Component({
+  selector: 'app-edit-variables',
+  standalone: true,
+  imports: [
+    ReactiveFormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatHint, MatLabel, MatInput, MatSelect,
+    MatOption, MatTooltip, DialogHeaderComponent, DragDropModule,
+  ],
+  templateUrl: './edit-variables.component.html',
+  styleUrl: './edit-variables.component.scss'
+})
+export class EditVariablesComponent {
+  readonly typeOptions = variableTypeOptions;
+  readonly scopeOptions;
+  readonly audienceOptions;
+  readonly types = VariableTypeEnum;
+  readonly audiences = AudienceEnum;
+  readonly form: FormGroup;
+
+  constructor(@Inject(MAT_DIALOG_DATA) public data: EditVariablesData,
+              private fb: FormBuilder,
+              private dialogRef: MatDialogRef<EditVariablesComponent, VariableDefinition[]>) {
+    // Team choices only make sense when the Teams feature is on (or a variable already uses them).
+    const usesTeams = data.teamsEnabled || data.variables.some(v =>
+      v.scope === VariableScopeEnum.Team ||
+      v.visibility?.audiences?.some(a => a === AudienceEnum.OwnersTeam || a === AudienceEnum.SpecificTeams));
+    this.scopeOptions = variableScopeOptions.filter(o => usesTeams || o.value !== VariableScopeEnum.Team);
+    this.audienceOptions = audienceOptions.filter(o =>
+      usesTeams || (o.value !== AudienceEnum.OwnersTeam && o.value !== AudienceEnum.SpecificTeams));
+
+    this.form = this.fb.group({variables: this.fb.array([])});
+    for (const variable of data.variables) this.variablesArray.push(this.variableGroup(variable));
+    for (const variable of this.variablesArray.controls) {
+      const audiences = variable.get('visibility.audiences');
+      this.lastAudiences.set(audiences, audiences.value ?? []);
+    }
+  }
+
+  get variablesArray(): FormArray {
+    return this.form.get('variables') as FormArray;
+  }
+
+  options(variable: AbstractControl): FormArray {
+    return variable.get('options') as FormArray;
+  }
+
+  /** The player ids of a player list starting value, for the multi-select. */
+  playerList(variable: AbstractControl): string[] {
+    const value: string = variable.get('initialValue').value ?? '';
+    return value ? value.split(',') : [];
+  }
+
+  setPlayerList(variable: AbstractControl, ids: string[]) {
+    variable.get('initialValue').setValue(ids.join(','));
+  }
+
+  hasAudience(variable: AbstractControl, audience: AudienceEnum): boolean {
+    return (variable.get('visibility.audiences').value ?? []).includes(audience);
+  }
+
+  /**
+   * "Everyone" excludes the other audiences: picking it clears them, picking another clears it.
+   * Nothing picked means hidden from everyone.
+   */
+  onAudiencesChange(variable: AbstractControl, picked: AudienceEnum[]) {
+    const control = variable.get('visibility.audiences');
+    const before: AudienceEnum[] = this.lastAudiences.get(control) ?? [];
+    let next = picked;
+    if (picked.includes(AudienceEnum.All) && picked.length > 1) {
+      next = before.includes(AudienceEnum.All)
+        ? picked.filter(a => a !== AudienceEnum.All)   // another audience was added: drop Everyone
+        : [AudienceEnum.All];                           // Everyone was added: drop the others
+    }
+    this.lastAudiences.set(control, next);
+    if (next !== picked) control.setValue(next);
+  }
+
+  /** Audiences before the latest change, per variable, to tell which option was just picked. */
+  private readonly lastAudiences = new WeakMap<AbstractControl, AudienceEnum[]>();
+
+  /**
+   * The audiences that make sense for a variable's scope: a game value has no owner, and for a team
+   * value "its owner" already means the team, so "owner's team" would say the same thing.
+   */
+  audiencesFor(variable: AbstractControl): { value: AudienceEnum, display: string, description?: string }[] {
+    const scope: VariableScopeEnum = variable.get('scope').value;
+    return this.audienceOptions
+      .filter(o => scope !== VariableScopeEnum.Game ||
+        (o.value !== AudienceEnum.Owner && o.value !== AudienceEnum.OwnersTeam))
+      .filter(o => scope !== VariableScopeEnum.Team || o.value !== AudienceEnum.OwnersTeam)
+      .map(o => {
+        if (o.value === AudienceEnum.Owner) return {
+          ...o,
+          display: scope === VariableScopeEnum.Team ? 'The team\u2019s members' : 'The player',
+          description: scope === VariableScopeEnum.Team
+            ? 'Only the members of the team the value belongs to'
+            : 'Only the player the value belongs to',
+        };
+        if (o.value === AudienceEnum.OwnersTeam) return {
+          ...o,
+          display: 'The player\u2019s team',
+          description: 'Everyone on the team of the player the value belongs to',
+        };
+        return o;
+      });
+  }
+
+  /** Drops audiences the new scope doesn't offer (e.g. "its owner" when switching to Game). */
+  onScopeChange(variable: AbstractControl) {
+    const allowed = new Set(this.audiencesFor(variable).map(o => o.value));
+    const control = variable.get('visibility.audiences');
+    const kept = (control.value ?? []).filter((a: AudienceEnum) => allowed.has(a));
+    control.setValue(kept);
+    this.lastAudiences.set(control, kept);
+  }
+
+  isHidden(variable: AbstractControl): boolean {
+    return (variable.get('visibility.audiences').value ?? []).length === 0;
+  }
+
+  addVariable() {
+    const ids = this.variablesArray.value.map((v: VariableDefinition) => v.id);
+    const id = ids.length > 0 ? Math.max(...ids) + 1 : 1;
+    const group = this.variableGroup({
+      id, name: 'Variable ' + id, type: VariableTypeEnum.Number, scope: 0, initialValue: '0', options: [],
+      visibility: {audiences: [AudienceEnum.All], playerIds: [], teamIds: []},
+    });
+    this.lastAudiences.set(group.get('visibility.audiences'), [AudienceEnum.All]);
+    this.variablesArray.push(group);
+  }
+
+  removeVariable(index: number) {
+    this.variablesArray.removeAt(index);
+  }
+
+  /** Gives a new type a sensible starting value (and choices for a Choice variable). */
+  onTypeChange(variable: AbstractControl) {
+    const type: VariableTypeEnum = variable.get('type').value;
+    const initial = variable.get('initialValue');
+    switch (type) {
+      case VariableTypeEnum.Number:
+        initial.setValue('0');
+        break;
+      case VariableTypeEnum.Boolean:
+        initial.setValue('false');
+        break;
+      case VariableTypeEnum.Enum:
+        if (this.options(variable).length === 0) {
+          this.addOption(variable);
+          this.addOption(variable);
+        }
+        initial.setValue(String(this.options(variable).at(0).value.id));
+        break;
+      case VariableTypeEnum.Player:
+        initial.setValue(this.data.players.length ? String(this.data.players[0].id) : '');
+        break;
+      case VariableTypeEnum.PlayerList:
+        // Seating order is the usual starting turn order.
+        initial.setValue(this.data.players.map(p => p.id).join(','));
+        break;
+    }
+  }
+
+  addOption(variable: AbstractControl) {
+    const options = this.options(variable);
+    const ids = options.value.map((o: any) => o.id);
+    const id = ids.length > 0 ? Math.max(...ids) + 1 : 1;
+    options.push(this.fb.group({id: [id], name: ['Choice ' + id, Validators.required]}));
+  }
+
+  removeOption(variable: AbstractControl, index: number) {
+    const options = this.options(variable);
+    const removedId = String(options.at(index).value.id);
+    options.removeAt(index);
+    if (variable.get('initialValue').value === removedId) {
+      variable.get('initialValue').setValue(options.length ? String(options.at(0).value.id) : '');
+    }
+  }
+
+  /** Reorders choices by drag and drop: their order is the order phases follow. */
+  dropOption(variable: AbstractControl, event: CdkDragDrop<unknown>) {
+    if (event.previousIndex === event.currentIndex) return;
+    const options = this.options(variable);
+    const control = options.at(event.previousIndex);
+    options.removeAt(event.previousIndex);
+    options.insert(event.currentIndex, control);
+  }
+
+  save() {
+    if (!validateForm(this.form)) return;
+    this.dialogRef.close(this.variablesArray.value);
+  }
+
+  private variableGroup(v: VariableDefinition): FormGroup {
+    return this.fb.group({
+      id: [v.id],
+      name: [v.name, Validators.required],
+      type: [v.type],
+      scope: [v.scope],
+      initialValue: [v.initialValue ?? ''],
+      options: this.fb.array((v.options ?? []).map(o =>
+        this.fb.group({id: [o.id], name: [o.name, Validators.required]}))),
+      visibility: this.fb.group({
+        audiences: [v.visibility?.audiences ?? [AudienceEnum.All]],
+        playerIds: [v.visibility?.playerIds ?? []],
+        teamIds: [v.visibility?.teamIds ?? []],
+      }),
+    });
+  }
+}

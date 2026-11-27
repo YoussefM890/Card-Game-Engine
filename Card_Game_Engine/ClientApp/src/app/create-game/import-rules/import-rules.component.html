@@ -10,5 +10,9 @@
   }
 </mat-dialog-content>
 <mat-dialog-actions align="end">
+  <mat-checkbox [(ngModel)]="checker.removeDefaultsOnImport" class="me-auto"
+                title="Also applies to games loaded from the AI chat">
+    Remove values that only repeat a default
+  </mat-checkbox>
   <button (click)="onSubmit()" color="accent" mat-raised-button>Import</button>
 </mat-dialog-actions>

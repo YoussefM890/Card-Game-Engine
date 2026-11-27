@@ -26,4 +26,7 @@ public class Card
     public CardVisibilityEnum Visibility { get; set; }
     public bool IsPlayable { get; set; }
     public List<int> VisibleTo { get; set; } = new List<int>(); // List of player IDs who can see this card
+
+    /// <summary>Teams whose members can see this card (Specific visibility), besides VisibleTo.</summary>
+    public List<int> VisibleToTeams { get; set; } = new List<int>();
 }

@@ -1,5 +1,5 @@
 import {Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges} from '@angular/core';
-import {FormGroup, ReactiveFormsModule} from "@angular/forms";
+import {FormArray, FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {MatFormFieldModule} from "@angular/material/form-field";
 import {MatSelectModule} from "@angular/material/select";
 import {MatInputModule} from "@angular/material/input";
@@ -14,6 +14,8 @@ import {PositionsSelectorModalComponent} from "./positions-selector-modal/positi
 import {CsvToIntSet} from "../../shared/functions/global";
 import {FilterModalComponent} from "./filter-modal/filter-modal.component";
 import {FormulaBuilderModalComponent} from "./formula-builder-modal/formula-builder-modal.component";
+import {SignalRService} from "../../shared/services/signalr.service";
+import {VariableDefinition, VariableTypeEnum} from "../../create-game/namespace/classes/variable";
 
 @Component({
   selector: 'app-parameter',
@@ -35,11 +37,57 @@ export class ParameterComponent implements OnInit, OnChanges {
   protected readonly Array = Array;
   @Input() parameterForm: FormGroup;
   @Input() availableParameters: Parameter[] = [];
+  /** The other parameters of the same trigger/action (a VariableValue reads its variable from them). */
+  @Input() siblings: FormArray | null = null;
   @Output() parameterChange: EventEmitter<number> = new EventEmitter<number>();
   selectedParameter: Parameter;
   types = ParameterValueTypeEnum;
+  variableTypes = VariableTypeEnum;
 
-  constructor(private dialog: MatDialog) {
+  constructor(private dialog: MatDialog, private signalRService: SignalRService) {
+  }
+
+  /** For a VariableValue parameter: the variable chosen in the sibling parameter it depends on. */
+  get variable(): VariableDefinition | undefined {
+    const dependsOn = this.selectedParameter?.dependsOn;
+    if (dependsOn == null || !this.siblings) return undefined;
+    const variableId = this.siblings.value.find((p: any) => p.id === dependsOn)?.value;
+    const variables: VariableDefinition[] = this.signalRService.createGameForm.value.variables ?? [];
+    return variables.find(v => String(v.id) === String(variableId));
+  }
+
+  /**
+   * Matches select options loosely: rule values are stored as text ("2") while option values may be
+   * numbers (2), e.g. in imported or AI-made games.
+   */
+  readonly sameValue = (a: any, b: any): boolean => a != null && b != null && String(a) === String(b);
+
+  /**
+   * Like sameValue, but also accepts a name for a variable value ("Bid" for a choice, "Bob" for a player),
+   * since the engine accepts names and the AI often writes them.
+   */
+  readonly sameVariableValue = (option: any, value: any): boolean => {
+    if (this.sameValue(option, value)) return true;
+    if (value == null) return false;
+    const name = String(value).trim().toLowerCase();
+    const choice = this.variable?.options?.find(o => String(o.id) === String(option));
+    const player = this.players.find(p => String(p.id) === String(option));
+    return (choice?.name ?? player?.role ?? '').toLowerCase() === name && name !== '';
+  };
+
+  /** The game's players, for player and player list values. */
+  get players(): { id: number, role: string }[] {
+    return this.signalRService.createGameForm.value.players ?? [];
+  }
+
+  /** A player list value as an array of ids, for the multi-select. */
+  get playerListValue(): string[] {
+    const value: string = this.valueControl.value ?? '';
+    return value ? String(value).split(',').map(v => v.trim()) : [];
+  }
+
+  onPlayerListChange(ids: string[]) {
+    this.valueControl.setValue(ids.join(','));
   }
 
 
@@ -51,7 +99,8 @@ export class ParameterComponent implements OnInit, OnChanges {
       if (!value || value.trim() === '') {
         return [];
       }
-      return value.split(',').map(v => parseInt(v.trim())).filter(v => !isNaN(v));
+      return value.split(',').map(v => v.trim()).filter(v => v !== '')
+        .map(v => isNaN(Number(v)) ? v : Number(v));
     }
     return value;
   }

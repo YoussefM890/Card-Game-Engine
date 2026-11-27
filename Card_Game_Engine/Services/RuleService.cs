@@ -1,40 +1,45 @@
+using Card_Game_Engine.Engine;
+using Card_Game_Engine.Functions;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
 using Action = Card_Game_Engine.Models.Global.Classes.Action;
 
 namespace Card_Game_Engine.Services;
 
+/// <summary>
+/// Runs rules: fires event triggers, executes actions through the <see cref="EngineRegistry"/>, and after
+/// each action checks which rules' triggers now match (comparing the state before and after the action).
+/// </summary>
 public class RuleService
 {
-    private readonly ActionService _actionService;
     private readonly Room _room;
-
-    private readonly TriggerService _triggerService;
+    private readonly ActionFunctions _actionFunctions;
 
     public RuleService(Room room)
     {
         _room = room;
-        _actionService = new ActionService(room);
-        _triggerService = new TriggerService();
+        _actionFunctions = new ActionFunctions(room);
     }
 
     public void FireTriggerIfFound(int trigger, string? userId = null)
     {
+        // Starting the game puts variables back to their starting values before its rules run.
+        if (trigger == (int)TriggerEnum.GameStart)
+            _room.ResetVariables();
+
+        // Rule by rule: a rule's own actions, then the actions of its inner rules that match, in order.
+        // Inner rules are checked against the state at the moment of the event (before any action runs),
+        // and as an event check: "on change" conditions count as changed (nothing has run yet).
+        var live = GameSnapshot.LiveOf(_room);
+        var eventContext = new TriggerContext(_room, live, live) { IsEventCheck = true };
         var allActions = new List<Action>();
-        var innerRules = new List<Rule>();
         foreach (var rule in _room.Rules)
         {
-            var foundTriggers = rule.Triggers.Where(t => t.Id == (int)trigger).ToList();
-            if (foundTriggers.Any())
+            if (rule.Triggers.Any(t => t.Id == trigger))
             {
                 allActions.AddRange(rule.Actions);
-                innerRules.AddRange(rule.Rules);
+                allActions.AddRange(GetTriggeredActions(rule.Rules, eventContext));
             }
-        }
-
-        if (innerRules.Any())
-        {
-            allActions.AddRange(GetTriggeredActions(innerRules, _room.Grid, _room.Players));
         }
 
         if (allActions.Any())
@@ -47,133 +52,68 @@ public class RuleService
         }
     }
 
-
     public void ProcessActions(List<Action> actions, string? userId = null)
     {
-        Queue<Action> actionQueue = new Queue<Action>();
+        var actionQueue = new Queue<Action>();
 
-        //To insures the time efficiency when checking for action existence 
-        HashSet<Action> actionSet = new HashSet<Action>();
+        // Actions listed by a rule or button all run, even identical ones (e.g. +1 point for two reasons).
+        // Actions fired automatically by state checks are not queued twice while one is waiting
+        // (protection against trigger loops).
+        var actionSet = new HashSet<Action>();
 
         foreach (var action in actions)
-        {
-            if (!actionSet.Contains(action))
-            {
-                actionQueue.Enqueue(action);
-                actionSet.Add(action);
-            }
-        }
+            actionQueue.Enqueue(action);
 
         while (actionQueue.Count > 0)
         {
-            var cardContainerBeforeAction = _room.CardContainerService.DeepCopy();
-            List<Player> playersBeforeAction = _room.PlayerService.DeepCopy();
+            var before = GameSnapshot.CopyOf(_room);
 
             var actionToExecute = actionQueue.Dequeue();
             actionSet.Remove(actionToExecute);
 
             ExecuteAction(actionToExecute, userId);
-            var triggeredActions = GetTriggeredActions(
-                _room.Rules,
-                cardContainerBeforeAction,
-                playersBeforeAction,
-                _room.Grid,
-                _room.Players
-            );
 
-            foreach (var triggeredAction in triggeredActions)
+            var context = new TriggerContext(_room, before, GameSnapshot.LiveOf(_room));
+            foreach (var triggeredAction in GetTriggeredActions(_room.Rules, context))
             {
-                //only add the action if it is not already in the queue
-                if (!actionSet.Contains(triggeredAction))
-                {
+                if (actionSet.Add(triggeredAction))
                     actionQueue.Enqueue(triggeredAction);
-                    actionSet.Add(triggeredAction);
-                }
             }
         }
     }
 
-
     private void ExecuteAction(Action action, string? userId = null)
     {
-        switch (action.Id)
+        var handler = EngineRegistry.GetAction(action.Id);
+        if (handler == null)
         {
-            case (int)ActionEnum.MoveCard:
-                _actionService.ExecuteMoveCardAction(action, userId);
-                break;
-            case (int)ActionEnum.ShuffleDeck:
-                _actionService.ExecuteShuffleDeckAction(action);
-                break;
-            case (int)ActionEnum.AddScore:
-                _actionService.ExecuteAddScoreAction(action);
-                break;
-            case (int)ActionEnum.SetScore:
-                _actionService.ExecuteSetScoreAction(action);
-                break;
+            Console.WriteLine($"Unknown action id {action.Id}; skipped.");
+            return;
         }
+
+        handler.Execute(action, new ActionContext(_room, _actionFunctions, userId));
     }
 
-    private List<Action> GetTriggeredActions(List<Rule> rules, List<GridItem> beforeActionCardContainer,
-        List<Player> beforeActionPlayers, List<GridItem>? afterActionCardContainer = null,
-        List<Player>? afterActionPlayers = null)
+    private static List<Action> GetTriggeredActions(List<Rule> rules, TriggerContext context)
     {
-        afterActionCardContainer ??= beforeActionCardContainer;
-        afterActionPlayers ??= beforeActionPlayers;
         var triggeredActions = new List<Action>();
 
         foreach (var rule in rules)
         {
-            if (AreTriggersSatisfied(rule.Triggers, beforeActionCardContainer, afterActionCardContainer,
-                    beforeActionPlayers, afterActionPlayers))
+            if (AreTriggersSatisfied(rule.Triggers, context))
             {
                 triggeredActions.AddRange(rule.Actions);
-                triggeredActions.AddRange(GetTriggeredActions(rule.Rules, beforeActionCardContainer,
-                    beforeActionPlayers, afterActionCardContainer, afterActionPlayers));
+                triggeredActions.AddRange(GetTriggeredActions(rule.Rules, context));
             }
         }
 
         return triggeredActions;
     }
 
-    private bool AreTriggersSatisfied(List<Trigger> triggers, List<GridItem> beforeActionCardContainer,
-        List<GridItem> afterActionCardContainer, List<Player> beforeActionPlayers, List<Player> afterActionPlayers)
+    /// <summary>A rule's triggers are OR-ed: one matching trigger is enough.</summary>
+    private static bool AreTriggersSatisfied(List<Trigger> triggers, TriggerContext context)
     {
-        foreach (var trigger in triggers)
-        {
-            bool isTriggered = false;
-            switch (trigger.Id)
-            {
-                case (int)TriggerEnum.CardMoved:
-                    isTriggered = _triggerService.ExecuteCardMovedTrigger(trigger, beforeActionCardContainer,
-                        afterActionCardContainer);
-                    break;
-                case (int)TriggerEnum.DeckCardCount:
-                    isTriggered = _triggerService.ExecuteDeckCardCountTrigger(trigger, afterActionCardContainer);
-                    break;
-                case (int)TriggerEnum.ScoreSingle:
-                    isTriggered =
-                        _triggerService.ExecuteScoreSingleTrigger(trigger, beforeActionPlayers, afterActionPlayers);
-                    break;
-                case (int)TriggerEnum.ScoreGroup:
-                    isTriggered =
-                        _triggerService.ExecuteScoreGroupTrigger(trigger, beforeActionPlayers, afterActionPlayers);
-                    break;
-                case (int)TriggerEnum.ScorePair:
-                    isTriggered =
-                        _triggerService.ExecuteScorePairTrigger(trigger, beforeActionPlayers, afterActionPlayers);
-                    break;
-                case (int)TriggerEnum.Formula:
-                    isTriggered = _triggerService.ExecuteFormulaTrigger(trigger, beforeActionCardContainer,
-                        afterActionCardContainer, beforeActionPlayers, afterActionPlayers);
-                    break;
-            }
-
-            if (isTriggered)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        // Manual triggers (negative ids) and unknown ids have no handler and never match here.
+        return triggers.Any(trigger => EngineRegistry.GetTrigger(trigger.Id)?.IsSatisfied(trigger, context) == true);
     }
 }

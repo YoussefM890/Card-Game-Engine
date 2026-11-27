@@ -1,0 +1,728 @@
+using System.Globalization;
+using System.Text;
+using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.Global.Classes;
+
+namespace Card_Game_Engine.Engine.Expressions;
+
+/// <summary>A readable error in a formula, shown to creators.</summary>
+public class ExpressionException : Exception
+{
+    public ExpressionException(string message) : base(message)
+    {
+    }
+}
+
+/// <summary>
+/// What a formula can see while it is evaluated: the room, the game state, and whose values unqualified
+/// player/team references mean ("me" is the player who acted or is viewing).
+/// </summary>
+public class ExpressionContext
+{
+    public ExpressionContext(Room room, GameSnapshot state, int? me = null, int? currentPlayer = null,
+        int? currentTeam = null)
+    {
+        Room = room;
+        State = state;
+        Me = me;
+        CurrentPlayer = currentPlayer;
+        CurrentTeam = currentTeam;
+    }
+
+    public Room Room { get; }
+    public GameSnapshot State { get; }
+
+    /// <summary>The player who acted (actions) or is looking (button availability), if any.</summary>
+    public int? Me { get; }
+
+    /// <summary>The player whose value is being computed (per-player actions and triggers).</summary>
+    public int? CurrentPlayer { get; }
+
+    /// <summary>The team whose value is being computed (per-team actions and triggers).</summary>
+    public int? CurrentTeam { get; }
+
+    /// <summary>The same context for one owner of a variable (its player or team).</summary>
+    public ExpressionContext ForOwner(VariableDefinition def, int owner) => def.Scope switch
+    {
+        VariableScopeEnum.Player => new ExpressionContext(Room, State, Me, owner, Room.GetTeamOf(owner)),
+        VariableScopeEnum.Team => new ExpressionContext(Room, State, Me, null, owner),
+        _ => this,
+    };
+}
+
+/// <summary>
+/// The result of a formula. Variable values keep their definition, so they compare by their type
+/// (choices by order, players by identity) and plain words on the other side are read as names.
+/// </summary>
+public class ExprValue
+{
+    public double? Number { get; private init; }
+    public bool? Bool { get; private init; }
+    public string? Text { get; private init; }
+    public VariableDefinition? Def { get; private init; }
+
+    public static ExprValue Of(double n) => new() { Number = n };
+    public static ExprValue Of(bool b) => new() { Bool = b };
+    public static ExprValue OfText(string t) => new() { Text = t };
+
+    /// <summary>A stored variable value, typed by its definition.</summary>
+    public static ExprValue OfVariable(VariableDefinition def, string stored) => def.Type switch
+    {
+        VariableTypeEnum.Number => new() { Number = double.Parse(stored, CultureInfo.InvariantCulture), Def = def },
+        VariableTypeEnum.Boolean => new() { Bool = stored == "true", Def = def },
+        _ => new() { Text = stored, Def = def },
+    };
+
+    public double AsNumber() =>
+        Number ?? (Bool is { } b ? (b ? 1 : 0)
+            : double.TryParse(Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? n
+            : throw new ExpressionException($"\"{Text}\" is not a number."));
+
+    public bool AsBool() =>
+        Bool ?? (Number is { } n ? n != 0
+            : Text?.ToLowerInvariant() switch
+            {
+                "true" or "yes" => true,
+                "false" or "no" or "" => false,
+                _ => throw new ExpressionException($"\"{Text}\" is not yes/no."),
+            });
+
+    /// <summary>The value as rule text (what VariableValues.Parse accepts).</summary>
+    public override string ToString() =>
+        Number is { } n ? Math.Round(n).ToString(CultureInfo.InvariantCulture)
+        : Bool is { } b ? (b ? "true" : "false")
+        : Text ?? "";
+}
+
+/// <summary>
+/// A small formula language shared by rule values, conditions and button availability.
+/// <list type="bullet">
+/// <item>Values: numbers, yes/no (true/false), names ("Big Blind" in quotes if it has spaces).</item>
+/// <item>References: [Round], [Score:Alice], [Score:me], [Score:Current player] (owner by player, team,
+/// or a Player variable). Unqualified player/team references mean the current owner, else "me".</item>
+/// <item>Operators: + - * /, = &lt;&gt; &lt; &gt; &lt;= &gt;=, and, or, not, parentheses.</item>
+/// <item>Functions: max, min, sum, avg, count over [Variable] (all owners), cards(position, ...).</item>
+/// </list>
+/// </summary>
+public static class Expression
+{
+    /// <summary>Whether a rule value should be read as a formula rather than a plain value.</summary>
+    public static bool LooksLikeFormula(string? text) =>
+        text != null && (text.Contains('[') || text.Contains('(') ||
+                         text.IndexOfAny(new[] { '+', '*', '/', '<', '>', '=' }) >= 0 ||
+                         System.Text.RegularExpressions.Regex.IsMatch(text, @"\S\s*-\s*\S") ||
+                         System.Text.RegularExpressions.Regex.IsMatch(text, @"\b(and|or|not|me)\b",
+                             System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+
+    /// <summary>
+    /// Checks a formula's syntax and returns the variable names it refers to (throws ExpressionException
+    /// on a syntax error). Used to check games without running them.
+    /// </summary>
+    public static List<string> Check(string text)
+    {
+        var parser = new Parser(Tokenize(text), text);
+        parser.ParseExpression();
+        parser.ExpectEnd();
+        var names = new List<string>();
+        foreach (System.Text.RegularExpressions.Match m in
+                 System.Text.RegularExpressions.Regex.Matches(text, @"\[([^\]:]+)(?::([^\]]+))?\]"))
+        {
+            names.Add(m.Groups[1].Value.Trim());
+        }
+
+        return names;
+    }
+
+    public static ExprValue Evaluate(string text, ExpressionContext context)
+    {
+        var parser = new Parser(Tokenize(text), text);
+        var node = parser.ParseExpression();
+        parser.ExpectEnd();
+        return node.Evaluate(context);
+    }
+
+    /// <summary>
+    /// A rule value for a variable: a formula when it looks like one, else a plain value. Returns the
+    /// canonical stored value, or throws ArgumentException.
+    /// </summary>
+    public static string ValueFor(VariableDefinition def, string? text, ExpressionContext context)
+    {
+        if (!LooksLikeFormula(text))
+            return VariableValues.Parse(def, text, context.Room.Players);
+        try
+        {
+            return VariableValues.Parse(def, Evaluate(text!, context).ToString(), context.Room.Players);
+        }
+        catch (ExpressionException e)
+        {
+            // Not a formula after all (e.g. a name with a hyphen)? Then it must be a plain value.
+            try
+            {
+                return VariableValues.Parse(def, text, context.Room.Players);
+            }
+            catch (ArgumentException)
+            {
+                throw new ArgumentException($"Formula \"{text}\": {e.Message}");
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- tokens
+
+    private enum TokenKind
+    {
+        Number,
+        Text,
+        Word,
+        Reference,
+        Operator,
+        LParen,
+        RParen,
+        Comma,
+    }
+
+    private record Token(TokenKind Kind, string Text);
+
+    private static List<Token> Tokenize(string text)
+    {
+        var tokens = new List<Token>();
+        var i = 0;
+        while (i < text.Length)
+        {
+            var c = text[i];
+            if (char.IsWhiteSpace(c))
+            {
+                i++;
+            }
+            else if (char.IsDigit(c) || (c == '.' && i + 1 < text.Length && char.IsDigit(text[i + 1])))
+            {
+                var start = i;
+                while (i < text.Length && (char.IsDigit(text[i]) || text[i] == '.')) i++;
+                tokens.Add(new(TokenKind.Number, text[start..i]));
+            }
+            else if (c == '[')
+            {
+                var end = text.IndexOf(']', i);
+                if (end < 0) throw new ExpressionException("A [reference] is missing its closing ].");
+                tokens.Add(new(TokenKind.Reference, text[(i + 1)..end].Trim()));
+                i = end + 1;
+            }
+            else if (c == '"' || c == '\'')
+            {
+                var end = text.IndexOf(c, i + 1);
+                if (end < 0) throw new ExpressionException("A quoted name is missing its closing quote.");
+                tokens.Add(new(TokenKind.Text, text[(i + 1)..end]));
+                i = end + 1;
+            }
+            else if (char.IsLetter(c) || c == '_')
+            {
+                var start = i;
+                while (i < text.Length && (char.IsLetterOrDigit(text[i]) || text[i] == '_')) i++;
+                tokens.Add(new(TokenKind.Word, text[start..i]));
+            }
+            else if (c == '(')
+            {
+                tokens.Add(new(TokenKind.LParen, "("));
+                i++;
+            }
+            else if (c == ')')
+            {
+                tokens.Add(new(TokenKind.RParen, ")"));
+                i++;
+            }
+            else if (c == ',')
+            {
+                tokens.Add(new(TokenKind.Comma, ","));
+                i++;
+            }
+            else
+            {
+                var two = i + 1 < text.Length ? text.Substring(i, 2) : "";
+                if (two is "<=" or ">=" or "<>" or "!=" or "==")
+                {
+                    tokens.Add(new(TokenKind.Operator, two == "!=" ? "<>" : two == "==" ? "=" : two));
+                    i += 2;
+                }
+                else if ("+-*/=<>".Contains(c))
+                {
+                    tokens.Add(new(TokenKind.Operator, c.ToString()));
+                    i++;
+                }
+                else
+                {
+                    throw new ExpressionException($"Unexpected character '{c}'.");
+                }
+            }
+        }
+
+        return tokens;
+    }
+
+    // ---------------------------------------------------------------- parser
+
+    private class Parser
+    {
+        private readonly List<Token> _tokens;
+        private readonly string _source;
+        private int _pos;
+
+        public Parser(List<Token> tokens, string source)
+        {
+            _tokens = tokens;
+            _source = source;
+        }
+
+        private Token? Peek => _pos < _tokens.Count ? _tokens[_pos] : null;
+
+        private bool IsWord(string word) =>
+            Peek is { Kind: TokenKind.Word } t && string.Equals(t.Text, word, StringComparison.OrdinalIgnoreCase);
+
+        private bool IsOp(params string[] ops) => Peek is { Kind: TokenKind.Operator } t && ops.Contains(t.Text);
+
+        public void ExpectEnd()
+        {
+            if (Peek != null) throw new ExpressionException($"Unexpected \"{Peek.Text}\" in \"{_source}\".");
+        }
+
+        public Node ParseExpression() => ParseOr();
+
+        private Node ParseOr()
+        {
+            var left = ParseAnd();
+            while (IsWord("or"))
+            {
+                _pos++;
+                left = new Logic("or", left, ParseAnd());
+            }
+
+            return left;
+        }
+
+        private Node ParseAnd()
+        {
+            var left = ParseNot();
+            while (IsWord("and"))
+            {
+                _pos++;
+                left = new Logic("and", left, ParseNot());
+            }
+
+            return left;
+        }
+
+        private Node ParseNot()
+        {
+            if (IsWord("not"))
+            {
+                _pos++;
+                return new Not(ParseNot());
+            }
+
+            return ParseComparison();
+        }
+
+        private Node ParseComparison()
+        {
+            var left = ParseAdditive();
+            if (IsOp("=", "<>", "<", ">", "<=", ">="))
+            {
+                var op = _tokens[_pos++].Text;
+                return new Comparison(op, left, ParseAdditive());
+            }
+
+            return left;
+        }
+
+        private Node ParseAdditive()
+        {
+            var left = ParseMultiplicative();
+            while (IsOp("+", "-"))
+            {
+                var op = _tokens[_pos++].Text;
+                left = new Arithmetic(op, left, ParseMultiplicative());
+            }
+
+            return left;
+        }
+
+        private Node ParseMultiplicative()
+        {
+            var left = ParseUnary();
+            while (IsOp("*", "/"))
+            {
+                var op = _tokens[_pos++].Text;
+                left = new Arithmetic(op, left, ParseUnary());
+            }
+
+            return left;
+        }
+
+        private Node ParseUnary()
+        {
+            if (IsOp("-"))
+            {
+                _pos++;
+                return new Arithmetic("-", new Literal(ExprValue.Of(0)), ParseUnary());
+            }
+
+            return ParsePrimary();
+        }
+
+        private Node ParsePrimary()
+        {
+            var token = Peek ?? throw new ExpressionException($"\"{_source}\" ends too early.");
+            _pos++;
+            switch (token.Kind)
+            {
+                case TokenKind.Number:
+                    return new Literal(ExprValue.Of(double.Parse(token.Text, CultureInfo.InvariantCulture)));
+                case TokenKind.Text:
+                    return new Literal(ExprValue.OfText(token.Text));
+                case TokenKind.Reference:
+                    return Reference.Parse(token.Text);
+                case TokenKind.LParen:
+                    var inner = ParseExpression();
+                    if (Peek?.Kind != TokenKind.RParen) throw new ExpressionException("A ( is missing its ).");
+                    _pos++;
+                    return inner;
+                case TokenKind.Word:
+                    if (Peek?.Kind == TokenKind.LParen) return ParseCall(token.Text);
+                    return token.Text.ToLowerInvariant() switch
+                    {
+                        "true" or "yes" => new Literal(ExprValue.Of(true)),
+                        "false" or "no" => new Literal(ExprValue.Of(false)),
+                        "me" => new Me(),
+                        _ => new Literal(ExprValue.OfText(token.Text)),
+                    };
+                default:
+                    throw new ExpressionException($"Unexpected \"{token.Text}\" in \"{_source}\".");
+            }
+        }
+
+        private Node ParseCall(string name)
+        {
+            _pos++; // (
+            var args = new List<Node>();
+            if (Peek?.Kind != TokenKind.RParen)
+            {
+                args.Add(ParseExpression());
+                while (Peek?.Kind == TokenKind.Comma)
+                {
+                    _pos++;
+                    args.Add(ParseExpression());
+                }
+            }
+
+            if (Peek?.Kind != TokenKind.RParen) throw new ExpressionException($"{name}( is missing its ).");
+            _pos++;
+            return new Call(name.ToLowerInvariant(), args);
+        }
+    }
+
+    // ---------------------------------------------------------------- nodes
+
+    private abstract class Node
+    {
+        public abstract ExprValue Evaluate(ExpressionContext context);
+    }
+
+    private class Literal : Node
+    {
+        private readonly ExprValue _value;
+        public Literal(ExprValue value) => _value = value;
+        public override ExprValue Evaluate(ExpressionContext context) => _value;
+    }
+
+    /// <summary>"me": the player who acted or is looking, as a player value.</summary>
+    private class Me : Node
+    {
+        public override ExprValue Evaluate(ExpressionContext context) =>
+            context.Me is { } me
+                ? ExprValue.OfText(me.ToString())
+                : throw new ExpressionException("\"me\" has no meaning here (nobody acted).");
+    }
+
+    private class Logic : Node
+    {
+        private readonly string _op;
+        private readonly Node _left, _right;
+
+        public Logic(string op, Node left, Node right) => (_op, _left, _right) = (op, left, right);
+
+        public override ExprValue Evaluate(ExpressionContext context)
+        {
+            var left = _left.Evaluate(context).AsBool();
+            if (_op == "and" && !left) return ExprValue.Of(false);
+            if (_op == "or" && left) return ExprValue.Of(true);
+            return ExprValue.Of(_right.Evaluate(context).AsBool());
+        }
+    }
+
+    private class Not : Node
+    {
+        private readonly Node _inner;
+        public Not(Node inner) => _inner = inner;
+        public override ExprValue Evaluate(ExpressionContext context) => ExprValue.Of(!_inner.Evaluate(context).AsBool());
+    }
+
+    private class Arithmetic : Node
+    {
+        private readonly string _op;
+        private readonly Node _left, _right;
+
+        public Arithmetic(string op, Node left, Node right) => (_op, _left, _right) = (op, left, right);
+
+        public override ExprValue Evaluate(ExpressionContext context)
+        {
+            var a = _left.Evaluate(context).AsNumber();
+            var b = _right.Evaluate(context).AsNumber();
+            return ExprValue.Of(_op switch
+            {
+                "+" => a + b,
+                "-" => a - b,
+                "*" => a * b,
+                _ => b == 0 ? throw new ExpressionException("Division by zero.") : Math.Floor(a / b),
+            });
+        }
+    }
+
+    private class Comparison : Node
+    {
+        private readonly string _op;
+        private readonly Node _left, _right;
+
+        public Comparison(string op, Node left, Node right) => (_op, _left, _right) = (op, left, right);
+
+        public override ExprValue Evaluate(ExpressionContext context)
+        {
+            var a = _left.Evaluate(context);
+            var b = _right.Evaluate(context);
+            int? order = Order(a, b, context);
+            return ExprValue.Of(_op switch
+            {
+                "=" => order == 0,
+                "<>" => order != 0,
+                "<" => order < 0,
+                ">" => order > 0,
+                "<=" => order <= 0,
+                _ => order >= 0,
+            });
+        }
+
+        /// <summary>Compares by the variable's type when one side is a typed variable value.</summary>
+        private static int? Order(ExprValue a, ExprValue b, ExpressionContext context)
+        {
+            var def = a.Def?.Type is VariableTypeEnum.Enum or VariableTypeEnum.Player or VariableTypeEnum.PlayerList
+                ? a.Def
+                : b.Def?.Type is VariableTypeEnum.Enum or VariableTypeEnum.Player or VariableTypeEnum.PlayerList
+                    ? b.Def
+                    : null;
+            if (def != null)
+            {
+                try
+                {
+                    var left = VariableValues.Parse(def, a.ToString(), context.Room.Players);
+                    var right = VariableValues.Parse(def, b.ToString(), context.Room.Players);
+                    return VariableValues.Compare(def, left, right);
+                }
+                catch (ArgumentException e)
+                {
+                    throw new ExpressionException(e.Message);
+                }
+            }
+
+            if (a.Bool != null || b.Bool != null) return a.AsBool() == b.AsBool() ? 0 : null;
+            if (a.Number != null || b.Number != null) return a.AsNumber().CompareTo(b.AsNumber());
+            return string.Equals(a.ToString(), b.ToString(), StringComparison.OrdinalIgnoreCase) ? 0 : null;
+        }
+    }
+
+    /// <summary>[Variable] or [Variable:owner].</summary>
+    private class Reference : Node
+    {
+        public string Name { get; private init; } = "";
+        public string? Owner { get; private init; }
+
+        public static Reference Parse(string text)
+        {
+            var colon = text.IndexOf(':');
+            return colon < 0
+                ? new Reference { Name = text.Trim() }
+                : new Reference { Name = text[..colon].Trim(), Owner = text[(colon + 1)..].Trim() };
+        }
+
+        public VariableDefinition Definition(ExpressionContext context) =>
+            context.Room.Variables.FirstOrDefault(v => string.Equals(v.Name, Name, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ExpressionException($"There is no variable named \"{Name}\".");
+
+        public override ExprValue Evaluate(ExpressionContext context)
+        {
+            var def = Definition(context);
+            var owner = ResolveOwner(def, context);
+            var stored = context.State.Variables.Get(def.Id, owner)
+                         ?? throw new ExpressionException($"[{Name}] has no value for that owner.");
+            return ExprValue.OfVariable(def, stored);
+        }
+
+        /// <summary>All owners' values, for max/min/sum/avg/count over an unqualified reference.</summary>
+        public List<ExprValue> EvaluateAll(ExpressionContext context)
+        {
+            var def = Definition(context);
+            return VariableStore.OwnersOf(def, context.Room.Players, context.Room.Teams)
+                .Select(owner => context.State.Variables.Get(def.Id, owner))
+                .Where(v => v != null)
+                .Select(v => ExprValue.OfVariable(def, v!))
+                .ToList();
+        }
+
+        private int ResolveOwner(VariableDefinition def, ExpressionContext context)
+        {
+            if (def.Scope == VariableScopeEnum.Game) return VariableStore.GameOwner;
+
+            int? player = null, team = null;
+            if (Owner == null)
+            {
+                player = context.CurrentPlayer ?? context.Me;
+                team = context.CurrentTeam ?? (player is { } p ? context.Room.GetTeamOf(p) : null);
+            }
+            else if (string.Equals(Owner, "me", StringComparison.OrdinalIgnoreCase))
+            {
+                player = context.Me ?? throw new ExpressionException($"[{Name}:me]: nobody acted here.");
+                team = context.Room.GetTeamOf(player.Value);
+            }
+            else if (context.Room.Players.FirstOrDefault(pl =>
+                         string.Equals(pl.Role, Owner, StringComparison.OrdinalIgnoreCase)) is { } named)
+            {
+                player = named.Id;
+                team = named.TeamId;
+            }
+            else if (context.Room.Teams.FirstOrDefault(t =>
+                         !t.Solo && string.Equals(t.Name, Owner, StringComparison.OrdinalIgnoreCase)) is { } namedTeam)
+            {
+                team = namedTeam.Id;
+            }
+            else if (context.Room.Variables.FirstOrDefault(v => v.Type == VariableTypeEnum.Player &&
+                         string.Equals(v.Name, Owner, StringComparison.OrdinalIgnoreCase)) is { } playerVar)
+            {
+                var value = new Reference { Name = playerVar.Name }.Evaluate(context).ToString();
+                if (!int.TryParse(value, out var id))
+                    throw new ExpressionException($"[{Owner}] holds no player.");
+                player = id;
+                team = context.Room.GetTeamOf(id);
+            }
+            else
+            {
+                throw new ExpressionException($"\"{Owner}\" is not a player, team or Player variable.");
+            }
+
+            var result = def.Scope == VariableScopeEnum.Player ? player : team;
+            return result ?? throw new ExpressionException(
+                $"[{Name}] belongs to each {(def.Scope == VariableScopeEnum.Player ? "player" : "team")}: " +
+                $"say whose, e.g. [{Name}:me].");
+        }
+    }
+
+    private class Call : Node
+    {
+        private readonly string _name;
+        private readonly List<Node> _args;
+
+        public Call(string name, List<Node> args) => (_name, _args) = (name, args);
+
+        public override ExprValue Evaluate(ExpressionContext context)
+        {
+            switch (_name)
+            {
+                case "max":
+                case "min":
+                case "sum":
+                case "avg":
+                case "count":
+                    var values = Collect(context).Select(v => v.AsNumber()).ToList();
+                    if (_name == "count") return ExprValue.Of(values.Count);
+                    if (values.Count == 0) return ExprValue.Of(0);
+                    return ExprValue.Of(_name switch
+                    {
+                        "max" => values.Max(),
+                        "min" => values.Min(),
+                        "sum" => values.Sum(),
+                        _ => Math.Round(values.Average()),
+                    });
+                case "cards":
+                    // Number of cards at one or more grid positions.
+                    var grid = context.State.Grid;
+                    return ExprValue.Of(_args.Sum(a =>
+                    {
+                        var position = (int)a.Evaluate(context).AsNumber();
+                        return position >= 0 && position < grid.Count
+                            ? grid[position].Cards.Count
+                            : throw new ExpressionException($"cards({position}): no such position.");
+                    }));
+                case "abs":
+                    return ExprValue.Of(Math.Abs(Single(context).AsNumber()));
+                case "rank":
+                case "suit":
+                    // rank(position, 7) = how many 7s are at that position; suit(position, Diamonds) = how many
+                    // diamonds. Several positions may come first: rank(6, 28, 7).
+                    if (_args.Count < 2)
+                        throw new ExpressionException($"{_name}(position, {(_name == "rank" ? "rank" : "suit")}) " +
+                                                      "needs a position and a value.");
+                    var wanted = _args[^1].Evaluate(context);
+                    var match = _name == "rank" ? RankOf(wanted) : SuitOf(wanted);
+                    var cells = context.State.Grid;
+                    return ExprValue.Of(_args.Take(_args.Count - 1).Sum(a =>
+                    {
+                        var position = (int)a.Evaluate(context).AsNumber();
+                        if (position < 0 || position >= cells.Count)
+                            throw new ExpressionException($"{_name}({position}, ...): no such position.");
+                        return cells[position].Cards.Count(card =>
+                            _name == "rank" ? card.FaceValue == match : (int)card.Suit == match);
+                    }));
+                default:
+                    throw new ExpressionException($"Unknown function {_name}(). Known: max, min, sum, avg, " +
+                                                  "count, cards, rank, suit, abs.");
+            }
+        }
+
+        /// <summary>A card rank from a number (1-14) or a name: Ace, Jack, Queen, King, Joker.</summary>
+        private static int RankOf(ExprValue value)
+        {
+            if (value.Number is { } n) return (int)n;
+            return value.ToString().Trim().ToLowerInvariant() switch
+            {
+                "ace" or "a" => 1,
+                "jack" or "j" => 11,
+                "queen" or "q" => 12,
+                "king" or "k" => 13,
+                "joker" => 14,
+                var other => int.TryParse(other, out var r)
+                    ? r
+                    : throw new ExpressionException($"\"{value}\" is not a card rank (1-13, Ace, Jack, Queen, King)."),
+            };
+        }
+
+        /// <summary>A suit from its name (Hearts, Diamonds, Clubs, Spades) or number (1-4).</summary>
+        private static int SuitOf(ExprValue value)
+        {
+            if (value.Number is { } n) return (int)n;
+            var text = value.ToString().Trim().ToLowerInvariant();
+            return text.TrimEnd('s') switch
+            {
+                "heart" => 1,
+                "diamond" => 2,
+                "club" => 3,
+                "spade" => 4,
+                _ => throw new ExpressionException($"\"{value}\" is not a suit (Hearts, Diamonds, Clubs, Spades)."),
+            };
+        }
+
+        private ExprValue Single(ExpressionContext context) =>
+            _args.Count == 1 ? _args[0].Evaluate(context) : throw new ExpressionException($"{_name}() takes one value.");
+
+        /// <summary>An unqualified [Variable] argument means every owner's value; other arguments count once.</summary>
+        private IEnumerable<ExprValue> Collect(ExpressionContext context) =>
+            _args.SelectMany(a => a is Reference { Owner: null } r && r.Definition(context).Scope != VariableScopeEnum.Game
+                ? r.EvaluateAll(context)
+                : new List<ExprValue> { a.Evaluate(context) });
+    }
+}

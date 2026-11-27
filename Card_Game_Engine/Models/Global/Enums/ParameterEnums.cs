@@ -21,6 +21,8 @@ public enum TriggerParameterEnum
     Aggregate = 16,
     Player = 17,
     Players = 18,
+    Variable = 19,
+    Team = 20,
 }
 
 public enum ActionParameterEnum
@@ -36,4 +38,11 @@ public enum ActionParameterEnum
     ToPositions = 8,
     Value = 9,
     Players = 10,
+    VisibleTo = 11,
+    Variable = 12,
+    Teams = 13,
+    Order = 14,
+    Operation = 15,
+    Player = 16,
+    VisibleToTeams = 17,
 }

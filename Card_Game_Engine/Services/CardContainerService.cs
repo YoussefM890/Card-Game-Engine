@@ -31,9 +31,8 @@ public class CardContainerService
                 $"Starting position {startingPosition} is out of range. Grid has {_grid.Count} items.");
         }
 
-        var startingPositionVisibility = (CardVisibilityEnum)_grid[startingPosition].Visibility;
         _grid[startingPosition].Cards = startingDeck
-            .Select((createCard, index) => createCard.ToGlobalCard(index + 1, null, startingPositionVisibility))
+            .Select((createCard, index) => createCard.ToGlobalCard(index + 1, null, CardVisibilityEnum.Cell))
             .ToList();
     }
 
@@ -52,7 +51,8 @@ public class CardContainerService
             foreach (var j in Enumerable.Range(1, width))
             {
                 var gridItem = createGrid.GetValueOrDefault(_grid.Count);
-                _grid.Add(new GridItem(_grid.Count, gridItem?.Visibility, gridItem?.VisibleTo));
+                _grid.Add(new GridItem(_grid.Count, gridItem?.Visibility, gridItem?.VisibleTo,
+                    gridItem?.VisibleToTeams) { Label = gridItem?.Label });
             }
         }
     }

@@ -30,7 +30,8 @@
                 @for (trigger of manualTriggers; track trigger.id) {
                   <button
                     (click)="invokeTrigger(trigger.id)"
-                    [matTooltip]="trigger.description"
+                    [disabled]="trigger.available === false"
+                    [matTooltip]="trigger.available === false ? 'Not available right now' : trigger.description"
                     class="trigger-btn"
                     mat-raised-button
                   >
@@ -54,6 +55,7 @@
           </div>
           <div (cdkDropListDropped)="drop($event)" cdkDropList class="visibility-list">
             @for (option of visibilityOptions; track option) {
+              @if (option.value !== '5' || hasTeams) {
               <div (click)="toggleOption(option)"
                    [cdkDragDisabled]="option.disabled" [class.disabled]="option.disabled"
                    [matTooltipPosition]="'right'"
@@ -67,6 +69,7 @@
                 <mat-icon [class.hide-mobile]="true" class="drag-handle">drag_indicator</mat-icon>
                 <span class="visibility-label">{{ option.display }}</span>
               </div>
+              }
             }
           </div>
         </div>

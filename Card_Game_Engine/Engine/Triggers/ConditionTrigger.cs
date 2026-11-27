@@ -1,0 +1,58 @@
+using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Models.Global.Classes;
+using Card_Game_Engine.Models.Global.Enums;
+using Card_Game_Engine.Models.Global.Enums.ParameterOptions.TriggerOptions;
+using Card_Game_Engine.Utils.Global;
+using P = Card_Game_Engine.Models.Global.Enums.TriggerParameterEnum;
+
+namespace Card_Game_Engine.Engine.Triggers;
+
+/// <summary>
+/// Matches when a formula condition is true, e.g. max([Score]) >= 21, [Score:Alice] - [Score:Bob] > 10,
+/// [Phase] = Play and cards(4) = 0. "On change" fires when the condition becomes true.
+/// </summary>
+public class ConditionTrigger : ITriggerHandler
+{
+    public TriggerDefinition Definition { get; } = new()
+    {
+        Id = (int)TriggerEnum.Condition, Key = "condition", Display = "Condition",
+        Description = "Matches when a formula is true, e.g. max([Score]) >= 21 or [Phase] = Play and cards(4) = 0.",
+        Module = Modules.Variables,
+        Parameters = new()
+        {
+            new()
+            {
+                Id = (int)P.Condition, Key = "condition", Display = "Condition",
+                Description = "e.g. max([Score]) >= 21, [Score:Alice] - [Score:Bob] > 10, [Phase] = Play and cards(4) = 0",
+            },
+            TriggerParams.Behavior(
+                "Triggers when the condition becomes true",
+                "Triggers after every action while the condition is true"),
+        },
+    };
+
+    public bool IsSatisfied(Trigger trigger, TriggerContext context)
+    {
+        var condition = RetrievalUtils.GetStringParameterValue(trigger.Parameters, P.Condition);
+        if (string.IsNullOrWhiteSpace(condition)) return false;
+
+        var onChange = RetrievalUtils.GetIntParameterValue(trigger.Parameters, P.TriggerBehavior,
+            (int)TriggerBehaviourOptionEnum.OnChange) == (int)TriggerBehaviourOptionEnum.OnChange;
+
+        if (!Holds(condition, context.Room, context.After)) return false;
+        return !onChange || context.IsEventCheck || !Holds(condition, context.Room, context.Before);
+    }
+
+    private static bool Holds(string condition, Room room, GameSnapshot state)
+    {
+        try
+        {
+            return Expression.Evaluate(condition, new ExpressionContext(room, state)).AsBool();
+        }
+        catch (ExpressionException e)
+        {
+            Console.WriteLine($"Condition \"{condition}\": {e.Message}");
+            return false;
+        }
+    }
+}

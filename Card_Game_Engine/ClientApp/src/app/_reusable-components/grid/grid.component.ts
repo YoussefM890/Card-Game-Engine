@@ -34,6 +34,8 @@ export class GridComponent implements OnInit {
   @Input() grid: GridItem[] = null;
   @Input() overlap: boolean = false;
   @Input() itemStyles: Record<number, CssStyle[]> = null;
+  /** Cell labels by cell id (builder preview). Play grids take the label from each grid item. */
+  @Input() labels: Record<number, string> | null = null;
   @Output() cellClick: EventEmitter<any> = new EventEmitter<any>();
   mode: GridDisplayMode = GridDisplayMode.DEFAULT;
   previousIndex: number = null;

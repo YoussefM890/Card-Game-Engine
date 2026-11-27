@@ -28,8 +28,8 @@ import {ActionService} from "./namespace/action.service";
 })
 export class ActionComponent implements OnInit {
   @Input() actionForm: FormGroup;
-  actions: Action[];
-  actionsObject: { [key: string]: Action };
+  actions: Action[] = [];
+  actionsObject: { [key: string]: Action } = {};
   parameters: Parameter[][];
 
   constructor(private fb: FormBuilder, private actionService: ActionService) {
