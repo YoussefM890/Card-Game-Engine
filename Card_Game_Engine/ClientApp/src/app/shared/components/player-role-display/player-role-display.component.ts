@@ -40,6 +40,24 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
     return this.userAssignments.filter(u => u.playerId !== null);
   }
 
+  /** Seats played by bots, shown like players (as "Bot"). */
+  get botAssignments(): UserPlayerAssignment[] {
+    const seated = new Set(this.assignedUsers.map(a => a.playerId));
+    return (this.game?.botPlayerIds ?? []).filter(playerId => !seated.has(playerId)).map(playerId => ({
+      userId: 'bot:' + playerId, userName: 'Bot', playerId, isRoomOwner: false,
+    }));
+  }
+
+  /** A person's seat that a bot also plays. */
+  hasBot(assignment: UserPlayerAssignment): boolean {
+    return !assignment.userId.startsWith('bot:') && !!this.game?.botPlayerIds?.includes(assignment.playerId);
+  }
+
+  /** People in seats, then bots. */
+  get shownAssignments(): UserPlayerAssignment[] {
+    return [...this.assignedUsers, ...this.botAssignments];
+  }
+
   get spectatorCount(): number {
     return this.userAssignments.filter(u => u.playerId === null).length;
   }

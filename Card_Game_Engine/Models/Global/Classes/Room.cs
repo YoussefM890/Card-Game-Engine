@@ -30,6 +30,19 @@ public class Room
     public List<Rule> Rules { get; private set; }
     public List<RoomUserPlayer> UserPlayerAssociations { get; set; } = new List<RoomUserPlayer>();
 
+    /// <summary>Player seats played by bots (room owner's test tool). Not users: they don't count toward the limit.</summary>
+    public List<BotSeat> Bots { get; } = new();
+
+    /// <summary>Moves Auto bots made since a person last acted (a runaway random game is paused at a cap).</summary>
+    public int AutoBotMovesInARow { get; set; }
+
+    /// <summary>
+    /// One change at a time: hub calls and bot timers both change the room, so each takes this gate first.
+    /// </summary>
+    public SemaphoreSlim Gate { get; } = new(1, 1);
+
+    public BotSeat? GetBot(int playerId) => Bots.FirstOrDefault(b => b.PlayerId == playerId);
+
     /// <summary>Feature modules this game has on (always includes core). Set when a game is created.</summary>
     public HashSet<string> Modules { get; set; } = new();
 
@@ -40,6 +53,9 @@ public class Room
     public List<VariableDefinition> Variables { get; set; } = new();
 
     public VariableStore VariableValues { get; set; } = new();
+
+    /// <summary>Who may move cards by hand (permissions module; empty when the module is off).</summary>
+    public Card_Game_Engine.Engine.Permissions.MovePermissionSettings Permissions { get; set; } = new();
 
     /// <summary>Puts every variable back to its starting value (at game creation and at Game Start).</summary>
     public void ResetVariables()
@@ -82,6 +98,7 @@ public class Room
                 Id = item.Id,
                 TopCard = topCardTransfer,
                 Label = item.Label,
+                Unused = item.Unused,
             };
         }).ToList();
     }
@@ -168,6 +185,9 @@ public class Room
     // Get the PlayerId for a given UserId
     public int? GetPlayerIdForUser(string userId)
     {
+        if (BotSeat.PlayerIdOf(userId) is { } botPlayer)
+            return GetBot(botPlayer) != null ? botPlayer : null;
+
         return UserPlayerAssociations
             .FirstOrDefault(a => a.UserId == userId)
             ?.PlayerId;
@@ -261,6 +281,9 @@ public class Room
         var assignedPlayerIds = UserPlayerAssociations.Select(a => a.PlayerId).ToHashSet();
         var availablePlayers = Players.Where(p => !assignedPlayerIds.Contains(p.Id)).ToList();
 
-        return new RoomState(Id, participants, availablePlayers);
+        return new RoomState(Id, participants, availablePlayers)
+        {
+            BotPlayerIds = Bots.Select(b => b.PlayerId).ToList(),
+        };
     }
 }

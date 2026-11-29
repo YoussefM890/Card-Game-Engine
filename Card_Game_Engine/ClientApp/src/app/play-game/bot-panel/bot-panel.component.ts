@@ -1,0 +1,80 @@
+import {Component, Input} from '@angular/core';
+import {AsyncPipe} from "@angular/common";
+import {FormsModule} from "@angular/forms";
+import {MatButton, MatIconButton} from "@angular/material/button";
+import {MatIcon} from "@angular/material/icon";
+import {MatOption, MatSelect} from "@angular/material/select";
+import {MatFormField, MatLabel, MatSuffix} from "@angular/material/form-field";
+import {MatInput} from "@angular/material/input";
+import {MatTooltip} from "@angular/material/tooltip";
+import {SignalRService} from "../../shared/services/signalr.service";
+import {Game} from "../namespace/classes/game";
+import {BotModeEnum, BotPanel, BotState} from "../namespace/classes/moves";
+import {Observable} from "rxjs";
+
+/**
+ * The room owner's bot panel (a test tool): add bots to empty seats, see what each bot intends to do,
+ * and let it act by approval (Manual), by itself after a delay (Auto), or not at all (Paused).
+ */
+@Component({
+  selector: 'app-bot-panel',
+  standalone: true,
+  imports: [
+    AsyncPipe, FormsModule, MatButton, MatIconButton, MatIcon, MatSelect, MatOption, MatFormField, MatLabel,
+    MatInput, MatSuffix, MatTooltip,
+  ],
+  templateUrl: './bot-panel.component.html',
+  styleUrl: './bot-panel.component.scss'
+})
+export class BotPanelComponent {
+  @Input() game: Game | null = null;
+
+  readonly modes = BotModeEnum;
+  readonly modeOptions = [
+    {value: BotModeEnum.Manual, display: 'Manual', description: 'Acts only when you approve'},
+    {value: BotModeEnum.Auto, display: 'Auto', description: 'Acts by itself after the delay'},
+    {value: BotModeEnum.Paused, display: 'Paused', description: 'Does nothing'},
+  ];
+  readonly panel$: Observable<BotPanel | null>;
+
+  /** The seat picked in "Add a bot". */
+  seatToAdd: number | null = null;
+
+  constructor(private signalr: SignalRService) {
+    this.panel$ = signalr.botPanel$;
+  }
+
+  /** Seats no bot plays yet (a person may sit there too: they then see the seat and the bot plays it). */
+  get freeSeats(): { id: number, role: string }[] {
+    if (!this.game?.players) return [];
+    const taken = new Set<number>(this.game.botPlayerIds ?? []);
+    return this.game.players.filter(p => !taken.has(p.id));
+  }
+
+  addBot() {
+    if (this.seatToAdd === null) return;
+    this.signalr.addBot(this.seatToAdd);
+    this.seatToAdd = null;
+  }
+
+  removeBot(bot: BotState) {
+    this.signalr.removeBot(bot.playerId);
+  }
+
+  setMode(bot: BotState, mode: BotModeEnum) {
+    this.signalr.setBotMode(bot.playerId, mode, bot.delaySeconds);
+  }
+
+  setDelay(bot: BotState, value: string) {
+    const delay = Number(value);
+    if (!isNaN(delay) && delay > 0) this.signalr.setBotMode(bot.playerId, bot.mode, delay);
+  }
+
+  approve(bot: BotState) {
+    this.signalr.approveBotIntention(bot.playerId);
+  }
+
+  reroll() {
+    this.signalr.rerollBotIntentions();
+  }
+}

@@ -1,0 +1,92 @@
+<div class="bot-panel">
+  <div class="panel-title">
+    <mat-icon>smart_toy</mat-icon>
+    <span>Bots</span>
+    <span class="beta">test</span>
+  </div>
+
+  @if (panel$ | async; as panel) {
+    @if (panel.bots.length > 0) {
+      <div class="bot-list">
+        @for (bot of panel.bots; track bot.playerId) {
+          <div class="bot-card" [class.auto]="bot.mode === modes.Auto" [class.paused]="bot.mode === modes.Paused">
+            <div class="bot-header">
+              <mat-icon class="bot-icon">smart_toy</mat-icon>
+              <span class="bot-name">{{ bot.playerName }}</span>
+              <button (click)="removeBot(bot)" class="remove-btn" mat-icon-button matTooltip="Remove this bot"
+                      [attr.aria-label]="'Remove the bot playing ' + bot.playerName">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+
+            <div class="intention" [class.idle]="!bot.intention">
+              <span class="intention-label">Next:</span>
+              {{ bot.intention ?? 'Nothing to do (waiting)' }}
+            </div>
+
+            <div class="bot-controls">
+              <mat-form-field appearance="outline" class="mode-field" subscriptSizing="dynamic">
+                <mat-label>Mode</mat-label>
+                <mat-select [value]="bot.mode" (selectionChange)="setMode(bot, $event.value)">
+                  @for (option of modeOptions; track option.value) {
+                    <mat-option [value]="option.value" [matTooltip]="option.description">{{ option.display }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              @if (bot.mode === modes.Auto) {
+                <mat-form-field appearance="outline" class="delay-field" subscriptSizing="dynamic">
+                  <mat-label>Delay</mat-label>
+                  <input #delay (change)="setDelay(bot, delay.value)" [value]="bot.delaySeconds" matInput
+                         min="0.2" max="60" step="0.5" type="number">
+                  <span matTextSuffix>s</span>
+                </mat-form-field>
+              }
+
+              @if (bot.mode === modes.Manual) {
+                <button (click)="approve(bot)" [disabled]="!bot.intention" class="approve-btn" color="accent"
+                        mat-raised-button matTooltip="Let the bot do this now">
+                  <mat-icon>check</mat-icon>
+                  Approve
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="panel-footer">
+        <button (click)="reroll()" mat-stroked-button matTooltip="Make every bot pick a new random action">
+          <mat-icon>casino</mat-icon>
+          New picks
+        </button>
+        @if (panel.autoMovesInARow > 0) {
+          <span class="counter" matTooltip="Auto moves in a row; all bots pause at the limit">
+            {{ panel.autoMovesInARow }} / {{ panel.autoMoveCap }}
+          </span>
+        }
+      </div>
+    } @else {
+      <p class="empty">Bots pick a random legal move or button. Add one to a seat to test your game (also here: Assign Players).</p>
+    }
+  }
+
+  @if (freeSeats.length > 0) {
+    <div class="add-row">
+      <mat-form-field appearance="outline" class="seat-field" subscriptSizing="dynamic">
+        <mat-label>Seat</mat-label>
+        <mat-select [(ngModel)]="seatToAdd">
+          @for (seat of freeSeats; track seat.id) {
+            <mat-option [value]="seat.id">{{ seat.role }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button (click)="addBot()" [disabled]="seatToAdd === null" color="primary" mat-raised-button>
+        <mat-icon>add</mat-icon>
+        Add bot
+      </button>
+    </div>
+  } @else if (!(panel$ | async)?.bots?.length) {
+    <p class="empty">A bot plays every seat.</p>
+  }
+</div>

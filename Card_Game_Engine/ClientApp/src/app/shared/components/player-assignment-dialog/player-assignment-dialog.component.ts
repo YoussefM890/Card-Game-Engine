@@ -13,6 +13,8 @@ import {MatChipsModule} from "@angular/material/chips";
 import {MatListModule} from "@angular/material/list";
 import {MatDividerModule} from "@angular/material/divider";
 import {DialogHeaderComponent} from "../../../_reusable-components/dialog-header/dialog-header.component";
+import {MatSlideToggleModule} from "@angular/material/slide-toggle";
+import {MatTooltipModule} from "@angular/material/tooltip";
 
 @Component({
   selector: 'app-player-assignment-dialog',
@@ -27,7 +29,9 @@ import {DialogHeaderComponent} from "../../../_reusable-components/dialog-header
     MatChipsModule,
     MatListModule,
     MatDividerModule,
-    DialogHeaderComponent
+    DialogHeaderComponent,
+    MatSlideToggleModule,
+    MatTooltipModule,
   ],
   templateUrl: './player-assignment-dialog.component.html',
   styleUrl: './player-assignment-dialog.component.scss'
@@ -40,6 +44,10 @@ export class PlayerAssignmentDialogComponent implements OnInit {
 
   // Simple: Just store current assignments in local state
   userAssignments: Map<string, number | null> = new Map();
+
+  /** Seats played by a bot (local until Save). A seat can have a person and a bot. */
+  botSeats = new Set<number>();
+  private botSeatsLoaded = false;
 
   constructor(
     public dialogRef: MatDialogRef<PlayerAssignmentDialogComponent>,
@@ -56,6 +64,11 @@ export class PlayerAssignmentDialogComponent implements OnInit {
 
         // Get ALL players (available + assigned)
         this.allPlayers = this.getAllPlayers(roomState);
+
+        if (!this.botSeatsLoaded) {
+          this.botSeats = new Set(roomState.botPlayerIds ?? []);
+          this.botSeatsLoaded = true;
+        }
 
         // Initialize local assignments from current state
         if (this.userAssignments.size === 0) {
@@ -132,7 +145,28 @@ export class PlayerAssignmentDialogComponent implements OnInit {
     return this.participants.length - this.getAssignedCount();
   }
 
+  toggleBot(playerId: number, on: boolean) {
+    if (on) this.botSeats.add(playerId); else this.botSeats.delete(playerId);
+  }
+
+  /** Who plays a seat, for the seats list: a person, a bot, both, or nobody. */
+  seatHolder(playerId: number): string {
+    const user = this.participants.find(p => this.userAssignments.get(p.userId) === playerId);
+    const bot = this.botSeats.has(playerId);
+    if (user && bot) return `${user.userName} + bot`;
+    if (user) return user.userName;
+    return bot ? 'Bot' : 'Empty';
+  }
+
   onSave(): void {
+    const before = new Set(this.roomState?.botPlayerIds ?? []);
+    for (const playerId of this.botSeats) {
+      if (!before.has(playerId)) this.signalrService.addBot(playerId);
+    }
+    for (const playerId of before) {
+      if (!this.botSeats.has(playerId)) this.signalrService.removeBot(playerId);
+    }
+
     // Send all assignments to backend
     for (const [userId, playerId] of this.userAssignments.entries()) {
       if (playerId === null) {

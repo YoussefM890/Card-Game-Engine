@@ -52,7 +52,7 @@ public class CardContainerService
             {
                 var gridItem = createGrid.GetValueOrDefault(_grid.Count);
                 _grid.Add(new GridItem(_grid.Count, gridItem?.Visibility, gridItem?.VisibleTo,
-                    gridItem?.VisibleToTeams) { Label = gridItem?.Label });
+                    gridItem?.VisibleToTeams) { Label = gridItem?.Label, Unused = gridItem?.Unused ?? false });
             }
         }
     }

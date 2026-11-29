@@ -1,0 +1,144 @@
+.bot-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 0;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--gray-200);
+
+  .beta {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--gray-200);
+    color: var(--gray-700);
+  }
+}
+
+.bot-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.bot-card {
+  border: 1px solid var(--gray-200);
+  border-left: 4px solid #2196f3;
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  &.auto {
+    border-left-color: #4caf50;
+  }
+
+  &.paused {
+    border-left-color: var(--gray-400);
+    opacity: 0.8;
+  }
+}
+
+.bot-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+
+  .bot-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  .bot-name {
+    flex: 1;
+    font-weight: 600;
+    font-size: 0.85rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .remove-btn {
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+  }
+}
+
+.intention {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: rgba(33, 150, 243, 0.1);
+
+  &.idle {
+    background: rgba(128, 128, 128, 0.12);
+    opacity: 0.75;
+  }
+
+  .intention-label {
+    font-weight: 600;
+  }
+}
+
+.bot-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  .mode-field {
+    width: 110px;
+  }
+
+  .delay-field {
+    width: 80px;
+  }
+}
+
+.panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+
+  .counter {
+    font-size: 0.75rem;
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.add-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  .seat-field {
+    flex: 1;
+    min-width: 110px;
+  }
+}
+
+.empty {
+  margin: 0;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}

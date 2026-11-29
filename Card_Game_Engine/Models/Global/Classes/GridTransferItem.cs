@@ -7,4 +7,7 @@ public class GridTransferItem
 
     /// <summary>The cell's label, if the creator gave it one.</summary>
     public string? Label { get; set; }
+
+    /// <summary>The game doesn't use this cell: the board leaves it empty and blank.</summary>
+    public bool Unused { get; set; }
 }

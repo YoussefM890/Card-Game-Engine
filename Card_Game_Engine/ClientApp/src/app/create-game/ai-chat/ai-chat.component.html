@@ -134,9 +134,17 @@
   <div class="composer-tools">
     <label class="provider">
       <span>AI:</span>
-      <select [(ngModel)]="chat.provider" [disabled]="chat.busy">
+      <select [(ngModel)]="chat.choice" [disabled]="chat.busy">
         @for (p of chat.providers; track p.id) {
-          <option [value]="p.id">{{ p.label }}</option>
+          @if (p.models?.length) {
+            <optgroup [label]="p.label">
+              @for (c of chat.choicesOf(p); track c.key) {
+                <option [value]="c.key">{{ c.label }}</option>
+              }
+            </optgroup>
+          } @else {
+            <option [value]="p.id">{{ p.label }}</option>
+          }
         }
       </select>
     </label>

@@ -430,3 +430,23 @@
     }
   }
 }
+
+// A seat's Bot toggle sits at the end of its card.
+.seat-card {
+  display: flex;
+  align-items: center;
+
+  .player-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .bot-toggle {
+    flex-shrink: 0;
+    margin-left: var(--space-2);
+  }
+
+  &.has-bot mat-icon {
+    color: #2196f3;
+  }
+}

@@ -63,6 +63,8 @@ import {GameCheckService} from "../shared/services/game-check.service";
 import {GameChecksDialogComponent} from "./game-checks-dialog/game-checks-dialog.component";
 import {EditVariablesComponent, EditVariablesData} from "./edit-variables/edit-variables.component";
 import {VariableDefinition, variableScopeOptions, variableTypeOptions} from "./namespace/classes/variable";
+import {EditPermissionsComponent, EditPermissionsData} from "./edit-permissions/edit-permissions.component";
+import {emptyPermissions, MovePermissionSettings} from "./namespace/classes/move-permission";
 
 @Component({
   selector: 'app-create-game',
@@ -107,8 +109,17 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   labelMode = false;
   labelText = '';
 
+  /** "Not used" mode: clicking a cell marks it as not used by the game (or back). */
+  unusedMode = false;
+
+  /** "Deck starts here" mode: clicking a cell places the starting deck there. */
+  deckMode = false;
+
   /** Variables feature on: shows the Variables button. */
   variablesEnabled = false;
+
+  /** Move Permissions feature on: shows the Permissions button. */
+  permissionsEnabled = false;
 
   @ViewChild('topLevelRuleDropList') topLevelRuleDropList: CdkDropList;
   private cachedConnectedLists: CdkDropList[] = [];
@@ -222,7 +233,10 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.catalogService.enabledModules$.subscribe(enabled => this.variablesEnabled = enabled.has('variables'));
+    this.catalogService.enabledModules$.subscribe(enabled => {
+      this.variablesEnabled = enabled.has('variables');
+      this.permissionsEnabled = enabled.has('permissions');
+    });
     this.listenToPlayers();
     this.createSuitsForm()
     this.fillDisplay(this.gameForm);
@@ -452,12 +466,64 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       delete cell.label;
     }
     // A plain visible cell with no label needs no entry.
-    if (!cell.label && cell.visibility === VisibilityEnum.All && !cell.visibleTo?.length) {
+    if (!cell.label && !cell.unused && cell.visibility === VisibilityEnum.All && !cell.visibleTo?.length) {
       delete grid[index];
     } else {
       grid[index] = cell;
     }
     this.gameForm.setControl('grid', JsonToForm(grid));
+  }
+
+  /** Cells marked as not used, for the preview. */
+  get unusedCellIds(): number[] {
+    const grid = (this.gameForm.get('grid').value ?? {}) as Record<number, GridItem>;
+    return Object.keys(grid).filter(key => grid[key]?.unused).map(Number);
+  }
+
+  /** Places the starting deck in a cell (then leaves the mode). */
+  setDeckCell(index: number) {
+    this.gameForm.get('startingPosition').setValue(index);
+    this.deckMode = false;
+  }
+
+  /** Marks a cell as not used by the game, or as used again. */
+  toggleCellUnused(index: number) {
+    const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
+    const cell = grid[index] ?? {id: index, visibility: VisibilityEnum.All, visibleTo: [], visibleToTeams: []};
+    if (cell.unused) {
+      delete cell.unused;
+    } else {
+      cell.unused = true;
+    }
+    if (!cell.label && !cell.unused && cell.visibility === VisibilityEnum.All && !cell.visibleTo?.length &&
+      !cell.visibleToTeams?.length) {
+      delete grid[index];
+    } else {
+      grid[index] = cell;
+    }
+    this.gameForm.setControl('grid', JsonToForm(grid));
+  }
+
+  /** Opens the Move Permissions dialog and stores the settings in the form. */
+  openEditPermissions() {
+    this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
+      const draft = this.gameForm.value;
+      const grid = (draft.grid ?? {}) as Record<number, GridItem>;
+      const data: EditPermissionsData = {
+        permissions: draft.permissions ?? emptyPermissions(),
+        players: draft.players ?? [],
+        teams: (draft.teams ?? []).map((t: Team) => ({value: t.id, display: t.name})),
+        teamsEnabled: enabled.has('teams'),
+        width: draft.width,
+        height: draft.height,
+        labels: this.cellLabels,
+        unusedCells: Object.keys(grid).filter(key => grid[key]?.unused).map(Number),
+      };
+      this.dialog.open(EditPermissionsComponent, {width: '1000px', maxWidth: '95vw', data, autoFocus: false})
+        .afterClosed().subscribe((permissions?: MovePermissionSettings) => {
+        if (permissions) this.gameForm.get('permissions').setValue(permissions);
+      });
+    });
   }
 
   changeCellVisibility(index: number) {
@@ -495,7 +561,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       };
     } else {
       if (selected.value === VisibilityEnum.All) {
-        if (existing.visibility === VisibilityEnum.All && !existing.label) {
+        if (existing.visibility === VisibilityEnum.All && !existing.label && !existing.unused) {
           delete grid[index];
           delete this.itemStyles[index];
           // Convert back to form
@@ -507,7 +573,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         existing.visibleToTeams = [];
 
       } else if (selected.value === VisibilityEnum.None) {
-        if (existing.visibility === VisibilityEnum.None) {
+        if (existing.visibility === VisibilityEnum.None && !existing.label && !existing.unused) {
           delete grid[index];
           delete this.itemStyles[index];
           // Convert back to form

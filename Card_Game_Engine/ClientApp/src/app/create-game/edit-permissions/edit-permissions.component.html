@@ -1,0 +1,143 @@
+<app-dialog-header icon="lock_person" title="Move Permissions"></app-dialog-header>
+
+<div class="permissions-body">
+  <p class="intro">
+    Decide who may move cards by hand, from and to which cells, and when. Buttons and rules can always move
+    cards. When a player picks up a card, the cells they can't put it on are greyed out.
+  </p>
+
+  <div class="default-row">
+    <span class="label">When no line below matches:</span>
+    <mat-button-toggle-group [(ngModel)]="settings.denyByDefault" aria-label="Default">
+      <mat-button-toggle [value]="false">Allow every move</mat-button-toggle>
+      <mat-button-toggle [value]="true">Deny every move</mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
+
+  @if (settings.entries.length > 1) {
+    <p class="hint"><mat-icon inline>info</mat-icon> When several lines match a move, the lowest one wins.
+      Drag lines to reorder them.</p>
+  }
+
+  <div (cdkDropListDropped)="drop($event)" cdkDropList class="entries">
+    @for (entry of settings.entries; track entry; let i = $index) {
+      <div cdkDrag class="entry" [class.allow]="entry.effect === effects.Allow"
+           [class.deny]="entry.effect === effects.Deny">
+        <div class="entry-header">
+          <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>
+          <span class="index">{{ i + 1 }}</span>
+          <span class="sentence">{{ sentence(entry) }}</span>
+          <button (click)="duplicateEntry(i)" mat-icon-button matTooltip="Duplicate line" aria-label="Duplicate line">
+            <mat-icon>content_copy</mat-icon>
+          </button>
+          <button (click)="removeEntry(i)" color="warn" mat-icon-button matTooltip="Delete line" aria-label="Delete line">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+
+        <div class="row">
+          <mat-form-field appearance="fill">
+            <mat-label>Effect</mat-label>
+            <mat-select [(ngModel)]="entry.effect">
+              @for (option of effectOptions; track option.value) {
+                <mat-option [value]="option.value">{{ option.display }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill">
+            <mat-label>Players</mat-label>
+            <mat-select [(ngModel)]="entry.playerIds" multiple placeholder="Everyone">
+              @for (player of data.players; track player.id) {
+                <mat-option [value]="player.id">{{ player.role }}</mat-option>
+              }
+            </mat-select>
+            @if (!entry.playerIds.length && !entry.teamIds.length) {
+              <mat-hint>Nobody picked = everyone</mat-hint>
+            }
+          </mat-form-field>
+
+          @if (data.teamsEnabled || entry.teamIds.length) {
+            <mat-form-field appearance="fill">
+              <mat-label>Teams</mat-label>
+              <mat-select [(ngModel)]="entry.teamIds" multiple>
+                @for (team of data.teams; track team.value) {
+                  <mat-option [value]="team.value">{{ team.display }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+
+          <mat-form-field appearance="fill">
+            <mat-label>Moving</mat-label>
+            <mat-select [(ngModel)]="entry.direction">
+              @for (option of directionOptions; track option.value) {
+                <mat-option [value]="option.value">{{ option.display }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="row">
+          <div class="cells-field">
+            <span class="field-label">Cells</span>
+            <button (click)="togglePicker(entry)" class="cells-btn" mat-stroked-button
+                    [matTooltip]="pickingCellsFor === entry ? 'Close the cell picker' : 'Pick the cells on the board'">
+              <mat-icon>grid_on</mat-icon>
+              {{ cellsText(entry) }}
+            </button>
+          </div>
+
+          <mat-form-field appearance="fill" class="wide">
+            <mat-label>Only when (optional)</mat-label>
+            <input [(ngModel)]="entry.when" matInput placeholder="e.g. [Current] <> me">
+            <mat-hint>A formula; me = the player moving. Empty = always.</mat-hint>
+          </mat-form-field>
+
+          @if (showsVisibilities(entry)) {
+            <mat-form-field appearance="fill">
+              <mat-label>Visibility choices</mat-label>
+              <mat-select [(ngModel)]="entry.visibilities" multiple placeholder="Any">
+                @for (option of visibilityOptions; track option.value) {
+                  <mat-option [value]="option.value" [matTooltip]="option.description">{{ option.display }}</mat-option>
+                }
+              </mat-select>
+              <mat-hint>Only Cell = no choice is asked</mat-hint>
+            </mat-form-field>
+          }
+        </div>
+
+        @if (pickingCellsFor === entry) {
+          <div class="cell-picker">
+            <p class="hint">Click cells to add or remove them. None picked = every cell.</p>
+            <app-grid
+              (cellClick)="toggleCell(entry, $event)"
+              [cols]="data.width"
+              [displayCellIndex]="true"
+              [itemStyles]="cellStyles(entry)"
+              [labels]="data.labels"
+              [rows]="data.height"
+              [unusedCells]="data.unusedCells"
+              class="picker-grid"
+            ></app-grid>
+          </div>
+        }
+
+        <mat-form-field appearance="fill" class="description">
+          <mat-label>Note (optional)</mat-label>
+          <input [(ngModel)]="entry.description" matInput placeholder="e.g. Only on your turn">
+        </mat-form-field>
+      </div>
+    } @empty {
+      <p class="intro">No lines yet: {{ settings.denyByDefault ? 'nobody can move cards by hand.' : 'everyone can move any card anywhere.' }}</p>
+    }
+  </div>
+</div>
+
+<div class="actions">
+  <button (click)="addEntry()" color="primary" mat-raised-button>
+    <mat-icon>add</mat-icon>
+    Add Line
+  </button>
+  <button (click)="save()" color="accent" mat-raised-button>Save</button>
+</div>

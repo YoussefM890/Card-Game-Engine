@@ -36,6 +36,12 @@ export class GridComponent implements OnInit {
   @Input() itemStyles: Record<number, CssStyle[]> = null;
   /** Cell labels by cell id (builder preview). Play grids take the label from each grid item. */
   @Input() labels: Record<number, string> | null = null;
+  /** Builder preview: cells marked "not used" (drawn crossed out). */
+  @Input() unusedCells: number[] | null = null;
+  /** Builder preview: the cell the starting deck is placed in. */
+  @Input() deckCell: number | null = null;
+  /** Play grids: cells greyed out because the selected card can't go there. */
+  @Input() blockedCells: Set<number> | null = null;
   @Output() cellClick: EventEmitter<any> = new EventEmitter<any>();
   mode: GridDisplayMode = GridDisplayMode.DEFAULT;
   previousIndex: number = null;

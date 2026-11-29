@@ -448,3 +448,40 @@
     }
   }
 }
+
+// ============================================
+// HINTS AND BOTS
+// ============================================
+.hint-text {
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 193, 7, 0.2);
+  color: var(--gray-800);
+}
+
+.trigger-btn.hinted {
+  box-shadow: 0 0 12px 6px #ffc107 !important;
+}
+
+.control-btn.active {
+  background: rgba(33, 150, 243, 0.12) !important;
+}
+
+.bots-side-panel {
+  width: 300px;
+  min-width: 260px;
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+@media (max-width: 768px) {
+  .bots-side-panel {
+    width: 100%;
+    min-width: 0;
+  }
+}

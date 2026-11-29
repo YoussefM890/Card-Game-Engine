@@ -1,4 +1,5 @@
 using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Permissions;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
 using Action = Card_Game_Engine.Models.Global.Classes.Action;
@@ -36,6 +37,8 @@ public static class GameChecker
             CheckRule(context, rule, path, checks);
         CheckButtons(context, checks);
         CheckPrivateCells(context, checks);
+        CheckPermissions(context, checks);
+        CheckUnusedCells(context, checks);
         CheckSymmetry(context, checks);
         CheckClutter(context, checks);
 
@@ -92,6 +95,9 @@ public static class GameChecker
             checks.Add(new(CheckSeverityEnum.Error, $"{c.Game.ManualTriggers.Count} buttons: the builder allows at most {MaxButtons}."));
         if (c.CellCount == 0)
             checks.Add(new(CheckSeverityEnum.Error, "The board has no cells (width or height is 0)."));
+        else if (c.Game.StartingPosition < 0 || c.Game.StartingPosition >= c.CellCount)
+            checks.Add(new(CheckSeverityEnum.Error,
+                $"The starting deck is placed in cell {c.Game.StartingPosition}, outside the board."));
         foreach (var key in c.Game.Grid.Keys.Where(k => k < 0 || k >= c.CellCount))
             checks.Add(new(CheckSeverityEnum.Error, $"The grid sets up cell {key}, outside the {c.Game.Width}×{c.Game.Height} board."));
     }
@@ -273,7 +279,7 @@ public static class GameChecker
             .Concat(c.Game.Grid.Where(kv => !string.IsNullOrWhiteSpace(kv.Value.Label)).Select(kv => kv.Key))
             .Where(i => i >= 0 && i < c.CellCount)
             .ToHashSet();
-        used.Remove(0); // the starting deck always lands in cell 0, wherever the board puts the draw pile
+        used.Remove(c.Game.StartingPosition); // where the starting deck lands (often the draw pile)
 
         // A player's own cell must face another player's own cell; a shared cell must face a shared cell.
         bool IsPrivate(int cell) => c.Game.Grid.TryGetValue(cell, out var item) && (int)item.Visibility == 4;
@@ -301,7 +307,8 @@ public static class GameChecker
     private static void CheckClutter(Context c, List<GameCheck> checks)
     {
         var unused = c.Game.Grid
-            .Where(kv => string.IsNullOrWhiteSpace(kv.Value.Label) && !c.ReferencedCells.Contains(kv.Key) && kv.Key != 0)
+            .Where(kv => string.IsNullOrWhiteSpace(kv.Value.Label) && !kv.Value.Unused &&
+                         !c.ReferencedCells.Contains(kv.Key) && kv.Key != c.Game.StartingPosition)
             .Select(kv => kv.Key)
             .OrderBy(k => k)
             .ToList();
@@ -309,6 +316,71 @@ public static class GameChecker
             checks.Add(new(CheckSeverityEnum.Tip,
                 $"{unused.Count} cells ({string.Join(", ", unused.Take(8))}{(unused.Count > 8 ? ", …" : "")}) have " +
                 "settings but no label and no rule uses them; leave them out of \"grid\"."));
+    }
+
+    /// <summary>Move permissions: real cells, players and teams, working formulas, and a game people can play.</summary>
+    private static void CheckPermissions(Context c, List<GameCheck> checks)
+    {
+        var settings = c.Game.Permissions;
+        if (settings == null || settings.IsEmpty)
+        {
+            // A turn variable without permissions: buttons follow the turn, but anyone can move cards anytime.
+            var turnVariable = (c.Game.Variables ?? new()).FirstOrDefault(v =>
+                v.Type == Variables.VariableTypeEnum.Player && v.Scope == Variables.VariableScopeEnum.Game);
+            if (turnVariable != null && c.Game.Players.Count > 1)
+                checks.Add(new(CheckSeverityEnum.Warning,
+                    $"The game tracks [{turnVariable.Name}] but has no move permissions, so anyone can move any " +
+                    "card at any time. Turn on Move Permissions and allow each player's moves only when " +
+                    $"[{turnVariable.Name}] = me (if it is a turn), so hand moves follow the turn too."));
+            return;
+        }
+
+        var teamIds = (c.Game.Teams ?? new()).Select(t => t.Id).ToHashSet();
+        for (var i = 0; i < settings.Entries.Count; i++)
+        {
+            var entry = settings.Entries[i];
+            var name = string.IsNullOrWhiteSpace(entry.Description)
+                ? $"Move permission {i + 1}"
+                : $"Move permission {i + 1} ({entry.Description})";
+
+            foreach (var cell in entry.Cells.Where(cell => cell < 0 || cell >= c.CellCount))
+                checks.Add(new(CheckSeverityEnum.Error, $"{name}: cell {cell} is outside the board."));
+            foreach (var id in entry.PlayerIds.Where(id => c.Game.Players.All(p => p.Id != id)))
+                checks.Add(new(CheckSeverityEnum.Error, $"{name}: player {id} does not exist."));
+            foreach (var id in entry.TeamIds.Where(id => !teamIds.Contains(id)))
+                checks.Add(new(CheckSeverityEnum.Error, $"{name}: team {id} does not exist."));
+            if (!string.IsNullOrWhiteSpace(entry.When))
+                CheckFormula(c, $"{name} (when)", entry.When, checks);
+
+            if (entry.Visibilities.Count > 0 &&
+                (entry.Effect == PermissionEffectEnum.Deny || entry.Direction == PermissionDirectionEnum.TakeFrom))
+                checks.Add(new(CheckSeverityEnum.Tip,
+                    $"{name}: visibility choices only matter on Allow entries that cover dropping; they are ignored here."));
+            if (entry.Visibilities.Any(v => !Enum.IsDefined(typeof(Models.Global.Enums.ParameterOptions.ActionOptions.VisibilityOptionEnum), v)))
+                checks.Add(new(CheckSeverityEnum.Error, $"{name}: unknown visibility choice in {string.Join(", ", entry.Visibilities)}."));
+        }
+
+        if (settings.DenyByDefault && settings.Entries.All(e => e.Effect == PermissionEffectEnum.Deny))
+            checks.Add(new(CheckSeverityEnum.Warning,
+                "Move permissions deny every move and no entry allows any, so nobody can move cards by hand. " +
+                "That's fine if the game is played only with buttons."));
+    }
+
+    /// <summary>Unused cells are hidden: the starting deck and rules shouldn't put cards there.</summary>
+    private static void CheckUnusedCells(Context c, List<GameCheck> checks)
+    {
+        var unused = c.Game.Grid.Where(kv => kv.Value.Unused).Select(kv => kv.Key).ToHashSet();
+        if (unused.Count == 0) return;
+
+        if (unused.Contains(c.Game.StartingPosition))
+            checks.Add(new(CheckSeverityEnum.Error,
+                $"The starting deck lands in cell {c.Game.StartingPosition}, which is marked as not used."));
+        var referenced = c.ReferencedCells.Where(unused.Contains).OrderBy(i => i).ToList();
+        if (referenced.Count > 0)
+            checks.Add(new(CheckSeverityEnum.Warning,
+                $"Rules use cells {string.Join(", ", referenced)}, which are marked as not used (players won't see them)."));
+        foreach (var (id, cell) in c.Game.Grid.Where(kv => kv.Value.Unused && !string.IsNullOrWhiteSpace(kv.Value.Label)))
+            checks.Add(new(CheckSeverityEnum.Tip, $"Cell {id} is marked as not used but has the label \"{cell.Label}\"."));
     }
 
     private static int CellVisibility(Context c, int cell) =>

@@ -5,10 +5,13 @@ import {ManualTrigger} from "./manual-trigger";
 import {Player} from "./player";
 import {Team} from "./team";
 import {VariableDefinition} from "./variable";
+import {MovePermissionSettings} from "./move-permission";
 
 export class Game {
   rules: Rule[]
   startingDeck: Card[]
+  /** The cell the starting deck is placed in when the game is created (often the draw pile). */
+  startingPosition?: number
   grid: Record<number, GridItem>
   width: number
   height: number
@@ -20,6 +23,8 @@ export class Game {
   teams?: Team[]
   /** Game variables (variables module). */
   variables?: VariableDefinition[]
+  /** Who may move cards by hand, where and when (permissions module). */
+  permissions?: MovePermissionSettings
 
   constructor(
     rules: Rule[],

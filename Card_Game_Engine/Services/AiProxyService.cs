@@ -25,8 +25,11 @@ public class AiProxyService
     {
         var provider = _providers.FirstOrDefault(p => p.Id == request.Provider)
                        ?? throw new ArgumentException($"Unknown provider: {request.Provider}");
+        var model = string.IsNullOrWhiteSpace(request.Model) ? null : request.Model;
+        if (model != null && !(await provider.GetModelsAsync(ct)).Any(m => m.Id == model))
+            throw new ArgumentException($"Unknown model for {provider.Label}: {model}");
         var providerRequest = new AiProviderRequest(request.Messages, BuildSystemPrompt(request.AskMode),
-            GetTemperature(request.Phase));
+            GetTemperature(request.Phase), model);
 
         await foreach (var chunk in provider.StreamAsync(providerRequest, ct))
         {

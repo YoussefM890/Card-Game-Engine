@@ -60,6 +60,24 @@ public static class EngineModules
                       "cards(position). Manual triggers may have \"availableWhen\": a formula such as " +
                       "\"[Current] = me\" (me = the pressing player); unavailable buttons are greyed out.",
         },
+        new()
+        {
+            Key = Modules.Permissions, Display = "Move Permissions",
+            Description = "Decide who may move cards by hand, from and to which cells, and when (e.g. only on " +
+                          "your turn). Destinations a player can't use are greyed out. Rules are never limited.",
+            AiNotes = "Game JSON: a top-level \"permissions\": {\"denyByDefault\": false, \"entries\": [{" +
+                      "\"effect\": 0 Allow | 1 Deny, \"playerIds\": [] and \"teamIds\": [] (both empty = " +
+                      "every player), \"cells\": [] (empty = every cell), \"direction\": 0 TakeFrom | 1 DropOnto | " +
+                      "2 Both, \"when\": \"[Current] <> me\" (optional formula, me = the player moving), " +
+                      "\"visibilities\": [1] (Allow entries that cover dropping: the visibility choices offered " +
+                      "when putting a card there, 0 Keep | 1 Cell | 2 Visible | 3 Hidden | 4 Only the mover | " +
+                      "5 Mover's team; empty = any), \"description\": \"...\"}]}. Only moves made by hand are " +
+                      "checked; actions of rules and buttons always run. Every move is allowed (or, with " +
+                      "denyByDefault, denied) unless an entry matches; when several entries match, the LOWEST " +
+                      "one in the list wins. A hand move takes the top card of one cell and puts it on another. " +
+                      "Turns: a player whose moves are all denied is waiting; e.g. deny taking from a player's " +
+                      "hand when [Current] <> me. Spectators can't move cards when this feature is on.",
+        },
     };
 
     public static bool Exists(string key) => All.Any(m => m.Key == key);
@@ -89,6 +107,8 @@ public static class EngineModules
             yield return Modules.Teams;
         if (game.Variables?.Count > 0)
             yield return Modules.Variables;
+        if (game.Permissions is { IsEmpty: false })
+            yield return Modules.Permissions;
         if (game.Variables?.Any(v => v.Scope == Variables.VariableScopeEnum.Team ||
                                      v.Visibility.Audiences.Any(a =>
                                          a is AudienceEnum.OwnersTeam or AudienceEnum.SpecificTeams)) == true)

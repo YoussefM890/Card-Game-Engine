@@ -1,5 +1,7 @@
 using Card_Game_Engine.Engine;
-using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Engine.Permissions;
+using Card_Game_Engine.Models.Global.Enums.ParameterOptions.ActionOptions;
+using Card_Game_Engine.Utils.Global;
 using Card_Game_Engine.Exceptions;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
@@ -11,11 +13,15 @@ namespace Card_Game_Engine.Controllers;
 
 public class GameEngineController : Hub
 {
-    private RoomsService _roomsService;
+    private readonly RoomsService _roomsService;
+    private readonly GameBroadcaster _broadcast;
+    private readonly BotService _bots;
 
-    public GameEngineController(RoomsService roomService)
+    public GameEngineController(RoomsService roomService, GameBroadcaster broadcast, BotService bots)
     {
         _roomsService = roomService;
+        _broadcast = broadcast;
+        _bots = bots;
     }
 
     public override async Task OnConnectedAsync()
@@ -128,60 +134,239 @@ public class GameEngineController : Hub
     {
         Console.WriteLine("CreateGame called");
         var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
+        if (room == null) return;
 
-        // Initialize grid FIRST before setting starting deck
-        room!.CardContainerService.ClearAndCreateEmptyGrid(createGame.Width, createGame.Height, createGame.Grid);
+        await room.Gate.WaitAsync();
+        try
+        {
+            // Initialize grid FIRST before setting starting deck
+            room.CardContainerService.ClearAndCreateEmptyGrid(createGame.Width, createGame.Height, createGame.Grid);
 
-        // Now set the starting deck
-        room.CardContainerService.SetStartingDeck(createGame.StartingDeck, createGame.StartingPosition);
+            // Now set the starting deck
+            room.CardContainerService.SetStartingDeck(createGame.StartingDeck, createGame.StartingPosition);
 
-        // Set other properties
-        room.Players = createGame.Players;
-        room.ManualTriggers = createGame.ManualTriggers;
-        room.UpdateRules(createGame.Rules);
-        room.Modules = EngineModules.Resolve(createGame.Modules, createGame.Rules,
-            EngineModules.UsedBySetup(createGame));
-        room.Teams = Team.Resolve(room.Modules.Contains(Modules.Teams), createGame.Teams, room.Players);
-        room.Variables = room.Modules.Contains(Modules.Variables) ? createGame.Variables ?? new() : new();
-        room.ResetVariables();
+            // Set other properties
+            room.Players = createGame.Players;
+            room.ManualTriggers = createGame.ManualTriggers;
+            room.UpdateRules(createGame.Rules);
+            room.Modules = EngineModules.Resolve(createGame.Modules, createGame.Rules,
+                EngineModules.UsedBySetup(createGame));
+            room.Teams = Team.Resolve(room.Modules.Contains(Modules.Teams), createGame.Teams, room.Players);
+            room.Variables = room.Modules.Contains(Modules.Variables) ? createGame.Variables ?? new() : new();
+            room.Permissions = room.Modules.Contains(Modules.Permissions)
+                ? createGame.Permissions ?? new MovePermissionSettings()
+                : new MovePermissionSettings();
+            room.ResetVariables();
 
-        // Broadcast updated room state AND game object (so players update in real-time)
-        await BroadcastRoomState(room);
-        await BroadcastGameObject(room);
+            // Bots keep the seats that still exist in the new setup.
+            room.Bots.RemoveAll(b => room.GetPlayer(b.PlayerId) == null);
+            BotService.PersonActed(room);
+
+            // Broadcast updated room state AND game object (so players update in real-time)
+            await _broadcast.RoomState(room);
+            await PublishGame(room);
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
 
         await Clients.Caller.SendAsync("ReceiveAlert",
             new Alert("Game updated successfully", AlertTypeEnum.Success));
     }
 
+    /// <summary>
+    /// A card moved by hand: the top card of one cell onto another, with the visibility the player chose.
+    /// Checked on the server against unused cells and the game's move permissions; nothing else is accepted.
+    /// </summary>
     public async Task InvokeExplicitAction(Action action)
     {
-        Console.WriteLine("InvokeExplicitAction called!");
         var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
-        room!.RuleService.ProcessActions(new List<Action> { action }, Context.ConnectionId);
-        await BroadcastGameObject(room);
+        if (room == null) return;
+
+        var parameters = action.Parameters ?? new();
+        var from = RetrievalUtils.GetIntParameterValue(parameters, ActionParameterEnum.FromPosition)
+                   ?? RetrievalUtils.GetIntParameterValue(parameters, ActionParameterEnum.FromPositions);
+        var to = RetrievalUtils.GetIntParameterValue(parameters, ActionParameterEnum.ToPosition);
+        var visibility = RetrievalUtils.GetIntParameterValue(parameters, ActionParameterEnum.Visibility,
+            (int)VisibilityOptionEnum.Cell)!.Value;
+        if (action.Id != (int)ActionEnum.MoveCard || from == null || to == null)
+        {
+            await Clients.Caller.SendAsync("ReceiveAlert",
+                new Alert("Only moving a card by hand can be sent from the board.", AlertTypeEnum.Error));
+            return;
+        }
+
+        await room.Gate.WaitAsync();
+        try
+        {
+            var playerId = room.GetPlayerIdForUser(Context.ConnectionId);
+            var problem = MovePermissionEngine.CheckMove(room, playerId, from.Value, to.Value, visibility);
+            if (problem != null)
+            {
+                await Clients.Caller.SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
+                // Their board may be out of date: send it again.
+                await _broadcast.GameObjectTo(room, Context.ConnectionId);
+                return;
+            }
+
+            room.RuleService.ProcessActions(
+                new List<Action> { BotService.HandMove(from.Value, to.Value, visibility) }, Context.ConnectionId);
+            BotService.PersonActed(room);
+            await PublishGame(room);
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
     }
 
     public async Task InvokeExplicitTrigger(int triggerId)
     {
-        // Console.WriteLine("InvokeExplicitTrigger called!");
         var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
+        if (room == null) return;
 
-        // Buttons (negative ids) only work for players who see them and while their condition holds.
-        if (triggerId < 0)
+        await room.Gate.WaitAsync();
+        try
         {
-            var button = room!.ManualTriggers.FirstOrDefault(t => t.Id == triggerId);
-            var playerId = room.GetPlayerIdForUser(Context.ConnectionId);
-            if (button == null || playerId == null || !room.IsManualTriggerAvailable(button, playerId.Value))
+            // Buttons (negative ids) only work for players who see them and while their condition holds.
+            if (triggerId < 0)
             {
-                await Clients.Caller.SendAsync("ReceiveAlert",
-                    new Alert($"\"{button?.Name ?? "This button"}\" can't be used right now.", AlertTypeEnum.Warning));
-                return;
+                var button = room.ManualTriggers.FirstOrDefault(t => t.Id == triggerId);
+                var playerId = room.GetPlayerIdForUser(Context.ConnectionId);
+                if (button == null || playerId == null || !room.IsManualTriggerAvailable(button, playerId.Value))
+                {
+                    await Clients.Caller.SendAsync("ReceiveAlert",
+                        new Alert($"\"{button?.Name ?? "This button"}\" can't be used right now.",
+                            AlertTypeEnum.Warning));
+                    return;
+                }
             }
+
+            room.RuleService.FireTriggerIfFound(triggerId, Context.ConnectionId);
+            BotService.PersonActed(room);
+            await PublishGame(room);
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+    }
+
+    // ---- Bots (the room owner's test tool) ----
+
+    /// <summary>Puts a bot in an empty player seat.</summary>
+    public async Task AddBot(int playerId)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            if (room.GetPlayer(playerId) == null) return "That player doesn't exist.";
+            if (room.GetBot(playerId) != null) return "A bot already plays this seat.";
+            room.Bots.Add(new BotSeat(playerId));
+            await _broadcast.RoomState(room);
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    public async Task RemoveBot(int playerId)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            if (room.Bots.RemoveAll(b => b.PlayerId == playerId) == 0) return "No bot plays this seat.";
+            await _broadcast.RoomState(room);
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    /// <summary>Manual (the owner approves each action), Auto (acts after its delay) or Paused.</summary>
+    public async Task SetBotMode(int playerId, BotModeEnum mode, double delaySeconds)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            var bot = room.GetBot(playerId);
+            if (bot == null) return "No bot plays this seat.";
+            bot.Mode = mode;
+            bot.DelaySeconds = Math.Clamp(delaySeconds, 0.2, 60);
+            if (mode == BotModeEnum.Auto) BotService.PersonActed(room);
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    /// <summary>
+    /// Runs the bot's current intention (checked again first). The room owner may approve any bot; a person
+    /// seated with a bot may approve their own seat's bot.
+    /// </summary>
+    public async Task ApproveBotIntention(int playerId)
+    {
+        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
+        if (room == null) return;
+        var isOwner = room.GetUser(Context.ConnectionId)?.IsRoomOwner == true;
+        if (!isOwner && room.GetPlayerIdForUser(Context.ConnectionId) != playerId)
+        {
+            await Clients.Caller.SendAsync("ReceiveAlert",
+                new Alert("You can only approve the bot playing your own seat.", AlertTypeEnum.Error));
+            return;
         }
 
-        room!.RuleService.FireTriggerIfFound(triggerId, Context.ConnectionId);
-        await BroadcastGameObject(room);
+        string? problem;
+        await room.Gate.WaitAsync();
+        try
+        {
+            var bot = room.GetBot(playerId);
+            problem = bot == null ? "No bot plays this seat." : _bots.Act(room, bot);
+            BotService.PersonActed(room);
+            await PublishGame(room);
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+
+        if (problem != null)
+            await Clients.Caller.SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
     }
+
+    /// <summary>Makes every bot pick a new random intention.</summary>
+    public async Task RerollBotIntentions()
+    {
+        await WithOwnerRoom(async room =>
+        {
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    /// <summary>Runs a room-owner-only change inside the room's gate; a returned message is shown as a warning.</summary>
+    private async Task WithOwnerRoom(Func<Room, Task<string?>> change)
+    {
+        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
+        if (room?.GetUser(Context.ConnectionId) is not { IsRoomOwner: true })
+        {
+            await Clients.Caller.SendAsync("ReceiveAlert",
+                new Alert("Only the room owner can manage bots.", AlertTypeEnum.Error));
+            return;
+        }
+
+        string? problem;
+        await room.Gate.WaitAsync();
+        try
+        {
+            problem = await change(room);
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+
+        if (problem != null)
+            await Clients.Caller.SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
+    }
+
+    /// <summary>Sends everyone their view of the game, then lets the bots react. Call inside the room's gate.</summary>
+    private Task PublishGame(Room room) => _bots.Publish(room);
 
     public async Task AssignPlayerToUser(string userId, int playerId)
     {
@@ -252,83 +437,20 @@ public class GameEngineController : Hub
         await BroadcastGameObject(room);
     }
 
-    // Helper method to broadcast room state to all users
-    private async Task BroadcastRoomState(Room room)
-    {
-        var roomState = room.GetRoomState();
-        foreach (var user in room.Users)
-        {
-            await Clients.Client(user.Id).SendAsync("ReceiveRoomState", roomState);
-        }
-    }
+    private Task BroadcastRoomState(Room room) => _broadcast.RoomState(room);
 
-    // Helper method to broadcast game object to all users
     private async Task BroadcastGameObject(Room room)
     {
-        foreach (var user in room.Users)
+        await room.Gate.WaitAsync();
+        try
         {
-            await Clients.Client(user.Id).SendAsync("ReceiveGameObject", BuildGameObject(room, user.Id));
+            await PublishGame(room);
+        }
+        finally
+        {
+            room.Gate.Release();
         }
     }
 
-    // Helper method to send game object to a specific user
-    private async Task BroadcastGameObjectToUser(Room room, string userId)
-    {
-        await Clients.Client(userId).SendAsync("ReceiveGameObject", BuildGameObject(room, userId));
-    }
-
-    // The game state one user may see (their view of the grid and their buttons).
-    private GameObject BuildGameObject(Room room, string userId)
-    {
-        return new GameObject(
-            room.GetTransferGrid(userId),
-            room.CardContainerService.GetWidth(),
-            room.CardContainerService.GetHeight(),
-            room.GetManualTriggersByUser(userId),
-            room.Players,
-            GetUserAssignments(room))
-        {
-            Teams = room.Teams,
-            Modules = room.Modules.ToList(),
-            Variables = VisibleVariables(room, userId),
-        };
-    }
-
-    // The variable values this user may see, ready to show.
-    private static List<VariableValueDto> VisibleVariables(Room room, string userId)
-    {
-        var viewer = room.GetPlayerIdForUser(userId);
-        var result = new List<VariableValueDto>();
-        foreach (var def in room.Variables)
-        {
-            foreach (var owner in VariableStore.OwnersOf(def, room.Players, room.Teams))
-            {
-                var ownerPlayers = def.Scope switch
-                {
-                    VariableScopeEnum.Player => new List<int> { owner },
-                    VariableScopeEnum.Team => room.Players.Where(p => p.TeamId == owner).Select(p => p.Id).ToList(),
-                    _ => new List<int>(),
-                };
-                if (!def.Visibility.CanSee(viewer, ownerPlayers, room.GetTeamOf)) continue;
-
-                var value = room.VariableValues.Get(def.Id, owner) ?? "";
-                result.Add(new VariableValueDto(def.Id, def.Name, def.Scope, owner,
-                    VariableValues.Display(def, value, room.Players)));
-            }
-        }
-
-        return result;
-    }
-
-    // Helper method to get user assignments for GameObject (maps from existing RoomUserPlayer)
-    private List<UserPlayerAssignmentDto> GetUserAssignments(Room room)
-    {
-        return room.Users.Select(user => new UserPlayerAssignmentDto
-        {
-            UserId = user.Id,
-            UserName = user.Name,
-            PlayerId = room.UserPlayerAssociations.FirstOrDefault(a => a.UserId == user.Id)?.PlayerId,
-            IsRoomOwner = user.IsRoomOwner
-        }).ToList();
-    }
+    private Task BroadcastGameObjectToUser(Room room, string userId) => _broadcast.GameObjectTo(room, userId);
 }

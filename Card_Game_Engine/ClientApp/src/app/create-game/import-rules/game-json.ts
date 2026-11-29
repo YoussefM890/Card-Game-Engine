@@ -1,3 +1,4 @@
+import {normalizePermissions} from "../namespace/classes/move-permission";
 import {FormArray, FormBuilder, FormGroup} from "@angular/forms";
 
 /**
@@ -63,6 +64,7 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any) {
 
   // Set new values for simple form controls
   form.get('width').setValue(data.width);
+  form.get('startingPosition').setValue(Number.isInteger(data.startingPosition) ? data.startingPosition : 0);
   form.get('height').setValue(data.height);
   form.setControl('grid', fb.control(data.grid));
   // Modules the rules use are added on top by the builder and the server, so a missing list is fine.
@@ -71,6 +73,8 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any) {
   form.get('variables').setValue(Array.isArray(data.variables)
     ? data.variables.map(v => normalizeVariable(v, data.players))
     : []);
+
+  form.get('permissions').setValue(normalizePermissions(data.permissions));
 
   // Emit a single event after all updates are complete
   playersArray.updateValueAndValidity({emitEvent: true});

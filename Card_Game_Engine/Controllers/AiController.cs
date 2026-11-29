@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Card_Game_Engine.Models.Ai;
 using Card_Game_Engine.Services;
+using Card_Game_Engine.Services.Providers;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Card_Game_Engine.Controllers;
@@ -24,10 +25,25 @@ public class AiController : ControllerBase
         _aiProxy = aiProxy;
     }
 
-    /// <summary>The AI providers this server offers, default first.</summary>
+    /// <summary>The AI providers this server offers, default first, each with the models it lets the user pick.</summary>
     [HttpGet("providers")]
-    public IEnumerable<object> Providers() =>
-        _aiProxy.Providers.Select(p => new { id = p.Id, label = p.Label });
+    public async Task<IEnumerable<object>> Providers(CancellationToken ct)
+    {
+        var result = new List<object>();
+        foreach (var p in _aiProxy.Providers)
+        {
+            IReadOnlyList<AiModel> models;
+            try { models = await p.GetModelsAsync(ct); }
+            catch (Exception) { models = Array.Empty<AiModel>(); } // a provider that can't list models still works with its default
+            result.Add(new
+            {
+                id = p.Id,
+                label = p.Label,
+                models = models.Select(m => new { id = m.Id, label = m.Label, isDefault = m.IsDefault }),
+            });
+        }
+        return result;
+    }
 
     [HttpPost("chat")]
     public async Task Chat([FromBody] AiChatRequest request, CancellationToken cancellationToken)

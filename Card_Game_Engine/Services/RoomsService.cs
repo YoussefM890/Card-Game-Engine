@@ -5,6 +5,9 @@ namespace Card_Game_Engine.Services;
 
 public class RoomsService
 {
+    /// <summary>Most people (connections) in one room. Bots don't count.</summary>
+    public const int MaxUsersPerRoom = 10;
+
     private Dictionary<string, Room> _rooms;
 
     public RoomsService()
@@ -33,7 +36,7 @@ public class RoomsService
         if (_rooms.ContainsKey(roomId))
         {
             var usersCount = _rooms[roomId].Users.Count;
-            if (usersCount >= 5)
+            if (usersCount >= MaxUsersPerRoom)
             {
                 throw new MaxUsersPerRoomException();
             }
@@ -46,6 +49,8 @@ public class RoomsService
             throw new RoomDoesNotExistException();
         }
     }
+
+    public Room? GetRoomById(string roomId) => _rooms.GetValueOrDefault(roomId);
 
     public Room? GetRoomByUserId(string userId)
     {

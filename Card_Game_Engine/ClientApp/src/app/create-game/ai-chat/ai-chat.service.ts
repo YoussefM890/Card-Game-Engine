@@ -7,6 +7,22 @@ export type AiRole = 'user' | 'assistant';
 export interface AiProvider {
   id: string;
   label: string;
+  /** Models the user can pick (one marked isDefault); empty when the provider has one fixed model. */
+  models: AiModel[];
+}
+
+export interface AiModel {
+  id: string;
+  label: string;
+  isDefault: boolean;
+}
+
+/** One entry of the chat's AI list: a provider, or one model of a provider. */
+export interface AiChoice {
+  key: string;
+  provider: string;
+  model?: string;
+  label: string;
 }
 
 export interface AiMessage {
@@ -26,8 +42,8 @@ export interface AiMessage {
 export class AiChatService {
   messages: AiMessage[] = [];
   providers: AiProvider[] = [];
-  /** Id of the selected provider. */
-  provider = '';
+  /** Key of the selected AiChoice (provider, or provider + model). */
+  choice = '';
   /**
    * How much the AI asks before building: "build" (just do it), "light" (only big gaps) or "thorough"
    * (ask about every design choice). Can be changed mid-chat; it applies from the next message.
@@ -46,13 +62,28 @@ export class AiChatService {
     return `${baseUrl}/api/ai`;
   }
 
-  /** Loads the server's provider list once and selects the default (the first). */
+  /** The choices of one provider: one per model, or the provider itself when it has no model list. */
+  choicesOf(p: AiProvider): AiChoice[] {
+    return p.models?.length
+      ? p.models.map(m => ({key: `${p.id}::${m.id}`, provider: p.id, model: m.id, label: m.label}))
+      : [{key: p.id, provider: p.id, label: p.label}];
+  }
+
+  private get selected(): AiChoice | undefined {
+    return this.providers.flatMap(p => this.choicesOf(p)).find(c => c.key === this.choice);
+  }
+
+  /** Loads the server's provider list once and selects the default (first provider, its default model). */
   loadProviders(): Promise<void> {
     this.providersLoaded ??= fetch(`${this.apiBase}/providers`)
       .then(r => r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${r.statusText}`)))
       .then((list: AiProvider[]) => this.zone.run(() => {
         this.providers = list;
-        if (!list.some(p => p.id === this.provider)) this.provider = list[0]?.id ?? '';
+        if (!this.selected && list.length) {
+          const first = list[0];
+          const model = first.models?.find(m => m.isDefault) ?? first.models?.[0];
+          this.choice = model ? `${first.id}::${model.id}` : first.id;
+        }
       }))
       .catch(() => {
         this.providersLoaded = undefined; // try again next time the chat opens
@@ -87,11 +118,13 @@ export class AiChatService {
 
     this.abort = new AbortController();
     try {
-      if (!this.provider) await this.loadProviders();
+      if (!this.selected) await this.loadProviders();
+      const choice = this.selected;
+      if (!choice) throw new Error('No AI provider is available.');
       const response = await fetch(`${this.apiBase}/chat`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({messages: history, provider: this.provider, phase, askMode: this.askMode}),
+        body: JSON.stringify({messages: history, provider: choice.provider, model: choice.model, phase, askMode: this.askMode}),
         signal: this.abort.signal,
       });
       if (!response.ok || !response.body) {

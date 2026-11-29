@@ -25,12 +25,16 @@ public class GridItem
     /// <summary>A short name shown on the cell, e.g. "Draw pile".</summary>
     public string? Label { get; set; }
 
+    /// <summary>A cell the game doesn't use: hidden on the board and never a place to move cards to.</summary>
+    public bool Unused { get; set; }
+
 
     public GridItem DeepCopy()
     {
         var newGridItem = new GridItem(Id, Visibility, new List<int>(VisibleTo), new List<int>(VisibleToTeams))
         {
             Label = Label,
+            Unused = Unused,
         };
         foreach (var card in Cards)
         {

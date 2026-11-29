@@ -16,6 +16,35 @@
               <mat-icon>people</mat-icon>
               <span>Assign Players</span>
             </button>
+            <button (click)="showBots = !showBots" [class.active]="showBots" class="control-btn" mat-stroked-button
+                    matTooltip="Test the game with bots">
+              <mat-icon>smart_toy</mat-icon>
+              <span class="hide-mobile">Bots</span>
+            </button>
+          }
+          @if (grid.length > 0) {
+            <button (click)="showHint()" class="control-btn" mat-stroked-button
+                    matTooltip="Show something you can do now">
+              <mat-icon>lightbulb</mat-icon>
+              <span class="hide-mobile">Hint</span>
+            </button>
+          }
+          @if (myBotSeat !== null) {
+            <button (click)="showBotMove()" class="control-btn" mat-stroked-button
+                    matTooltip="Show what the bot on your seat would do">
+              <mat-icon>smart_toy</mat-icon>
+              <span class="hide-mobile">Bot move</span>
+            </button>
+          }
+          @if (hint) {
+            <span class="hint-text" role="status">{{ hint.text }}</span>
+            @if (hint.fromBot) {
+              <button (click)="approveBotMove()" class="control-btn" color="accent" mat-raised-button
+                      matTooltip="Let the bot do this now">
+                <mat-icon>check</mat-icon>
+                Approve
+              </button>
+            }
           }
         </div>
 
@@ -31,6 +60,7 @@
                   <button
                     (click)="invokeTrigger(trigger.id)"
                     [disabled]="trigger.available === false"
+                    [class.hinted]="hint?.buttonId === trigger.id"
                     [matTooltip]="trigger.available === false ? 'Not available right now' : trigger.description"
                     class="trigger-btn"
                     mat-raised-button
@@ -48,6 +78,7 @@
       <!-- Game Area -->
       <div class="game-area">
         <!-- Visibility Options Panel -->
+        @if (showVisibilityLayers) {
         <div class="visibility-panel">
           <div class="panel-title">
             <mat-icon>visibility</mat-icon>
@@ -73,12 +104,14 @@
             }
           </div>
         </div>
+        }
 
         <!-- Game Grid -->
         @if (grid.length > 0) {
           <div class="grid-container">
             <app-grid
               (cellClick)="onCellClick($event)"
+              [blockedCells]="blockedCells"
               [cols]="cols"
               [grid]="grid"
               [itemStyles]="itemStyles"
@@ -96,6 +129,12 @@
         }
       </div>
     </div>
+
+    @if (showBots && userInfo.isRoomOwner) {
+      <div class="bots-side-panel">
+        <app-bot-panel [game]="game"></app-bot-panel>
+      </div>
+    }
 
     <!-- Right Side: Player Scoreboard -->
     <div class="player-panel">

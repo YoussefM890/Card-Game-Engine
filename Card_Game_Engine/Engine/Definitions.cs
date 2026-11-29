@@ -43,6 +43,7 @@ public static class Modules
     public const string Core = "core";
     public const string Teams = "teams";
     public const string Variables = "variables";
+    public const string Permissions = "permissions";
 }
 
 /// <summary>One choice of a Select or MultiSelect parameter. Value keeps its JSON type (number or string).</summary>

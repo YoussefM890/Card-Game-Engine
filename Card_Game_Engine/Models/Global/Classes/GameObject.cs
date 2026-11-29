@@ -42,6 +42,21 @@ public class GameObject
 
     /// <summary>The variable values this user may see.</summary>
     public List<VariableValueDto> Variables { get; set; } = new();
+
+    /// <summary>
+    /// The hand moves this user may make now: cells they may take the top card from, with the cells it may
+    /// go to. The board greys out the rest. Empty = they can't move anything.
+    /// </summary>
+    public List<Card_Game_Engine.Engine.Permissions.MoveSource> Moves { get; set; } = new();
+
+    /// <summary>Players whose seat is played by a bot.</summary>
+    public List<int> BotPlayerIds { get; set; } = new();
+
+    /// <summary>
+    /// When a bot plays this viewer's own seat: what it would do next (null = nothing). The board shows it
+    /// only when the player asks.
+    /// </summary>
+    public BotIntention? MyBotIntention { get; set; }
 }
 
 /// <summary>One visible variable value. OwnerId is 0 for game variables, else a player or team id.</summary>

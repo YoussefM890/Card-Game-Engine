@@ -4,7 +4,11 @@
 >
   @if (mode === GridDisplayMode.DECK) {
     @for (gridItem of grid; track gridItem.topCard) {
+      @if (gridItem.unused) {
+        <div class="grid-item unused" aria-hidden="true"></div>
+      } @else {
       <div class="grid-item disable-text-selection" (click)="onCellClick(gridItem)"
+           [class.blocked]="blockedCells?.has(gridItem.id)"
            [style]="getItemStyle(gridItem.id)" [attr.title]="gridItem.label || null"
       >
         @if (gridItem.topCard) {
@@ -13,6 +17,7 @@
           <span class="cell-label">{{ gridItem.label }}</span>
         }
       </div>
+      }
     }
   } @else if (mode === GridDisplayMode.TEXT) {
     @for (value of list; track value) {
@@ -23,8 +28,13 @@
   } @else if (mode === GridDisplayMode.INDEX) {
     @for (value of range(cols * rows); track value) {
       <div (click)="onCellClick(value)" class="grid-item disable-text-selection" [style]="getItemStyle(value)"
-           [attr.title]="labels?.[value] || null">
+           [class.unused-cell]="unusedCells?.includes(value)"
+           [class.deck-cell]="deckCell === value"
+           [attr.title]="unusedCells?.includes(value) ? 'Not used' : (labels?.[value] || null)">
         <span>{{ $index }}</span>
+        @if (deckCell === value) {
+          <span class="deck-badge" title="The starting deck is placed here">Deck</span>
+        }
         @if (labels?.[value]) {
           <span class="cell-label">{{ labels[value] }}</span>
         }

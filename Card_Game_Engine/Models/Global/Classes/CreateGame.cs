@@ -20,4 +20,7 @@ public class CreateGame
 
     /// <summary>Game variables (variables module).</summary>
     public List<Card_Game_Engine.Engine.Variables.VariableDefinition>? Variables { get; set; }
+
+    /// <summary>Who may move cards by hand, where and when (permissions module).</summary>
+    public Card_Game_Engine.Engine.Permissions.MovePermissionSettings? Permissions { get; set; }
 }

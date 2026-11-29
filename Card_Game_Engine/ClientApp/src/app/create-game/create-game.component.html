@@ -27,6 +27,13 @@
               <span class="hide-mobile">Variables</span>
             </button>
           }
+          @if (permissionsEnabled) {
+            <button (click)="openEditPermissions()" class="action-btn" color="primary" mat-raised-button
+                    matTooltip="Who may move cards by hand, where and when">
+              <mat-icon>lock_person</mat-icon>
+              <span class="hide-mobile">Permissions</span>
+            </button>
+          }
           <button (click)="addManualTrigger()" class="action-btn" color="primary" mat-raised-button>
             <mat-icon>touch_app</mat-icon>
             <span class="hide-mobile">{{ manualTriggersArray.length === 0 ? 'Add' : 'Edit' }} Triggers</span>
@@ -216,7 +223,7 @@
             }
           </div>
           <div class="label-tool">
-            <button (click)="labelMode = !labelMode" [class.selected]="labelMode" class="visibility-btn"
+            <button (click)="labelMode = !labelMode; unusedMode = false; deckMode = false" [class.selected]="labelMode" class="visibility-btn"
                     mat-raised-button matTooltip="Then click cells to give them this label (empty = remove)">
               <mat-icon>label</mat-icon>
               Label cells
@@ -225,6 +232,18 @@
               <input [(ngModel)]="labelText" class="label-input" placeholder="e.g. Draw pile, Table, Alice's hand"
                      aria-label="Cell label">
             }
+            <button (click)="deckMode = !deckMode; labelMode = false; unusedMode = false" [class.selected]="deckMode"
+                    class="visibility-btn" mat-raised-button
+                    matTooltip="Then click the cell where the starting deck is placed (e.g. the draw pile)">
+              <mat-icon>layers</mat-icon>
+              Deck starts here
+            </button>
+            <button (click)="unusedMode = !unusedMode; labelMode = false; deckMode = false" [class.selected]="unusedMode"
+                    class="visibility-btn" mat-raised-button
+                    matTooltip="Then click cells the game doesn't use: they are hidden on the board and cards can't be moved there">
+              <mat-icon>block</mat-icon>
+              Not used
+            </button>
           </div>
         </div>
       </div>
@@ -235,7 +254,9 @@
           <span>Grid Preview</span>
         </div>
         <app-grid
-          (cellClick)="labelMode ? setCellLabel($event) : changeCellVisibility($event)"
+          (cellClick)="labelMode ? setCellLabel($event) : unusedMode ? toggleCellUnused($event) : deckMode ? setDeckCell($event) : changeCellVisibility($event)"
+          [unusedCells]="unusedCellIds"
+          [deckCell]="gameForm.get('startingPosition').value ?? 0"
           [cols]="widthControl.value"
           [displayCellIndex]="true"
           [itemStyles]="itemStyles"

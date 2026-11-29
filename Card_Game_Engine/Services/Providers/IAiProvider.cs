@@ -18,8 +18,19 @@ public interface IAiProvider
     /// <summary>Position in the provider list; the lowest is the default.</summary>
     int Order { get; }
 
+    /// <summary>
+    /// Models the user can choose between, one marked as the default. Empty (the default implementation)
+    /// means the provider uses one fixed model and the chat shows no model choice for it.
+    /// </summary>
+    Task<IReadOnlyList<AiModel>> GetModelsAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<AiModel>>(Array.Empty<AiModel>());
+
     IAsyncEnumerable<AiChunk> StreamAsync(AiProviderRequest request, CancellationToken ct);
 }
 
+/// <param name="Model">The chosen model id (one of GetModelsAsync's), or null for the provider's default.</param>
 /// <param name="Temperature">Sampling temperature; providers that have no such option ignore it.</param>
-public record AiProviderRequest(List<AiChatMessage> Messages, string SystemPrompt, double Temperature);
+public record AiProviderRequest(List<AiChatMessage> Messages, string SystemPrompt, double Temperature, string? Model = null);
+
+/// <summary>A model a provider offers. <paramref name="IsDefault"/> marks the one used when none is chosen.</summary>
+public record AiModel(string Id, string Label, bool IsDefault = false);

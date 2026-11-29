@@ -62,7 +62,7 @@ Three levels:
 
 ### Moving Cards by Hand vs Buttons (DESIGN PRINCIPLE — READ FIRST)
 
-**During play, every player can move cards by hand.** They click a cell, optionally click it again to change the move visibility (it starts at Cell; then Keep, Visible, **Private** = only the mover sees it, Hidden), then click the target cell. This moves the **top card** of that cell (one card), at any time, by any player. There is no turn enforcement, so players can also act out of turn by hand.
+**During play, every player can move cards by hand.** They click a cell, optionally click it again to change the move visibility (it starts at Cell; then Keep, Visible, **Private** = only the mover sees it, Hidden), then click the target cell. This moves the **top card** of that cell (one card). Without the `"permissions"` feature any player can do this at any time; with it, the game decides who may move what, from and to which cells, and when (see "Move permissions and unused cells").
 
 Because of this, **most single-card decisions should NOT be buttons.** Design the board (cells with the right visibility) so players can do them by hand, and explain those moves in "How to play".
 
@@ -96,19 +96,7 @@ Then drawing (draw pile → my holding cell), peeking (slot → my peek cell and
 
 **Every cell you name in "How to play" must be the cell the rules actually use.** If the text says "draw pile = cell 21", every deal, collect and reshuffle action must use 21, not 0.
 
-**⚠️ The starting deck always appears in cell 0.** The engine puts every `startingDeck` card in cell 0 when the game loads. The draw pile can still be any cell you want: **the GameStart rule (trigger id 0) moves the whole deck from cell 0 to the draw pile first**, then shuffles and deals from there. After that, every other rule only uses the draw pile cell.
-
-```json
-{
-  "triggers": [{"id": 0, "parameters": []}],
-  "actions": [
-    {"id": 2, "parameters": [{"id": 1, "value": "0"}, {"id": 2, "value": "16"}, {"id": 0, "value": "0"}, {"id": 4, "value": "3"}]},
-    {"id": 3, "parameters": [{"id": 5, "value": "16"}]}
-  ],
-  "rules": []
-}
-```
-(Here 16 is the draw pile; add the deal actions after the shuffle, or leave dealing to a Deal button.) If the draw pile IS cell 0, skip the first move.
+**⚠️ Put the starting deck on the draw pile with `"startingPosition"`.** The engine places every `startingDeck` card in the cell given by the top-level `"startingPosition"` (default 0) when the game loads. Set it to the draw pile cell, e.g. `"startingPosition": 24`, so no rule has to move the deck there; the GameStart rule only shuffles and deals. The draw pile must be a used cell with visibility 3 (None).
 
 **Score buttons: as few as possible.** Scores are a "Score" player variable (see "Features, Teams, Variables and Formulas"). Players can't change it by hand, so scores need buttons, but:
 - One button per player per amount the rules use ("+1 Player 1", "+1 Player 2"), each Add To Variable on Score for that player. Add "−1" buttons only if the rules really take points away.
@@ -134,9 +122,9 @@ Then drawing (draw pile → my holding cell), peeking (slot → my peek cell and
 **Example:**
 ```json
 // Position 0 holds 52 cards, players only see the top card
-"startingDeck": [/* 52 cards */]  // All spawn at position 0
+"startingDeck": [/* 52 cards */]  // All spawn at "startingPosition"
 ```
-**The starting deck ALWAYS spawns in cell 0.** If your draw pile is a different cell, the GameStart rule moves all of cell 0 into it first (see "Moving Cards by Hand vs Buttons").
+**The starting deck spawns in the `"startingPosition"` cell** (default 0). Set it to the draw pile (see "Moving Cards by Hand vs Buttons").
 
 #### When Cards Must Be Spread (All Visible Simultaneously)
 
@@ -169,6 +157,7 @@ The engine now has **features (modules)**, **teams**, **variables**, a **formula
 A game lists the optional features it uses in a top-level `"modules"` array. Core (cards, grid, moving, shuffling, buttons) is always on.
 - `"variables"`: variables, Set/Add/Advance Variable, Change Player List, Variable and Condition triggers. **On in almost every game** (scores are variables).
 - `"teams"`: players grouped into teams.
+- `"permissions"`: move permissions, which decide who may move cards by hand, where and when (see below). Use it for turn-based games.
 
 Only list what the game uses. A module the rules use is switched on automatically anyway.
 
@@ -262,8 +251,18 @@ This is how to enforce turns: give each turn-dependent button `availableWhen: "[
 - On the play screen, players moving cards by hand get a "Team" option in team games.
 
 ### Turn-based template (use this shape)
+**Every game where players take turns uses Move Permissions**, so a player can only move cards on their turn, and only their own cells and the shared ones; the cells a player can't use are greyed out for them, and bots wait their turn. Without permissions anyone can move any card at any time. The deck starts on the draw pile through `"startingPosition"`, and cells the board doesn't need are `"unused": true`.
 ```json
-"modules": ["variables"],
+"modules": ["variables", "permissions"],
+"startingPosition": 24,
+"permissions": {
+  "denyByDefault": true,
+  "entries": [
+    {"effect": 0, "playerIds": [], "teamIds": [], "cells": [24], "direction": 0, "when": "[Current] = me", "visibilities": [], "description": "Draw on your turn"},
+    {"effect": 0, "playerIds": [-1], "teamIds": [], "cells": [44, 45, 46], "direction": 2, "when": "[Current] = me", "visibilities": [1], "description": "South's hand"},
+    {"effect": 0, "playerIds": [], "teamIds": [], "cells": [16, 18, 30, 32], "direction": 1, "when": "[Current] = me", "visibilities": [1], "description": "Play to the table"}
+  ]
+},
 "variables": [
   {"id": 1, "name": "Score", "type": 0, "scope": 1, "initialValue": "0", "options": [], "visibility": {"audiences": [0], "playerIds": [], "teamIds": []}},
   {"id": 2, "name": "Turn order", "type": 4, "scope": 0, "initialValue": "-1,-2,-3,-4", "options": [], "visibility": {"audiences": [0], "playerIds": [], "teamIds": []}},
@@ -280,6 +279,34 @@ This is how to enforce turns: give each turn-dependent button `availableWhen: "[
    "actions": [], "rules": []}
 ]
 ```
+### Move permissions and unused cells
+**Unused cells**: a cell the game doesn't need gets `"unused": true` in `"grid"` (e.g. `"3": {"id": 3, "visibility": 2, "visibleTo": [], "visibleToTeams": [], "unused": true}`). It is blank on the board and nobody can move cards there by hand. Never use an unused cell in rules or as the `"startingPosition"`. Prefer a smaller board over many unused cells; use them to shape the table (e.g. empty corners).
+
+**Move permissions** (`"modules": [..., "permissions"]`) check every hand move on the server and grey out the cells a player can't put the picked-up card on. Rules and buttons are never limited.
+```json
+"permissions": {
+  "denyByDefault": true,
+  "entries": [
+    {"effect": 0, "playerIds": [], "teamIds": [], "cells": [16], "direction": 0, "when": "[Current] = me", "visibilities": [], "description": "Draw on your turn"},
+    {"effect": 0, "playerIds": [-1], "teamIds": [], "cells": [1, 2, 3], "direction": 2, "when": "[Current] = me", "visibilities": [], "description": "Your own hand"},
+    {"effect": 0, "playerIds": [], "teamIds": [], "cells": [22], "direction": 1, "when": "[Current] = me", "visibilities": [1], "description": "Play to the table"}
+  ]
+}
+```
+- `effect`: 0 Allow, 1 Deny. `direction`: 0 taking from the cells, 1 putting onto them, 2 both. Empty `playerIds` and `teamIds` = every player; empty `cells` = every cell.
+- `when` (optional): a formula; `me` = the player moving.
+- `visibilities` (Allow lines covering putting cards down): the move visibility choices offered there (0 Keep, 1 Cell, 2 Visible, 3 Hidden, 4 Only the mover, 5 Mover's team). `[1]` = no choice is asked: the card takes the cell's visibility. Prefer `[1]` wherever the cell's visibility is the right one.
+- No line matching = `denyByDefault` decides. Several lines matching = the **lowest** line wins (put exceptions below the general line).
+- **Turns come from permissions**: a player whose moves are all denied is waiting. With `"denyByDefault": true`, allow each player their own cells and the shared cells only when `[Current] = me`, and pass the turn with a rule (e.g. an "End turn" button with `availableWhen: "[Current] = me"` that advances Current through the turn order).
+- Allow every move a player legitimately makes by hand in the rules (draw, discard, play, peek cells, swaps); a missing line blocks the game. Moves outside your turn (e.g. snap, throwing in a matching card) need their own Allow lines without the `[Current] = me` condition.
+- When permissions are on, spectators can't move cards.
+
+**Dealer and rounds**: give the game a `"Dealer"` Player variable when one player deals each round. Show the dealing buttons only when it is the dealer's job (`"availableWhen": "[Dealer] = me and cards(1, 2, 3) = 0"`: dealer only, hands empty) and pass the deal with Advance Variable on Dealer at the end of a round. A "Deal" that starts a round and a "Redeal" mid-round must never be usable at the same time: tell them apart with card counts (e.g. the table is empty, or the draw pile is full).
+
+**Several games in one sitting**: when a game is won, add 1 to a team or player "Games won" variable, reset the scores, and let the dealer start again, so players keep a running tally.
+
+**Shared cells placed symmetrically**: deal shared table cards into cells spread evenly around the centre (e.g. the four corners of the table area), not side by side in one row. Give each player their own capture or score pile next to them, and combine them by team when scoring (`cards(10, 11)`, `suit(10, 11, Diamonds)`).
+
 Trick-taking "winner leads": players still pick the winner (the engine can't rank cards), so add one small "Won trick" button per player or a single button whose `availableWhen` is `[Current] = me`, with **Set Variable** Current = `me`.
 
 ---
@@ -472,6 +499,7 @@ enum LogicalOperatorEnum {
   ],
   "width": 7,                   // Grid width
   "height": 7,                  // Grid height
+  "startingPosition": 24,       // Cell the starting deck is placed in (the draw pile; default 0)
   "startingDeck": [
     {
       "value": 1,               // Card face value (1-13, where 11=J, 12=Q, 13=K, 14=Joker)
@@ -3243,7 +3271,7 @@ Before finalizing any game configuration, verify these items:
 - [ ] **Deal math**: CardCount × number of `ToPositions` = cards dealt; check it leaves the draw pile what the game needs
 - [ ] **Order of actions**: a swap empties the target before filling it; a move after another move sees the new top card
 - [ ] **Simulate one full round**: walk through the deal and every button once, tracking which cards are in which cell
-- [ ] **Deck starts in cell 0**: if the draw pile isn't cell 0, the GameStart rule's first action moves all of cell 0 (CardCount "0") into the draw pile
+- [ ] **Deck position**: `"startingPosition"` is the draw pile cell (not an unused cell)
 - [ ] **Text matches JSON**: every cell named in the "How to play" text (draw pile, discard, hands, helper cells) is the cell the rules use
 - [ ] **Visibility**: Only one of `Visibility` OR `VisibleTo`, not both
 - [ ] **Position combos**: Only valid combinations:

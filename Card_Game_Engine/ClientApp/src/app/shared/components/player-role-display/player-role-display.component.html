@@ -11,14 +11,14 @@
         }
       </div>
     }
-    @for (assignment of assignedUsers; track assignment.userId) {
+    @for (assignment of shownAssignments; track assignment.userId) {
       <div class="player-card"
            [class.current-user]="isCurrentUser(assignment)"
            [matTooltip]="getPlayerForAssignment(assignment)?.description || 'Player'"
            matTooltipPosition="right">
         <div class="player-header">
           <mat-icon class="player-icon">
-            {{ isCurrentUser(assignment) ? 'stars' : 'sports_esports' }}
+            {{ isCurrentUser(assignment) ? 'stars' : assignment.userId.startsWith('bot:') ? 'smart_toy' : 'sports_esports' }}
           </mat-icon>
           <span class="player-role">
             {{ getPlayerForAssignment(assignment)?.role || 'Unknown' }}
@@ -26,7 +26,7 @@
         </div>
         <div class="player-info">
           <span [title]="assignment.userName" class="user-name">
-            {{ assignment.userName }}
+            {{ assignment.userName }}{{ hasBot(assignment) ? ' + bot' : '' }}
           </span>
           @if (getTeamName(assignment); as teamName) {
             <span class="team-badge">

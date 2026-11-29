@@ -19,6 +19,8 @@ import {User} from "../../play-game/namespace/classes/user";
 import {RoomState} from "../models/classes/room-state";
 import {rotateGrid} from "./signalr.functions";
 import {defaultScoreVariable} from "../../create-game/namespace/classes/variable";
+import {emptyPermissions} from "../../create-game/namespace/classes/move-permission";
+import {BotModeEnum, BotPanel} from "../../play-game/namespace/classes/moves";
 
 @Injectable({
   providedIn: 'root'
@@ -54,6 +56,9 @@ export class SignalRService {
   private roomStateSubject = new BehaviorSubject<RoomState | null>(null);
   public roomState$ = this.roomStateSubject.asObservable();
   private connectionIdSubject = new BehaviorSubject<string | null>(null);
+  /** The bot panel (room owner only). */
+  private botPanelSubject = new BehaviorSubject<BotPanel | null>(null);
+  public botPanel$ = this.botPanelSubject.asObservable();
 
   private manualTriggersSubscription: Subscription;
   public connectionId$ = this.connectionIdSubject.asObservable();
@@ -98,6 +103,7 @@ export class SignalRService {
         this.receiveAlertListener();
         this.receiveUsersListener();
         this.receiveRoomStateListener();
+        this.hubConnection.on('ReceiveBotPanel', (panel: BotPanel) => this.botPanelSubject.next(panel));
 
       })
       .catch(err => console.log('Error while starting connection: ' + err));
@@ -134,6 +140,27 @@ export class SignalRService {
     this.hubConnection.invoke('InvokeExplicitAction', action);
   }
 
+  // Bots (room owner's test tool)
+  public addBot(playerId: number) {
+    this.hubConnection.invoke('AddBot', playerId);
+  }
+
+  public removeBot(playerId: number) {
+    this.hubConnection.invoke('RemoveBot', playerId);
+  }
+
+  public setBotMode(playerId: number, mode: BotModeEnum, delaySeconds: number) {
+    this.hubConnection.invoke('SetBotMode', playerId, mode, delaySeconds);
+  }
+
+  public approveBotIntention(playerId: number) {
+    this.hubConnection.invoke('ApproveBotIntention', playerId);
+  }
+
+  public rerollBotIntentions() {
+    this.hubConnection.invoke('RerollBotIntentions');
+  }
+
   // Methods to invoke server-side player assignment
   public assignPlayerToUser(userId: string, playerId: number) {
     this.hubConnection.invoke('AssignPlayerToUser', userId, playerId);
@@ -148,6 +175,7 @@ export class SignalRService {
     this.buildCreateGameForm();
     this.userInfoSubject.next(null);
     this.gameSubject.next(new PlayGame());
+    this.botPanelSubject.next(null);
   }
 
 
@@ -184,12 +212,14 @@ export class SignalRService {
         width: 9,
         height: 5,
         startingDeck: this.fb.array([]),
+        startingPosition: 0,
         grid: {},
         manualTriggers: this.fb.array([]),
         players: this.fb.array([this.buildDefaultPlayer()]),
         modules: [null],
         teams: [[]],
         variables: [[defaultScoreVariable()]],
+        permissions: [emptyPermissions()],
       });
     // this.createGameForm = JsonToForm(defaultGameObject);
     this.listenToPlayers();
@@ -310,6 +340,11 @@ export class SignalRService {
       .subscribe((players) => {
         this.PlayersSubject.next(players);
       });
+  }
+
+  /** This browser's connection id (null before connecting). */
+  get connectionId(): string | null {
+    return this.connectionIdSubject.value;
   }
 
   get userInfo(): UserInfo {

@@ -105,3 +105,46 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+// A cell the game doesn't use: blank in play, crossed out in the builder.
+.grid-item.unused {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.grid-item.unused-cell {
+  opacity: 0.45;
+  border-style: dashed;
+  background-image: repeating-linear-gradient(45deg, transparent 0 6px, var(--gray-200) 6px 8px) !important;
+}
+
+// Play: a place the selected card can't go.
+.grid-item.blocked {
+  opacity: 0.3;
+  filter: grayscale(0.8);
+  cursor: not-allowed;
+
+  &:hover {
+    border-color: var(--gray-200);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+// Builder: where the starting deck is placed.
+.grid-item.deck-cell {
+  outline: 2px dashed #ff9800;
+  outline-offset: -3px;
+}
+
+.grid-item .deck-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  font-size: 9px !important;
+  font-weight: 700;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #ff9800;
+  color: #fff !important;
+  text-shadow: none !important;
+}

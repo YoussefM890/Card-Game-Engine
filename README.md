@@ -2,12 +2,15 @@
 ## Home (from v0.23)
 ![Home Light](https://github.com/user-attachments/assets/ff33df53-2cd4-4304-98f7-7d53c104277f)
 ![Home Dark](https://github.com/user-attachments/assets/8028852b-c805-4f55-90dd-a2530961b0d0)
-## Create Game (from v0.26)
-![Create Game Light](screenshots/v0.26/create-game-light.png)
-![Create Game Dark](screenshots/v0.26/create-game-dark.png)
-## Game Features (from v0.26)
-![Game Features Light](screenshots/v0.26/features-light.png)
-![Game Features Dark](screenshots/v0.26/features-dark.png)
+## Create Game (from v0.27)
+![Create Game Light](screenshots/v0.27/create-game-light.png)
+![Create Game Dark](screenshots/v0.27/create-game-dark.png)
+## Game Features (from v0.27)
+![Game Features Light](screenshots/v0.27/game-features-light.png)
+![Game Features Dark](screenshots/v0.27/game-features-dark.png)
+## Move Permissions (from v0.27)
+![Move Permissions Light](screenshots/v0.27/move-permissions-light.png)
+![Move Permissions Dark](screenshots/v0.27/move-permissions-dark.png)
 ## Game Variables (from v0.26)
 ![Game Variables Light](screenshots/v0.26/variables-light.png)
 ![Game Variables Dark](screenshots/v0.26/variables-dark.png)
@@ -17,18 +20,21 @@
 ## Create with AI (from v0.26)
 ![Create with AI Light](screenshots/v0.26/create-with-ai-light.png)
 ![Create with AI Dark](screenshots/v0.26/create-with-ai-dark.png)
-## Play Game (from v0.26)
-![Play Game Light](screenshots/v0.26/play-game-light.png)
-![Play Game Dark](screenshots/v0.26/play-game-dark.png)
+## Play Game (from v0.27)
+![Play Game Light](screenshots/v0.27/play-game-light.png)
+![Play Game Dark](screenshots/v0.27/play-game-dark.png)
+## Bot Panel (from v0.27)
+![Bot Panel Light](screenshots/v0.27/bot-panel-light.png)
+![Bot Panel Dark](screenshots/v0.27/bot-panel-dark.png)
 ## Add Manual Triggers (from v0.23)
 ![Add Manual Triggers Light](https://github.com/user-attachments/assets/e1135745-3ebf-432f-9655-48861d6f8751)
 ![Add Manual Triggers Dark](https://github.com/user-attachments/assets/dcee1d1e-014e-45f3-80f5-40a0d70ad251)
 ## Edit Players (from v0.23)
 ![Edit Players Light](https://github.com/user-attachments/assets/cddc457a-d5e1-4330-b976-fa639f7aad6f)
 ![Edit Players Dark](https://github.com/user-attachments/assets/9c9cbe92-be1d-4a93-8b5b-d83177f96a0d)
-## Assign Players (from v0.23)
-![Assign Players Light](https://github.com/user-attachments/assets/be1a6a0a-e796-4ca2-be96-48989ff20973)
-![Assign Players Dark](https://github.com/user-attachments/assets/48112715-6b12-46a9-986b-c9216f9cf2ca)
+## Assign Players (from v0.27)
+![Assign Players Light](screenshots/v0.27/assign-players-light.png)
+![Assign Players Dark](screenshots/v0.27/assign-players-dark.png)
 ## Import Game Setup (from v0.23)
 ![Import Game Setup Light](https://github.com/user-attachments/assets/7c47949c-5f0a-456e-87c2-a0a944906613)
 ![Import Game Setup Dark](https://github.com/user-attachments/assets/acbf30dd-acc8-4344-9679-f716021ad4e9)
@@ -98,6 +104,7 @@ Click `Features` to switch on only what your game uses. Rule dropdowns then show
 
 - **Teams**: players grouped into teams.
 - **Variables**: values the rules change and react to (on by default: scores are variables).
+- **Move Permissions**: who may move cards by hand, from and to which cells, and when (e.g. only on your turn).
 - A feature your game already uses stays on and is locked until you stop using it.
 
 ### Setting Up the Game Board
@@ -153,6 +160,32 @@ Give cells short names like "Draw pile", "Table" or "South hand":
 2. Type the label, then click the cells it applies to (an empty label removes it).
 
 Labels show in the grid preview and on empty cells during play.
+
+#### Where the Deck Starts
+
+Click `Deck starts here`, then click the cell where the starting deck is placed when the game is created, usually the draw pile. The preview marks it with an orange "Deck" badge (cell 0 by default).
+
+#### Cells Not Used
+
+Click `Not used`, then click the cells your game doesn't need (click again to use a cell again). They are crossed out in the preview, left blank on the board during play, and cards can never be moved there by hand.
+
+### Move Permissions
+
+Turn on **Move Permissions** in `Features`, then click `Permissions` to decide who may move cards by hand. Buttons and rules can always move cards.
+
+1. **Default**: choose what happens when no line matches a move: `Allow every move` or `Deny every move`.
+2. **Lines**: click `Add Line`. Each line reads as a sentence, e.g. "Deny Bob taking from Hand B when [Current] <> me":
+    - **Effect**: Allow or Deny.
+    - **Players / Teams**: who the line is about (nobody picked = everyone).
+    - **Moving**: taking a card from the cells, putting a card onto them, or both.
+    - **Cells**: click the button to pick cells on the board (none picked = every cell).
+    - **Only when** (optional): a formula; `me` is the player moving.
+    - **Visibility choices** (Allow lines that cover putting cards down): the visibility options a player gets there. Only `Cell` means no choice is asked: the card takes the cell's visibility.
+3. **Order matters**: when several lines match a move, the **lowest** one wins. Drag lines to reorder them.
+
+**Turns come from permissions**: a player whose moves are all denied is waiting. For example, start from `Deny every move` and allow each player to take from their hand and put onto the table only when `[Current] = me`; your rules decide when the turn passes (e.g. an "End turn" button).
+
+When this feature is on, spectators can't move cards.
 
 ### Game Variables
 
@@ -445,8 +478,25 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 ### Understanding Spectators
 
 - **Default State**: All users start as spectators until assigned to a player
-- **Spectator View**: Spectators can watch the game but cannot interact with it
+- **Spectator View**: Spectators watch the game; they can move cards by hand only in games without Move Permissions
 - **Becoming a Player**: A spectator becomes an active player once assigned to a player by the room creator
+
+---
+
+### Testing with Bots
+
+The room creator can let bots play seats to test a game alone (bots don't count toward the room's 10 people):
+
+1. In `Assign Players`, switch on `Bot` for a seat (or click `Bots` in the play area, pick a seat and click `Add bot`).
+2. Each bot picks a **random** legal move or one of its player's available buttons, and the panel shows it as **Next**.
+3. Choose how it acts:
+    - **Manual**: it acts only when you click `Approve`.
+    - **Auto**: it acts by itself after its delay (in seconds).
+    - **Paused**: it does nothing.
+4. `New picks` makes every bot choose again. A bot with nothing to do (e.g. not its turn) waits.
+5. Auto bots pause by themselves after 200 moves in a row without a person playing.
+
+A seat can have a person **and** a bot. The person sees that seat and can play it themselves at any time; the bot plays it too. Click `Bot move` to see what your seat's bot would do, highlighted on the board, then `Approve` to let it do it.
 
 ---
 
@@ -474,8 +524,8 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 
 ### Moving Cards
 
-1. **Select a Card**: Click on the position where the card is located (currently, you can only move the top card).
-2. **Choose Visibility**: On the left middle side of the screen, you will see the visibility options:
+1. **Select a Card**: Click on the position where the card is located (you move the top card). In games with Move Permissions, only cards you may take can be picked up, and the cells you can't put the card on are greyed out.
+2. **Choose Visibility**: On the left middle side of the screen, you will see the visibility options (hidden when the game only allows `Cell`, since there is nothing to choose):
 
 - **Cell (Blue)**: The card will take the same visibility as the destination cell defined in the game setup. This is the default and most commonly used option.
 - **Keep (Gray)**: The card will keep its current visibility state.
@@ -491,6 +541,7 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 - **Move the Card**: Click on the destination to move the card there with the selected visibility.
 
 4. **Use Manual Triggers**: Click on manual trigger buttons (if visible to your player) to perform custom actions you've defined.
+5. **Hint**: Click `Hint` to see one thing you can do now (a move or a button), highlighted for a few seconds.
 
 ---
 
@@ -503,7 +554,7 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 
 ## Notes
 
-1. **No Constraints on Moves**: Currently, anyone can move any card by hand at any time. Buttons can be limited with "Available When" (e.g. only on your turn), but hand moves rely on the players agreeing on the rules.
+1. **Constraints on Moves**: Without Move Permissions, anyone can move any card by hand at any time and players rely on agreeing on the rules. Turn on Move Permissions to have the game check every hand move (buttons are limited with "Available When").
 2. **Inner Rules Evaluation**: Inner rules trigger based on the initial state of the parent rule, meaning they do not consider any actions executed by the parent action during that execution cycle.
 3. **Be Careful with Infinite Loops**: The system does not prevent infinite loops automatically. Ensure your rules do not create unintended loops.
 4. **Duplicate Actions Execution**: Actions listed in your rules all run, even identical ones; only automatic re-triggers are not queued twice.
@@ -520,6 +571,26 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 ---
 
 Enjoy building and playing your custom multiplayer games with CGE!
+# v0.27 UI :
+## Create Game
+![Create Game Light](screenshots/v0.27/create-game-light.png)
+![Create Game Dark](screenshots/v0.27/create-game-dark.png)
+## Game Features
+![Game Features Light](screenshots/v0.27/game-features-light.png)
+![Game Features Dark](screenshots/v0.27/game-features-dark.png)
+## Move Permissions
+![Move Permissions Light](screenshots/v0.27/move-permissions-light.png)
+![Move Permissions Dark](screenshots/v0.27/move-permissions-dark.png)
+## Assign Players
+![Assign Players Light](screenshots/v0.27/assign-players-light.png)
+![Assign Players Dark](screenshots/v0.27/assign-players-dark.png)
+## Play Game
+![Play Game Light](screenshots/v0.27/play-game-light.png)
+![Play Game Dark](screenshots/v0.27/play-game-dark.png)
+## Bot Panel
+![Bot Panel Light](screenshots/v0.27/bot-panel-light.png)
+![Bot Panel Dark](screenshots/v0.27/bot-panel-dark.png)
+
 # v0.26 UI :
 ## Create Game
 ![Create Game Light](screenshots/v0.26/create-game-light.png)

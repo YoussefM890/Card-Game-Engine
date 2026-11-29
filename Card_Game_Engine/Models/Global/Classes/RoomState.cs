@@ -14,5 +14,8 @@ public class RoomState
 
     public string RoomId { get; set; }
     public List<RoomParticipant> Participants { get; set; }
-    public List<Player> AvailablePlayers { get; set; } // Players not yet assigned
+    public List<Player> AvailablePlayers { get; set; } // Players no person is assigned to
+
+    /// <summary>Seats a bot plays (a seat may have a person and a bot).</summary>
+    public List<int> BotPlayerIds { get; set; } = new();
 }

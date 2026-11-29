@@ -14,6 +14,8 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddSingleton<RoomsService>();
+builder.Services.AddSingleton<GameBroadcaster>();   // sends game state (used by the hub and by bots)
+builder.Services.AddSingleton<BotService>();        // plays bot seats
 
 builder.Services.AddHttpClient("AiProxy");         // Named client for AI provider requests
 builder.Services.AddScoped<AiProxyService>();       // AI proxy service (scoped per request)

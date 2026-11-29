@@ -13,4 +13,7 @@ public class GridItem
 
     /// <summary>A short name shown on the cell, e.g. "Draw pile" or "Alice's hand".</summary>
     public string? Label { get; set; }
+
+    /// <summary>A cell the game doesn't use: hidden on the board and never a place to move cards to.</summary>
+    public bool Unused { get; set; }
 }
