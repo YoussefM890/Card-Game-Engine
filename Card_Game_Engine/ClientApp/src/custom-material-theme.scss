@@ -1,79 +1,90 @@
-// Custom Theming for Angular Material
-// For more information: https://material.angular.io/guide/theming
+// Angular Material colors for each CGE theme (see src/themes/). The page's own colors come from the theme's
+// CSS variables; this file only makes Material's components (buttons, fields, dialogs...) match them.
+@use 'sass:map';
 @use '@angular/material' as mat;
-// Plus imports for other components in your app.
 
-// Include the common styles for Angular Material. We include this here so that you only
-// have to load a single css file for Angular Material in your app.
-// Be sure that you only ever include this mixin once!
 @include mat.core();
 
-// Define the palettes for your theme using the Material Design palettes available in palette.scss
-// (imported above). For each palette, you can optionally specify a default, lighter, and darker
-// hue. Available color palettes: https://material.io/design/color/
-
-// Custom orange palette with white text contrast for all shades
-$custom-orange-palette: map-merge(mat.$orange-palette, (
-  contrast: (
-    50: white,
-    100: white,
-    200: white,
-    300: white,
-    400: white,
-    500: white,
-    600: white,
-    700: white,
-    800: white,
-    900: white,
-    A100: white,
-    A200: white,
-    A400: white,
-    A700: white,
-  )
-));
-
-$ClientApp-primary: mat.define-palette(mat.$blue-palette);
-$ClientApp-accent: mat.define-palette($custom-orange-palette, 500, 300, 700);
-
-// The warn palette is optional (defaults to red).
-$ClientApp-warn: mat.define-palette(mat.$red-palette);
-
-// Create the theme object. A theme consists of configurations for individual
-// theming systems such as "color" or "typography".
-$ClientApp-theme: mat.define-light-theme((
-  color: (
-    primary: $ClientApp-primary,
-    accent: $ClientApp-accent,
-    warn: $ClientApp-warn,
-  ),
-  typography: mat.define-typography-config(),
-  density: 0
-));
-
-// Include theme styles for core and each component used in your app.
-// Alternatively, you can import and @include the theme mixins for each component
-// that you are using.
-@include mat.all-component-themes($ClientApp-theme);
-
-// ============================================
-// DARK THEME
-// ============================================
-$ClientApp-dark-primary: mat.define-palette(mat.$light-blue-palette);
-$ClientApp-dark-accent: mat.define-palette($custom-orange-palette, 500, 300, 700);
-$ClientApp-dark-warn: mat.define-palette(mat.$red-palette);
-
-$ClientApp-dark-theme: mat.define-dark-theme((
-  color: (
-    primary: $ClientApp-dark-primary,
-    accent: $ClientApp-dark-accent,
-    warn: $ClientApp-dark-warn,
-  ),
-  typography: mat.define-typography-config(),
-  density: 0
-));
-
-// Apply dark theme when body has .dark-theme class
-.dark-theme {
-  @include mat.all-component-colors($ClientApp-dark-theme);
+// A palette whose every shade uses one text color.
+@function cge-palette($shades, $contrast) {
+  $contrasts: ();
+  @each $key, $value in $shades {
+    $contrasts: map.merge($contrasts, ($key: $contrast));
+  }
+  @return map.merge($shades, (contrast: $contrasts));
 }
 
+$green: cge-palette((
+  50: #e6f2eb, 100: #c2dfcd, 200: #9acaab, 300: #70b489, 400: #4fa36f, 500: #2e9256,
+  600: #28854d, 700: #1f7442, 800: #186438, 900: #0d4826,
+  A100: #b9f6ca, A200: #69f0ae, A400: #00e676, A700: #00c853,
+), #ffffff);
+
+$felt-green: cge-palette(map.remove($green, contrast), #10241a);
+
+$gold: cge-palette((
+  50: #fdf7e7, 100: #f9eac2, 200: #f4dc9a, 300: #efcd72, 400: #ebc560, 500: #e9c46a,
+  600: #d9a62f, 700: #c48f25, 800: #af7a1c, 900: #8c5a0e,
+  A100: #fff1c4, A200: #ffe28a, A400: #ffd23f, A700: #f5c400,
+), #2a1a0c);
+
+$teal: cge-palette((
+  50: #e0faf6, 100: #b3f2ea, 200: #80eadc, 300: #4de1cf, 400: #2ad4c0, 500: #1fc2ae,
+  600: #1aae9c, 700: #159786, 800: #108071, 900: #08594e,
+  A100: #a7fff0, A200: #74ffe6, A400: #2ad4c0, A700: #1fc2ae,
+), #0d3a35);
+
+$coral: cge-palette((
+  50: #fff0eb, 100: #ffd9cd, 200: #ffc0ac, 300: #ffa68a, 400: #ff9171, 500: #ff7a59,
+  600: #f56a48, 700: #e0583a, 800: #c4502f, 900: #9a3a1f,
+  A100: #ffd0c2, A200: #ffa68a, A400: #ff7a59, A700: #f56a48,
+), #2b0f08);
+
+$terracotta: cge-palette((
+  50: #fbefe9, 100: #f4d5c7, 200: #ecb9a2, 300: #e39c7c, 400: #dc8660, 500: #d57044,
+  600: #c4623a, 700: #ad542f, 800: #974726, 900: #723214,
+  A100: #ffc9b3, A200: #ff9f7a, A400: #f57a4c, A700: #d9602f,
+), #ffffff);
+
+$typography: mat.define-typography-config();
+
+// Paper (light) is the base: it also styles anything rendered before a theme class is set.
+$paper: mat.define-light-theme((
+  color: (
+    primary: mat.define-palette($green, 700, 400, 900),
+    accent: mat.define-palette($terracotta, 700, 400, 900),
+    warn: mat.define-palette(mat.$red-palette),
+  ),
+  typography: $typography,
+  density: 0
+));
+
+$felt: mat.define-dark-theme((
+  color: (
+    primary: mat.define-palette($felt-green, 300, 100, 500),
+    accent: mat.define-palette($gold, 500, 200, 700),
+    warn: mat.define-palette(mat.$deep-orange-palette, 300),
+  ),
+  typography: $typography,
+  density: 0
+));
+
+$arcade: mat.define-dark-theme((
+  color: (
+    primary: mat.define-palette($teal, 400, 200, 700),
+    accent: mat.define-palette($coral, 500, 300, 800),
+    warn: mat.define-palette(mat.$pink-palette, 300),
+  ),
+  typography: $typography,
+  density: 0
+));
+
+@include mat.all-component-themes($paper);
+
+.theme-felt {
+  @include mat.all-component-colors($felt);
+}
+
+.theme-arcade {
+  @include mat.all-component-colors($arcade);
+}

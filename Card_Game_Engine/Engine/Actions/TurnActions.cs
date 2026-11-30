@@ -16,7 +16,7 @@ public class AdvanceVariableAction : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.AdvanceVariable, Key = "advanceVariable", Display = "Advance Variable",
+        Id = (int)ActionEnum.AdvanceVariable, Key = "advanceVariable", Display = "Advance Variable", Sentence = "Advance {variable}[ by {steps}][ for {players}][ for {teams}]",
         Description = "Next phase, next player's turn, or +1: moves a Choice, Player or Number variable along " +
                       "its order (wrapping around).",
         Module = Modules.Variables,

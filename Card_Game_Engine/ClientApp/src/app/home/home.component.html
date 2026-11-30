@@ -1,9 +1,9 @@
 <div class="home-container">
   <div class="home-background"></div>
-  <button (click)="toggleTheme()" [matTooltip]="themeService.isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+  <button (click)="toggleTheme()" [matTooltip]="'Theme: ' + themeService.current.theme.name + ' (click to change)'"
           aria-label="Toggle theme" class="theme-toggle-btn"
           mat-mini-fab>
-    <mat-icon>{{ themeService.isDark ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    <mat-icon>palette</mat-icon>
   </button>
   <div class="home-content animate-fade-in">
     <mat-card class="home-card">

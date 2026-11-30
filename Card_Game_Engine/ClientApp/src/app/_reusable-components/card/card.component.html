@@ -1,11 +1,15 @@
 <div class="card-wrapper">
-  <div #cardElm [class.back]="!card.isFaceUp" class="card">
+  <div #cardElm [class]="card.isFaceUp ? 'card' : 'card back back-' + look.cardBack">
     @if (card.isFaceUp) {
-      <img
-        [alt]="card.name + ' of ' + suits[card.suit]?.display"
-        [src]="getCardImagePath()"
-        class="card-image"
-      />
+      @if (look.cardFace === 'classic') {
+        <img [alt]="altText" [src]="getCardImagePath()" class="card-image"/>
+      } @else {
+        <span [attr.aria-label]="altText" [class]="'drawn-face ' + look.cardFace + ' ' + suitClass" role="img">
+          <span class="idx">{{ rank }}@if (look.cardFace !== 'big-index') {<br>{{ symbol }}}</span>
+          <span class="pip">{{ symbol }}</span>
+          <span class="idx-bottom">{{ rank }}</span>
+        </span>
+      }
     }
   </div>
 </div>

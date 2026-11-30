@@ -10,6 +10,8 @@ export enum MessageStyleEnum {
 
 /** A message a rule sent to this player (Show Message action, SignalR "ReceiveGameMessage"). */
 export interface GameMessage {
+  /** The engine step that sent it: shown once the board's animation reaches that step. */
+  step?: number;
   title?: string | null;
   text: string;
   style: MessageStyleEnum;

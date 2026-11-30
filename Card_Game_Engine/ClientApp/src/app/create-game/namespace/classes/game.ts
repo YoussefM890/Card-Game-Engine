@@ -1,3 +1,4 @@
+import {Appearance} from "../../../shared/services/theme.service";
 import {Card} from "./card";
 import {Rule} from "../../../_reusable-components/rule/namespace/classes/rule";
 import {GridItem} from "./grid-item";
@@ -25,6 +26,10 @@ export class Game {
   variables?: VariableDefinition[]
   /** Who may move cards by hand, where and when (permissions module). */
   permissions?: MovePermissionSettings
+  /** The game's name, shown in the builder and on the table. */
+  name?: string
+  /** How the game looks by default: theme, table, card back and face (each player may change it for themselves). */
+  appearance?: Appearance
 
   constructor(
     rules: Rule[],

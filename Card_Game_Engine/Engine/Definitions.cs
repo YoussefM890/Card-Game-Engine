@@ -92,6 +92,14 @@ public abstract record ElementDefinition
 
     public required string Display { get; init; }
     public string? Description { get; init; }
+
+    /// <summary>
+    /// How the builder reads the element as a sentence, e.g. "Move {cardCount} card(s) from {fromPosition} to
+    /// {toPositions}". {key} is a parameter's value; a [bracketed part] is left out when a parameter in it isn't
+    /// set. Null: the builder shows the Display name and the values.
+    /// </summary>
+    public string? Sentence { get; init; }
+
     public string Module { get; init; } = Modules.Core;
     public List<ParameterDefinition> Parameters { get; init; } = new();
 }

@@ -48,6 +48,8 @@ public static class GameChecker
         CheckUnusedCells(context, checks);
         CheckSymmetry(context, checks);
         CheckClutter(context, checks);
+        foreach (var problem in Card_Game_Engine.Engine.Appearance.AppearanceCatalog.Problems(game.Appearance))
+            checks.Add(new(CheckSeverityEnum.Warning, problem));
         if (context.RepeatedVisibility.Count > 0)
             checks.Add(new(CheckSeverityEnum.Tip,
                 $"{context.RepeatedVisibility.Count} Move Cards actions set the visibility their target cells already " +

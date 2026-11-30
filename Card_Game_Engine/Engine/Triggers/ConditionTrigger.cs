@@ -15,7 +15,7 @@ public class ConditionTrigger : ITriggerHandler
 {
     public TriggerDefinition Definition { get; } = new()
     {
-        Id = (int)TriggerEnum.Condition, Key = "condition", Display = "Condition",
+        Id = (int)TriggerEnum.Condition, Key = "condition", Display = "Condition", Sentence = "{condition}",
         Description = "Matches when a formula is true, e.g. max([Score]) >= 21 or [Phase] = Play and cards(4) = 0.",
         Module = Modules.Variables,
         Parameters = new()

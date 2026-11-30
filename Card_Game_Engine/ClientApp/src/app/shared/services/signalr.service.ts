@@ -223,6 +223,8 @@ export class SignalRService {
         teams: [[]],
         variables: [[defaultScoreVariable()]],
         permissions: [emptyPermissions()],
+        name: [''],
+        appearance: [{}],
       });
     // this.createGameForm = JsonToForm(defaultGameObject);
     this.listenToPlayers();

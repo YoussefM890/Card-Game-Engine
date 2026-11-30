@@ -16,6 +16,7 @@ import {AiChatComponent} from "./ai-chat/ai-chat.component";
 import {MatDialog} from "@angular/material/dialog";
 import {MatCheckbox} from "@angular/material/checkbox";
 import {CardLineComponent} from "../_reusable-components/card-line/card-line.component";
+import {CardComponent} from "../_reusable-components/card/card.component";
 import {Router} from "@angular/router";
 import {RuleComponent} from "../_reusable-components/rule/rule.component";
 import {CdkDragDrop, CdkDropList, DragDropModule, moveItemInArray} from '@angular/cdk/drag-drop';
@@ -65,6 +66,22 @@ import {EditVariablesComponent, EditVariablesData, EditVariablesResult} from "./
 import {VariableDefinition, variableScopeOptions, variableTypeOptions} from "./namespace/classes/variable";
 import {EditPermissionsComponent, EditPermissionsData} from "./edit-permissions/edit-permissions.component";
 import {emptyPermissions, MovePermissionSettings} from "./namespace/classes/move-permission";
+import {SectionHostComponent} from "./section-host/section-host.component";
+import {AppearancePickerComponent} from "../shared/components/appearance-settings/appearance-picker.component";
+import {Appearance, ThemeService} from "../shared/services/theme.service";
+import {MatSnackBar} from "@angular/material/snack-bar";
+
+/** The builder's pages, in menu order. */
+export type BuilderSection =
+  'board' | 'deck' | 'players' | 'variables' | 'permissions' | 'rules' | 'buttons' | 'features' | 'look' |
+  'checks' | 'import';
+
+interface SectionLink {
+  id: BuilderSection;
+  label: string;
+  icon: string;
+  count?: string;
+}
 
 @Component({
   selector: 'app-create-game',
@@ -78,6 +95,7 @@ import {emptyPermissions, MovePermissionSettings} from "./namespace/classes/move
     MatIcon,
     MatCheckbox,
     CardLineComponent,
+    CardComponent,
     RuleComponent,
     FormsModule,
     MatMiniFabButton,
@@ -87,6 +105,8 @@ import {emptyPermissions, MovePermissionSettings} from "./namespace/classes/move
     MatTooltip,
     NavComponent,
     DragDropModule,
+    SectionHostComponent,
+    AppearancePickerComponent,
   ],
   templateUrl: './create-game.component.html',
   styleUrl: './create-game.component.scss'
@@ -121,6 +141,27 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Move Permissions feature on: shows the Permissions button. */
   permissionsEnabled = false;
 
+  /** The page shown in the main area. */
+  section: BuilderSection = 'rules';
+  /** Data handed to the dialog component shown as the current page (rebuilt after Apply / Discard). */
+  sectionData: unknown = null;
+  /** The AI panel beside the page. */
+  aiOpen = false;
+  readonly aiChatComponent = AiChatComponent;
+  /** Last check of the game, for the status pill (null = not checked yet). */
+  checks: any[] | null = null;
+  checking = false;
+
+  readonly sectionComponents: Partial<Record<BuilderSection, any>> = {
+    players: EditPlayersComponent,
+    variables: EditVariablesComponent,
+    permissions: EditPermissionsComponent,
+    buttons: AddEditManualTriggerComponent,
+    features: EditModulesComponent,
+    checks: GameChecksDialogComponent,
+    import: ImportRulesComponent,
+  };
+
   @ViewChild('topLevelRuleDropList') topLevelRuleDropList: CdkDropList;
   private cachedConnectedLists: CdkDropList[] = [];
 
@@ -132,6 +173,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
               private cdr: ChangeDetectorRef,
               private catalogService: CatalogService,
               private checker: GameCheckService,
+              private snackBar: MatSnackBar,
   ) {
     this.gameForm = this.signalrService.createGameForm;
   }
@@ -155,24 +197,227 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  importRules() {
-    this.dialog.open(ImportRulesComponent, {
-      width: '600px',
-      height: '700px',
-    }).afterClosed().subscribe(() => {
-      this.fillSelectedCards(this.gameForm.value.startingDeck);
-    });
+  /** Opens a builder page; dialog-based pages get their data now. */
+  openSection(section: BuilderSection) {
+    this.section = section;
+    this.sectionData = null;
+    this.buildSectionData(section);
   }
 
-  openAiChat() {
-    this.dialog.open(AiChatComponent, {
-      width: '760px',
-      maxWidth: '95vw',
-      height: '85vh',
-      autoFocus: false,
-    }).afterClosed().subscribe(result => {
-      if (result === 'loaded') this.fillDisplay(this.gameForm);
-    });
+  /** A dialog-based page closed: apply its result to the game (undefined = discard, just reload). */
+  onSectionClosed(result: unknown) {
+    const section = this.section;
+    if (section === 'import' && result === 'imported') {
+      this.fillDisplay(this.gameForm);
+      this.snackBar.open('Game loaded into the builder.', '', {duration: 2500});
+      this.openSection('rules');
+      this.refreshChecks();
+      return;
+    }
+    if (result !== undefined && result !== null) {
+      this.applySection(section, result);
+      if (section !== 'checks' && section !== 'import')
+        this.snackBar.open('Applied to the game. Save to send it to the table.', '', {duration: 2500});
+    }
+    if (section === 'import') this.fillDisplay(this.gameForm);
+    this.buildSectionData(section);
+    this.refreshChecks();
+  }
+
+  /** Discards the changes made on the current page. */
+  discardSection() {
+    this.buildSectionData(this.section);
+  }
+
+  toggleAi() {
+    this.aiOpen = !this.aiOpen;
+  }
+
+  /** The AI panel "closes" each time it loads a game into the builder: show it and keep the panel open. */
+  onAiClosed(result: unknown) {
+    if (result === 'loaded') {
+      this.fillDisplay(this.gameForm);
+      this.buildSectionData(this.section);
+      this.refreshChecks();
+    }
+  }
+
+  private buildSectionData(section: BuilderSection) {
+    switch (section) {
+      case 'players':
+        this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
+          this.sectionData = {
+            players: this.playersArray.value,
+            teams: this.gameForm.get('teams').value ?? [],
+            teamsEnabled: enabled.has('teams'),
+          };
+        });
+        break;
+      case 'variables':
+        this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
+          const draft = this.gameForm.value;
+          this.sectionData = {
+            startingDeck: draft.startingDeck ?? [],
+            variables: draft.variables ?? [],
+            players: draft.players ?? [],
+            // Only creator-made teams: a player on their own is picked under "Specific players" instead.
+            teams: (draft.teams ?? []).map((t: Team) => ({value: t.id, display: t.name})),
+            teamsEnabled: enabled.has('teams'),
+          } as EditVariablesData;
+        });
+        break;
+      case 'permissions':
+        this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
+          const draft = this.gameForm.value;
+          const grid = (draft.grid ?? {}) as Record<number, GridItem>;
+          this.sectionData = {
+            permissions: draft.permissions ?? emptyPermissions(),
+            players: draft.players ?? [],
+            teams: (draft.teams ?? []).map((t: Team) => ({value: t.id, display: t.name})),
+            teamsEnabled: enabled.has('teams'),
+            width: draft.width,
+            height: draft.height,
+            labels: this.cellLabels,
+            unusedCells: Object.keys(grid).filter(key => grid[key]?.unused).map(Number),
+          } as EditPermissionsData;
+        });
+        break;
+      case 'buttons':
+        this.sectionData = {
+          manualTriggers: this.manualTriggersArray.value,
+          players: this.playersArray.value
+        };
+        break;
+      case 'features':
+        combineLatest([this.catalogService.catalog$, this.catalogService.usedModules$]).pipe(take(1))
+          .subscribe(([catalog, used]) => {
+            this.sectionData = {
+              modules: catalog.modules,
+              chosen: this.gameForm.get('modules').value ?? [],
+              used: [...used],
+            } as EditModulesData;
+          });
+        break;
+      case 'checks':
+        this.sectionData = null;
+        this.refreshChecks().then(() => {
+          if (this.section === 'checks') this.sectionData = {checks: this.checks ?? []};
+        });
+        break;
+      case 'import':
+        this.sectionData = {};
+        break;
+      default:
+        this.sectionData = null;
+    }
+  }
+
+  private applySection(section: BuilderSection, result: any) {
+    switch (section) {
+      case 'players':
+        this.gameForm.get('teams').setValue(result.teams);
+        recreateFormArray(this.playersArray, result.players);
+        break;
+      case 'variables': {
+        const r = result as EditVariablesResult;
+        this.gameForm.get('variables').setValue(r.variables);
+        // Card values typed by hand live on the deck cards (one copy of a card can differ from another).
+        if (r.startingDeck.length === this.startingDeckArray.length)
+          r.startingDeck.forEach((card, i) => this.startingDeckArray.at(i).setValue(card));
+        break;
+      }
+      case 'permissions':
+        this.gameForm.get('permissions').setValue(result as MovePermissionSettings);
+        break;
+      case 'buttons':
+        recreateFormArray(this.manualTriggersArray, result);
+        break;
+      case 'features':
+        this.gameForm.get('modules').setValue(result as string[]);
+        break;
+    }
+  }
+
+  /** Checks the game being built against the engine's rules, for the status pill and the Checks page. */
+  async refreshChecks() {
+    this.checking = true;
+    try {
+      const game = this.gameForm.value as Game;
+      game.grid = filterDictBySize<number, GridItem>(game.grid, game.width * game.height);
+      this.checks = await this.checker.check(game);
+    } catch {
+      this.checks = null;
+    } finally {
+      this.checking = false;
+    }
+  }
+
+  /** Errors and warnings from the last check (tips don't count). */
+  get checkProblems(): number {
+    return (this.checks ?? []).filter(c => c.severity !== 2).length;
+  }
+
+  get hasCheckErrors(): boolean {
+    return (this.checks ?? []).some(c => c.severity === 0);
+  }
+
+  /** The menu, in two groups, with a short count on each item. */
+  get sectionGroups(): { title: string, links: SectionLink[] }[] {
+    const draft = this.gameForm.value;
+    const variables = draft.variables?.length ?? 0;
+    const modules = draft.modules?.length ?? 0;
+    const make: SectionLink[] = [];
+    if (this.variablesEnabled) make.push({id: 'variables', label: 'Variables', icon: 'data_object', count: String(variables)});
+    if (this.permissionsEnabled) make.push({id: 'permissions', label: 'Move permissions', icon: 'lock_person'});
+    make.push(
+      {id: 'rules', label: 'Rules', icon: 'rule', count: String(this.rules.length)},
+      {id: 'buttons', label: 'Buttons', icon: 'touch_app', count: String(this.manualTriggersArray.length)},
+      {id: 'features', label: 'Features', icon: 'extension', count: `${modules} on`},
+    );
+    return [
+      {
+        title: 'Set the table', links: [
+          {id: 'board', label: 'Board', icon: 'grid_on', count: `${this.widthControl.value} × ${this.heightControl.value}`},
+          {id: 'deck', label: 'Deck', icon: 'style', count: `${this.startingDeckArray.length} cards`},
+          {id: 'players', label: 'Players & teams', icon: 'people', count: String(this.playersArray.length)},
+        ]
+      },
+      {title: 'Make the rules', links: make},
+    ];
+  }
+
+  readonly bottomLinks: SectionLink[] = [
+    {id: 'look', label: 'Look & feel', icon: 'palette'},
+    {id: 'checks', label: 'Checks', icon: 'fact_check'},
+    {id: 'import', label: 'Import / export', icon: 'swap_vert'},
+  ];
+
+  get sectionTitle(): string {
+    const all = [...this.sectionGroups.flatMap(g => g.links), ...this.bottomLinks];
+    return all.find(l => l.id === this.section)?.label ?? '';
+  }
+
+  get appearance(): Appearance {
+    return this.gameForm.get('appearance').value ?? {};
+  }
+
+  setAppearance(appearance: Appearance) {
+    this.gameForm.get('appearance').setValue(appearance);
+  }
+
+  /** The table, back and face this game shows a player who picked nothing, for the Look & feel preview. */
+  get appearancePreview() {
+    return ThemeService.resolveFor(this.appearance);
+  }
+
+  get nameControl() {
+    return this.gameForm.get('name') as FormControl;
+  }
+
+  /** Copies the game as JSON (to share it, or to keep a copy). */
+  exportGame() {
+    copyToClipboard(JSON.stringify(this.gameForm.value, null, 2));
+    this.snackBar.open('Game copied to the clipboard as JSON.', '', {duration: 2500});
   }
 
   get manualTriggersArray() {
@@ -241,7 +486,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.createSuitsForm()
     this.fillDisplay(this.gameForm);
     this.listenToUserInfo();
-    console.log(this.gameForm.value);
+    this.refreshChecks();
   }
 
   ngAfterViewInit(): void {
@@ -437,8 +682,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onSubmit() {
-    const formAsString = JSON.stringify(this.gameForm.value, null, 2);
-    copyToClipboard(formAsString)
     const form = this.gameForm.value as Game;
     form.grid = filterDictBySize<number, GridItem>(form.grid, form.width * form.height);
     this.signalrService.createGame(form);
@@ -504,27 +747,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.gameForm.setControl('grid', JsonToForm(grid));
   }
 
-  /** Opens the Move Permissions dialog and stores the settings in the form. */
-  openEditPermissions() {
-    this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
-      const draft = this.gameForm.value;
-      const grid = (draft.grid ?? {}) as Record<number, GridItem>;
-      const data: EditPermissionsData = {
-        permissions: draft.permissions ?? emptyPermissions(),
-        players: draft.players ?? [],
-        teams: (draft.teams ?? []).map((t: Team) => ({value: t.id, display: t.name})),
-        teamsEnabled: enabled.has('teams'),
-        width: draft.width,
-        height: draft.height,
-        labels: this.cellLabels,
-        unusedCells: Object.keys(grid).filter(key => grid[key]?.unused).map(Number),
-      };
-      this.dialog.open(EditPermissionsComponent, {width: '1000px', maxWidth: '95vw', data, autoFocus: false})
-        .afterClosed().subscribe((permissions?: MovePermissionSettings) => {
-        if (permissions) this.gameForm.get('permissions').setValue(permissions);
-      });
-    });
-  }
 
   changeCellVisibility(index: number) {
     const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
@@ -664,22 +886,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     return styles;
   }
 
-  addManualTrigger() {
-    this.dialog.open(AddEditManualTriggerComponent, {
-      width: '1000px',
-      height: '700px',
-      data: {
-        manualTriggers: this.manualTriggersArray.value,
-        players: this.playersArray.value
-      }
-    }).afterClosed().subscribe((newButtons) => {
-      if (newButtons) {
-        console.log("new button", newButtons)
-        recreateFormArray(this.manualTriggersArray, newButtons);
-      }
-      console.log(this.gameForm.value)
-    });
-  }
 
   getManualTriggerStyles(trigger: ManualTrigger) {
     //TODO: fix this
@@ -695,6 +901,13 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     };
   }
 
+
+  /** The board preview fits the screen's height: its cells are 3:4 cards. */
+  get previewMaxWidth(): string {
+    const cols = this.widthControl.value || 1;
+    const rows = this.heightControl.value || 1;
+    return `calc((100vh - 230px) * ${(0.75 * cols / rows).toFixed(3)})`;
+  }
 
   get widthControl() {
     return this.gameForm.get('width');
@@ -713,71 +926,9 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     };
   }
 
-  /** Opens the Game Features dialog and stores the chosen module keys in the form. */
-  openEditModules() {
-    combineLatest([this.catalogService.catalog$, this.catalogService.usedModules$]).pipe(take(1))
-      .subscribe(([catalog, used]) => {
-        const data: EditModulesData = {
-          modules: catalog.modules,
-          chosen: this.gameForm.get('modules').value ?? [],
-          used: [...used],
-        };
-        this.dialog.open(EditModulesComponent, {width: '560px', maxWidth: '95vw', data})
-          .afterClosed().subscribe((modules?: string[]) => {
-          if (modules) this.gameForm.get('modules').setValue(modules);
-        });
-      });
-  }
 
-  openEditPlayers() {
-    this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
-      this.dialog.open(EditPlayersComponent, {
-        width: '1000px',
-        height: '700px',
-        data: {
-          players: this.playersArray.value,
-          teams: this.gameForm.get('teams').value ?? [],
-          teamsEnabled: enabled.has('teams'),
-        }
-      }).afterClosed().subscribe((result?: { players: Player[], teams: Team[] }) => {
-        if (result) {
-          this.gameForm.get('teams').setValue(result.teams);
-          recreateFormArray(this.playersArray, result.players);
-        }
-      });
-    });
-  }
 
-  /** Checks the game being built against the engine's rules and shows the findings. */
-  async checkGame() {
-    const game = this.gameForm.value as Game;
-    game.grid = filterDictBySize<number, GridItem>(game.grid, game.width * game.height);
-    const checks = await this.checker.check(game);
-    this.dialog.open(GameChecksDialogComponent, {width: '640px', maxWidth: '95vw', data: {checks}});
-  }
 
-  /** Opens the Game Variables dialog and stores the definitions in the form. */
-  openEditVariables() {
-    this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
-      const draft = this.gameForm.value;
-      const data: EditVariablesData = {
-        startingDeck: draft.startingDeck ?? [],
-        variables: draft.variables ?? [],
-        players: draft.players ?? [],
-        // Only creator-made teams: a player on their own is picked under "Specific players" instead.
-        teams: (draft.teams ?? []).map((t: Team) => ({value: t.id, display: t.name})),
-        teamsEnabled: enabled.has('teams'),
-      };
-      this.dialog.open(EditVariablesComponent, {width: '900px', maxWidth: '95vw', data, autoFocus: false})
-        .afterClosed().subscribe((result?: EditVariablesResult) => {
-        if (!result) return;
-        this.gameForm.get('variables').setValue(result.variables);
-        // Card values typed by hand live on the deck cards (one copy of a card can differ from another).
-        if (result.startingDeck.length === this.startingDeckArray.length)
-          result.startingDeck.forEach((card, i) => this.startingDeckArray.at(i).setValue(card));
-      });
-    });
-  }
 
   /** "Number, each player" style summary of a variable, for its chip tooltip. */
   describeVariable(v: VariableDefinition): string {

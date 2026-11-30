@@ -27,7 +27,8 @@ public enum MessageStyleEnum
 /// A message a rule sends to players. <see cref="PlayerIds"/> null means everyone in the room (spectators too).
 /// Messages wait on the room until the next game update is sent, so they arrive with the board they talk about.
 /// </summary>
-public record GameMessage(string? Title, string Text, MessageStyleEnum Style, List<int>? PlayerIds);
+/// Step is the action that sent it: the board shows it once its animation reaches that step.
+public record GameMessage(string? Title, string Text, MessageStyleEnum Style, List<int>? PlayerIds, int Step = 0);
 
 /// <summary>
 /// Shows a message to players: "Your turn", "War!", "{Current} wins with {[Score:Current]} points".
@@ -37,7 +38,7 @@ public class ShowMessageAction : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.ShowMessage, Key = "showMessage", Display = "Show Message",
+        Id = (int)ActionEnum.ShowMessage, Key = "showMessage", Display = "Show Message", Sentence = "Show[ “{title}”:] “{text}”[ to {players}][ to {teams}][ to {player}]",
         Description = "Shows a message to players: a small toast, a banner, or a big title (game over). " +
                       "Text in {braces} is a formula, e.g. {Current} wins with {[Score:Current]} points.",
         Parameters = new()
@@ -98,7 +99,8 @@ public class ShowMessageAction : IActionHandler
             ? (MessageStyleEnum)s
             : MessageStyleEnum.Toast;
 
-        room.PendingMessages.Add(new GameMessage(title, text, style, Recipients(action, room, context, formulas)));
+        room.PendingMessages.Add(new GameMessage(title, text, style, Recipients(action, room, context, formulas),
+            room.MotionStep));
     }
 
     /// <summary>The players picked (by list, team or formula), or null for everyone.</summary>

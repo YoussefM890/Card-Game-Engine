@@ -1,18 +1,58 @@
-<app-dialog-header title="Import Game Setup"></app-dialog-header>
+<app-dialog-header icon="upload" title="Import a game"></app-dialog-header>
 
-<mat-dialog-content>
-  <mat-form-field appearance="fill" class="w-100 h-100">
-    <mat-label>Game Setup JSON</mat-label>
-    <textarea [(ngModel)]="gameJson" matInput placeholder="Paste your JSON here" rows="6"></textarea>
-  </mat-form-field>
-  @if (error) {
-    <p class="import-error">{{ error }}</p>
-  }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <mat-checkbox [(ngModel)]="checker.removeDefaultsOnImport" class="me-auto"
-                title="Also applies to games loaded from the AI chat">
-    Remove values that only repeat a default
-  </mat-checkbox>
-  <button (click)="onSubmit()" color="accent" mat-raised-button>Import</button>
-</mat-dialog-actions>
+<div class="import">
+  <section class="samples">
+    <h3>Start from a sample</h3>
+    <p class="muted">Every version adds one that shows off what's new.</p>
+    @for (sample of samples; track sample.file) {
+      <button (click)="useSample(sample)" [class.picked]="loadedSample === sample.file" class="sample" type="button">
+        <span class="sample-head">
+          <span class="sample-title">{{ sample.title }}</span>
+          <span class="version">{{ sample.version }}</span>
+        </span>
+        <span class="sample-text">{{ sample.description }}</span>
+        @if (loadedSample === sample.file) {
+          <span class="in-box"><mat-icon>check</mat-icon> In the box, press Import</span>
+        }
+      </button>
+    } @empty {
+      <p class="muted">No samples found.</p>
+    }
+  </section>
+
+  <section class="paste">
+    <div class="paste-head">
+      <h3>Game JSON</h3>
+      <span class="flex-spacer"></span>
+      <label class="file-btn" matTooltip="Load a .json file from your computer">
+        <mat-icon>folder_open</mat-icon>
+        Open a file
+        <input (change)="onFile($event)" accept=".json,application/json" type="file">
+      </label>
+    </div>
+    <label class="visually-hidden" for="game-json">Game JSON</label>
+    <textarea (ngModelChange)="onEdit($event)" [ngModel]="gameJson" class="json" id="game-json"
+              placeholder="Paste a game here (from Copy game JSON, the AI, or a friend)" spellcheck="false"></textarea>
+
+    <div [class.bad]="!summary.ok" class="status" role="status">
+      <mat-icon>{{ summary.ok ? 'check_circle' : 'info' }}</mat-icon>
+      <span>{{ summary.text }}</span>
+    </div>
+    @if (error) {
+      <p class="import-error">{{ error }}</p>
+    }
+
+    <div class="actions">
+      <mat-checkbox [(ngModel)]="checker.removeDefaultsOnImport"
+                    title="Also applies to games loaded from the AI chat">
+        Remove values that only repeat a default
+      </mat-checkbox>
+      <span class="flex-spacer"></span>
+      <button (click)="onSubmit()" [disabled]="!summary.ok" class="import-btn" type="button">
+        <mat-icon>download</mat-icon>
+        Import
+      </button>
+    </div>
+    <p class="muted small">Importing replaces the game in the builder. Copy the current one first if you want to keep it.</p>
+  </section>
+</div>

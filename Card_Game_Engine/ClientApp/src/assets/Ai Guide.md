@@ -587,9 +587,40 @@ enum LogicalOperatorEnum {
   },
   "modules": ["variables"],     // Optional features used: "variables", "teams"
   "teams": [],                  // Teams module: [{"id": 1, "name": "Team A"}]
-  "variables": []               // Variables module: see "Features, Teams, Variables and Formulas"
+  "variables": [],              // Variables module: see "Features, Teams, Variables and Formulas"
+  "name": "Battle",             // Optional: the game's name, shown in the builder and on the table
+  "appearance": {               // Optional: how the game looks (see "Game name and look")
+    "theme": "felt", "table": "green-felt", "cardBack": "burgundy", "cardFace": "classic",
+    "animationSpeed": "normal"
+  }
 }
 ```
+
+### Game name and look
+
+Always give the game a short `"name"`. `"appearance"` is optional and purely cosmetic: rules never read it, and each
+player can still pick their own look. Leave a field out to use the default. Use only these ids (any other id is
+reported by the game check and replaced by the default):
+
+| Field | Ids |
+|---|---|
+| `theme` | `felt` (Felt Lounge: warm card room, the default), `arcade` (Arcade Night: bright and playful), `paper` (Paper: light) |
+| `table` | `green-felt`, `blue-felt`, `walnut`, `midnight` |
+| `cardBack` | `burgundy`, `felt-gold`, `sunburst`, `minimal` |
+| `cardFace` | `classic`, `big-index` (large corner letters, easier to read), `four-colour` (diamonds blue, clubs green) |
+| `animationSpeed` | `slow`, `normal` (default), `fast`: how fast cards slide on the table |
+
+### Pause: let players see what happened
+
+The board animates every card move, one action at a time. The **Pause** action (`"id": 11`, parameter
+`"seconds"` = id 20, default 1, at most 10) holds the board still for that long before the next step plays. Only the
+animation waits: the rules run on at once, so a Pause never changes the game. Put one right after cards are revealed
+and before they are collected, e.g. War's battle button: move both top cards face up to the table, then
+`{"id": 11, "parameters": [{"id": 20, "value": "1.2"}]}`, so players can compare them before the winner takes them.
+Don't pause after every action (slow games feel sluggish); one pause per reveal is enough.
+
+Match the look to the game when the user describes a mood ("casino night" → `felt` + `green-felt`; "party game for
+kids" → `arcade` + `midnight` + `sunburst`). Use `four-colour` for games where telling suits apart quickly matters.
 
 ---
 

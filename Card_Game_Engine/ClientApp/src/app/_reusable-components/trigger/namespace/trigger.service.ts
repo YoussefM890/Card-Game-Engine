@@ -14,13 +14,13 @@ export class TriggerService {
   constructor(signalRService: SignalRService, catalogService: CatalogService) {
     const engineTriggers$ = catalogService.elements$(
       c => c.triggers,
-      (d, parameters) => new Trigger(d.id, d.display, parameters),
+      (d, parameters) => new Trigger(d.id, d.display, parameters, d.sentence),
     );
 
     this.triggers$ = combineLatest([engineTriggers$, signalRService.ManualTrigger$]).pipe(
       map(([engineTriggers, manualTriggers]) => [
         ...engineTriggers,
-        ...manualTriggers.map(t => new Trigger(t.id, t.name + ' (Manual)')),
+        ...manualTriggers.map(t => new Trigger(t.id, t.name + ' (Manual)', [], `“${t.name}” is pressed`)),
       ]),
       shareReplay(1),
     );

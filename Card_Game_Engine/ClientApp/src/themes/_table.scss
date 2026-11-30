@@ -1,0 +1,156 @@
+// Cosmetics: tables, card backs and card faces. Ids match the engine's appearance catalog
+// (Engine/Appearance/AppearanceCatalog.cs); an unknown id falls back to the default class.
+
+// ---- Tables: set on the play area, read by the board ----
+.table-green-felt {
+  --table-surface: radial-gradient(ellipse at 50% 45%, #2e7a52 0%, #1d5a3b 55%, #123b27 100%);
+  --table-rim: #4a2e1c;
+  --table-rim-light: #6b4429;
+  --table-ink: #e8f1ea;
+  --table-ink-muted: rgba(232, 241, 234, 0.7);
+  --table-slot: rgba(255, 255, 255, 0.07);
+  --table-slot-border: rgba(255, 255, 255, 0.16);
+  --table-chip: rgba(10, 20, 14, 0.55);
+  --table-radius: 120px;
+}
+
+.table-blue-felt {
+  --table-surface: radial-gradient(ellipse at 50% 45%, #2f5f9a 0%, #234a7a 55%, #152c4d 100%);
+  --table-rim: #3a2a20;
+  --table-rim-light: #5a4232;
+  --table-ink: #e9f0fa;
+  --table-ink-muted: rgba(233, 240, 250, 0.7);
+  --table-slot: rgba(255, 255, 255, 0.07);
+  --table-slot-border: rgba(255, 255, 255, 0.16);
+  --table-chip: rgba(8, 16, 30, 0.55);
+  --table-radius: 120px;
+}
+
+.table-walnut {
+  --table-surface: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 2px, transparent 2px 22px),
+  linear-gradient(180deg, #6b4429 0%, #5a3820 100%);
+  --table-rim: #2e1d12;
+  --table-rim-light: #4a2e1c;
+  --table-ink: #f8eee2;
+  --table-ink-muted: rgba(248, 238, 226, 0.72);
+  --table-slot: rgba(0, 0, 0, 0.16);
+  --table-slot-border: rgba(255, 255, 255, 0.18);
+  --table-chip: rgba(30, 18, 10, 0.6);
+  --table-radius: 48px;
+}
+
+.table-midnight {
+  --table-surface: radial-gradient(rgba(255, 255, 255, 0.06) 1.5px, transparent 1.5px) 0 0 / 26px 26px,
+  #1d1647;
+  --table-rim: #3d3378;
+  --table-rim-light: #514690;
+  --table-ink: #f4f1ff;
+  --table-ink-muted: rgba(244, 241, 255, 0.7);
+  --table-slot: rgba(255, 255, 255, 0.05);
+  --table-slot-border: rgba(255, 255, 255, 0.14);
+  --table-chip: rgba(20, 15, 51, 0.7);
+  --table-radius: 36px;
+}
+
+// ---- Card backs: set on a face-down card ----
+.back-burgundy {
+  background-color: #6d1f2b !important;
+  background-image: repeating-linear-gradient(45deg, rgba(233, 196, 106, 0.3) 0 2px, transparent 2px 11px),
+  repeating-linear-gradient(-45deg, rgba(233, 196, 106, 0.3) 0 2px, transparent 2px 11px) !important;
+  border: 4px solid #fdfaf2 !important;
+}
+
+.back-felt-gold {
+  background-color: #1d5a3b !important;
+  background-image: radial-gradient(circle, #e9c46a 0 12%, transparent 13%),
+  radial-gradient(circle, transparent 30%, rgba(233, 196, 106, 0.6) 31% 35%, transparent 36%) !important;
+  border: 4px solid #fdfaf2 !important;
+}
+
+.back-sunburst {
+  background-color: #ff7a59 !important;
+  background-image: radial-gradient(circle at 50% 50%, #ffd23f 0 12%, transparent 13%),
+  repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.25) 0 3px, transparent 3px 13px) !important;
+  border: 4px solid #ffffff !important;
+}
+
+.back-minimal {
+  background: #22202b !important;
+  border: 1px solid #4a4658 !important;
+}
+
+// ---- Card faces drawn in CSS (the classic face uses the card images) ----
+.drawn-face {
+  position: absolute;
+  inset: 0;
+  background: #fdfaf2;
+  font-family: 'Fraunces', Georgia, serif;
+  container-type: inline-size;
+
+  .idx {
+    position: absolute;
+    top: 6%;
+    left: 9%;
+    font-weight: 700;
+    font-size: 19cqw;
+    line-height: 1;
+    text-align: center;
+  }
+
+  .pip {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 46cqw;
+  }
+
+  .idx-bottom {
+    position: absolute;
+    bottom: 6%;
+    right: 9%;
+    font-weight: 700;
+    font-size: 19cqw;
+    line-height: 1;
+    text-align: center;
+    transform: rotate(180deg);
+  }
+
+  &.big-index {
+    .idx {
+      font-size: 34cqw;
+    }
+
+    .pip {
+      padding-top: 30%;
+      font-size: 40cqw;
+    }
+
+    .idx-bottom {
+      display: none;
+    }
+  }
+
+  &.suit-hearts {
+    color: #b3261e;
+  }
+
+  &.suit-diamonds {
+    color: #b3261e;
+  }
+
+  &.suit-clubs, &.suit-spades, &.suit-other {
+    color: #1d1a17;
+  }
+
+  &.four-colour {
+    &.suit-diamonds {
+      color: #1f5fbf;
+    }
+
+    &.suit-clubs {
+      color: #1d7a3e;
+    }
+  }
+}

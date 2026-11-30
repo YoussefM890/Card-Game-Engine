@@ -4,6 +4,27 @@ import {Player} from "../../../create-game/namespace/classes/player";
 import {Team} from "../../../create-game/namespace/classes/team";
 import {VariableValue} from "../../../create-game/namespace/classes/variable";
 import {BotIntention, MoveSource} from "./moves";
+import {Appearance} from "../../../shared/services/theme.service";
+import {Card} from "./card";
+
+export enum CardMotionKind {
+  Move = 0,
+  Shuffle = 1,
+  /** A Pause action: the board holds still for `seconds`. */
+  Pause = 2,
+}
+
+/** Something that just happened to the cards, for the board to animate (card = null: a face-down card). */
+export interface CardMotion {
+  kind: CardMotionKind;
+  /** The action that did it: the board plays steps one after another. */
+  step: number;
+  seconds?: number;
+  from: number;
+  to: number | null;
+  count: number;
+  card: Card | null;
+}
 
 export interface UserPlayerAssignment {
   userId: string;
@@ -25,6 +46,9 @@ export class Game {
   moves?: MoveSource[] // Hand moves this user may make now (everything else is greyed out)
   botPlayerIds?: number[] // Players whose seat a bot plays
   myBotIntention?: BotIntention | null // What the bot on my own seat would do next
+  name?: string | null // The game's name
+  appearance?: Appearance | null // The game's default look
+  motions?: CardMotion[] // Moves and shuffles since the last update, to animate
 
   constructor(grid: GridItem[] = [], players: Player[] = [], width: number = 0, height: number = 0) {
     this.grid = grid;

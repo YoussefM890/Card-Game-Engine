@@ -1,0 +1,8 @@
+[
+  {
+    "file": "v0.29-war-showcase.json",
+    "version": "v0.29",
+    "title": "War: new look showcase",
+    "description": "Two players, 52 cards. Shows the v0.29 additions: a named game with its own look (walnut table, gold card backs, four-colour faces), rules that read as sentences, card moves that slide across the table step by step, and a Pause action that holds both battle cards up for 1.2 seconds before the winner collects them."
+  }
+]

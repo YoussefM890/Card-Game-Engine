@@ -11,6 +11,8 @@ import {Parameter} from "../parameter/namespace/classes/parameter";
 import {ActionParameterEnum} from "../parameter/namespace/enums/parameter.enums";
 import {getAvailableParameters} from "../_namespace/functions";
 import {ActionService} from "./namespace/action.service";
+import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
+import {SignalRService} from "../../shared/services/signalr.service";
 
 @Component({
   selector: 'app-action',
@@ -32,7 +34,14 @@ export class ActionComponent implements OnInit {
   actionsObject: { [key: string]: Action } = {};
   parameters: Parameter[][];
 
-  constructor(private fb: FormBuilder, private actionService: ActionService) {
+  constructor(private fb: FormBuilder, private actionService: ActionService,
+              private signalr: SignalRService) {
+  }
+
+  /** The action read as a sentence, with the values chosen so far. */
+  get sentence(): string {
+    return renderSentence(this.actionsObject[this.actionForm.value.id], this.parametersArray.value,
+      cellLabelsOf(this.signalr.createGameForm?.value?.grid));
   }
 
   get parametersArray() {

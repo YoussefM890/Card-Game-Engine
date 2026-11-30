@@ -48,7 +48,7 @@
     .mdc-notched-outline__leading,
     .mdc-notched-outline__notch,
     .mdc-notched-outline__trailing {
-      border-color: var(--gray-300) !important;
+      border-color: var(--chip-border, var(--gray-300)) !important;
     }
 
     // 6. Font Sizes
@@ -120,39 +120,5 @@
   .value-field {
     flex: none;
     width: 100%;
-  }
-}
-
-// Dark theme styling
-:host-context(body.dark-theme) {
-  .compact-field ::ng-deep {
-    .mdc-notched-outline__leading,
-    .mdc-notched-outline__notch,
-    .mdc-notched-outline__trailing {
-      border-color: var(--gray-500) !important;
-    }
-
-    .mat-mdc-select-value,
-    .mat-mdc-select-placeholder {
-      color: #e0e0e0 !important;
-    }
-
-    input.mat-mdc-input-element {
-      color: #ffffff !important;
-      caret-color: #ffffff;
-    }
-
-    // Fix suffix icon color in dark mode
-    .mat-mdc-form-field-icon-suffix .mat-icon {
-      color: #e0e0e0;
-    }
-
-    input.mat-mdc-input-element::placeholder {
-      color: #9e9e9e !important;
-    }
-
-    .mdc-text-field--outlined:not(.mdc-text-field--disabled) .mdc-text-field__input {
-      color: #ffffff !important;
-    }
   }
 }

@@ -1,4 +1,6 @@
-<div [formGroup]="actionForm" class="action">
+<div [formGroup]="actionForm" class="action step-body">
+  <div class="sentence">{{ sentence || 'Choose what happens…' }}</div>
+  <div class="controls">
   <mat-form-field appearance="outline" class="compact-field action-select">
     <mat-select (selectionChange)="onActionChange()" formControlName="id" placeholder="Select action...">
       @for (action of actions; track action.id) {
@@ -21,5 +23,6 @@
       </div>
     }
   </div>
-  <button (click)="addParameter()" class="add-param-btn">+ Param</button>
+    <button (click)="addParameter()" class="add-param-btn" type="button">+ Option</button>
+  </div>
 </div>

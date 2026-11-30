@@ -18,7 +18,7 @@
     h3 {
       font-size: 0.9rem;
       font-weight: 700;
-      color: var(--gray-700);
+      color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.5px;
       margin-bottom: var(--space-3);
@@ -30,7 +30,7 @@
         content: '';
         width: 3px;
         height: 16px;
-        background: var(--primary-500);
+        background: var(--accent);
         border-radius: var(--radius-full);
       }
     }
@@ -45,7 +45,7 @@
       padding-right: var(--space-2);
 
       &:hover {
-        background: var(--gray-50);
+        background: var(--surface-2);
       }
     }
 
@@ -65,7 +65,7 @@
       min-width: 0; // Allows text truncation
 
       mat-icon {
-        color: var(--gray-600);
+        color: var(--text-muted);
         flex-shrink: 0;
       }
     }
@@ -80,15 +80,15 @@
 
     .user-name {
       font-weight: 600;
-      color: var(--gray-800);
+      color: var(--text);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     .owner-chip {
-      background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%) !important;
-      color: var(--gray-900) !important;
+      background: var(--accent) !important;
+      color: var(--accent-contrast) !important;
       font-size: 0.65rem !important;
       height: 20px !important;
       font-weight: 700 !important;
@@ -114,20 +114,20 @@
         }
 
         .mat-mdc-text-field-wrapper {
-          background: white;
+          background: var(--surface-2);
         }
 
         .mdc-notched-outline__leading,
         .mdc-notched-outline__notch,
         .mdc-notched-outline__trailing {
-          border-color: var(--gray-300) !important;
+          border-color: var(--border) !important;
         }
 
         &:hover .mdc-notched-outline {
           .mdc-notched-outline__leading,
           .mdc-notched-outline__notch,
           .mdc-notched-outline__trailing {
-            border-color: var(--primary-400) !important;
+            border-color: var(--accent) !important;
           }
         }
       }
@@ -139,10 +139,10 @@
       flex-direction: column;
       align-items: center;
       padding: var(--space-10);
-      color: var(--gray-500);
-      background: var(--gray-50);
+      color: var(--text-faint);
+      background: var(--surface-2);
       border-radius: var(--radius-lg);
-      border: 2px dashed var(--gray-300);
+      border: 2px dashed var(--border);
 
       mat-icon {
         font-size: 56px;
@@ -160,10 +160,10 @@
 
     // Available Players Section
     .available-players-section {
-      background: var(--gray-50);
+      background: var(--surface-2);
       padding: var(--space-4);
       border-radius: var(--radius-lg);
-      border: 1px solid var(--gray-200);
+      border: 1px solid var(--border);
 
       h3 {
         margin-top: 0;
@@ -181,20 +181,20 @@
       align-items: center;
       gap: var(--space-3);
       padding: var(--space-3);
-      background: white;
-      border: 2px solid var(--gray-200);
+      background: var(--surface-1);
+      border: 2px solid var(--border);
       border-radius: var(--radius-md);
       transition: all var(--transition-fast);
       cursor: default;
 
       &:hover {
-        border-color: var(--primary-300);
+        border-color: var(--accent);
         box-shadow: var(--shadow-sm);
         transform: translateY(-1px);
       }
 
       mat-icon {
-        color: var(--primary-500);
+        color: var(--accent);
         font-size: 24px;
         width: 24px;
         height: 24px;
@@ -211,7 +211,7 @@
 
     .player-role {
       font-weight: 700;
-      color: var(--gray-800);
+      color: var(--text);
       font-size: 0.85rem;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -220,7 +220,7 @@
 
     .player-desc {
       font-size: 0.75rem;
-      color: var(--gray-600);
+      color: var(--text-muted);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -235,9 +235,9 @@
       display: flex;
       justify-content: space-around;
       padding: var(--space-5);
-      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      background: var(--surface-2);
       border-radius: var(--radius-lg);
-      border: 2px solid var(--gray-200);
+      border: 2px solid var(--border);
       gap: var(--space-4);
     }
 
@@ -252,7 +252,7 @@
       transition: all var(--transition-fast);
 
       &:hover {
-        background: rgba(255, 255, 255, 0.6);
+        background: var(--surface-3);
         transform: translateY(-2px);
       }
 
@@ -260,13 +260,13 @@
         font-size: 32px;
         width: 32px;
         height: 32px;
-        color: var(--primary-600);
+        color: var(--accent);
       }
 
       span {
         font-weight: 600;
         font-size: 0.85rem;
-        color: var(--gray-700);
+        color: var(--text-muted);
         text-align: center;
       }
     }
@@ -274,8 +274,8 @@
 
   mat-dialog-actions {
     padding: var(--space-4) var(--space-6);
-    border-top: 2px solid var(--gray-200);
-    background: var(--gray-50);
+    border-top: 2px solid var(--border);
+    background: var(--surface-2);
     gap: var(--space-2);
 
     button {
@@ -285,75 +285,6 @@
         width: 18px;
         height: 18px;
       }
-    }
-  }
-}
-
-// Dark theme styling
-:host-context(body.dark-theme) {
-  .player-assignment-dialog {
-    .dialog-header {
-      background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
-    }
-
-    mat-dialog-content {
-      h3 {
-        color: #b8b8b8;
-      }
-
-      .participant-item:hover {
-        background: #2d2d2d;
-      }
-
-      .user-name {
-        color: #efefef;
-      }
-
-      .available-players-section {
-        background: #2d2d2d;
-        border-color: #3d3d3d;
-      }
-
-      .available-player-card {
-        background: #1a1a1a;
-        border-color: #3d3d3d;
-
-        &:hover {
-          border-color: #42a5f5;
-        }
-      }
-
-      .player-role {
-        color: #efefef;
-      }
-
-      .player-desc {
-        color: #a0a0a0;
-      }
-
-      .summary-card {
-        background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%);
-        border-color: #3d3d3d;
-      }
-
-      .summary-item {
-        &:hover {
-          background: rgba(255, 255, 255, 0.1);
-        }
-
-        span {
-          color: #b8b8b8;
-        }
-      }
-
-      .player-select ::ng-deep .mat-mdc-text-field-wrapper {
-        background: #1a1a1a;
-      }
-    }
-
-    mat-dialog-actions {
-      background: #2d2d2d;
-      border-top-color: #3d3d3d;
     }
   }
 }
@@ -447,6 +378,6 @@
   }
 
   &.has-bot mat-icon {
-    color: #2196f3;
+    color: var(--accent);
   }
 }

@@ -1,55 +1,59 @@
-<mat-toolbar class="nav-toolbar">
+<header class="nav-bar">
   <div class="nav-left">
-    @if (parentComponent === 'create-game') {
-      <button [routerLink]="['/play']" class="nav-btn" color="primary" mat-raised-button>
-        <mat-icon class="hide-mobile">play_arrow</mat-icon>
-        <span class="hide-mobile">Play Game</span>
-        <mat-icon class="hide-desktop">play_arrow</mat-icon>
-      </button>
-    } @else {
-      @if (userInfo.isRoomOwner) {
-        <button [routerLink]="['/create']" class="nav-btn" color="primary" mat-raised-button>
-          <mat-icon class="hide-mobile">edit</mat-icon>
-          <span class="hide-mobile">Create Game</span>
-          <mat-icon class="hide-desktop">edit</mat-icon>
-        </button>
+    <div aria-hidden="true" class="logo">C</div>
+    <div aria-label="Switch screen" class="mode-switch" role="group">
+      @if (userInfo?.isRoomOwner) {
+        <a [class.active]="parentComponent === 'create-game'" [routerLink]="['/create']" class="mode-link">
+          <mat-icon>edit</mat-icon>
+          <span class="hide-mobile">Build</span>
+        </a>
       }
-    }
-    <button (click)="openGuide()" aria-label="Guide" class="guide-btn" mat-mini-fab matTooltip="Open Guide">
-      <mat-icon>help_outline</mat-icon>
-    </button>
-    <button (click)="toggleTheme()" [matTooltip]="themeService.isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
-            aria-label="Toggle theme" class="theme-btn"
-            mat-mini-fab>
-      <mat-icon>{{ themeService.isDark ? 'light_mode' : 'dark_mode' }}</mat-icon>
-    </button>
-  </div>
-
-  <div class="nav-center">
-    <div class="room-info">
-      <mat-icon class="room-icon">meeting_room</mat-icon>
-      <span class="room-label hide-mobile">Room:</span>
-      <span class="room-id">
-        @if (showRoomId) {
-          {{ userInfo.roomId }}
-        } @else {
-          {{ getHiddenRoomId() }}
-        }
-      </span>
-      <div class="room-actions">
-        <mat-icon (click)="copyRoomId()" class="action-icon" matTooltip="Copy Room ID">content_copy</mat-icon>
-        <mat-icon (click)="showRoomId = !showRoomId" [matTooltip]="showRoomId ? 'Hide Room ID' : 'Show Room ID'"
-                  class="action-icon">
-          {{ showRoomId ? 'visibility_off' : 'visibility' }}
-        </mat-icon>
-      </div>
+      <a [class.active]="parentComponent !== 'create-game'" [routerLink]="['/play']" class="mode-link">
+        <mat-icon>play_arrow</mat-icon>
+        <span class="hide-mobile">Play</span>
+      </a>
     </div>
   </div>
 
+  <div class="nav-center">
+    <ng-content></ng-content>
+  </div>
+
   <div class="nav-right">
-    <button (click)="leaveRoom()" class="nav-btn leave-btn" color="warn" mat-raised-button>
+    @if (userInfo?.roomId) {
+      <button (click)="copyRoomId()" [matTooltip]="showRoomId ? userInfo.roomId : 'Copy the room ID to invite friends'"
+              aria-label="Copy room ID" class="room-chip">
+        <span class="room-label">Room</span>
+        <span class="room-id">{{ showRoomId ? userInfo.roomId : shortHiddenRoomId() }}</span>
+        <mat-icon>content_copy</mat-icon>
+      </button>
+      <button (click)="showRoomId = !showRoomId" [attr.aria-label]="showRoomId ? 'Hide room ID' : 'Show room ID'"
+              [matTooltip]="showRoomId ? 'Hide room ID' : 'Show room ID'" class="icon-btn hide-mobile">
+        <mat-icon>{{ showRoomId ? 'visibility_off' : 'visibility' }}</mat-icon>
+      </button>
+    }
+    <button (click)="openGuide()" aria-label="Open the guide" class="icon-btn" matTooltip="Guide">
+      <mat-icon>help_outline</mat-icon>
+    </button>
+    <button [matMenuTriggerFor]="lookMenu" aria-label="Look and feel" class="icon-btn" matTooltip="Look &amp; feel">
+      <mat-icon>palette</mat-icon>
+    </button>
+    <mat-menu #lookMenu="matMenu" xPosition="before">
+      <div class="menu-heading">Theme</div>
+      @for (theme of themes; track theme.id) {
+        <button (click)="setTheme(theme.id)" mat-menu-item>
+          <mat-icon>{{ theme.id === themeService.current.theme.id ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+          <span>{{ theme.name }}</span>
+        </button>
+      }
+      <button (click)="openAppearanceSettings()" mat-menu-item>
+        <mat-icon>style</mat-icon>
+        <span>Cards, table &amp; motion…</span>
+      </button>
+    </mat-menu>
+    <button (click)="leaveRoom()" class="leave-btn">
       <mat-icon>logout</mat-icon>
       <span class="hide-mobile">Leave</span>
     </button>
   </div>
-</mat-toolbar>
+</header>

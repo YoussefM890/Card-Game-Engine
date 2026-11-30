@@ -13,13 +13,13 @@
   top: var(--space-4);
   right: var(--space-4);
   z-index: 10;
-  background: rgba(255, 255, 255, 0.2) !important;
+  background: var(--surface-2) !important;
   backdrop-filter: blur(10px);
-  color: white !important;
+  color: var(--text) !important;
   transition: all var(--transition-fast) !important;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.3) !important;
+    background: var(--surface-3) !important;
     transform: scale(1.05);
   }
 }
@@ -30,7 +30,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: var(--bg-primary);
+  background: var(--surface-0);
   z-index: 0;
 
   &::before {
@@ -74,7 +74,7 @@
 }
 
 .home-card {
-  background: var(--bg-card) !important;
+  background: var(--surface-1) !important;
   backdrop-filter: blur(10px);
   border-radius: var(--radius-xl) !important;
   box-shadow: var(--shadow-xl) !important;
@@ -83,10 +83,10 @@
 }
 
 .card-header {
-  background: linear-gradient(135deg, var(--primary-500) 0%, var(--primary-700) 100%);
+  background: var(--accent);
   padding: var(--space-8) var(--space-6);
   text-align: center;
-  color: white;
+  color: var(--accent-contrast);
 }
 
 .logo-container {
@@ -105,7 +105,7 @@
   font-size: 40px !important;
   width: 40px !important;
   height: 40px !important;
-  color: white;
+  color: var(--accent-contrast);
 }
 
 .app-title {
@@ -144,11 +144,11 @@
 }
 
 .create-btn {
-  background: linear-gradient(135deg, var(--accent-500) 0%, var(--accent-700) 100%) !important;
-  color: white !important;
+  background: var(--accent) !important;
+  color: var(--accent-contrast) !important;
 
   &:hover {
-    background: linear-gradient(135deg, var(--accent-600) 0%, var(--accent-800) 100%) !important;
+    background: var(--accent-hover) !important;
   }
 }
 
@@ -162,11 +162,11 @@
 .divider-line {
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gray-300), transparent);
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
 }
 
 .divider-text {
-  color: var(--gray-500);
+  color: var(--text-muted);
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 1px;
@@ -183,16 +183,16 @@
   width: 100%;
 
   mat-icon {
-    color: var(--gray-500);
+    color: var(--text-muted);
     margin-right: var(--space-2);
   }
 }
 
 .join-btn {
-  background: linear-gradient(135deg, var(--primary-500) 0%, var(--primary-700) 100%) !important;
+  background: var(--accent) !important;
 
   &:hover:not([disabled]) {
-    background: linear-gradient(135deg, var(--primary-600) 0%, var(--primary-800) 100%) !important;
+    background: var(--accent-hover) !important;
   }
 
   &[disabled] {
@@ -201,15 +201,15 @@
 }
 
 .card-footer {
-  background: var(--gray-50);
+  background: var(--surface-2);
   padding: var(--space-4) var(--space-6);
   text-align: center;
-  border-top: 1px solid var(--gray-200);
+  border-top: 1px solid var(--border);
 }
 
 .footer-text {
   margin: 0;
-  color: var(--gray-600);
+  color: var(--text-muted);
   font-size: 0.85rem;
 }
 

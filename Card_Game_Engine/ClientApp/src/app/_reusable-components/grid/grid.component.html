@@ -1,18 +1,26 @@
 <div
+  [class.on-table]="onTable"
   [ngStyle]="{'grid-template-columns': 'repeat(' + cols + ', 1fr)', 'grid-template-rows': 'repeat(' + rows + ', 1fr)'}"
   class="grid-container"
 >
   @if (mode === GridDisplayMode.DECK) {
-    @for (gridItem of grid; track gridItem.topCard) {
+    @for (gridItem of grid; track gridItem.id) {
       @if (gridItem.unused) {
         <div class="grid-item unused" aria-hidden="true"></div>
       } @else {
       <div class="grid-item disable-text-selection" (click)="onCellClick(gridItem)"
+           [attr.data-cell-id]="gridItem.id"
            [class.blocked]="blockedCells?.has(gridItem.id)"
+           [class.empty]="!gridItem.topCard"
+           [class.labeled]="!!gridItem.label"
+           [class.movable]="movableCells?.has(gridItem.id)"
            [style]="getItemStyle(gridItem.id)" [attr.title]="gridItem.label || null"
       >
         @if (gridItem.topCard) {
           <app-card class="max" [card]="gridItem.topCard"></app-card>
+          @if (onTable && gridItem.label) {
+            <span class="cell-label under">{{ gridItem.label }}</span>
+          }
         } @else if (gridItem.label) {
           <span class="cell-label">{{ gridItem.label }}</span>
         }

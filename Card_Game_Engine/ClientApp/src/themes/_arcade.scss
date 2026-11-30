@@ -1,0 +1,132 @@
+// Arcade Night: bright and playful. Indigo stage, teal and coral, chunky shapes.
+body.theme-arcade {
+  --surface-0: #140f33;
+  --surface-1: #1d1647;
+  --surface-2: #221a52;
+  --surface-3: #2a2163;
+  --text: #f4f1ff;
+  --text-muted: #b6addf;
+  --text-faint: #8a81bd;
+  --border: #2a2163;
+  --border-strong: #3d3378;
+  --accent: #2ad4c0;
+  --accent-hover: #7ff0e2;
+  --accent-contrast: #0d3a35;
+  --accent-soft: rgba(42, 212, 192, 0.14);
+  --focus-ring: #ffd23f;
+  --danger: #ff8a9b;
+  --danger-strong: #e8364f;
+  --warning: #ffd23f;
+  --warning-soft: #3a3214;
+  --success: #2ad4c0;
+  --header-bg: #19123f;
+  --cat-trigger: #ffd23f;
+  --cat-condition: #2ad4c0;
+  --cat-action: #ff7a59;
+  --cat-trigger-soft: #ffd23f;
+  --cat-condition-soft: #2ad4c0;
+  --cat-action-soft: #ff7a59;
+  --cat-block-text: #231a4f;
+  --font-display: 'Baloo 2', 'Nunito', sans-serif;
+  --font-body: 'Nunito', 'Segoe UI', sans-serif;
+  --radius-control: 22px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --table-default: midnight;
+
+  --chip-bg: rgba(255, 255, 255, 0.92);
+  --chip-text: #231a4f;
+  --chip-border: transparent;
+  --chip-faint: #5c5490;
+
+  --gray-50: #140f33;
+  --gray-100: #1d1647;
+  --gray-200: #2a2163;
+  --gray-300: #3d3378;
+  --gray-400: #514690;
+  --gray-500: #8a81bd;
+  --gray-600: #a69ed3;
+  --gray-700: #c4bde6;
+  --gray-800: #ddd8f3;
+  --gray-900: #f4f1ff;
+
+  --primary-50: #e0faf6;
+  --primary-100: #b3f2ea;
+  --primary-200: #80eadc;
+  --primary-300: #4de1cf;
+  --primary-400: #2ad4c0;
+  --primary-500: #1fc2ae;
+  --primary-600: #1aae9c;
+  --primary-700: #159786;
+  --primary-800: #108071;
+  --primary-900: #08594e;
+
+  --accent-50: #fff0eb;
+  --accent-100: #ffd9cd;
+  --accent-200: #ffc0ac;
+  --accent-300: #ffa68a;
+  --accent-400: #ff9171;
+  --accent-500: #ff7a59;
+  --accent-600: #f56a48;
+  --accent-700: #e0583a;
+  --accent-800: #c4502f;
+  --accent-900: #9a3a1f;
+
+  --error: #e8364f;
+  --error-light: #ff8a9b;
+  --warning-light: #ffe48a;
+  --success-light: #7ff0e2;
+  --info: #7b5cff;
+  --info-light: #c7b8ff;
+
+  --shadow-sm: 0 2px 0 rgba(5, 2, 25, 0.5);
+  --shadow-md: 0 4px 0 rgba(5, 2, 25, 0.45), 0 8px 18px rgba(5, 2, 25, 0.4);
+  --shadow-lg: 0 6px 0 rgba(5, 2, 25, 0.45), 0 14px 28px rgba(5, 2, 25, 0.45);
+  --shadow-xl: 0 8px 0 rgba(5, 2, 25, 0.45), 0 24px 40px rgba(5, 2, 25, 0.55);
+
+  --bg-primary: #140f33;
+  --bg-secondary: #140f33;
+  --bg-card: #1d1647;
+  --bg-surface: #221a52;
+  --text-primary: #f4f1ff;
+  --text-secondary: #c4bde6;
+  --border-color: #2a2163;
+  --border-color-light: #221a52;
+  --toolbar-gradient: #19123f;
+
+  // Cell and player colours (ColorEnum): background shades, and the text/glow shade for each.
+  --c-blue: #4cc9f0;
+  --c-gray: #8a81bd;
+  --c-green: #3ddc97;
+  --c-yellow: #ffd23f;
+  --c-red: #ff6b81;
+  --c-orange: #ff9f43;
+  --c-pink: #ff8fab;
+  --c-peach: #ff9f68;
+  --c-light-yellow: #ffe27a;
+  --c-mint: #3ddc97;
+  --c-sky: #4cc9f0;
+  --c-lavender: #c3a6ff;
+  --c-pastel-purple: #b18cff;
+  --c-soft-green: #9be37a;
+  --c-light-gold: #ffc857;
+  --c-baby-blue: #7ab8ff;
+  --c-dark-blue: #231a4f;
+  --c-dark-gray: #231a4f;
+  --c-dark-green: #231a4f;
+  --c-dark-yellow: #231a4f;
+  --c-dark-red: #231a4f;
+  --c-dark-orange: #231a4f;
+  --c-dark-pink: #231a4f;
+  --c-dark-peach: #231a4f;
+  --c-dark-light-yellow: #231a4f;
+  --c-dark-mint: #231a4f;
+  --c-dark-sky: #231a4f;
+  --c-dark-lavender: #231a4f;
+  --c-dark-pastel-purple: #231a4f;
+  --c-dark-soft-green: #231a4f;
+  --c-dark-light-gold: #231a4f;
+  --c-dark-baby-blue: #231a4f;
+}

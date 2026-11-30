@@ -23,4 +23,10 @@ public class CreateGame
 
     /// <summary>Who may move cards by hand, where and when (permissions module).</summary>
     public Card_Game_Engine.Engine.Permissions.MovePermissionSettings? Permissions { get; set; }
+
+    /// <summary>The game's name, shown in the builder and on the table.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>How the game looks by default (cosmetic only; players may pick their own look).</summary>
+    public Card_Game_Engine.Engine.Appearance.GameAppearance? Appearance { get; set; }
 }

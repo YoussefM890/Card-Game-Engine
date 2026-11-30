@@ -90,6 +90,8 @@ export class CatalogService {
       definition.canBeDuplicated,
     );
     parameter.dependsOn = definition.dependsOn;
+    parameter.key = definition.key;
+    parameter.defaultValue = definition.default;
     return parameter;
   }
 

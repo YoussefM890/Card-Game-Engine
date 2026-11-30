@@ -9,6 +9,11 @@ import {RuleDragDropService} from './rule-drag-drop.service';
 import {MatIcon} from "@angular/material/icon";
 import {Subscription} from 'rxjs';
 import {TextFieldModule} from '@angular/cdk/text-field';
+import {MatTooltip} from '@angular/material/tooltip';
+import {TriggerService} from '../trigger/namespace/trigger.service';
+import {Trigger} from '../trigger/namespace/classes/trigger';
+import {cellLabelsOf, renderSentence} from '../_namespace/sentence';
+import {SignalRService} from '../../shared/services/signalr.service';
 
 @Component({
   selector: 'app-rule',
@@ -23,12 +28,20 @@ import {TextFieldModule} from '@angular/cdk/text-field';
     DragDropModule,
     MatIcon,
     TextFieldModule,
+    MatTooltip,
   ],
   templateUrl: './rule.component.html',
   styleUrl: './rule.component.scss'
 })
 export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   @Input() ruleForm: FormGroup;
+  /** An inner rule (inside another rule): it reads "IF" and can't fold. */
+  @Input() inner = false;
+  /** A folded rule shows one summary line. Rules that already have steps start folded. */
+  collapsed = false;
+
+  private triggerDefinitions: Record<number, Trigger> = {};
+  private triggersSub: Subscription;
 
   @ViewChild('triggerDropList') triggerDropList: CdkDropList;
   @ViewChild('actionDropList') actionDropList: CdkDropList;
@@ -44,8 +57,24 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   constructor(
     private fb: FormBuilder,
     public dragDropService: RuleDragDropService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private triggerService: TriggerService,
+    private signalr: SignalRService,
   ) {
+  }
+
+  /** "When the game starts · 2 actions · 1 inner rule" for a folded rule. */
+  get summary(): string {
+    const labels = cellLabelsOf(this.signalr.createGameForm?.value?.grid);
+    const whens = (this.triggers.value as any[])
+      .map(t => renderSentence(this.triggerDefinitions[t.id], t.parameters ?? [], labels))
+      .filter(Boolean);
+    const parts = [whens.length ? 'When ' + lowerFirst(whens.join(' or ')) : 'No trigger yet'];
+    const actions = this.actions.length;
+    const inner = this.rules.length;
+    parts.push(`${actions} ${actions === 1 ? 'action' : 'actions'}`);
+    if (inner) parts.push(`${inner} inner ${inner === 1 ? 'rule' : 'rules'}`);
+    return parts.join(' · ');
   }
 
   get actions(): FormArray {
@@ -61,6 +90,10 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnInit(): void {
+    this.collapsed = !this.inner && (this.triggers.length > 0 || this.actions.length > 0 || this.rules.length > 0);
+    this.triggersSub = this.triggerService.triggers$.subscribe(triggers => {
+      this.triggerDefinitions = Object.fromEntries(triggers.map(t => [t.id, t]));
+    });
     // Subscribe to list changes
     this.listsSub = this.dragDropService.listsChanged$.subscribe(() => {
       this.updateCachedLists();
@@ -87,6 +120,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnDestroy(): void {
+    this.triggersSub?.unsubscribe();
     // Unregister drop lists when component is destroyed
     if (this.triggerDropList) {
       this.dragDropService.unregisterTriggerList(this.triggerDropList);
@@ -304,4 +338,8 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
       )
     });
   }
+}
+
+function lowerFirst(text: string): string {
+  return text.length > 1 && text[1] !== text[1].toUpperCase() ? text[0].toLowerCase() + text.slice(1) : text;
 }

@@ -11,6 +11,8 @@ import {TriggerParameterEnum} from "../parameter/namespace/enums/parameter.enums
 import {getAvailableParameters} from "../_namespace/functions";
 import {clearFormArray, ListToObject} from "../../shared/functions/global";
 import {TriggerService} from "./namespace/trigger.service";
+import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
+import {SignalRService} from "../../shared/services/signalr.service";
 
 @Component({
   selector: 'app-trigger',
@@ -32,11 +34,18 @@ export class TriggerComponent implements OnInit {
   triggersObject: { [key: string]: Trigger } = {};
   parameters: Parameter[][]
 
-  constructor(private fb: FormBuilder, private triggerService: TriggerService) {
+  constructor(private fb: FormBuilder, private triggerService: TriggerService,
+              private signalr: SignalRService) {
   }
 
   convertToFormGroup(control: AbstractControl): FormGroup {
     return control as FormGroup;
+  }
+
+  /** The trigger read as a sentence, with the values chosen so far. */
+  get sentence(): string {
+    return renderSentence(this.triggersObject[this.triggerForm.value.id], this.parametersArray.value,
+      cellLabelsOf(this.signalr.createGameForm?.value?.grid));
   }
 
   get parametersArray(): FormArray {

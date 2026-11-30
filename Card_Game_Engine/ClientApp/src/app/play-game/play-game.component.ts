@@ -1,4 +1,4 @@
-import {Component, HostListener, Inject, OnDestroy, OnInit} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, Inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {GameMessagesComponent} from "./game-messages/game-messages.component";
 import {GridComponent} from "../_reusable-components/grid/grid.component";
 import {MatButton} from "@angular/material/button";
@@ -29,6 +29,10 @@ import {MatIcon} from "@angular/material/icon";
 import {PlayerRoleDisplayComponent} from "../shared/components/player-role-display/player-role-display.component";
 import {MoveSource, MoveTarget} from "./namespace/classes/moves";
 import {BotPanelComponent} from "./bot-panel/bot-panel.component";
+import {ResolvedAppearance, ThemeService} from "../shared/services/theme.service";
+import {CardMotionPlayer, speedFactor} from "./namespace/card-motion-player";
+import {ALL_STEPS, AnimationClockService} from "./namespace/animation-clock.service";
+import {CardMotion, CardMotionKind} from "./namespace/classes/game";
 
 @Component({
   selector: 'app-play-game',
@@ -49,7 +53,7 @@ import {BotPanelComponent} from "./bot-panel/bot-panel.component";
   templateUrl: './play-game.component.html',
   styleUrl: './play-game.component.scss'
 })
-export class PlayGameComponent implements OnInit, OnDestroy {
+export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private userInfoSubscription: Subscription;
   game: Game;
   grid: GridItem[] = [];
@@ -79,11 +83,44 @@ export class PlayGameComponent implements OnInit, OnDestroy {
   /** Room owner: the bot panel is open. */
   showBots = false;
 
+  /** The look in use (table, card back...). */
+  look: ResolvedAppearance;
+
+  /** Recent moves, newest first, for the side panel. */
+  feed: { id: number, text: string }[] = [];
+  private feedId = 0;
+
+  @ViewChild('tableEl') tableEl: ElementRef<HTMLElement>;
+  private resizeObserver: ResizeObserver | null = null;
+  private readonly motionPlayer = new CardMotionPlayer(() => this.tableEl?.nativeElement ?? null);
+  private lookSub: Subscription;
+
+  /** Updates waiting for the board to finish animating the one before (played in order, never cut short). */
+  private queue: Game[] = [];
+  /** Cards are moving: the board and buttons wait. */
+  animating = false;
+  /** Far behind (a reconnect, a hidden tab): the next update is shown at once, without its moves. */
+  private skipNextAnimation = false;
+  private static readonly MAX_QUEUED = 3;
+
   constructor(
     @Inject(DOCUMENT) private document: Document,
     private signalrService: SignalRService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private themeService: ThemeService,
+    private cdr: ChangeDetectorRef,
+    private clock: AnimationClockService,
   ) {
+    this.look = themeService.current;
+    this.lookSub = themeService.appearance$.subscribe(look => this.look = look);
+  }
+
+  ngAfterViewInit(): void {
+    // The board fits the table: re-measure when the table changes size (window, side panels).
+    if (typeof ResizeObserver !== 'undefined' && this.tableEl) {
+      this.resizeObserver = new ResizeObserver(() => this.positionGrid());
+      this.resizeObserver.observe(this.tableEl.nativeElement);
+    }
   }
 
   @HostListener('window:resize', ['$event'])
@@ -98,6 +135,11 @@ export class PlayGameComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.cancelHintTimer();
+    this.motionPlayer.finish();
+    this.resizeObserver?.disconnect();
+    this.lookSub?.unsubscribe();
+    // Outside a game the game's own look no longer applies.
+    this.themeService.setGameAppearance(null);
     if (this.userInfoSubscription) {
       this.userInfoSubscription.unsubscribe();
     }
@@ -115,8 +157,73 @@ export class PlayGameComponent implements OnInit, OnDestroy {
     this.signalrService.invokeExplicitTrigger(TriggerEnum.GameStart);
   }
 
+  /** Sizes the board to fit the table (cells are cards: 3 wide by 4 high), leaving room for banner and dock. */
   positionGrid() {
-    this.gridStyles = generateGridDimensionsFromHeight(this.cols, this.rows, 0.8, 1.25, 0.8, 0)
+    const table = this.tableEl?.nativeElement;
+    if (!table || !this.cols || !this.rows) {
+      this.gridStyles = generateGridDimensionsFromHeight(this.cols, this.rows, 0.8, 1.25, 0.8, 0);
+      return;
+    }
+    // Same gaps as the grid's table style: rows leave room for the cell names under the cards.
+    const colGap = 8;
+    const rowGap = 22;
+    const availableWidth = Math.max(120, table.clientWidth - 120);
+    const availableHeight = Math.max(120, table.clientHeight - 190);
+    const cellWidth = Math.min(
+      (availableWidth - colGap * (this.cols - 1)) / this.cols,
+      ((availableHeight - rowGap * (this.rows - 1)) / this.rows) * 3 / 4,
+      150,
+    );
+    const cellHeight = cellWidth * 4 / 3;
+    this.gridStyles = {
+      width: `${cellWidth * this.cols + colGap * (this.cols - 1)}px`,
+      height: `${cellHeight * this.rows + rowGap * (this.rows - 1)}px`,
+    };
+  }
+
+  /** Cells this player may pick a card up from now. */
+  get movableCells(): Set<number> {
+    return new Set(this.movesBySource.keys());
+  }
+
+  /** "yours": this player can act; "waiting": seated but nothing to do; "watching": no seat. */
+  get turnState(): 'yours' | 'waiting' | 'watching' {
+    const seated = this.game?.userAssignments?.some(a => a.userId === this.signalrService.connectionId && a.playerId !== null);
+    if (!seated) return 'watching';
+    const canAct = this.movesBySource.size > 0 || this.manualTriggers.some(t => t.available !== false);
+    return canAct ? 'yours' : 'waiting';
+  }
+
+  get turnTitle(): string {
+    if (this.animating) return 'Cards on the move…';
+    switch (this.turnState) {
+      case 'yours':
+        return 'Your move';
+      case 'waiting':
+        return 'Waiting for the others';
+      default:
+        return 'Watching';
+    }
+  }
+
+  get turnDetail(): string {
+    if (this.animating) return '';
+    if (this.turnState !== 'yours') return '';
+    if (this.selectedCellId !== null) return 'Now pick where it goes';
+    const sources = [...this.movesBySource.keys()];
+    if (sources.length > 0) {
+      const names = [...new Set(sources.map(id => this.cellName(id)))];
+      return names.length <= 2 ? `Pick a card from ${names.join(' or ')}` : 'Pick up a glowing card';
+    }
+    const buttons = this.manualTriggers.filter(t => t.available !== false).map(t => `“${t.name}”`);
+    return buttons.length ? `Press ${buttons.slice(0, 2).join(' or ')}` : '';
+  }
+
+  /** Chooses how the picked-up card is placed (and keeps that choice on for next time). */
+  pickVisibility(option: play_game.VisibilityOption) {
+    option.disabled = false;
+    this.selectedVisibilityOption = option;
+    this.updateItemStyles();
   }
 
   /**
@@ -125,6 +232,7 @@ export class PlayGameComponent implements OnInit, OnDestroy {
    * that one up instead.
    */
   onCellClick(item: GridItem) {
+    if (this.animating) return;
     this.clearHint();
     if (this.selectedCellId === item.id) {
       this.cycleVisibilityOption();
@@ -250,6 +358,7 @@ export class PlayGameComponent implements OnInit, OnDestroy {
   }
 
   invokeTrigger(triggerId: number) {
+    if (this.animating) return;
     this.signalrService.invokeExplicitTrigger(triggerId);
   }
 
@@ -283,26 +392,106 @@ export class PlayGameComponent implements OnInit, OnDestroy {
 
   listenToGameObject() {
     this.signalrService.game$.subscribe((gameObject: Game) => {
-      this.game = gameObject;
-      this.grid = [...gameObject.grid];
-      this.manualTriggers = gameObject.manualTriggers;
-      this.movesBySource = new Map((gameObject.moves ?? []).map((m: MoveSource) => [m.from, m.targets]));
-      // A shown bot move is out of date once the game changes.
-      if (this.hint?.fromBot) this.hint = null;
-      // The picked-up card may not be movable any more (someone else moved, or the turn changed).
-      if (this.selectedCellId !== null && !this.movesBySource.has(this.selectedCellId)) {
-        this.selectedCellId = null;
-        this.selectedVisibilityOption = null;
-      } else if (this.selectedCellId !== null && !this.usableOptions().includes(this.selectedVisibilityOption)) {
-        this.selectFirstActiveOption();
+      this.queue.push(gameObject);
+      if (this.queue.length > PlayGameComponent.MAX_QUEUED) {
+        // Too far behind to replay everything: land what's moving and jump to the latest state.
+        this.queue = [this.queue[this.queue.length - 1]];
+        this.skipNextAnimation = true;
+        this.motionPlayer.finish();
       }
-      this.updateItemStyles();
+      if (!this.animating) this.playNext();
+    });
+  }
+
+  /**
+   * Shows the next queued update. With card moves to play, the board switches to the new cards first (each
+   * destination hidden until its card lands), the moves play step by step, and only then do scores, buttons and
+   * legal moves update. Meanwhile the player's clicks wait.
+   */
+  private async playNext() {
+    const gameObject = this.queue.shift();
+    if (!gameObject) {
+      this.animating = false;
+      this.clock.set(ALL_STEPS);
+      return;
+    }
+    this.themeService.setGameAppearance(gameObject.appearance ?? null);
+    const motions = gameObject.motions ?? [];
+    this.logMotions(motions);
+    const animate = motions.length > 0 && !this.skipNextAnimation && !this.look.reduceMotion &&
+      document.visibilityState !== 'hidden' &&
+      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.skipNextAnimation = false;
+
+    if (animate) {
+      this.animating = true;
+      this.clearHint();
+      this.selectedCellId = null;
+      this.selectedVisibilityOption = null;
+      this.blockedCells = null;
+      // Remember how the touched piles look now, before the board switches to the new state.
+      this.motionPlayer.captureStandIns(motions);
+      this.grid = [...gameObject.grid];
       if (this.cols != gameObject.width || this.rows != gameObject.height) {
         this.cols = gameObject.width;
         this.rows = gameObject.height;
-        this.positionGrid();
       }
-    });
+      this.cdr.detectChanges();
+      this.positionGrid();
+      this.cdr.detectChanges();
+      this.clock.set(motions[0].step - 1);
+      await this.motionPlayer.play(motions, this.look, speedFactor(this.look.animationSpeed),
+        step => this.clock.set(step));
+      this.clock.set(motions[motions.length - 1].step);
+    }
+
+    this.applyState(gameObject);
+    if (this.queue.length === 0) {
+      this.animating = false;
+      this.clock.set(ALL_STEPS);
+    } else {
+      await this.playNext();
+    }
+  }
+
+  /** Shows a game state: board, buttons, legal moves, players and scores. */
+  private applyState(gameObject: Game) {
+    this.game = gameObject;
+    this.grid = [...gameObject.grid];
+    this.manualTriggers = gameObject.manualTriggers;
+    this.movesBySource = new Map((gameObject.moves ?? []).map((m: MoveSource) => [m.from, m.targets]));
+    // A shown bot move is out of date once the game changes.
+    if (this.hint?.fromBot) this.hint = null;
+    // The picked-up card may not be movable any more (someone else moved, or the turn changed).
+    if (this.selectedCellId !== null && !this.movesBySource.has(this.selectedCellId)) {
+      this.selectedCellId = null;
+      this.selectedVisibilityOption = null;
+    } else if (this.selectedCellId !== null && !this.usableOptions().includes(this.selectedVisibilityOption)) {
+      this.selectFirstActiveOption();
+    }
+    this.updateItemStyles();
+    if (this.cols != gameObject.width || this.rows != gameObject.height) {
+      this.cols = gameObject.width;
+      this.rows = gameObject.height;
+      this.positionGrid();
+    }
+  }
+
+  /** Adds the moves to the table log ("Draw pile → Alice's hand · 2 cards"). */
+  private logMotions(motions: CardMotion[]) {
+    const lines: string[] = [];
+    // Consecutive identical moves (a deal) collapse into one line.
+    for (const motion of motions) {
+      if (motion.kind === CardMotionKind.Pause) continue;
+      const text = motion.kind === CardMotionKind.Shuffle
+        ? `Shuffled ${this.cellName(motion.from)}`
+        : `${this.cellName(motion.from)} → ${this.cellName(motion.to!)}` +
+        (motion.card ? ` · ${motion.card.name}` : motion.count > 1 ? ` · ${motion.count} cards` : '');
+      if (lines[lines.length - 1] !== text) lines.push(text);
+    }
+    if (lines.length > 6) lines.splice(3, lines.length - 5, `… ${lines.length - 5} more moves`);
+    const entries = lines.map(text => ({id: ++this.feedId, text}));
+    this.feed = [...entries.reverse(), ...this.feed].slice(0, 30);
   }
 
   private updateItemStyles() {

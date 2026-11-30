@@ -15,7 +15,7 @@
 
 <div class="toasts" aria-live="polite">
   @for (toast of toasts; track toast) {
-    <div class="toast" role="status">
+    <div class="msg-toast" role="status">
       @if (toast.title) {
         <strong>{{ toast.title }}</strong>
       }

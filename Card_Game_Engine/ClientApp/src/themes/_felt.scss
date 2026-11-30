@@ -1,0 +1,130 @@
+// Felt Lounge: a card room. Walnut and felt, one gold accent.
+body.theme-felt {
+  // Roles
+  --surface-0: #140e0a;
+  --surface-1: #1e1510;
+  --surface-2: #2a1e16;
+  --surface-3: #34261c;
+  --text: #f3ece0;
+  --text-muted: #b7a690;
+  --text-faint: #8f7f6b;
+  --border: #3a2b20;
+  --border-strong: #4a382a;
+  --accent: #e9c46a;
+  --accent-hover: #f4d98b;
+  --accent-contrast: #2a1a0c;
+  --accent-soft: rgba(233, 196, 106, 0.14);
+  --focus-ring: #e9c46a;
+  --danger: #f0a58f;
+  --danger-strong: #c0392b;
+  --warning: #e9d27a;
+  --warning-soft: #2b2a16;
+  --success: #8fd19e;
+  --header-bg: #1e1510;
+  --cat-trigger: #7aa6d6;
+  --cat-condition: #8fd19e;
+  --cat-action: #e9c46a;
+  --cat-trigger-soft: rgba(122, 166, 214, 0.12);
+  --cat-condition-soft: rgba(143, 209, 158, 0.10);
+  --cat-action-soft: rgba(233, 196, 106, 0.10);
+  --cat-block-text: #f3ece0;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Inter', 'Segoe UI', Roboto, sans-serif;
+  --radius-control: 20px;
+  --table-default: green-felt;
+
+  --chip-bg: #2a1e16;
+  --chip-text: #f3ece0;
+  --chip-border: #4a382a;
+  --chip-faint: #a8977f;
+
+  // Legacy scales, mapped so older components follow the theme
+  --gray-50: #140e0a;
+  --gray-100: #1e1510;
+  --gray-200: #2a1e16;
+  --gray-300: #3a2b20;
+  --gray-400: #4a382a;
+  --gray-500: #8f7f6b;
+  --gray-600: #a8977f;
+  --gray-700: #c4b49c;
+  --gray-800: #ddd0bc;
+  --gray-900: #f3ece0;
+
+  --primary-50: #e6f2eb;
+  --primary-100: #c2dfcd;
+  --primary-200: #9acaab;
+  --primary-300: #70b489;
+  --primary-400: #4fa36f;
+  --primary-500: #2e9256;
+  --primary-600: #28854d;
+  --primary-700: #1f7442;
+  --primary-800: #186438;
+  --primary-900: #0d4826;
+
+  --accent-50: #fdf7e7;
+  --accent-100: #f9eac2;
+  --accent-200: #f4dc9a;
+  --accent-300: #efcd72;
+  --accent-400: #ebc560;
+  --accent-500: #e9c46a;
+  --accent-600: #d9a62f;
+  --accent-700: #c48f25;
+  --accent-800: #af7a1c;
+  --accent-900: #8c5a0e;
+
+  --error: #e06a52;
+  --error-light: #f0a58f;
+  --warning-light: #f4e3a0;
+  --success-light: #b9e3c3;
+  --info: #7aa6d6;
+  --info-light: #a9c6e6;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 10px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.45);
+  --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.55);
+
+  --bg-primary: #140e0a;
+  --bg-secondary: #140e0a;
+  --bg-card: #1e1510;
+  --bg-surface: #2a1e16;
+  --text-primary: #f3ece0;
+  --text-secondary: #c4b49c;
+  --border-color: #3a2b20;
+  --border-color-light: #2a1e16;
+  --toolbar-gradient: #1e1510;
+
+  // Cell and player colours (ColorEnum): background shades, and the text/glow shade for each.
+  --c-blue: #4f7fae;
+  --c-gray: #6b625a;
+  --c-green: #5f8f4e;
+  --c-yellow: #c9a64a;
+  --c-red: #a8554a;
+  --c-orange: #b8793a;
+  --c-pink: #b07078;
+  --c-peach: #b98a5e;
+  --c-light-yellow: #b5a456;
+  --c-mint: #5f9a7c;
+  --c-sky: #5f86a8;
+  --c-lavender: #9a82b5;
+  --c-pastel-purple: #8a6fa3;
+  --c-soft-green: #7d9a6a;
+  --c-light-gold: #b59a5a;
+  --c-baby-blue: #6d8fa8;
+  --c-dark-blue: #f6efe3;
+  --c-dark-gray: #f6efe3;
+  --c-dark-green: #f6efe3;
+  --c-dark-yellow: #f6efe3;
+  --c-dark-red: #f6efe3;
+  --c-dark-orange: #f6efe3;
+  --c-dark-pink: #f6efe3;
+  --c-dark-peach: #f6efe3;
+  --c-dark-light-yellow: #f6efe3;
+  --c-dark-mint: #f6efe3;
+  --c-dark-sky: #f6efe3;
+  --c-dark-lavender: #f6efe3;
+  --c-dark-pastel-purple: #f6efe3;
+  --c-dark-soft-green: #f6efe3;
+  --c-dark-light-gold: #f6efe3;
+  --c-dark-baby-blue: #f6efe3;
+}

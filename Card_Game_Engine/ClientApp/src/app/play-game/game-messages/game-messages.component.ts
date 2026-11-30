@@ -4,6 +4,7 @@ import {MatIcon} from "@angular/material/icon";
 import {MatButton, MatIconButton} from "@angular/material/button";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {GameMessage, MessageStyleEnum} from "../../shared/models/classes/game-message";
+import {AnimationClockService} from "../namespace/animation-clock.service";
 
 /** How long a toast stays before fading away. */
 const TOAST_MS = 4000;
@@ -24,13 +25,32 @@ export class GameMessagesComponent implements OnInit {
   banner: GameMessage | null = null;
   title: GameMessage | null = null;
 
-  constructor(private signalrService: SignalRService, private destroyRef: DestroyRef, private zone: NgZone) {
+  /** Messages whose step the board hasn't played yet. */
+  private waiting: GameMessage[] = [];
+
+  constructor(private signalrService: SignalRService, private destroyRef: DestroyRef, private zone: NgZone,
+              private clock: AnimationClockService) {
   }
 
   ngOnInit() {
     // SignalR callbacks can arrive outside Angular's zone; handle each message inside it so the view updates.
     this.signalrService.gameMessage$.pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(message => this.zone.run(() => this.show(message)));
+      .subscribe(message => this.zone.run(() => this.receive(message)));
+    // As the board's animation moves on, show the messages it has reached.
+    this.clock.reachedStep$.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(step => this.zone.run(() => this.release(step)));
+  }
+
+  private receive(message: GameMessage) {
+    if ((message.step ?? 0) <= this.clock.reachedStep) this.show(message);
+    else this.waiting.push(message);
+  }
+
+  private release(step: number) {
+    const ready = this.waiting.filter(m => (m.step ?? 0) <= step);
+    if (ready.length === 0) return;
+    this.waiting = this.waiting.filter(m => !ready.includes(m));
+    ready.forEach(m => this.show(m));
   }
 
   private show(message: GameMessage) {

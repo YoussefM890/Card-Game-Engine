@@ -1,0 +1,203 @@
+// The rule editor's steps (a trigger or an action): a sentence, then its value chips.
+// Global so the trigger, action and parameter components share one look; colors come from the theme.
+
+// body[class]: these chips win over the global Material field styles (themes/_material.scss).
+body[class] .step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+
+  // Material fields inside a step read as chips (set on the field: Material sets its own colors there).
+  .mat-mdc-form-field {
+    --mdc-outlined-text-field-container-shape: 10px;
+    --mdc-outlined-text-field-outline-color: var(--chip-border);
+    --mdc-outlined-text-field-hover-outline-color: var(--accent);
+    --mdc-outlined-text-field-focus-outline-color: var(--accent);
+    --mdc-outlined-text-field-input-text-color: var(--chip-text);
+    --mdc-outlined-text-field-input-text-placeholder-color: var(--chip-faint);
+    --mdc-outlined-text-field-caret-color: var(--chip-text);
+    --mat-select-enabled-trigger-text-color: var(--chip-text);
+    --mat-select-placeholder-text-color: var(--chip-faint);
+    --mat-select-enabled-arrow-color: var(--chip-faint);
+    --mat-form-field-trailing-icon-color: var(--chip-faint);
+  }
+
+  input.mat-mdc-input-element {
+    color: var(--chip-text) !important;
+  }
+
+  .mat-mdc-form-field-icon-suffix {
+    color: var(--chip-faint);
+  }
+
+  --mdc-outlined-text-field-container-shape: 10px;
+  --mdc-outlined-text-field-outline-color: var(--chip-border);
+  --mdc-outlined-text-field-hover-outline-color: var(--accent);
+  --mdc-outlined-text-field-focus-outline-color: var(--accent);
+  --mdc-outlined-text-field-input-text-color: var(--chip-text);
+  --mdc-outlined-text-field-input-text-placeholder-color: var(--chip-faint);
+  --mdc-outlined-text-field-caret-color: var(--chip-text);
+  --mat-select-enabled-trigger-text-color: var(--chip-text);
+  --mat-select-placeholder-text-color: var(--chip-faint);
+  --mat-select-enabled-arrow-color: var(--chip-faint);
+
+  .sentence {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--cat-block-text);
+    overflow-wrap: anywhere;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .compact-field {
+    .mdc-text-field--outlined {
+      background: var(--chip-bg);
+      border-radius: 10px;
+    }
+
+    .mdc-notched-outline__leading,
+    .mdc-notched-outline__notch,
+    .mdc-notched-outline__trailing {
+      border-color: var(--chip-border) !important;
+    }
+
+    .mat-mdc-select-value,
+    .mat-mdc-select-placeholder,
+    input.mat-mdc-input-element {
+      font-size: 13px !important;
+    }
+
+    .mat-mdc-form-field-subscript-wrapper {
+      display: none;
+    }
+
+    .mat-mdc-form-field-infix {
+      padding-top: 2px !important;
+      padding-bottom: 2px !important;
+      min-height: 28px !important;
+    }
+  }
+
+  // What the step is (Move Cards, Game Start...)
+  .action-select, .trigger-select {
+    width: 210px;
+
+    .mat-mdc-select-value {
+      font-weight: 700;
+    }
+  }
+
+  .parameters {
+    display: contents;
+  }
+
+  .param-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    max-width: 100%;
+  }
+
+  .parameter {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  .param-select {
+    width: 170px;
+
+    .mdc-text-field--outlined {
+      background: transparent;
+    }
+
+    .mat-mdc-form-field {
+      --mat-select-enabled-trigger-text-color: var(--cat-block-text);
+      --mat-select-enabled-arrow-color: var(--cat-block-text);
+      --mdc-outlined-text-field-outline-color: transparent;
+    }
+
+    .mat-mdc-select-value {
+      opacity: 0.85;
+    }
+  }
+
+  .value-field {
+    width: 220px;
+  }
+
+  .remove-param-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--cat-block-text);
+    opacity: 0.6;
+    cursor: pointer;
+
+    mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+    }
+
+    &:hover {
+      opacity: 1;
+      color: var(--danger);
+    }
+  }
+
+  .add-param-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 15px;
+    border: 1px dashed var(--chip-faint);
+    background: transparent;
+    color: var(--cat-block-text);
+    font: 600 12px var(--font-body);
+    cursor: pointer;
+    opacity: 0.8;
+
+    &:hover {
+      opacity: 1;
+      border-color: var(--accent);
+    }
+  }
+}
+
+// The colored dot in the "Add a step" menu.
+.menu-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 12px;
+  border-radius: 4px;
+  vertical-align: middle;
+
+  &.cat-trigger {
+    background: var(--cat-trigger);
+  }
+
+  &.cat-condition {
+    background: var(--cat-condition);
+  }
+
+  &.cat-action {
+    background: var(--cat-action);
+  }
+}

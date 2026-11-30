@@ -1,39 +1,135 @@
-.nav-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 var(--space-2) !important;
-  min-height: 56px;
-  background: linear-gradient(135deg, #1e88e5 0%, #1565c0 100%) !important;
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 100;
 }
 
-:host-context(body.dark-theme) .nav-toolbar {
-  background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%) !important;
-}
-
-.nav-left,
-.nav-right {
+.nav-bar {
+  height: 64px;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 16px;
+  padding: 0 20px;
+  background: var(--header-bg);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-left, .nav-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .nav-center {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  padding: 0 var(--space-2);
+  flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.nav-btn {
-  display: flex !important;
+.logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  display: flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3) !important;
-  font-weight: 500 !important;
-  border-radius: var(--radius-md) !important;
-  transition: all var(--transition-fast) !important;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 19px;
+}
+
+.mode-switch {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.mode-link {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &.active {
+    background: var(--surface-0);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+.room-chip {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 500 14px var(--font-body);
+  cursor: pointer;
+  max-width: 340px;
+
+  .room-label {
+    color: var(--text-muted);
+  }
+
+  .room-id {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--accent);
+  }
+
+  &:hover {
+    border-color: var(--accent);
+  }
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 
   mat-icon {
     font-size: 20px;
@@ -42,121 +138,63 @@
   }
 
   &:hover {
-    transform: translateY(-1px);
-  }
-}
-
-.guide-btn,
-.theme-btn {
-  background: rgba(255, 255, 255, 0.15) !important;
-  color: white !important;
-  transition: all var(--transition-fast) !important;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.25) !important;
-    transform: scale(1.05);
-  }
-}
-
-.room-info {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  background: rgba(255, 255, 255, 0.1);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-full);
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.room-icon {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 18px;
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-.room-label {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 0.85rem;
-  flex-shrink: 0;
-}
-
-.room-id {
-  color: white;
-  font-weight: 500;
-  font-size: 0.85rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 300px;
-}
-
-.room-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex-shrink: 0;
-}
-
-.action-icon {
-  cursor: pointer;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 18px;
-  width: 18px;
-  height: 18px;
-  padding: 4px;
-  border-radius: var(--radius-sm);
-  transition: all var(--transition-fast);
-
-  &:hover {
-    color: white;
-    background: rgba(255, 255, 255, 0.15);
+    border-color: var(--accent);
+    color: var(--accent);
   }
 }
 
 .leave-btn {
-  background: linear-gradient(135deg, var(--error) 0%, var(--error-light) 100%) !important;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--danger);
+  background: transparent;
+  color: var(--danger);
+  font: 600 14px var(--font-body);
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
 
   &:hover {
-    background: linear-gradient(135deg, #d32f2f 0%, #ef5350 100%) !important;
+    background: var(--danger);
+    color: var(--surface-0);
   }
 }
 
-// Responsive styles
+.menu-heading {
+  padding: 8px 16px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+
 @media (max-width: 768px) {
-  .nav-toolbar {
-    padding: 0 var(--space-1) !important;
+  .nav-bar {
+    gap: 8px;
+    padding: 0 10px;
   }
 
-  .nav-btn {
-    padding: var(--space-2) !important;
-    min-width: unset !important;
-  }
-
-  .room-info {
-    padding: var(--space-1) var(--space-2);
-  }
-
-  .room-id {
-    max-width: 80px;
-    font-size: 0.75rem;
-  }
-
-  .action-icon {
-    font-size: 16px;
-    width: 16px;
-    height: 16px;
+  .room-chip {
+    max-width: 140px;
   }
 }
 
-@media (max-width: 480px) {
-  .room-id {
-    max-width: 60px;
-  }
+// Builders put a lot in the header: on smaller screens the room chip shrinks to its icon.
+@media (max-width: 1280px) {
+  .room-chip {
+    padding: 0 12px;
 
-  .nav-center {
-    padding: 0;
+    .room-label, .room-id {
+      display: none;
+    }
   }
 }

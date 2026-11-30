@@ -16,23 +16,3 @@
   background-color: transparent;
 }
 
-/* Dark theme styling */
-:host-context(body.dark-theme) {
-  .mat-mdc-table {
-    background: #242424 !important;
-  }
-
-  .mat-mdc-header-cell {
-    background: #2d2d2d !important;
-    color: #efefef !important;
-  }
-
-  .mat-mdc-cell {
-    color: #efefef !important;
-  }
-
-  .mat-mdc-row:hover {
-    background: rgba(255, 255, 255, 0.05) !important;
-  }
-}
-

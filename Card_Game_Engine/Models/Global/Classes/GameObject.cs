@@ -57,6 +57,18 @@ public class GameObject
     /// only when the player asks.
     /// </summary>
     public BotIntention? MyBotIntention { get; set; }
+
+    /// <summary>The game's name (null = unnamed).</summary>
+    public string? Name { get; set; }
+
+    /// <summary>The game's default look; each player may override it on their own browser.</summary>
+    public Card_Game_Engine.Engine.Appearance.GameAppearance? Appearance { get; set; }
+
+    /// <summary>
+    /// What just happened to the cards (moves and shuffles), in order, for the board to animate before it shows
+    /// this state. Only sent with the broadcast that follows the change, never on a resend.
+    /// </summary>
+    public List<CardMotion> Motions { get; set; } = new();
 }
 
 /// <summary>One visible variable value. OwnerId is 0 for game variables, else a player or team id.</summary>

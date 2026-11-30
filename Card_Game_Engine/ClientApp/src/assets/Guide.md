@@ -12,6 +12,25 @@ Welcome to the **Card Game Engine (CGE)**! This guide will help you navigate the
 2. **Note the Room ID**: Your unique Room ID will appear at the top of the screen.
 3. **Invite Friends**: Share the Room ID with friends to have them join the room.
 
+### The Builder
+
+The game builder has a menu on the left with pages, instead of a row of buttons and pop-up dialogs. The pages are grouped:
+
+- **Set the table**: `Board`, `Deck`, `Players & teams`.
+- **Make the rules**: `Variables`, `Move permissions` (only when that feature is on), `Rules`, `Buttons` (the manual triggers), `Features`.
+- At the bottom: `Look & feel`, `Checks`, `Import / export`.
+
+Pages that edit something (`Players & teams`, `Variables`, `Move permissions`, `Buttons`, `Features`) have an **Apply** button that puts the changes into the game, and **Discard changes** to undo changes made since the last Apply.
+
+The top bar holds:
+
+- the game's name: click it to type a name;
+- a check pill: `All good` or `N checks to look at`; click it to open Checks;
+- **Ask AI**: opens as a panel beside the page and can stay open while you work;
+- **Save & play**: sends the game to the table and opens Play.
+
+The old "Submit" button is now **Save & play**, and the old "Play Game" / "Create Game" buttons are now a **Build / Play** switch in the top bar.
+
 ### Setting Up Players
 
 #### Understanding Players vs Users
@@ -23,7 +42,7 @@ In CGE, **players** and **users** are separate concepts:
 
 #### Defining Players
 
-1. **Edit Players**: Click the `Edit Players` button during game setup.
+1. **Open Players & teams**: Click `Players & teams` in the builder menu (under "Set the table").
 2. **Add Players**: Click `Add Player` to create a new player.
 3. **Configure Each Player**:
 
@@ -36,43 +55,40 @@ In CGE, **players** and **users** are separate concepts:
     - **Right**: Views the grid from the right side
 
 4. **Maximum Players**: You can create up to 6 players.
+5. **Apply**: Click `Apply` to put the changes into the game; `Discard changes` undoes changes made since the last Apply.
 
 #### Teams (optional)
 
-Turn on **Teams** in `Features` to group players into teams that play as one side (e.g. 2 vs 2).
+Turn on **Teams** on the `Features` page to group players into teams that play as one side (e.g. 2 vs 2).
 
-- In `Players`, click `Add Team`, name it, and pick each player's team in the **Team** column.
+- In `Players & teams`, click `Add Team`, name it, and pick each player's team in the **Team** column.
 - Players with no team play on their own (the engine gives them a one-person team).
 - Teams show as chips in the builder and as a badge under each player during play.
+- Click `Apply` when you're done.
 
 ### Choosing Game Features
 
-Click `Features` to switch on only what your game uses. Rule dropdowns then show only the triggers and actions of the features that are on.
+Click `Features` in the builder menu to switch on only what your game uses. Rule dropdowns then show only the triggers and actions of the features that are on. Click `Apply` to keep the changes, or `Discard changes` to undo them.
 
 - **Teams**: players grouped into teams.
 - **Variables**: values the rules change and react to (on by default: scores are variables).
-- **Move Permissions**: who may move cards by hand, from and to which cells, and when (e.g. only on your turn).
+- **Move Permissions**: who may move cards by hand, from and to which cells, and when (e.g. only on your turn). When it is on, a `Move permissions` page appears under "Make the rules".
 - A feature your game already uses stays on and is locked until you stop using it.
 
 ### Setting Up the Game Board
 
-#### Select Cards
+#### The Board Page
 
-- **Choose Suits**: In the top-right corner, check the boxes for the suits you want (Hearts, Diamonds, Clubs, Spades).
-- **Add Card Values**: Click on the card values (Ace, Two, Three, etc.) to include them in your deck.
-- **View Selected Cards**: Selected cards will appear in a line at the top.
-- **Remove Cards**: Click on any card in the top line to remove it from your deck.
-
-#### Define the Grid
-
-- **Set Grid Size**: Adjust the `Width` and `Height` controls to set your desired grid size (e.g., 9x5).
+- **Set the board size**: On the `Board` page, use the − / + buttons next to `Width` and `Height` to set the grid size (e.g. 9x5). The preview fits the screen.
 - **Grid Reference**: Each cell in the grid is numbered, making it easier to reference in your game rules.
+- **Paint who sees a cell**: choose `All Players`, `No Players`, one player or one team, then click cells to paint them (see below).
+- **Other tools**: `Label cells`, `Deck starts here` and `Not used` (see below).
 
-#### Set Cell Visibility
+#### Paint Who Sees a Cell
 
 Define which players can see each cell by default:
 
-1. **Visibility Options**: You'll see a list of buttons representing:
+1. **Visibility Options**: Under "Paint who sees a cell" you'll see buttons for:
 
 - **All Players (Green)**: Cell is visible to all players
 - **No Players (Red)**: Cell is hidden from all players
@@ -103,7 +119,7 @@ Define which players can see each cell by default:
 
 Give cells short names like "Draw pile", "Table" or "South hand":
 
-1. Click `Label cells` under the visibility buttons.
+1. Click `Label cells` under Other tools on the `Board` page.
 2. Type the label, then click the cells it applies to (an empty label removes it).
 
 Labels show in the grid preview and on empty cells during play.
@@ -116,9 +132,16 @@ Click `Deck starts here`, then click the cell where the starting deck is placed 
 
 Click `Not used`, then click the cells your game doesn't need (click again to use a cell again). They are crossed out in the preview, left blank on the board during play, and cards can never be moved there by hand.
 
+#### The Deck Page
+
+- **Choose Suits**: Tick the suits you want under "Suits to add" (Hearts, Diamonds, Clubs, Spades).
+- **Add Card Values**: Click a value (Ace … King, Joker) under "Add a value" to add those cards in the ticked suits.
+- **View the Deck**: The deck shows as a grid of cards.
+- **Remove Cards**: Click any card in the deck to remove it.
+
 ### Move Permissions
 
-Turn on **Move Permissions** in `Features`, then click `Permissions` to decide who may move cards by hand. Buttons and rules can always move cards.
+Turn on **Move Permissions** on the `Features` page, then click `Move permissions` in the builder menu to decide who may move cards by hand. Buttons and rules can always move cards. Click `Apply` to keep the changes.
 
 1. **Default**: choose what happens when no line matches a move: `Allow every move` or `Deny every move`.
 2. **Lines**: click `Add Line`. Each line reads as a sentence, e.g. "Deny Bob taking from Hand B when [Current] <> me":
@@ -136,7 +159,7 @@ When this feature is on, spectators can't move cards.
 
 ### Game Variables
 
-Turn on **Variables** in `Features`, then click `Variables` to define values your rules can change and react to: rounds, phases, whose turn it is, bids, scores.
+Turn on **Variables** on the `Features` page, then click `Variables` in the builder menu to define values your rules can change and react to: rounds, phases, whose turn it is, bids, scores. Click `Apply` to keep the changes.
 
 - **Name**: what players see and what formulas use, e.g. `[Round]`.
 - **Type**: Number, Yes / No, Choice (an ordered list such as Deal, Bid, Play; drag to reorder), Player, or Player list (e.g. a turn order).
@@ -144,13 +167,13 @@ Turn on **Variables** in `Features`, then click `Variables` to define values you
 - **Starting value**: every variable goes back to it when the game starts.
 - **Who can see it**: Everyone, its owner (the player, or the team's members), the owner's team, specific players or teams. Pick nothing to hide it (only rules use it).
 
-**Each card**: a variable that belongs to `Each card` has one fixed value per card, e.g. Blackjack points or Hearts penalties. Its value is a value or a formula about the card, using the built-in card values `[Rank]`, `[Suit]`, `[Color]` and `[Name]` (e.g. `min([Rank], 10)`). Add **Exceptions** to give some cards another value ("Cards where [Rank] = Ace get 14"); the first exception that matches wins. A card variable can use other card variables (`[Points] * 2`), as long as they don't use each other in a loop. The **Card Values** table at the bottom of the dialog lists every card of the deck with each card variable's value and updates as you edit. Type a value in a box to give that one card its own value: it is pinned (📌) and formulas no longer change it, so even two copies of the same card can differ. Clear the box, or click the pin, to let the formula decide again. Card values never change during the game, and players don't see them; rules read them.
+**Each card**: a variable that belongs to `Each card` has one fixed value per card, e.g. Blackjack points or Hearts penalties. Its value is a value or a formula about the card, using the built-in card values `[Rank]`, `[Suit]`, `[Color]` and `[Name]` (e.g. `min([Rank], 10)`). Add **Exceptions** to give some cards another value ("Cards where [Rank] = Ace get 14"); the first exception that matches wins. A card variable can use other card variables (`[Points] * 2`), as long as they don't use each other in a loop. The **Card Values** table at the bottom of the page lists every card of the deck with each card variable's value and updates as you edit. Type a value in a box to give that one card its own value: it is pinned (📌) and formulas no longer change it, so even two copies of the same card can differ. Clear the box, or click the pin, to let the formula decide again. Card values never change during the game, and players don't see them; rules read them.
 
 New games start with a **Score** variable (a number per player, visible to everyone). Rename it, change it or delete it like any other variable.
 
 ### Checking Your Game
 
-Click `Check` to check the game against the engine's rules (no AI involved). It lists:
+Click the check pill in the top bar (`All good` or `N checks to look at`) to check the game against the engine's rules (no AI involved). It lists:
 
 - **Errors**: things that won't work (a cell outside the board, a player that doesn't exist, a formula with an unknown variable, more than 20 buttons).
 - **Warnings**: things that are probably wrong:
@@ -162,39 +185,65 @@ Click `Check` to check the game against the engine's rules (no AI involved). It 
     - card variable mistakes
 - **Tips**: tidier ways to write the same thing (values that only repeat a default).
 
+### Look & feel
+
+Click `Look & feel` at the bottom of the builder menu to choose how the game looks when it is played:
+
+- **Theme**: `Felt Lounge`, `Arcade Night` or `Paper`.
+- **Table**: `Green felt`, `Blue felt`, `Walnut` or `Midnight stage`.
+- **Card back**: `Burgundy`, `Felt gold`, `Sunburst` or `Minimal`.
+- **Card face**: `Classic`, `Big index` or `Four-colour`.
+- **Card speed**: `Slow`, `Normal` or `Fast`.
+
+A preview shows your choices. `Theme's choice` leaves a row to the default. Players can still pick their own look (see "Your Own Look" under During Gameplay).
+
+`Paper` is the light theme; `Felt Lounge` is the default.
+
 ### Adding Manual Triggers
 
-Manual triggers allow you to create custom buttons that can trigger actions during the game.
+Manual triggers are the buttons players press during the game.
 
-1. **Add Manual Trigger**: Click on the `Add Manual Trigger` button in the top-left bar.
-2. **Configure Manual Trigger**:
+1. **Open Buttons**: Click `Buttons` in the builder menu (under "Make the rules").
+2. **Add a button**: Click `Add Trigger`.
+3. **Configure the button**:
 
-- **Name**: Enter a name for the manual trigger button.
-- **Description**: Provide a brief description of what the trigger does.
-- **Visible To**: Multi-select which players can see and use the trigger. You can select multiple players, making the trigger visible only to those players.
+- **Name**: Enter a name for the button.
+- **Description**: Provide a brief description of what the button does.
+- **Visible To**: Multi-select which players can see and use the button. You can select multiple players, making the button visible only to those players.
 - **Available When** (optional): a formula that must be true for the button to work, e.g. `[Current] = me` (only on your turn) or `[Phase] = Bid`. A button with an Available When formula also gets an **Otherwise** choice: **Greyed out** (as before, the button stays visible but can't be used) or **Hidden** (the button only appears while it can be used, e.g. "Play again" only at game over). While the formula is false the server refuses the button.
 
-3. **Managing Manual Triggers**:
+4. **Managing buttons**:
 
-- **Duplicate**: Click the copy icon next to any manual trigger to create a duplicate with the same settings.
-- **Delete**: Click the delete icon to remove a manual trigger.
+- **Duplicate**: Click the copy icon next to any button to create a duplicate with the same settings.
+- **Delete**: Click the delete icon to remove a button.
 
-4. **Limit**: You can add up to 20 manual triggers.
+5. **Limit**: You can add up to 20 buttons.
+6. **Apply**: Click `Apply` to put the changes into the game.
 
 ### Using Manual Triggers in Rules
 
-- Each manual trigger you create will appear as a trigger option in your rules, with its name followed by "(Manual)".
-- You can select these manual triggers when setting up your game rules, allowing assigned players to trigger specific actions by clicking the manual trigger buttons during gameplay.
+- Each button you create will appear as a trigger option in your rules, with its name followed by "(Manual)".
+- You can select these buttons when setting up your game rules, allowing assigned players to trigger specific actions by clicking the buttons during gameplay.
 
 ### Importing a Game
 
-Click `Import` and paste a game setup (JSON). Tick **Remove values that only repeat a default** if you want parameters such as "Card Count 1" left out; it is off by default, so imports load exactly as written. The choice is remembered and also applies to games loaded from the AI chat.
+Click `Import / export` at the bottom of the builder menu. There you can:
+
+- **Start from a sample**: each CGE version adds one that shows what's new; v0.29's is "War: new look showcase".
+- **Open a file**: click `Open a file` and pick a .json file.
+- **Paste JSON**: paste a game setup in the `Game JSON` box.
+
+As you type, a summary shows what the JSON holds ("2 players · 10 rules · 52 cards"), and the `Import` button stays disabled until the JSON reads as a game. Importing replaces the game in the builder and opens Rules.
+
+Tick **Remove values that only repeat a default** if you want parameters such as "Card Count 1" left out; it is off by default, so imports load exactly as written. The choice is remembered and also applies to games loaded from the AI chat.
+
+**Export**: click `Copy game JSON` to copy the current game.
 
 ### Creating a Game with AI
 
 Instead of building everything by hand, you can describe a game and let an AI build the setup for you.
 
-1. **Open the Chat**: Click the `Create with AI` button in the top bar of the game setup screen.
+1. **Open Ask AI**: Click `Ask AI` in the top bar. It opens as a panel beside the page and can stay open while you work.
 2. **Describe Your Game**: Write the game's rules in your own words (players, dealing, turns, scoring, who sees which cards). You can also click one of the example prompts.
 3. **Answer Questions**: How much the AI asks is set with `Questions` under the message box (you can change it at any time):
     - **Just build it**: no questions; the AI picks the usual rules and lists the choices it made.
@@ -205,16 +254,16 @@ Instead of building everything by hand, you can describe a game and let an AI bu
 4. **Read the Result**: The AI replies with:
     - **Cells**: what each grid cell is used for and who can see it
     - **How to Play**: which cards to move by hand and what each button does
-    - **A Game Card**: a summary of the generated setup (players, rules, cards, manual triggers, grid size)
-    - **Checks**: the same checks as the `Check` button. Click `Ask the AI to fix these` to send them back to the AI (only when you choose to)
-5. **Load the Game**: Click `Load into game builder` on the game card. The players, grid, cell visibility, deck, manual triggers and rules are filled in, and you can edit everything by hand as usual.
+    - **A Game Card**: a summary of the generated setup (players, rules, cards, buttons, grid size)
+    - **Checks**: the same checks as the `Checks` page. Click `Ask the AI to fix these` to send them back to the AI (only when you choose to)
+5. **Load the Game**: Click `Load into game builder` on the game card. The players, grid, cell visibility, deck, buttons and rules are filled in, and you can edit everything by hand as usual.
 6. **Refine**: Keep chatting to change the game ("make the deck 32 cards", "add a reset scores button"). Every reply contains the complete updated setup.
 
 - **Choosing the AI**: Pick the AI provider from the `AI` list under the message box.
-- **Conversation**: The conversation stays while the app is open, even if you close the chat. Click `New chat` to start over.
+- **Conversation**: The conversation stays while the app is open, even if you close the panel. Click `New chat` to start over.
 - **If Loading Fails**: The app shows what is wrong; click `Ask the AI to fix it` to send the error back to the AI.
-- **Copy JSON**: Use the copy icon on the game card to copy the generated setup and later paste it with the `Import` button.
-- **Hand Moves First**: Generated games use card moves by hand where possible, and manual triggers only for bulk moves (dealing, collecting), checks and scores.
+- **Copy JSON**: Use the copy icon on the game card to copy the generated setup and later paste it in `Import / export`.
+- **Hand Moves First**: Generated games use card moves by hand where possible, and buttons only for bulk moves (dealing, collecting), checks and scores.
 - **Explained Setups**: Generated games label their cells and give every rule a short description of what it is for.
 
 ---
@@ -223,12 +272,25 @@ Instead of building everything by hand, you can describe a game and let an AI bu
 
 ### Overview
 
-Rules in CGE consist of **Triggers**, **Actions**, and optional **Inner Rules**. You can create multiple rules to design complex game logic that works with any number of players.
+Rules in CGE consist of **Triggers**, **Actions**, and optional **Inner Rules**. You can create multiple rules to design complex game logic that works with any number of players. An open rule reads as sentences in coloured groups: **WHEN** (its triggers), **DO** (its actions, in order) and **THEN** (its inner rules).
 
 ### Adding a Rule
 
-- Click **Add Rule** to begin creating a new rule.
-- **Description** (optional): write what the rule is for in the note at the top of the rule.
+- On the `Rules` page, click **New rule** to begin creating a new rule.
+- **Name** (optional): type a name in the rule's title box.
+- **Add steps** with the three buttons under the rule: **+ When**, **+ Do** and **+ Then check**. A rule with no trigger never runs.
+
+### Reading a Rule
+
+Rules start folded to one summary line, e.g. "When “Battle” is pressed · 2 actions". Click the line to open the rule.
+
+An open rule reads as sentences in coloured groups:
+
+- **WHEN**: its triggers. Several triggers mean any one of them can start the rule.
+- **DO**: its actions, in order.
+- **THEN**: its inner rules. They run after the actions, each only if its own condition holds.
+
+Each step shows a sentence, such as "Move all card(s) from P2 Battle to P1 Won cards". The chips under it are where you choose the values; `+ Option` adds an optional value.
 
 ### Managing Rules
 
@@ -242,7 +304,8 @@ Each rule can be managed using the buttons that appear when you hover over it:
 
 Within each rule, triggers and actions can also be managed:
 
-- **Add**: Click **+ Trigger** or **+ Action** to add new triggers or actions to the rule.
+- **Add**: Use **+ When**, **+ Do** or **+ Then check** under the rule.
+- **Choose values**: click the chips under a step; `+ Option` adds an optional value.
 - **Duplicate**: Hover over a trigger or action and click the copy icon to duplicate it with all its parameters.
 - **Delete**: Hover over a trigger or action and click the close icon to remove it.
 - **Reorder**: Drag and drop triggers and actions to reorder them within the rule or move them between different rules.
@@ -256,7 +319,7 @@ Within each rule, triggers and actions can also be managed:
     - **Variable**: Triggered when a variable meets a comparison (=, <>, <, >).
     - **Condition**: Triggered when a formula is true, e.g. `max([Score]) >= 21`.
     - **Formula Trigger**: Triggers when a card-chain condition evaluates to true.
-    - **Manual Triggers**: Any manual triggers you've added will appear here (e.g., "Draw Card (Manual)").
+    - **Manual Triggers**: Any buttons you've added will appear here (e.g., "Draw Card (Manual)").
 
 ### Adding Actions
 
@@ -267,10 +330,11 @@ Within each rule, triggers and actions can also be managed:
     - **Add To Variable**: Add an amount to a number variable (e.g. points to a Score).
     - **Advance Variable**: Move to the next player, the next phase, or +1.
     - **Change Player List**: Reverse, rotate or shuffle a player list, or remove/add a player.
+    - **Pause**: Hold the board still so players can see what just happened.
 
 ### Using Inner Rules
 
-- **Add Inner Rules**: Click **Add Inner Rule** within an existing rule.
+- **Add Inner Rules**: Click **+ Then check** within an existing rule.
 - **Create Complex Logic**: Inner rules allow you to implement "AND" logic within a parent rule, combining multiple conditions.
 - **Checked when the outer rule fires**: inner rules are checked against the game as it is when their outer rule fires, so they work as branches ("if slot 11 is empty, deal there").
 - **Important Note**: Inner rules evaluate based on the initial state of the game when the parent rule is triggered. Actions executed by the parent rule do not affect the inner rules during that execution cycle.
@@ -343,8 +407,8 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 ### Manual Triggers
 
 - **Parameters**:
-    - **Trigger Name**: Select the manual trigger you've created (e.g., "Draw Card (Manual)").
-    - **Description**: These triggers activate when the corresponding manual trigger button is clicked during gameplay by a user assigned to a player that can see the trigger.
+    - **Trigger Name**: Select the button you've created (e.g., "Draw Card (Manual)").
+    - **Description**: These triggers activate when the corresponding button is clicked during gameplay by a user assigned to a player that can see the button.
 
 ---
 
@@ -407,6 +471,13 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
     - **Style**: **Toast** (small, fades away), **Banner** (stays at the top of the board), or **Big title** (centred, stays until closed).
     - **To players / To teams / To player (formula)** (optional): who sees the message: players (or `me`), teams, or a player from a formula like `[Current]`. Nobody chosen = everyone.
 
+### Pause
+
+- **Parameter**:
+    - **Seconds**: how long the board holds still (default 1, at most 10).
+- Holds the board still for that long so players can see what just happened (e.g. both battle cards) before the next step plays. Only the animation waits: the rules carry on at once, so a Pause never changes the game.
+- **Tip**: one pause right after cards are revealed, before they are collected. Don't pause after every action.
+
 ---
 
 ## Tips for Creating Rules
@@ -417,7 +488,7 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 - **Understand Logic**: Remember, multiple triggers within a rule work as "OR" logic, while inner rules enable "AND" logic.
 - **Avoid Infinite Loops**: Be cautious when creating rules that could trigger each other indefinitely. Currently, the system does not prevent infinite loops automatically.
 - **Duplicate Actions**: Actions listed in your rules all run, even identical ones (e.g. two "+1 Score" for two reasons). Only actions fired automatically by state checks are not queued twice.
-- **Check Often**: Click `Check` to catch mistakes before playing.
+- **Check Often**: Click the check pill in the top bar to catch mistakes before playing.
 
 ---
 
@@ -425,8 +496,8 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 
 ### Before Starting the Game
 
-1. **Navigate to Play**: Once your game setup is complete, click `Navigate To Play`.
-2. **Open Assignment Dialog**: In the play area, click the `Assign Players` button.
+1. **Go to Play**: Once your game setup is complete, click `Save & play` (or use the Build / Play switch in the top bar).
+2. **Open the Seats**: Before the deal, click `Seat players` in the middle of the table; afterwards, click `Seats` in the `Host` box on the right.
 3. **View Connected Users**: You'll see a list of all users connected to the room (shown as User 1, User 2, etc.).
 4. **Assign Users to Players**:
 
@@ -454,7 +525,7 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 
 The room creator can let bots play seats to test a game alone (bots don't count toward the room's 10 people):
 
-1. In `Assign Players`, switch on `Bot` for a seat (or click `Bots` in the play area, pick a seat and click `Add bot`).
+1. Click `Bots` in the middle of the table before the deal, or in the `Host` box afterwards; pick a seat and click `Add bot` (or switch on `Bot` for a seat in `Seats`).
 2. Each bot picks a **random** legal move or one of its player's available buttons, and the panel shows it as **Next**.
 3. Choose how it acts:
     - **Manual**: it acts only when you click `Approve`.
@@ -469,7 +540,7 @@ A seat can have a person **and** a bot. The person sees that seat and can play i
 
 ## Starting the Game
 
-1. **Start Game**: Click the `Start Game` button to begin playing.
+1. **Start Game**: Before the deal, the host sees `Seat players`, `Bots` and `Start game` in the middle of the table; afterwards the `Host` box on the right has `Start game`, `Seats` and `Bots`. Click `Start game`.
 2. **No Assignment Required**: The game can start even if not all players are assigned to users. Unassigned players simply won't have anyone controlling them until someone is assigned.
 3. **Player Perspectives**: Each assigned user will see the grid rotated according to their player's perspective setting.
 
@@ -479,20 +550,33 @@ A seat can have a person **and** a bot. The person sees that seat and can play i
 
 ### Viewing the Interface
 
+The board is drawn on a card table.
+
+- **Banner**: at the top of the board. It says "Your move" with what you can do (e.g. "Pick a card from P1 Deck"), "Waiting for the others", or "Watching" when you have no seat. Cards you can pick up glow softly.
+- **Dock**: buttons (manual triggers) and `Hint` sit in a dock at the bottom right of the table. Only buttons visible to your player are shown; buttons that can't be used right now are greyed out.
 - **Players Panel**: On the right side:
     - Game and team variables you may see (e.g. Round, Phase, Current, team scores) at the top
     - Each assigned player with their user's name, their team badge, and the player variables you may see (e.g. Score, your own Bid)
-- **Manual Triggers**: Displayed on the top bar (right side) after the game starts. Only manual triggers visible to your assigned player will be shown; buttons that aren't available right now (e.g. not your turn) are greyed out.
+- **Table log**: Under the players, a list of recent moves.
+- **Host box**: The room creator also sees a `Host` box on the right with `Start game`, `Seats` and `Bots`.
 - **Spectator Count**: The number of spectators is displayed in the interface.
 
 ### Viewing Decks
 
 - Players can see the top card of each deck (based on visibility settings for their player).
 
+### Card Moves
+
+Card moves are animated: cards slide from cell to cell one action at a time, shuffles wiggle the pile, and a Pause action holds the board.
+
+- A card flies face up only to players who could see it at that moment; others see its back.
+- Scores, buttons and messages update when the cards have landed.
+- While cards are moving the board waits (banner: "Cards on the move…"), so clicks can't jump ahead. Bots also wait for the cards.
+
 ### Moving Cards
 
-1. **Select a Card**: Click on the position where the card is located (you move the top card). In games with Move Permissions, only cards you may take can be picked up, and the cells you can't put the card on are greyed out.
-2. **Choose Visibility**: On the left middle side of the screen, you will see the visibility options (hidden when the game only allows `Cell`, since there is nothing to choose):
+1. **Select a Card**: Click the pile where the card is located (you move the top card). Cards you can pick up glow softly. In games with Move Permissions, only cards you may take can be picked up, and the cells you can't put the card on are greyed out.
+2. **Choose how it lands**: When the game allows a choice, `Place as` in the dock chooses how the card lands. This replaces the old "View Layers" panel; the choice is hidden when the game only allows `Cell`, since there is nothing to choose:
 
 - **Cell (Blue)**: The card will take the same visibility as the destination cell defined in the game setup. This is the default and most commonly used option.
 - **Keep (Gray)**: The card will keep its current visibility state.
@@ -501,14 +585,15 @@ A seat can have a person **and** a bot. The person sees that seat and can play i
 - **Team (Blue)**: The card will be visible to you and your team (team games only).
 - **Hidden (Red)**: The card will be hidden from all players.
 
-3. **Set Visibility**:
+3. **Move the Card**: Click the destination to move the card there with the chosen visibility. When you select a card, it has a shadow showing how it will land.
+4. **Use Buttons**: Click the buttons in the dock (if visible to your player) to perform custom actions you've defined.
+5. **Hint**: Click `Hint` in the dock to see one thing you can do now (a move or a button), highlighted for a few seconds.
 
-- **Select Visibility**: Before moving the card, select the desired visibility option from the list on the left middle side of the screen.
-- **Visual Indicator**: When you select a card, it will have a shadow indicating the selected visibility option.
-- **Move the Card**: Click on the destination to move the card there with the selected visibility.
+### Your Own Look
 
-4. **Use Manual Triggers**: Click on manual trigger buttons (if visible to your player) to perform custom actions you've defined.
-5. **Hint**: Click `Hint` to see one thing you can do now (a move or a button), highlighted for a few seconds.
+- The palette button in the top bar switches the theme: `Felt Lounge`, `Arcade Night` or `Paper`.
+- `Cards, table & motion…` in the same menu opens your own choices: theme, table, card back, card face, card speed, and `Reduce motion`.
+- Your choices are saved on this browser and win over the game's look. `Use the game's look` clears them.
 
 ---
 

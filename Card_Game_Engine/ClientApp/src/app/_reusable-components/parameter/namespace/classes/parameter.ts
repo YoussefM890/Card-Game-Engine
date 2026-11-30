@@ -14,6 +14,10 @@ export class Parameter {
   canBeDuplicated?: boolean;
   /** Id of the sibling parameter this one depends on (VariableValue: the variable parameter). */
   dependsOn?: number;
+  /** Stable name used in sentences, e.g. "toPositions". */
+  key?: string;
+  /** What the engine uses when the parameter is left out. */
+  defaultValue?: string;
 
   constructor(
     id: ActionParameterEnum | TriggerParameterEnum,

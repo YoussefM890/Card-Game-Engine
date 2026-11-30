@@ -1,3 +1,4 @@
+import {Appearance} from "../../shared/services/theme.service";
 import {normalizePermissions} from "../namespace/classes/move-permission";
 import {FormArray, FormBuilder, FormControl, FormGroup} from "@angular/forms";
 
@@ -75,6 +76,8 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any) {
     : []);
 
   form.get('permissions').setValue(normalizePermissions(data.permissions));
+  form.get('name').setValue(typeof data.name === 'string' ? data.name : '');
+  form.get('appearance').setValue(normalizeAppearance(data.appearance));
 
   // Emit a single event after all updates are complete
   playersArray.updateValueAndValidity({emitEvent: true});
@@ -229,4 +232,15 @@ function removeTrailingCommas(text: string): string {
     out += c;
   }
   return out;
+}
+
+/** Keeps only the appearance fields CGE knows, as strings; anything else is dropped. */
+function normalizeAppearance(value: any): Appearance {
+  const pick = (v: any) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  return value && typeof value === 'object'
+    ? {
+      theme: pick(value.theme), table: pick(value.table), cardBack: pick(value.cardBack),
+      cardFace: pick(value.cardFace), animationSpeed: pick(value.animationSpeed),
+    }
+    : {};
 }

@@ -42,6 +42,10 @@ export class GridComponent implements OnInit {
   @Input() deckCell: number | null = null;
   /** Play grids: cells greyed out because the selected card can't go there. */
   @Input() blockedCells: Set<number> | null = null;
+  /** Play grids: cells you may pick a card up from right now (they glow softly). */
+  @Input() movableCells: Set<number> | null = null;
+  /** Play grids: drawn on the table (felt) instead of as plain boxes. */
+  @Input() onTable = false;
   @Output() cellClick: EventEmitter<any> = new EventEmitter<any>();
   mode: GridDisplayMode = GridDisplayMode.DEFAULT;
   previousIndex: number = null;

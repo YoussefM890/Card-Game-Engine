@@ -12,7 +12,7 @@
     @for (variable of variablesArray.controls; track variable; let i = $index) {
       <div class="variable-card" [formGroupName]="i">
         <!-- Header: name and delete -->
-        <div class="card-header">
+        <div class="variable-head">
           <mat-form-field appearance="fill" class="name">
             <mat-label>Name</mat-label>
             <input formControlName="name" matInput>
@@ -24,7 +24,7 @@
         </div>
 
         <!-- What it is -->
-        <div class="row">
+        <div class="field-row">
           <mat-form-field appearance="fill">
             <mat-label>Type</mat-label>
             <mat-select (selectionChange)="onTypeChange(variable)" formControlName="type">
@@ -165,7 +165,7 @@
 
         <!-- Who can see it (card values aren't shown to players) -->
         @if (!isCard(variable)) {
-        <div class="row" formGroupName="visibility">
+        <div class="field-row" formGroupName="visibility">
           <mat-form-field appearance="fill">
             <mat-label>Who can see it</mat-label>
             <mat-select (selectionChange)="onAudiencesChange(variable, $event.value)" formControlName="audiences"
@@ -271,5 +271,5 @@
     <mat-icon>add</mat-icon>
     Add Variable
   </button>
-  <button (click)="save()" color="accent" mat-raised-button>Save</button>
+  <button (click)="save()" color="accent" mat-raised-button>Apply</button>
 </div>

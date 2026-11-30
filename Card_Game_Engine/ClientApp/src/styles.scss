@@ -1,3 +1,10 @@
+@import 'themes/felt';
+@import 'themes/arcade';
+@import 'themes/paper';
+@import 'themes/table';
+@import 'themes/rules';
+@import 'themes/material';
+
 // ============================================
 // DESIGN SYSTEM - CSS VARIABLES
 // ============================================
@@ -94,71 +101,6 @@
 }
 
 // ============================================
-// DARK THEME OVERRIDES
-// ============================================
-body.dark-theme {
-  // Neutral Colors - for dark mode surfaces
-  --gray-50: #1a1a1a;
-  --gray-100: #2d2d2d;
-  --gray-200: #3d3d3d;
-  --gray-300: #4d4d4d;
-  --gray-400: #6b6b6b;
-  --gray-500: #8b8b8b;
-  --gray-600: #a0a0a0;
-  --gray-700: #b8b8b8;
-  --gray-800: #d4d4d4;
-  --gray-900: #efefef;
-
-  // Keep primary colors vibrant for dark mode (not inverted)
-  --primary-50: #e3f2fd;
-  --primary-100: #bbdefb;
-  --primary-200: #90caf9;
-  --primary-300: #64b5f6;
-  --primary-400: #42a5f5;
-  --primary-500: #2196f3;
-  --primary-600: #1e88e5;
-  --primary-700: #1976d2;
-  --primary-800: #1565c0;
-  --primary-900: #0d47a1;
-
-  // Keep accent/orange colors the same as light mode
-  --accent-50: #fff3e0;
-  --accent-100: #ffe0b2;
-  --accent-200: #ffcc80;
-  --accent-300: #ffb74d;
-  --accent-400: #ffa726;
-  --accent-500: #ff9800;
-  --accent-600: #fb8c00;
-  --accent-700: #f57c00;
-  --accent-800: #ef6c00;
-  --accent-900: #e65100;
-
-  // Shadows - more visible on dark backgrounds
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
-
-  // Background
-  --bg-primary: linear-gradient(135deg, #1e3a5f 0%, #2d1f4e 100%);
-  --bg-secondary: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-  --bg-card: #242424;
-  --bg-surface: #1a1a1a;
-
-  // Text colors
-  --text-primary: #efefef;
-  --text-secondary: #b8b8b8;
-  --text-muted: #8b8b8b;
-
-  // Border colors
-  --border-color: #3d3d3d;
-  --border-color-light: #2d2d2d;
-
-  // Dark theme specific - toolbar gradient
-  --toolbar-gradient: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
-}
-
-// ============================================
 // BASE STYLES
 // ============================================
 html, body {
@@ -168,6 +110,7 @@ html, body {
 
 body {
   margin: 0;
+  -webkit-font-smoothing: antialiased;
   padding: 0;
   box-sizing: border-box !important;
   background: var(--bg-secondary);
@@ -180,13 +123,13 @@ body {
 }
 
 body, app-root {
-  font-family: 'Inter', 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: var(--font-body, 'Inter', 'Segoe UI', Roboto, sans-serif) !important;
   font-size: 14px;
   line-height: 1.5;
 }
 
 .mdc-form-field {
-  font-family: 'Inter', 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: var(--font-body, 'Inter', 'Segoe UI', Roboto, sans-serif) !important;
 }
 
 // ============================================
@@ -341,13 +284,11 @@ body, app-root {
   }
 }
 
-// Fix accent buttons to have white text in dark theme
-body.dark-theme {
-  .mat-mdc-raised-button.mat-accent,
-  .mat-mdc-unelevated-button.mat-accent,
-  .mat-mdc-flat-button.mat-accent {
-    color: white !important;
-  }
+// Accent buttons use the theme's text color for the accent (dark text on gold or teal)
+.mat-mdc-raised-button.mat-accent,
+.mat-mdc-unelevated-button.mat-accent,
+.mat-mdc-flat-button.mat-accent {
+  color: var(--accent-contrast) !important;
 }
 
 // ============================================
@@ -371,13 +312,10 @@ body.dark-theme {
 // TOOLBAR ENHANCEMENTS
 // ============================================
 .mat-toolbar {
-  background: linear-gradient(135deg, #1e88e5 0%, #1565c0 100%) !important;
-  color: white !important;
-  box-shadow: var(--shadow-md);
-}
-
-body.dark-theme .mat-toolbar {
-  background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%) !important;
+  background: var(--header-bg) !important;
+  color: var(--text) !important;
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
 }
 
 // ============================================
@@ -492,4 +430,36 @@ body.dark-theme .mat-toolbar {
 
 .animate-slide-in {
   animation: slideIn var(--transition-normal) ease-out;
+}
+
+// ============================================
+// THEME-WIDE TYPE AND FOCUS
+// ============================================
+h1, h2, h3, .display-font {
+  font-family: var(--font-display);
+}
+
+// Icons keep their icon font (a tooltip adds a mat-mdc class to them too).
+[class*="mat-mdc"]:not(.mat-icon):not(.material-icons), [class*="mdc-"]:not(.mat-icon):not(.material-icons) {
+  font-family: var(--font-body) !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+// Reduce motion: the player's setting or the system's
+body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

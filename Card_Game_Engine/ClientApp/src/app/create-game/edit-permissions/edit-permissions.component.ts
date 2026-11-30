@@ -110,10 +110,10 @@ export class EditPermissionsComponent {
   /** Highlights the line's cells in its picker. */
   cellStyles(entry: MovePermission): Record<number, CssStyle[]> {
     const styles: Record<number, CssStyle[]> = {};
-    const color = entry.effect === PermissionEffectEnum.Allow ? '#4caf50' : '#f44336';
+    const color = entry.effect === PermissionEffectEnum.Allow ? 'var(--success)' : 'var(--danger)';
     for (const cell of entry.cells) {
       styles[cell] = [
-        new CssStyle(CssStyleEnum.Background, color + '55'),
+        new CssStyle(CssStyleEnum.Background, `color-mix(in srgb, ${color} 35%, transparent)`),
         new CssStyle(CssStyleEnum.BoxShadow, `0 0 0 2px ${color}`),
       ];
     }

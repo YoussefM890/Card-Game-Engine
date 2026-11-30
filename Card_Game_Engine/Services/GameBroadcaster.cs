@@ -28,8 +28,15 @@ public class GameBroadcaster
 
     public async Task GameObject(Room room)
     {
-        foreach (var user in room.Users)
-            await GameObjectTo(room, user.Id);
+        // Each user gets the moves since the last broadcast, then they are spent.
+        var objects = room.Users.Select(user => (user.Id, Game: Build(room, user.Id, withMotions: true))).ToList();
+        // People watch these moves play out; bots wait until they have (see BotService).
+        var watchMs = MotionTiming.EstimateMs(room.PendingMotions, room.Appearance?.AnimationSpeed);
+        var start = room.AnimationBusyUntil > DateTime.UtcNow ? room.AnimationBusyUntil : DateTime.UtcNow;
+        room.AnimationBusyUntil = start.AddMilliseconds(watchMs);
+        room.PendingMotions.Clear();
+        foreach (var (userId, game) in objects)
+            await _hub.Clients.Client(userId).SendAsync("ReceiveGameObject", game);
         await Messages(room);
     }
 
@@ -47,7 +54,7 @@ public class GameBroadcaster
                     (room.GetPlayerIdForUser(user.Id) is not { } playerId || !message.PlayerIds.Contains(playerId)))
                     continue;
                 await _hub.Clients.Client(user.Id).SendAsync("ReceiveGameMessage",
-                    new { title = message.Title, text = message.Text, style = (int)message.Style });
+                    new { title = message.Title, text = message.Text, style = (int)message.Style, step = message.Step });
             }
         }
     }
@@ -66,7 +73,8 @@ public class GameBroadcaster
     }
 
     /// <summary>The game state one user may see: their view of the grid, their buttons and their moves.</summary>
-    public static GameObject Build(Room room, string userId)
+    /// <param name="withMotions">Include the pending card moves (only the broadcast right after them does).</param>
+    public static GameObject Build(Room room, string userId, bool withMotions = false)
     {
         var playerId = room.GetPlayerIdForUser(userId);
         return new GameObject(
@@ -85,6 +93,9 @@ public class GameBroadcaster
             MyBotIntention = playerId is { } p && BotSeat.PlayerIdOf(userId) == null
                 ? room.GetBot(p)?.Intention
                 : null,
+            Name = room.GameName,
+            Appearance = room.Appearance,
+            Motions = withMotions ? room.GetTransferMotions(userId) : new(),
         };
     }
 

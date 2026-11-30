@@ -25,6 +25,8 @@ public class ActionFunctions
         List<int> fromPositions = action.FromPositions ?? new List<int> { action.FromPosition!.Value };
         List<int> toPositions = action.ToPositions ?? new List<int> { action.ToPosition!.Value };
         List<Card> movedCards = new();
+        // Where each moved card came from, to report the moves for the board's animation.
+        Dictionary<Card, int> origins = new(ReferenceEqualityComparer.Instance);
 
         // Get the player ID of the user who invoked this action (for Private visibility)
         int? currentPlayerId = userId != null ? _room.GetPlayerIdForUser(userId) : null;
@@ -44,6 +46,8 @@ public class ActionFunctions
                     $"Warning: Only {cardsToMove} cards available to move from {fromPosition}, less than the requested {requestedCount}.");
             }
 
+            foreach (var card in fromGridItem.Cards.Take(cardsToMove))
+                origins[card] = fromPosition;
             movedCards.AddRange(fromGridItem.Cards.Take(cardsToMove));
             fromGridItem.Cards.RemoveRange(0, cardsToMove);
         }
@@ -129,6 +133,23 @@ public class ActionFunctions
 
                 toGridItem.Cards.Insert(0, card);
             }
+
+            // One motion per cell the cards came from, in the order they were placed. The card now on top is
+            // noted with who could see it right now, so the board can show it flying face up to exactly them.
+            var top = toGridItem.Cards.FirstOrDefault();
+            foreach (var group in cardsToInsert.GroupBy(c => origins.TryGetValue(c, out var from) ? from : -1))
+            {
+                if (group.Key < 0 || group.Key == toPosition) continue;
+                var landsOnTop = top != null && group.Contains(top);
+                _room.PendingMotions.Add(new RecordedMotion
+                {
+                    Kind = CardMotionKindEnum.Move, Step = _room.MotionStep, From = group.Key, To = toPosition,
+                    Count = group.Count(),
+                    TopCard = landsOnTop ? new CardTransfer(top!.Id, top.FaceValue, top.Suit, top.Name, true) : null,
+                    SeenBy = landsOnTop ? _room.PlayersWhoSee(top!, toGridItem) : new(),
+                    SeenBySpectators = landsOnTop && _room.CanSee(top!, toGridItem, null),
+                });
+            }
         }
     }
 
@@ -140,6 +161,12 @@ public class ActionFunctions
             var shuffledCards = gridItem.Cards.OrderBy(x => Guid.NewGuid()).ToList();
             gridItem.Cards.Clear();
             gridItem.Cards.AddRange(shuffledCards);
+            if (shuffledCards.Count > 1)
+                _room.PendingMotions.Add(new RecordedMotion
+                {
+                    Kind = CardMotionKindEnum.Shuffle, Step = _room.MotionStep, From = position,
+                    Count = shuffledCards.Count,
+                });
         }
     }
 }

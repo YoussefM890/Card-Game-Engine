@@ -11,7 +11,7 @@ public class ShuffleDeckAction : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.ShuffleDeck, Key = "shuffleDeck", Display = "Shuffle Deck",
+        Id = (int)ActionEnum.ShuffleDeck, Key = "shuffleDeck", Display = "Shuffle Deck", Sentence = "Shuffle the cards at {atPositions}",
         Description = "Shuffles the cards at the given positions.",
         Parameters = new()
         {
@@ -36,7 +36,7 @@ public class MoveCardActionHandler : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.MoveCard, Key = "moveCard", Display = "Move Cards",
+        Id = (int)ActionEnum.MoveCard, Key = "moveCard", Display = "Move Cards", Sentence = "Move {cardCount} card(s) from {fromPosition}{fromPositions} to {toPosition}{toPositions}[, {visibility}][, visible to {visibleTo}][ {visibleToTeams}]",
         Description = "Moves cards from one or more positions to one or more positions.",
         Parameters = new()
         {

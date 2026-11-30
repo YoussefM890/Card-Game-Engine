@@ -1,23 +1,124 @@
-.segoeUI {
-  font-family: 'Segoe UI', Helvetica, Arial, Verdana, sans-serif;
+:host {
+  display: block;
+  min-height: 100%;
+  background: var(--surface-0);
+  color: var(--text);
 }
 
-/* Dialog header styling */
+.segoeUI {
+  font-family: var(--font-body);
+}
+
 .dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--header-bg) !important;
+  color: var(--text) !important;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-weight: 700;
+
   .close-button {
-    color: white;
-    transition: all 150ms ease;
+    color: var(--text);
 
     &:hover {
-      background: rgba(255, 255, 255, 0.15);
+      background: var(--surface-3);
     }
   }
 }
 
-/* Dark theme styling */
-:host-context(body.dark-theme) {
-  .dialog-header {
-    background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%) !important;
-    color: white !important;
+// The guide text, readable in every theme.
+:host ::ng-deep markdown {
+  display: block;
+  max-width: 900px;
+  margin: 0 auto;
+  line-height: 1.65;
+  font-size: 15px;
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--text);
+    margin: 1.6em 0 0.5em;
+  }
+
+  h1 {
+    font-size: 34px;
+  }
+
+  h2 {
+    font-size: 26px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  h3 {
+    font-size: 20px;
+  }
+
+  p, li {
+    color: var(--text);
+  }
+
+  a {
+    color: var(--accent);
+  }
+
+  strong {
+    color: var(--text);
+  }
+
+  code {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--accent);
+    font-size: 0.9em;
+  }
+
+  pre {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+
+    code {
+      padding: 0;
+      background: none;
+      color: var(--text);
+    }
+  }
+
+  table {
+    width: 100%;
+    margin: 1em 0;
+    border-collapse: collapse;
+    color: var(--text);
+  }
+
+  th, td {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+  }
+
+  th {
+    background: var(--surface-2);
+  }
+
+  blockquote {
+    margin: 1em 0;
+    padding: 8px 16px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 10px 10px 0;
+  }
+
+  img {
+    max-width: 100%;
+    border-radius: 10px;
+  }
+
+  hr {
+    border-color: var(--border);
   }
 }

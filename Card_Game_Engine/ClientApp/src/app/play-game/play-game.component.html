@@ -1,152 +1,170 @@
-<div class="play-game-container">
-  <app-nav [parentComponent]="'play-game'"></app-nav>
+<div class="play">
+  <app-nav [parentComponent]="'play-game'">
+    <span class="game-title">{{ game?.name || (grid.length ? 'Untitled game' : '') }}</span>
+  </app-nav>
 
-  <div class="play-game-content">
-    <!-- Left Side: Controls + Grid -->
-    <div class="main-area">
-      <!-- Control Bar -->
-      <div class="control-bar">
-        <div class="control-left">
-          @if (userInfo.isRoomOwner) {
-            <button (click)="startGame()" class="control-btn start-btn" color="accent" mat-raised-button>
-              <mat-icon>play_arrow</mat-icon>
-              <span>Start Game</span>
-            </button>
-            <button (click)="openPlayerAssignmentDialog()" class="control-btn" color="primary" mat-raised-button>
-              <mat-icon>people</mat-icon>
-              <span>Assign Players</span>
-            </button>
-            <button (click)="showBots = !showBots" [class.active]="showBots" class="control-btn" mat-stroked-button
-                    matTooltip="Test the game with bots">
-              <mat-icon>smart_toy</mat-icon>
-              <span class="hide-mobile">Bots</span>
-            </button>
-          }
-          @if (grid.length > 0) {
-            <button (click)="showHint()" class="control-btn" mat-stroked-button
-                    matTooltip="Show something you can do now">
-              <mat-icon>lightbulb</mat-icon>
-              <span class="hide-mobile">Hint</span>
-            </button>
-          }
-          @if (myBotSeat !== null) {
-            <button (click)="showBotMove()" class="control-btn" mat-stroked-button
-                    matTooltip="Show what the bot on your seat would do">
-              <mat-icon>smart_toy</mat-icon>
-              <span class="hide-mobile">Bot move</span>
-            </button>
-          }
-          @if (hint) {
-            <span class="hint-text" role="status">{{ hint.text }}</span>
-            @if (hint.fromBot) {
-              <button (click)="approveBotMove()" class="control-btn" color="accent" mat-raised-button
-                      matTooltip="Let the bot do this now">
-                <mat-icon>check</mat-icon>
-                Approve
-              </button>
-            }
-          }
-        </div>
-
-        <div class="control-center">
-          @if (manualTriggers.length > 0) {
-            <div class="triggers-container">
-              <span class="triggers-label hide-mobile">
-                <mat-icon>touch_app</mat-icon>
-                Triggers:
-              </span>
-              <div class="triggers-list">
-                @for (trigger of manualTriggers; track trigger.id) {
-                  <button
-                    (click)="invokeTrigger(trigger.id)"
-                    [disabled]="trigger.available === false"
-                    [class.hinted]="hint?.buttonId === trigger.id"
-                    [matTooltip]="trigger.available === false ? 'Not available right now' : trigger.description"
-                    class="trigger-btn"
-                    mat-raised-button
-                  >
-                    <mat-icon class="hide-mobile">bolt</mat-icon>
-                    {{ trigger.name }}
-                  </button>
-                }
-              </div>
-            </div>
-          }
-        </div>
-      </div>
-
-      <!-- Game Area -->
-      <div class="game-area">
+  <div class="play-body">
+    <main [class]="'table-area table-' + look.table">
+      <div #tableEl class="play-table">
         <!-- Messages rules send to this player (Show Message), over the board -->
         <app-game-messages></app-game-messages>
-        <!-- Visibility Options Panel -->
-        @if (showVisibilityLayers) {
-        <div class="visibility-panel">
-          <div class="panel-title">
-            <mat-icon>visibility</mat-icon>
-            <span class="hide-mobile">View Layers</span>
-          </div>
-          <div (cdkDropListDropped)="drop($event)" cdkDropList class="visibility-list">
-            @for (option of visibilityOptions; track option) {
-              @if (option.value !== '5' || hasTeams) {
-              <div (click)="toggleOption(option)"
-                   [cdkDragDisabled]="option.disabled" [class.disabled]="option.disabled"
-                   [matTooltipPosition]="'right'"
-                   [matTooltip]="option.description"
-                   [style.background]=option.background
-                   [style.color]=option.color
-                   cdkDrag
-                   cdkDragLockAxis="y"
-                   class="visibility-item"
-              >
-                <mat-icon [class.hide-mobile]="true" class="drag-handle">drag_indicator</mat-icon>
-                <span class="visibility-label">{{ option.display }}</span>
-              </div>
-              }
+
+        @if (grid.length > 0) {
+          <div [class.waiting]="animating || turnState === 'waiting'" [class.watching]="turnState === 'watching'" class="turn-banner"
+               role="status">
+            <span class="turn-title">{{ turnTitle }}</span>
+            @if (turnDetail) {
+              <span class="turn-divider" aria-hidden="true"></span>
+              <span class="turn-detail">{{ turnDetail }}</span>
             }
           </div>
-        </div>
-        }
 
-        <!-- Game Grid -->
-        @if (grid.length > 0) {
-          <div class="grid-container">
+          <div class="board-wrap">
             <app-grid
+              #board
               (cellClick)="onCellClick($event)"
               [blockedCells]="blockedCells"
               [cols]="cols"
               [grid]="grid"
               [itemStyles]="itemStyles"
+              [movableCells]="selectedCellId === null ? movableCells : null"
               [ngStyle]="gridStyles"
+              [onTable]="true"
               [rows]="rows"
               class="game-grid"
             ></app-grid>
           </div>
         } @else {
-          <div class="empty-state">
-            <mat-icon>casino</mat-icon>
-            <h3>No Game Started</h3>
-            <p>Start the game to see the playing field</p>
+          <div class="lobby">
+            <div class="lobby-cards" aria-hidden="true">
+              <span [class]="'lobby-card back-' + look.cardBack"></span>
+              <span [class]="'lobby-card back-' + look.cardBack"></span>
+              <span [class]="'lobby-card back-' + look.cardBack"></span>
+            </div>
+            @if (userInfo?.isRoomOwner) {
+              <h2>Ready when you are</h2>
+              <p>Seat the players (or add bots), then start the game.</p>
+              <div class="lobby-actions">
+                <button (click)="openPlayerAssignmentDialog()" class="dock-btn" type="button">
+                  <mat-icon>people</mat-icon>
+                  Seat players
+                </button>
+                <button (click)="showBots = !showBots" [class.on]="showBots" class="dock-btn" type="button">
+                  <mat-icon>smart_toy</mat-icon>
+                  Bots
+                </button>
+                <button (click)="startGame()" class="dock-btn primary" type="button">
+                  <mat-icon>play_arrow</mat-icon>
+                  Start game
+                </button>
+              </div>
+            } @else {
+              <h2>Waiting for the host</h2>
+              <p>The game starts when the room owner deals.</p>
+            }
+          </div>
+        }
+
+        @if (grid.length > 0) {
+          <div class="dock">
+            @if (showVisibilityLayers && selectedCellId !== null) {
+              <div aria-label="Place the card as" class="place-as" role="group">
+                <span class="place-label">Place as</span>
+                @for (option of visibilityOptions; track option.value) {
+                  @if (option.value !== '5' || hasTeams) {
+                    <button (click)="pickVisibility(option)"
+                            [class.current]="selectedVisibilityOption === option"
+                            [class.off]="option.disabled"
+                            [matTooltip]="option.description" class="place-btn" type="button">
+                      {{ option.display }}
+                    </button>
+                  }
+                }
+              </div>
+            }
+            @if (hint) {
+              <span class="hint-text" role="status">{{ hint.text }}</span>
+              @if (hint.fromBot) {
+                <button (click)="approveBotMove()" class="dock-btn" matTooltip="Let the bot do this now" type="button">
+                  <mat-icon>check</mat-icon>
+                  Approve
+                </button>
+              }
+            }
+            <span class="flex-spacer"></span>
+            <button (click)="showHint()" [disabled]="animating" class="dock-btn" matTooltip="Show something you can do now" type="button">
+              <mat-icon>tips_and_updates</mat-icon>
+              Hint
+            </button>
+            @if (myBotSeat !== null) {
+              <button (click)="showBotMove()" class="dock-btn" matTooltip="Show what the bot on your seat would do"
+                      type="button">
+                <mat-icon>smart_toy</mat-icon>
+                Bot move
+              </button>
+            }
+            @for (trigger of manualTriggers; track trigger.id) {
+              <button
+                (click)="invokeTrigger(trigger.id)"
+                [class.hinted]="hint?.buttonId === trigger.id"
+                [class.primary]="trigger.available !== false"
+                [disabled]="trigger.available === false || animating"
+                [matTooltip]="trigger.available === false ? 'Not available right now' : trigger.description"
+                class="dock-btn"
+                type="button"
+              >{{ trigger.name }}
+              </button>
+            }
           </div>
         }
       </div>
-    </div>
+    </main>
 
-    @if (showBots && userInfo.isRoomOwner) {
+    @if (showBots && userInfo?.isRoomOwner) {
       <div class="bots-side-panel">
         <app-bot-panel [game]="game"></app-bot-panel>
       </div>
     }
 
-    <!-- Right Side: Player Scoreboard -->
-    <div class="player-panel">
-      <div class="panel-title">
-        <mat-icon>people</mat-icon>
-        <span>Players</span>
-      </div>
-      <div class="player-list">
+    <aside class="side">
+      <section class="side-card">
+        <h2>Players</h2>
         <app-player-role-display [game]="game"></app-player-role-display>
-      </div>
-    </div>
+      </section>
+
+      @if (userInfo?.isRoomOwner && grid.length > 0) {
+        <section class="side-card host">
+          <h2>Host</h2>
+          <div class="host-actions">
+            <button (click)="startGame()" class="side-btn primary" matTooltip="Deal from the start (Game Start)"
+                    type="button">
+              <mat-icon>play_arrow</mat-icon>
+              Start game
+            </button>
+            <button (click)="openPlayerAssignmentDialog()" class="side-btn" type="button">
+              <mat-icon>people</mat-icon>
+              Seats
+            </button>
+            <button (click)="showBots = !showBots" [class.on]="showBots" class="side-btn" type="button">
+              <mat-icon>smart_toy</mat-icon>
+              Bots
+            </button>
+          </div>
+        </section>
+      }
+
+      <section class="side-card feed">
+        <h2>Table log</h2>
+        @if (feed.length === 0) {
+          <p class="feed-empty">Moves will show up here.</p>
+        } @else {
+          <ol class="feed-list">
+            @for (entry of feed; track entry.id) {
+              <li>{{ entry.text }}</li>
+            }
+          </ol>
+        }
+      </section>
+    </aside>
   </div>
 </div>

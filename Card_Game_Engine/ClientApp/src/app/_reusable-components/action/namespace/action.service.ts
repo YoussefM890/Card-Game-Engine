@@ -13,7 +13,7 @@ export class ActionService {
   constructor(catalogService: CatalogService) {
     this.actions$ = catalogService.elements$(
       c => c.actions,
-      (d, parameters) => new Action(d.id, d.display, parameters),
+      (d, parameters) => new Action(d.id, d.display, parameters, d.sentence),
     ).pipe(shareReplay(1));
   }
 }

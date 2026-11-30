@@ -1,6 +1,10 @@
-import {Component, ElementRef, Input, ViewChild} from '@angular/core';
-import {SuitEnum, suitsObject} from "../../create-game/namespace/enums/suit.enum";
+import {Component, ElementRef, Input, OnDestroy, ViewChild} from '@angular/core';
+import {Subscription} from 'rxjs';
+import {suitsObject} from "../../create-game/namespace/enums/suit.enum";
+import {ResolvedAppearance, ThemeService} from "../../shared/services/theme.service";
+import {cardImagePath, rankShort, suitClass, suitSymbol} from "./card-visuals";
 
+/** One playing card, drawn with the card back and face style in use (theme service). */
 @Component({
   selector: 'app-card',
   standalone: true,
@@ -8,54 +12,40 @@ import {SuitEnum, suitsObject} from "../../create-game/namespace/enums/suit.enum
   templateUrl: './card.component.html',
   styleUrl: './card.component.scss'
 })
-export class CardComponent {
+export class CardComponent implements OnDestroy {
   @ViewChild('cardElm') cardElement: ElementRef;
   @Input() card: any;
 
   suits = suitsObject;
-  suitEnum = SuitEnum;
+  look: ResolvedAppearance;
+  private sub: Subscription;
 
-  /**
-   * Get the image path for the current card
-   * Maps card value and suit to the correct PNG filename
-   */
+  constructor(themeService: ThemeService) {
+    this.look = themeService.current;
+    this.sub = themeService.appearance$.subscribe(look => this.look = look);
+  }
+
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+  }
+
   getCardImagePath(): string {
-    // Map suit enum to card image naming convention
-    const suitMap: Record<SuitEnum, string> = {
-      [SuitEnum.HEARTS]: 'hearts',
-      [SuitEnum.DIAMONDS]: 'diamonds',
-      [SuitEnum.CLUBS]: 'clubs',
-      [SuitEnum.SPADES]: 'spades',
-      [SuitEnum.OTHER]: 'hearts', // fallback
-    };
+    return cardImagePath(this.card);
+  }
 
-    // Map card values to their names in the image files
-    const valueMap: Record<number, string> = {
-      1: 'ace',
-      2: '2',
-      3: '3',
-      4: '4',
-      5: '5',
-      6: '6',
-      7: '7',
-      8: '8',
-      9: '9',
-      10: '10',
-      11: 'jack',
-      12: 'queen',
-      13: 'king',
-      14: 'black_joker', // or red_joker based on suit
-    };
+  get rank(): string {
+    return rankShort(this.card);
+  }
 
-    const suitName = suitMap[this.card.suit] || 'hearts';
-    const valueName = valueMap[this.card.value] || 'ace';
+  get symbol(): string {
+    return suitSymbol(this.card);
+  }
 
-    // Handle jokers specially
-    if (this.card.value === 14) {
-      return `assets/images/cards/${valueName}.png`;
-    }
+  get suitClass(): string {
+    return suitClass(this.card);
+  }
 
-    // Format: ace_of_hearts.png, 2_of_clubs.png, etc.
-    return `assets/images/cards/${valueName}_of_${suitName}.png`;
+  get altText(): string {
+    return this.card?.name || `${this.rank} of ${this.suits[this.card?.suit]?.display ?? ''}`;
   }
 }

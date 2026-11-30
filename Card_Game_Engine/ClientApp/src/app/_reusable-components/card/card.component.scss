@@ -1,24 +1,30 @@
+:host {
+  display: block;
+}
+
 .card-wrapper {
-  display: inline-block;
   width: 100%;
-  max-width: 150px; // Adjust as needed
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
 }
 
 .card {
-  padding: 4px 3px;
   position: relative;
-  aspect-ratio: 3 / 4; // Width / Height ratio (height is bigger)
-  height: 100%;
-  border-radius: 8px;
+  // As large as the cell allows, keeping the card's 3:4 shape.
+  height: min(100cqh, calc(100cqw * 4 / 3));
+  aspect-ratio: 3 / 4;
+  border-radius: 8%/6%;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  transition: all var(--transition-fast);
-  background: white;
-
+  background: #fdfaf2;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18), 0 6px 14px rgba(0, 0, 0, 0.3);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
 
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    transform: translateY(-3px);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18), 0 10px 20px rgba(0, 0, 0, 0.35);
   }
 
   .card-image {
@@ -31,32 +37,6 @@
   }
 
   &.back {
-    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%),
-    repeating-linear-gradient(
-        135deg,
-        #667eea 0px,
-        #667eea 2px,
-        #fff 2px,
-        #fff 4px,
-        #764ba2 4px,
-        #764ba2 6px,
-        #fff 6px,
-        #fff 8px
-    );
-    border: 1px solid var(--gray-300);
-    box-shadow: var(--shadow-md);
-  }
-}
-
-// Responsive sizing
-@media (max-width: 768px) {
-  .card-wrapper {
-    max-width: 100px;
-  }
-}
-
-@media (max-width: 480px) {
-  .card-wrapper {
-    max-width: 80px;
+    box-sizing: border-box;
   }
 }

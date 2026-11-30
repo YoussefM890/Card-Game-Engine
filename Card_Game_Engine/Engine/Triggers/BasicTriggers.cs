@@ -13,7 +13,7 @@ public class GameStartTrigger : ITriggerHandler
 {
     public TriggerDefinition Definition { get; } = new()
     {
-        Id = (int)TriggerEnum.GameStart, Key = "gameStart", Display = "Game Start",
+        Id = (int)TriggerEnum.GameStart, Key = "gameStart", Display = "Game Start", Sentence = "The game starts",
         Description = "Fires once when the game is started.",
         Kind = TriggerKindEnum.Event,
     };
@@ -25,7 +25,7 @@ public class CardMovedTrigger : ITriggerHandler
 {
     public TriggerDefinition Definition { get; } = new()
     {
-        Id = (int)TriggerEnum.CardMoved, Key = "cardMoved", Display = "Card Moved",
+        Id = (int)TriggerEnum.CardMoved, Key = "cardMoved", Display = "Card Moved", Sentence = "A card is moved[ from {fromPosition}][ to {toPosition}]",
         Description = "Fires when cards move from a position and/or to a position.",
         Parameters = new()
         {
@@ -53,7 +53,7 @@ public class DeckCardCountTriggerHandler : ITriggerHandler
 {
     public TriggerDefinition Definition { get; } = new()
     {
-        Id = (int)TriggerEnum.DeckCardCount, Key = "deckCardCount", Display = "Deck Card Count",
+        Id = (int)TriggerEnum.DeckCardCount, Key = "deckCardCount", Display = "Deck Card Count", Sentence = "The number of cards at {positions}[ matching {filter}] is[ = {equalTo}][ ≠ {notEqualTo}][ < {lessThan}][ > {greaterThan}]",
         Description = "Matches when the number of cards (optionally filtered) at positions meets a comparison.",
         Parameters = new List<ParameterDefinition>
             {
@@ -122,7 +122,7 @@ public class FormulaTrigger : ITriggerHandler
 {
     public TriggerDefinition Definition { get; } = new()
     {
-        Id = (int)TriggerEnum.Formula, Key = "formula", Display = "Formula",
+        Id = (int)TriggerEnum.Formula, Key = "formula", Display = "Formula", Sentence = "{condition}",
         Description = "Matches when a formula condition over the game state is true.",
         Parameters = new()
         {

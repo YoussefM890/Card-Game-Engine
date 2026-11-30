@@ -88,6 +88,8 @@ public class RuleService
             var actionToExecute = actionQueue.Dequeue();
             actionSet.Remove(actionToExecute);
 
+            // Each action is its own animation step on the board.
+            _room.MotionStep++;
             ExecuteAction(actionToExecute, userId);
 
             var context = new TriggerContext(_room, before, GameSnapshot.LiveOf(_room));

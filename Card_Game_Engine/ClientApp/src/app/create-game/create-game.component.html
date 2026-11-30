@@ -1,306 +1,335 @@
-<div class="create-game-container">
-  <app-nav [parentComponent]="'create-game'"></app-nav>
-  <div class="create-game-content">
-    <!-- Left Panel: Rules Editor -->
-    <div class="panel rules-panel">
-      <div class="panel-header sticky-top">
-        <div class="header-actions">
-          <button (click)="onSubmit()" class="submit-btn" color="accent" mat-raised-button>
-            <mat-icon>save</mat-icon>
-            <span class="hide-mobile">Submit</span>
-          </button>
-        </div>
-        <div class="header-actions">
-          <button (click)="openEditPlayers()" class="action-btn" color="primary" mat-raised-button>
-            <mat-icon>people</mat-icon>
-            <span class="hide-mobile">Players</span>
-          </button>
-          <button (click)="openEditModules()" class="action-btn" color="primary" mat-raised-button
-                  matTooltip="Choose which features this game uses">
-            <mat-icon>extension</mat-icon>
-            <span class="hide-mobile">Features</span>
-          </button>
-          @if (variablesEnabled) {
-            <button (click)="openEditVariables()" class="action-btn" color="primary" mat-raised-button
-                    matTooltip="Define the game's variables">
-              <mat-icon>data_object</mat-icon>
-              <span class="hide-mobile">Variables</span>
-            </button>
-          }
-          @if (permissionsEnabled) {
-            <button (click)="openEditPermissions()" class="action-btn" color="primary" mat-raised-button
-                    matTooltip="Who may move cards by hand, where and when">
-              <mat-icon>lock_person</mat-icon>
-              <span class="hide-mobile">Permissions</span>
-            </button>
-          }
-          <button (click)="addManualTrigger()" class="action-btn" color="primary" mat-raised-button>
-            <mat-icon>touch_app</mat-icon>
-            <span class="hide-mobile">{{ manualTriggersArray.length === 0 ? 'Add' : 'Edit' }} Triggers</span>
-          </button>
-          <button (click)="openAiChat()" class="action-btn" color="accent" mat-raised-button>
-            <mat-icon>auto_awesome</mat-icon>
-            <span class="hide-mobile">Create with AI</span>
-          </button>
-          <button (click)="checkGame()" class="action-btn" color="primary" mat-raised-button
-                  matTooltip="Check this game against the engine's rules">
-            <mat-icon>fact_check</mat-icon>
-            <span class="hide-mobile">Check</span>
-          </button>
-          <button (click)="importRules()" class="action-btn" color="primary" mat-raised-button>
-            <mat-icon>upload</mat-icon>
-            <span class="hide-mobile">Import</span>
-          </button>
-        </div>
-      </div>
+<div class="builder">
+  <app-nav [parentComponent]="'create-game'">
+    <div class="builder-bar">
+      <label class="visually-hidden" for="game-name">Game name</label>
+      <input [formControl]="nameControl" class="game-name" id="game-name" maxlength="60" placeholder="Untitled game">
+      <button (click)="openSection('checks')" [class.bad]="hasCheckErrors" [class.ok]="checks && checkProblems === 0"
+              [class.warn]="checkProblems > 0 && !hasCheckErrors" class="check-pill hide-mobile">
+        <mat-icon>{{ checking ? 'hourglass_empty' : checkProblems === 0 ? 'check_circle' : hasCheckErrors ? 'error' : 'warning' }}</mat-icon>
+        @if (checking && !checks) {
+          Checking…
+        } @else if (!checks) {
+          Check
+        } @else if (checkProblems === 0) {
+          All good
+        } @else {
+          {{ checkProblems }} {{ checkProblems === 1 ? 'check' : 'checks' }} to look at
+        }
+      </button>
+      <span class="flex-spacer"></span>
+      <button (click)="toggleAi()" [class.active]="aiOpen" class="bar-btn">
+        <mat-icon>auto_awesome</mat-icon>
+        <span class="hide-mobile">Ask AI</span>
+      </button>
+      <button (click)="onSubmit()" class="bar-btn primary" matTooltip="Send this game to the table and play it">
+        <mat-icon>save</mat-icon>
+        <span>Save &amp; play</span>
+      </button>
+    </div>
+  </app-nav>
 
-      <div class="panel-body">
-        <form [formGroup]="gameForm">
-          @if (playersArray.controls.length > 0) {
-            <div class="info-section">
-              <div class="section-label">
-                <mat-icon>people</mat-icon>
-                <span>Players</span>
-              </div>
-              <mat-chip-set class="chip-set">
-                @for (trigger of playersArray.value; track trigger.id) {
-                  <mat-chip
-                    [ngStyle]="getPlayersStyles(trigger)"
-                    [matTooltip]="trigger.description"
-                  >{{ trigger.role }}
-                  </mat-chip>
-                }
-              </mat-chip-set>
-            </div>
+  <div class="builder-body">
+    <nav aria-label="Game sections" class="sections">
+      @for (group of sectionGroups; track group.title) {
+        <div class="group-title">{{ group.title }}</div>
+        @for (link of group.links; track link.id) {
+          <button (click)="openSection(link.id)" [attr.aria-current]="section === link.id ? 'page' : null"
+                  [class.active]="section === link.id" class="section-link">
+            <mat-icon>{{ link.icon }}</mat-icon>
+            <span class="label">{{ link.label }}</span>
+            @if (link.count) {
+              <span class="count">{{ link.count }}</span>
+            }
+          </button>
+        }
+      }
+      <span class="flex-spacer"></span>
+      @for (link of bottomLinks; track link.id) {
+        <button (click)="openSection(link.id)" [attr.aria-current]="section === link.id ? 'page' : null"
+                [class.active]="section === link.id" [class.warn-link]="link.id === 'checks' && checkProblems > 0"
+                class="section-link">
+          <mat-icon>{{ link.icon }}</mat-icon>
+          <span class="label">{{ link.label }}</span>
+          @if (link.id === 'checks' && checkProblems > 0) {
+            <span class="count">{{ checkProblems }}</span>
           }
+        </button>
+      }
+    </nav>
 
-          @if (teamsWithPlayers.length > 0) {
-            <div class="info-section">
-              <div class="section-label">
-                <mat-icon>groups</mat-icon>
-                <span>Teams</span>
-              </div>
-              <mat-chip-set class="chip-set">
-                @for (entry of teamsWithPlayers; track entry.team.id) {
-                  <mat-chip [matTooltip]="entry.players.length ? entry.players.join(', ') : 'No players yet'">
-                    {{ entry.team.name }} ({{ entry.players.length }})
-                  </mat-chip>
-                }
-              </mat-chip-set>
-            </div>
+    <main class="page">
+      <header class="page-header">
+        <h1>{{ sectionTitle }}</h1>
+        @switch (section) {
+          @case ('rules') {
+            <p>Each rule runs when its trigger happens, top to bottom. Drag a rule to reorder it.</p>
           }
-
-          @if (gameForm.value.variables?.length > 0) {
-            <div class="info-section">
-              <div class="section-label">
-                <mat-icon>data_object</mat-icon>
-                <span>Variables</span>
-              </div>
-              <mat-chip-set class="chip-set">
-                @for (variable of gameForm.value.variables; track variable.id) {
-                  <mat-chip [matTooltip]="describeVariable(variable)">{{ variable.name }}</mat-chip>
-                }
-              </mat-chip-set>
-            </div>
+          @case ('board') {
+            <p>The table's cells: how many, who can see each one, and their labels.</p>
           }
-
-          @if (manualTriggersArray.controls.length > 0) {
-            <div class="info-section">
-              <div class="section-label">
-                <mat-icon>touch_app</mat-icon>
-                <span>Manual Triggers</span>
-              </div>
-              <mat-chip-set class="chip-set">
-                @for (trigger of manualTriggersArray.value; track trigger.id) {
-                  <mat-chip
-                    [ngStyle]="getManualTriggerStyles(trigger)"
-                    [matTooltip]="trigger.description"
-                  >{{ trigger.name }}
-                  </mat-chip>
-                }
-              </mat-chip-set>
-            </div>
+          @case ('deck') {
+            <p>The cards the game starts with. Click a value to add it in the ticked suits; click a card to remove it.</p>
           }
+          @case ('look') {
+            <p>How the game looks when it's played. Each player can still pick their own look.</p>
+          }
+          @case ('import') {
+            <p>Load a game from JSON, or copy this one to share it.</p>
+          }
+        }
+        @if (sectionComponents[section] && section !== 'checks' && section !== 'import') {
+          <button (click)="discardSection()" class="ghost-btn" matTooltip="Undo the changes on this page since the last Apply">
+            <mat-icon>undo</mat-icon>
+            Discard changes
+          </button>
+        }
+      </header>
 
-          <div #topLevelRuleDropList="cdkDropList"
-               (cdkDropListDropped)="onRuleDrop($event)"
-               [cdkDropListConnectedTo]="getConnectedRuleLists()"
-               [cdkDropListData]="rules"
-               cdkDropList
-               class="rules-list"
-               formArrayName="rules">
-            @for (ruleCtrl of rules.controls; let i = $index; track i) {
-              <div [cdkDragData]="ruleCtrl" cdkDrag class="rule-item animate-fade-in">
-                <div cdkDragHandle class="rule-drag-handle">
-                  <mat-icon>drag_indicator</mat-icon>
-                </div>
-                <div class="rule-content">
-                  <app-rule [ruleForm]="convertToFormGroup(ruleCtrl)"></app-rule>
-                  <div class="rule-action-buttons">
-                    <button (click)="duplicateRule(i)" class="center duplicate-btn" color="primary" mat-icon-button
-                            title="Duplicate rule">
-                      <mat-icon>content_copy</mat-icon>
-                    </button>
-                    <button (click)="removeRule(i)" class="center remove-btn" color="warn" mat-icon-button
-                            title="Delete">
-                      <mat-icon>delete</mat-icon>
-                    </button>
+      @switch (section) {
+        @case ('rules') {
+          <form [formGroup]="gameForm" class="rules-page">
+            <div #topLevelRuleDropList="cdkDropList"
+                 (cdkDropListDropped)="onRuleDrop($event)"
+                 [cdkDropListConnectedTo]="getConnectedRuleLists()"
+                 [cdkDropListData]="rules"
+                 cdkDropList
+                 class="rules-list"
+                 formArrayName="rules">
+              @for (ruleCtrl of rules.controls; let i = $index; track i) {
+                <div [cdkDragData]="ruleCtrl" cdkDrag class="rule-item">
+                  <div class="rule-number" cdkDragHandle matTooltip="Drag to reorder">
+                    <span>{{ i + 1 }}</span>
+                    <mat-icon>drag_indicator</mat-icon>
                   </div>
+                  <div class="rule-content">
+                    <app-rule [ruleForm]="convertToFormGroup(ruleCtrl)"></app-rule>
+                    <div class="rule-action-buttons">
+                      <button (click)="duplicateRule(i)" aria-label="Duplicate rule" mat-icon-button
+                              matTooltip="Duplicate rule">
+                        <mat-icon>content_copy</mat-icon>
+                      </button>
+                      <button (click)="removeRule(i)" aria-label="Delete rule" class="remove-btn" mat-icon-button
+                              matTooltip="Delete rule">
+                        <mat-icon>delete_outline</mat-icon>
+                      </button>
+                    </div>
+                  </div>
+                  <div *cdkDragPlaceholder class="rule-drag-placeholder"></div>
                 </div>
-                <div *cdkDragPlaceholder class="rule-drag-placeholder"></div>
+              }
+              @if (rules.controls.length === 0) {
+                <div class="empty-hint">
+                  <mat-icon>rule</mat-icon>
+                  <span>No rules yet. Add one, or ask the AI to make the game for you.</span>
+                </div>
+              }
+            </div>
+            <button (click)="addRule()" class="add-rule-btn" type="button">
+              <mat-icon>add</mat-icon>
+              New rule
+            </button>
+          </form>
+        }
+
+        @case ('board') {
+          <div class="board-page">
+            <section class="tool-panel">
+              <div class="dimension-controls">
+                <div class="dimension-row">
+                  <span class="dimension-label">Width</span>
+                  <button (click)="changeWidth(-1)" aria-label="Fewer columns" class="round-btn">
+                    <mat-icon>remove</mat-icon>
+                  </button>
+                  <span class="dimension-value">{{ widthControl.value }}</span>
+                  <button (click)="changeWidth(1)" aria-label="More columns" class="round-btn">
+                    <mat-icon>add</mat-icon>
+                  </button>
+                </div>
+                <div class="dimension-row">
+                  <span class="dimension-label">Height</span>
+                  <button (click)="changeHeight(-1)" aria-label="Fewer rows" class="round-btn">
+                    <mat-icon>remove</mat-icon>
+                  </button>
+                  <span class="dimension-value">{{ heightControl.value }}</span>
+                  <button (click)="changeHeight(1)" aria-label="More rows" class="round-btn">
+                    <mat-icon>add</mat-icon>
+                  </button>
+                </div>
               </div>
-            }
-            @if (rules.controls.length === 0) {
-              <div class="empty-rules-hint">Click "Add Rule" to create your first rule</div>
-            }
+
+              <div class="tool-group">
+                <div class="tool-title">Paint who sees a cell</div>
+                <div class="visibility-buttons">
+                  @for (visibility of visibilityOptions; track visibility.value) {
+                    <button
+                      (click)="selectedVisibilityOption = visibility; labelMode = false; unusedMode = false; deckMode = false"
+                      [class.selected]="selectedVisibilityOption.value === visibility.value && !labelMode && !unusedMode && !deckMode"
+                      class="paint-btn">
+                      <span [style.background]="visibility.background" class="paint-dot"></span>
+                      {{ visibility.display }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="tool-group">
+                <div class="tool-title">Other tools</div>
+                <div class="visibility-buttons">
+                  <button (click)="labelMode = !labelMode; unusedMode = false; deckMode = false" [class.selected]="labelMode"
+                          class="paint-btn" matTooltip="Then click cells to give them this label (empty = remove)">
+                    <mat-icon>label</mat-icon>
+                    Label cells
+                  </button>
+                  <button (click)="deckMode = !deckMode; labelMode = false; unusedMode = false" [class.selected]="deckMode"
+                          class="paint-btn"
+                          matTooltip="Then click the cell where the starting deck is placed (e.g. the draw pile)">
+                    <mat-icon>layers</mat-icon>
+                    Deck starts here
+                  </button>
+                  <button (click)="unusedMode = !unusedMode; labelMode = false; deckMode = false" [class.selected]="unusedMode"
+                          class="paint-btn"
+                          matTooltip="Then click cells the game doesn't use: they are hidden on the board and cards can't be moved there">
+                    <mat-icon>block</mat-icon>
+                    Not used
+                  </button>
+                </div>
+                @if (labelMode) {
+                  <input [(ngModel)]="labelText" aria-label="Cell label" class="label-input"
+                         placeholder="e.g. Draw pile, Table, Alice's hand">
+                }
+              </div>
+            </section>
+
+            <section class="preview-panel">
+              <app-grid
+                (cellClick)="labelMode ? setCellLabel($event) : unusedMode ? toggleCellUnused($event) : deckMode ? setDeckCell($event) : changeCellVisibility($event)"
+                [cols]="widthControl.value"
+                [deckCell]="gameForm.get('startingPosition').value ?? 0"
+                [displayCellIndex]="true"
+                [itemStyles]="itemStyles"
+                [labels]="cellLabels"
+                [rows]="heightControl.value"
+                [style.max-width]="previewMaxWidth"
+                [unusedCells]="unusedCellIds"
+                class="preview-grid"
+              ></app-grid>
+            </section>
           </div>
+        }
 
-          <button (click)="addRule()" class="add-rule-btn" mat-raised-button>
-            <mat-icon>add</mat-icon>
-            Add Rule
-          </button>
-        </form>
-      </div>
-    </div>
+        @case ('deck') {
+          <div class="deck-page">
+            <section class="tool-panel deck-tools">
+              <div [formGroup]="suitsForm" class="tool-group">
+                <div class="tool-title">Suits to add</div>
+                <div class="suits-grid" formArrayName="suits">
+                  @for (suitControl of suitsFormArray.controls; track suitControl.value) {
+                    <mat-checkbox [formControlName]="$index" class="suit-checkbox">
+                      {{ suits[$index].display }}
+                    </mat-checkbox>
+                  }
+                </div>
+              </div>
+              <div class="tool-group">
+                <div class="tool-title">Add a value</div>
+                <div class="value-buttons">
+                  @for (value of distinctCardsValues; track value) {
+                    <button (click)="onValueSelected(value)" class="value-btn">{{ value }}</button>
+                  }
+                </div>
+              </div>
+            </section>
+            <section class="deck-panel">
+              <div class="tool-title">In the deck · {{ startingDeckArray.length }} cards</div>
+              @if (selectedCards.length === 0) {
+                <div class="empty-hint">
+                  <mat-icon>style</mat-icon>
+                  <span>No cards yet. Tick the suits, then click a value to add those cards.</span>
+                </div>
+              } @else {
+                <div class="deck-cards">
+                  @for (card of selectedCards; track $index) {
+                    <button (click)="onCardSelectedFromLine(card)" [attr.aria-label]="'Remove ' + (card.name || 'card')"
+                            class="deck-card" matTooltip="Click to remove" type="button">
+                      <app-card [card]="card"></app-card>
+                      <span class="remove-mark" aria-hidden="true"><mat-icon>close</mat-icon></span>
+                    </button>
+                  }
+                </div>
+              }
+            </section>
+          </div>
+        }
 
-    <!-- Center Panel: Settings -->
-    <div class="panel settings-panel">
-      <div class="settings-section">
-        <div class="section-title">
-          <mat-icon>view_module</mat-icon>
-          <span>Grid Settings</span>
-        </div>
-        <p class="section-description">Configure the game board dimensions and cell visibility</p>
+        @case ('look') {
+          <div class="look-page">
+            <section class="tool-panel">
+              <app-appearance-picker (valueChange)="setAppearance($event)" [value]="appearance"
+                                     defaultLabel="Theme's choice"></app-appearance-picker>
+            </section>
+            <section class="look-preview">
+              <div class="tool-title">Preview</div>
+              <div [class]="'preview-table table-' + appearancePreview.table">
+                <div [class]="'preview-card back-' + appearancePreview.cardBack"></div>
+                <div class="preview-card face">
+                  <span [class.big-index]="appearancePreview.cardFace === 'big-index'"
+                        [class.four-colour]="appearancePreview.cardFace === 'four-colour'"
+                        class="drawn-face suit-diamonds">
+                    <span class="idx">Q@if (appearancePreview.cardFace !== 'big-index') {<br>♦}</span>
+                    <span class="pip">♦</span>
+                  </span>
+                </div>
+              </div>
+              <p class="hint">Theme: {{ appearancePreview.theme.name }}. Players see this unless they picked their own
+                look.</p>
+            </section>
+          </div>
+        }
 
-        <div class="dimension-controls">
-          <div class="dimension-row">
-            <div class="dimension-label">
-              <mat-icon>swap_horiz</mat-icon>
-              <span>Width</span>
-              <span class="dimension-value">{{ widthControl.value }}</span>
+        @case ('import') {
+          <div class="import-page">
+            <app-section-host (closed)="onSectionClosed($event)" [component]="sectionComponents.import"
+                              [data]="sectionData"></app-section-host>
+            <div class="export-box">
+              <div class="tool-title">Export</div>
+              <p>Copy this game as JSON to keep it, share it, or load it again later.</p>
+              <button (click)="exportGame()" class="ghost-btn" type="button">
+                <mat-icon>content_copy</mat-icon>
+                Copy game JSON
+              </button>
             </div>
-            <div class="dimension-buttons">
-              <button (click)="changeWidth(-1)" color="primary" mat-mini-fab>
-                <mat-icon>remove</mat-icon>
-              </button>
-              <button (click)="changeWidth(1)" color="primary" mat-mini-fab>
-                <mat-icon>add</mat-icon>
-              </button>
+          </div>
+        }
+
+        @default {
+          @if (sectionComponents[section] && sectionData) {
+            <div class="section-page">
+              <app-section-host (closed)="onSectionClosed($event)" [component]="sectionComponents[section]"
+                                [data]="sectionData"></app-section-host>
             </div>
-          </div>
-
-          <div class="dimension-row">
-            <div class="dimension-label">
-              <mat-icon>swap_vert</mat-icon>
-              <span>Height</span>
-              <span class="dimension-value">{{ heightControl.value }}</span>
+          } @else {
+            <div class="empty-hint">
+              <mat-icon>hourglass_empty</mat-icon>
+              <span>Loading…</span>
             </div>
-            <div class="dimension-buttons">
-              <button (click)="changeHeight(-1)" color="primary" mat-mini-fab>
-                <mat-icon>remove</mat-icon>
-              </button>
-              <button (click)="changeHeight(1)" color="primary" mat-mini-fab>
-                <mat-icon>add</mat-icon>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="visibility-section">
-          <div class="section-subtitle">Cell Visibility</div>
-          <div class="visibility-buttons">
-            @for (visibility of visibilityOptions; track visibility.value) {
-              <button
-                (click)="selectedVisibilityOption = visibility"
-                [class.selected]="selectedVisibilityOption.value === visibility.value"
-                [style.background-color]="visibility.background"
-                [style.color]="visibility.color"
-                class="visibility-btn"
-                mat-raised-button
-              >
-                {{ visibility.display }}
-              </button>
-            }
-          </div>
-          <div class="label-tool">
-            <button (click)="labelMode = !labelMode; unusedMode = false; deckMode = false" [class.selected]="labelMode" class="visibility-btn"
-                    mat-raised-button matTooltip="Then click cells to give them this label (empty = remove)">
-              <mat-icon>label</mat-icon>
-              Label cells
-            </button>
-            @if (labelMode) {
-              <input [(ngModel)]="labelText" class="label-input" placeholder="e.g. Draw pile, Table, Alice's hand"
-                     aria-label="Cell label">
-            }
-            <button (click)="deckMode = !deckMode; labelMode = false; unusedMode = false" [class.selected]="deckMode"
-                    class="visibility-btn" mat-raised-button
-                    matTooltip="Then click the cell where the starting deck is placed (e.g. the draw pile)">
-              <mat-icon>layers</mat-icon>
-              Deck starts here
-            </button>
-            <button (click)="unusedMode = !unusedMode; labelMode = false; deckMode = false" [class.selected]="unusedMode"
-                    class="visibility-btn" mat-raised-button
-                    matTooltip="Then click cells the game doesn't use: they are hidden on the board and cards can't be moved there">
-              <mat-icon>block</mat-icon>
-              Not used
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid-preview">
-        <div class="section-title">
-          <mat-icon>grid_on</mat-icon>
-          <span>Grid Preview</span>
-        </div>
-        <app-grid
-          (cellClick)="labelMode ? setCellLabel($event) : unusedMode ? toggleCellUnused($event) : deckMode ? setDeckCell($event) : changeCellVisibility($event)"
-          [unusedCells]="unusedCellIds"
-          [deckCell]="gameForm.get('startingPosition').value ?? 0"
-          [cols]="widthControl.value"
-          [displayCellIndex]="true"
-          [itemStyles]="itemStyles"
-          [labels]="cellLabels"
-          [rows]="heightControl.value"
-          class="preview-grid"
-        ></app-grid>
-      </div>
-    </div>
-
-    <!-- Right Panel: Card Selection -->
-    <div class="panel cards-panel">
-      <div class="section-title">
-        <mat-icon>style</mat-icon>
-        <span>Card Selection</span>
-      </div>
-      <p class="section-description">Select cards to include in your deck</p>
-
-      <div class="selected-cards-container">
-        <app-card-line (cardSelected)="onCardSelectedFromLine($event)" [cards]="selectedCards"></app-card-line>
-      </div>
-
-      <div [formGroup]="suitsForm" class="suits-section">
-        <div class="section-subtitle">Suits</div>
-        <div class="suits-grid" formArrayName="suits">
-          @for (suitControl of suitsFormArray.controls; track suitControl.value) {
-            <mat-checkbox [formControlName]="$index" class="suit-checkbox" color="primary">
-              {{ suits[$index].display }}
-            </mat-checkbox>
           }
-        </div>
-      </div>
+        }
+      }
+    </main>
 
-      <div class="values-section">
-        <div class="section-subtitle">Card Values</div>
-        <app-grid
-          (cellClick)="onValueSelected($event)"
-          [cols]="7"
-          [displayCellIndex]="true"
-          [rows]="2"
-          [list]="distinctCardsValues"
-          class="values-grid"
-        ></app-grid>
-      </div>
-    </div>
+    @if (aiOpen) {
+      <aside aria-label="Ask AI" class="ai-panel">
+        <div class="ai-panel-header">
+          <mat-icon>auto_awesome</mat-icon>
+          <h2>Ask AI</h2>
+          <span class="flex-spacer"></span>
+          <button (click)="toggleAi()" aria-label="Close the AI panel" mat-icon-button>
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+        <app-section-host (closed)="onAiClosed($event)" [component]="aiChatComponent" [data]="null"
+                          class="ai-host"></app-section-host>
+      </aside>
+    }
   </div>
 </div>

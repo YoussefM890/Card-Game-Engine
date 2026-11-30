@@ -57,6 +57,15 @@ public class Room
     /// <summary>Messages rules sent since the last game update; sent (and cleared) with the next one.</summary>
     public List<Card_Game_Engine.Engine.Actions.GameMessage> PendingMessages { get; } = new();
 
+    /// <summary>Card moves, shuffles and pauses since the last broadcast, for the board to animate (then cleared).</summary>
+    public List<RecordedMotion> PendingMotions { get; } = new();
+
+    /// <summary>Counts the actions rules run: each one is a step the board animates on its own.</summary>
+    public int MotionStep { get; set; }
+
+    /// <summary>Until when people are still watching the last update's animation (bots wait for it).</summary>
+    public DateTime AnimationBusyUntil { get; set; } = DateTime.MinValue;
+
     private CardValueTable? _cardValues;
 
     /// <summary>
@@ -68,6 +77,11 @@ public class Room
         get => _cardValues ??= new CardValueTable(this);
         set => _cardValues = value;
     }
+
+    /// <summary>The game's name and default look, sent to players as they are.</summary>
+    public string? GameName { get; set; }
+
+    public Card_Game_Engine.Engine.Appearance.GameAppearance? Appearance { get; set; }
 
     /// <summary>Who may move cards by hand (permissions module; empty when the module is off).</summary>
     public Card_Game_Engine.Engine.Permissions.MovePermissionSettings Permissions { get; set; } = new();
@@ -114,6 +128,36 @@ public class Room
                 Unused = item.Unused,
             };
         }).ToList();
+    }
+
+    /// <summary>
+    /// The pending motions as one user may see them. A motion names the card only when it is now on top of its
+    /// destination and face up for this user, exactly what their board shows anyway.
+    /// </summary>
+    public List<CardMotion> GetTransferMotions(string userId)
+    {
+        var playerId = GetPlayerIdForUser(userId);
+        var motions = new List<CardMotion>(PendingMotions.Count);
+        foreach (var motion in PendingMotions)
+        {
+            // The face only for someone who could see the card when it landed (decided then, by the same rule
+            // as the board); everyone else sees a card back fly.
+            var saw = playerId is { } p ? motion.SeenBy.Contains(p) : motion.SeenBySpectators;
+            var card = motion.TopCard != null && saw ? motion.TopCard : null;
+            motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, motion.Count, card,
+                motion.Seconds));
+        }
+
+        return motions;
+    }
+
+    /// <summary>Whether this player (null = a spectator) sees the card face up where it lies.</summary>
+    public bool CanSee(Card card, GridItem cell, int? playerId) => DetermineCardVisibility(card, cell, playerId);
+
+    /// <summary>The players who see the card face up where it lies.</summary>
+    public HashSet<int> PlayersWhoSee(Card card, GridItem cell)
+    {
+        return Players.Where(p => DetermineCardVisibility(card, cell, p.Id)).Select(p => p.Id).ToHashSet();
     }
 
     /// <summary>

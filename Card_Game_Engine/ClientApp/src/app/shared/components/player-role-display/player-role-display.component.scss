@@ -4,7 +4,7 @@
     flex-direction: column;
     gap: 8px;
     padding: 12px;
-    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    background: var(--surface-1);
     border-radius: 12px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
     position: relative;
@@ -39,9 +39,9 @@
       flex-direction: column;
       gap: 4px;
       padding: 8px 10px;
-      background: white;
+      background: var(--surface-2);
       border-radius: 8px;
-      border: 2px solid rgba(0, 0, 0, 0.06);
+      border: 2px solid var(--border);
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       width: 100%;
       overflow: hidden;
@@ -62,7 +62,7 @@
       &:hover {
         transform: translateY(-2px);
         box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-        border-color: rgba(0, 0, 0, 0.1);
+        border-color: var(--border-strong);
 
         &::before {
           left: 100%;
@@ -70,37 +70,35 @@
       }
 
       &.current-user {
-        background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
-        color: #1a1a1a;
-        border: 2px solid #FFB700;
-        box-shadow: 0 4px 16px rgba(255, 215, 0, 0.35),
-        0 0 0 3px rgba(255, 215, 0, 0.15);
+        background: var(--accent);
+        color: var(--accent-contrast);
+        border: 2px solid var(--accent);
+        box-shadow: var(--shadow-md);
         animation: pulseGlow 2s ease-in-out infinite;
 
         &:hover {
           transform: translateY(-3px);
-          box-shadow: 0 8px 20px rgba(255, 215, 0, 0.4),
-          0 0 0 3px rgba(255, 215, 0, 0.2);
+          box-shadow: var(--shadow-lg);
         }
 
         .player-icon {
-          color: #1a1a1a;
+          color: var(--accent-contrast);
           animation: bounce 1s ease-in-out infinite;
         }
 
         .player-role {
           font-weight: 800;
-          color: #1a1a1a;
+          color: var(--accent-contrast);
         }
 
         .user-name {
-          color: #1a1a1a;
+          color: var(--accent-contrast);
           font-weight: 700;
         }
 
         .score {
           background: rgba(0, 0, 0, 0.12);
-          color: #1a1a1a;
+          color: var(--accent-contrast);
           font-weight: 800;
           border: 2px solid rgba(0, 0, 0, 0.15);
         }
@@ -108,12 +106,10 @@
 
       @keyframes pulseGlow {
         0%, 100% {
-          box-shadow: 0 4px 16px rgba(255, 215, 0, 0.35),
-          0 0 0 3px rgba(255, 215, 0, 0.15);
+          box-shadow: var(--shadow-md);
         }
         50% {
-          box-shadow: 0 6px 20px rgba(255, 215, 0, 0.45),
-          0 0 0 4px rgba(255, 215, 0, 0.2);
+          box-shadow: var(--shadow-lg);
         }
       }
 
@@ -136,7 +132,7 @@
           font-size: 18px;
           width: 18px;
           height: 18px;
-          color: #495057;
+          color: var(--text-muted);
           transition: all 0.3s ease;
           flex-shrink: 0;
         }
@@ -144,7 +140,7 @@
         .player-role {
           font-size: 0.75rem;
           font-weight: 700;
-          color: #212529;
+          color: var(--text);
           flex: 1;
           letter-spacing: 0.3px;
           text-transform: uppercase;
@@ -162,7 +158,7 @@
 
         .user-name {
           font-size: 0.7rem;
-          color: #6c757d;
+          color: var(--text-muted);
           font-weight: 500;
           flex: 1;
           overflow: hidden;
@@ -173,19 +169,19 @@
         .score {
           font-size: 0.75rem;
           font-weight: 700;
-          color: #2563eb;
-          background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+          color: var(--accent);
+          background: var(--accent-soft);
           padding: 3px 8px;
           border-radius: 10px;
-          border: 1.5px solid #60a5fa;
-          box-shadow: 0 1px 4px rgba(37, 99, 235, 0.15);
+          border: 1.5px solid var(--accent);
+          box-shadow: var(--shadow-sm);
           white-space: nowrap;
           transition: all 0.3s ease;
           flex-shrink: 0;
 
           &:hover {
             transform: scale(1.05);
-            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+            box-shadow: var(--shadow-md);
           }
         }
       }
@@ -198,10 +194,10 @@
       justify-content: center;
       gap: 6px;
       padding: 8px 10px;
-      background: rgba(108, 117, 125, 0.1);
-      color: #495057;
+      background: var(--surface-2);
+      color: var(--text-muted);
       border-radius: 8px;
-      border: 2px solid rgba(108, 117, 125, 0.2);
+      border: 2px solid var(--border);
       font-weight: 600;
       cursor: help;
       width: 100%;
@@ -209,8 +205,8 @@
       z-index: 1;
 
       &:hover {
-        background: rgba(108, 117, 125, 0.15);
-        border-color: rgba(108, 117, 125, 0.3);
+        background: var(--surface-3);
+        border-color: var(--border-strong);
         transform: translateY(-1px);
       }
 
@@ -273,86 +269,6 @@
   }
 }
 
-// Dark theme styling
-:host-context(body.dark-theme) {
-  .player-role-display-compact {
-    .scoreboard {
-      background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-
-      &::before {
-        background: radial-gradient(circle, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-      }
-
-      .player-card {
-        background: #242424;
-        border-color: rgba(255, 255, 255, 0.08);
-
-        &:hover {
-          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
-          border-color: rgba(255, 255, 255, 0.15);
-        }
-
-        &::before {
-          background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.03), transparent);
-        }
-
-        .player-header {
-          .player-icon {
-            color: #b8b8b8;
-          }
-
-          .player-role {
-            color: #efefef;
-          }
-        }
-
-        .player-info {
-          .user-name {
-            color: #a0a0a0;
-          }
-
-          .score {
-            color: #64b5f6;
-            background: linear-gradient(135deg, rgba(33, 150, 243, 0.2) 0%, rgba(33, 150, 243, 0.1) 100%);
-            border-color: #42a5f5;
-            box-shadow: 0 1px 4px rgba(33, 150, 243, 0.2);
-          }
-        }
-
-        &.current-user {
-          background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
-          color: #1a1a1a;
-          border-color: #FFB700;
-
-          .player-header .player-icon,
-          .player-header .player-role,
-          .player-info .user-name {
-            color: #1a1a1a;
-          }
-
-          .player-info .score {
-            background: rgba(0, 0, 0, 0.12);
-            color: #1a1a1a;
-            border-color: rgba(0, 0, 0, 0.15);
-          }
-        }
-      }
-
-      .spectators-badge {
-        background: rgba(255, 255, 255, 0.08);
-        color: #b8b8b8;
-        border-color: rgba(255, 255, 255, 0.12);
-
-        &:hover {
-          background: rgba(255, 255, 255, 0.12);
-          border-color: rgba(255, 255, 255, 0.2);
-        }
-      }
-    }
-  }
-}
-
 .team-badge {
   display: inline-flex;
   align-items: center;
@@ -361,7 +277,7 @@
   white-space: nowrap;
   border-radius: 8px;
   font-size: 11px;
-  background: rgba(33, 150, 243, 0.15);
+  background: var(--accent-soft);
 
   mat-icon {
     font-size: 13px;
@@ -377,7 +293,7 @@
   padding: 8px 10px;
   margin-bottom: 8px;
   border-radius: 8px;
-  background: rgba(128, 128, 128, 0.12);
+  background: var(--surface-2);
 }
 
 .variable-line {
@@ -399,4 +315,21 @@
   font-size: 11px;
   opacity: 0.85;
   white-space: nowrap;
+}
+
+// Your own seat: gold card, so every line of text on it uses the accent's text colour (readable in every theme).
+.player-role-display-compact .scoreboard .player-card.current-user {
+  &, .player-icon, .player-role, .user-name, .score, .player-variable, .team-badge {
+    color: var(--accent-contrast) !important;
+    opacity: 1;
+  }
+
+  .user-name, .player-variable {
+    opacity: 0.8;
+  }
+
+  .score, .team-badge {
+    background: rgba(0, 0, 0, 0.12) !important;
+    border-color: transparent !important;
+  }
 }

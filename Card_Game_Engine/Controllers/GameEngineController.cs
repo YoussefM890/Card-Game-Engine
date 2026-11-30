@@ -145,6 +145,8 @@ public class GameEngineController : Hub
 
             // Now set the starting deck
             room.CardContainerService.SetStartingDeck(createGame.StartingDeck, createGame.StartingPosition);
+            room.PendingMotions.Clear();
+            room.AnimationBusyUntil = DateTime.MinValue;
 
             // Set other properties
             room.Players = createGame.Players;
@@ -157,6 +159,8 @@ public class GameEngineController : Hub
             room.Permissions = room.Modules.Contains(Modules.Permissions)
                 ? createGame.Permissions ?? new MovePermissionSettings()
                 : new MovePermissionSettings();
+            room.GameName = string.IsNullOrWhiteSpace(createGame.Name) ? null : createGame.Name.Trim();
+            room.Appearance = createGame.Appearance;
             room.ResetVariables();
             (room.CardValues, cardValueProblems) = Card_Game_Engine.Engine.Variables.CardValueTable.Build(room);
 

@@ -1,4 +1,6 @@
-<div [formGroup]="triggerForm" class="trigger">
+<div [formGroup]="triggerForm" class="trigger step-body">
+  <div class="sentence">{{ sentence || 'Choose when…' }}</div>
+  <div class="controls">
   <mat-form-field appearance="outline" class="compact-field trigger-select">
     <mat-select (selectionChange)="onTriggerChange()" formControlName="id" placeholder="Select trigger...">
       @for (trigger of triggers; track trigger.id) {
@@ -21,5 +23,6 @@
       </div>
     }
   </div>
-  <button (click)="addParameter()" class="add-param-btn">+ Param</button>
+    <button (click)="addParameter()" class="add-param-btn" type="button">+ Option</button>
+  </div>
 </div>

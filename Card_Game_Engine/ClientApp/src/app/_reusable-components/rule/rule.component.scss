@@ -1,276 +1,200 @@
-// ============================================
-// VARIABLES
-// ============================================
-$color: #ffce53;
-$background: #fff8e6;
-$trigger-color: #a2d752;
-$action-color: #2e99fa;
+:host {
+  display: block;
+  min-width: 0;
+}
 
-// ============================================
-// BASE RULE CARD
-// ============================================
 .rule {
-  border: 1px solid $color;
-  background: linear-gradient(135deg, rgba($background, 0.8) 0%, rgba(#fff, 0.9) 100%);
-  padding: 6px 10px;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  transition: box-shadow 150ms ease;
-  margin-bottom: 4px;
-  will-change: transform;
-  contain: layout style;
+  padding: 14px 92px 16px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 
-  // IMPORTANT: Set position relative so z-index works locally
-  position: relative;
-  z-index: 1;
-
-  &:hover {
+  &:not(.collapsed):not(.inner) {
+    border-color: var(--border-strong);
     box-shadow: var(--shadow-md);
   }
-}
 
-// Nested rules styling
-.rule .rule {
-  margin-left: 8px;
-  border-left: 3px solid $color;
-  background: rgba($background, 0.5);
-}
-
-// ============================================
-// SECTION HEADERS
-// ============================================
-.section-header {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 600;
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 2px;
-  margin-top: 6px;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-
-  // FIX: Ensure header sits ABOVE the expanded list padding so it's clickable
-  position: relative;
-  z-index: 10;
-
-  mat-icon {
-    font-size: 12px;
-    width: 12px;
-    height: 12px;
-  }
-
-  &:first-child {
-    margin-top: 0;
+  &.inner {
+    padding: 10px 70px 12px 12px;
+    background: transparent;
+    border: 0;
   }
 }
 
-.triggers-header {
-  color: darken($trigger-color, 20%);
-  background: rgba($trigger-color, 0.15);
-}
-
-.rules-header {
-  color: darken($color, 20%);
-  background: rgba($color, 0.15);
-}
-
-.actions-header {
-  color: darken($action-color, 10%);
-  background: rgba($action-color, 0.15);
-}
-
-// ============================================
-// DROP LISTS (Generic)
-// ============================================
-.drop-list {
-  min-height: 40px;
-  border: 1px dashed var(--gray-300);
-  border-radius: var(--radius-sm);
-  padding: 6px;
-  transition: border-color 0.2s, background 0.2s;
-
-  &.cdk-drop-list-dragging {
-    border-color: var(--primary-400);
-    background: rgba(33, 150, 243, 0.08);
-  }
-}
-
-// Visual cues for receiving lists
-.triggers-list.cdk-drop-list-receiving {
-  border-color: $trigger-color;
-  background: rgba($trigger-color, 0.1);
-  border-width: 2px;
-  border-style: solid;
-}
-
-.actions-list.cdk-drop-list-receiving {
-  border-color: $action-color;
-  background: rgba($action-color, 0.1);
-  border-width: 2px;
-  border-style: solid;
-}
-
-// ============================================
-// INNER RULES LIST (IMPROVED TARGETING)
-// ============================================
-.rules-list {
-  // 1. PHYSICAL DIMENSIONS (Expanded Hit Area)
-  // Increased from 25px to 30px for better targeting
-  padding-top: 30px;
-  padding-bottom: 30px;
-  padding-left: 8px;
-  padding-right: 8px;
-
-  // 2. LAYOUT COMPENSATION (Compact Visuals)
-  // Increased from -18px to -22px to match larger padding
-  margin-top: -22px;
-  margin-bottom: -22px;
-
-  // 3. BASE STYLES
-  border: none;
-  background: transparent;
-
-  position: relative;
-  z-index: 5; // Sit above the parent card background
-
-  // 4. THE FAKE VISUAL LIST (Pseudo-element)
-  &::before {
-    content: '';
-    position: absolute;
-
-    // Position adjusted to match new padding values
-    top: 22px;
-    bottom: 22px;
-    left: 0;
-    right: 0;
-
-    // The Visual Border
-    border: 1px dashed var(--gray-300);
-    border-radius: var(--radius-sm);
-    pointer-events: none;
-    transition: all 0.2s ease;
-  }
-
-  &.cdk-drop-list-dragging {
-    &::before {
-      border-color: var(--primary-400);
-      background: rgba(33, 150, 243, 0.08);
-    }
-  }
-
-  &.cdk-drop-list-receiving {
-    &::before {
-      border-color: $color;
-      background: rgba($color, 0.1);
-      border-width: 2px;
-      border-style: solid;
-    }
-  }
-}
-
-// ============================================
-// DRAG ITEMS
-// ============================================
-.drag-item {
+.rule-head {
   display: flex;
   align-items: flex-start;
-  margin-bottom: 3px;
-  will-change: transform;
-  position: relative;
-  background: inherit;
-  z-index: 6; // Ensure items sit above the list container
+  gap: 6px;
+}
 
-  &:last-child {
-    margin-bottom: 0;
-  }
-
-  &.cdk-drag-preview {
-    box-shadow: var(--shadow-xl);
-    opacity: 0.95;
-    border-radius: var(--radius-md);
-    z-index: 1000;
-    pointer-events: none;
-  }
-
-  &.cdk-drag-animating {
-    transition: transform 100ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .drag-handle {
-    opacity: 0.4;
-    transition: opacity 100ms ease;
-  }
-
-  .action-buttons {
-    opacity: 1;
-    transition: opacity 100ms ease;
-  }
+.fold-btn {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
 
   &:hover {
-    .drag-handle,
-    .action-buttons {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+}
+
+.rule-description {
+  flex: 1;
+  min-width: 0;
+  // The autosize height is measured before the web font loads: never let it cut the text off.
+  min-height: 34px;
+  box-sizing: border-box;
+  resize: none;
+  overflow: hidden;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: 600 16px var(--font-body);
+  line-height: 1.4;
+
+  &::placeholder {
+    color: var(--text-faint);
+    font-weight: 500;
+  }
+
+  &:hover, &:focus {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+    outline: none;
+  }
+}
+
+.inner .rule-description {
+  font-size: 14px;
+}
+
+.summary {
+  display: block;
+  margin: 2px 0 0 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: 14px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+// One category: a keyword column, then its steps. Colors come from the theme
+// (subtle stripes in Felt and Paper, solid blocks in Arcade).
+.step-group {
+  display: flex;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border-left: 4px solid;
+
+  &.cat-trigger {
+    border-color: var(--cat-trigger);
+    background: var(--cat-trigger-soft);
+  }
+
+  &.cat-action {
+    border-color: var(--cat-action);
+    background: var(--cat-action-soft);
+  }
+
+  &.cat-condition {
+    border-color: var(--cat-condition);
+    background: var(--cat-condition-soft);
+
+    &.empty {
+      background: transparent;
+      border-left-style: dashed;
+      opacity: 0.75;
+
+      .keyword, .empty-step {
+        color: var(--text-muted);
+      }
+    }
+  }
+}
+
+.keyword {
+  width: 46px;
+  flex-shrink: 0;
+  padding-top: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--cat-block-text);
+  opacity: 0.85;
+}
+
+.drop-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.step, .inner-rule {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 64px 8px 4px;
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    background: rgba(127, 127, 127, 0.08);
+
+    .step-buttons {
       opacity: 1;
     }
   }
 }
 
-.drag-handle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px;
-  cursor: grab;
-  color: var(--gray-400);
-  border-radius: var(--radius-sm);
-  flex-shrink: 0;
-  margin-right: 2px;
-  align-self: center;
+.inner-rule {
+  padding: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-0);
+  border: 1px solid var(--border);
 
   &:hover {
-    color: var(--gray-600);
-    background: var(--gray-100);
-  }
-
-  &:active {
-    cursor: grabbing;
-  }
-
-  mat-icon {
-    font-size: 14px;
-    width: 14px;
-    height: 14px;
+    background: var(--surface-0);
   }
 }
 
-.drag-content {
+.step-main {
   flex: 1;
   min-width: 0;
-  position: relative;
-
-  > app-trigger,
-  > app-action,
-  > app-rule {
-    display: block;
-  }
 }
 
-.action-buttons {
-  position: absolute;
-  right: 6px;
-  top: -3px;
-  display: flex;
-  gap: 2px;
-  z-index: 2;
-}
-
-.duplicate-btn,
-.remove-btn {
-  transform: scale(0.55);
-  background: var(--bg-card) !important;
-  box-shadow: var(--shadow-sm);
+.drag-handle {
+  padding-top: 4px;
+  color: var(--cat-block-text);
+  opacity: 0.45;
+  cursor: grab;
 
   mat-icon {
     font-size: 18px;
@@ -279,209 +203,130 @@ $action-color: #2e99fa;
   }
 }
 
-.duplicate-btn {
-  &:hover {
-    background: rgba(39, 115, 180, 0.29) !important;
-  }
+.inner-rule .drag-handle {
+  padding: 14px 0 0 6px;
+  color: var(--text-muted);
 }
 
-.remove-btn {
-  &:hover {
-    background: #ffebee !important;
-  }
+.step-buttons {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 2px;
+  opacity: 0.55;
+  transition: opacity var(--transition-fast);
 }
 
-// Placeholder styling
-.drag-placeholder {
-  background: var(--gray-200);
-  border: 2px dashed var(--gray-400);
-  border-radius: var(--radius-md);
-  min-height: 36px;
-  transition: transform 100ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.rule-placeholder {
-  min-height: 50px;
-}
-
-// Empty list hint
-.empty-list-hint {
+.mini-btn {
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 8px;
-  color: var(--gray-400);
-  font-size: 0.7rem;
-  font-style: italic;
-  min-height: 30px;
-}
-
-// ============================================
-// ADD BUTTONS
-// ============================================
-.add-btn {
-  margin-top: 3px;
-  font-size: 0.7rem !important;
-  padding: 1px 6px !important;
-  min-height: 22px !important;
-  line-height: 1 !important;
-
-  // FIX: Ensure button sits ABOVE the expanded list padding so it's clickable
-  position: relative;
-  z-index: 10;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cat-block-text);
+  cursor: pointer;
 
   mat-icon {
-    font-size: 12px;
-    width: 12px;
-    height: 12px;
-    margin-right: 2px;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    background: rgba(127, 127, 127, 0.18);
+  }
+
+  &.remove:hover {
+    color: var(--danger);
   }
 }
 
-.add-trigger-btn {
-  color: darken($trigger-color, 15%) !important;
+.inner-rule .mini-btn {
+  color: var(--text-muted);
 }
 
-.add-rule-btn {
-  color: darken($color, 15%) !important;
+.joiner {
+  margin-left: 28px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cat-block-text);
+  opacity: 0.7;
 }
 
-.add-action-btn {
-  color: $action-color !important;
-}
-
-// Responsive
-@media (max-width: 768px) {
-  .rule {
-    padding: var(--space-2);
-  }
-
-  .rule .rule {
-    margin-left: var(--space-1);
-  }
-
-  .drag-item {
-    .drag-handle,
-    .action-buttons {
-      opacity: 1;
-    }
-  }
-}
-
-// Dark theme styling
-:host-context(body.dark-theme) {
-  .rule {
-    background: linear-gradient(135deg, rgba(#3d3000, 0.6) 0%, rgba(#2a2a2a, 0.9) 100%);
-    border-color: #b8860b;
-
-    &:hover {
-      border-color: #daa520;
-    }
-  }
-
-  .rule .rule {
-    background: rgba(#3d3000, 0.4);
-    border-left-color: #b8860b;
-  }
-
-  .section-header {
-    &.triggers-header {
-      color: lighten($trigger-color, 10%);
-      background: rgba($trigger-color, 0.2);
-    }
-
-    &.rules-header {
-      color: lighten($color, 10%);
-      background: rgba($color, 0.2);
-    }
-
-    &.actions-header {
-      color: lighten($action-color, 10%);
-      background: rgba($action-color, 0.2);
-    }
-  }
-
-  .rules-list::before {
-    border-color: var(--gray-500);
-  }
-
-  .drop-list {
-    &.cdk-drop-list-dragging {
-      background: rgba(33, 150, 243, 0.1);
-    }
-  }
-
-  .triggers-list.cdk-drop-list-receiving {
-    background: rgba($trigger-color, 0.15);
-    border-color: $trigger-color;
-  }
-
-  .actions-list.cdk-drop-list-receiving {
-    background: rgba($action-color, 0.15);
-    border-color: $action-color;
-  }
-
-  .rules-list.cdk-drop-list-receiving::before {
-    background: rgba($color, 0.15);
-    border-color: $color;
-  }
-
-  .drag-handle {
-    color: var(--gray-500);
-
-    &:hover {
-      color: var(--gray-300);
-      background: rgba(255, 255, 255, 0.1);
-    }
-  }
-
-  .duplicate-btn,
-  .remove-btn {
-    background: #2a2a2a !important;
-  }
-
-  .drag-placeholder {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: var(--gray-500);
-  }
-
-  .empty-list-hint {
-    color: var(--gray-500);
-    border-color: var(--gray-600);
-    background: rgba(255, 255, 255, 0.03);
-  }
-
-  .add-trigger-btn {
-    color: lighten($trigger-color, 5%) !important;
-  }
-
-  .add-rule-btn {
-    color: lighten($color, 5%) !important;
-  }
-
-  .add-action-btn {
-    color: lighten($action-color, 10%) !important;
-  }
-}
-
-.rule-description {
-  width: 100%;
-  box-sizing: border-box;
-  resize: none;
-  margin-bottom: 6px;
-  padding: 6px 8px;
-  border: 1px dashed rgba(128, 128, 128, 0.4);
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+.empty-step {
+  padding: 6px 0;
   font-size: 13px;
   font-style: italic;
-  outline: none;
+  color: var(--cat-block-text);
+  opacity: 0.75;
+}
 
-  &:focus {
+.drag-placeholder {
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  border: 2px dashed var(--accent);
+  background: var(--accent-soft);
+}
+
+.add-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.add-step-btn {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 2px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  // Each button wears its category's colour.
+  &.cat-trigger {
+    border-color: var(--cat-trigger);
+  }
+
+  &.cat-action {
+    border-color: var(--cat-action);
+  }
+
+  &.cat-condition {
+    border-color: var(--cat-condition);
+  }
+
+  &.cat-trigger mat-icon {
+    color: var(--cat-trigger);
+  }
+
+  &.cat-action mat-icon {
+    color: var(--cat-action);
+  }
+
+  &.cat-condition mat-icon {
+    color: var(--cat-condition);
+  }
+
+  &:hover {
     border-style: solid;
-    border-color: rgba(33, 150, 243, 0.7);
-    font-style: normal;
+    color: var(--text);
   }
 }

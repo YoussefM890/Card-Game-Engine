@@ -1,0 +1,940 @@
+{
+  "name": "War · v0.29 showcase",
+  "appearance": {
+    "theme": "felt",
+    "table": "walnut",
+    "cardBack": "felt-gold",
+    "cardFace": "four-colour"
+  },
+  "rules": [
+    {
+      "description": "Shuffle and deal 26 cards each",
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "12"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "12"
+            },
+            {
+              "id": 8,
+              "value": "18,6"
+            },
+            {
+              "id": 0,
+              "value": "26"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Battle: both turn over their top card, then hold them up for a moment",
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "18"
+            },
+            {
+              "id": 2,
+              "value": "17"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "6"
+            },
+            {
+              "id": 2,
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "1.2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Player 1 has the stronger card",
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(17) > 0 and cards(7) > 0 and [Strength:17] > [Strength:7]"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Name:17]} beats {[Name:7]}: Player 1 takes the cards"
+            },
+            {
+              "id": 19,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 7,
+              "value": "7,17,12"
+            },
+            {
+              "id": 2,
+              "value": "16"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 10,
+              "value": "-1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Player 2 has the stronger card",
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(17) > 0 and cards(7) > 0 and [Strength:7] > [Strength:17]"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Name:7]} beats {[Name:17]}: Player 2 takes the cards"
+            },
+            {
+              "id": 19,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 7,
+              "value": "7,17,12"
+            },
+            {
+              "id": 2,
+              "value": "8"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 10,
+              "value": "-2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Same strength: war",
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(17) > 0 and cards(7) > 0 and [Strength:17] = [Strength:7]"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Two {[Rank:17]}s: 3 cards each go face down, then battle again"
+            },
+            {
+              "id": 19,
+              "value": "1"
+            },
+            {
+              "id": 18,
+              "value": "War!"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 7,
+              "value": "7,17"
+            },
+            {
+              "id": 2,
+              "value": "12"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "18"
+            },
+            {
+              "id": 2,
+              "value": "12"
+            },
+            {
+              "id": 0,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "6"
+            },
+            {
+              "id": 2,
+              "value": "12"
+            },
+            {
+              "id": 0,
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Player 1 reuses won cards",
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(18) = 0 and cards(16) > 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "16"
+            },
+            {
+              "id": 2,
+              "value": "18"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "18"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Player 2 reuses won cards",
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(6) = 0 and cards(8) > 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "8"
+            },
+            {
+              "id": 2,
+              "value": "6"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Player 1 wins",
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Play and cards(6, 7, 8) = 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            },
+            {
+              "id": 9,
+              "value": "Over"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Player 2 has no cards left."
+            },
+            {
+              "id": 19,
+              "value": "2"
+            },
+            {
+              "id": 18,
+              "value": "Player 1 wins!"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Player 2 wins",
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Play and cards(16, 17, 18) = 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            },
+            {
+              "id": 9,
+              "value": "Over"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Player 1 has no cards left."
+            },
+            {
+              "id": 19,
+              "value": "2"
+            },
+            {
+              "id": 18,
+              "value": "Player 2 wins!"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Play again",
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 7,
+              "value": "6,7,8,16,17,18"
+            },
+            {
+              "id": 2,
+              "value": "12"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "12"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "12"
+            },
+            {
+              "id": 8,
+              "value": "18,6"
+            },
+            {
+              "id": 0,
+              "value": "26"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            },
+            {
+              "id": 9,
+              "value": "Play"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    }
+  ],
+  "width": 5,
+  "height": 5,
+  "startingPosition": 12,
+  "startingDeck": [
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    }
+  ],
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Battle",
+      "description": "Both players turn over their top card",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "[Phase] = Play and cards(18) > 0 and cards(6) > 0 and cards(17) = 0 and cards(7) = 0",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -2,
+      "name": "Play again",
+      "description": "Shuffle everything and deal a new game",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "[Phase] = Over",
+      "whenUnavailable": 1
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "Player 1",
+      "description": "Bottom player",
+      "perspective": 1
+    },
+    {
+      "id": -2,
+      "role": "Player 2",
+      "description": "Top player",
+      "perspective": 2
+    }
+  ],
+  "grid": {
+    "6": {
+      "id": 6,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "P2 Deck"
+    },
+    "7": {
+      "id": 7,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "P2 Battle"
+    },
+    "8": {
+      "id": 8,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "P2 Won cards"
+    },
+    "12": {
+      "id": 12,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "War Pot"
+    },
+    "16": {
+      "id": 16,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "P1 Won cards"
+    },
+    "17": {
+      "id": 17,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "P1 Battle"
+    },
+    "18": {
+      "id": 18,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "P1 Deck"
+    }
+  },
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Score",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Play"
+        },
+        {
+          "id": 2,
+          "name": "Over"
+        }
+      ],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Strength",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "[Rank]",
+      "options": [],
+      "exceptions": [
+        {
+          "when": "[Rank] = Ace",
+          "value": "14"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": []
+  }
+}

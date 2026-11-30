@@ -1,129 +1,138 @@
-<div [formGroup]="ruleForm" class="rule">
-  <!-- What the rule is for (optional; the AI fills it in to explain its intention) -->
-  <textarea cdkTextareaAutosize class="rule-description" formControlName="description" rows="1"
-            placeholder="What this rule does (optional note)" aria-label="Rule description"></textarea>
-
-  <!-- Triggers Section -->
-  <div class="section-header triggers-header">
-    <mat-icon>bolt</mat-icon>
-    <span>Triggers</span>
+<div [class.collapsed]="collapsed" [class.inner]="inner" [formGroup]="ruleForm" class="rule">
+  <div class="rule-head">
+    @if (!inner) {
+      <button (click)="collapsed = !collapsed" [attr.aria-expanded]="!collapsed"
+              [attr.aria-label]="collapsed ? 'Open rule' : 'Fold rule'" class="fold-btn" type="button">
+        <mat-icon>{{ collapsed ? 'chevron_right' : 'expand_more' }}</mat-icon>
+      </button>
+    }
+    <!-- What the rule is for (optional; the AI fills it in to explain its intention) -->
+    <textarea [placeholder]="inner ? 'Inner rule (optional note)' : 'Name this rule (optional)'" aria-label="Rule description"
+              cdkTextareaAutosize class="rule-description"
+              formControlName="description" rows="1"></textarea>
   </div>
-  <div #triggerDropList="cdkDropList"
-       (cdkDropListDropped)="onTriggerDrop($event)"
-       [cdkDropListConnectedTo]="getConnectedTriggerLists()"
-       [cdkDropListData]="triggers"
-       cdkDropList
-       class="drop-list triggers-list"
-       formArrayName="triggers">
-    @for (triggerCtrl of triggers.controls; let i = $index; track i) {
-      <div [cdkDragData]="triggerCtrl" cdkDrag class="drag-item">
-        <div cdkDragHandle class="drag-handle">
-          <mat-icon>drag_indicator</mat-icon>
-        </div>
-        <div class="drag-content">
-          <app-trigger [triggerForm]="convertToFormGroup(triggerCtrl)"></app-trigger>
-          <div class="action-buttons">
-            <button (click)="duplicateTrigger(i)" class="center duplicate-btn" color="primary" mat-icon-button
-                    title="Duplicate trigger">
-              <mat-icon>content_copy</mat-icon>
-            </button>
-            <button (click)="removeTrigger(i)" class="center remove-btn" color="warn" mat-icon-button title="Delete">
-              <mat-icon>close</mat-icon>
-            </button>
+
+  @if (collapsed) {
+    <button (click)="collapsed = false" class="summary" type="button">{{ summary }}</button>
+  }
+
+  <div [hidden]="collapsed" class="steps">
+    <!-- WHEN / IF: the triggers -->
+    <div class="step-group cat-trigger">
+      <div class="keyword">{{ inner ? 'IF' : 'WHEN' }}</div>
+      <div #triggerDropList="cdkDropList"
+           (cdkDropListDropped)="onTriggerDrop($event)"
+           [cdkDropListConnectedTo]="getConnectedTriggerLists()"
+           [cdkDropListData]="triggers"
+           cdkDropList
+           class="drop-list"
+           formArrayName="triggers">
+        @for (triggerCtrl of triggers.controls; let i = $index; track i) {
+          <div [cdkDragData]="triggerCtrl" cdkDrag class="step">
+            <div cdkDragHandle class="drag-handle" matTooltip="Drag">
+              <mat-icon>drag_indicator</mat-icon>
+            </div>
+            <app-trigger [triggerForm]="convertToFormGroup(triggerCtrl)" class="step-main"></app-trigger>
+            <div class="step-buttons">
+              <button (click)="duplicateTrigger(i)" aria-label="Duplicate" class="mini-btn" type="button">
+                <mat-icon>content_copy</mat-icon>
+              </button>
+              <button (click)="removeTrigger(i)" aria-label="Remove" class="mini-btn remove" type="button">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+            <div *cdkDragPlaceholder class="drag-placeholder"></div>
           </div>
-        </div>
-        <div *cdkDragPlaceholder class="drag-placeholder"></div>
+          @if (i < triggers.controls.length - 1) {
+            <div class="joiner">or</div>
+          }
+        }
+        @if (triggers.controls.length === 0) {
+          <div class="empty-step">No trigger yet: this rule never runs</div>
+        }
       </div>
-    }
-    @if (triggers.controls.length === 0) {
-      <div class="empty-list-hint">No triggers</div>
-    }
-  </div>
-  <button (click)="addTrigger()" class="add-btn add-trigger-btn" mat-button>
-    <mat-icon>add</mat-icon>
-    Trigger
-  </button>
+    </div>
 
-  <!-- Inner Rules Section -->
-  <div class="section-header rules-header">
-    <mat-icon>account_tree</mat-icon>
-    <span>Inner Rules</span>
-  </div>
-  <div #ruleDropList="cdkDropList"
-       (cdkDropListDropped)="onRuleDrop($event)"
-       [cdkDropListConnectedTo]="getConnectedRuleLists()"
-       [cdkDropListData]="rules"
-       cdkDropList
-       class="drop-list rules-list"
-       formArrayName="rules">
-    @for (ruleCtrl of rules.controls; let i = $index; track i) {
-      <div [cdkDragData]="ruleCtrl" cdkDrag class="drag-item rule-drag-item">
-        <div cdkDragHandle class="drag-handle">
-          <mat-icon>drag_indicator</mat-icon>
-        </div>
-        <div class="drag-content">
-          <app-rule [ruleForm]="convertToFormGroup(ruleCtrl)"></app-rule>
-          <div class="action-buttons">
-            <button (click)="duplicateInnerRule(i)" class="center duplicate-btn" color="primary" mat-icon-button
-                    title="Duplicate inner rule">
-              <mat-icon>content_copy</mat-icon>
-            </button>
-            <button (click)="removeInnerRule(i)" class="center remove-btn" color="warn" mat-icon-button title="Delete">
-              <mat-icon>close</mat-icon>
-            </button>
+    <!-- DO: the actions -->
+    <div class="step-group cat-action">
+      <div class="keyword">DO</div>
+      <div #actionDropList="cdkDropList"
+           (cdkDropListDropped)="onActionDrop($event)"
+           [cdkDropListConnectedTo]="getConnectedActionLists()"
+           [cdkDropListData]="actions"
+           cdkDropList
+           class="drop-list"
+           formArrayName="actions">
+        @for (actionCtrl of actions.controls; let j = $index; track j) {
+          <div [cdkDragData]="actionCtrl" cdkDrag class="step">
+            <div cdkDragHandle class="drag-handle" matTooltip="Drag">
+              <mat-icon>drag_indicator</mat-icon>
+            </div>
+            <app-action [actionForm]="convertToFormGroup(actionCtrl)" class="step-main"></app-action>
+            <div class="step-buttons">
+              <button (click)="duplicateAction(j)" aria-label="Duplicate" class="mini-btn" type="button">
+                <mat-icon>content_copy</mat-icon>
+              </button>
+              <button (click)="removeAction(j)" aria-label="Remove" class="mini-btn remove" type="button">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+            <div *cdkDragPlaceholder class="drag-placeholder"></div>
           </div>
-        </div>
-        <div *cdkDragPlaceholder class="drag-placeholder rule-placeholder"></div>
+        }
+        @if (actions.controls.length === 0) {
+          <div class="empty-step">Nothing happens yet</div>
+        }
       </div>
-    }
-    @if (rules.controls.length === 0) {
-      <div class="empty-list-hint">No inner rules</div>
-    }
-  </div>
-  <button (click)="addInnerRule()" class="add-btn add-rule-btn" mat-button>
-    <mat-icon>add</mat-icon>
-    Inner Rule
-  </button>
+    </div>
 
-  <!-- Actions Section -->
-  <div class="section-header actions-header">
-    <mat-icon>play_arrow</mat-icon>
-    <span>Actions</span>
-  </div>
-  <div #actionDropList="cdkDropList"
-       (cdkDropListDropped)="onActionDrop($event)"
-       [cdkDropListConnectedTo]="getConnectedActionLists()"
-       [cdkDropListData]="actions"
-       cdkDropList
-       class="drop-list actions-list"
-       formArrayName="actions">
-    @for (actionCtrl of actions.controls; let j = $index; track j) {
-      <div [cdkDragData]="actionCtrl" cdkDrag class="drag-item">
-        <div cdkDragHandle class="drag-handle">
-          <mat-icon>drag_indicator</mat-icon>
-        </div>
-        <div class="drag-content">
-          <app-action [actionForm]="convertToFormGroup(actionCtrl)"></app-action>
-          <div class="action-buttons">
-            <button (click)="duplicateAction(j)" class="center duplicate-btn" color="primary" mat-icon-button
-                    title="Duplicate action">
-              <mat-icon>content_copy</mat-icon>
-            </button>
-            <button (click)="removeAction(j)" class="center remove-btn" color="warn" mat-icon-button title="Delete">
-              <mat-icon>close</mat-icon>
-            </button>
+    <!-- Inner rules -->
+    <div [class.empty]="rules.controls.length === 0" class="step-group cat-condition">
+      <div class="keyword">THEN</div>
+      <div #ruleDropList="cdkDropList"
+           (cdkDropListDropped)="onRuleDrop($event)"
+           [cdkDropListConnectedTo]="getConnectedRuleLists()"
+           [cdkDropListData]="rules"
+           cdkDropList
+           class="drop-list inner-list"
+           formArrayName="rules">
+        @for (ruleCtrl of rules.controls; let i = $index; track i) {
+          <div [cdkDragData]="ruleCtrl" cdkDrag class="inner-rule">
+            <div cdkDragHandle class="drag-handle" matTooltip="Drag">
+              <mat-icon>drag_indicator</mat-icon>
+            </div>
+            <app-rule [inner]="true" [ruleForm]="convertToFormGroup(ruleCtrl)" class="step-main"></app-rule>
+            <div class="step-buttons">
+              <button (click)="duplicateInnerRule(i)" aria-label="Duplicate inner rule" class="mini-btn" type="button">
+                <mat-icon>content_copy</mat-icon>
+              </button>
+              <button (click)="removeInnerRule(i)" aria-label="Remove inner rule" class="mini-btn remove" type="button">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+            <div *cdkDragPlaceholder class="drag-placeholder"></div>
           </div>
-        </div>
-        <div *cdkDragPlaceholder class="drag-placeholder"></div>
+        }
+        @if (rules.controls.length === 0) {
+          <div class="empty-step">No inner rules. They run after the actions above, each only if its own condition holds.</div>
+        }
       </div>
-    }
-    @if (actions.controls.length === 0) {
-      <div class="empty-list-hint">No actions</div>
-    }
-  </div>
-  <button (click)="addAction()" class="add-btn add-action-btn" mat-button>
-    <mat-icon>add</mat-icon>
-    Action
-  </button>
+    </div>
 
+    <div aria-label="Add a step" class="add-steps" role="group">
+      <button (click)="addTrigger()" class="add-step-btn cat-trigger" type="button">
+        <mat-icon>add</mat-icon>
+        {{ inner ? 'If' : 'When' }}
+      </button>
+      <button (click)="addAction()" class="add-step-btn cat-action" type="button">
+        <mat-icon>add</mat-icon>
+        Do
+      </button>
+      <button (click)="addInnerRule()" class="add-step-btn cat-condition" matTooltip="An inner rule: runs after the actions, only if its own condition holds"
+              type="button">
+        <mat-icon>add</mat-icon>
+        Then check
+      </button>
+    </div>
+  </div>
 </div>

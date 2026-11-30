@@ -164,7 +164,10 @@ public class BotService
     {
         try
         {
-            await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(delaySeconds, 0.2, 60)), cancel);
+            // A bot also waits until people have seen the last moves play out on their boards.
+            var delay = TimeSpan.FromSeconds(Math.Clamp(delaySeconds, 0.2, 60));
+            var watching = room.AnimationBusyUntil - DateTime.UtcNow;
+            await Task.Delay(watching > delay ? watching : delay, cancel);
             await room.Gate.WaitAsync(cancel);
         }
         catch (OperationCanceledException)

@@ -80,7 +80,7 @@ public class SetVariableAction : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.SetVariable, Key = "setVariable", Display = "Set Variable",
+        Id = (int)ActionEnum.SetVariable, Key = "setVariable", Display = "Set Variable", Sentence = "Set {variable} to {value}[ for {players}][ for {teams}]",
         Description = "Sets a variable to a value (for player/team variables: of the chosen players/teams, or all).",
         Module = Modules.Variables,
         Parameters = new()
@@ -117,7 +117,7 @@ public class ChangeVariableAction : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.ChangeVariable, Key = "addToVariable", Display = "Add To Variable",
+        Id = (int)ActionEnum.ChangeVariable, Key = "addToVariable", Display = "Add To Variable", Sentence = "Add {value} to {variable}[ for {players}][ for {teams}]",
         Description = "Adds an amount (can be negative) to a number variable.",
         Module = Modules.Variables,
         Parameters = new()

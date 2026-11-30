@@ -32,6 +32,8 @@ export interface ElementDefinition {
   key: string;
   display: string;
   description?: string;
+  /** How the builder reads it as a sentence; {key} = a parameter, [ ... ] = left out when unset. */
+  sentence?: string;
   module: string;
   parameters: ParameterDefinition[];
 }

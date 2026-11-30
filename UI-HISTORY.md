@@ -1,0 +1,254 @@
+# How CGE got here
+
+The app's look, version by version (newest first). Each version shows only the screens it added or changed.
+Up to v0.28 the screens come in light and dark; from v0.29 the app has themes and screens are shown in Felt Lounge.
+
+<details open>
+<summary><b>v0.29</b>: themes, a new builder and table, card animations</summary>
+
+
+## Card animations (battle with a Pause)
+![Battle animation](screenshots/v0.29/battle.png)
+## Themes: Felt Lounge, Arcade Night, Paper
+![Themes](screenshots/v0.29/themes.png)
+## Home
+![Home](screenshots/v0.29/home.png)
+## Builder: Rules
+![Builder: Rules](screenshots/v0.29/builder-rules.png)
+## Builder: Board
+![Builder: Board](screenshots/v0.29/board.png)
+## Builder: Look & feel
+![Builder: Look & feel](screenshots/v0.29/look-and-feel.png)
+## Builder: Import / export
+![Builder: Import / export](screenshots/v0.29/import.png)
+## Play table
+![Play table](screenshots/v0.29/play-table.png)
+## Bot panel
+![Bot panel](screenshots/v0.29/bot-panel.png)
+## Guide
+![Guide](screenshots/v0.29/guide.png)
+</details>
+
+<details>
+<summary><b>v0.28</b></summary>
+
+## Game Variables
+![Game Variables Light](screenshots/v0.28/game-variables-light.png)
+![Game Variables Dark](screenshots/v0.28/game-variables-dark.png)
+## Add Manual Triggers
+![Add Manual Triggers Light](screenshots/v0.28/add-manual-triggers-light.png)
+![Add Manual Triggers Dark](screenshots/v0.28/add-manual-triggers-dark.png)
+## Game Messages
+![Game Messages Light](screenshots/v0.28/play-game-message-light.png)
+![Game Messages Dark](screenshots/v0.28/play-game-message-dark.png)
+</details>
+
+<details>
+<summary><b>v0.27</b></summary>
+
+## Create Game
+![Create Game Light](screenshots/v0.27/create-game-light.png)
+![Create Game Dark](screenshots/v0.27/create-game-dark.png)
+## Game Features
+![Game Features Light](screenshots/v0.27/game-features-light.png)
+![Game Features Dark](screenshots/v0.27/game-features-dark.png)
+## Move Permissions
+![Move Permissions Light](screenshots/v0.27/move-permissions-light.png)
+![Move Permissions Dark](screenshots/v0.27/move-permissions-dark.png)
+## Assign Players
+![Assign Players Light](screenshots/v0.27/assign-players-light.png)
+![Assign Players Dark](screenshots/v0.27/assign-players-dark.png)
+## Play Game
+![Play Game Light](screenshots/v0.27/play-game-light.png)
+![Play Game Dark](screenshots/v0.27/play-game-dark.png)
+## Bot Panel
+![Bot Panel Light](screenshots/v0.27/bot-panel-light.png)
+![Bot Panel Dark](screenshots/v0.27/bot-panel-dark.png)
+</details>
+
+<details>
+<summary><b>v0.26</b></summary>
+
+## Create Game
+![Create Game Light](screenshots/v0.26/create-game-light.png)
+![Create Game Dark](screenshots/v0.26/create-game-dark.png)
+## Game Features
+![Game Features Light](screenshots/v0.26/features-light.png)
+![Game Features Dark](screenshots/v0.26/features-dark.png)
+## Game Variables
+![Game Variables Light](screenshots/v0.26/variables-light.png)
+![Game Variables Dark](screenshots/v0.26/variables-dark.png)
+## Game Check
+![Game Check Light](screenshots/v0.26/game-check-light.png)
+![Game Check Dark](screenshots/v0.26/game-check-dark.png)
+## Create with AI
+![Create with AI Light](screenshots/v0.26/create-with-ai-light.png)
+![Create with AI Dark](screenshots/v0.26/create-with-ai-dark.png)
+## Play Game
+![Play Game Light](screenshots/v0.26/play-game-light.png)
+![Play Game Dark](screenshots/v0.26/play-game-dark.png)
+</details>
+
+<details>
+<summary><b>v0.25</b></summary>
+
+## Create Game
+![Create Game Light](screenshots/v0.25/create-game-light.png)
+![Create Game Dark](screenshots/v0.25/create-game-dark.png)
+## Create with AI
+![Create with AI Light](screenshots/v0.25/create-with-ai-light.png)
+![Create with AI Dark](screenshots/v0.25/create-with-ai-dark.png)
+</details>
+
+<details>
+<summary><b>v0.24</b></summary>
+
+## Create Game
+![Create Game Light](https://github.com/user-attachments/assets/9162610e-545f-4ec3-805e-7500570c9bd6)
+![Create Game Dark](https://github.com/user-attachments/assets/429c7ad0-2353-4027-b8ae-47acb75019d8)
+</details>
+
+<details>
+<summary><b>v0.23</b></summary>
+
+## Home
+![Home Light](https://github.com/user-attachments/assets/ff33df53-2cd4-4304-98f7-7d53c104277f)
+![Home Dark](https://github.com/user-attachments/assets/8028852b-c805-4f55-90dd-a2530961b0d0)
+## Create Game
+![Create Game Light](https://github.com/user-attachments/assets/ebb28183-57e3-4557-ad67-5214ee0de6fb)
+![Create Game Dark](https://github.com/user-attachments/assets/e0b973ea-438c-4d1a-8917-15e929278c84)
+## Play Game
+![Play Game Light](https://github.com/user-attachments/assets/a72fb8cc-ec1b-4d5d-be1f-b7bc0c7ef099)
+![Play Game Dark](https://github.com/user-attachments/assets/b9d2afa6-0488-47ea-a5cf-6379dd82fd67)
+## Add Manual Triggers
+![Add Manual Triggers Light](https://github.com/user-attachments/assets/e1135745-3ebf-432f-9655-48861d6f8751)
+![Add Manual Triggers Dark](https://github.com/user-attachments/assets/dcee1d1e-014e-45f3-80f5-40a0d70ad251)
+## Edit Players
+![Edit Players Light](https://github.com/user-attachments/assets/cddc457a-d5e1-4330-b976-fa639f7aad6f)
+![Edit Players Dark](https://github.com/user-attachments/assets/9c9cbe92-be1d-4a93-8b5b-d83177f96a0d)
+## Assign Players
+![Assign Players Light](https://github.com/user-attachments/assets/be1a6a0a-e796-4ca2-be96-48989ff20973)
+![Assign Players Dark](https://github.com/user-attachments/assets/48112715-6b12-46a9-986b-c9216f9cf2ca)
+## Import Game Setup
+![Import Game Setup Light](https://github.com/user-attachments/assets/7c47949c-5f0a-456e-87c2-a0a944906613)
+![Import Game Setup Dark](https://github.com/user-attachments/assets/acbf30dd-acc8-4344-9679-f716021ad4e9)
+## Positions Selector
+![Positions Selector Light](https://github.com/user-attachments/assets/5707029b-13bb-42ca-9c33-d4767757ac27)
+![Positions Selector Dark](https://github.com/user-attachments/assets/8f64d4b0-6fbf-4d82-b89f-401d7b03451c)
+## Card Filter
+![Card Filter Light](https://github.com/user-attachments/assets/36257791-04a2-4602-b8dc-933b5b818767)
+![Card Filter Dark](https://github.com/user-attachments/assets/6c376f9e-8843-4b70-b5e2-9f56c6c3309d)
+## Formula Builder
+![Formula Builder Light](https://github.com/user-attachments/assets/a332cb1b-d6ff-435d-9b3a-80d097b94595)
+![Formula Builder Dark](https://github.com/user-attachments/assets/f0d2d6b4-6d33-4945-a328-eb44c404cc15)
+## Guide
+![Guide Light](https://github.com/user-attachments/assets/df17826f-783d-468d-9b73-d3fd5e0784d3)
+![Guide Dark](https://github.com/user-attachments/assets/3b734d28-6448-4c69-97a7-c8beceeadf42)
+</details>
+
+<details>
+<summary><b>v0.22</b></summary>
+
+## Assign Players
+![image](https://github.com/user-attachments/assets/0033a935-e0f6-4810-a04c-6ff49e5c3e40)
+## Edit Players
+![image](https://github.com/user-attachments/assets/8b57f8ea-2606-4b2f-9767-c7eee86e92b3)
+</details>
+
+<details>
+<summary><b>v0.21</b></summary>
+
+## Formula Builder
+![image](https://github.com/user-attachments/assets/5c24ba6f-9038-4e0f-bd8c-96cf2d5f9ea7)
+</details>
+
+<details>
+<summary><b>v0.20</b></summary>
+
+## Card Filter
+![image](https://github.com/user-attachments/assets/3bc6cca0-3f40-4b57-bc7a-a6570797e627)
+## Guide
+![image](https://github.com/user-attachments/assets/c0dc75b2-a859-4ced-88ed-648477a41e79)
+</details>
+
+<details>
+<summary><b>v0.19</b></summary>
+
+## Play Game
+![image](https://github.com/user-attachments/assets/8718d4f3-dc93-456b-84f8-c1b3b7f845e7)
+</details>
+
+<details>
+<summary><b>v0.18</b></summary>
+
+## Home
+![image](https://github.com/user-attachments/assets/5d9e8e9f-5759-4601-8345-6153051b53ae)
+## Create Game
+![image](https://github.com/user-attachments/assets/c941d57a-9c68-473d-8b02-fb5c2eef98c2)
+## Play Game
+![image](https://github.com/user-attachments/assets/3496f48f-2730-403d-b027-22a2d836b3f9)
+</details>
+
+<details>
+<summary><b>v0.17</b></summary>
+
+## Positions Selector
+![image](https://github.com/user-attachments/assets/cdaecddf-d298-4324-87f3-8215538a482e)
+</details>
+
+<details>
+<summary><b>v0.16</b></summary>
+
+## Import Game Setup
+![image](https://github.com/user-attachments/assets/f6285799-2301-416b-b24e-ea6838302a1f)
+</details>
+
+<details>
+<summary><b>v0.15</b></summary>
+
+## Create Game
+![image](https://github.com/user-attachments/assets/826d9c90-84a9-4973-9cb0-b38174926cce)
+## Play Game
+![image](https://github.com/user-attachments/assets/980616ff-3164-4f76-ad22-74922a8e0508)
+## Add Manual Triggers
+![image](https://github.com/user-attachments/assets/053fcb2e-1ffa-4b87-9912-954014f79cd8)
+</details>
+
+<details>
+<summary><b>v0.13</b></summary>
+
+## Create Game
+![image](https://github.com/user-attachments/assets/f5eeb945-ede7-4db8-b3b9-0286e92a6658)
+</details>
+
+<details>
+<summary><b>v0.12</b></summary>
+
+## Create Game
+![image](https://github.com/YoussefM890/Card-Game-Engine/assets/72497217/aa4b06a0-1c89-4ad7-bf0a-080412fe5d21)
+## Play Game
+![image](https://github.com/YoussefM890/Card-Game-Engine/assets/72497217/eccb4ac0-14e4-4008-8dcd-815d54ab3df3)
+</details>
+
+<details>
+<summary><b>v0.11</b></summary>
+
+## Create Game
+![image](https://github.com/YoussefM890/Card-Game-Engine/assets/72497217/14a3eaf7-a6c9-4224-8a1c-eebf0fd23a47)
+</details>
+
+<details>
+<summary><b>v0.10</b></summary>
+
+## Create Game
+![image](https://github.com/YoussefM890/Card-Game-Engine/assets/72497217/71aa5d25-a41f-4df9-8b27-e325094665f7)
+</details>
+
+<details>
+<summary><b>v0.9</b></summary>
+
+## Create Game
+![v0 9 1](https://github.com/YoussefM890/Card-Game-Engine/assets/72497217/b6125286-a3da-4cca-9f10-6cee858a3563)
+## Play Game
+![image](https://github.com/YoussefM890/Card-Game-Engine/assets/72497217/84b8bc1c-bacf-4e1e-abcb-a6d257220fe5)
+</details>

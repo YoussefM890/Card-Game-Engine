@@ -1,0 +1,99 @@
+<section class="pick-row">
+  <h3>Theme</h3>
+  <div class="options">
+    <button (click)="pick('theme', null)" [attr.aria-pressed]="isPicked('theme', null)" [class.picked]="isPicked('theme', null)"
+            class="option">
+      <span class="swatch default-swatch"><mat-icon>auto_awesome</mat-icon></span>
+      <span class="name">{{ defaultLabel }}</span>
+    </button>
+    @for (theme of themes; track theme.id) {
+      <button (click)="pick('theme', theme.id)" [attr.aria-pressed]="isPicked('theme', theme.id)"
+              [class.picked]="isPicked('theme', theme.id)" class="option">
+        <span [class]="'swatch theme-swatch theme-swatch-' + theme.id"><span></span><span></span><span></span></span>
+        <span class="name">{{ theme.name }}</span>
+      </button>
+    }
+  </div>
+</section>
+
+<section class="pick-row">
+  <h3>Table</h3>
+  <div class="options">
+    <button (click)="pick('table', null)" [attr.aria-pressed]="isPicked('table', null)" [class.picked]="isPicked('table', null)"
+            class="option">
+      <span class="swatch default-swatch"><mat-icon>auto_awesome</mat-icon></span>
+      <span class="name">{{ defaultLabel }}</span>
+    </button>
+    @for (table of tables; track table.id) {
+      <button (click)="pick('table', table.id)" [attr.aria-pressed]="isPicked('table', table.id)"
+              [class.picked]="isPicked('table', table.id)" class="option">
+        <span [class]="'swatch table-swatch table-' + table.id"></span>
+        <span class="name">{{ table.name }}</span>
+      </button>
+    }
+  </div>
+</section>
+
+<section class="pick-row">
+  <h3>Card back</h3>
+  <div class="options">
+    <button (click)="pick('cardBack', null)" [attr.aria-pressed]="isPicked('cardBack', null)"
+            [class.picked]="isPicked('cardBack', null)" class="option">
+      <span class="mini-card default-swatch"><mat-icon>auto_awesome</mat-icon></span>
+      <span class="name">{{ defaultLabel }}</span>
+    </button>
+    @for (back of backs; track back.id) {
+      <button (click)="pick('cardBack', back.id)" [attr.aria-pressed]="isPicked('cardBack', back.id)"
+              [class.picked]="isPicked('cardBack', back.id)" class="option">
+        <span [class]="'mini-card back-' + back.id"></span>
+        <span class="name">{{ back.name }}</span>
+      </button>
+    }
+  </div>
+</section>
+
+<section class="pick-row">
+  <h3>Card face</h3>
+  <div class="options">
+    <button (click)="pick('cardFace', null)" [attr.aria-pressed]="isPicked('cardFace', null)"
+            [class.picked]="isPicked('cardFace', null)" class="option">
+      <span class="mini-card default-swatch"><mat-icon>auto_awesome</mat-icon></span>
+      <span class="name">{{ defaultLabel }}</span>
+    </button>
+    @for (face of faces; track face.id) {
+      <button (click)="pick('cardFace', face.id)" [attr.aria-pressed]="isPicked('cardFace', face.id)"
+              [class.picked]="isPicked('cardFace', face.id)" class="option">
+        <span class="mini-card face-card">
+          @switch (face.id) {
+            @case ('big-index') {
+              <span class="drawn-face big-index suit-diamonds"><span class="idx">Q</span><span class="pip">♦</span></span>
+            }
+            @case ('four-colour') {
+              <span class="drawn-face four-colour suit-diamonds"><span class="idx">Q<br>♦</span><span class="pip">♦</span></span>
+            }
+            @default {
+              <span class="drawn-face suit-diamonds"><span class="idx">Q<br>♦</span><span class="pip">♦</span></span>
+            }
+          }
+        </span>
+        <span class="name">{{ face.name }}</span>
+      </button>
+    }
+  </div>
+</section>
+
+<section class="pick-row">
+  <h3>Card speed</h3>
+  <div class="options">
+    <button (click)="pick('animationSpeed', null)" [attr.aria-pressed]="isPicked('animationSpeed', null)"
+            [class.picked]="isPicked('animationSpeed', null)" class="option speed-option">
+      <span class="name">{{ defaultLabel }}</span>
+    </button>
+    @for (speed of speeds; track speed.id) {
+      <button (click)="pick('animationSpeed', speed.id)" [attr.aria-pressed]="isPicked('animationSpeed', speed.id)"
+              [class.picked]="isPicked('animationSpeed', speed.id)" class="option speed-option">
+        <span class="name">{{ speed.name }}</span>
+      </button>
+    }
+  </div>
+</section>

@@ -36,7 +36,7 @@
 
 .bot-card {
   border: 1px solid var(--gray-200);
-  border-left: 4px solid #2196f3;
+  border-left: 4px solid var(--info);
   border-radius: var(--radius-md);
   padding: var(--space-2);
   display: flex;
@@ -44,7 +44,7 @@
   gap: var(--space-2);
 
   &.auto {
-    border-left-color: #4caf50;
+    border-left-color: var(--success);
   }
 
   &.paused {

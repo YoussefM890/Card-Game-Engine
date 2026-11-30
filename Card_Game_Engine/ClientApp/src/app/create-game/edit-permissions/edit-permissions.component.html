@@ -35,7 +35,7 @@
           </button>
         </div>
 
-        <div class="row">
+        <div class="perm-row">
           <mat-form-field appearance="fill">
             <mat-label>Effect</mat-label>
             <mat-select [(ngModel)]="entry.effect">
@@ -78,7 +78,7 @@
           </mat-form-field>
         </div>
 
-        <div class="row">
+        <div class="perm-row">
           <div class="cells-field">
             <span class="field-label">Cells</span>
             <button (click)="togglePicker(entry)" class="cells-btn" mat-stroked-button
@@ -139,5 +139,5 @@
     <mat-icon>add</mat-icon>
     Add Line
   </button>
-  <button (click)="save()" color="accent" mat-raised-button>Save</button>
+  <button (click)="save()" color="accent" mat-raised-button>Apply</button>
 </div>

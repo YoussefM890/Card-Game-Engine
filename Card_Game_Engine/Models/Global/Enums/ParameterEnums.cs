@@ -47,4 +47,5 @@ public enum ActionParameterEnum
     VisibleToTeams = 17,
     Title = 18,
     Style = 19,
+    Seconds = 20,
 }
