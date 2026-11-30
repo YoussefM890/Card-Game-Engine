@@ -140,9 +140,11 @@ Turn on **Variables** in `Features`, then click `Variables` to define values you
 
 - **Name**: what players see and what formulas use, e.g. `[Round]`.
 - **Type**: Number, Yes / No, Choice (an ordered list such as Deal, Bid, Play; drag to reorder), Player, or Player list (e.g. a turn order).
-- **Belongs to**: one value for the Game, one per player, or one per team.
+- **Belongs to**: one value for the Game, one per player, one per team, or one per card (`Each card`).
 - **Starting value**: every variable goes back to it when the game starts.
 - **Who can see it**: Everyone, its owner (the player, or the team's members), the owner's team, specific players or teams. Pick nothing to hide it (only rules use it).
+
+**Each card**: a variable that belongs to `Each card` has one fixed value per card, e.g. Blackjack points or Hearts penalties. Its value is a value or a formula about the card, using the built-in card values `[Rank]`, `[Suit]`, `[Color]` and `[Name]` (e.g. `min([Rank], 10)`). Add **Exceptions** to give some cards another value ("Cards where [Rank] = Ace get 14"); the first exception that matches wins. A card variable can use other card variables (`[Points] * 2`), as long as they don't use each other in a loop. The **Card Values** table at the bottom of the dialog lists every card of the deck with each card variable's value and updates as you edit. Type a value in a box to give that one card its own value: it is pinned (📌) and formulas no longer change it, so even two copies of the same card can differ. Clear the box, or click the pin, to let the formula decide again. Card values never change during the game, and players don't see them; rules read them.
 
 New games start with a **Score** variable (a number per player, visible to everyone). Rename it, change it or delete it like any other variable.
 
@@ -150,8 +152,14 @@ New games start with a **Score** variable (a number per player, visible to every
 
 Click `Check` to check the game against the engine's rules (no AI involved). It lists:
 
-- **Errors**: things that won't work (a cell outside the board, a player that doesn't exist, a formula with an unknown variable, more than 6 buttons).
-- **Warnings**: things that are probably wrong (a player with no cell only they can see, a hand hidden from its own owner, a button with no rule, a board that isn't symmetric).
+- **Errors**: things that won't work (a cell outside the board, a player that doesn't exist, a formula with an unknown variable, more than 20 buttons).
+- **Warnings**: things that are probably wrong:
+    - a player with no cell only they can see, a hand hidden from its own owner, a board that isn't symmetric
+    - a button with no rule, or a button that resets or decides the game but anyone can press at any time
+    - a game without move permissions
+    - a win check that does nothing
+    - Game Start or a button inside an inner rule
+    - card variable mistakes
 - **Tips**: tidier ways to write the same thing (values that only repeat a default).
 
 ### Adding Manual Triggers
@@ -164,14 +172,14 @@ Manual triggers allow you to create custom buttons that can trigger actions duri
 - **Name**: Enter a name for the manual trigger button.
 - **Description**: Provide a brief description of what the trigger does.
 - **Visible To**: Multi-select which players can see and use the trigger. You can select multiple players, making the trigger visible only to those players.
-- **Available When** (optional): a formula that must be true for the button to work, e.g. `[Current] = me` (only on your turn) or `[Phase] = Bid`. While it is false the button is greyed out, and the server refuses it.
+- **Available When** (optional): a formula that must be true for the button to work, e.g. `[Current] = me` (only on your turn) or `[Phase] = Bid`. A button with an Available When formula also gets an **Otherwise** choice: **Greyed out** (as before, the button stays visible but can't be used) or **Hidden** (the button only appears while it can be used, e.g. "Play again" only at game over). While the formula is false the server refuses the button.
 
 3. **Managing Manual Triggers**:
 
 - **Duplicate**: Click the copy icon next to any manual trigger to create a duplicate with the same settings.
 - **Delete**: Click the delete icon to remove a manual trigger.
 
-4. **Limit**: You can add up to 6 manual triggers.
+4. **Limit**: You can add up to 20 manual triggers.
 
 ### Using Manual Triggers in Rules
 
@@ -264,7 +272,9 @@ Within each rule, triggers and actions can also be managed:
 
 - **Add Inner Rules**: Click **Add Inner Rule** within an existing rule.
 - **Create Complex Logic**: Inner rules allow you to implement "AND" logic within a parent rule, combining multiple conditions.
+- **Checked when the outer rule fires**: inner rules are checked against the game as it is when their outer rule fires, so they work as branches ("if slot 11 is empty, deal there").
 - **Important Note**: Inner rules evaluate based on the initial state of the game when the parent rule is triggered. Actions executed by the parent rule do not affect the inner rules during that execution cycle.
+- **What can start them**: inner rules don't have their own triggers; Game Start and buttons can't start an inner rule.
 - **Order**: When a button (or Game Start) fires, rules run one by one: a rule's own actions, then the actions of its inner rules that match, then the next rule. So put scoring before collecting cards.
 
 ---
@@ -286,7 +296,7 @@ Within each rule, triggers and actions can also be managed:
 
 - **Parameters**:
     - **Positions**: Select the positions (e.g., specific grid cells or decks) to monitor.
-    - **Card Filter**: (Optional) Apply a filter to count only specific cards within the selected positions. Click the button in the field to open a user-friendly interface for creating the filter.
+    - **Card Filter**: (Optional) Apply a filter to count only specific cards within the selected positions. Click the button in the field to open a user-friendly interface for creating the filter. The filter can also test card variables, e.g. `[Penalty] > 0` or `[Color] = Red`.
     - **Comparison**: Choose a comparison operator and provide a value:
         - **Equal To**: Trigger when the count is equal to the specified value.
         - **Not Equal To**: Trigger when the count is not equal to the specified value.
@@ -296,6 +306,7 @@ Within each rule, triggers and actions can also be managed:
         - **Sum**: Combine the counts from all selected positions.
         - **Any**: The trigger activates if any one of the selected positions meets the condition.
         - **All**: The trigger activates only if all selected positions meet the condition.
+    - **Trigger Behavior**: **Continuous** (the default: after every action while the count matches) or **On Change** (once, when the count starts to match). Use On Change when the rule's actions don't move the counted cards away, e.g. "whoever holds the 2 of Clubs leads"; a Continuous rule like that would keep firing, and the game check warns about it.
 
 ### Variable
 
@@ -324,6 +335,7 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 
 - **Variables**: `[Round]`; a player's or team's value: `[Score:Alice]`, `[Score:North-South]`; the acting player's: `[Score:me]`; the value of whoever a Player variable holds: `[Score:Current]`.
 - **Cards**: `cards(16)` = number of cards at cell 16; `rank(16, 7)` = how many 7s; `suit(16, Diamonds)` = how many diamonds.
+- **Card values**: `[Points:17]` = the value of the top card at cell 17 (0 when the cell is empty); `total([Points], 9, 10, 11)` = the values of every card at those cells added up. For example, War compares `[Strength:17] > [Strength:7]`, and Blackjack busts when `total([Points], 15, 16, 17, 18, 19) > 21`.
 - **Maths and logic**: `+ - * /`, `= <> < > <= >=`, `and`, `or`, `not`, parentheses.
 - **Across players or teams**: `max([Score])`, `min`, `sum`, `avg`, `count`; `abs(x)`.
 - `me` is the player who pressed the button or moved the card.
@@ -386,6 +398,14 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
     - **Variable**: A Player list variable.
     - **Change**: Reverse, Remove player, Add player, Rotate, or Shuffle.
     - **Player**: For remove/add: a player, `me`, or a Player variable like `[Current]`.
+
+### Show Message
+
+- **Parameters**:
+    - **Message text**: what players see. Parts in {braces} are formulas, e.g. `{Current} wins with {[Score:Current]} points`.
+    - **Title** (optional): a heading above the message.
+    - **Style**: **Toast** (small, fades away), **Banner** (stays at the top of the board), or **Big title** (centred, stays until closed).
+    - **To players / To teams / To player (formula)** (optional): who sees the message: players (or `me`), teams, or a player from a formula like `[Current]`. Nobody chosen = everyone.
 
 ---
 
@@ -494,6 +514,7 @@ A seat can have a person **and** a bot. The person sees that seat and can play i
 
 ## Ending the Game
 
+- **Usual ending**: a Condition rule (e.g. a player has no cards left) sets a **Phase** variable to Over and shows a **Big title** message ("Player 1 wins!"). A "Play again" button, available when `[Phase] = Over` and hidden otherwise, then deals a new game.
 - **Leave Room**: Use the `Leave Room` button to exit when finished.
 - **Unassignment**: When you leave, you'll be unassigned from your player automatically.
 

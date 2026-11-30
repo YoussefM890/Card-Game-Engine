@@ -54,6 +54,21 @@ public class Room
 
     public VariableStore VariableValues { get; set; } = new();
 
+    /// <summary>Messages rules sent since the last game update; sent (and cleared) with the next one.</summary>
+    public List<Card_Game_Engine.Engine.Actions.GameMessage> PendingMessages { get; } = new();
+
+    private CardValueTable? _cardValues;
+
+    /// <summary>
+    /// The fixed value of every card variable for every card (worked out on first use). A new game replaces it
+    /// with <see cref="CardValueTable.Build"/>, which also reports formula problems.
+    /// </summary>
+    public CardValueTable CardValues
+    {
+        get => _cardValues ??= new CardValueTable(this);
+        set => _cardValues = value;
+    }
+
     /// <summary>Who may move cards by hand (permissions module; empty when the module is off).</summary>
     public Card_Game_Engine.Engine.Permissions.MovePermissionSettings Permissions { get; set; } = new();
 
@@ -84,13 +99,11 @@ public class Room
             {
                 bool isFaceUp = DetermineCardVisibility(topCard, item, playerId);
 
-                topCardTransfer = new CardTransfer(
-                    topCard.Id,
-                    topCard.FaceValue,
-                    topCard.Suit,
-                    topCard.Name,
-                    isFaceUp
-                );
+                // A face-down card is sent without anything that identifies it (not even its id, which would let
+                // a player follow a card they saw earlier): the browser only learns there is a card.
+                topCardTransfer = isFaceUp
+                    ? new CardTransfer(topCard.Id, topCard.FaceValue, topCard.Suit, topCard.Name, true)
+                    : CardTransfer.FaceDown();
             }
 
             return new GridTransferItem
@@ -139,14 +152,17 @@ public class Room
 
     public List<ManualTrigger> GetManualTriggersByPlayer(int playerId)
     {
-        // Copies, each saying whether the button works for this player right now.
+        // Copies, each saying whether the button works for this player right now. Buttons set to hide while
+        // unavailable are left out entirely, so the player never sees them.
         return ManualTriggers
             .Where(t => t.VisibleTo.Contains(playerId))
             .Select(t => new ManualTrigger
             {
                 Id = t.Id, Name = t.Name, Description = t.Description, VisibleTo = t.VisibleTo,
-                AvailableWhen = t.AvailableWhen, Available = IsManualTriggerAvailable(t, playerId),
+                AvailableWhen = t.AvailableWhen, WhenUnavailable = t.WhenUnavailable,
+                Available = IsManualTriggerAvailable(t, playerId),
             })
+            .Where(t => t.Available == true || t.WhenUnavailable != ButtonWhenUnavailableEnum.Hide)
             .ToList();
     }
 

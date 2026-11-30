@@ -8,7 +8,7 @@
             @if (node.get('id') !== null) {
               <div class="filter-condition">
                 <select formControlName="id" class="form-select">
-                  @for (condition of filterTemplate.conditions; track condition.id) {
+                  @for (condition of conditions; track condition.id) {
                     <option [value]="condition.id">{{ condition.name }}</option>
                   }
                 </select>

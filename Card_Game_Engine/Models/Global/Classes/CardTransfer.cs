@@ -18,4 +18,7 @@ public class CardTransfer
     public SuitEnum Suit { get; set; } // e.g., "Hearts", "Spades"
     public string Name { get; set; }
     public bool IsFaceUp { get; set; }
+
+    /// <summary>A card the viewer can't see: no id, value, suit or name.</summary>
+    public static CardTransfer FaceDown() => new(0, 0, SuitEnum.Other, "Face-down card", false);
 }

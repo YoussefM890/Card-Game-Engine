@@ -1,4 +1,5 @@
 import {Component, Inject, OnInit} from '@angular/core';
+import {ButtonWhenUnavailableEnum, MAX_MANUAL_TRIGGERS} from "../namespace/classes/manual-trigger";
 import {FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {
   MatCell,
@@ -60,6 +61,8 @@ export interface Data {
 })
 export class AddEditManualTriggerComponent implements OnInit {
   form: FormGroup;
+  readonly maxTriggers = MAX_MANUAL_TRIGGERS;
+  readonly whenUnavailable = ButtonWhenUnavailableEnum;
   displayedColumns: string[] = ['name', 'description', 'visibleTo', 'availableWhen', 'actions'];
   dataSource = []
   visibilityOptions = visibilityOptions.filter(option => option.value !== VisibilityEnum.None)
@@ -93,7 +96,8 @@ export class AddEditManualTriggerComponent implements OnInit {
       manualTriggers: this.fb.array([]),
     });
     recreateFormArray(this.manualTriggersArray,
-      this.data.manualTriggers.map((t: any) => ({...t, availableWhen: t.availableWhen ?? ''})))
+      this.data.manualTriggers.map((t: any) =>
+        ({...t, availableWhen: t.availableWhen ?? '', whenUnavailable: t.whenUnavailable ?? ButtonWhenUnavailableEnum.GreyOut})))
     if (this.manualTriggersArray.length === 0) {
       this.addManualTrigger();
     }
@@ -111,6 +115,7 @@ export class AddEditManualTriggerComponent implements OnInit {
       description: [null],
       visibleTo: [defaultVisibleTo],
       availableWhen: [''],
+      whenUnavailable: [ButtonWhenUnavailableEnum.GreyOut],
     }));
     this.dataSource = [...this.manualTriggersArray.controls];
   }
@@ -128,6 +133,7 @@ export class AddEditManualTriggerComponent implements OnInit {
       description: [triggerToDuplicate.value.description],
       visibleTo: [[...(triggerToDuplicate.value.visibleTo || [])]],
       availableWhen: [triggerToDuplicate.value.availableWhen ?? ''],
+      whenUnavailable: [triggerToDuplicate.value.whenUnavailable ?? ButtonWhenUnavailableEnum.GreyOut],
     });
     this.manualTriggersArray.insert(index + 1, newTrigger);
     this.dataSource = [...this.manualTriggersArray.controls];

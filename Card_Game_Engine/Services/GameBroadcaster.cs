@@ -30,6 +30,26 @@ public class GameBroadcaster
     {
         foreach (var user in room.Users)
             await GameObjectTo(room, user.Id);
+        await Messages(room);
+    }
+
+    /// <summary>Sends the messages rules queued (Show Message) to the users they are for, then clears them.</summary>
+    private async Task Messages(Room room)
+    {
+        if (room.PendingMessages.Count == 0) return;
+        var messages = room.PendingMessages.ToList();
+        room.PendingMessages.Clear();
+        foreach (var message in messages)
+        {
+            foreach (var user in room.Users)
+            {
+                if (message.PlayerIds != null &&
+                    (room.GetPlayerIdForUser(user.Id) is not { } playerId || !message.PlayerIds.Contains(playerId)))
+                    continue;
+                await _hub.Clients.Client(user.Id).SendAsync("ReceiveGameMessage",
+                    new { title = message.Title, text = message.Text, style = (int)message.Style });
+            }
+        }
     }
 
     public Task GameObjectTo(Room room, string userId) =>

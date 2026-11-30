@@ -52,6 +52,9 @@ public class RuleService
         }
     }
 
+    /// <summary>Most actions one event may set off (its own and every rule they trigger) before the chain is stopped.</summary>
+    public const int MaxChainedActions = 1000;
+
     public void ProcessActions(List<Action> actions, string? userId = null)
     {
         var actionQueue = new Queue<Action>();
@@ -64,8 +67,22 @@ public class RuleService
         foreach (var action in actions)
             actionQueue.Enqueue(action);
 
+        var executed = 0;
         while (actionQueue.Count > 0)
         {
+            // A rule whose action keeps its own condition true (e.g. a continuous check that sets a variable)
+            // would run forever and freeze the room: stop the chain and tell the players instead.
+            if (++executed > MaxChainedActions)
+            {
+                Console.WriteLine($"Room {_room.Id}: more than {MaxChainedActions} chained actions, stopped.");
+                _room.PendingMessages.Add(new Card_Game_Engine.Engine.Actions.GameMessage(
+                    "Rules stopped",
+                    $"The rules ran more than {MaxChainedActions} actions in a row (a rule keeps setting off itself " +
+                    "or another rule), so they were stopped. Check rules that fire continuously.",
+                    Card_Game_Engine.Engine.Actions.MessageStyleEnum.Banner, null));
+                break;
+            }
+
             var before = GameSnapshot.CopyOf(_room);
 
             var actionToExecute = actionQueue.Dequeue();
@@ -103,7 +120,10 @@ public class RuleService
             if (AreTriggersSatisfied(rule.Triggers, context))
             {
                 triggeredActions.AddRange(rule.Actions);
-                triggeredActions.AddRange(GetTriggeredActions(rule.Rules, context));
+                // Inner rules are branches of the rule that just fired: they test the state as it is now, so
+                // "on change" conditions count as changed (the same as inner rules of buttons and Game Start).
+                triggeredActions.AddRange(GetTriggeredActions(rule.Rules,
+                    new TriggerContext(context.Room, context.Before, context.After) { IsEventCheck = true }));
             }
         }
 

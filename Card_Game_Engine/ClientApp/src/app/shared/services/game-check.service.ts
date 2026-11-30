@@ -14,6 +14,17 @@ export interface GameCheck {
   message: string;
 }
 
+/** Mirrors the backend CardValuesResult (POST api/check/card-values). */
+export interface CardValuesResult {
+  variables: { id: number, name: string }[];
+  /**
+   * One row per deck card, in deck order (index = deck position); values by variable id, as players read them;
+   * pinned = ids of the values typed by hand.
+   */
+  cards: { index: number, name: string, rank: number, suit: number, values: Record<number, string>, pinned: number[] }[];
+  problems: string[];
+}
+
 const CLEANUP_KEY = 'cge.import.removeDefaults';
 
 /**
@@ -52,6 +63,24 @@ export class GameCheckService {
     }
   }
 
+  /**
+   * Every deck card with the value of each card variable, worked out by the server (the builder's
+   * "Show values" table). Network problems come back as a problem.
+   */
+  async cardValues(game: any): Promise<CardValuesResult> {
+    try {
+      const response = await fetch(`${this.apiBase}/check/card-values`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(game),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
+    } catch (e: any) {
+      return {variables: [], cards: [], problems: [`The card values could not be worked out: ${e?.message ?? e}`]};
+    }
+  }
+
   /** The findings as a message asking the AI to fix them. */
   static fixRequest(checks: GameCheck[]): string {
     const lines = checks
@@ -63,8 +92,8 @@ export class GameCheckService {
   }
 
   private get apiBase(): string {
-    let baseUrl = this.config.baseUrl;
-    if (baseUrl.includes('localhost')) baseUrl = baseUrl.replace('4200', '5000');
+    // Same origin: the backend serves the app, and the dev server (ng serve, any port) forwards /api to it.
+    const baseUrl = this.config.baseUrl;
     return `${baseUrl}/api`;
   }
 }

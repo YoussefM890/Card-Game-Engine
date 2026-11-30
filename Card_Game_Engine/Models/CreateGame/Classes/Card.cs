@@ -14,6 +14,12 @@ public class Card
     public int Value { get; set; }
     public GlobalEnums.SuitEnum Suit { get; set; }
 
+    /// <summary>
+    /// Card variable values typed by hand for this copy of the card (variable id → value). They win over the
+    /// variable's formula and exceptions, so two copies of the same card can differ.
+    /// </summary>
+    public Dictionary<int, string>? Values { get; set; }
+
     public GlobalClasses.Card ToGlobalCard(int id, string? name = null,
         GlobalEnums.CardVisibilityEnum? visibility = null, bool? isPlayable = null)
     {
@@ -24,6 +30,6 @@ public class Card
             name,
             visibility ?? GlobalEnums.CardVisibilityEnum.Cell,
             isPlayable ?? true
-        );
+        ) { PinnedValues = Values ?? new() };
     }
 }

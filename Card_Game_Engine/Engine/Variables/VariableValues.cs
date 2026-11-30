@@ -165,6 +165,7 @@ public class VariableStore
         {
             VariableScopeEnum.Player => players.Select(p => p.Id).ToList(),
             VariableScopeEnum.Team => teams.Select(t => t.Id).ToList(),
+            VariableScopeEnum.Card => new List<int>(), // card values live in CardValueTable, not here
             _ => new List<int> { GameOwner },
         };
 
@@ -173,7 +174,7 @@ public class VariableStore
         IReadOnlyList<Team> teams)
     {
         var store = new VariableStore();
-        foreach (var def in defs)
+        foreach (var def in defs.Where(d => d.Scope != VariableScopeEnum.Card))
         {
             var initial = VariableValues.Initial(def, players);
             foreach (var owner in OwnersOf(def, players, teams))

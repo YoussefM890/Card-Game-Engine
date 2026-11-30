@@ -90,9 +90,12 @@ public class AiProxyService
         - Players can move any card by hand during play, so single-card moves are done by hand, not with
           buttons. Set each cell's visibility so hand moves work with the default "Cell" option (one click).
           Use manual triggers only for bulk moves (deal, collect, reveal all, new round), fixed multi-step
-          sequences, automatic checks and score changes, with as few score buttons as possible plus a
-          "Reset scores" button (see "Moving Cards by Hand vs Buttons" in the guide). Keep it to about 3-6 buttons:
-          the builder allows at most 6 players and at most 6 manual triggers, so never generate more.
+          sequences, automatic checks and score changes, with as few score buttons as possible. Scores reset
+          by themselves at Game Start and in "Play again"; add no separate "Reset scores" button (see "Moving
+          Cards by Hand vs Buttons" in the guide). Keep it to about 3-8 buttons:
+          the builder allows at most 6 players and at most 20 manual triggers, so never generate more. A button
+          that only makes sense at some moments ("Deal", "Play again") gets an "availableWhen" and
+          "whenUnavailable": 1 so it is hidden the rest of the time.
         - Use the engine's features (section "Features, Teams, Variables and Formulas" in the guide):
           scores are a "Score" player variable; track turns, phases, rounds and bids with variables;
           move turns with Advance Variable; limit turn buttons with "availableWhen": "[Current] = me";
@@ -100,6 +103,23 @@ public class AiProxyService
         - Don't call a rule impossible when players can do it by hand or on trust.
 
         ## Rules that matter most (these win over older examples in the guide)
+        - What a card is worth (Blackjack points, War strength, Hearts penalties, Chkobba values) is a CARD
+          VARIABLE (scope 3, see "Card Variables" in the guide): a default formula like "min([Rank], 10)" plus
+          "exceptions". Compare and add cards in Condition triggers with [Points:17] (top card of cell 17) and
+          total([Points], 9, 10, 11). Never make players decide with "Player 1 wins" style buttons when the
+          engine can compare the cards.
+        - Every game with 2+ players has move permissions ("modules": [..., "permissions"]): each player may
+          only touch their own cells and the shared ones (on their turn in turn-based games). A game played
+          only with buttons uses {"denyByDefault": true, "entries": []}.
+        - Winning: a Condition trigger whose actions set a "Phase" Choice variable to Over and Show Message
+          (action 10) with style "2" (big title), e.g. title "Player 1 wins!". Buttons and permissions require
+          [Phase] = Play; a "Play again" button has "availableWhen": "[Phase] = Over" and "whenUnavailable": 1.
+          Use Show Message (style "0" toast) for short news like "Your turn" or "War!".
+        - Deck Card Count is Continuous by default (fires after every action while the count matches). When the
+          rule's actions don't move the counted cards away (e.g. "who holds the 2 of Clubs leads" only sets a
+          variable), set its Trigger Behavior to On Change ({"id": 11, "value": "0"}), or it fires forever.
+        - Game Start and buttons only start top-level rules: never put them as triggers of an inner rule.
+          Reset/deal/"new round" buttons always get an "availableWhen" so nobody presses them by mistake.
         - Counting or comparing specific cards (most 7s, ties, diamonds, a card's presence): use ONE Condition
           trigger (id 8) with rank(cell, 7), suit(cell, Diamonds), cards(cell) and and/or, e.g.
           "rank(14, 7) >= 3 or (rank(14, 7) = 2 and rank(15, 7) = 2 and rank(14, 6) > rank(15, 6))".
@@ -133,7 +153,8 @@ public class AiProxyService
           plus "modules", "variables" and "teams" when the game uses them (most games: "modules": ["variables"]
           and a "Score" variable).
         - Players use "id", "role", "description", "perspective" (and "teamId" in team games). Manual triggers
-          use "id", "name", "description", "visibleTo" (and optionally "availableWhen").
+          use "id", "name", "description", "visibleTo" (and optionally "availableWhen", "whenUnavailable").
+          Card variables use "scope": 3, "initialValue" (value or formula) and "exceptions" [{"when", "value"}].
         - Never use the removed score actions (4, 5) or score triggers (3, 5, 6).
         - Every rule has "triggers", "actions" and "rules" arrays (use [] when empty).
         - Parameter values are always strings.
@@ -152,8 +173,11 @@ public class AiProxyService
            - No parameter just repeats its default, and Move Cards sets no visibility the target cells already have.
            - Every cell a rule uses is on the board; "grid" lists only cells that are labelled or used.
            - Player values are player ids, names or "me"; formulas only use variables that exist.
-           - Every button has a rule; at most 6 buttons and 6 players; no removed score ids (actions 4, 5;
+           - Every button has a rule; at most 20 buttons and 6 players; no removed score ids (actions 4, 5;
              triggers 3, 5, 6).
+           - Move permissions are on (2+ players); no Condition rule without actions; no Game Start or button
+             trigger inside an inner rule; card variables are only read, never set, and don't use each other in
+             a loop; a Continuous rule's actions can make its trigger false.
         2. Game-specific checks: write 3 to 5 checks for THIS game for yourself (e.g. "the redeal only touches
            hands", "scoring runs before the collect", "the 2-2 sevens tie looks at sixes") and verify each.
         Then also run the guide's Configuration Validation Checklist.

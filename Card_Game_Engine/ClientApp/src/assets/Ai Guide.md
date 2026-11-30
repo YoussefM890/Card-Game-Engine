@@ -86,7 +86,7 @@ Then drawing (draw pile → my holding cell), peeking (slot → my peek cell and
 3. **Checks and automation** a player can't do by hand: formulas, conditions, card-count checks
 4. **Score and variable changes** (players cannot change variables by hand)
 
-**Button budget**: aim for about 3–6 buttons. **6 manual triggers is the hard maximum** (the game builder can't hold more), so a game with 7+ buttons can't be edited by hand. **Never create one button per slot, per card or per player combination** ("Swap with slot 1", "Swap with slot 2", … is an anti-pattern: that's a hand move). If two players need the same button for their own cells, give each player their own version with `visibleTo: [thatPlayer]`, never one shared "my cards" button that hard-codes one player's cells.
+**Button budget**: aim for about 3–8 buttons. **20 manual triggers is the hard maximum**, and one player should never see more than about 8 at once: give buttons that only matter at some moments an `availableWhen` and `"whenUnavailable": 1` so they are hidden the rest of the time. **Never create one button per slot, per card or per player combination** ("Swap with slot 1", "Swap with slot 2", … is an anti-pattern: that's a hand move). If two players need the same button for their own cells, give each player their own version with `visibleTo: [thatPlayer]`, never one shared "my cards" button that hard-codes one player's cells.
 
 **Cells hand moves need:**
 - A **holding cell per player** (Specific, visibleTo that player) for a drawn card they must see before deciding. One cell per player can serve as both holding cell and peek cell.
@@ -196,7 +196,7 @@ Top-level `"variables"` list. Each variable:
 | `id` | Positive, unique (1, 2, 3...). Rules refer to it by id. |
 | `name` | Shown to players and used in formulas: `[Round]`. |
 | `type` | 0 Number, 1 Yes/No, 2 Choice (ordered list), 3 Player, 4 Player list |
-| `scope` | 0 one value for the game, 1 one value per player, 2 one value per team |
+| `scope` | 0 one value for the game, 1 one value per player, 2 one value per team, 3 one fixed value per card (see "Card Variables") |
 | `initialValue` | Text. Number "0"; Yes/No "true"/"false"; Choice: an option id or name; Player: a player id; Player list: ids comma-separated, e.g. "-1,-2,-3,-4" |
 | `options` | Choice only, in order: `[{"id": 1, "name": "Deal"}, {"id": 2, "name": "Bid"}, {"id": 3, "name": "Play"}]` |
 | `visibility` | `{"audiences": [...], "playerIds": [], "teamIds": []}`: audiences 0 Everyone, 1 the owner (the player / the team's members), 2 the owner's team (player variables), 3 specific players, 4 specific teams. `[]` = hidden (only rules use it). Game variables can't use 1 or 2. |
@@ -231,6 +231,7 @@ Used in Set/Add/Advance values, Variable trigger comparisons, Condition triggers
 - **Values**: numbers, `true`/`false`, names (a choice or player name; use quotes if it has spaces: `"Big Blind"`).
 - **References**: `[Round]`; `[Score:Alice]` (a player's value), `[Tricks:North-South]` (a team's value), `[Score:me]` (the player who pressed the button / moved the card), `[Score:Current]` (owner = whoever the Player variable "Current" holds). Inside a per-player action or trigger, a bare `[Bid]` means that player's value.
 - **Operators**: `+ - * /` (whole-number division), `= <> < > <= >=`, `and`, `or`, `not`, parentheses.
+- **Card values**: `[Points:17]` = the card variable Points of the top card at cell 17 (0 / No / nothing when the cell is empty); `total([Points], 9, 10, 11)` = Points added up over every card at those cells (any formula about a card works: `total([Suit] = Hearts, 13)` counts the hearts at cell 13). Built-in card variables: `[Rank]`, `[Suit]`, `[Color]`, `[Name]`.
 - **Functions**: `max([Score])`, `min(...)`, `sum(...)`, `avg(...)`, `count(...)` over every player's or team's value; `cards(16)` = number of cards at cell 16 (`cards(16, 18)` adds them up); `rank(16, 7)` = how many 7s are at cell 16 (ranks 1-13 or Ace, Jack, Queen, King); `suit(16, Diamonds)` = how many diamonds (Hearts, Diamonds, Clubs, Spades); `rank(6, 28, 7)` counts over several cells; `abs(x)`.
 - **Combine checks with `and` / `or` in one Condition** instead of nesting rules. Example, Barmila in Chkobba (cells 28 and 6 are the two capture piles): player 1 wins it with `rank(28, 7) >= 3 or (rank(28, 7) = 2 and rank(6, 7) = 2 and rank(28, 6) > rank(6, 6))`.
 - `me` alone is the acting player, e.g. `[Current] = me`.
@@ -244,6 +245,54 @@ A manual trigger can carry `"availableWhen": "<formula>"`. While it is false the
  "availableWhen": "[Current] = me"}
 ```
 This is how to enforce turns: give each turn-dependent button `availableWhen: "[Current] = me"`, and `"[Phase] = Bid"` style conditions for phases. Leave it out (or empty) for buttons anyone may use at any time.
+
+### Hiding buttons
+A button with `availableWhen` is greyed out while the formula is false. Add `"whenUnavailable": 1` to hide it instead (`0`, the default, greys it out). Hide buttons that only matter at one moment: "Deal" before a round, "Play again" at game over, "Knock" in the last phase.
+```json
+{"id": -2, "name": "Play again", "description": "Deal a new game", "visibleTo": [-1, -2],
+ "availableWhen": "[Phase] = Over", "whenUnavailable": 1}
+```
+
+### Card Variables
+What a card is worth in THIS game is a **card variable**: a variable with `"scope": 3` (one fixed value per card). Its value is worked out once, when the game is created, from `initialValue` (a value or a formula about the card) and an ordered list of `exceptions` (the first whose `when` is true gives the value). Rules only **read** card variables; nothing changes them.
+
+```json
+"variables": [
+  {"id": 4, "name": "Points", "type": 0, "scope": 3, "initialValue": "min([Rank], 10)", "options": [],
+   "exceptions": [{"when": "[Rank] = Ace", "value": "11"}],
+   "visibility": {"audiences": [], "playerIds": [], "teamIds": []}},
+  {"id": 5, "name": "Penalty", "type": 0, "scope": 3, "initialValue": "0", "options": [],
+   "exceptions": [{"when": "[Suit] = Hearts", "value": "1"}, {"when": "[Rank] = Queen and [Suit] = Spades", "value": "13"}],
+   "visibility": {"audiences": [], "playerIds": [], "teamIds": []}}
+]
+```
+- Types: Number, Yes/No or Choice (not Player). Card variables are never shown to players: `"audiences": []`.
+- **Built-in card variables** (don't define them, and don't name a variable like them): `[Rank]` Ace, 2…10, Jack, Queen, King, Joker (compare by name or number: `[Rank] = Queen`, `[Rank] > 10`, `min([Rank], 10)`); `[Suit]` Hearts, Diamonds, Clubs, Spades; `[Color]` Red, Black; `[Name]` the card's name, e.g. `"Queen of Spades"`, for a value given to one card only.
+- Inside a card variable's value and exceptions, `[Rank]`, `[Suit]`, `[Points]` mean *this card*. Elsewhere name the card by its cell: `[Points:17]`, or add up a cell: `total([Points], 17)`.
+- Card filters (Deck Card Count) can test card variables too: property `v<id>`, e.g. `"0,(,v5,2,0,)"` style conditions "Penalty > 0".
+- A card variable may use other card variables (`"initialValue": "[Points] * 2"`), but never in a loop (A uses B, B uses A, or A uses itself): the game check reports it as an error and those values fall back to 0.
+- **Values typed by hand** (rare): a starting deck card can carry `"values": {"<variable id>": "<value>"}`; that one copy then has that value whatever the formula says. Use it only when two copies of the same card must differ (two decks shuffled together); otherwise prefer `exceptions`:
+  `"startingDeck": [{"value": 7, "suit": 4}, {"value": 7, "suit": 4, "values": {"4": "20"}}]`
+
+| Game | Card variable | Rule |
+|---|---|---|
+| War | Strength = `[Rank]`, Ace → 14 | Condition `cards(17) > 0 and cards(7) > 0 and [Strength:17] > [Strength:7]` → winner takes both |
+| Blackjack | Points = `min([Rank], 10)` | Bust: `total([Points], 9, 10, 11, 12, 13) > 21`; dealer draws while `total([Points], 2, 3, 4, 5, 6) < 17`; a soft ace adds `10 * (rank(9, 10, 11, 12, 13, Ace) > 0 and total([Points], 9, 10, 11, 12, 13) <= 11)` |
+| Hearts | Penalty (above) | Collecting a trick: Add To Variable Score, Amount `total([Penalty], 59, 60, 61, 62)` before the cards move |
+| Chkobba | Value = `[Rank]`, Jack → 8, Queen → 9, King → 10 | Capture checks with `[Value:x]` and sums |
+
+### Show Message and game end
+**Show Message** (action 10) shows players a message: 9 Message (text; `{formula}` parts are worked out, e.g. `{Current} wins with {[Score:Current]} points`), 18 Title (optional), 19 Style (`"0"` toast that fades, `"1"` banner that stays, `"2"` big title that stays until closed), and who sees it: 10 Players (ids, names, `me`), 13 Teams, 16 Player (a formula like `[Current]`). Nobody chosen = everyone.
+
+**Game end** is a variable plus a message, not a special feature:
+1. A "Phase" Choice variable (game scope) with options Play and Over (more phases before them if the game has them).
+2. The win check is a Condition trigger whose actions are Set Variable Phase = Over and Show Message style "2" (title "Player 1 wins!").
+3. Buttons and move permissions require `[Phase] = Play`; a "Play again" button (`availableWhen: "[Phase] = Over"`, `whenUnavailable: 1`) collects, shuffles, deals and sets Phase back to Play.
+
+A Condition rule with no actions does nothing: never leave a win check without them.
+
+### Pattern: put a card in the first empty slot
+"Hit" in Blackjack, drawing into a row of hand cells: give the rule **no actions of its own** and one inner rule per slot, each checking that the slot before it is filled and this one is empty (`cards(16) > 0 and cards(17) = 0` → Move Cards to 17). Inner rules are checked against the board as it is when the rule starts, so exactly one matches. Never put the first move in the outer rule and the rest in inner rules: the outer move happens anyway and the cards pile up.
 
 ### Team visibility
 - Cells: `"grid": {"12": {"id": 12, "visibility": 4, "visibleTo": [], "visibleToTeams": [1]}}` = visible to everyone on team 1. `visibleTo` and `visibleToTeams` can be combined.
@@ -307,7 +356,7 @@ This is how to enforce turns: give each turn-dependent button `availableWhen: "[
 
 **Shared cells placed symmetrically**: deal shared table cards into cells spread evenly around the centre (e.g. the four corners of the table area), not side by side in one row. Give each player their own capture or score pile next to them, and combine them by team when scoring (`cards(10, 11)`, `suit(10, 11, Diamonds)`).
 
-Trick-taking "winner leads": players still pick the winner (the engine can't rank cards), so add one small "Won trick" button per player or a single button whose `availableWhen` is `[Current] = me`, with **Set Variable** Current = `me`.
+Trick-taking "winner leads": with follow-suit the winning card depends on the led suit, so players still pick the winner: add one small "Won trick" button per player or a single button whose `availableWhen` is `[Current] = me`, with **Set Variable** Current = `me`. Score the trick automatically in the same rule, before the cards move, e.g. Add To Variable Score (Players `me`) with Amount `total([Penalty], 59, 60, 61, 62)`. Games without follow-suit compare cards automatically with card variables (`[Strength:17] > [Strength:7]`).
 
 ---
 ## Enums Reference
@@ -335,6 +384,7 @@ enum ActionEnum {
   AddToVariable = 7,
   AdvanceVariable = 8,   // next player / next phase / +n
   ChangePlayerList = 9,  // reverse, remove, add, rotate, shuffle a Player list
+  ShowMessage = 10,      // toast / banner / big title to players (see "Show Message and game end")
 }
 ```
 
@@ -382,6 +432,8 @@ enum ActionParameterEnum {
   Operation = 15,    // Change Player List: "0" reverse, "1" remove, "2" add, "3" rotate, "4" shuffle
   Player = 16,       // Change Player List: the player to remove/add
   VisibleToTeams = 17, // Move Cards: teams whose members see the cards
+  Title = 18,        // Show Message: heading
+  Style = 19,        // Show Message: "0" toast, "1" banner, "2" big title
 }
 ```
 
@@ -852,6 +904,8 @@ Triggers based on card count at specific positions, with optional filtering.
   - `"0"` = Sum: Total count across all positions
   - `"1"` = All: All positions must meet condition
   - `"2"` = Any: Any position must meet condition
+- `TriggerBehavior` (id: 11): Optional (default for this trigger: `"1"` Continuous, fires after every action while the count matches)
+  - `"0"` = On Change: fires once when the count starts to match. **Use `"0"` whenever the rule's actions don't move the counted cards away** (e.g. "who holds the 2 of Clubs leads": it only sets a variable, so Continuous would fire after every action forever and the engine stops the rules after 1000 actions).
 
 **Examples**:
 
@@ -2022,176 +2076,20 @@ Need to access the Nth card in a deck?
 
 ## Game Feasibility Analysis
 
-### CGE Limitations Discovered
+### What the engine does and doesn't do (v0.27)
 
-Through implementation attempts (particularly Hearts), fundamental limitations have been identified. **Check these BEFORE starting implementation** to save time.
+**Automatic** (build these with rules, never leave them to players):
+- Turn order, phases, rounds, dealers, "winner leads" (variables, Advance Variable, `availableWhen`).
+- Comparing and adding up cards: card variables with `[X:cell]` and `total()` (War battles, Blackjack totals and busts, trick penalties, card values).
+- Counting cards, ranks and suits at cells (`cards()`, `rank()`, `suit()`), scores, win checks, game over (Phase + Show Message).
+- Who may move which cards and when (move permissions).
 
-#### (Solved) Turn order, phases and "winner leads"
+**Left to players** (say so in one line under "How to play"):
+- Rules about the card a player is about to play (follow suit, match the discard's suit or rank, build down in alternating colours): permissions can't look at the card being moved yet.
+- Choosing something when pressing a button (which player to ask in Go Fish, which suit an 8 names in Crazy Eights).
+- Moving several cards at once by hand (a run in Solitaire, a meld in Rummy): use a button or move them one by one.
 
-Variables now cover this: a "Turn order" Player list, a "Current" Player variable moved with **Advance Variable**, a "Phase" Choice variable, and buttons limited with `availableWhen: "[Current] = me"`. The winner of a trick is still chosen by the players (the engine can't rank cards), e.g. with a "Won trick" button that sets Current = `me`. Hearts, Spades, Euchre and similar games are now **feasible**.
-
-#### Limitation 2: Cannot Track "First Card Played" Suit
-
-**Problem**: In Hearts, the first card played determines the "led suit", and only cards matching that suit can win the trick.
-
-**What's needed:**
-- Store the suit of the first card played
-- Compare subsequent cards only if they match that suit
-- Conditional logic: "if suits match THEN compare ranks"
-
-**Why CGE can't handle it:**
-- No temporary variables to store "led suit"
-- Formula triggers can only compare positions, not conditionally based on stored state
-- Cannot implement "if suits match THEN compare ranks"
-
-**Games affected:**
-- Any trick-taking game with suit-following rules (Hearts, Spades, Bridge, Euchre, Whist)
-
-#### Limitation 3: Cannot Map Center Positions to Players Dynamically
-
-**Problem**: Cannot track which player performed an action to reward them.
-
-**What's needed:**
-- Track which player filled which center position
-- Map "highest card" back to the player who played it
-- Award trick to that specific player
-
-**Why CGE can't handle it:**
-- No player-to-position mapping beyond static visibility
-- Cannot store "Player X played position 31 this trick"
-- Cannot determine "position 31 won, therefore Player X gets cards"
-
-**Games affected:**
-- Any game where you need to identify which player performed an action and reward them
-
----
-
-### Game Feasibility Checklist
-
-Before implementing a game, verify these criteria:
-
-#### ✅ FEASIBLE Games Have:
-
-1. **Fixed turn order** (doesn't change based on game state)
-  - Round-robin (Player 1 → 2 → 3 → 4 → 1...)
-  - OR all players act simultaneously
-  - OR turn order based on initial deal/setup (but doesn't change mid-game)
-
-2. **No suit-following requirements**
-  - Pure rank comparison works
-  - OR suit doesn't matter for winning
-  - OR each suit is tracked separately in different areas
-
-3. **Position-based outcomes** (not player-based)
-  - "Highest card at these positions wins" (positions are known)
-  - "Cards matching X filter get moved" (automatic, no player tracking)
-  - "When position N has X cards, do Y" (positional trigger)
-
-4. **No hidden state tracking needs**
-  - Everything needed is visible on the grid
-  - No need to remember "what happened last turn"
-  - Can determine outcomes from current grid state alone
-
-#### ❌ NOT FEASIBLE Games Have:
-
-1. **Variable turn order based on outcomes**
-  - "Winner goes first next round"
-  - "Loser draws penalty card and skips turn"
-
-2. **Suit-following mechanics**
-  - "Must play same suit as led card"
-  - "Trump suit beats all others"
-  - Requires comparing suits conditionally
-
-3. **Player-action tracking**
-  - "Who played this card?"
-  - "Award points to player who did X"
-  - Requires mapping actions back to specific players
-
-4. **Complex state memory**
-  - "Remember what was bid 3 rounds ago"
-  - "Track accumulated penalties across rounds"
-  - "Store which cards have been played"
-
-### Game Evaluation Examples
-
-**✅ War**:
-- Fixed simultaneous play ✓
-- Pure rank comparison ✓
-- No player tracking needed ✓
-- **VERDICT: FEASIBLE**
-
-**✅ Blackjack**:
-- Fixed sequence (player acts, then dealer) ✓
-- Pure rank comparison (bust = sum > 21) ✓
-- Formula can determine winner from visible cards ✓
-- **VERDICT: FEASIBLE**
-
-**✅ Gin Rummy**:
-- Fixed turn order (alternates) ✓
-- Set/run detection via formulas ✓
-- Knocking could work (manual trigger) ✓
-- **VERDICT: FEASIBLE** (complex but possible)
-
-**❌ Hearts**:
-- Variable turn order (winner leads next trick) ❌
-- Suit-following required ❌
-- Need to track who played which position ❌
-- **VERDICT: NOT FEASIBLE**
-
-**❌ Spades**:
-- Bidding phase (need to store bids) ❌
-- Suit-following required ❌
-- Variable turn order ❌
-- **VERDICT: NOT FEASIBLE**
-
-**❌ Bridge**:
-- Complex bidding system ❌
-- Suit-following with trumps ❌
-- Partnership communication through bids ❌
-- **VERDICT: NOT FEASIBLE**
-
----
-
-### Game Recommendations by Feasibility
-
-#### ✅ HIGHLY FEASIBLE (Recommended)
-
-**Automated/Simultaneous Games:**
-- **War**: Pure rank comparison, simultaneous play
-- **Snap**: Pattern matching, speed-based
-- **Go Fish**: Set collection, request-based (honor system)
-
-**Sequential with Fixed Turns:**
-- **Gin Rummy**: Alternating turns, set/run detection via formulas
-- **Blackjack**: Fixed dealer-last sequence, threshold-based
-- **Casino**: Building/capturing mechanics, fixed rotation
-- **Crazy Eights**: If suit-following is honor system or simplified
-
-**Simple Trick Games (No Suit Following):**
-- **High Card**: Highest rank wins (ignore suit)
-- **Custom variants**: Where suit doesn't matter for winning
-
-#### ⚠️ MAYBE FEASIBLE (Requires Workarounds)
-
-**Games with Simplified Rules:**
-- **Rummy variants**: Set detection possible but complex
-- **Poker variants**: If betting is simplified/removed
-- **Matching games**: If complex state tracking is minimal
-
-#### ❌ NOT FEASIBLE (Avoid - Will Waste Time)
-
-**Trick-Taking with Suit Following:**
-- Hearts, Spades, Bridge, Euchre, Whist
-- **Reason**: Cannot track led suit or map positions to players
-
-**Games with Bidding:**
-- Spades, Bridge, Euchre (bidding phase)
-- **Reason**: No way to store bids and compare against tricks won
-
-**Variable Turn Order:**
-- Any game where "winner goes next"
-- **Reason**: Cannot dynamically change turn order
+Every classic card game is buildable; the items above are played on trust. Hearts, Spades, Euchre, Crazy Eights, Rummy and Solitaire are all fine.
 
 ---
 
@@ -3253,7 +3151,7 @@ Before finalizing any game configuration, verify these items:
 - [ ] **Naming**: Descriptive, action-oriented names
 - [ ] **Visibility**: Set to appropriate players (not all triggers visible to all)
 - [ ] **Referenced in rules**: All manual triggers have corresponding rule entries
-- [ ] **Only buttons that are needed**: no button for a single-card move a player can do by hand; no "one button per slot" lists; about 3–6 buttons total, never more than 6 manual triggers
+- [ ] **Only buttons that are needed**: no button for a single-card move a player can do by hand; no "one button per slot" lists; about 3–8 buttons total, never more than 20 manual triggers; situational buttons hidden with "whenUnavailable": 1
 - [ ] **Per-player buttons**: a button that acts on one player's cells is `visibleTo` that player only
 
 ### Rule Validation
@@ -3364,7 +3262,7 @@ Efficiency: Only 35 cells instead of 49 (7×7)
 4. **Empty actions forbidden**: Rules CANNOT have no actions AND no inner rules
 5. **Keep rules simple**: One clear purpose per rule
 6. **Test incrementally**: Add rules one at a time
-7. **Avoid infinite loops**: Be careful with triggers that cause actions that trigger the same rule
+7. **Avoid infinite loops**: A Continuous trigger (Deck Card Count's default, or `"triggerBehavior": "1"`) fires after every action while it is true, so its actions must make it false (move the counted cards away, change the variable it checks). Otherwise use On Change (`"0"`). The engine stops a chain after 1000 actions and the game check warns about such rules
 8. **Controlled cycles**: If you need to stop a cycle after X iterations, separate collection and dealing into different manual triggers
 9. **Inner rules check original state**: Inner rules evaluate against the state BEFORE parent actions executed
 
@@ -3621,7 +3519,7 @@ Value  | Card
 This reference is for CGE v0.25+ with multiplayer support.
 
 Key features:
-- Arbitrary number of players (up to 6); at most 6 manual triggers
+- Arbitrary number of players (up to 6); at most 20 manual triggers
 - Players decoupled from users
 - Perspective system for grid rotation
 - Team-based gameplay support

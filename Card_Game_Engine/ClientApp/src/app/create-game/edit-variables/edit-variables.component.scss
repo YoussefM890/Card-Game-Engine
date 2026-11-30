@@ -103,6 +103,180 @@
   }
 }
 
+// Card variables: the value field spans two columns (formulas are long)
+.card-value {
+  grid-column: span 2;
+}
+
+.card-values {
+  margin-bottom: 16px;
+
+  .label {
+    display: block;
+    font-size: 13px;
+    opacity: 0.75;
+    margin-bottom: 6px;
+  }
+}
+
+.exception-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.exception {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.14);
+
+  .exception-word {
+    font-size: 13px;
+    opacity: 0.7;
+    white-space: nowrap;
+  }
+
+  .exception-when {
+    flex: 3;
+  }
+
+  .exception-value {
+    flex: 1;
+    max-width: 120px;
+  }
+}
+
+// Inline inputs shared by exceptions and the values table
+.exception-when, .exception-value, .value-input {
+  min-width: 0;
+  padding: 8px 6px;
+  border: none;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.5);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+
+  &:focus {
+    border-bottom-color: #2196f3;
+  }
+}
+
+.card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.card-problem {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #f44336;
+}
+
+.pin-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  opacity: 0.75;
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.inline-icon {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+
+// The card values table: a row per deck card, a column per card variable
+.card-table {
+  margin-top: 20px;
+
+  .card-table-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+
+    h3 {
+      margin: 0 0 6px;
+    }
+  }
+
+  .table-wrap {
+    max-height: 360px;
+    overflow: auto;
+    border: 1px solid rgba(128, 128, 128, 0.3);
+    border-radius: 6px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th, td {
+    padding: 2px 8px;
+    text-align: left;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+    white-space: nowrap;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg-card, #fff);
+    font-weight: 600;
+  }
+
+  .card-name {
+    width: 1%;
+  }
+
+  .value-box {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 32px;
+  }
+
+  .value-input {
+    width: 72px;
+    padding: 4px;
+    text-align: right;
+  }
+
+  td.pinned .value-input {
+    font-weight: 600;
+  }
+
+  .unpin {
+    width: 28px;
+    height: 28px;
+    padding: 2px;
+    line-height: 24px;
+
+    mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+    }
+  }
+}
+
 // Shown while dragging a choice
 .cdk-drag-preview {
   display: flex;

@@ -14,9 +14,16 @@ public class Card
 
         Id = id ?? 1;
         Suit = suit ?? SuitEnum.Hearts;
-        Name = name ?? $"{FaceValue} of {Suit}";
+        Name = name ?? DefaultName(FaceValue, Suit);
         Visibility = visibility ?? CardVisibilityEnum.Cell;
         IsPlayable = isPlayable ?? true;
+    }
+
+    /// <summary>"Queen of Spades", "7 of Clubs", "Joker": what players, bots and the [Name] card variable read.</summary>
+    public static string DefaultName(int faceValue, SuitEnum suit)
+    {
+        var rank = Card_Game_Engine.Engine.Variables.CardBuiltIns.RankName(faceValue);
+        return faceValue == 14 || suit == SuitEnum.Other ? rank : $"{rank} of {suit}";
     }
 
     public int Id { get; set; }
@@ -29,4 +36,7 @@ public class Card
 
     /// <summary>Teams whose members can see this card (Specific visibility), besides VisibleTo.</summary>
     public List<int> VisibleToTeams { get; set; } = new List<int>();
+
+    /// <summary>Card variable values set by hand for this copy (variable id → value); see CardValueTable.</summary>
+    public Dictionary<int, string> PinnedValues { get; set; } = new();
 }

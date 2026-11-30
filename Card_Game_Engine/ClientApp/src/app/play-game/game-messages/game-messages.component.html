@@ -1,0 +1,39 @@
+@if (banner) {
+  <div class="banner" role="status">
+    <mat-icon class="banner-icon">campaign</mat-icon>
+    <div class="banner-text">
+      @if (banner.title) {
+        <strong>{{ banner.title }}</strong>
+      }
+      <span>{{ banner.text }}</span>
+    </div>
+    <button (click)="closeBanner()" mat-icon-button aria-label="Close message">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+}
+
+<div class="toasts" aria-live="polite">
+  @for (toast of toasts; track toast) {
+    <div class="toast" role="status">
+      @if (toast.title) {
+        <strong>{{ toast.title }}</strong>
+      }
+      <span>{{ toast.text }}</span>
+    </div>
+  }
+</div>
+
+@if (title) {
+  <div class="title-backdrop" (click)="closeTitle()">
+    <div class="title-card" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
+      @if (title.title) {
+        <h2 class="title-heading">{{ title.title }}</h2>
+      }
+      @if (title.text) {
+        <p class="title-text">{{ title.text }}</p>
+      }
+      <button (click)="closeTitle()" color="primary" mat-raised-button>OK</button>
+    </div>
+  </div>
+}

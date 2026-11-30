@@ -9,4 +9,5 @@ public enum ActionEnum
     ChangeVariable = 7,
     AdvanceVariable = 8,
     ChangePlayerList = 9,
+    ShowMessage = 10,
 }

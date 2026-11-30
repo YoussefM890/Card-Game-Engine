@@ -20,13 +20,14 @@ public class ExpressionException : Exception
 public class ExpressionContext
 {
     public ExpressionContext(Room room, GameSnapshot state, int? me = null, int? currentPlayer = null,
-        int? currentTeam = null)
+        int? currentTeam = null, Card? card = null)
     {
         Room = room;
         State = state;
         Me = me;
         CurrentPlayer = currentPlayer;
         CurrentTeam = currentTeam;
+        Card = card;
     }
 
     public Room Room { get; }
@@ -41,13 +42,22 @@ public class ExpressionContext
     /// <summary>The team whose value is being computed (per-team actions and triggers).</summary>
     public int? CurrentTeam { get; }
 
+    /// <summary>
+    /// The card unqualified card references mean: the card whose value is being worked out (card variable
+    /// formulas), or each card in turn inside total().
+    /// </summary>
+    public Card? Card { get; }
+
     /// <summary>The same context for one owner of a variable (its player or team).</summary>
     public ExpressionContext ForOwner(VariableDefinition def, int owner) => def.Scope switch
     {
-        VariableScopeEnum.Player => new ExpressionContext(Room, State, Me, owner, Room.GetTeamOf(owner)),
-        VariableScopeEnum.Team => new ExpressionContext(Room, State, Me, null, owner),
+        VariableScopeEnum.Player => new ExpressionContext(Room, State, Me, owner, Room.GetTeamOf(owner), Card),
+        VariableScopeEnum.Team => new ExpressionContext(Room, State, Me, null, owner, Card),
         _ => this,
     };
+
+    /// <summary>The same context about one card.</summary>
+    public ExpressionContext WithCard(Card card) => new(Room, State, Me, CurrentPlayer, CurrentTeam, card);
 }
 
 /// <summary>
@@ -102,6 +112,8 @@ public class ExprValue
 /// or a Player variable). Unqualified player/team references mean the current owner, else "me".</item>
 /// <item>Operators: + - * /, = &lt;&gt; &lt; &gt; &lt;= &gt;=, and, or, not, parentheses.</item>
 /// <item>Functions: max, min, sum, avg, count over [Variable] (all owners), cards(position, ...).</item>
+/// <item>Card variables: [Points] (the card being worked out), [Points:17] (the top card at cell 17),
+/// total(formula, cells...) (the formula added up over every card at those cells).</item>
 /// </list>
 /// </summary>
 public static class Expression
@@ -162,7 +174,8 @@ public static class Expression
             }
             catch (ArgumentException)
             {
-                throw new ArgumentException($"Formula \"{text}\": {e.Message}");
+                // A problem from a nested card variable already names its formula: don't repeat the prefix.
+                throw new ArgumentException(e.Message.StartsWith("Formula \"") ? e.Message : $"Formula \"{text}\": {e.Message}");
             }
         }
     }
@@ -553,14 +566,57 @@ public static class Expression
 
         public VariableDefinition Definition(ExpressionContext context) =>
             context.Room.Variables.FirstOrDefault(v => string.Equals(v.Name, Name, StringComparison.OrdinalIgnoreCase))
+            ?? CardBuiltIns.Find(Name)
             ?? throw new ExpressionException($"There is no variable named \"{Name}\".");
 
         public override ExprValue Evaluate(ExpressionContext context)
         {
             var def = Definition(context);
+            if (def.Scope == VariableScopeEnum.Card) return EvaluateCard(def, context);
             var owner = ResolveOwner(def, context);
             var stored = context.State.Variables.Get(def.Id, owner)
                          ?? throw new ExpressionException($"[{Name}] has no value for that owner.");
+            return ExprValue.OfVariable(def, stored);
+        }
+
+        /// <summary>
+        /// A card variable of one card: the context card when unqualified, else the top card of the cell named by
+        /// number ([Points:17]). An empty cell gives no card: 0, No, or no choice (equal to nothing).
+        /// </summary>
+        private ExprValue EvaluateCard(VariableDefinition def, ExpressionContext context)
+        {
+            Card? card;
+            if (Owner == null)
+            {
+                card = context.Card ?? throw new ExpressionException(
+                    $"[{Name}] belongs to each card: say which, e.g. [{Name}:17] for the top card at cell 17.");
+            }
+            else if (int.TryParse(Owner, out var cell))
+            {
+                var grid = context.State.Grid;
+                if (cell < 0 || cell >= grid.Count)
+                    throw new ExpressionException($"[{Name}:{cell}]: there is no cell {cell}.");
+                card = grid[cell].Cards.FirstOrDefault();
+            }
+            else
+            {
+                throw new ExpressionException($"[{Name}:{Owner}]: a card variable takes a cell number, e.g. [{Name}:17].");
+            }
+
+            if (card == null)
+            {
+                return def.Type switch
+                {
+                    VariableTypeEnum.Number => ExprValue.Of(0),
+                    VariableTypeEnum.Boolean => ExprValue.Of(false),
+                    _ => ExprValue.OfText(""),
+                };
+            }
+
+            if (def.Id == CardBuiltIns.NameId) return ExprValue.OfText(card.Name);
+            var stored = CardBuiltIns.IsBuiltIn(def)
+                ? CardBuiltIns.Value(def, card)
+                : context.Room.CardValues.Get(card, def);
             return ExprValue.OfVariable(def, stored);
         }
 
@@ -660,6 +716,24 @@ public static class Expression
                     }));
                 case "abs":
                     return ExprValue.Of(Math.Abs(Single(context).AsNumber()));
+                case "total":
+                    // total([Points], 9, 10, 11): the first argument worked out for every card at those cells,
+                    // added up. Any formula about a card works: total([Suit] = Hearts, 13) counts the hearts.
+                    if (_args.Count < 2)
+                        throw new ExpressionException("total(value, cell, ...) needs a card value and at least one " +
+                                                      "cell, e.g. total([Points], 9, 10).");
+                    var board = context.State.Grid;
+                    double total = 0;
+                    foreach (var a in _args.Skip(1))
+                    {
+                        var position = (int)a.Evaluate(context).AsNumber();
+                        if (position < 0 || position >= board.Count)
+                            throw new ExpressionException($"total(..., {position}): no such cell.");
+                        foreach (var card in board[position].Cards)
+                            total += _args[0].Evaluate(context.WithCard(card)).AsNumber();
+                    }
+
+                    return ExprValue.Of(total);
                 case "rank":
                 case "suit":
                     // rank(position, 7) = how many 7s are at that position; suit(position, Diamonds) = how many
@@ -680,7 +754,7 @@ public static class Expression
                     }));
                 default:
                     throw new ExpressionException($"Unknown function {_name}(). Known: max, min, sum, avg, " +
-                                                  "count, cards, rank, suit, abs.");
+                                                  "count, cards, rank, suit, abs, total.");
             }
         }
 
@@ -721,7 +795,8 @@ public static class Expression
 
         /// <summary>An unqualified [Variable] argument means every owner's value; other arguments count once.</summary>
         private IEnumerable<ExprValue> Collect(ExpressionContext context) =>
-            _args.SelectMany(a => a is Reference { Owner: null } r && r.Definition(context).Scope != VariableScopeEnum.Game
+            _args.SelectMany(a => a is Reference { Owner: null } r &&
+                                  r.Definition(context).Scope is VariableScopeEnum.Player or VariableScopeEnum.Team
                 ? r.EvaluateAll(context)
                 : new List<ExprValue> { a.Evaluate(context) });
     }

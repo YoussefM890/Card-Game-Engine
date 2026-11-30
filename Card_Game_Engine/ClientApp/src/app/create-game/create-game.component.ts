@@ -61,7 +61,7 @@ import {combineLatest, distinctUntilChanged, map, take} from "rxjs";
 import {Team} from "./namespace/classes/team";
 import {GameCheckService} from "../shared/services/game-check.service";
 import {GameChecksDialogComponent} from "./game-checks-dialog/game-checks-dialog.component";
-import {EditVariablesComponent, EditVariablesData} from "./edit-variables/edit-variables.component";
+import {EditVariablesComponent, EditVariablesData, EditVariablesResult} from "./edit-variables/edit-variables.component";
 import {VariableDefinition, variableScopeOptions, variableTypeOptions} from "./namespace/classes/variable";
 import {EditPermissionsComponent, EditPermissionsData} from "./edit-permissions/edit-permissions.component";
 import {emptyPermissions, MovePermissionSettings} from "./namespace/classes/move-permission";
@@ -761,6 +761,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
       const draft = this.gameForm.value;
       const data: EditVariablesData = {
+        startingDeck: draft.startingDeck ?? [],
         variables: draft.variables ?? [],
         players: draft.players ?? [],
         // Only creator-made teams: a player on their own is picked under "Specific players" instead.
@@ -768,8 +769,12 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         teamsEnabled: enabled.has('teams'),
       };
       this.dialog.open(EditVariablesComponent, {width: '900px', maxWidth: '95vw', data, autoFocus: false})
-        .afterClosed().subscribe((variables?: VariableDefinition[]) => {
-        if (variables) this.gameForm.get('variables').setValue(variables);
+        .afterClosed().subscribe((result?: EditVariablesResult) => {
+        if (!result) return;
+        this.gameForm.get('variables').setValue(result.variables);
+        // Card values typed by hand live on the deck cards (one copy of a card can differ from another).
+        if (result.startingDeck.length === this.startingDeckArray.length)
+          result.startingDeck.forEach((card, i) => this.startingDeckArray.at(i).setValue(card));
       });
     });
   }

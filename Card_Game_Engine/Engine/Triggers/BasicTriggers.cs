@@ -76,6 +76,11 @@ public class DeckCardCountTriggerHandler : ITriggerHandler
                     new("1", "All", "All of the cards counts at the selected positions"),
                 },
             })
+            // Continuous by default: games made before this option relied on it.
+            .Append(TriggerParams.Behavior(
+                "Triggers when the count changes and then meets the comparison",
+                "Triggers after every action while the count meets the comparison",
+                TriggerBehaviourOptionEnum.Continuous))
             .ToList(),
     };
 
@@ -103,7 +108,13 @@ public class DeckCardCountTriggerHandler : ITriggerHandler
         var positions = ParsingUtils.CsvToIntList(positionsString);
         var triggerParams = new DeckCardCountTrigger(positions!, (PositionsRelationOptionEnum)positionsRelation!.Value,
             filterString, equals, lessThan, greaterThan, notEquals);
-        return TriggerFunctions.IsDeckCardCountMatching(triggerParams, context.After.Grid);
+        if (!TriggerFunctions.IsDeckCardCountMatching(triggerParams, context.After.Grid, context.Room.CardValues))
+            return false;
+
+        var onChange = RetrievalUtils.GetIntParameterValue(parameters, P.TriggerBehavior,
+            (int)TriggerBehaviourOptionEnum.Continuous) == (int)TriggerBehaviourOptionEnum.OnChange;
+        return !onChange || context.IsEventCheck ||
+               !TriggerFunctions.IsDeckCardCountMatching(triggerParams, context.Before.Grid, context.Room.CardValues);
     }
 }
 

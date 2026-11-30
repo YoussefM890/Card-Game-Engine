@@ -1,5 +1,5 @@
 import {normalizePermissions} from "../namespace/classes/move-permission";
-import {FormArray, FormBuilder, FormGroup} from "@angular/forms";
+import {FormArray, FormBuilder, FormControl, FormGroup} from "@angular/forms";
 
 /**
  * Shared by the Import dialog and the AI chat: turns game-setup JSON text into the
@@ -113,11 +113,12 @@ function createRuleFormGroup(fb: FormBuilder, rule: any): FormGroup {
   });
 }
 
-function createCardFormGroup(fb: FormBuilder, card: any): FormGroup {
-  return fb.group({
-    value: card.value,
-    suit: card.suit,
-  });
+/** A deck card is one control (like the cards the builder adds), with any card values typed by hand. */
+function createCardFormGroup(fb: FormBuilder, card: any): FormControl {
+  const values = card.values && typeof card.values === 'object' && Object.keys(card.values).length
+    ? Object.fromEntries(Object.entries(card.values).map(([id, value]) => [id, String(value)]))
+    : undefined;
+  return fb.control(values ? {value: card.value, suit: card.suit, values} : {value: card.value, suit: card.suit});
 }
 
 function createManualTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup {
@@ -127,6 +128,7 @@ function createManualTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup 
     description: trigger.description,
     visibleTo: fb.array(trigger.visibleTo || []),
     availableWhen: trigger.availableWhen ?? '',
+    whenUnavailable: trigger.whenUnavailable ?? 0,
   });
 }
 
@@ -159,8 +161,10 @@ function normalizeVariable(v: any, players: any[]): any {
     ...v,
     initialValue,
     options,
+    // Card variables (scope 3) are never shown to players.
+    exceptions: v.scope === 3 ? (Array.isArray(v.exceptions) ? v.exceptions : []) : undefined,
     visibility: {
-      audiences: v.visibility?.audiences ?? [0],
+      audiences: v.scope === 3 ? [] : v.visibility?.audiences ?? [0],
       playerIds: v.visibility?.playerIds ?? [],
       teamIds: v.visibility?.teamIds ?? [],
     },

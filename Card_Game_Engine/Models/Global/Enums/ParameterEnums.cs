@@ -45,4 +45,6 @@ public enum ActionParameterEnum
     Operation = 15,
     Player = 16,
     VisibleToTeams = 17,
+    Title = 18,
+    Style = 19,
 }

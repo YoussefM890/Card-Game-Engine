@@ -94,8 +94,8 @@ export class CatalogService {
   }
 
   private get apiBase(): string {
-    let baseUrl = this.config.baseUrl;
-    if (baseUrl.includes('localhost')) baseUrl = baseUrl.replace('4200', '5000');
+    // Same origin: the backend serves the app, and the dev server (ng serve, any port) forwards /api to it.
+    const baseUrl = this.config.baseUrl;
     return `${baseUrl}/api`;
   }
 }

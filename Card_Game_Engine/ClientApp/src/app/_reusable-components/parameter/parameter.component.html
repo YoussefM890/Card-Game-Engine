@@ -45,7 +45,7 @@
           @switch (variable?.type) {
             @case (variableTypes.Number) {
               <input formControlName="value" matInput placeholder="Number or formula, e.g. [Round] + 1"
-                     matTooltip="A number, or a formula: [Variable], [Score:me], + - * /, max([Score]), cards(5)">
+                     matTooltip="A number, or a formula: [Variable], [Score:me], + - * /, max([Score]), cards(5), a card value [Points:17] or total([Points], 9, 10)">
             }
             @case (variableTypes.Boolean) {
               <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Yes / No...">

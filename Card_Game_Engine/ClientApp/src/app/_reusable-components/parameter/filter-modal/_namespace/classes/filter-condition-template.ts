@@ -4,14 +4,15 @@ import {ValueTypeEnum} from "../enums/value-type.enum";
 import {SelectOption} from "../../../../../shared/models/classes/select-option";
 
 export class FilterConditionTemplate {
-  id: ReferenceEnum;
+  /** A fixed property (ReferenceEnum) or a card variable: "v" + its id. */
+  id: ReferenceEnum | string;
   name: string;
   operators: Operator[];
   valueType: ValueTypeEnum;
   valueOptions?: SelectOption[];
 
   constructor(
-    id: ReferenceEnum,
+    id: ReferenceEnum | string,
     name: string,
     operators: Operator[] = [],
     valueType: ValueTypeEnum = ValueTypeEnum.Text,

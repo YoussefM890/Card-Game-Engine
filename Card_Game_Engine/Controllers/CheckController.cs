@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Card_Game_Engine.Engine.Checks;
+using Card_Game_Engine.Engine.Variables;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Card_Game_Engine.Controllers;
@@ -27,5 +28,25 @@ public class CheckController : ControllerBase
         }
 
         return Ok(game == null ? new List<GameCheck>() : GameChecker.Check(game));
+    }
+
+    /// <summary>
+    /// Every deck card with the value of each card variable, worked out by the engine (the builder's
+    /// "Show values" table). Problems are listed instead of failing the whole request.
+    /// </summary>
+    [HttpPost("card-values")]
+    public async Task<IActionResult> CardValues()
+    {
+        CreateGame? game;
+        try
+        {
+            game = await JsonSerializer.DeserializeAsync<CreateGame>(Request.Body, Options);
+        }
+        catch (JsonException e)
+        {
+            return BadRequest(new { problems = new[] { $"The game JSON can't be read: {e.Message}" } });
+        }
+
+        return Ok(game == null ? new CardValuesResult(new(), new(), new()) : CardValueReport.For(game));
     }
 }

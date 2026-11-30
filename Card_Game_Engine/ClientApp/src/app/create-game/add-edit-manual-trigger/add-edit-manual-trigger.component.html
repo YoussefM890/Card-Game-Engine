@@ -48,8 +48,17 @@
         <mat-form-field appearance="fill" class="w-100">
           <mat-label>Always</mat-label>
           <input [formControl]="row.get('availableWhen')" matInput placeholder="e.g. [Current] = me"
-                 title="A formula; the button is greyed out while it is false. me = the player pressing it.">
+                 title="A formula; the button can't be used while it is false. me = the player pressing it.">
         </mat-form-field>
+        @if (row.get('availableWhen').value) {
+          <mat-form-field appearance="fill" class="w-100">
+            <mat-label>Otherwise</mat-label>
+            <mat-select [formControl]="row.get('whenUnavailable')">
+              <mat-option [value]="whenUnavailable.GreyOut">Greyed out</mat-option>
+              <mat-option [value]="whenUnavailable.Hide">Hidden</mat-option>
+            </mat-select>
+          </mat-form-field>
+        }
       </td>
     </ng-container>
 
@@ -71,7 +80,8 @@
     <tr *matRowDef="let row; columns: displayedColumns" mat-row></tr>
   </table>
   <div class="w-100 d-flex justify-content-between">
-    <button (click)="addManualTrigger()" [disabled]="manualTriggersArray.length >= 6" class="m-3" color="primary"
+    <button (click)="addManualTrigger()" [disabled]="manualTriggersArray.length >= maxTriggers"
+            [title]="manualTriggersArray.length >= maxTriggers ? 'A game can have at most ' + maxTriggers + ' buttons' : ''" class="m-3" color="primary"
             mat-raised-button>
       Add Trigger
     </button>

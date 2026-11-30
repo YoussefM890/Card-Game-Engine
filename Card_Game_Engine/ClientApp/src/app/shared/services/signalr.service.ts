@@ -1,6 +1,7 @@
 import {Injectable} from '@angular/core';
 import * as signalR from '@microsoft/signalr';
-import {BehaviorSubject, startWith, Subscription} from 'rxjs';
+import {BehaviorSubject, startWith, Subject, Subscription} from 'rxjs';
+import {GameMessage} from "../models/classes/game-message";
 import {FormArray, FormBuilder, FormGroup, Validators} from "@angular/forms";
 import {Game as CreateGame} from "../../create-game/namespace/classes/game";
 import {Action} from "../../play-game/namespace/classes/action";
@@ -59,6 +60,9 @@ export class SignalRService {
   /** The bot panel (room owner only). */
   private botPanelSubject = new BehaviorSubject<BotPanel | null>(null);
   public botPanel$ = this.botPanelSubject.asObservable();
+  /** Messages rules send to this player (Show Message action); not kept, so late subscribers miss old ones. */
+  private gameMessageSubject = new Subject<GameMessage>();
+  public gameMessage$ = this.gameMessageSubject.asObservable();
 
   private manualTriggersSubscription: Subscription;
   public connectionId$ = this.connectionIdSubject.asObservable();
@@ -70,10 +74,8 @@ export class SignalRService {
               private router: Router,
               private snackbar: MatSnackBar,
   ) {
+    // Same origin: the backend serves the app, and the dev server (ng serve, any port) forwards /connect to it.
     this.baseUrl = this.configService.baseUrl;
-    if (this.baseUrl.includes('localhost')) {
-      this.baseUrl = this.baseUrl.replace('4200', '5000');
-    }
     this.buildCreateGameForm()
   }
 
@@ -104,6 +106,7 @@ export class SignalRService {
         this.receiveUsersListener();
         this.receiveRoomStateListener();
         this.hubConnection.on('ReceiveBotPanel', (panel: BotPanel) => this.botPanelSubject.next(panel));
+        this.hubConnection.on('ReceiveGameMessage', (message: GameMessage) => this.gameMessageSubject.next(message));
 
       })
       .catch(err => console.log('Error while starting connection: ' + err));

@@ -21,12 +21,29 @@ public enum VariableTypeEnum
     PlayerList = 4,
 }
 
-/// <summary>What a variable is attached to: one value for the game, or one per player / per team.</summary>
+/// <summary>What a variable is attached to: one value for the game, or one per player / per team / per card.</summary>
 public enum VariableScopeEnum
 {
     Game = 0,
     Player = 1,
     Team = 2,
+
+    /// <summary>
+    /// One fixed value per card (Blackjack points, Hearts penalty...), worked out once when the game is created
+    /// from <see cref="VariableDefinition.InitialValue"/> and <see cref="VariableDefinition.Exceptions"/>.
+    /// Not stored in the variable store and never changed by rules (see CardValueTable).
+    /// </summary>
+    Card = 3,
+}
+
+/// <summary>A card variable exception: cards for which <see cref="When"/> is true get <see cref="Value"/>.</summary>
+public class CardValueException
+{
+    /// <summary>A formula about the card, e.g. <c>[Rank] = Queen and [Suit] = Spades</c>.</summary>
+    public string When { get; set; } = "";
+
+    /// <summary>The value (plain or a formula about the card).</summary>
+    public string Value { get; set; } = "";
 }
 
 /// <summary>One choice of an Enum variable. The list order is the choices' order.</summary>
@@ -54,4 +71,7 @@ public class VariableDefinition
     public List<VariableOption> Options { get; set; } = new();
 
     public Visibility Visibility { get; set; } = new();
+
+    /// <summary>Card variables only: the first exception that matches a card gives its value, else InitialValue.</summary>
+    public List<CardValueException> Exceptions { get; set; } = new();
 }

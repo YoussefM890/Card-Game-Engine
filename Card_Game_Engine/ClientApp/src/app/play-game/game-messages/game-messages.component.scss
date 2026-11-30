@@ -1,0 +1,115 @@
+// Laid over the game area (which is position: relative); only the messages themselves take clicks.
+:host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.banner {
+  pointer-events: auto;
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(640px, calc(100% - 16px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border-left: 4px solid var(--primary-500);
+  color: var(--text-primary);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+
+  .banner-text {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+}
+
+.toasts {
+  position: absolute;
+  top: 64px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.toast {
+  pointer-events: auto;
+  max-width: 320px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(33, 33, 33, 0.92);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: toast-in 200ms ease-out, toast-out 300ms ease-in 3700ms forwards;
+}
+
+.title-backdrop {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  animation: fade-in 200ms ease-out;
+}
+
+.title-card {
+  min-width: min(360px, calc(100% - 32px));
+  max-width: calc(100% - 32px);
+  padding: 28px 32px 24px;
+  border-radius: 16px;
+  text-align: center;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+
+  .title-heading {
+    margin: 0 0 8px;
+    font-size: 32px;
+    line-height: 1.2;
+  }
+
+  .title-text {
+    margin: 0 0 20px;
+    font-size: 17px;
+    opacity: 0.85;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast, .title-backdrop {
+    animation: none;
+  }
+}

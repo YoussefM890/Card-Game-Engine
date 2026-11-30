@@ -136,6 +136,7 @@ public class GameEngineController : Hub
         var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
         if (room == null) return;
 
+        var cardValueProblems = new List<string>();
         await room.Gate.WaitAsync();
         try
         {
@@ -157,6 +158,7 @@ public class GameEngineController : Hub
                 ? createGame.Permissions ?? new MovePermissionSettings()
                 : new MovePermissionSettings();
             room.ResetVariables();
+            (room.CardValues, cardValueProblems) = Card_Game_Engine.Engine.Variables.CardValueTable.Build(room);
 
             // Bots keep the seats that still exist in the new setup.
             room.Bots.RemoveAll(b => room.GetPlayer(b.PlayerId) == null);
@@ -171,8 +173,10 @@ public class GameEngineController : Hub
             room.Gate.Release();
         }
 
-        await Clients.Caller.SendAsync("ReceiveAlert",
-            new Alert("Game updated successfully", AlertTypeEnum.Success));
+        await Clients.Caller.SendAsync("ReceiveAlert", cardValueProblems.Count == 0
+            ? new Alert("Game updated successfully", AlertTypeEnum.Success)
+            : new Alert("Game updated, but some card values use their default: " + string.Join(" ", cardValueProblems),
+                AlertTypeEnum.Warning));
     }
 
     /// <summary>

@@ -29,7 +29,8 @@ public static class TriggerFunctions
         return fromCondition && toCondition;
     }
 
-    public static bool IsDeckCardCountMatching(DeckCardCountTrigger triggerParams, List<GridItem> after)
+    public static bool IsDeckCardCountMatching(DeckCardCountTrigger triggerParams, List<GridItem> after,
+        Engine.Variables.CardValueTable? cardValues = null)
     {
         // Apply the filter to each GridItem's Cards collection
         var gridAfterFilter = after;
@@ -37,7 +38,8 @@ public static class TriggerFunctions
         {
             gridAfterFilter = after.Select(gridItem => new GridItem(gridItem.Id)
             {
-                Cards = FilterUtils.ApplyFilter(gridItem.Cards, triggerParams.Filter, FilterEnum.Card).ToList()
+                Cards = FilterUtils.ApplyFilter(gridItem.Cards, triggerParams.Filter, FilterEnum.Card,
+                    cardValues == null ? null : cardValues.Matches).ToList()
             }).ToList();
         }
 

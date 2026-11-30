@@ -56,7 +56,7 @@ public class ClaudeProvider : IAiProvider
         {
             var errorBody = await response.Content.ReadAsStringAsync(ct);
             throw new HttpRequestException(
-                $"Anthropic API error {(int)response.StatusCode}: {errorBody}",
+                ProviderErrors.Describe("Claude API", (int)response.StatusCode, errorBody),
                 null,
                 response.StatusCode);
         }

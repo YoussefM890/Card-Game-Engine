@@ -13,6 +13,14 @@ export enum VariableScopeEnum {
   Game = 0,
   Player = 1,
   Team = 2,
+  /** One fixed value per card (points, penalties), worked out from a formula and exceptions. */
+  Card = 3,
+}
+
+/** A card variable exception: cards for which the formula "when" is true get "value". */
+export interface CardValueException {
+  when: string;
+  value: string;
 }
 
 export enum AudienceEnum {
@@ -44,6 +52,8 @@ export interface VariableDefinition {
   initialValue?: string | null;
   options: VariableOption[];
   visibility: Visibility;
+  /** Card variables only: the first matching exception gives a card its value, else initialValue. */
+  exceptions?: CardValueException[];
 }
 
 /** A variable value the server lets this user see (ownerId 0 = the game). */
@@ -75,6 +85,10 @@ export const variableScopeOptions = [
   {value: VariableScopeEnum.Game, display: 'Game', description: 'One value for the whole game'},
   {value: VariableScopeEnum.Player, display: 'Each player', description: 'One value per player'},
   {value: VariableScopeEnum.Team, display: 'Each team', description: 'One value per team (Teams feature)'},
+  {
+    value: VariableScopeEnum.Card, display: 'Each card',
+    description: 'One fixed value per card, e.g. Blackjack points or Hearts penalties',
+  },
 ];
 
 export const audienceOptions = [

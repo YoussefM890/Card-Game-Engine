@@ -35,11 +35,18 @@ internal static class TriggerParams
         },
     };
 
-    public static ParameterDefinition Behavior(string onChange, string continuous) => new()
+    /// <summary>
+    /// On Change (fire when the trigger becomes true) or Continuous (fire after every action while it is true).
+    /// </summary>
+    public static ParameterDefinition Behavior(string onChange, string continuous,
+        TriggerBehaviourOptionEnum defaultBehavior = TriggerBehaviourOptionEnum.OnChange) => new()
     {
-        Id = Id(P.TriggerBehavior), Key = "triggerBehavior", Display = "Trigger Behavior (default is On Change)",
+        Id = Id(P.TriggerBehavior), Key = "triggerBehavior",
+        Display = defaultBehavior == TriggerBehaviourOptionEnum.OnChange
+            ? "Trigger Behavior (default is On Change)"
+            : "Trigger Behavior (default is Continuous)",
         Type = ParameterTypeEnum.Select,
-        Default = ((int)TriggerBehaviourOptionEnum.OnChange).ToString(),
+        Default = ((int)defaultBehavior).ToString(),
         Options = new()
         {
             new("0", "On Change", onChange),

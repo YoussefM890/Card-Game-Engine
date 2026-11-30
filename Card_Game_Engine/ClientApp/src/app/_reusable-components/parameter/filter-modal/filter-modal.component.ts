@@ -16,6 +16,8 @@ import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {filters} from "./_namespace/constants/filters";
 import {LogicalOperatorEnum} from "./_namespace/enums/logical-operator.enum";
 import {FilterGroup} from "./_namespace/classes/filter-group";
+import {FilterConditionTemplate} from "./_namespace/classes/filter-condition-template";
+import {cardVariableConditions} from "./_namespace/constants/card-variable-conditions";
 
 @Component({
   selector: 'app-filter-modal',
@@ -38,10 +40,19 @@ export class FilterModalComponent implements OnInit, OnDestroy {
   logicalOperatorEnum = LogicalOperatorEnum;
   isFilterSubmitted = false;
 
+  /** What a condition can test: the filter's fixed properties, then the game's card variables. */
+  conditions: FilterConditionTemplate[];
+
   constructor(@Inject(MAT_DIALOG_DATA) public data: any,
               public dialogRef: MatDialogRef<FilterModalComponent>,
               private fb: FormBuilder) {
     this.filterTemplate = filters[data.filterType]
+    this.conditions = [...this.filterTemplate.conditions, ...cardVariableConditions(data.variables ?? [])];
+  }
+
+  /** The condition template for an id (a select gives ids back as text: "0", "v12"). */
+  private template(referenceId: ReferenceEnum | string): FilterConditionTemplate | undefined {
+    return this.conditions.find(c => String(c.id) === String(referenceId));
   }
 
   ngOnInit() {
@@ -85,19 +96,16 @@ export class FilterModalComponent implements OnInit, OnDestroy {
     children.push(this.createGroup());
   }
 
-  getOperators(referenceId: ReferenceEnum): Operator[] {
-    const condition = filterConditions[referenceId];
-    return condition ? condition.operators : [];
+  getOperators(referenceId: ReferenceEnum | string): Operator[] {
+    return this.template(referenceId)?.operators ?? [];
   }
 
-  isSelectValue(referenceId: ReferenceEnum): boolean {
-    const condition = filterConditions[referenceId];
-    return condition ? condition.valueType === ValueTypeEnum.Select : false;
+  isSelectValue(referenceId: ReferenceEnum | string): boolean {
+    return this.template(referenceId)?.valueType === ValueTypeEnum.Select;
   }
 
-  getValueOptions(referenceId: ReferenceEnum): SelectOption[] {
-    const condition = filterConditions[referenceId];
-    return condition ? condition.valueOptions || [] : [];
+  getValueOptions(referenceId: ReferenceEnum | string): SelectOption[] {
+    return this.template(referenceId)?.valueOptions ?? [];
   }
 
   submit() {
@@ -182,8 +190,10 @@ export class FilterModalComponent implements OnInit, OnDestroy {
         }
         stack.pop();
       } else {
+        const property = filterList[curIndex];
         const node: FilterCondition = {
-          id: parseInt(filterList[curIndex]),
+          // A card variable keeps its "v12" id; fixed properties are numbers.
+          id: /^v-?\d+$/.test(property) ? property : parseInt(property),
           operator: parseInt(filterList[curIndex + 1]),
           value: filterList[curIndex + 2],
         }

@@ -146,6 +146,7 @@
 // GAME AREA
 // ============================================
 .game-area {
+  position: relative; // anchors the game messages overlay
   flex: 1;
   display: flex;
   gap: var(--space-3);

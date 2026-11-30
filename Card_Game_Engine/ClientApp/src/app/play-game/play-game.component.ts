@@ -1,4 +1,5 @@
 import {Component, HostListener, Inject, OnDestroy, OnInit} from '@angular/core';
+import {GameMessagesComponent} from "./game-messages/game-messages.component";
 import {GridComponent} from "../_reusable-components/grid/grid.component";
 import {MatButton} from "@angular/material/button";
 import {DOCUMENT, NgStyle} from "@angular/common";
@@ -33,6 +34,7 @@ import {BotPanelComponent} from "./bot-panel/bot-panel.component";
   selector: 'app-play-game',
   standalone: true,
   imports: [
+    GameMessagesComponent,
     GridComponent,
     MatButton,
     CdkDropList,

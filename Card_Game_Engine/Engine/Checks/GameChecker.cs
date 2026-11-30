@@ -1,5 +1,6 @@
 using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Permissions;
+using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
 using Action = Card_Game_Engine.Models.Global.Classes.Action;
@@ -25,7 +26,10 @@ public record GameCheck(CheckSeverityEnum Severity, string Message);
 public static class GameChecker
 {
     private const int MaxPlayers = 6;
-    private const int MaxButtons = 6;
+    private const int MaxButtons = 20;
+
+    /// <summary>More buttons than this in front of one player at once is hard to read on the play screen.</summary>
+    private const int MaxButtonsSeenAtOnce = 8;
 
     public static List<GameCheck> Check(CreateGame game)
     {
@@ -33,14 +37,27 @@ public static class GameChecker
         var context = new Context(game);
 
         CheckLimits(context, checks);
+        CheckCardVariables(context, checks);
         foreach (var (rule, path) in context.AllRules())
             CheckRule(context, rule, path, checks);
+        CheckInnerEvents(context, checks);
+        CheckContinuousLoops(context, checks);
         CheckButtons(context, checks);
         CheckPrivateCells(context, checks);
         CheckPermissions(context, checks);
         CheckUnusedCells(context, checks);
         CheckSymmetry(context, checks);
         CheckClutter(context, checks);
+        if (context.RepeatedVisibility.Count > 0)
+            checks.Add(new(CheckSeverityEnum.Tip,
+                $"{context.RepeatedVisibility.Count} Move Cards actions set the visibility their target cells already " +
+                $"have ({string.Join(", ", context.RepeatedVisibility.Distinct().Take(6))}" +
+                $"{(context.RepeatedVisibility.Distinct().Count() > 6 ? ", …" : "")}); leave it out."));
+        if (context.DefaultValues.Count > 0)
+            checks.Add(new(CheckSeverityEnum.Tip,
+                $"{context.DefaultValues.Count} parameters are set to their default value " +
+                $"({string.Join(", ", context.DefaultValues.Distinct().Take(6))}" +
+                $"{(context.DefaultValues.Distinct().Count() > 6 ? ", …" : "")}); they can be left out."));
 
         return checks
             .GroupBy(c => c)               // the same finding once
@@ -56,8 +73,23 @@ public static class GameChecker
         {
             Game = game;
             CellCount = Math.Max(0, game.Width * game.Height);
-            VariableNames = (game.Variables ?? new()).Select(v => v.Name.Trim().ToLowerInvariant()).ToHashSet();
+            VariableNames = (game.Variables ?? new()).Select(v => v.Name.Trim().ToLowerInvariant())
+                .Concat(CardBuiltIns.All.Select(b => b.Name.ToLowerInvariant()))
+                .ToHashSet();
+            CardVariables = (game.Variables ?? new()).Where(v => v.Scope == VariableScopeEnum.Card)
+                .Select(v => v.Name.Trim().ToLowerInvariant())
+                .Concat(CardBuiltIns.All.Select(b => b.Name.ToLowerInvariant()))
+                .ToHashSet();
         }
+
+        /// <summary>Names of card variables (the creator's and the built-ins), lower case.</summary>
+        public HashSet<string> CardVariables { get; }
+
+        /// <summary>Rules whose Move Cards repeats the target cells' visibility (reported once, together).</summary>
+        public List<string> RepeatedVisibility { get; } = new();
+
+        /// <summary>Places that spell out a parameter's default value (reported once, together).</summary>
+        public List<string> DefaultValues { get; } = new();
 
         public CreateGame Game { get; }
         public int CellCount { get; }
@@ -138,7 +170,142 @@ public static class GameChecker
 
             CheckParameters(c, name, definition, action.Parameters, checks);
             if (definition.Key == "moveCard") CheckMoveVisibility(c, name, action, checks);
+            CheckChangesCardVariable(c, name, definition, action.Parameters, checks);
         }
+
+        foreach (var trigger in (rule.Triggers ?? new()).Where(t => t.Id >= 0))
+            if (EngineRegistry.GetTrigger(trigger.Id)?.Definition is { } triggerDefinition)
+                CheckChangesCardVariable(c, name, triggerDefinition, trigger.Parameters, checks);
+
+        // A condition that becomes true but does nothing (e.g. a win check without actions).
+        var triggers = rule.Triggers ?? new();
+        var conditionOnly = triggers.Count > 0 && triggers.All(t =>
+            t.Id >= 0 && EngineRegistry.GetTrigger(t.Id)?.Definition.Kind == TriggerKindEnum.Condition);
+        if (conditionOnly && (rule.Actions ?? new()).Count == 0 && (rule.Rules ?? new()).Count == 0)
+            checks.Add(new(CheckSeverityEnum.Warning,
+                $"{name}: when it becomes true nothing happens (no actions). For a win check, add Show Message " +
+                "(big title) and set a Phase variable to Over."));
+    }
+
+    /// <summary>Card variables are fixed: variable actions and Variable triggers can't use them.</summary>
+    private static void CheckChangesCardVariable(Context c, string name, ElementDefinition definition,
+        List<Parameter>? parameters, List<GameCheck> checks)
+    {
+        foreach (var parameter in parameters ?? new())
+        {
+            var def = definition.Parameters.FirstOrDefault(p => p.Id == parameter.Id);
+            if (def?.OptionSource != OptionSources.Variables || def.Key == "order") continue;
+            if (!int.TryParse(parameter.Value, out var id)) continue;
+            var variable = (c.Game.Variables ?? new()).FirstOrDefault(v => v.Id == id);
+            if (variable?.Scope == VariableScopeEnum.Card)
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{name}: {definition.Display} uses card variable \"{variable.Name}\". Card values are fixed; " +
+                    $"read them in formulas instead, e.g. [{variable.Name}:17] or total([{variable.Name}], 17)."));
+        }
+    }
+
+    /// <summary>
+    /// A Continuous trigger fires after every action while it is true. When the rule's own actions can't make it
+    /// false (they don't move cards for a card count, don't change the variables a condition reads), it fires
+    /// again after each of them until the engine stops the chain (the Hearts "who holds the 2 of Clubs" loop).
+    /// Only top-level rules are checked after every action, so only they can loop like this.
+    /// </summary>
+    private static void CheckContinuousLoops(Context c, List<GameCheck> checks)
+    {
+        var rules = c.Game.Rules ?? new();
+        for (var i = 0; i < rules.Count; i++)
+        {
+            var rule = rules[i];
+            var actions = new List<Action>();
+            void Collect(Rule r)
+            {
+                actions.AddRange(r.Actions ?? new());
+                foreach (var inner in r.Rules ?? new()) Collect(inner);
+            }
+
+            Collect(rule);
+            if (actions.Count == 0) continue;
+
+            var movesCards = actions.Any(a => a.Id is (int)ActionEnum.MoveCard or (int)ActionEnum.ShuffleDeck);
+            var changedVariables = actions.SelectMany(a => VariablesIn(EngineRegistry.GetAction(a.Id)?.Definition, a.Parameters))
+                .ToHashSet();
+
+            foreach (var trigger in rule.Triggers ?? new())
+            {
+                if (trigger.Id < 0 || EngineRegistry.GetTrigger(trigger.Id)?.Definition is not { } definition) continue;
+                var behavior = definition.Parameters.FirstOrDefault(p => p.Key == "triggerBehavior");
+                if (behavior == null) continue;
+                var value = trigger.Parameters?.FirstOrDefault(p => p.Id == behavior.Id)?.Value ?? behavior.Default;
+                if (value != "1") continue; // On Change can't loop by itself
+
+                bool canChange;
+                if (trigger.Id == (int)TriggerEnum.DeckCardCount)
+                    canChange = movesCards;
+                else if (trigger.Id == (int)TriggerEnum.Variable)
+                    canChange = VariablesIn(definition, trigger.Parameters).Any(changedVariables.Contains);
+                else
+                {
+                    var condition = trigger.Parameters?.FirstOrDefault(p =>
+                        definition.Parameters.Any(d => d.Id == p.Id && d.Key == "condition"))?.Value ?? "";
+                    var readsCards = System.Text.RegularExpressions.Regex.IsMatch(condition,
+                                         @"\b(cards|rank|suit|total)\s*\(", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ||
+                                     c.CardVariables.Any(n => condition.Contains($"[{n}:", StringComparison.OrdinalIgnoreCase));
+                    var readVariables = (c.Game.Variables ?? new())
+                        .Where(v => condition.Contains($"[{v.Name.Trim()}", StringComparison.OrdinalIgnoreCase))
+                        .Select(v => v.Id);
+                    canChange = (readsCards && movesCards) || readVariables.Any(changedVariables.Contains);
+                }
+
+                if (canChange) continue;
+                var name = string.IsNullOrWhiteSpace(rule.Description) ? $"Rule {i + 1}" : $"Rule {i + 1} ({rule.Description})";
+                checks.Add(new(CheckSeverityEnum.Warning,
+                    $"{name}: {definition.Display} is Continuous (it fires after every action while true) and the rule's " +
+                    "actions can't make it false, so it keeps firing itself until the engine stops the chain. " +
+                    "Set its Trigger Behavior to On Change."));
+            }
+        }
+    }
+
+    /// <summary>The variable ids an action or trigger names in its variable parameters.</summary>
+    private static IEnumerable<int> VariablesIn(ElementDefinition? definition, List<Parameter>? parameters)
+    {
+        if (definition == null) yield break;
+        foreach (var parameter in parameters ?? new())
+        {
+            var def = definition.Parameters.FirstOrDefault(p => p.Id == parameter.Id);
+            if (def?.OptionSource == OptionSources.Variables && def.Key != "order" &&
+                int.TryParse(parameter.Value, out var id))
+                yield return id;
+        }
+    }
+
+    /// <summary>Event triggers (Game Start, buttons) only start top-level rules; in an inner rule they never match.</summary>
+    private static void CheckInnerEvents(Context c, List<GameCheck> checks)
+    {
+        void Walk(List<Rule>? rules, string prefix, bool inner)
+        {
+            for (var i = 0; i < (rules?.Count ?? 0); i++)
+            {
+                var rule = rules![i];
+                var path = $"{prefix}{i + 1}";
+                if (inner)
+                {
+                    foreach (var trigger in rule.Triggers ?? new())
+                    {
+                        var definition = trigger.Id >= 0 ? EngineRegistry.GetTrigger(trigger.Id)?.Definition : null;
+                        if (trigger.Id >= 0 && definition?.Kind != TriggerKindEnum.Event) continue;
+                        checks.Add(new(CheckSeverityEnum.Error,
+                            $"Rule {path}: {(trigger.Id < 0 ? "a button" : definition!.Display)} can't start an inner " +
+                            "rule (inner rules only check conditions), so this rule never runs. Move its actions to " +
+                            "the outer rule, or make it a rule of its own."));
+                    }
+                }
+
+                Walk(rule.Rules, path + ".", true);
+            }
+        }
+
+        Walk(c.Game.Rules, "", false);
     }
 
     private static void CheckParameters(Context c, string name, ElementDefinition definition, List<Parameter> parameters,
@@ -156,8 +323,7 @@ public static class GameChecker
 
             var value = parameter.Value?.Trim() ?? "";
             if (def.Default != null && value == def.Default)
-                checks.Add(new(CheckSeverityEnum.Tip,
-                    $"{name}: \"{def.Display}\" = {value} is the default; it can be left out."));
+                c.DefaultValues.Add(string.Join(" ", name.Split(' ').Take(2))); // "Rule 3.1"
 
             if (def.Key.Contains("position", StringComparison.OrdinalIgnoreCase))
                 CheckPositions(c, name, def.Display, value, checks);
@@ -169,6 +335,13 @@ public static class GameChecker
                             (def.Type == ParameterTypeEnum.VariableValue || def.Key is "value" or "steps" or "player")
                             && Expression.LooksLikeFormula(value);
             if (isFormula) CheckFormula(c, name, value, checks);
+
+            // Show Message: the {formula} parts of the text and title.
+            if (def.Key is "text" or "title")
+                foreach (System.Text.RegularExpressions.Match m in
+                         System.Text.RegularExpressions.Regex.Matches(value, @"\{([^{}]*)\}"))
+                    if (m.Groups[1].Value.Trim().Length > 0)
+                        CheckFormula(c, name, m.Groups[1].Value.Trim(), checks);
         }
     }
 
@@ -206,6 +379,22 @@ public static class GameChecker
                 if (!c.VariableNames.Contains(variable.ToLowerInvariant()))
                     checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses [{variable}], which is not a variable."));
             }
+
+            // [Points:17]: a card variable of the top card at a cell.
+            foreach (System.Text.RegularExpressions.Match m in
+                     System.Text.RegularExpressions.Regex.Matches(formula, @"\[([^\]:]+):([^\]]+)\]"))
+            {
+                var variable = m.Groups[1].Value.Trim();
+                if (!c.CardVariables.Contains(variable.ToLowerInvariant())) continue;
+                var owner = m.Groups[2].Value.Trim();
+                if (!int.TryParse(owner, out var cell))
+                    checks.Add(new(CheckSeverityEnum.Error,
+                        $"{name}: {m.Value}: a card variable takes a cell number, e.g. [{variable}:17]."));
+                else if (cell < 0 || cell >= c.CellCount)
+                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: {m.Value} uses cell {cell}, outside the board."));
+                else
+                    c.ReferencedCells.Add(cell);
+            }
         }
         catch (ExpressionException e)
         {
@@ -226,20 +415,95 @@ public static class GameChecker
         if (targets.Count == 0) return;
 
         if (targets.All(t => CellVisibility(c, t).ToString() == visibility))
-            checks.Add(new(CheckSeverityEnum.Tip,
-                $"{name}: Move Cards sets visibility {visibility}, which the target cells already have; leave it out."));
+            c.RepeatedVisibility.Add(string.Join(" ", name.Split(' ').Take(2))); // "Rule 2.1"
     }
 
     private static void CheckButtons(Context c, List<GameCheck> checks)
     {
+        // How many buttons one player has in front of them all the time.
+        foreach (var player in c.Game.Players)
+        {
+            var alwaysThere = c.Game.ManualTriggers.Count(b => b.VisibleTo.Contains(player.Id) &&
+                                                               string.IsNullOrWhiteSpace(b.AvailableWhen));
+            if (alwaysThere > MaxButtonsSeenAtOnce)
+                checks.Add(new(CheckSeverityEnum.Warning,
+                    $"{player.Role} always sees {alwaysThere} buttons. Give some an \"available when\" condition and " +
+                    "hide them while unavailable, so only the buttons that matter right now show."));
+        }
+
         foreach (var button in c.Game.ManualTriggers)
         {
+            // A reset / deal / "X wins" button anyone can press at any time breaks the game when pressed by mistake.
+            if (string.IsNullOrWhiteSpace(button.AvailableWhen) && button.VisibleTo.Count > 1 && IsResetLike(c, button))
+                checks.Add(new(CheckSeverityEnum.Warning,
+                    $"Button \"{button.Name}\" resets, deals or decides the game, and every player can press it at any " +
+                    "time. Give it an \"available when\" condition (e.g. the dealer only, or [Phase] = Over)."));
+
             if (!string.IsNullOrWhiteSpace(button.AvailableWhen))
                 CheckFormula(c, $"Button \"{button.Name}\" (available when)", button.AvailableWhen, checks);
 
             if (c.AllRules().All(r => r.Rule.Triggers?.All(t => t.Id != button.Id) ?? true))
                 checks.Add(new(CheckSeverityEnum.Warning, $"Button \"{button.Name}\" has no rule, so it does nothing."));
         }
+    }
+
+    /// <summary>
+    /// Whether a button restarts or decides the game: its name says so (win, reset, new round, deal...), it sets a
+    /// variable for everyone (reset scores), or it gathers cards from many cells and shuffles (a redeal).
+    /// </summary>
+    private static bool IsResetLike(Context c, Models.CreateGame.Classes.ManualTrigger button)
+    {
+        var name = button.Name.ToLowerInvariant();
+        if (new[] { "win", "won", "reset", "restart", "new game", "new round", "new hand", "deal" }.Any(name.Contains))
+            return true;
+        foreach (var (rule, _) in c.AllRules().Where(r => r.Rule.Triggers?.Any(t => t.Id == button.Id) == true))
+        {
+            var actions = rule.Actions ?? new();
+            var setsForEveryone = actions.Any(a => a.Id == (int)ActionEnum.SetVariable &&
+                                                   a.Parameters.All(p => p.Id != (int)ActionParameterEnum.Players &&
+                                                                         p.Id != (int)ActionParameterEnum.Teams));
+            var gathers = actions.Any(a => a.Id == (int)ActionEnum.MoveCard && a.Parameters.Any(p =>
+                p.Id == (int)ActionParameterEnum.FromPositions && (p.Value ?? "").Split(',').Length >= 4));
+            if (setsForEveryone || (gathers && actions.Any(a => a.Id == (int)ActionEnum.ShuffleDeck)))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Card variables: allowed types, no clash with the built-ins, and values that work for every card
+    /// (worked out by the engine on the starting deck).
+    /// </summary>
+    private static void CheckCardVariables(Context c, List<GameCheck> checks)
+    {
+        var all = c.Game.Variables ?? new();
+        foreach (var variable in all)
+        {
+            if (CardBuiltIns.Find(variable.Name.Trim()) != null)
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"Variable \"{variable.Name}\": the name is taken by the built-in card variable " +
+                    $"[{variable.Name.Trim()}]; rename it."));
+            if (variable.Scope != VariableScopeEnum.Card && variable.Exceptions.Count > 0)
+                checks.Add(new(CheckSeverityEnum.Tip,
+                    $"Variable \"{variable.Name}\" has card exceptions but isn't a card variable; they are ignored."));
+        }
+
+        var cardVariables = all.Where(v => v.Scope == VariableScopeEnum.Card).ToList();
+        foreach (var variable in cardVariables.Where(v => v.Type is VariableTypeEnum.Player or VariableTypeEnum.PlayerList))
+            checks.Add(new(CheckSeverityEnum.Error,
+                $"Card variable \"{variable.Name}\": a card can hold a Number, Yes/No or Choice, not a {variable.Type}."));
+
+        var cardIds = cardVariables.Select(v => v.Id).ToHashSet();
+        var strayPins = c.Game.StartingDeck.Sum(card => (card.Values ?? new()).Keys.Count(id => !cardIds.Contains(id)));
+        if (strayPins > 0)
+            checks.Add(new(CheckSeverityEnum.Tip,
+                $"{strayPins} card values typed by hand belong to variables that aren't card variables (any more); " +
+                "they are ignored."));
+
+        if (cardVariables.Count == 0 || c.Game.StartingDeck.Count == 0) return;
+        foreach (var problem in CardValueReport.For(c.Game).Problems)
+            checks.Add(new(CheckSeverityEnum.Error, problem));
     }
 
     /// <summary>Every player should have a cell only they (or their team) can see: their hand.</summary>
@@ -332,6 +596,12 @@ public static class GameChecker
                     $"The game tracks [{turnVariable.Name}] but has no move permissions, so anyone can move any " +
                     "card at any time. Turn on Move Permissions and allow each player's moves only when " +
                     $"[{turnVariable.Name}] = me (if it is a turn), so hand moves follow the turn too."));
+            else if (c.Game.Players.Count > 0)
+                checks.Add(new(CheckSeverityEnum.Warning,
+                    "The game has no move permissions, so every player can move any card anywhere: take cards from " +
+                    "another player's hand or deck, or uncover hidden ones. Turn on Move Permissions and allow each " +
+                    "player only their own cells and the shared ones (or deny all hand moves if the game is played " +
+                    "with buttons only)."));
             return;
         }
 

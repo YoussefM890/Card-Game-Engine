@@ -7,14 +7,18 @@ namespace Card_Game_Engine.Utils;
 
 public static class FilterUtils
 {
+    /// <summary>Answers a card variable condition ("v12" in a filter) for one item.</summary>
+    public delegate bool VariableCondition(object item, int variableId, OperatorEnum op, string value);
+
     public static IEnumerable<T> ApplyFilter<T>(
         IEnumerable<T> source,
         string filterString,
-        FilterEnum filterType
+        FilterEnum filterType,
+        VariableCondition? variableCondition = null
     )
     {
         var filter = DeserializeFilter(filterString);
-        return source.Where(item => EvaluateGroup(item, filter, filterType));
+        return source.Where(item => EvaluateGroup(item, filter, filterType, variableCondition));
     }
 
     private static FilterGroup DeserializeFilter(string filterString)
@@ -48,9 +52,13 @@ public static class FilterUtils
             }
             else
             {
+                // The property is a fixed one (0 Suit, 1 Face Value) or a card variable: "v" + its id.
+                var property = filterList[index];
+                var isVariable = property.StartsWith('v') && int.TryParse(property[1..], out _);
                 var condition = new FilterCondition
                 {
-                    PropertyId = Enum.Parse<PropertyEnum>(filterList[index]),
+                    PropertyId = isVariable ? default : Enum.Parse<PropertyEnum>(property),
+                    VariableId = isVariable ? int.Parse(property[1..]) : null,
                     Operator = (OperatorEnum)int.Parse(filterList[index + 1]),
                     Value = filterList[index + 2]
                 };
@@ -82,7 +90,8 @@ public static class FilterUtils
     }
 
 
-    private static bool EvaluateGroup<T>(T item, FilterGroup group, FilterEnum filterType)
+    private static bool EvaluateGroup<T>(T item, FilterGroup group, FilterEnum filterType,
+        VariableCondition? variableCondition)
     {
         bool result = true;
         bool isFirstCondition = true;
@@ -92,7 +101,10 @@ public static class FilterUtils
         {
             bool childResult = child switch
             {
-                FilterGroup childGroup => EvaluateGroup(item, childGroup, filterType),
+                FilterGroup childGroup => EvaluateGroup(item, childGroup, filterType, variableCondition),
+                FilterCondition { VariableId: { } variableId } condition =>
+                    (variableCondition ?? throw new ArgumentException("This filter can't use card variables here."))
+                    (item!, variableId, condition.Operator, condition.Value),
                 FilterCondition condition => EvaluateCondition(item, condition, filterType),
                 _ => throw new ArgumentException("Invalid filter node type")
             };

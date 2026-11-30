@@ -64,7 +64,7 @@ public class GeminiProvider : IAiProvider
         {
             var errorBody = await response.Content.ReadAsStringAsync(ct);
             throw new HttpRequestException(
-                $"Gemini API error {(int)response.StatusCode}: {errorBody}",
+                ProviderErrors.Describe("Gemini", (int)response.StatusCode, errorBody),
                 null,
                 response.StatusCode);
         }
