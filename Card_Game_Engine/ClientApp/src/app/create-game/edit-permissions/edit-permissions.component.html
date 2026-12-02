@@ -91,7 +91,7 @@
           <mat-form-field appearance="fill" class="wide">
             <mat-label>Only when (optional)</mat-label>
             <input [(ngModel)]="entry.when" matInput placeholder="e.g. [Current] <> me">
-            <mat-hint>A formula; me = the player moving. Empty = always.</mat-hint>
+            <mat-hint>A formula; me = the player moving, here = the cell (e.g. [Suit:here]). Empty = always.</mat-hint>
           </mat-form-field>
 
           @if (showsVisibilities(entry)) {
@@ -99,7 +99,7 @@
               <mat-label>Visibility choices</mat-label>
               <mat-select [(ngModel)]="entry.visibilities" multiple placeholder="Any">
                 @for (option of visibilityOptions; track option.value) {
-                  <mat-option [value]="option.value" [matTooltip]="option.description">{{ option.display }}</mat-option>
+                  <mat-option matTooltipPosition="right" [value]="option.value" [matTooltip]="option.description">{{ option.display }}</mat-option>
                 }
               </mat-select>
               <mat-hint>Only Cell = no choice is asked</mat-hint>

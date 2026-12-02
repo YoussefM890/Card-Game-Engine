@@ -54,6 +54,7 @@ public class DeckCardCountTriggerHandler : ITriggerHandler
     public TriggerDefinition Definition { get; } = new()
     {
         Id = (int)TriggerEnum.DeckCardCount, Key = "deckCardCount", Display = "Deck Card Count", Sentence = "The number of cards at {positions}[ matching {filter}] is[ = {equalTo}][ ≠ {notEqualTo}][ < {lessThan}][ > {greaterThan}]",
+        Required = new() { new[] { (int)P.Positions } },
         Description = "Matches when the number of cards (optionally filtered) at positions meets a comparison.",
         Parameters = new List<ParameterDefinition>
             {
@@ -123,6 +124,7 @@ public class FormulaTrigger : ITriggerHandler
     public TriggerDefinition Definition { get; } = new()
     {
         Id = (int)TriggerEnum.Formula, Key = "formula", Display = "Formula", Sentence = "{condition}",
+        Required = new() { new[] { (int)P.Condition } },
         Description = "Matches when a formula condition over the game state is true.",
         Parameters = new()
         {
@@ -138,6 +140,10 @@ public class FormulaTrigger : ITriggerHandler
     {
         var condition = RetrievalUtils.GetStringParameterValue(trigger.Parameters, P.Condition);
         ExceptionHandlingUtils.ThrowExceptionIfAnyNullOrEmpty("Invalid Formula trigger parameters.", condition);
-        return TriggerFunctions.IsFormulaMatching(condition!, context.After.Grid, context.After.Players);
+        // Old games write {...} chains; anything else is a formula like the Condition trigger's ([Phase] = Play and
+        // cards(4) = 0), worked out the same way (true after every action while it holds).
+        return TriggerFunctions.IsLegacyChain(condition!)
+            ? TriggerFunctions.IsFormulaMatching(condition!, context.After.Grid, context.After.Players)
+            : ConditionTrigger.Holds(condition!, context.Room, context.After);
     }
 }

@@ -4,6 +4,21 @@ The app's look, version by version (newest first). Each version shows only the s
 Up to v0.28 the screens come in light and dark; from v0.29 the app has themes and screens are shown in Felt Lounge.
 
 <details open>
+<summary><b>v0.30</b>: a lobby before the game, clearer rule sentences, Ask AI pickers</summary>
+
+
+## Lobby (the game waits until Start game)
+![Lobby](screenshots/v0.30/lobby.png)
+## Builder: Rules (rule sentences, Finish first, a value or a formula)
+![Builder: Rules](screenshots/v0.30/builder-rules.png)
+## Ask AI (AI and Questions pickers)
+![Ask AI](screenshots/v0.30/ask-ai.png)
+## Play table (Crown & Sabotage: buttons clear of the hand)
+![Play table](screenshots/v0.30/play-table.png)
+
+</details>
+
+<details>
 <summary><b>v0.29</b>: themes, a new builder and table, card animations</summary>
 
 

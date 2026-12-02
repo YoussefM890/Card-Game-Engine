@@ -6,9 +6,23 @@ import {provideClientHydration} from '@angular/platform-browser';
 import {provideAnimationsAsync} from '@angular/platform-browser/animations/async';
 import {provideMarkdown} from "ngx-markdown";
 import {HttpClientModule} from "@angular/common/http";
+import {MAT_TOOLTIP_DEFAULT_OPTIONS, MatTooltipDefaultOptions} from "@angular/material/tooltip";
+
+/**
+ * Tooltips never get in the way: the pointer passes through them (so the option or button under a tooltip can
+ * still be hovered and clicked), and they wait a moment before showing. Tooltips on list options sit to the
+ * right of the list (matTooltipPosition="right" on each mat-option), never over the next option.
+ */
+const tooltipDefaults: MatTooltipDefaultOptions = {
+  showDelay: 400,
+  hideDelay: 0,
+  touchendHideDelay: 1500,
+  disableTooltipInteractivity: true,
+};
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    {provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: tooltipDefaults},
     provideRouter(routes),
     provideClientHydration(),
     provideAnimationsAsync(),

@@ -1,6 +1,6 @@
 import {AfterViewInit, ChangeDetectorRef, Component, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {CommonModule} from '@angular/common';
-import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
+import {AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {ActionComponent} from "../action/action.component";
 import {MatButton, MatIconButton} from "@angular/material/button";
 import {TriggerComponent} from "../trigger/trigger.component";
@@ -154,9 +154,22 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
     this.triggers.push(triggerForm);
   }
 
+  /** "Finish first" is on for this rule (rules saved before v0.30 have no control yet: off). */
+  get finishFirst(): boolean {
+    return !!this.ruleForm.get('finishFirst')?.value;
+  }
+
+  toggleFinishFirst() {
+    const control = this.ruleForm.get('finishFirst');
+    if (control) control.setValue(!control.value);
+    else this.ruleForm.addControl('finishFirst', new FormControl(true));
+    this.ruleForm.markAsDirty();
+  }
+
   addInnerRule() {
     const ruleForm = this.fb.group({
       description: [''],
+      finishFirst: [false],
       triggers: this.fb.array([]),
       rules: this.fb.array([]),
       actions: this.fb.array([])
@@ -303,6 +316,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   private duplicateRuleRecursive(ruleValue: any): FormGroup {
     return this.fb.group({
       description: [ruleValue.description ?? ''],
+      finishFirst: [!!ruleValue.finishFirst],
       triggers: this.fb.array(
         (ruleValue.triggers || []).map((trigger: any) =>
           this.fb.group({

@@ -97,7 +97,7 @@ export class AddEditManualTriggerComponent implements OnInit {
     });
     recreateFormArray(this.manualTriggersArray,
       this.data.manualTriggers.map((t: any) =>
-        ({...t, availableWhen: t.availableWhen ?? '', whenUnavailable: t.whenUnavailable ?? ButtonWhenUnavailableEnum.GreyOut})))
+        ({...t, availableWhen: t.availableWhen ?? '', shownWhen: t.shownWhen ?? '', whenUnavailable: t.whenUnavailable ?? ButtonWhenUnavailableEnum.GreyOut})))
     if (this.manualTriggersArray.length === 0) {
       this.addManualTrigger();
     }
@@ -115,6 +115,7 @@ export class AddEditManualTriggerComponent implements OnInit {
       description: [null],
       visibleTo: [defaultVisibleTo],
       availableWhen: [''],
+      shownWhen: [''],
       whenUnavailable: [ButtonWhenUnavailableEnum.GreyOut],
     }));
     this.dataSource = [...this.manualTriggersArray.controls];
@@ -133,6 +134,7 @@ export class AddEditManualTriggerComponent implements OnInit {
       description: [triggerToDuplicate.value.description],
       visibleTo: [[...(triggerToDuplicate.value.visibleTo || [])]],
       availableWhen: [triggerToDuplicate.value.availableWhen ?? ''],
+      shownWhen: [triggerToDuplicate.value.shownWhen ?? ''],
       whenUnavailable: [triggerToDuplicate.value.whenUnavailable ?? ButtonWhenUnavailableEnum.GreyOut],
     });
     this.manualTriggersArray.insert(index + 1, newTrigger);

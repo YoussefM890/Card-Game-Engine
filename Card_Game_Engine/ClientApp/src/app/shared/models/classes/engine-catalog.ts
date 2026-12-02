@@ -25,6 +25,9 @@ export interface ParameterDefinition {
   dependsOn?: number;
   /** Module this parameter needs; hidden while that module is off. */
   module?: string;
+  /** For a variable picker: the variable types (VariableTypeEnum) and scopes it works with (missing = any). */
+  variableTypes?: number[] | null;
+  variableScopes?: number[] | null;
 }
 
 export interface ElementDefinition {

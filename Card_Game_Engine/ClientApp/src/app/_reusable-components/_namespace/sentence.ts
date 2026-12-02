@@ -16,7 +16,7 @@ export interface SentenceValue {
 }
 
 /**
- * Reads a trigger or action as a sentence, e.g. "Move 1 card(s) from Draw pile to cells 21, 22, 23", from its
+ * Reads a trigger or action as a sentence, e.g. "Move 1 card from Draw pile to each of 3 cells: Hand (3)", from its
  * engine template ({key} = a parameter, [ ... ] = left out when a parameter in it isn't set). Without a template:
  * "Display: value, value". Cells show their label when they have one.
  */
@@ -65,7 +65,8 @@ function describeValue(parameter: Parameter, value: any, labels: Record<number, 
   if (value === null || value === undefined || value === '') return '';
   switch (parameter.type) {
     case ParameterValueTypeEnum.Positions:
-      return describeCells(String(value), labels);
+      // Move Cards moves the count to EACH target cell: say so when there are several
+      return describeCells(String(value), labels, parameter.key === 'toPositions');
     case ParameterValueTypeEnum.Select:
       return optionName(parameter, value);
     case ParameterValueTypeEnum.MultiSelect: {
@@ -76,7 +77,12 @@ function describeValue(parameter: Parameter, value: any, labels: Record<number, 
       return 'a card filter';
     default:
       // The engine reads a card count of 0 as "every card".
-      if (parameter.key === 'cardCount' && Number(value) === 0) return 'all';
+      if (parameter.key === 'cardCount') {
+        const count = Number(value);
+        if (count === 0) return 'all cards';
+        if (Number.isFinite(count)) return count === 1 ? '1 card' : `${count} cards`;
+        return `${value} cards`;
+      }
       if (parameter.key && /position/i.test(parameter.key) && /^\d+$/.test(String(value)))
         return describeCells(String(value), labels);
       return String(value);
@@ -89,12 +95,20 @@ function optionName(parameter: Parameter, value: any): string {
   return options.find(o => o.value == value)?.display ?? String(value);
 }
 
-function describeCells(csv: string, labels: Record<number, string>): string {
+/**
+ * Cells by their labels: "Draw deck", or for several "36 cells: Seat 1 hand (9), Seat 2 hand (9), …" (same-label
+ * cells counted, not repeated). each = the count goes to every one of them ("each of 36 cells: …").
+ */
+function describeCells(csv: string, labels: Record<number, string>, each = false): string {
   const cells = csv.split(',').map(c => c.trim()).filter(Boolean);
   const names = cells.map(c => labels[Number(c)] ?? c);
   const allNumbers = names.every(n => /^\d+$/.test(n));
-  if (allNumbers) return (cells.length === 1 ? 'cell ' : 'cells ') + names.join(', ');
-  return [...new Set(names)].join(', ');
+  if (cells.length === 1) return allNumbers ? 'cell ' + names[0] : names[0];
+  const prefix = (each ? 'each of ' : '') + cells.length + ' cells';
+  if (allNumbers) return `${prefix} ${names.join(', ')}`;
+  const counts = new Map<string, number>();
+  names.forEach(n => counts.set(n, (counts.get(n) ?? 0) + 1));
+  return `${prefix}: ` + [...counts].map(([name, n]) => n > 1 ? `${name} (${n})` : name).join(', ');
 }
 
 /** Cell labels by cell id from a builder grid ({id: {label}}). */

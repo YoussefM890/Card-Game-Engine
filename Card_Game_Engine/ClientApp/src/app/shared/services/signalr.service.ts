@@ -83,6 +83,11 @@ export class SignalRService {
     this.hubConnection.invoke('InvokeExplicitTrigger', trigger);
   }
 
+  /** Play again / Restart (host only): the saved game is set up again and started. */
+  public restartGame() {
+    this.hubConnection.invoke('RestartGame');
+  }
+
   public startConnection = () => {
     this.hubConnection = new signalR.HubConnectionBuilder()
       .withUrl(this.baseUrl + '/connect')

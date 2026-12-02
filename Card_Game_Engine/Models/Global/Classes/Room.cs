@@ -57,6 +57,34 @@ public class Room
     /// <summary>Messages rules sent since the last game update; sent (and cleared) with the next one.</summary>
     public List<Card_Game_Engine.Engine.Actions.GameMessage> PendingMessages { get; } = new();
 
+    /// <summary>Broken formulas found while playing, waiting to be shown to the host (each one once per game).</summary>
+    public List<string> PendingProblems { get; } = new();
+
+    private readonly HashSet<string> _reportedProblems = new();
+
+    /// <summary>
+    /// A formula failed while the game ran (a condition, permission or button that can't be worked out). It counts
+    /// as false (a button stays usable), and the host is told once, with the formula and why, instead of the game
+    /// silently doing nothing.
+    /// </summary>
+    public void ReportFormulaProblem(string where, string formula, string problem)
+    {
+        Console.WriteLine($"Room {Id}: {where}: \"{formula}\": {problem}");
+        if (_reportedProblems.Add(where + "|" + formula))
+            PendingProblems.Add($"{where} has a formula that doesn't work: \"{formula}\". {problem}");
+    }
+
+    /// <summary>
+    /// A rule's action or condition failed while the game ran (e.g. a Move Cards with no target cell). The game
+    /// goes on without it, and the host is told once what broke and why, instead of the room crashing.
+    /// </summary>
+    public void ReportRuleProblem(string where, string problem)
+    {
+        Console.WriteLine($"Room {Id}: {where}: {problem}");
+        if (_reportedProblems.Add(where + "|" + problem))
+            PendingProblems.Add($"{where} doesn't work, so it was skipped: {problem}");
+    }
+
     /// <summary>Card moves, shuffles and pauses since the last broadcast, for the board to animate (then cleared).</summary>
     public List<RecordedMotion> PendingMotions { get; } = new();
 
@@ -81,10 +109,80 @@ public class Room
     /// <summary>The game's name and default look, sent to players as they are.</summary>
     public string? GameName { get; set; }
 
+    /// <summary>
+    /// False from Save &amp; play until the host presses Start game (Game Start runs once). Until then players see
+    /// the lobby, and nobody (bots included) can press buttons or move cards.
+    /// </summary>
+    public bool Started { get; set; }
+
     public Card_Game_Engine.Engine.Appearance.GameAppearance? Appearance { get; set; }
 
     /// <summary>Who may move cards by hand (permissions module; empty when the module is off).</summary>
     public Card_Game_Engine.Engine.Permissions.MovePermissionSettings Permissions { get; set; } = new();
+
+    /// <summary>
+    /// Sets the room up for a game (Save &amp; play): board and starting deck, players, buttons, rules, modules,
+    /// teams, variables, permissions, look; not started yet. Returns the card value problems to report.
+    /// </summary>
+    public List<string> LoadGame(global::CreateGame createGame)
+    {
+        // The grid first, then the starting deck on it
+        CardContainerService.ClearAndCreateEmptyGrid(createGame.Width, createGame.Height, createGame.Grid);
+        CardContainerService.SetStartingDeck(createGame.StartingDeck, createGame.StartingPosition);
+        PendingMotions.Clear();
+        AnimationBusyUntil = DateTime.MinValue;
+
+        Players = createGame.Players;
+        ManualTriggers = createGame.ManualTriggers;
+        UpdateRules(createGame.Rules);
+        Modules = EngineModules.Resolve(createGame.Modules, createGame.Rules, EngineModules.UsedBySetup(createGame));
+        Teams = Team.Resolve(Modules.Contains(Card_Game_Engine.Engine.Modules.Teams), createGame.Teams, Players);
+        Variables = Modules.Contains(Card_Game_Engine.Engine.Modules.Variables) ? createGame.Variables ?? new() : new();
+        Permissions = Modules.Contains(Card_Game_Engine.Engine.Modules.Permissions)
+            ? createGame.Permissions ?? new Card_Game_Engine.Engine.Permissions.MovePermissionSettings()
+            : new Card_Game_Engine.Engine.Permissions.MovePermissionSettings();
+        GameName = string.IsNullOrWhiteSpace(createGame.Name) ? null : createGame.Name.Trim();
+        Started = false;
+        Ended = false;
+        EndTitle = null;
+        EndText = null;
+        SavedGame = createGame;
+        _reportedProblems.Clear();
+        PendingProblems.Clear();
+        Appearance = createGame.Appearance;
+        FormulaNames = Expression.MultiWordNames(Players, Teams, Variables);
+        ResetVariables();
+        (CardValues, var problems) = CardValueTable.Build(this);
+        return problems;
+    }
+
+    /// <summary>The game as Save &amp; play sent it: Restart / Play again rebuild from it.</summary>
+    public global::CreateGame? SavedGame { get; private set; }
+
+    /// <summary>The game ended (End Game action): the win card shows, buttons and moves stop.</summary>
+    public bool Ended { get; private set; }
+
+    public string? EndTitle { get; private set; }
+    public string? EndText { get; private set; }
+
+    public void End(string title, string text)
+    {
+        Ended = true;
+        EndTitle = title;
+        EndText = text;
+    }
+
+    /// <summary>Play again / Restart: the saved game, set up again and started (Game Start runs).</summary>
+    public List<string> Restart()
+    {
+        if (SavedGame == null) throw new InvalidOperationException("There is no game to restart.");
+        var problems = LoadGame(SavedGame);
+        RuleService.FireTriggerIfFound((int)TriggerEnum.GameStart);
+        return problems;
+    }
+
+    /// <summary>Multi-word names formulas may use without quotes ("Seat 1", "Round over"); set by LoadGame.</summary>
+    public IReadOnlyList<string> FormulaNames { get; private set; } = Array.Empty<string>();
 
     /// <summary>Puts every variable back to its starting value (at game creation and at Game Start).</summary>
     public void ResetVariables()
@@ -196,14 +294,14 @@ public class Room
 
     public List<ManualTrigger> GetManualTriggersByPlayer(int playerId)
     {
-        // Copies, each saying whether the button works for this player right now. Buttons set to hide while
-        // unavailable are left out entirely, so the player never sees them.
+        // Copies, each saying whether the button works for this player right now. Buttons not shown right now
+        // (Shown when is false) and buttons set to hide while unavailable are left out, so the player never sees them.
         return ManualTriggers
-            .Where(t => t.VisibleTo.Contains(playerId))
+            .Where(t => t.VisibleTo.Contains(playerId) && IsManualTriggerShown(t, playerId))
             .Select(t => new ManualTrigger
             {
                 Id = t.Id, Name = t.Name, Description = t.Description, VisibleTo = t.VisibleTo,
-                AvailableWhen = t.AvailableWhen, WhenUnavailable = t.WhenUnavailable,
+                AvailableWhen = t.AvailableWhen, ShownWhen = t.ShownWhen, WhenUnavailable = t.WhenUnavailable,
                 Available = IsManualTriggerAvailable(t, playerId),
             })
             .Where(t => t.Available == true || t.WhenUnavailable != ButtonWhenUnavailableEnum.Hide)
@@ -212,11 +310,12 @@ public class Room
 
     /// <summary>
     /// Whether a button may be pressed by a player now: it is visible to them and its "available when"
-    /// formula holds ("me" = that player). A broken formula is logged and leaves the button usable.
+    /// formula holds ("me" = that player). A broken formula is reported to the host and leaves the button usable.
     /// </summary>
     public bool IsManualTriggerAvailable(ManualTrigger trigger, int playerId)
     {
-        if (!trigger.VisibleTo.Contains(playerId)) return false;
+        if (!Started || Ended || !trigger.VisibleTo.Contains(playerId) || !IsManualTriggerShown(trigger, playerId))
+            return false;
         if (string.IsNullOrWhiteSpace(trigger.AvailableWhen)) return true;
         try
         {
@@ -225,7 +324,23 @@ public class Room
         }
         catch (ExpressionException e)
         {
-            Console.WriteLine($"Button \"{trigger.Name}\" available-when \"{trigger.AvailableWhen}\": {e.Message}");
+            ReportFormulaProblem($"Button \"{trigger.Name}\"", trigger.AvailableWhen, e.Message);
+            return true;
+        }
+    }
+
+    /// <summary>Whether a button is shown to a player now (its optional "shown when" formula; broken = shown).</summary>
+    public bool IsManualTriggerShown(ManualTrigger trigger, int playerId)
+    {
+        if (string.IsNullOrWhiteSpace(trigger.ShownWhen)) return true;
+        try
+        {
+            var context = new ExpressionContext(this, GameSnapshot.LiveOf(this), playerId);
+            return Expression.Evaluate(trigger.ShownWhen, context).AsBool();
+        }
+        catch (ExpressionException e)
+        {
+            ReportFormulaProblem($"Button \"{trigger.Name}\" (shown when)", trigger.ShownWhen, e.Message);
             return true;
         }
     }

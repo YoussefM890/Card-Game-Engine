@@ -330,3 +330,30 @@
     color: var(--text);
   }
 }
+
+/* Finish first: a small toggle in the rule header, accent-colored when on */
+.finish-first-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+
+  &.on {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}

@@ -8,7 +8,8 @@ import {buildFaceElement} from "../../_reusable-components/card/card-visuals";
  */
 const SLIDE_MS = 380;
 const STAGGER_MS = 70;
-const MAX_STAGGERED_CARDS = 8;
+/** The longest a step's cards take to set off one after another (a 36-card deal); same as the server. */
+const STAGGER_BUDGET_MS = 1500;
 const SHUFFLE_MS = 520;
 /** More cards than this in one move fly as a small stack, not one by one. */
 const MAX_FLYING_PER_MOTION = 3;
@@ -36,20 +37,27 @@ export class CardMotionPlayer {
   private cleanup: (() => void) | null = null;
   /** Pictures of what destination cells showed before the update, kept until a card lands there or leaves. */
   private standIns = new Map<number, HTMLElement>();
+  /** Moves still to take cards from each cell in the update being played. */
+  private departures = new Map<number, number>();
 
   constructor(private board: () => HTMLElement | null) {
   }
 
   /**
    * Call while the board still shows the previous state: remembers what each cell the moves will touch looks
-   * like now, so a pile keeps its look (its old top card) until the moves actually reach it.
+   * like now, so a cell keeps its look until the moves actually reach it: a destination until a card lands there,
+   * a source until its last card takes off (the three cards already on the table stay visible while the fourth
+   * is played and during the Pause, until the trick is collected).
    */
   captureStandIns(motions: CardMotion[]) {
     this.clearStandIns();
     const board = this.board();
     if (!board) return;
     const cells = new Set<number>();
-    motions.filter(isMove).forEach(m => cells.add(m.to!));
+    motions.filter(isMove).forEach(m => {
+      cells.add(m.from);
+      cells.add(m.to!);
+    });
     for (const id of cells) {
       const card = this.cell(board, id)?.querySelector('.card') as HTMLElement | null;
       if (!card) continue;
@@ -101,6 +109,9 @@ export class CardMotionPlayer {
     // Arrivals per cell: the cell's final card shows once the last one has landed.
     const arrivals = new Map<number, number>();
     moves.forEach(m => arrivals.set(m.to!, (arrivals.get(m.to!) ?? 0) + 1));
+    // Departures per cell: its old picture stays until the last move taking cards from it starts.
+    this.departures.clear();
+    moves.forEach(m => this.departures.set(m.from, (this.departures.get(m.from) ?? 0) + 1));
     for (const id of arrivals.keys()) this.cell(board, id)?.classList.add('arriving');
 
     // Cards resting on a cell (drawn over the board) until a later step moves them on.
@@ -127,8 +138,10 @@ export class CardMotionPlayer {
       const stepMoves = stepMotions.filter(isMove);
 
       const work: Promise<void>[] = [];
+      // Every card gets its own turn: 70 ms apart, closer together when there are many (same as the server)
+      const gap = Math.min(STAGGER_MS, STAGGER_BUDGET_MS / Math.max(stepMoves.length, 1));
       stepMoves.forEach((motion, i) => {
-        const delay = Math.min(i, MAX_STAGGERED_CARDS) * STAGGER_MS * speed;
+        const delay = i * gap * speed;
         // The card stays on its new cell if a later step takes cards from there again.
         const stays = later.some(m => isMove(m) && m.from === motion.to);
         work.push(this.fly(board, motion, look, delay, speed, parked, stays).then(() => {
@@ -158,8 +171,10 @@ export class CardMotionPlayer {
     const end = cardRect(toCell);
 
     const count = Math.min(Math.max(motion.count, 1), MAX_FLYING_PER_MOTION);
-    // Cards leave the source: its old picture is out of date now (the board shows what's left there).
-    this.clearStandIn(motion.from);
+    // The last cards leave the source: its old picture is out of date now (the board shows what's left there).
+    const departing = (this.departures.get(motion.from) ?? 1) - 1;
+    this.departures.set(motion.from, departing);
+    if (departing <= 0) this.clearStandIn(motion.from);
     // The ones lifted off a resting pile disappear from it as they take off.
     resting.splice(Math.max(0, resting.length - count)).forEach(el => this.dropOverlay(el));
 

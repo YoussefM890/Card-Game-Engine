@@ -10,6 +10,15 @@
     <textarea [placeholder]="inner ? 'Inner rule (optional note)' : 'Name this rule (optional)'" aria-label="Rule description"
               cdkTextareaAutosize class="rule-description"
               formControlName="description" rows="1"></textarea>
+    @if (!inner) {
+      <!-- Finish this rule before others react (engine: Rule.FinishFirst) -->
+      <button (click)="toggleFinishFirst()" [attr.aria-pressed]="finishFirst" [class.on]="finishFirst"
+              class="finish-first-btn" type="button"
+              matTooltip="Finish first: other rules wait until all of this rule's steps are done. Turn it on when another rule could react to this one half-way (e.g. a counter reset after the value it guards).">
+        <mat-icon>hourglass_bottom</mat-icon>
+        <span>Finish first</span>
+      </button>
+    }
   </div>
 
   @if (collapsed) {

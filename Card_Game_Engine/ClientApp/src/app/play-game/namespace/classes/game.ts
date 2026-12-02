@@ -47,6 +47,10 @@ export class Game {
   botPlayerIds?: number[] // Players whose seat a bot plays
   myBotIntention?: BotIntention | null // What the bot on my own seat would do next
   name?: string | null // The game's name
+  started?: boolean // False until the host presses Start game (players see the lobby)
+  ended?: boolean // The game ended (End Game action): show the win card
+  endTitle?: string | null
+  endText?: string | null
   appearance?: Appearance | null // The game's default look
   motions?: CardMotion[] // Moves and shuffles since the last update, to animate
 

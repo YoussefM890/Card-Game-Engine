@@ -5,6 +5,8 @@ import {MatButton, MatIconButton, MatMiniFabButton} from "@angular/material/butt
 import {DecimalPipe} from "@angular/common";
 import {MatIcon} from "@angular/material/icon";
 import {MatTooltip} from "@angular/material/tooltip";
+import {MatFormField, MatLabel} from "@angular/material/form-field";
+import {MatOptgroup, MatOption, MatSelect} from "@angular/material/select";
 import {MarkdownModule} from "ngx-markdown";
 import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/dialog-header.component";
 import {SignalRService} from "../../shared/services/signalr.service";
@@ -36,6 +38,11 @@ interface GameSummary {
     DecimalPipe,
     MatIcon,
     MatTooltip,
+    MatFormField,
+    MatLabel,
+    MatSelect,
+    MatOption,
+    MatOptgroup,
     MarkdownModule,
     DialogHeaderComponent,
   ],

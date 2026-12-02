@@ -61,6 +61,15 @@ public class GameObject
     /// <summary>The game's name (null = unnamed).</summary>
     public string? Name { get; set; }
 
+    /// <summary>False until the host starts the game: players see the lobby instead of the board.</summary>
+    public bool Started { get; set; }
+
+    /// <summary>The game ended (End Game action): show the win card with this title and message.</summary>
+    public bool Ended { get; set; }
+
+    public string? EndTitle { get; set; }
+    public string? EndText { get; set; }
+
     /// <summary>The game's default look; each player may override it on their own browser.</summary>
     public Card_Game_Engine.Engine.Appearance.GameAppearance? Appearance { get; set; }
 

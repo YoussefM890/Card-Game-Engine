@@ -29,7 +29,7 @@
             <mat-label>Type</mat-label>
             <mat-select (selectionChange)="onTypeChange(variable)" formControlName="type">
               @for (option of (isCard(variable) ? cardTypeOptions : typeOptions); track option.value) {
-                <mat-option [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
+                <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -37,7 +37,7 @@
             <mat-label>Belongs to</mat-label>
             <mat-select (selectionChange)="onScopeChange(variable)" formControlName="scope">
               @for (option of scopeOptions; track option.value) {
-                <mat-option [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
+                <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -171,7 +171,7 @@
             <mat-select (selectionChange)="onAudiencesChange(variable, $event.value)" formControlName="audiences"
                         multiple>
               @for (option of audiencesFor(variable); track option.value) {
-                <mat-option [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
+                <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
               }
             </mat-select>
             @if (isHidden(variable)) {

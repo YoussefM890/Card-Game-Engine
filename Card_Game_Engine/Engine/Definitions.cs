@@ -80,6 +80,14 @@ public record ParameterDefinition
 
     /// <summary>Module this parameter needs (null = always offered), e.g. team targets need Teams.</summary>
     public string? Module { get; init; }
+
+    /// <summary>
+    /// For a variable picker (OptionSource Variables): the variable types and scopes it works with (null = any).
+    /// The builder lists only those, so a rule can't pick a variable it would fail on.
+    /// </summary>
+    public List<Card_Game_Engine.Engine.Variables.VariableTypeEnum>? VariableTypes { get; init; }
+
+    public List<Card_Game_Engine.Engine.Variables.VariableScopeEnum>? VariableScopes { get; init; }
 }
 
 /// <summary>Shared shape of trigger and action definitions.</summary>
@@ -94,7 +102,7 @@ public abstract record ElementDefinition
     public string? Description { get; init; }
 
     /// <summary>
-    /// How the builder reads the element as a sentence, e.g. "Move {cardCount} card(s) from {fromPosition} to
+    /// How the builder reads the element as a sentence, e.g. "Move {cardCount} from {fromPosition} to
     /// {toPositions}". {key} is a parameter's value; a [bracketed part] is left out when a parameter in it isn't
     /// set. Null: the builder shows the Display name and the values.
     /// </summary>
@@ -102,6 +110,12 @@ public abstract record ElementDefinition
 
     public string Module { get; init; } = Modules.Core;
     public List<ParameterDefinition> Parameters { get; init; } = new();
+
+    /// <summary>
+    /// What the element can't work without: each group lists parameter ids, and at least one of them must be set
+    /// (e.g. Move Cards needs To Position or To Positions). The game checker reports a group that isn't.
+    /// </summary>
+    public List<int[]> Required { get; init; } = new();
 }
 
 public record TriggerDefinition : ElementDefinition

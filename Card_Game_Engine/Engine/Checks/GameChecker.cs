@@ -48,6 +48,7 @@ public static class GameChecker
         CheckUnusedCells(context, checks);
         CheckSymmetry(context, checks);
         CheckClutter(context, checks);
+        StressTestChecks.Run(game, checks);
         foreach (var problem in Card_Game_Engine.Engine.Appearance.AppearanceCatalog.Problems(game.Appearance))
             checks.Add(new(CheckSeverityEnum.Warning, problem));
         if (context.RepeatedVisibility.Count > 0)
@@ -82,7 +83,12 @@ public static class GameChecker
                 .Select(v => v.Name.Trim().ToLowerInvariant())
                 .Concat(CardBuiltIns.All.Select(b => b.Name.ToLowerInvariant()))
                 .ToHashSet();
+            FormulaNames = Expression.MultiWordNames(game.Players ?? new(), game.Teams ?? new(),
+                game.Variables ?? new());
         }
+
+        /// <summary>Multi-word names formulas may use without quotes (players, teams, choice options).</summary>
+        public List<string> FormulaNames { get; }
 
         /// <summary>Names of card variables (the creator's and the built-ins), lower case.</summary>
         public HashSet<string> CardVariables { get; }
@@ -189,6 +195,16 @@ public static class GameChecker
                 "(big title) and set a Phase variable to Over."));
     }
 
+    private static string TypeName(VariableTypeEnum type) => type switch
+    {
+        VariableTypeEnum.Number => "Number",
+        VariableTypeEnum.Boolean => "Yes/No",
+        VariableTypeEnum.Enum => "Choice",
+        VariableTypeEnum.Player => "Player",
+        VariableTypeEnum.PlayerList => "Player list",
+        _ => type.ToString(),
+    };
+
     /// <summary>Card variables are fixed: variable actions and Variable triggers can't use them.</summary>
     private static void CheckChangesCardVariable(Context c, string name, ElementDefinition definition,
         List<Parameter>? parameters, List<GameCheck> checks)
@@ -203,6 +219,10 @@ public static class GameChecker
                 checks.Add(new(CheckSeverityEnum.Error,
                     $"{name}: {definition.Display} uses card variable \"{variable.Name}\". Card values are fixed; " +
                     $"read them in formulas instead, e.g. [{variable.Name}:17] or total([{variable.Name}], 17)."));
+            else if (variable != null && def.VariableTypes is { Count: > 0 } types && !types.Contains(variable.Type))
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{name}: {definition.Display} can't use \"{variable.Name}\" (a {TypeName(variable.Type)} " +
+                    $"variable); it works on {string.Join(" or ", types.Select(TypeName))} variables."));
         }
     }
 
@@ -313,6 +333,17 @@ public static class GameChecker
     private static void CheckParameters(Context c, string name, ElementDefinition definition, List<Parameter> parameters,
         List<GameCheck> checks)
     {
+        // What the action or trigger can't work without (e.g. Move Cards with no target cell).
+        foreach (var group in definition.Required)
+        {
+            if (group.Any(id => !string.IsNullOrWhiteSpace(parameters?.FirstOrDefault(p => p.Id == id)?.Value)))
+                continue;
+            var names = group.Select(id => definition.Parameters.FirstOrDefault(p => p.Id == id)?.Display ?? $"{id}")
+                .Select(n => $"\"{n}\"");
+            checks.Add(new(CheckSeverityEnum.Error,
+                $"{name}: {definition.Display} needs {string.Join(" or ", names)}, so it can't run."));
+        }
+
         foreach (var parameter in parameters ?? new())
         {
             var def = definition.Parameters.FirstOrDefault(p => p.Id == parameter.Id);
@@ -328,7 +359,18 @@ public static class GameChecker
                 c.DefaultValues.Add(string.Join(" ", name.Split(' ').Take(2))); // "Rule 3.1"
 
             if (def.Key.Contains("position", StringComparison.OrdinalIgnoreCase))
+            {
                 CheckPositions(c, name, def.Display, value, checks);
+                // "To Position" takes one cell; several go in "To Positions".
+                if (def.Type != ParameterTypeEnum.Positions && value.Contains(','))
+                {
+                    var several = definition.Parameters.FirstOrDefault(p =>
+                        p.Type == ParameterTypeEnum.Positions && def.CannotBeUsedWith.Contains(p.Id));
+                    checks.Add(new(CheckSeverityEnum.Error,
+                        $"{name}: \"{def.Display}\" takes one cell but has \"{value}\"" +
+                        (several != null ? $"; put several cells in \"{several.Display}\" (parameter {several.Id})." : ".")));
+                }
+            }
 
             if (def.OptionSource is OptionSources.Players or OptionSources.PlayersOrMe)
                 CheckPlayers(c, name, def.Display, value, checks);
@@ -372,11 +414,16 @@ public static class GameChecker
         }
     }
 
-    private static void CheckFormula(Context c, string name, string formula, List<GameCheck> checks)
+    /// <param name="hereAllowed">Move permission conditions only: "here" is the cell being checked.</param>
+    private static void CheckFormula(Context c, string name, string formula, List<GameCheck> checks,
+        bool hereAllowed = false)
     {
+        if (!hereAllowed && Expression.UsesHere(formula))
+            checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses \"here\", which only has a " +
+                                                    "meaning in a move permission's condition (the cell being checked)."));
         try
         {
-            foreach (var variable in Expression.Check(formula))
+            foreach (var variable in Expression.Check(formula, c.FormulaNames))
             {
                 if (!c.VariableNames.Contains(variable.ToLowerInvariant()))
                     checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses [{variable}], which is not a variable."));
@@ -389,6 +436,7 @@ public static class GameChecker
                 var variable = m.Groups[1].Value.Trim();
                 if (!c.CardVariables.Contains(variable.ToLowerInvariant())) continue;
                 var owner = m.Groups[2].Value.Trim();
+                if (string.Equals(owner, "here", StringComparison.OrdinalIgnoreCase)) continue;
                 if (!int.TryParse(owner, out var cell))
                     checks.Add(new(CheckSeverityEnum.Error,
                         $"{name}: {m.Value}: a card variable takes a cell number, e.g. [{variable}:17]."));
@@ -443,6 +491,8 @@ public static class GameChecker
 
             if (!string.IsNullOrWhiteSpace(button.AvailableWhen))
                 CheckFormula(c, $"Button \"{button.Name}\" (available when)", button.AvailableWhen, checks);
+            if (!string.IsNullOrWhiteSpace(button.ShownWhen))
+                CheckFormula(c, $"Button \"{button.Name}\" (shown when)", button.ShownWhen, checks);
 
             if (c.AllRules().All(r => r.Rule.Triggers?.All(t => t.Id != button.Id) ?? true))
                 checks.Add(new(CheckSeverityEnum.Warning, $"Button \"{button.Name}\" has no rule, so it does nothing."));
@@ -556,17 +606,18 @@ public static class GameChecker
             .OrderBy(i => i)
             .ToList();
 
+        // A tip, never a warning: many games are lopsided on purpose (a dealer side, team piles, one burn pile).
         if (lonely.Count > 0)
-            checks.Add(new(CheckSeverityEnum.Warning,
+            checks.Add(new(CheckSeverityEnum.Tip,
                 $"The board isn't symmetric: cells {string.Join(", ", lonely.Take(8))}" +
-                $"{(lonely.Count > 8 ? ", …" : "")} have no matching cell on the opposite side. Mirror each " +
-                "player's area and keep shared cells (table, draw pile) in the middle."));
+                $"{(lonely.Count > 8 ? ", …" : "")} have no matching cell on the opposite side. If that's not on " +
+                "purpose, mirror each player's area and keep shared cells near the middle; if it is, ignore this."));
         if (mismatched.Count > 0)
-            checks.Add(new(CheckSeverityEnum.Warning,
+            checks.Add(new(CheckSeverityEnum.Tip,
                 "The board isn't symmetric: " + string.Join(", ", mismatched.Take(6).Select(i =>
                     $"cell {i} ({(IsPrivate(i) ? "a player's own" : "shared")}) faces cell {c.CellCount - 1 - i} " +
                     $"({(IsPrivate(c.CellCount - 1 - i) ? "a player's own" : "shared")})")) +
-                ". Each player's area should face the opponent's area, with shared cells in the middle."));
+                ". Each player's area usually faces the opponent's area; ignore this if the layout is on purpose."));
     }
 
     /// <summary>Cells with settings that nothing uses (not labelled, no rule) only clutter the setup.</summary>
@@ -622,7 +673,7 @@ public static class GameChecker
             foreach (var id in entry.TeamIds.Where(id => !teamIds.Contains(id)))
                 checks.Add(new(CheckSeverityEnum.Error, $"{name}: team {id} does not exist."));
             if (!string.IsNullOrWhiteSpace(entry.When))
-                CheckFormula(c, $"{name} (when)", entry.When, checks);
+                CheckFormula(c, $"{name} (when)", entry.When, checks, hereAllowed: true);
 
             if (entry.Visibilities.Count > 0 &&
                 (entry.Effect == PermissionEffectEnum.Deny || entry.Direction == PermissionDirectionEnum.TakeFrom))

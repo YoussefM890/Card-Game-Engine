@@ -1,0 +1,57 @@
+namespace Card_Game_Engine.Tests.Rules;
+
+/// <summary>End Game stops the game with a win card; Restart (Play again) rebuilds it from the saved game.</summary>
+public class EndAndRestartTests
+{
+    private static TestGame NewGame() => new("""
+        {
+          "width": 2, "height": 1, "startingPosition": 0,
+          "modules": ["variables"],
+          "players": [{"id": -1, "role": "Seat 1"}],
+          "variables": [{"id": 1, "name": "Score", "type": 0, "scope": 0, "initialValue": "0"}],
+          "startingDeck": [{"value": 5, "suit": 1}, {"value": 6, "suit": 1}],
+          "manualTriggers": [{"id": -1, "name": "Score a point", "visibleTo": [-1]}],
+          "rules": [
+            {"triggers": [{"id": -1, "parameters": []}],
+             "actions": [
+               {"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "1"}]},
+               {"id": 2, "parameters": [{"id": 1, "value": "0"}, {"id": 2, "value": "1"}]}
+             ], "rules": []},
+            {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Score] = 2"}]}],
+             "actions": [{"id": 12, "parameters": [{"id": 18, "value": "Victory!"}, {"id": 9, "value": "You scored {[Score]}"}]}],
+             "rules": []}
+          ]
+        }
+        """);
+
+    private static void Press(TestGame game) => game.Room.RuleService.FireTriggerIfFound(-1);
+
+    [Fact]
+    public void End_game_shows_the_win_card_and_stops_buttons()
+    {
+        var game = NewGame();
+        game.Room.RuleService.FireTriggerIfFound(0);
+        Press(game);
+        Press(game);
+        Assert.True(game.Room.Ended);
+        Assert.Equal("Victory!", game.Room.EndTitle);
+        Assert.Equal("You scored 2", game.Room.EndText);
+        Assert.False(game.Room.IsManualTriggerAvailable(game.Room.ManualTriggers[0], -1));
+    }
+
+    [Fact]
+    public void Restart_puts_board_and_variables_back_and_starts_again()
+    {
+        var game = NewGame();
+        game.Room.RuleService.FireTriggerIfFound(0);
+        Press(game);
+        Press(game);
+        game.Room.Restart();
+        Assert.False(game.Room.Ended);
+        Assert.True(game.Room.Started);
+        Assert.Equal("0", game.Shown("Score"));
+        Assert.Equal(2, game.Room.Grid[0].Cards.Count);
+        Assert.Empty(game.Room.Grid[1].Cards);
+        Assert.True(game.Room.IsManualTriggerAvailable(game.Room.ManualTriggers[0], -1));
+    }
+}

@@ -2,7 +2,7 @@
   <mat-form-field appearance="outline" class="compact-field param-select">
     <mat-select (selectionChange)="onParameterChange($event.value)" formControlName="id" placeholder="Parameter...">
       @for (parameter of availableParameters; track parameter.id) {
-        <mat-option [matTooltip]="parameter.description" [value]="parameter.id">{{ parameter.display }}</mat-option>
+        <mat-option matTooltipPosition="right" [matTooltip]="parameter.description" [value]="parameter.id">{{ parameter.display }}</mat-option>
       }
     </mat-select>
   </mat-form-field>
@@ -18,7 +18,7 @@
           <mat-select [compareWith]="sameValue" formControlName="value" placeholder="Value...">
             @if (Array.isArray(selectedParameter.args)) {
               @for (option of selectedParameter.args; track option.value) {
-                <mat-option [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
+                <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
               }
             }
           </mat-select>
@@ -48,24 +48,38 @@
                      matTooltip="A number, or a formula: [Variable], [Score:me], + - * /, max([Score]), cards(5), a card value [Points:17] or total([Points], 9, 10)">
             }
             @case (variableTypes.Boolean) {
+              @if (isFormula) {
+                <input formControlName="value" matInput placeholder="Formula, e.g. [Score:me] > 10">
+              } @else {
               <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Yes / No...">
                 <mat-option value="true">Yes</mat-option>
                 <mat-option value="false">No</mat-option>
               </mat-select>
+              }
             }
             @case (variableTypes.Enum) {
-              <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Choice...">
-                @for (option of variable.options; track option.id) {
-                  <mat-option [value]="'' + option.id">{{ option.name }}</mat-option>
-                }
-              </mat-select>
+              @if (isFormula) {
+                <input formControlName="value" matInput placeholder="Formula, e.g. [Suit:82]">
+              } @else {
+                <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Choice...">
+                  @for (option of variable.options; track option.id) {
+                    <mat-option [value]="'' + option.id">{{ option.name }}</mat-option>
+                  }
+                </mat-select>
+              }
             }
             @case (variableTypes.Player) {
-              <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Player...">
-                @for (player of players; track player.id) {
-                  <mat-option [value]="'' + player.id">{{ player.role }}</mat-option>
-                }
-              </mat-select>
+              @if (isFormula) {
+                <input formControlName="value" matInput placeholder="Formula, e.g. [Dealer]">
+              } @else {
+                <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Player...">
+                  <mat-option matTooltip="The player who pressed the button or moved the card" matTooltipPosition="right"
+                              value="me">me (who acted)</mat-option>
+                  @for (player of players; track player.id) {
+                    <mat-option [value]="'' + player.id">{{ player.role }}</mat-option>
+                  }
+                </mat-select>
+              }
             }
             @case (variableTypes.PlayerList) {
               <mat-select (selectionChange)="onPlayerListChange($event.value)" [value]="playerListValue" multiple
@@ -79,13 +93,21 @@
               <input formControlName="value" matInput placeholder="Choose a variable first...">
             }
           }
+          @if (canBeFormula) {
+            <!-- Yes/No, Choice and Player values: pick from the list, or write a formula ([Dealer], [Suit:82]) -->
+            <button (click)="toggleFormula($event)" [attr.aria-pressed]="isFormula"
+                    [matTooltip]="isFormula ? 'Pick from the list instead' : 'Write a formula instead, e.g. [Dealer]'"
+                    class="suffix-btn" mat-icon-button matSuffix type="button">
+              <mat-icon>{{ isFormula ? 'list' : 'functions' }}</mat-icon>
+            </button>
+          }
         }
         @case (types.MultiSelect) {
           <mat-select (selectionChange)="onMultiSelectChange($event.value)" [value]="displayValue" multiple
                       placeholder="Values...">
             @if (Array.isArray(selectedParameter.args)) {
               @for (option of selectedParameter.args; track option.value) {
-                <mat-option [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
+                <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
               }
             }
           </mat-select>

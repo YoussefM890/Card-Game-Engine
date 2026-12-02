@@ -2,6 +2,7 @@ using Card_Game_Engine.Controllers;
 using Card_Game_Engine.Engine.Permissions;
 using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.Global.Classes;
+using Card_Game_Engine.Models.Global.Enums;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Card_Game_Engine.Services;
@@ -38,6 +39,18 @@ public class GameBroadcaster
         foreach (var (userId, game) in objects)
             await _hub.Clients.Client(userId).SendAsync("ReceiveGameObject", game);
         await Messages(room);
+        await Problems(room);
+    }
+
+    /// <summary>Tells the host about formulas that broke while playing (see Room.ReportFormulaProblem).</summary>
+    private async Task Problems(Room room)
+    {
+        if (room.PendingProblems.Count == 0) return;
+        var problems = room.PendingProblems.ToList();
+        room.PendingProblems.Clear();
+        foreach (var owner in room.Users.Where(u => u.IsRoomOwner))
+        foreach (var problem in problems)
+            await _hub.Clients.Client(owner.Id).SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
     }
 
     /// <summary>Sends the messages rules queued (Show Message) to the users they are for, then clears them.</summary>
@@ -94,6 +107,10 @@ public class GameBroadcaster
                 ? room.GetBot(p)?.Intention
                 : null,
             Name = room.GameName,
+            Started = room.Started,
+            Ended = room.Ended,
+            EndTitle = room.EndTitle,
+            EndText = room.EndText,
             Appearance = room.Appearance,
             Motions = withMotions ? room.GetTransferMotions(userId) : new(),
         };

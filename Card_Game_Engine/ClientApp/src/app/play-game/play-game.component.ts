@@ -152,6 +152,16 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     });
   }
 
+  /** The player closed the win card to look at the final table (it comes back with the next game's end). */
+  winCardHidden = false;
+
+  /** Play again (win card) or Restart (host panel, asks first while a game is still running). */
+  restartGame(ask: boolean) {
+    if (ask && !this.game?.ended && !confirm('Restart the game? The board and every score go back to the start.')) return;
+    this.winCardHidden = false;
+    this.signalrService.restartGame();
+  }
+
   startGame() {
     console.log('Starting game');
     this.signalrService.invokeExplicitTrigger(TriggerEnum.GameStart);
@@ -168,7 +178,12 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const colGap = 8;
     const rowGap = 22;
     const availableWidth = Math.max(120, table.clientWidth - 120);
-    const availableHeight = Math.max(120, table.clientHeight - 190);
+    // 190 px leaves room for the banner and a one-line button row; a row that wraps (many buttons) takes more,
+    // and the board stays centred, so it gives up twice the extra height (it never covers the bottom hand).
+    const dock = table.querySelector('.dock') as HTMLElement | null;
+    if (dock) this.resizeObserver?.observe(dock);
+    const extraDock = Math.max(0, (dock?.offsetHeight ?? 0) - 42);
+    const availableHeight = Math.max(120, table.clientHeight - 190 - 2 * extraDock);
     const cellWidth = Math.min(
       (availableWidth - colGap * (this.cols - 1)) / this.cols,
       ((availableHeight - rowGap * (this.rows - 1)) / this.rows) * 3 / 4,
@@ -457,6 +472,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   /** Shows a game state: board, buttons, legal moves, players and scores. */
   private applyState(gameObject: Game) {
     this.game = gameObject;
+    if (!gameObject.ended) this.winCardHidden = false;
     this.grid = [...gameObject.grid];
     this.manualTriggers = gameObject.manualTriggers;
     this.movesBySource = new Map((gameObject.moves ?? []).map((m: MoveSource) => [m.from, m.targets]));

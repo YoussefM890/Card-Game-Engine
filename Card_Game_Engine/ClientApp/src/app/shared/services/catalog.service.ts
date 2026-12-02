@@ -77,7 +77,7 @@ export class CatalogService {
     const args = definition.type === ParameterValueTypeEnum.Filter
       ? definition.filterType
       : definition.optionSource
-        ? sources[definition.optionSource] ?? []
+        ? (sources[definition.optionSource] ?? []).filter(o => fitsVariablePicker(o, definition))
         : definition.options.map(o => new SelectOption(o.value, o.display, o.description));
 
     const parameter = new Parameter(
@@ -117,8 +117,18 @@ export function optionSources(draft: any): Record<string, SelectOption[]> {
       ...players.map(p => new SelectOption(p.id, p.role)),
     ],
     [OptionSources.Teams]: teams.map(t => new SelectOption(t.id, t.name)),
-    [OptionSources.Variables]: (draft?.variables ?? []).map((v: any) => new SelectOption(v.id, v.name)),
+    // Each variable option remembers its type and scope, so pickers can list only the ones they work with
+    [OptionSources.Variables]: (draft?.variables ?? []).map((v: any) =>
+      Object.assign(new SelectOption(v.id, v.name), {variableType: v.type, variableScope: v.scope})),
   };
+}
+
+/** A variable option fits a picker that limits the variable types or scopes it accepts (other options always fit). */
+function fitsVariablePicker(option: any, definition: ParameterDefinition): boolean {
+  if (definition.optionSource !== OptionSources.Variables) return true;
+  const typeOk = !definition.variableTypes?.length || definition.variableTypes.includes(Number(option.variableType));
+  const scopeOk = !definition.variableScopes?.length || definition.variableScopes.includes(Number(option.variableScope));
+  return typeOk && scopeOk;
 }
 
 /**

@@ -82,8 +82,14 @@ public static class TriggerFunctions
         List<Player> afterActionPlayers)
     {
         RootType root = new(afterActionCardContainer, afterActionPlayers);
-        return (bool)EvaluateChain(condition, root);
+        return EvaluateChain(condition, root) is bool result
+            ? result
+            : throw new InvalidOperationException($"\"{condition}\" doesn't give true or false.");
     }
+
+    /// <summary>An old-style {...} formula chain (anything else is a formula for the expression engine).</summary>
+    public static bool IsLegacyChain(string condition) =>
+        condition.Trim().StartsWith("{") && condition.Trim().EndsWith("}");
 
 
     public static object EvaluateChain(string chain, RootType root)

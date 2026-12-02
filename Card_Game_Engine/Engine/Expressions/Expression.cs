@@ -20,8 +20,9 @@ public class ExpressionException : Exception
 public class ExpressionContext
 {
     public ExpressionContext(Room room, GameSnapshot state, int? me = null, int? currentPlayer = null,
-        int? currentTeam = null, Card? card = null)
+        int? currentTeam = null, Card? card = null, int? cell = null)
     {
+        Cell = cell;
         Room = room;
         State = state;
         Me = me;
@@ -48,16 +49,19 @@ public class ExpressionContext
     /// </summary>
     public Card? Card { get; }
 
+    /// <summary>The cell a move permission is being decided for: what "here" means in its condition.</summary>
+    public int? Cell { get; }
+
     /// <summary>The same context for one owner of a variable (its player or team).</summary>
     public ExpressionContext ForOwner(VariableDefinition def, int owner) => def.Scope switch
     {
-        VariableScopeEnum.Player => new ExpressionContext(Room, State, Me, owner, Room.GetTeamOf(owner), Card),
-        VariableScopeEnum.Team => new ExpressionContext(Room, State, Me, null, owner, Card),
+        VariableScopeEnum.Player => new ExpressionContext(Room, State, Me, owner, Room.GetTeamOf(owner), Card, Cell),
+        VariableScopeEnum.Team => new ExpressionContext(Room, State, Me, null, owner, Card, Cell),
         _ => this,
     };
 
     /// <summary>The same context about one card.</summary>
-    public ExpressionContext WithCard(Card card) => new(Room, State, Me, CurrentPlayer, CurrentTeam, card);
+    public ExpressionContext WithCard(Card card) => new(Room, State, Me, CurrentPlayer, CurrentTeam, card, Cell);
 }
 
 /// <summary>
@@ -83,10 +87,14 @@ public class ExprValue
         _ => new() { Text = stored, Def = def },
     };
 
+    /// <summary>
+    /// The value as a number. A choice counts as its position in its list (1 = first option): card ranks are
+    /// numbers this way (Ace 1, Jack 11, King 13), which is what [Rank] + 1 and min([Rank], 10) need.
+    /// </summary>
     public double AsNumber() =>
         Number ?? (Bool is { } b ? (b ? 1 : 0)
             : double.TryParse(Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? n
-            : throw new ExpressionException($"\"{Text}\" is not a number."));
+            : throw new ExpressionException($"\"{ToString()}\" is not a number."));
 
     public bool AsBool() =>
         Bool ?? (Number is { } n ? n != 0
@@ -94,14 +102,29 @@ public class ExprValue
             {
                 "true" or "yes" => true,
                 "false" or "no" or "" => false,
-                _ => throw new ExpressionException($"\"{Text}\" is not yes/no."),
+                _ => throw new ExpressionException($"\"{ToString()}\" is not yes/no."),
             });
 
-    /// <summary>The value as rule text (what VariableValues.Parse accepts).</summary>
+    /// <summary>
+    /// The value as text: what VariableValues.Parse accepts and what players read. A choice is its option's
+    /// name ("Spades"), never its stored id: ids only mean something inside their own variable (Spades is option 4
+    /// of a card's suit but option 2 of a game's Lead Suit), names mean the same everywhere.
+    /// </summary>
     public override string ToString() =>
         Number is { } n ? Math.Round(n).ToString(CultureInfo.InvariantCulture)
         : Bool is { } b ? (b ? "true" : "false")
-        : Text ?? "";
+        : Def is { Type: VariableTypeEnum.Enum } choice && Text != null
+            ? choice.Options.FirstOrDefault(o => o.Id.ToString() == Text)?.Name ?? Text
+            : Text ?? "";
+
+    /// <summary>
+    /// The value as text for storing into a variable: a number variable takes the value's number (so [Rank] gives
+    /// Strength 11 for a Jack), every other type its text.
+    /// </summary>
+    public string ForVariable(VariableDefinition target) =>
+        target.Type == VariableTypeEnum.Number
+            ? Math.Round(AsNumber()).ToString(CultureInfo.InvariantCulture)
+            : ToString();
 }
 
 /// <summary>
@@ -130,8 +153,9 @@ public static class Expression
     /// Checks a formula's syntax and returns the variable names it refers to (throws ExpressionException
     /// on a syntax error). Used to check games without running them.
     /// </summary>
-    public static List<string> Check(string text)
+    public static List<string> Check(string text, IReadOnlyList<string>? knownNames = null)
     {
+        text = QuoteKnownNames(text, knownNames);
         var parser = new Parser(Tokenize(text), text);
         parser.ParseExpression();
         parser.ExpectEnd();
@@ -145,12 +169,78 @@ public static class Expression
         return names;
     }
 
+    /// <summary>Whether a formula mentions "here" (outside quotes), so it must be worked out for each cell.</summary>
+    public static bool UsesHere(string? text) =>
+        !string.IsNullOrWhiteSpace(text) &&
+        System.Text.RegularExpressions.Regex.IsMatch(
+            System.Text.RegularExpressions.Regex.Replace(text, "\"[^\"]*\"", ""), @"\bhere\b",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     public static ExprValue Evaluate(string text, ExpressionContext context)
     {
+        text = QuoteKnownNames(text, context.Room.FormulaNames);
         var parser = new Parser(Tokenize(text), text);
         var node = parser.ParseExpression();
         parser.ExpectEnd();
         return node.Evaluate(context);
+    }
+
+    /// <summary>
+    /// The multi-word names a game's formulas may use without quotes: player roles, team names and choice
+    /// options ("Seat 1", "Team Gold", "Round over"). Longest first, so "Seat 10" wins over "Seat 1".
+    /// </summary>
+    public static List<string> MultiWordNames(IEnumerable<Player> players, IEnumerable<Team> teams,
+        IEnumerable<VariableDefinition> variables) =>
+        players.Select(p => p.Role)
+            .Concat(teams.Select(t => t.Name))
+            .Concat(variables.Where(v => v.Type == VariableTypeEnum.Enum).SelectMany(v => v.Options.Select(o => o.Name)))
+            .Where(n => !string.IsNullOrWhiteSpace(n) && n.Trim().Contains(' '))
+            .Select(n => n.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(n => n.Length)
+            .ToList();
+
+    /// <summary>
+    /// Puts quotes around known multi-word names written without them, so [Phase] = Round over reads as
+    /// [Phase] = "Round over". Text already in quotes or inside [ ] (variable references) is left alone, and a name
+    /// only matches whole words.
+    /// </summary>
+    public static string QuoteKnownNames(string text, IReadOnlyList<string>? names)
+    {
+        if (names == null || names.Count == 0 || string.IsNullOrEmpty(text)) return text;
+        var result = new StringBuilder();
+        var i = 0;
+        while (i < text.Length)
+        {
+            var c = text[i];
+            // Copy quoted text and [references] as they are
+            if (c is '"' or '[')
+            {
+                var close = text.IndexOf(c == '"' ? '"' : ']', i + 1);
+                var end = close < 0 ? text.Length : close + 1;
+                result.Append(text, i, end - i);
+                i = end;
+                continue;
+            }
+
+            var startsWord = !char.IsLetterOrDigit(c) || i == 0 || !char.IsLetterOrDigit(text[i - 1]);
+            var match = startsWord && char.IsLetterOrDigit(c)
+                ? names.FirstOrDefault(n => i + n.Length <= text.Length &&
+                                            string.Compare(text, i, n, 0, n.Length, StringComparison.OrdinalIgnoreCase) == 0 &&
+                                            (i + n.Length == text.Length || !char.IsLetterOrDigit(text[i + n.Length])))
+                : null;
+            if (match != null)
+            {
+                result.Append('"').Append(text, i, match.Length).Append('"');
+                i += match.Length;
+                continue;
+            }
+
+            result.Append(c);
+            i++;
+        }
+
+        return result.ToString();
     }
 
     /// <summary>
@@ -163,7 +253,7 @@ public static class Expression
             return VariableValues.Parse(def, text, context.Room.Players);
         try
         {
-            return VariableValues.Parse(def, Evaluate(text!, context).ToString(), context.Room.Players);
+            return VariableValues.Parse(def, Evaluate(text!, context).ForVariable(def), context.Room.Players);
         }
         catch (ExpressionException e)
         {
@@ -405,6 +495,7 @@ public static class Expression
                         "true" or "yes" => new Literal(ExprValue.Of(true)),
                         "false" or "no" => new Literal(ExprValue.Of(false)),
                         "me" => new Me(),
+                        "here" => new Here(),
                         _ => new Literal(ExprValue.OfText(token.Text)),
                     };
                 default:
@@ -453,6 +544,15 @@ public static class Expression
             context.Me is { } me
                 ? ExprValue.OfText(me.ToString())
                 : throw new ExpressionException("\"me\" has no meaning here (nobody acted).");
+    }
+
+    /// <summary>"here": in a move permission's condition, the number of the cell being decided.</summary>
+    private class Here : Node
+    {
+        public override ExprValue Evaluate(ExpressionContext context) =>
+            context.Cell is { } cell
+                ? ExprValue.Of(cell)
+                : throw new ExpressionException("\"here\" only has a meaning in a move permission's condition (the cell being checked).");
     }
 
     private class Logic : Node
@@ -583,6 +683,15 @@ public static class Expression
         /// A card variable of one card: the context card when unqualified, else the top card of the cell named by
         /// number ([Points:17]). An empty cell gives no card: 0, No, or no choice (equal to nothing).
         /// </summary>
+        /// <summary>The cell a card reference names: a number, or "here" in a move permission's condition.</summary>
+        private int? CellOf(string owner, ExpressionContext context)
+        {
+            if (int.TryParse(owner, out var cell)) return cell;
+            if (!string.Equals(owner, "here", StringComparison.OrdinalIgnoreCase)) return null;
+            return context.Cell ?? throw new ExpressionException(
+                $"[{Name}:here]: \"here\" only has a meaning in a move permission's condition.");
+        }
+
         private ExprValue EvaluateCard(VariableDefinition def, ExpressionContext context)
         {
             Card? card;
@@ -591,7 +700,7 @@ public static class Expression
                 card = context.Card ?? throw new ExpressionException(
                     $"[{Name}] belongs to each card: say which, e.g. [{Name}:17] for the top card at cell 17.");
             }
-            else if (int.TryParse(Owner, out var cell))
+            else if (CellOf(Owner, context) is { } cell)
             {
                 var grid = context.State.Grid;
                 if (cell < 0 || cell >= grid.Count)
@@ -716,6 +825,23 @@ public static class Expression
                     }));
                 case "abs":
                     return ExprValue.Of(Math.Abs(Single(context).AsNumber()));
+                case "odd":
+                case "even":
+                {
+                    // odd([Round]): whole numbers only; 0 and negatives work too (-3 is odd)
+                    var n = (long)Math.Round(Single(context).AsNumber());
+                    return ExprValue.Of(_name == "odd" ? n % 2 != 0 : n % 2 == 0);
+                }
+                case "mod":
+                {
+                    // mod(a, b): what's left after taking b away as often as possible; never negative (mod(-1, 4) = 3)
+                    if (_args.Count != 2) throw new ExpressionException("mod(a, b) takes two numbers, e.g. mod([Turn Count], 4).");
+                    var a = _args[0].Evaluate(context).AsNumber();
+                    var b = _args[1].Evaluate(context).AsNumber();
+                    if (b == 0) throw new ExpressionException("mod(a, 0): can't divide by zero.");
+                    var r = a % b;
+                    return ExprValue.Of(r < 0 ? r + Math.Abs(b) : r);
+                }
                 case "total":
                     // total([Points], 9, 10, 11): the first argument worked out for every card at those cells,
                     // added up. Any formula about a card works: total([Suit] = Hearts, 13) counts the hearts.
@@ -754,7 +880,7 @@ public static class Expression
                     }));
                 default:
                     throw new ExpressionException($"Unknown function {_name}(). Known: max, min, sum, avg, " +
-                                                  "count, cards, rank, suit, abs, total.");
+                                                  "count, cards, rank, suit, abs, total, odd, even, mod.");
             }
         }
 

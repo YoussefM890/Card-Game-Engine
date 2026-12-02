@@ -140,29 +140,7 @@ public class GameEngineController : Hub
         await room.Gate.WaitAsync();
         try
         {
-            // Initialize grid FIRST before setting starting deck
-            room.CardContainerService.ClearAndCreateEmptyGrid(createGame.Width, createGame.Height, createGame.Grid);
-
-            // Now set the starting deck
-            room.CardContainerService.SetStartingDeck(createGame.StartingDeck, createGame.StartingPosition);
-            room.PendingMotions.Clear();
-            room.AnimationBusyUntil = DateTime.MinValue;
-
-            // Set other properties
-            room.Players = createGame.Players;
-            room.ManualTriggers = createGame.ManualTriggers;
-            room.UpdateRules(createGame.Rules);
-            room.Modules = EngineModules.Resolve(createGame.Modules, createGame.Rules,
-                EngineModules.UsedBySetup(createGame));
-            room.Teams = Team.Resolve(room.Modules.Contains(Modules.Teams), createGame.Teams, room.Players);
-            room.Variables = room.Modules.Contains(Modules.Variables) ? createGame.Variables ?? new() : new();
-            room.Permissions = room.Modules.Contains(Modules.Permissions)
-                ? createGame.Permissions ?? new MovePermissionSettings()
-                : new MovePermissionSettings();
-            room.GameName = string.IsNullOrWhiteSpace(createGame.Name) ? null : createGame.Name.Trim();
-            room.Appearance = createGame.Appearance;
-            room.ResetVariables();
-            (room.CardValues, cardValueProblems) = Card_Game_Engine.Engine.Variables.CardValueTable.Build(room);
+            cardValueProblems = room.LoadGame(createGame);
 
             // Bots keep the seats that still exist in the new setup.
             room.Bots.RemoveAll(b => room.GetPlayer(b.PlayerId) == null);
@@ -261,6 +239,22 @@ public class GameEngineController : Hub
         }
     }
 
+    /// <summary>
+    /// Play again / Restart (host only): the game as it was saved, set up again and started. No rules needed;
+    /// the board, deck and every variable go back to their starting state.
+    /// </summary>
+    public async Task RestartGame()
+    {
+        await WithOwnerRoom(async room =>
+        {
+            if (room.SavedGame == null) return "There is no game to restart yet.";
+            room.Restart();
+            BotService.PersonActed(room);
+            await PublishGame(room);
+            return null;
+        });
+    }
+
     // ---- Bots (the room owner's test tool) ----
 
     /// <summary>Puts a bot in an empty player seat.</summary>
@@ -354,7 +348,7 @@ public class GameEngineController : Hub
         if (room?.GetUser(Context.ConnectionId) is not { IsRoomOwner: true })
         {
             await Clients.Caller.SendAsync("ReceiveAlert",
-                new Alert("Only the room owner can manage bots.", AlertTypeEnum.Error));
+                new Alert("Only the room owner can do that.", AlertTypeEnum.Error));
             return;
         }
 

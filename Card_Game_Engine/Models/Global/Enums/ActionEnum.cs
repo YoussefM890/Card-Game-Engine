@@ -11,4 +11,5 @@ public enum ActionEnum
     ChangePlayerList = 9,
     ShowMessage = 10,
     Pause = 11,
+    EndGame = 12,
 }

@@ -132,30 +132,31 @@
     }
   </div>
   <div class="composer-tools">
-    <label class="provider">
-      <span>AI:</span>
-      <select [(ngModel)]="chat.choice" [disabled]="chat.busy">
+    <mat-form-field appearance="outline" class="provider compact-field" subscriptSizing="dynamic">
+      <mat-label>AI</mat-label>
+      <mat-select [(ngModel)]="chat.choice" [disabled]="chat.busy" panelWidth="">
         @for (p of chat.providers; track p.id) {
           @if (p.models?.length) {
-            <optgroup [label]="p.label">
+            <mat-optgroup [label]="p.label">
               @for (c of chat.choicesOf(p); track c.key) {
-                <option [value]="c.key">{{ c.label }}</option>
+                <mat-option [value]="c.key">{{ c.label }}</mat-option>
               }
-            </optgroup>
+            </mat-optgroup>
           } @else {
-            <option [value]="p.id">{{ p.label }}</option>
+            <mat-option [value]="p.id">{{ p.label }}</mat-option>
           }
         }
-      </select>
-    </label>
-    <label class="provider" matTooltip="How much the AI asks before building. You can change it any time.">
-      <span>Questions:</span>
-      <select [(ngModel)]="chat.askMode" [disabled]="chat.busy">
-        <option value="build">Just build it</option>
-        <option value="light">Ask a little</option>
-        <option value="thorough">Ask about every choice</option>
-      </select>
-    </label>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="provider compact-field" subscriptSizing="dynamic"
+                    matTooltip="How much the AI asks before building. You can change it any time.">
+      <mat-label>Questions</mat-label>
+      <mat-select [(ngModel)]="chat.askMode" [disabled]="chat.busy" panelWidth="">
+        <mat-option value="build">Just build it</mat-option>
+        <mat-option value="light">Ask a little</mat-option>
+        <mat-option value="thorough">Ask about every choice</mat-option>
+      </mat-select>
+    </mat-form-field>
     <span class="flex-spacer"></span>
     @if (chat.messages.length > 0) {
       <button (click)="generateNow()" [disabled]="chat.busy" mat-button>

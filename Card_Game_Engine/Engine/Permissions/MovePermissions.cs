@@ -93,7 +93,7 @@ public static class MovePermissionEngine
     {
         var evaluator = Evaluator.For(room, playerId);
         var result = new List<MoveSource>();
-        if (evaluator == null) return result;
+        if (evaluator == null || !room.Started || room.Ended) return result;
 
         var usable = room.Grid.Where(c => !c.Unused).ToList();
         var drops = usable
@@ -120,6 +120,8 @@ public static class MovePermissionEngine
         var grid = room.Grid;
         if (from < 0 || from >= grid.Count || to < 0 || to >= grid.Count || from == to)
             return "That move isn't possible.";
+        if (!room.Started) return "The game hasn't started yet.";
+        if (room.Ended) return "The game is over.";
         var evaluator = Evaluator.For(room, playerId);
         if (evaluator == null) return "Only players can move cards in this game.";
         if (grid[from].Unused || grid[to].Unused) return "That cell isn't used in this game.";
@@ -140,16 +142,23 @@ public static class MovePermissionEngine
 
     private record Decision(bool Allowed, List<int>? Visibilities);
 
-    /// <summary>One player's view of the entries, with each entry's condition worked out once.</summary>
+    /// <summary>
+    /// One player's view of the entries. A condition is worked out once, except one that mentions "here" (the
+    /// cell being decided, e.g. [Suit:here] = [LeadSuit]): that one is worked out for each cell it covers.
+    /// </summary>
     private class Evaluator
     {
         private readonly bool _denyByDefault;
         private readonly List<MovePermission> _active;
+        private readonly Room? _room;
+        private readonly int _player;
 
-        private Evaluator(bool denyByDefault, List<MovePermission> active)
+        private Evaluator(bool denyByDefault, List<MovePermission> active, Room? room = null, int player = 0)
         {
             _denyByDefault = denyByDefault;
             _active = active;
+            _room = room;
+            _player = player;
         }
 
         /// <summary>Null when this viewer may not move at all (a spectator in a game with permissions).</summary>
@@ -161,9 +170,9 @@ public static class MovePermissionEngine
             var team = room.GetTeamOf(player);
             var settings = room.Permissions;
             var active = settings.Entries
-                .Where(e => e.IsAbout(player, team) && ConditionHolds(room, e, player))
+                .Where(e => e.IsAbout(player, team) && (Expression.UsesHere(e.When) || ConditionHolds(room, e, player)))
                 .ToList();
-            return new Evaluator(settings.DenyByDefault, active);
+            return new Evaluator(settings.DenyByDefault, active, room, player);
         }
 
         public Decision Decide(int cell, PermissionDirectionEnum direction)
@@ -173,6 +182,7 @@ public static class MovePermissionEngine
             {
                 var entry = _active[i];
                 if (!entry.Covers(direction) || (entry.Cells.Count > 0 && !entry.Cells.Contains(cell))) continue;
+                if (_room != null && Expression.UsesHere(entry.When) && !ConditionHolds(_room, entry, _player, cell)) continue;
                 if (entry.Effect == PermissionEffectEnum.Deny) return new Decision(false, null);
                 var visibilities = direction == PermissionDirectionEnum.DropOnto && entry.Visibilities.Count > 0
                     ? entry.Visibilities
@@ -183,18 +193,20 @@ public static class MovePermissionEngine
             return new Decision(!_denyByDefault, null);
         }
 
-        /// <summary>A broken condition is logged and the entry is left out, so a typo never locks a game.</summary>
-        private static bool ConditionHolds(Room room, MovePermission entry, int player)
+        /// <summary>A broken condition is reported to the host and the entry is left out.</summary>
+        private static bool ConditionHolds(Room room, MovePermission entry, int player, int? cell = null)
         {
             if (string.IsNullOrWhiteSpace(entry.When)) return true;
             try
             {
-                var context = new ExpressionContext(room, GameSnapshot.LiveOf(room), player);
+                var context = new ExpressionContext(room, GameSnapshot.LiveOf(room), player, cell: cell);
                 return Expression.Evaluate(entry.When, context).AsBool();
             }
             catch (ExpressionException e)
             {
-                Console.WriteLine($"Move permission \"{entry.When}\": {e.Message}");
+                room.ReportFormulaProblem(
+                    string.IsNullOrWhiteSpace(entry.Description) ? "A move permission" : $"Move permission \"{entry.Description}\"",
+                    entry.When, e.Message);
                 return false;
             }
         }

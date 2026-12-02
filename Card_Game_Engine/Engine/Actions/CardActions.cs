@@ -12,6 +12,7 @@ public class ShuffleDeckAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.ShuffleDeck, Key = "shuffleDeck", Display = "Shuffle Deck", Sentence = "Shuffle the cards at {atPositions}",
+        Required = new() { new[] { (int)P.AtPositions } },
         Description = "Shuffles the cards at the given positions.",
         Parameters = new()
         {
@@ -34,9 +35,20 @@ public class ShuffleDeckAction : IActionHandler
 
 public class MoveCardActionHandler : IActionHandler
 {
+    /// <summary>Why "From"/"To" has no cell: none given, or several in the one-cell setting.</summary>
+    private static string OneCellProblem(List<Card_Game_Engine.Models.Global.Classes.Parameter> parameters, P single,
+        string side)
+    {
+        var given = parameters.FirstOrDefault(p => p.Id == (int)single)?.Value?.Trim();
+        return string.IsNullOrEmpty(given)
+            ? $"no {side.ToLowerInvariant()} cell is set ({side} Position or {side} Positions)."
+            : $"{side} Position takes one cell, not \"{given}\"; several cells go in {side} Positions.";
+    }
+
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.MoveCard, Key = "moveCard", Display = "Move Cards", Sentence = "Move {cardCount} card(s) from {fromPosition}{fromPositions} to {toPosition}{toPositions}[, {visibility}][, visible to {visibleTo}][ {visibleToTeams}]",
+        Id = (int)ActionEnum.MoveCard, Key = "moveCard", Display = "Move Cards", Sentence = "Move {cardCount} from {fromPosition}{fromPositions} to {toPosition}{toPositions}[, {visibility}][, visible to {visibleTo}][, visible to team {visibleToTeams}]",
+        Required = new() { new[] { (int)P.FromPosition, (int)P.FromPositions }, new[] { (int)P.ToPosition, (int)P.ToPositions } },
         Description = "Moves cards from one or more positions to one or more positions.",
         Parameters = new()
         {
@@ -84,15 +96,17 @@ public class MoveCardActionHandler : IActionHandler
             },
             new()
             {
-                Id = (int)P.VisibleTo, Key = "visibleTo", Display = "Visible To",
-                Description = "Players who can see the card after the action (hidden to others)",
+                Id = (int)P.VisibleTo, Key = "visibleTo", Display = "Visible To Players",
+                Description = "Players who can see the card after the action (hidden to others). Adds up with " +
+                              "Visible To Teams; both replace Visibility.",
                 Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Players,
                 CannotBeUsedWith = new() { (int)P.Visibility },
             },
             new()
             {
                 Id = (int)P.VisibleToTeams, Key = "visibleToTeams", Display = "Visible To Teams",
-                Description = "Teams whose members can see the card after the action (hidden to others)",
+                Description = "Teams whose members can see the card after the action (hidden to others). Adds up " +
+                              "with Visible To Players; both replace Visibility.",
                 Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Teams,
                 CannotBeUsedWith = new() { (int)P.Visibility }, Module = Modules.Teams,
             },
@@ -111,27 +125,26 @@ public class MoveCardActionHandler : IActionHandler
         var visibility = RetrievalUtils.GetIntParameterValue(parameters, P.Visibility,
             (int)VisibilityOptionEnum.Cell);
 
-        ExceptionHandlingUtils.ThrowExceptionIfAllFalse(
-            "Specify either FromPosition or FromPositions for MoveCard action.",
+        ExceptionHandlingUtils.ThrowExceptionIfAllFalse(OneCellProblem(parameters, P.FromPosition, "From"),
             fromPosition.HasValue, !string.IsNullOrEmpty(fromPositionsString));
-        ExceptionHandlingUtils.ThrowExceptionIfAllFalse("Specify either ToPosition or ToPositions for MoveCard action.",
+        ExceptionHandlingUtils.ThrowExceptionIfAllFalse(OneCellProblem(parameters, P.ToPosition, "To"),
             toPosition.HasValue, !string.IsNullOrEmpty(toPositionsString));
 
         var fromPositions = ParsingUtils.CsvToIntList(fromPositionsString, "FromPositions");
         var toPositions = ParsingUtils.CsvToIntList(toPositionsString, "ToPositions");
 
         if (fromPosition.HasValue)
-            ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId("Invalid FromPosition for MoveCard action.",
+            ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId($"From Position {fromPosition} is not a cell on the board.",
                 grid, fromPosition.Value);
         else
-            ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId("Invalid FromPositions for MoveCard action.",
+            ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId($"From Positions \"{fromPositionsString}\" has a cell that is not on the board.",
                 grid, fromPositions!.ToArray());
 
         if (toPosition.HasValue)
-            ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId("Invalid ToPosition for MoveCard action.",
+            ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId($"To Position {toPosition} is not a cell on the board.",
                 grid, toPosition.Value);
         else
-            ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId("Invalid ToPositions for MoveCard action.",
+            ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId($"To Positions \"{toPositionsString}\" has a cell that is not on the board.",
                 grid, toPositions!.ToArray());
 
         var actionParams = new MoveCardAction(fromPosition, fromPositions, toPosition, toPositions,

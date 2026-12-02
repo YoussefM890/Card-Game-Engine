@@ -8,8 +8,30 @@
       <div #tableEl class="play-table">
         <!-- Messages rules send to this player (Show Message), over the board -->
         <app-game-messages></app-game-messages>
+        @if (game?.ended && !winCardHidden) {
+          <!-- End Game: the win card; the host starts the next game from here -->
+          <div class="win-backdrop">
+            <div aria-modal="true" class="win-card" role="alertdialog">
+              <h2 class="win-title">{{ game.endTitle || 'Game over' }}</h2>
+              @if (game.endText) {
+                <p class="win-text">{{ game.endText }}</p>
+              }
+              <div class="win-actions">
+                @if (userInfo?.isRoomOwner) {
+                  <button (click)="restartGame(false)" class="dock-btn primary" type="button">
+                    <mat-icon>replay</mat-icon>
+                    Play again
+                  </button>
+                } @else {
+                  <p class="win-wait">The host can start a new game.</p>
+                }
+                <button (click)="winCardHidden = true" class="dock-btn" type="button">See the table</button>
+              </div>
+            </div>
+          </div>
+        }
 
-        @if (grid.length > 0) {
+        @if (grid.length > 0 && game?.started) {
           <div [class.waiting]="animating || turnState === 'waiting'" [class.watching]="turnState === 'watching'" class="turn-banner"
                role="status">
             <span class="turn-title">{{ turnTitle }}</span>
@@ -65,7 +87,7 @@
           </div>
         }
 
-        @if (grid.length > 0) {
+        @if (grid.length > 0 && game?.started) {
           <div class="dock">
             @if (showVisibilityLayers && selectedCellId !== null) {
               <div aria-label="Place the card as" class="place-as" role="group">
@@ -132,14 +154,14 @@
         <app-player-role-display [game]="game"></app-player-role-display>
       </section>
 
-      @if (userInfo?.isRoomOwner && grid.length > 0) {
+      @if (userInfo?.isRoomOwner && grid.length > 0 && game?.started) {
         <section class="side-card host">
           <h2>Host</h2>
           <div class="host-actions">
-            <button (click)="startGame()" class="side-btn primary" matTooltip="Deal from the start (Game Start)"
+            <button (click)="restartGame(true)" class="side-btn" matTooltip="Start over: the board and every value go back to the start"
                     type="button">
-              <mat-icon>play_arrow</mat-icon>
-              Start game
+              <mat-icon>replay</mat-icon>
+              Restart
             </button>
             <button (click)="openPlayerAssignmentDialog()" class="side-btn" type="button">
               <mat-icon>people</mat-icon>

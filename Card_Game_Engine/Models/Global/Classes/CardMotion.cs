@@ -48,7 +48,12 @@ public static class MotionTiming
 {
     public const int SlideMs = 380;
     public const int StaggerMs = 70;
-    public const int MaxStaggeredCards = 8;
+
+    /// <summary>The longest a step's cards take to set off one after another (a 36-card deal), before the slide.</summary>
+    public const int StaggerBudgetMs = 1500;
+
+    /// <summary>Time between two cards of one step: 70 ms, shorter when there are many so every card still gets its turn.</summary>
+    public static double StaggerGap(int cards) => Math.Min(StaggerMs, (double)StaggerBudgetMs / Math.Max(cards, 1));
     public const int ShuffleMs = 520;
 
     /// <summary>"slow" / "normal" / "fast" (the game's animation speed) as a time multiplier.</summary>
@@ -67,7 +72,7 @@ public static class MotionTiming
             var pause = step.Where(m => m.Kind == CardMotionKindEnum.Pause).Sum(m => m.Seconds * 1000);
             var moves = step.Count(m => m.Kind == CardMotionKindEnum.Move);
             var shuffles = step.Any(m => m.Kind == CardMotionKindEnum.Shuffle);
-            var moving = moves > 0 ? SlideMs + Math.Min(moves - 1, MaxStaggeredCards) * StaggerMs : 0;
+            var moving = moves > 0 ? SlideMs + (moves - 1) * StaggerGap(moves) : 0;
             total += Math.Max(moving, shuffles ? ShuffleMs : 0) * SpeedFactor(speed) + pause;
         }
 

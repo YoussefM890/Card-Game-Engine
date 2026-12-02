@@ -149,7 +149,7 @@ Turn on **Move Permissions** on the `Features` page, then click `Move permission
     - **Players / Teams**: who the line is about (nobody picked = everyone).
     - **Moving**: taking a card from the cells, putting a card onto them, or both.
     - **Cells**: click the button to pick cells on the board (none picked = every cell).
-    - **Only when** (optional): a formula; `me` is the player moving.
+    - **Only when** (optional): a formula; `me` is the player moving and `here` is the cell being checked, so one line can cover a whole hand and still judge each card: `[Suit:here] = [Lead Suit]` (follow suit), `cards(here) = 0` (only empty cells).
     - **Visibility choices** (Allow lines that cover putting cards down): the visibility options a player gets there. Only `Cell` means no choice is asked: the card takes the cell's visibility.
 3. **Order matters**: when several lines match a move, the **lowest** one wins. Drag lines to reorder them.
 
@@ -182,6 +182,7 @@ Click the check pill in the top bar (`All good` or `N checks to look at`) to che
     - a game without move permissions
     - a win check that does nothing
     - Game Start or a button inside an inner rule
+    - an action missing what it needs (e.g. Move Cards with no target cell), or several cells in a one-cell setting
     - card variable mistakes
 - **Tips**: tidier ways to write the same thing (values that only repeat a default).
 
@@ -210,6 +211,7 @@ Manual triggers are the buttons players press during the game.
 - **Name**: Enter a name for the button.
 - **Description**: Provide a brief description of what the button does.
 - **Visible To**: Multi-select which players can see and use the button. You can select multiple players, making the button visible only to those players.
+- **Shown When** (optional): a formula; the button only appears while it is true, e.g. `[Phase] = Bidding` for bid buttons. Without it the button is always shown.
 - **Available When** (optional): a formula that must be true for the button to work, e.g. `[Current] = me` (only on your turn) or `[Phase] = Bid`. A button with an Available When formula also gets an **Otherwise** choice: **Greyed out** (as before, the button stays visible but can't be used) or **Hidden** (the button only appears while it can be used, e.g. "Play again" only at game over). While the formula is false the server refuses the button.
 
 4. **Managing buttons**:
@@ -232,6 +234,7 @@ Click `Import / export` at the bottom of the builder menu. There you can:
 - **Start from a sample**: each CGE version adds one that shows what's new; v0.29's is "War: new look showcase".
 - **Open a file**: click `Open a file` and pick a .json file.
 - **Paste JSON**: paste a game setup in the `Game JSON` box.
+  The JSON may use short forms (the AI uses them to keep big games small): a `grid` key can name several cells that share one entry (`"110-118"`, `"11,22,33"`), with no `id` and no empty lists, and `parameters` can be an object of parameter id to value (`{"12": "4", "9": "Spades"}`).
 
 As you type, a summary shows what the JSON holds ("2 players · 10 rules · 52 cards"), and the `Import` button stays disabled until the JSON reads as a game. Importing replaces the game in the builder and opens Rules.
 
@@ -290,7 +293,9 @@ An open rule reads as sentences in coloured groups:
 - **DO**: its actions, in order.
 - **THEN**: its inner rules. They run after the actions, each only if its own condition holds.
 
-Each step shows a sentence, such as "Move all card(s) from P2 Battle to P1 Won cards". The chips under it are where you choose the values; `+ Option` adds an optional value.
+Each step shows a sentence, such as "Move all cards from P2 Battle to P1 Won cards" or "Move 1 card from Draw deck to each of 36 cells: Seat 1 hand (9), …". The chips under it are where you choose the values; `+ Option` adds an optional value.
+
+- **A value or a formula**: a value chip has a `Σ` switch. Pick from the list (player lists include `me`, the player who acted), or switch to a formula such as `[Score:me] + 2`. Variable pickers list only the variables that step can use.
 
 ### Managing Rules
 
@@ -299,6 +304,7 @@ Each rule can be managed using the buttons that appear when you hover over it:
 - **Duplicate**: Click the copy icon to create an exact duplicate of the rule, including all its triggers, actions, and inner rules.
 - **Delete**: Click the close/delete icon to remove the rule.
 - **Reorder**: Click and drag the drag handle (≡) to reorder rules. You can move rules up or down, and even nest them as inner rules within other rules.
+- **Finish first**: the switch at the top of a rule. While the rule runs, other rules wait until all of its actions and inner rules are done, then check once what changed. Turn it on when another rule could react to this one half-way, e.g. a bid that resets a counter the end-of-bidding rule watches.
 
 ### Managing Triggers and Actions
 
@@ -318,7 +324,7 @@ Within each rule, triggers and actions can also be managed:
     - **Deck Card Count**: Triggered based on the number of cards in specific positions.
     - **Variable**: Triggered when a variable meets a comparison (=, <>, <, >).
     - **Condition**: Triggered when a formula is true, e.g. `max([Score]) >= 21`.
-    - **Formula Trigger**: Triggers when a card-chain condition evaluates to true.
+    - **Formula Trigger**: Triggers after every action while a formula is true (old games' `{…}` card chains still work).
     - **Manual Triggers**: Any buttons you've added will appear here (e.g., "Draw Card (Manual)").
 
 ### Adding Actions
@@ -331,6 +337,7 @@ Within each rule, triggers and actions can also be managed:
     - **Advance Variable**: Move to the next player, the next phase, or +1.
     - **Change Player List**: Reverse, rotate or shuffle a player list, or remove/add a player.
     - **Pause**: Hold the board still so players can see what just happened.
+    - **End Game**: End the game with a win card for everyone (e.g. "Victory!" / "{[Winner]} wins"); buttons and moves stop.
 
 ### Using Inner Rules
 
@@ -389,9 +396,8 @@ Within each rule, triggers and actions can also be managed:
 ### Formula Trigger
 
 - **Parameter:**
-    - **Condition**: A formula-like expression that must evaluate to `true` for the trigger to activate.
-    - **Example:** `root.positions.at(9).cards.at(0).rank.biggerThan(root.positions.at(14).cards.at(0).rank)`
-    - **Usage:** This trigger allows highly customizable conditions to determine when a rule should be activated.
+    - **Condition**: A formula, the same as in the Condition trigger, e.g. `[Phase] = Scoring and cards(24) > cards(34)`. It matches after every action while it is true (the Condition trigger can also match only when it becomes true).
+    - Games made before formulas existed use `{…}` card chains, e.g. `{root.positions.at(9).cards.at(0).rank.biggerThan(root.positions.at(14).cards.at(0).rank)}`; they still work.
 
 ### Formulas
 
@@ -401,7 +407,7 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 - **Cards**: `cards(16)` = number of cards at cell 16; `rank(16, 7)` = how many 7s; `suit(16, Diamonds)` = how many diamonds.
 - **Card values**: `[Points:17]` = the value of the top card at cell 17 (0 when the cell is empty); `total([Points], 9, 10, 11)` = the values of every card at those cells added up. For example, War compares `[Strength:17] > [Strength:7]`, and Blackjack busts when `total([Points], 15, 16, 17, 18, 19) > 21`.
 - **Maths and logic**: `+ - * /`, `= <> < > <= >=`, `and`, `or`, `not`, parentheses.
-- **Across players or teams**: `max([Score])`, `min`, `sum`, `avg`, `count`; `abs(x)`.
+- **Across players or teams**: `max([Score])`, `min`, `sum`, `avg`, `count`; `abs(x)`; `odd([Round])` and `even([Round])` (yes/no); `mod(a, b)` = what's left after dividing, e.g. `mod([Turn Count], 4)`.
 - `me` is the player who pressed the button or moved the card.
 
 ### Manual Triggers
@@ -432,7 +438,7 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
         - **Only the Mover**: The card is visible only to the player who moved it.
         - **Mover's Team**: The card is visible to the mover and their team.
         - **Hidden (Red)**: The card is hidden from all players.
-    - **Visible To / Visible To Teams**: Instead of Visibility, name exactly which players or teams see the cards.
+    - **Visible To Players / Visible To Teams**: Instead of Visibility, name exactly which players or teams see the cards. Players and teams add up.
     - Leave Visibility out to use **Cell**: the card simply takes the destination cell's visibility.
 
 ### Set Variable
@@ -540,7 +546,7 @@ A seat can have a person **and** a bot. The person sees that seat and can play i
 
 ## Starting the Game
 
-1. **Start Game**: Before the deal, the host sees `Seat players`, `Bots` and `Start game` in the middle of the table; afterwards the `Host` box on the right has `Start game`, `Seats` and `Bots`. Click `Start game`.
+1. **Start Game**: The game waits in a lobby until it starts: no buttons and no moves yet. The host sees `Seat players`, `Bots` and `Start game` in the middle of the table. Click `Start game` (once; afterwards the `Host` box has `Restart`).
 2. **No Assignment Required**: The game can start even if not all players are assigned to users. Unassigned players simply won't have anyone controlling them until someone is assigned.
 3. **Player Perspectives**: Each assigned user will see the grid rotated according to their player's perspective setting.
 
@@ -558,7 +564,8 @@ The board is drawn on a card table.
     - Game and team variables you may see (e.g. Round, Phase, Current, team scores) at the top
     - Each assigned player with their user's name, their team badge, and the player variables you may see (e.g. Score, your own Bid)
 - **Table log**: Under the players, a list of recent moves.
-- **Host box**: The room creator also sees a `Host` box on the right with `Start game`, `Seats` and `Bots`.
+- **Host box**: The room creator also sees a `Host` box on the right with `Restart`, `Seats` and `Bots`. `Restart` starts over: the board and every value go back to the start.
+- **When a rule doesn't work**: if a rule's formula, action or condition can't run while playing (e.g. a Move Cards with no target cell), it is skipped and the host sees a message once, saying which rule and why. The game goes on.
 - **Spectator Count**: The number of spectators is displayed in the interface.
 
 ### Viewing Decks
@@ -599,7 +606,8 @@ Card moves are animated: cards slide from cell to cell one action at a time, shu
 
 ## Ending the Game
 
-- **Usual ending**: a Condition rule (e.g. a player has no cards left) sets a **Phase** variable to Over and shows a **Big title** message ("Player 1 wins!"). A "Play again" button, available when `[Phase] = Over` and hidden otherwise, then deals a new game.
+- **Usual ending**: a Condition rule (e.g. a player has no cards left) runs **End Game** with a win card ("Player 1 wins!"). Buttons and moves stop, and the host gets `Play again` on the win card, which starts over from the saved game.
+- **Restart**: the host can start over at any time from the `Host` box.
 - **Leave Room**: Use the `Leave Room` button to exit when finished.
 - **Unassignment**: When you leave, you'll be unassigned from your player automatically.
 

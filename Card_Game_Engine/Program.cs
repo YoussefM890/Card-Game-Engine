@@ -27,7 +27,9 @@ foreach (var providerType in typeof(IAiProvider).Assembly.GetTypes()
 }
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddSignalR(); // Add this line to add SignalR services
+// Games travel to the hub as one message (CreateGame); the 32 KB default rejected bigger games and closed the
+// connection without a word. 4 MB leaves room for large boards and long rule lists.
+builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 4 * 1024 * 1024);
 
 var app = builder.Build();
 

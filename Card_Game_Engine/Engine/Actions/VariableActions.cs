@@ -11,10 +11,17 @@ namespace Card_Game_Engine.Engine.Actions;
 /// <summary>Parameters and lookups shared by the variable actions.</summary>
 internal static class VariableActionParams
 {
-    public static ParameterDefinition Variable => new()
+    /// <summary>Rules change game, player and team variables; card variables are fixed per card.</summary>
+    public static readonly List<VariableScopeEnum> ChangeableScopes =
+        new() { VariableScopeEnum.Game, VariableScopeEnum.Player, VariableScopeEnum.Team };
+
+    /// <summary>The variable picker, listing only the variable types the action works on (null = any type).</summary>
+    public static ParameterDefinition VariableOf(params VariableTypeEnum[] types) => new()
     {
         Id = (int)P.Variable, Key = "variable", Display = "Variable", Type = ParameterTypeEnum.Select,
         OptionSource = OptionSources.Variables,
+        VariableTypes = types.Length == 0 ? null : types.ToList(),
+        VariableScopes = ChangeableScopes,
     };
 
     public static ParameterDefinition Players => new()
@@ -81,11 +88,12 @@ public class SetVariableAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.SetVariable, Key = "setVariable", Display = "Set Variable", Sentence = "Set {variable} to {value}[ for {players}][ for {teams}]",
+        Required = new() { new[] { (int)P.Variable } },
         Description = "Sets a variable to a value (for player/team variables: of the chosen players/teams, or all).",
         Module = Modules.Variables,
         Parameters = new()
         {
-            VariableActionParams.Variable,
+            VariableActionParams.VariableOf(),
             VariableActionParams.Players,
             VariableActionParams.Teams,
             new()
@@ -118,11 +126,12 @@ public class ChangeVariableAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.ChangeVariable, Key = "addToVariable", Display = "Add To Variable", Sentence = "Add {value} to {variable}[ for {players}][ for {teams}]",
+        Required = new() { new[] { (int)P.Variable } },
         Description = "Adds an amount (can be negative) to a number variable.",
         Module = Modules.Variables,
         Parameters = new()
         {
-            VariableActionParams.Variable,
+            VariableActionParams.VariableOf(VariableTypeEnum.Number),
             VariableActionParams.Players,
             VariableActionParams.Teams,
             new()

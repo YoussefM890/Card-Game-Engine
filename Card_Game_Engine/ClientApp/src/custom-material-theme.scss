@@ -88,3 +88,8 @@ $arcade: mat.define-dark-theme((
 .theme-arcade {
   @include mat.all-component-colors($arcade);
 }
+
+// Compact form fields for tight toolbars (the Ask AI pickers): same look, smaller height, still a floating label
+.compact-field {
+  @include mat.form-field-density(-4);
+}

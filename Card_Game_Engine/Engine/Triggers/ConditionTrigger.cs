@@ -16,6 +16,7 @@ public class ConditionTrigger : ITriggerHandler
     public TriggerDefinition Definition { get; } = new()
     {
         Id = (int)TriggerEnum.Condition, Key = "condition", Display = "Condition", Sentence = "{condition}",
+        Required = new() { new[] { (int)P.Condition } },
         Description = "Matches when a formula is true, e.g. max([Score]) >= 21 or [Phase] = Play and cards(4) = 0.",
         Module = Modules.Variables,
         Parameters = new()
@@ -43,7 +44,7 @@ public class ConditionTrigger : ITriggerHandler
         return !onChange || context.IsEventCheck || !Holds(condition, context.Room, context.Before);
     }
 
-    private static bool Holds(string condition, Room room, GameSnapshot state)
+    internal static bool Holds(string condition, Room room, GameSnapshot state)
     {
         try
         {
@@ -51,7 +52,7 @@ public class ConditionTrigger : ITriggerHandler
         }
         catch (ExpressionException e)
         {
-            Console.WriteLine($"Condition \"{condition}\": {e.Message}");
+            room.ReportFormulaProblem("A rule's condition", condition, e.Message);
             return false;
         }
     }

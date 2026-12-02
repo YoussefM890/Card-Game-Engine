@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.30-crown-and-sabotage.json",
+    "version": "v0.30",
+    "title": "Crown & Sabotage: a trick-taking game for 2 teams",
+    "description": "Four players in two teams, 40 cards. Shows the v0.30 additions: bid buttons shown during bidding and greyed until your turn (Shown when), bids that finish before other rules react (Finish first), follow suit enforced by one rule per seat (here in a move permission), the trick winner worked out by a formula, special cards, round scoring as a chain of phases, and End Game with Play again. Bots can play all four seats."
+  },
+  {
     "file": "v0.29-war-showcase.json",
     "version": "v0.29",
     "title": "War: new look showcase",

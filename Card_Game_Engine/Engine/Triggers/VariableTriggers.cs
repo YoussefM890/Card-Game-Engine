@@ -32,6 +32,12 @@ public class VariableTrigger : ITriggerHandler
             {
                 Id = (int)P.Variable, Key = "variable", Display = "Variable", Type = ParameterTypeEnum.Select,
                 OptionSource = OptionSources.Variables,
+                // Card variables never change during play, so they can't trigger anything
+                VariableScopes = new()
+                {
+                    VariableScopeEnum.Game, VariableScopeEnum.Player,
+                    VariableScopeEnum.Team,
+                },
             },
             new()
             {

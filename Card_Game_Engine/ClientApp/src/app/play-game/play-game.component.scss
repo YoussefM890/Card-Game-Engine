@@ -295,6 +295,8 @@
   overflow-y: auto;
 }
 
+// The side column scrolls when its cards are taller than the window (many players or variables), so the table
+// log below them is never squeezed to nothing.
 .side {
   width: 290px;
   flex-shrink: 0;
@@ -302,6 +304,7 @@
   flex-direction: column;
   gap: 14px;
   min-height: 0;
+  overflow-y: auto;
 }
 
 .side-card {
@@ -354,8 +357,8 @@
 }
 
 .feed {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 180px;
+  min-height: 180px;
   display: flex;
   flex-direction: column;
 }
@@ -407,5 +410,53 @@
   .dock {
     left: 20px;
     right: 20px;
+  }
+}
+
+/* End Game: the win card over the table */
+.win-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.win-card {
+  min-width: min(380px, calc(100% - 32px));
+  max-width: calc(100% - 32px);
+  padding: 28px 32px 24px;
+  border-radius: 16px;
+  text-align: center;
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+
+  .win-title {
+    margin: 0 0 8px;
+    font-family: var(--font-display, inherit);
+    font-size: 34px;
+    line-height: 1.2;
+  }
+
+  .win-text {
+    margin: 0 0 20px;
+    font-size: 17px;
+    opacity: 0.85;
+  }
+
+  .win-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .win-wait {
+    margin: 0;
+    opacity: 0.75;
   }
 }

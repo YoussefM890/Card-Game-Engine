@@ -540,6 +540,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   addRule() {
     const ruleForm = this.fb.group({
       description: [''],
+      finishFirst: [false],
       triggers: this.fb.array([]),
       actions: this.fb.array([]),
       rules: this.fb.array([])
@@ -560,6 +561,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   private duplicateRuleRecursive(ruleValue: any): FormGroup {
     return this.fb.group({
       description: [ruleValue.description ?? ''],
+      finishFirst: [!!ruleValue.finishFirst],
       triggers: this.fb.array(
         (ruleValue.triggers || []).map((trigger: any) =>
           this.fb.group({

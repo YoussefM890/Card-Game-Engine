@@ -31,7 +31,55 @@ export function parseGameJson(text: string): any {
   if (typeof data.width !== 'number' || typeof data.height !== 'number') {
     throw new Error('"width" and "height" must be numbers.');
   }
+  data.grid = expandGrid(data.grid);
+  data.rules.forEach(expandRuleParameters);
   return data;
+}
+
+/**
+ * The short ways to write a game (they keep AI replies small): a grid key may name several cells ("110-118",
+ * "11,22,33", "1-3,7") that share one entry, and "id", "visibleTo" and "visibleToTeams" may be left out.
+ * The result is the full form, one entry per cell.
+ */
+function expandGrid(grid: any): any {
+  if (!grid || typeof grid !== 'object' || Array.isArray(grid)) throw new Error('"grid" must be an object.');
+  const full: any = {};
+  for (const [key, entry] of Object.entries<any>(grid)) {
+    for (const id of cellList(key)) {
+      full[id] = {...entry, id, visibleTo: entry?.visibleTo ?? [], visibleToTeams: entry?.visibleToTeams ?? []};
+    }
+  }
+  return full;
+}
+
+/** "110-118" / "11,22,33" / "1-3,7" / "12" → the cell numbers. */
+function cellList(key: string): number[] {
+  const cells: number[] = [];
+  for (const part of key.split(',').map(p => p.trim()).filter(p => p)) {
+    const range = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (range) {
+      const [from, to] = [Number(range[1]), Number(range[2])];
+      if (to < from || to - from > 10000) throw new Error(`Grid key "${key}": "${part}" is not a range of cells.`);
+      for (let c = from; c <= to; c++) cells.push(c);
+    } else if (/^\d+$/.test(part)) {
+      cells.push(Number(part));
+    } else {
+      throw new Error(`Grid key "${key}": "${part}" is not a cell number or a range like 110-118.`);
+    }
+  }
+  return cells;
+}
+
+/** Parameters may be written as {"12": "4", "9": "Spades"} (parameter id → value) instead of a list. */
+function expandRuleParameters(rule: any) {
+  if (!rule || typeof rule !== 'object') return;
+  for (const item of [...(rule.triggers ?? []), ...(rule.actions ?? [])]) {
+    const p = item?.parameters;
+    if (p && typeof p === 'object' && !Array.isArray(p)) {
+      item.parameters = Object.entries(p).map(([id, value]) => ({id: Number(id), value: value == null ? value : String(value)}));
+    }
+  }
+  (rule.rules ?? []).forEach(expandRuleParameters);
 }
 
 /** Finds the last ```json code block in a chat message, or null if there is none. */
@@ -110,6 +158,7 @@ function createTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup {
 function createRuleFormGroup(fb: FormBuilder, rule: any): FormGroup {
   return fb.group({
     description: rule.description ?? '',
+    finishFirst: !!rule.finishFirst,
     triggers: fb.array((rule.triggers ?? []).map(trigger => createTriggerFormGroup(fb, trigger))),
     actions: fb.array((rule.actions ?? []).map(action => createActionFormGroup(fb, action))),
     rules: fb.array((rule.rules ?? []).map(subRule => createRuleFormGroup(fb, subRule)))
@@ -131,6 +180,7 @@ function createManualTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup 
     description: trigger.description,
     visibleTo: fb.array(trigger.visibleTo || []),
     availableWhen: trigger.availableWhen ?? '',
+    shownWhen: trigger.shownWhen ?? '',
     whenUnavailable: trigger.whenUnavailable ?? 0,
   });
 }

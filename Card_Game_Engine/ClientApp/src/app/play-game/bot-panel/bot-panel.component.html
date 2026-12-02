@@ -29,7 +29,7 @@
                 <mat-label>Mode</mat-label>
                 <mat-select [value]="bot.mode" (selectionChange)="setMode(bot, $event.value)">
                   @for (option of modeOptions; track option.value) {
-                    <mat-option [value]="option.value" [matTooltip]="option.description">{{ option.display }}</mat-option>
+                    <mat-option matTooltipPosition="right" [value]="option.value" [matTooltip]="option.description">{{ option.display }}</mat-option>
                   }
                 </mat-select>
               </mat-form-field>

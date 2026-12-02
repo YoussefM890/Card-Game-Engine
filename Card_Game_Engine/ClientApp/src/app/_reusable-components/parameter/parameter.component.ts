@@ -75,6 +75,52 @@ export class ParameterComponent implements OnInit, OnChanges {
     return (choice?.name ?? player?.role ?? '').toLowerCase() === name && name !== '';
   };
 
+  /** Yes/No, Choice and Player values can be picked from a list or written as a formula. */
+  get canBeFormula(): boolean {
+    const type = this.variable?.type;
+    return type === VariableTypeEnum.Boolean || type === VariableTypeEnum.Enum || type === VariableTypeEnum.Player;
+  }
+
+  /** The user switched list/formula by hand; null = decide from the value (an imported formula shows as one). */
+  private formulaMode: boolean | null = null;
+
+  get isFormula(): boolean {
+    if (!this.canBeFormula) return false;
+    if (this.formulaMode != null) return this.formulaMode;
+    const value = this.valueControl.value;
+    return value != null && String(value).trim() !== '' && !this.isListValue(value);
+  }
+
+  /** Whether a value is one of the list's choices (by id or name), or "me" for a player. */
+  private isListValue(value: any): boolean {
+    const text = String(value).trim().toLowerCase();
+    switch (this.variable?.type) {
+      case VariableTypeEnum.Boolean:
+        return ['true', 'false', 'yes', 'no'].includes(text);
+      case VariableTypeEnum.Enum:
+        return (this.variable.options ?? []).some(o => String(o.id) === text || o.name.toLowerCase() === text);
+      case VariableTypeEnum.Player:
+        return text === 'me' || this.players.some(p => String(p.id) === text || p.role.toLowerCase() === text);
+      default:
+        return true;
+    }
+  }
+
+  toggleFormula(event: Event) {
+    event.stopPropagation();
+    const toFormula = !this.isFormula;
+    const value = this.valueControl.value;
+    if (toFormula && value != null && this.isListValue(value)) {
+      // Start the formula from the picked value, written as players read it
+      const option = this.variable?.options?.find(o => String(o.id) === String(value));
+      const player = this.players.find(p => String(p.id) === String(value));
+      this.valueControl.setValue(option?.name ?? player?.role ?? value);
+    } else if (!toFormula && value != null && !this.isListValue(value)) {
+      this.valueControl.setValue(null);
+    }
+    this.formulaMode = toFormula;
+  }
+
   /** The game's players, for player and player list values. */
   get players(): { id: number, role: string }[] {
     return this.signalRService.createGameForm.value.players ?? [];

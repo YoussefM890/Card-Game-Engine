@@ -17,12 +17,13 @@ public class AdvanceVariableAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.AdvanceVariable, Key = "advanceVariable", Display = "Advance Variable", Sentence = "Advance {variable}[ by {steps}][ for {players}][ for {teams}]",
+        Required = new() { new[] { (int)P.Variable } },
         Description = "Next phase, next player's turn, or +1: moves a Choice, Player or Number variable along " +
                       "its order (wrapping around).",
         Module = Modules.Variables,
         Parameters = new()
         {
-            VariableActionParams.Variable,
+            VariableActionParams.VariableOf(VariableTypeEnum.Number, VariableTypeEnum.Enum, VariableTypeEnum.Player),
             VariableActionParams.Players,
             VariableActionParams.Teams,
             new()
@@ -35,6 +36,7 @@ public class AdvanceVariableAction : IActionHandler
                 Id = (int)P.Order, Key = "order", Display = "Order (Player variables)",
                 Description = "A Player list variable to follow, e.g. Turn order. Default: the seating order.",
                 Type = ParameterTypeEnum.Select, OptionSource = OptionSources.Variables,
+                VariableTypes = new() { VariableTypeEnum.PlayerList }, VariableScopes = new() { VariableScopeEnum.Game },
             },
         },
     };
@@ -118,11 +120,12 @@ public class ChangePlayerListAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.ChangePlayerList, Key = "changePlayerList", Display = "Change Player List",
+        Required = new() { new[] { (int)P.Variable } },
         Description = "Reverses, rotates or shuffles a Player list variable (e.g. turn order), or removes/adds a player.",
         Module = Modules.Variables,
         Parameters = new()
         {
-            VariableActionParams.Variable,
+            VariableActionParams.VariableOf(VariableTypeEnum.PlayerList),
             new()
             {
                 Id = (int)P.Operation, Key = "operation", Display = "Change", Type = ParameterTypeEnum.Select,
