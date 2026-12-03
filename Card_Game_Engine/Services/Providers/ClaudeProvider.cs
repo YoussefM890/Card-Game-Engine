@@ -64,12 +64,11 @@ public class ClaudeProvider : IAiProvider
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         using var reader = new StreamReader(stream);
 
-        while (!reader.EndOfStream && !ct.IsCancellationRequested)
+        // ReadLineAsync returns null at the end of the stream (EndOfStream would block a thread waiting for data).
+        string? line;
+        while (!ct.IsCancellationRequested && (line = await reader.ReadLineAsync()) != null)
         {
-            if (ct.IsCancellationRequested) yield break;
-
-            var line = await reader.ReadLineAsync();
-            if (line == null || !line.StartsWith("data: ")) continue;
+            if (!line.StartsWith("data: ")) continue;
 
             var data = line["data: ".Length..];
             if (data == "[DONE]") break;
