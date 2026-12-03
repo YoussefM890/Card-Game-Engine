@@ -1,4 +1,4 @@
-import {Injectable} from "@angular/core";
+import {Injectable, inject} from "@angular/core";
 import {Observable, shareReplay} from "rxjs";
 import {Action} from "./classes/action";
 import {CatalogService} from "../../../shared/services/catalog.service";
@@ -10,7 +10,9 @@ import {CatalogService} from "../../../shared/services/catalog.service";
 export class ActionService {
   readonly actions$: Observable<Action[]>;
 
-  constructor(catalogService: CatalogService) {
+  constructor() {
+    const catalogService = inject(CatalogService);
+
     this.actions$ = catalogService.elements$(
       c => c.actions,
       (d, parameters) => new Action(d.id, d.display, parameters, d.sentence),

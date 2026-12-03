@@ -4,7 +4,7 @@
     <button (click)="pick('theme', null)" [attr.aria-pressed]="isPicked('theme', null)" [class.picked]="isPicked('theme', null)"
             class="option">
       <span class="swatch default-swatch"><mat-icon>auto_awesome</mat-icon></span>
-      <span class="name">{{ defaultLabel }}</span>
+      <span class="name">{{ defaultLabel() }}</span>
     </button>
     @for (theme of themes; track theme.id) {
       <button (click)="pick('theme', theme.id)" [attr.aria-pressed]="isPicked('theme', theme.id)"
@@ -22,7 +22,7 @@
     <button (click)="pick('table', null)" [attr.aria-pressed]="isPicked('table', null)" [class.picked]="isPicked('table', null)"
             class="option">
       <span class="swatch default-swatch"><mat-icon>auto_awesome</mat-icon></span>
-      <span class="name">{{ defaultLabel }}</span>
+      <span class="name">{{ defaultLabel() }}</span>
     </button>
     @for (table of tables; track table.id) {
       <button (click)="pick('table', table.id)" [attr.aria-pressed]="isPicked('table', table.id)"
@@ -40,7 +40,7 @@
     <button (click)="pick('cardBack', null)" [attr.aria-pressed]="isPicked('cardBack', null)"
             [class.picked]="isPicked('cardBack', null)" class="option">
       <span class="mini-card default-swatch"><mat-icon>auto_awesome</mat-icon></span>
-      <span class="name">{{ defaultLabel }}</span>
+      <span class="name">{{ defaultLabel() }}</span>
     </button>
     @for (back of backs; track back.id) {
       <button (click)="pick('cardBack', back.id)" [attr.aria-pressed]="isPicked('cardBack', back.id)"
@@ -58,7 +58,7 @@
     <button (click)="pick('cardFace', null)" [attr.aria-pressed]="isPicked('cardFace', null)"
             [class.picked]="isPicked('cardFace', null)" class="option">
       <span class="mini-card default-swatch"><mat-icon>auto_awesome</mat-icon></span>
-      <span class="name">{{ defaultLabel }}</span>
+      <span class="name">{{ defaultLabel() }}</span>
     </button>
     @for (face of faces; track face.id) {
       <button (click)="pick('cardFace', face.id)" [attr.aria-pressed]="isPicked('cardFace', face.id)"
@@ -87,7 +87,7 @@
   <div class="options">
     <button (click)="pick('animationSpeed', null)" [attr.aria-pressed]="isPicked('animationSpeed', null)"
             [class.picked]="isPicked('animationSpeed', null)" class="option speed-option">
-      <span class="name">{{ defaultLabel }}</span>
+      <span class="name">{{ defaultLabel() }}</span>
     </button>
     @for (speed of speeds; track speed.id) {
       <button (click)="pick('animationSpeed', speed.id)" [attr.aria-pressed]="isPicked('animationSpeed', speed.id)"

@@ -1,17 +1,16 @@
-import {Component, Input} from '@angular/core';
+import {Component, input} from '@angular/core';
 import {MatIcon} from "@angular/material/icon";
 import {CheckSeverityEnum, GameCheck} from "../../services/game-check.service";
 
 /** A compact list of game-checker findings: errors, warnings, then tips. */
 @Component({
   selector: 'app-game-checks',
-  standalone: true,
   imports: [MatIcon],
   template: `
-    @if (checks.length === 0) {
+    @if (checks().length === 0) {
       <div class="check ok"><mat-icon>check_circle</mat-icon><span>No problems found.</span></div>
     }
-    @for (check of checks; track $index) {
+    @for (check of checks(); track $index) {
       <div class="check" [class.error]="check.severity === severities.Error"
            [class.warning]="check.severity === severities.Warning" [class.tip]="check.severity === severities.Tip">
         <mat-icon>{{ icon(check) }}</mat-icon>
@@ -30,7 +29,7 @@ import {CheckSeverityEnum, GameCheck} from "../../services/game-check.service";
   `],
 })
 export class GameChecksComponent {
-  @Input() checks: GameCheck[] = [];
+  readonly checks = input<GameCheck[]>([]);
   readonly severities = CheckSeverityEnum;
 
   icon(check: GameCheck): string {

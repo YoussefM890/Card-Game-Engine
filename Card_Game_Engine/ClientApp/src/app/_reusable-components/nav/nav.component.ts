@@ -1,4 +1,4 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, input, inject} from '@angular/core';
 import {MatIcon} from "@angular/material/icon";
 import {copyToClipboard} from "../../shared/functions/global";
 import {MatTooltip} from "@angular/material/tooltip";
@@ -14,7 +14,6 @@ import {AppearanceSettingsComponent} from "../../shared/components/appearance-se
 
 @Component({
   selector: 'app-nav',
-  standalone: true,
   imports: [
     MatIcon,
     MatTooltip,
@@ -27,8 +26,12 @@ import {AppearanceSettingsComponent} from "../../shared/components/appearance-se
   styleUrl: './nav.component.scss'
 })
 export class NavComponent implements OnInit, OnDestroy {
+  private service = inject(SignalRService);
+  private dialog = inject(MatDialog);
+  themeService = inject(ThemeService);
+
   userInfoSubscription: Subscription
-  @Input() parentComponent: string;
+  readonly parentComponent = input<string>(undefined);
   showRoomId: boolean = false;
   userInfo: UserInfo;
 
@@ -62,13 +65,6 @@ export class NavComponent implements OnInit, OnDestroy {
 
   leaveRoom() {
     this.service.leaveRoom();
-  }
-
-  constructor(
-    private service: SignalRService,
-    private dialog: MatDialog,
-    public themeService: ThemeService
-  ) {
   }
 
   readonly themes = THEMES;

@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import {BehaviorSubject, startWith, Subject, Subscription} from 'rxjs';
 import {GameMessage} from "../models/classes/game-message";
@@ -28,6 +28,11 @@ import {DebugModeEnum, DebugView} from "../../play-game/namespace/classes/debug"
   providedIn: 'root'
 })
 export class SignalRService {
+  private fb = inject(FormBuilder);
+  private configService = inject(ConfigService);
+  private router = inject(Router);
+  private snackbar = inject(MatSnackBar);
+
   private baseUrl: string;
   private hubConnection: signalR.HubConnection;
 
@@ -73,11 +78,7 @@ export class SignalRService {
   private playersSubscription: Subscription;
   private gameShapeSubscription: Subscription;
 
-  constructor(private fb: FormBuilder,
-              private configService: ConfigService,
-              private router: Router,
-              private snackbar: MatSnackBar,
-  ) {
+  constructor() {
     // Same origin: the backend serves the app, and the dev server (ng serve, any port) forwards /connect to it.
     this.baseUrl = this.configService.baseUrl;
     this.buildCreateGameForm()

@@ -1,5 +1,5 @@
-import {Component, Inject, Input, Optional} from '@angular/core';
-import {CommonModule} from '@angular/common';
+import {Component, Input, input, inject} from '@angular/core';
+
 import {MatToolbar} from '@angular/material/toolbar';
 import {MatIcon} from '@angular/material/icon';
 import {MatIconButton} from '@angular/material/button';
@@ -8,9 +8,7 @@ import {EMBEDDED_SECTION} from '../../create-game/section-host/section-host.comp
 
 @Component({
   selector: 'app-dialog-header',
-  standalone: true,
   imports: [
-    CommonModule,
     MatToolbar,
     MatIcon,
     MatIconButton,
@@ -20,10 +18,8 @@ import {EMBEDDED_SECTION} from '../../create-game/section-host/section-host.comp
   styleUrl: './dialog-header.component.scss'
 })
 export class DialogHeaderComponent {
-  @Input() title: string = '';
-  @Input() icon?: string;
+  embedded = inject(EMBEDDED_SECTION, { optional: true });
 
-  /** Shown as a builder page: the page has its own title, so the dialog bar hides. */
-  constructor(@Optional() @Inject(EMBEDDED_SECTION) public embedded: boolean | null) {
-  }
+  readonly title = input<string>('');
+  @Input() icon?: string;
 }

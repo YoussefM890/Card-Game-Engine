@@ -7,7 +7,6 @@ import {MatIcon} from "@angular/material/icon";
 
 @Component({
   selector: 'app-guide',
-  standalone: true,
   imports: [MarkdownModule, MatDialogClose, MatToolbar, MatIconButton, MatIcon],
   templateUrl: './guide.component.html',
   styleUrls: ['./guide.component.scss']

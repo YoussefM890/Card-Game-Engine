@@ -1,5 +1,5 @@
-import {Component, Input, OnInit} from '@angular/core';
-import {CommonModule} from '@angular/common';
+import {Component, OnInit, input, inject} from '@angular/core';
+
 import {ParameterComponent} from "../parameter/parameter.component";
 import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {MatIcon} from "@angular/material/icon";
@@ -16,9 +16,7 @@ import {SignalRService} from "../../shared/services/signalr.service";
 
 @Component({
   selector: 'app-trigger',
-  standalone: true,
   imports: [
-    CommonModule,
     ParameterComponent,
     ReactiveFormsModule,
     MatIcon,
@@ -29,14 +27,14 @@ import {SignalRService} from "../../shared/services/signalr.service";
   styleUrl: './trigger.component.scss'
 })
 export class TriggerComponent implements OnInit {
-  @Input() triggerForm: FormGroup;
+  private fb = inject(FormBuilder);
+  private triggerService = inject(TriggerService);
+  private signalr = inject(SignalRService);
+
+  readonly triggerForm = input<FormGroup>(undefined);
   triggers: Trigger[] = [];
   triggersObject: { [key: string]: Trigger } = {};
   parameters: Parameter[][]
-
-  constructor(private fb: FormBuilder, private triggerService: TriggerService,
-              private signalr: SignalRService) {
-  }
 
   convertToFormGroup(control: AbstractControl): FormGroup {
     return control as FormGroup;
@@ -44,12 +42,12 @@ export class TriggerComponent implements OnInit {
 
   /** The trigger read as a sentence, with the values chosen so far. */
   get sentence(): string {
-    return renderSentence(this.triggersObject[this.triggerForm.value.id], this.parametersArray.value,
+    return renderSentence(this.triggersObject[this.triggerForm().value.id], this.parametersArray.value,
       cellLabelsOf(this.signalr.createGameForm?.value?.grid));
   }
 
   get parametersArray(): FormArray {
-    return this.triggerForm.get('parameters') as FormArray;
+    return this.triggerForm().get('parameters') as FormArray;
   }
 
   ngOnInit(): void {
@@ -88,7 +86,7 @@ export class TriggerComponent implements OnInit {
     this.parameters = []
     let usedParameters = new Set<TriggerParameterEnum>()
     for (let i = 0; i < this.parametersArray.length; i++) {
-      const availableParameters = this.triggersObject[this.triggerForm.value.id]?.parameters;
+      const availableParameters = this.triggersObject[this.triggerForm().value.id]?.parameters;
       this.parameters.push(getAvailableParameters(availableParameters, usedParameters));
       const parameterId = this.parametersArray.at(i).value.id;
       if (parameterId != null) usedParameters.add(parameterId);

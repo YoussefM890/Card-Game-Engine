@@ -3,12 +3,12 @@
     <div aria-hidden="true" class="logo">C</div>
     <div aria-label="Switch screen" class="mode-switch" role="group">
       @if (userInfo?.isRoomOwner) {
-        <a [class.active]="parentComponent === 'create-game'" [routerLink]="['/create']" class="mode-link">
+        <a [class.active]="parentComponent() === 'create-game'" [routerLink]="['/create']" class="mode-link">
           <mat-icon>edit</mat-icon>
           <span class="hide-mobile">Build</span>
         </a>
       }
-      <a [class.active]="parentComponent !== 'create-game'" [routerLink]="['/play']" class="mode-link">
+      <a [class.active]="parentComponent() !== 'create-game'" [routerLink]="['/play']" class="mode-link">
         <mat-icon>play_arrow</mat-icon>
         <span class="hide-mobile">Play</span>
       </a>

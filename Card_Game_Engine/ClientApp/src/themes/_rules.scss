@@ -10,13 +10,13 @@ body[class] .step-body {
 
   // Material fields inside a step read as chips (set on the field: Material sets its own colors there).
   .mat-mdc-form-field {
-    --mdc-outlined-text-field-container-shape: 10px;
-    --mdc-outlined-text-field-outline-color: var(--chip-border);
-    --mdc-outlined-text-field-hover-outline-color: var(--accent);
-    --mdc-outlined-text-field-focus-outline-color: var(--accent);
-    --mdc-outlined-text-field-input-text-color: var(--chip-text);
-    --mdc-outlined-text-field-input-text-placeholder-color: var(--chip-faint);
-    --mdc-outlined-text-field-caret-color: var(--chip-text);
+    --mat-form-field-outlined-container-shape: 10px;
+    --mat-form-field-outlined-outline-color: var(--chip-border);
+    --mat-form-field-outlined-hover-outline-color: var(--accent);
+    --mat-form-field-outlined-focus-outline-color: var(--accent);
+    --mat-form-field-outlined-input-text-color: var(--chip-text);
+    --mat-form-field-outlined-input-text-placeholder-color: var(--chip-faint);
+    --mat-form-field-outlined-caret-color: var(--chip-text);
     --mat-select-enabled-trigger-text-color: var(--chip-text);
     --mat-select-placeholder-text-color: var(--chip-faint);
     --mat-select-enabled-arrow-color: var(--chip-faint);
@@ -31,13 +31,13 @@ body[class] .step-body {
     color: var(--chip-faint);
   }
 
-  --mdc-outlined-text-field-container-shape: 10px;
-  --mdc-outlined-text-field-outline-color: var(--chip-border);
-  --mdc-outlined-text-field-hover-outline-color: var(--accent);
-  --mdc-outlined-text-field-focus-outline-color: var(--accent);
-  --mdc-outlined-text-field-input-text-color: var(--chip-text);
-  --mdc-outlined-text-field-input-text-placeholder-color: var(--chip-faint);
-  --mdc-outlined-text-field-caret-color: var(--chip-text);
+  --mat-form-field-outlined-container-shape: 10px;
+  --mat-form-field-outlined-outline-color: var(--chip-border);
+  --mat-form-field-outlined-hover-outline-color: var(--accent);
+  --mat-form-field-outlined-focus-outline-color: var(--accent);
+  --mat-form-field-outlined-input-text-color: var(--chip-text);
+  --mat-form-field-outlined-input-text-placeholder-color: var(--chip-faint);
+  --mat-form-field-outlined-caret-color: var(--chip-text);
   --mat-select-enabled-trigger-text-color: var(--chip-text);
   --mat-select-placeholder-text-color: var(--chip-faint);
   --mat-select-enabled-arrow-color: var(--chip-faint);
@@ -124,7 +124,7 @@ body[class] .step-body {
     .mat-mdc-form-field {
       --mat-select-enabled-trigger-text-color: var(--cat-block-text);
       --mat-select-enabled-arrow-color: var(--cat-block-text);
-      --mdc-outlined-text-field-outline-color: transparent;
+      --mat-form-field-outlined-outline-color: transparent;
     }
 
     .mat-mdc-select-value {

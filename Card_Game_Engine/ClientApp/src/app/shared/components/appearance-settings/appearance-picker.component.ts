@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, Input, input, output} from '@angular/core';
 import {MatIcon} from '@angular/material/icon';
 import {
   Appearance,
@@ -20,7 +20,6 @@ type Field = keyof Appearance;
  */
 @Component({
   selector: 'app-appearance-picker',
-  standalone: true,
   imports: [MatIcon],
   templateUrl: './appearance-picker.component.html',
   styleUrl: './appearance-picker.component.scss'
@@ -28,8 +27,8 @@ type Field = keyof Appearance;
 export class AppearancePickerComponent {
   @Input() value: Appearance = {};
   /** What "Default" means here, e.g. "Game's choice" or "Theme's choice". */
-  @Input() defaultLabel = 'Default';
-  @Output() valueChange = new EventEmitter<Appearance>();
+  readonly defaultLabel = input('Default');
+  readonly valueChange = output<Appearance>();
 
   readonly themes: ThemeOption[] = THEMES;
   readonly tables: AppearanceOption[] = TABLES;

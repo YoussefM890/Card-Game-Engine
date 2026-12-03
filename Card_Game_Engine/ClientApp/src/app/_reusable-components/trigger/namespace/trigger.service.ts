@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {combineLatest, map, Observable, shareReplay} from "rxjs";
 import {Trigger} from "./classes/trigger";
 import {SignalRService} from "../../../shared/services/signalr.service";
@@ -11,7 +11,10 @@ import {CatalogService} from "../../../shared/services/catalog.service";
 export class TriggerService {
   readonly triggers$: Observable<Trigger[]>;
 
-  constructor(signalRService: SignalRService, catalogService: CatalogService) {
+  constructor() {
+    const signalRService = inject(SignalRService);
+    const catalogService = inject(CatalogService);
+
     const engineTriggers$ = catalogService.elements$(
       c => c.triggers,
       (d, parameters) => new Trigger(d.id, d.display, parameters, d.sentence),

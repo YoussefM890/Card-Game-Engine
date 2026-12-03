@@ -1,4 +1,4 @@
-import {Component, Inject, OnInit, Optional} from '@angular/core';
+import {Component, OnInit, inject} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {FormBuilder, FormGroup, FormsModule} from "@angular/forms";
 import {HttpClient} from "@angular/common/http";
@@ -26,12 +26,19 @@ interface SampleGame {
  */
 @Component({
   selector: 'app-import-rules',
-  standalone: true,
   imports: [FormsModule, MatIcon, MatTooltip, MatCheckbox, DialogHeaderComponent],
   templateUrl: './import-rules.component.html',
   styleUrls: ['./import-rules.component.scss']
 })
 export class ImportRulesComponent implements OnInit {
+  data = inject(MAT_DIALOG_DATA, { optional: true });
+  dialogRef = inject<MatDialogRef<ImportRulesComponent>>(MatDialogRef);
+  private fb = inject(FormBuilder);
+  private service = inject(SignalRService);
+  private catalog = inject(CatalogService);
+  private http = inject(HttpClient);
+  checker = inject(GameCheckService);
+
   gameJson: string = gameJson;
   form: FormGroup = this.service.createGameForm;
   samples: SampleGame[] = [];
@@ -40,17 +47,6 @@ export class ImportRulesComponent implements OnInit {
   error = '';
   /** "2 players · 10 rules · 52 cards" when the JSON reads as a game, else the problem. */
   summary: { ok: boolean, text: string } = {ok: false, text: ''};
-
-  constructor(
-    @Optional() @Inject(MAT_DIALOG_DATA) public data: any,
-    public dialogRef: MatDialogRef<ImportRulesComponent>,
-    private fb: FormBuilder,
-    private service: SignalRService,
-    private catalog: CatalogService,
-    private http: HttpClient,
-    public checker: GameCheckService,
-  ) {
-  }
 
   ngOnInit(): void {
     this.refreshSummary();

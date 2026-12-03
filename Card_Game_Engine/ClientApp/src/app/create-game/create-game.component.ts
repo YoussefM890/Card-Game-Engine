@@ -1,6 +1,6 @@
-import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, inject} from '@angular/core';
 import {GridComponent} from "../_reusable-components/grid/grid.component";
-import {MatButton, MatIconButton, MatMiniFabButton} from "@angular/material/button";
+import {MatIconButton} from "@angular/material/button";
 import {
   AbstractControl,
   FormArray,
@@ -15,7 +15,7 @@ import {ImportRulesComponent} from "./import-rules/import-rules.component";
 import {AiChatComponent} from "./ai-chat/ai-chat.component";
 import {MatDialog} from "@angular/material/dialog";
 import {MatCheckbox} from "@angular/material/checkbox";
-import {CardLineComponent} from "../_reusable-components/card-line/card-line.component";
+
 import {CardComponent} from "../_reusable-components/card/card.component";
 import {Router} from "@angular/router";
 import {RuleComponent} from "../_reusable-components/rule/rule.component";
@@ -39,10 +39,10 @@ import {
 import {GridItem} from "./namespace/classes/grid-item";
 import {Card as GlobalCard} from "../_reusable-components/card/namespace/classes/card";
 import {VisibilityOption} from "./namespace/classes/visibility-option";
-import {MatChip, MatChipSet} from "@angular/material/chips";
+
 import {ManualTrigger} from "./namespace/classes/manual-trigger";
 import {AddEditManualTriggerComponent} from "./add-edit-manual-trigger/add-edit-manual-trigger.component";
-import {CommonModule, NgStyle} from "@angular/common";
+
 import {MatTooltip} from "@angular/material/tooltip";
 import {CssStyle} from "../shared/models/classes/css-style";
 import {CssStyleEnum} from "../shared/models/enums/css-style.enum";
@@ -87,23 +87,15 @@ interface SectionLink {
 
 @Component({
   selector: 'app-create-game',
-  standalone: true,
   imports: [
-    CommonModule,
     GridComponent,
-    MatButton,
     MatIconButton,
     ReactiveFormsModule,
     MatIcon,
     MatCheckbox,
-    CardLineComponent,
     CardComponent,
     RuleComponent,
     FormsModule,
-    MatMiniFabButton,
-    MatChip,
-    MatChipSet,
-    NgStyle,
     MatTooltip,
     NavComponent,
     DragDropModule,
@@ -114,6 +106,16 @@ interface SectionLink {
   styleUrl: './create-game.component.scss'
 })
 export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
+  private fb = inject(FormBuilder);
+  private signalrService = inject(SignalRService);
+  private dialog = inject(MatDialog);
+  private router = inject(Router);
+  dragDropService = inject(RuleDragDropService);
+  private cdr = inject(ChangeDetectorRef);
+  private catalogService = inject(CatalogService);
+  private checker = inject(GameCheckService);
+  private snackBar = inject(MatSnackBar);
+
   gameForm: FormGroup;
   visibilityOptions: VisibilityOption[] = visibilityOptions;
   perspectiveOptions: PerspectiveOption[] = perspectiveOptions
@@ -168,16 +170,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('topLevelRuleDropList') topLevelRuleDropList: CdkDropList;
   private cachedConnectedLists: CdkDropList[] = [];
 
-  constructor(private fb: FormBuilder,
-              private signalrService: SignalRService,
-              private dialog: MatDialog,
-              private router: Router,
-              public dragDropService: RuleDragDropService,
-              private cdr: ChangeDetectorRef,
-              private catalogService: CatalogService,
-              private checker: GameCheckService,
-              private snackBar: MatSnackBar,
-  ) {
+  constructor() {
     this.gameForm = this.signalrService.createGameForm;
   }
 

@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {combineLatest, distinctUntilChanged, map, Observable, shareReplay} from "rxjs";
 import {ConfigService} from "./config.service";
@@ -16,6 +16,10 @@ import {ParameterValueTypeEnum} from "../../_reusable-components/parameter/names
   providedIn: 'root'
 })
 export class CatalogService {
+  private http = inject(HttpClient);
+  private config = inject(ConfigService);
+  private signalRService = inject(SignalRService);
+
   readonly catalog$: Observable<EngineCatalog>;
 
   /** The catalog once loaded (null before), for synchronous uses such as cleaning imported games. */
@@ -30,7 +34,7 @@ export class CatalogService {
   /** Modules the builder offers: always-on ones, the chosen ones, and the ones the rules use. */
   readonly enabledModules$: Observable<Set<string>>;
 
-  constructor(private http: HttpClient, private config: ConfigService, private signalRService: SignalRService) {
+  constructor() {
     this.catalog$ = this.http.get<EngineCatalog>(`${this.apiBase}/catalog`).pipe(shareReplay(1));
     this.catalog$.subscribe(catalog => this.latest = catalog);
 

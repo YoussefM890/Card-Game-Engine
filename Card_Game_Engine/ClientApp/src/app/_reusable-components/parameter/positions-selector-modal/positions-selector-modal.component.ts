@@ -1,4 +1,4 @@
-import {Component, Inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, inject} from '@angular/core';
 import {GridComponent} from "../../grid/grid.component";
 import {generateGridDimensionsFromHeight} from "../../grid/namespace/functions";
 import {NgStyle} from "@angular/common";
@@ -11,26 +11,27 @@ import {SignalRService} from "../../../shared/services/signalr.service";
 
 @Component({
   selector: 'app-positions-selector-modal',
-  standalone: true,
   imports: [
     GridComponent,
-    NgStyle
+    NgStyle,
   ],
   templateUrl: './positions-selector-modal.component.html',
   styleUrl: './positions-selector-modal.component.scss'
 })
 export class PositionsSelectorModalComponent implements OnInit, OnDestroy {
+  data = inject(MAT_DIALOG_DATA);
+  dialogRef = inject<MatDialogRef<PositionsSelectorModalComponent>>(MatDialogRef);
+  private service = inject(SignalRService);
+
   width: number;
   height: number
   gridStyles: object = {}
   selectedCells: Set<number> = new Set()
   itemStyles: Record<number, CssStyle[]> = {}
 
-  constructor(@Inject(MAT_DIALOG_DATA) public data: any,
-              public dialogRef: MatDialogRef<PositionsSelectorModalComponent>,
-              private service: SignalRService) {
-    this.width = service.createGameForm.value.width;
-    this.height = service.createGameForm.value.height;
+  constructor() {
+    this.width = this.service.createGameForm.value.width;
+    this.height = this.service.createGameForm.value.height;
   }
 
   ngOnInit() {

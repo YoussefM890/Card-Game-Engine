@@ -1,9 +1,9 @@
 import {AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from "@angular/forms";
-import {Component, Inject, OnInit} from "@angular/core";
-import {MatTooltip} from "@angular/material/tooltip";
+import {Component, OnInit, inject} from "@angular/core";
+
 import {NgTemplateOutlet} from "@angular/common";
-import {MatIcon} from "@angular/material/icon";
-import {MatButton, MatIconButton} from "@angular/material/button";
+
+import {MatButton} from "@angular/material/button";
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {clearFormArray, tokenize} from "../../../shared/functions/global";
 import {allTypes, RootType} from "./_namespace/constants/types";
@@ -18,15 +18,11 @@ import {
 
 @Component({
   selector: 'app-formula-builder-modal',
-  standalone: true,
   imports: [
     FormsModule,
-    MatTooltip,
     NgTemplateOutlet,
     ReactiveFormsModule,
-    MatIcon,
-    MatIconButton,
-    MatButton
+    MatButton,
   ],
   templateUrl: './formula-builder-modal.component.html',
   styleUrl: './formula-builder-modal.component.scss'
@@ -34,15 +30,13 @@ import {
 
 
 export class FormulaBuilderModalComponent implements OnInit {
+  data = inject(MAT_DIALOG_DATA);
+  dialogRef = inject<MatDialogRef<FormulaBuilderModalComponent>>(MatDialogRef);
+  private fb = inject(FormBuilder);
+
 
   formulaForm: FormGroup;
   types: TypeMetadata[] = allTypes;
-
-  constructor(@Inject(MAT_DIALOG_DATA) public data: any,
-              public dialogRef: MatDialogRef<FormulaBuilderModalComponent>,
-              private fb: FormBuilder
-  ) {
-  }
 
   // Helper getter for the chain FormArray
   get chainControl(): FormArray {

@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {ConfigService} from "./config.service";
 import {GameTestKindEnum} from "../../create-game/namespace/classes/game-test";
 
@@ -79,10 +79,9 @@ export interface SimulateOptions {
 /** Plays a game many times on the server with random bots (builder Test page). No AI involved. */
 @Injectable({providedIn: 'root'})
 export class SimulateService {
-  private abort: AbortController | null = null;
+  private config = inject(ConfigService);
 
-  constructor(private config: ConfigService) {
-  }
+  private abort: AbortController | null = null;
 
   /** The report, or an Error whose message can be shown as it is. */
   async run(game: any, options: SimulateOptions): Promise<SimulationReport> {

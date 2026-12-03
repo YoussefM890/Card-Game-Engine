@@ -1,9 +1,9 @@
-import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, Inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, DOCUMENT, inject} from '@angular/core';
 import {GameMessagesComponent} from "./game-messages/game-messages.component";
 import {GridComponent} from "../_reusable-components/grid/grid.component";
-import {MatButton} from "@angular/material/button";
-import {DOCUMENT, NgStyle} from "@angular/common";
-import {CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray} from "@angular/cdk/drag-drop";
+
+import {NgStyle} from "@angular/common";
+import {CdkDragDrop, moveItemInArray} from "@angular/cdk/drag-drop";
 import {MatTooltip} from "@angular/material/tooltip";
 import {play_game} from "./play-game.namespace";
 import {GridItem} from "./namespace/classes/grid-item";
@@ -37,13 +37,9 @@ import {CardMotion, CardMotionKind} from "./namespace/classes/game";
 
 @Component({
   selector: 'app-play-game',
-  standalone: true,
   imports: [
     GameMessagesComponent,
     GridComponent,
-    MatButton,
-    CdkDropList,
-    CdkDrag,
     NgStyle,
     MatTooltip,
     NavComponent,
@@ -56,6 +52,13 @@ import {CardMotion, CardMotionKind} from "./namespace/classes/game";
   styleUrl: './play-game.component.scss'
 })
 export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
+  private document = inject<Document>(DOCUMENT);
+  private signalrService = inject(SignalRService);
+  private dialog = inject(MatDialog);
+  private themeService = inject(ThemeService);
+  private cdr = inject(ChangeDetectorRef);
+  private clock = inject(AnimationClockService);
+
   private userInfoSubscription: Subscription;
   game: Game;
   grid: GridItem[] = [];
@@ -108,16 +111,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private skipNextAnimation = false;
   private static readonly MAX_QUEUED = 3;
 
-  constructor(
-    @Inject(DOCUMENT) private document: Document,
-    private signalrService: SignalRService,
-    private dialog: MatDialog,
-    private themeService: ThemeService,
-    private cdr: ChangeDetectorRef,
-    private clock: AnimationClockService,
-  ) {
-    this.look = themeService.current;
-    this.lookSub = themeService.appearance$.subscribe(look => this.look = look);
+  constructor() {
+    this.look = this.themeService.current;
+    this.lookSub = this.themeService.appearance$.subscribe(look => this.look = look);
   }
 
   ngAfterViewInit(): void {

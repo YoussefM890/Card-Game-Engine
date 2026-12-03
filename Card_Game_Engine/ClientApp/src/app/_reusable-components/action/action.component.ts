@@ -1,5 +1,5 @@
-import {Component, Input, OnInit} from '@angular/core';
-import {CommonModule} from '@angular/common';
+import {Component, OnInit, input, inject} from '@angular/core';
+
 import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {MatFormFieldModule} from "@angular/material/form-field";
 import {MatSelectModule} from "@angular/material/select";
@@ -16,9 +16,7 @@ import {SignalRService} from "../../shared/services/signalr.service";
 
 @Component({
   selector: 'app-action',
-  standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatSelectModule,
@@ -29,23 +27,23 @@ import {SignalRService} from "../../shared/services/signalr.service";
   styleUrl: './action.component.scss'
 })
 export class ActionComponent implements OnInit {
-  @Input() actionForm: FormGroup;
+  private fb = inject(FormBuilder);
+  private actionService = inject(ActionService);
+  private signalr = inject(SignalRService);
+
+  readonly actionForm = input<FormGroup>(undefined);
   actions: Action[] = [];
   actionsObject: { [key: string]: Action } = {};
   parameters: Parameter[][];
 
-  constructor(private fb: FormBuilder, private actionService: ActionService,
-              private signalr: SignalRService) {
-  }
-
   /** The action read as a sentence, with the values chosen so far. */
   get sentence(): string {
-    return renderSentence(this.actionsObject[this.actionForm.value.id], this.parametersArray.value,
+    return renderSentence(this.actionsObject[this.actionForm().value.id], this.parametersArray.value,
       cellLabelsOf(this.signalr.createGameForm?.value?.grid));
   }
 
   get parametersArray() {
-    return this.actionForm.get('parameters') as FormArray;
+    return this.actionForm().get('parameters') as FormArray;
   }
 
   ngOnInit(): void {
@@ -70,7 +68,7 @@ export class ActionComponent implements OnInit {
     this.parameters = []
     let usedParameters = new Set<ActionParameterEnum>()
     for (let i = 0; i < this.parametersArray.length; i++) {
-      const availableParameters = this.actionsObject[this.actionForm.value.id]?.parameters;
+      const availableParameters = this.actionsObject[this.actionForm().value.id]?.parameters;
       this.parameters.push(getAvailableParameters(availableParameters, usedParameters));
       const parameterId = this.parametersArray.at(i).value.id;
       if (parameterId != null) usedParameters.add(parameterId);

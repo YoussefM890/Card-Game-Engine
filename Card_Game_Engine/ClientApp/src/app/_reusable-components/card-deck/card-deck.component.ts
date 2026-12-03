@@ -3,9 +3,8 @@ import {CardComponent} from "../card/card.component";
 
 @Component({
   selector: 'app-card-deck',
-  standalone: true,
   imports: [
-    CardComponent
+    CardComponent,
   ],
   templateUrl: './card-deck.component.html',
   styleUrl: './card-deck.component.scss',

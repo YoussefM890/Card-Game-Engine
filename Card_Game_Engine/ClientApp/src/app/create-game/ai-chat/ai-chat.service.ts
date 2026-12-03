@@ -1,4 +1,4 @@
-import {Injectable, NgZone} from '@angular/core';
+import {Injectable, NgZone, inject} from '@angular/core';
 import {ConfigService} from "../../shared/services/config.service";
 
 export type AiRole = 'user' | 'assistant';
@@ -40,6 +40,9 @@ export interface AiMessage {
  */
 @Injectable({providedIn: 'root'})
 export class AiChatService {
+  private config = inject(ConfigService);
+  private zone = inject(NgZone);
+
   messages: AiMessage[] = [];
   providers: AiProvider[] = [];
   /** Key of the selected AiChoice (provider, or provider + model). */
@@ -52,9 +55,6 @@ export class AiChatService {
   busy = false;
   private abort?: AbortController;
   private providersLoaded?: Promise<void>;
-
-  constructor(private config: ConfigService, private zone: NgZone) {
-  }
 
   private get apiBase(): string {
     // Same origin: the backend serves the app, and the dev server (ng serve, any port) forwards /api to it.

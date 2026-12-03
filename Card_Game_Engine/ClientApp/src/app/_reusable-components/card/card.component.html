@@ -1,6 +1,6 @@
 <div class="card-wrapper">
-  <div #cardElm [class]="card.isFaceUp ? 'card' : 'card back back-' + look.cardBack">
-    @if (card.isFaceUp) {
+  <div #cardElm [class]="card().isFaceUp ? 'card' : 'card back back-' + look.cardBack">
+    @if (card().isFaceUp) {
       @if (look.cardFace === 'classic') {
         <img [alt]="altText" [src]="getCardImagePath()" class="card-image"/>
       } @else {

@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {MatCard, MatCardContent} from "@angular/material/card";
 import {MatButton, MatMiniFabButton} from "@angular/material/button";
 import {MatFormField, MatLabel} from "@angular/material/form-field";
@@ -11,7 +11,6 @@ import {MatTooltip} from "@angular/material/tooltip";
 
 @Component({
   selector: 'app-home',
-  standalone: true,
   imports: [
     MatCard,
     MatCardContent,
@@ -28,10 +27,10 @@ import {MatTooltip} from "@angular/material/tooltip";
   styleUrl: './home.component.scss'
 })
 export class HomeComponent {
-  roomId: string = null;
+  private service = inject(SignalRService);
+  themeService = inject(ThemeService);
 
-  constructor(private service: SignalRService, public themeService: ThemeService) {
-  }
+  roomId: string = null;
 
   toggleTheme() {
     this.themeService.toggleTheme();

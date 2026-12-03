@@ -1,7 +1,7 @@
-<div [formGroup]="parameterForm" class="parameter">
+<div [formGroup]="parameterForm()" class="parameter">
   <mat-form-field appearance="outline" class="compact-field param-select">
     <mat-select (selectionChange)="onParameterChange($event.value)" formControlName="id" placeholder="Parameter...">
-      @for (parameter of availableParameters; track parameter.id) {
+      @for (parameter of availableParameters(); track parameter.id) {
         <mat-option matTooltipPosition="right" [matTooltip]="parameter.description" [value]="parameter.id">{{ parameter.display }}</mat-option>
       }
     </mat-select>

@@ -1,4 +1,4 @@
-import {Component, Inject, OnDestroy} from '@angular/core';
+import {Component, OnDestroy, inject} from '@angular/core';
 import {MAT_DIALOG_DATA} from "@angular/material/dialog";
 import {DecimalPipe, NgTemplateOutlet} from "@angular/common";
 import {FormsModule} from "@angular/forms";
@@ -45,13 +45,15 @@ let lastSettings = {games: 200, maxMoves: 2000};
  */
 @Component({
   selector: 'app-test-game',
-  standalone: true,
   imports: [DialogHeaderComponent, FormsModule, MatIcon, MatTooltip, MatButton, MatIconButton, MatProgressSpinner,
-    DecimalPipe, NgTemplateOutlet],
+  DecimalPipe, NgTemplateOutlet],
   templateUrl: './test-game.component.html',
   styleUrl: './test-game.component.scss'
 })
 export class TestGameComponent implements OnDestroy {
+  data = inject<TestGameData>(MAT_DIALOG_DATA);
+  private simulate = inject(SimulateService);
+
   readonly kinds = GameTestKindEnum;
   readonly kindOptions: { value: GameTestKindEnum, label: string, hint: string }[] = [
     {value: GameTestKindEnum.Always, label: 'Always true', hint: 'Checked after every move of every game'},
@@ -73,8 +75,8 @@ export class TestGameComponent implements OnDestroy {
   /** Example games opened in the report, by key. */
   open = new Set<string>();
 
-  constructor(@Inject(MAT_DIALOG_DATA) public data: TestGameData, private simulate: SimulateService) {
-    this.tests = (data.tests ?? []).map(t => ({...t}));
+  constructor() {
+    this.tests = (this.data.tests ?? []).map(t => ({...t}));
   }
 
   ngOnDestroy() {

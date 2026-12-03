@@ -1,8 +1,8 @@
 import {VariableScopeEnum, VariableValue} from "../../../create-game/namespace/classes/variable";
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, input, inject} from '@angular/core';
 import {SignalRService} from "../../services/signalr.service";
 import {Subscription} from "rxjs";
-import {CommonModule} from "@angular/common";
+
 import {MatCardModule} from "@angular/material/card";
 import {MatIconModule} from "@angular/material/icon";
 import {MatChipsModule} from "@angular/material/chips";
@@ -11,29 +11,26 @@ import {Game, UserPlayerAssignment} from "../../../play-game/namespace/classes/g
 
 @Component({
   selector: 'app-player-role-display',
-  standalone: true,
   imports: [
-    CommonModule,
     MatCardModule,
     MatIconModule,
     MatChipsModule,
-    MatTooltipModule
+    MatTooltipModule,
   ],
   templateUrl: './player-role-display.component.html',
   styleUrl: './player-role-display.component.scss'
 })
 export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
-  @Input() game: Game | null = null; // Game object as source of truth
+  private signalrService = inject(SignalRService);
+
+  readonly game = input<Game | null>(null); // Game object as source of truth
   currentUserId: string | null = null;
 
   private gameSubscription?: Subscription;
   private userInfoSubscription?: Subscription;
 
-  constructor(private signalrService: SignalRService) {
-  }
-
   get userAssignments(): UserPlayerAssignment[] {
-    return this.game?.userAssignments || [];
+    return this.game()?.userAssignments || [];
   }
 
   get assignedUsers(): UserPlayerAssignment[] {
@@ -43,14 +40,14 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
   /** Seats played by bots, shown like players (as "Bot"). */
   get botAssignments(): UserPlayerAssignment[] {
     const seated = new Set(this.assignedUsers.map(a => a.playerId));
-    return (this.game?.botPlayerIds ?? []).filter(playerId => !seated.has(playerId)).map(playerId => ({
+    return (this.game()?.botPlayerIds ?? []).filter(playerId => !seated.has(playerId)).map(playerId => ({
       userId: 'bot:' + playerId, userName: 'Bot', playerId, isRoomOwner: false,
     }));
   }
 
   /** A person's seat that a bot also plays. */
   hasBot(assignment: UserPlayerAssignment): boolean {
-    return !assignment.userId.startsWith('bot:') && !!this.game?.botPlayerIds?.includes(assignment.playerId);
+    return !assignment.userId.startsWith('bot:') && !!this.game()?.botPlayerIds?.includes(assignment.playerId);
   }
 
   /** People in seats, then bots. */
@@ -79,24 +76,25 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
   }
 
   getPlayerForAssignment(assignment: UserPlayerAssignment): any {
-    if (!assignment.playerId || !this.game?.players) return null;
-    return this.game.players.find(p => p.id === assignment.playerId);
+    const game = this.game();
+    if (!assignment.playerId || !game?.players) return null;
+    return game.players.find(p => p.id === assignment.playerId);
   }
 
   /** Name of the player's team, or null when they play on their own. */
   getTeamName(assignment: UserPlayerAssignment): string | null {
     const player = this.getPlayerForAssignment(assignment);
-    const team = this.game?.teams?.find(t => t.id === player?.teamId);
+    const team = this.game()?.teams?.find(t => t.id === player?.teamId);
     return team && !team.solo ? team.name : null;
   }
 
   /** Game and team variable values this user may see ("Red Team: Tricks" for team values). */
   get sharedVariables(): { label: string, display: string }[] {
-    return (this.game?.variables ?? [])
+    return (this.game()?.variables ?? [])
       .filter(v => v.scope !== VariableScopeEnum.Player)
       .map(v => ({
         label: v.scope === VariableScopeEnum.Team
-          ? `${this.game?.teams?.find(t => t.id === v.ownerId)?.name ?? 'Team'}: ${v.name}`
+          ? `${this.game()?.teams?.find(t => t.id === v.ownerId)?.name ?? 'Team'}: ${v.name}`
           : v.name,
         display: v.display,
       }));
@@ -104,7 +102,7 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
 
   /** The player variable values of one player that this user may see. */
   getPlayerVariables(assignment: UserPlayerAssignment): VariableValue[] {
-    return (this.game?.variables ?? [])
+    return (this.game()?.variables ?? [])
       .filter(v => v.scope === VariableScopeEnum.Player && v.ownerId === assignment.playerId);
   }
 }

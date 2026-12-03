@@ -1,4 +1,4 @@
-import {Component, DestroyRef, NgZone, OnInit} from '@angular/core';
+import {Component, DestroyRef, NgZone, OnInit, inject} from '@angular/core';
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {MatIcon} from "@angular/material/icon";
 import {MatButton, MatIconButton} from "@angular/material/button";
@@ -15,22 +15,22 @@ const TOAST_MS = 4000;
  */
 @Component({
   selector: 'app-game-messages',
-  standalone: true,
   imports: [MatIcon, MatIconButton, MatButton],
   templateUrl: './game-messages.component.html',
   styleUrl: './game-messages.component.scss'
 })
 export class GameMessagesComponent implements OnInit {
+  private signalrService = inject(SignalRService);
+  private destroyRef = inject(DestroyRef);
+  private zone = inject(NgZone);
+  private clock = inject(AnimationClockService);
+
   toasts: GameMessage[] = [];
   banner: GameMessage | null = null;
   title: GameMessage | null = null;
 
   /** Messages whose step the board hasn't played yet. */
   private waiting: GameMessage[] = [];
-
-  constructor(private signalrService: SignalRService, private destroyRef: DestroyRef, private zone: NgZone,
-              private clock: AnimationClockService) {
-  }
 
   ngOnInit() {
     // SignalR callbacks can arrive outside Angular's zone; handle each message inside it so the view updates.

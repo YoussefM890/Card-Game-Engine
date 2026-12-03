@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {MatDialogClose, MatDialogContent} from '@angular/material/dialog';
 import {MatSlideToggle} from '@angular/material/slide-toggle';
 import {MatButton} from '@angular/material/button';
@@ -9,7 +9,6 @@ import {Appearance, PlayerAppearance, ThemeService} from '../../services/theme.s
 /** A player's own look on this browser: wins over the game's choices. */
 @Component({
   selector: 'app-appearance-settings',
-  standalone: true,
   imports: [DialogHeaderComponent, MatDialogContent, AppearancePickerComponent, MatSlideToggle, MatButton, MatDialogClose],
   template: `
     <app-dialog-header icon="palette" title="Look & feel"></app-dialog-header>
@@ -49,10 +48,12 @@ import {Appearance, PlayerAppearance, ThemeService} from '../../services/theme.s
   `]
 })
 export class AppearanceSettingsComponent {
+  private themeService = inject(ThemeService);
+
   choice: PlayerAppearance;
 
-  constructor(private themeService: ThemeService) {
-    this.choice = themeService.playerChoice;
+  constructor() {
+    this.choice = this.themeService.playerChoice;
   }
 
   change(value: Appearance) {

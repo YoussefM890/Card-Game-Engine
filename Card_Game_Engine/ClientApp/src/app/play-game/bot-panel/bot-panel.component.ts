@@ -1,4 +1,4 @@
-import {Component, Input} from '@angular/core';
+import {Component, input, inject} from '@angular/core';
 import {AsyncPipe} from "@angular/common";
 import {FormsModule} from "@angular/forms";
 import {MatButton, MatIconButton} from "@angular/material/button";
@@ -18,7 +18,6 @@ import {Observable} from "rxjs";
  */
 @Component({
   selector: 'app-bot-panel',
-  standalone: true,
   imports: [
     AsyncPipe, FormsModule, MatButton, MatIconButton, MatIcon, MatSelect, MatOption, MatFormField, MatLabel,
     MatInput, MatSuffix, MatTooltip,
@@ -27,7 +26,9 @@ import {Observable} from "rxjs";
   styleUrl: './bot-panel.component.scss'
 })
 export class BotPanelComponent {
-  @Input() game: Game | null = null;
+  private signalr = inject(SignalRService);
+
+  readonly game = input<Game | null>(null);
 
   readonly modes = BotModeEnum;
   readonly modeOptions = [
@@ -40,15 +41,16 @@ export class BotPanelComponent {
   /** The seat picked in "Add a bot". */
   seatToAdd: number | null = null;
 
-  constructor(private signalr: SignalRService) {
-    this.panel$ = signalr.botPanel$;
+  constructor() {
+    this.panel$ = this.signalr.botPanel$;
   }
 
   /** Seats no bot plays yet (a person may sit there too: they then see the seat and the bot plays it). */
   get freeSeats(): { id: number, role: string }[] {
-    if (!this.game?.players) return [];
-    const taken = new Set<number>(this.game.botPlayerIds ?? []);
-    return this.game.players.filter(p => !taken.has(p.id));
+    const game = this.game();
+    if (!game?.players) return [];
+    const taken = new Set<number>(game.botPlayerIds ?? []);
+    return game.players.filter(p => !taken.has(p.id));
   }
 
   addBot() {

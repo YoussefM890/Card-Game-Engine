@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {ConfigService} from "./config.service";
 
 /** Mirrors the backend's CheckSeverityEnum. */
@@ -33,8 +33,8 @@ const CLEANUP_KEY = 'cge.import.removeDefaults';
  */
 @Injectable({providedIn: 'root'})
 export class GameCheckService {
-  constructor(private config: ConfigService) {
-  }
+  private config = inject(ConfigService);
+
 
   /**
    * Whether importing removes parameters that only repeat their default. Off by default so an import

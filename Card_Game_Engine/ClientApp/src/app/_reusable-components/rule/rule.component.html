@@ -1,16 +1,16 @@
-<div [class.collapsed]="collapsed" [class.inner]="inner" [formGroup]="ruleForm" class="rule">
+<div [class.collapsed]="collapsed" [class.inner]="inner()" [formGroup]="ruleForm()" class="rule">
   <div class="rule-head">
-    @if (!inner) {
+    @if (!inner()) {
       <button (click)="collapsed = !collapsed" [attr.aria-expanded]="!collapsed"
               [attr.aria-label]="collapsed ? 'Open rule' : 'Fold rule'" class="fold-btn" type="button">
         <mat-icon>{{ collapsed ? 'chevron_right' : 'expand_more' }}</mat-icon>
       </button>
     }
     <!-- What the rule is for (optional; the AI fills it in to explain its intention) -->
-    <textarea [placeholder]="inner ? 'Inner rule (optional note)' : 'Name this rule (optional)'" aria-label="Rule description"
+    <textarea [placeholder]="inner() ? 'Inner rule (optional note)' : 'Name this rule (optional)'" aria-label="Rule description"
               cdkTextareaAutosize class="rule-description"
               formControlName="description" rows="1"></textarea>
-    @if (!inner) {
+    @if (!inner()) {
       <!-- Finish this rule before others react (engine: Rule.FinishFirst) -->
       <button (click)="toggleFinishFirst()" [attr.aria-pressed]="finishFirst" [class.on]="finishFirst"
               class="finish-first-btn" type="button"
@@ -28,7 +28,7 @@
   <div [hidden]="collapsed" class="steps">
     <!-- WHEN / IF: the triggers -->
     <div class="step-group cat-trigger">
-      <div class="keyword">{{ inner ? 'IF' : 'WHEN' }}</div>
+      <div class="keyword">{{ inner() ? 'IF' : 'WHEN' }}</div>
       <div #triggerDropList="cdkDropList"
            (cdkDropListDropped)="onTriggerDrop($event)"
            [cdkDropListConnectedTo]="getConnectedTriggerLists()"
@@ -131,7 +131,7 @@
     <div aria-label="Add a step" class="add-steps" role="group">
       <button (click)="addTrigger()" class="add-step-btn cat-trigger" type="button">
         <mat-icon>add</mat-icon>
-        {{ inner ? 'If' : 'When' }}
+        {{ inner() ? 'If' : 'When' }}
       </button>
       <button (click)="addAction()" class="add-step-btn cat-action" type="button">
         <mat-icon>add</mat-icon>

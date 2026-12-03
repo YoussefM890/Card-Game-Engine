@@ -1,4 +1,4 @@
-import {Component, DestroyRef, Inject} from '@angular/core';
+import {Component, DestroyRef, inject} from '@angular/core';
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {debounceTime, Subject} from "rxjs";
 import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
@@ -53,7 +53,6 @@ export interface EditVariablesResult {
 /** Lets the creator define the game's variables and see every card's card variable values. */
 @Component({
   selector: 'app-edit-variables',
-  standalone: true,
   imports: [
     ReactiveFormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatHint, MatLabel, MatInput, MatSelect,
     MatOption, MatTooltip, DialogHeaderComponent, DragDropModule,
@@ -62,6 +61,12 @@ export interface EditVariablesResult {
   styleUrl: './edit-variables.component.scss'
 })
 export class EditVariablesComponent {
+  data = inject<EditVariablesData>(MAT_DIALOG_DATA);
+  private fb = inject(FormBuilder);
+  private checker = inject(GameCheckService);
+  private destroyRef = inject(DestroyRef);
+  private dialogRef = inject<MatDialogRef<EditVariablesComponent, EditVariablesResult>>(MatDialogRef);
+
   readonly typeOptions = variableTypeOptions;
   readonly scopeOptions;
   readonly audienceOptions;
@@ -87,13 +92,9 @@ export class EditVariablesComponent {
   private readonly refreshes = new Subject<void>();
   private requestNo = 0;
 
-  constructor(@Inject(MAT_DIALOG_DATA) public data: EditVariablesData,
-              private fb: FormBuilder,
-              private checker: GameCheckService,
-              private destroyRef: DestroyRef,
-              private dialogRef: MatDialogRef<EditVariablesComponent, EditVariablesResult>) {
+  constructor() {
     // Team choices only make sense when the Teams feature is on (or a variable already uses them).
-    const usesTeams = data.teamsEnabled || data.variables.some(v =>
+    const usesTeams = this.data.teamsEnabled || this.data.variables.some(v =>
       v.scope === VariableScopeEnum.Team ||
       v.visibility?.audiences?.some(a => a === AudienceEnum.OwnersTeam || a === AudienceEnum.SpecificTeams));
     this.scopeOptions = variableScopeOptions.filter(o => usesTeams || o.value !== VariableScopeEnum.Team);
@@ -101,7 +102,7 @@ export class EditVariablesComponent {
       usesTeams || (o.value !== AudienceEnum.OwnersTeam && o.value !== AudienceEnum.SpecificTeams));
 
     this.form = this.fb.group({variables: this.fb.array([])});
-    for (const variable of data.variables) this.variablesArray.push(this.variableGroup(variable));
+    for (const variable of this.data.variables) this.variablesArray.push(this.variableGroup(variable));
     for (const variable of this.variablesArray.controls) {
       const audiences = variable.get('visibility.audiences');
       this.lastAudiences.set(audiences, audiences.value ?? []);
@@ -109,7 +110,7 @@ export class EditVariablesComponent {
     }
 
     // The table follows every change (formulas, exceptions, new card variables, pins), like a spreadsheet.
-    data.startingDeck.forEach((card, index) => {
+    this.data.startingDeck.forEach((card, index) => {
       if (card.values && Object.keys(card.values).length) this.pins[index] = {...card.values};
     });
     this.refreshes.pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef))

@@ -1,8 +1,8 @@
-import {AfterViewInit, ChangeDetectorRef, Component, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
-import {CommonModule} from '@angular/common';
+import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, input, inject} from '@angular/core';
+
 import {AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {ActionComponent} from "../action/action.component";
-import {MatButton, MatIconButton} from "@angular/material/button";
+
 import {TriggerComponent} from "../trigger/trigger.component";
 import {CdkDragDrop, CdkDropList, DragDropModule, moveItemInArray} from '@angular/cdk/drag-drop';
 import {RuleDragDropService} from './rule-drag-drop.service';
@@ -17,13 +17,9 @@ import {SignalRService} from '../../shared/services/signalr.service';
 
 @Component({
   selector: 'app-rule',
-  standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     ActionComponent,
-    MatButton,
-    MatIconButton,
     TriggerComponent,
     DragDropModule,
     MatIcon,
@@ -34,9 +30,15 @@ import {SignalRService} from '../../shared/services/signalr.service';
   styleUrl: './rule.component.scss'
 })
 export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
-  @Input() ruleForm: FormGroup;
+  private fb = inject(FormBuilder);
+  dragDropService = inject(RuleDragDropService);
+  private cdr = inject(ChangeDetectorRef);
+  private triggerService = inject(TriggerService);
+  private signalr = inject(SignalRService);
+
+  readonly ruleForm = input<FormGroup>(undefined);
   /** An inner rule (inside another rule): it reads "IF" and can't fold. */
-  @Input() inner = false;
+  readonly inner = input(false);
   /** A folded rule shows one summary line. Rules that already have steps start folded. */
   collapsed = false;
 
@@ -54,15 +56,6 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private listsSub: Subscription;
 
-  constructor(
-    private fb: FormBuilder,
-    public dragDropService: RuleDragDropService,
-    private cdr: ChangeDetectorRef,
-    private triggerService: TriggerService,
-    private signalr: SignalRService,
-  ) {
-  }
-
   /** "When the game starts · 2 actions · 1 inner rule" for a folded rule. */
   get summary(): string {
     const labels = cellLabelsOf(this.signalr.createGameForm?.value?.grid);
@@ -78,19 +71,19 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   get actions(): FormArray {
-    return this.ruleForm.get('actions') as FormArray;
+    return this.ruleForm().get('actions') as FormArray;
   }
 
   get triggers(): FormArray {
-    return this.ruleForm.get('triggers') as FormArray;
+    return this.ruleForm().get('triggers') as FormArray;
   }
 
   get rules(): FormArray {
-    return this.ruleForm.get('rules') as FormArray;
+    return this.ruleForm().get('rules') as FormArray;
   }
 
   ngOnInit(): void {
-    this.collapsed = !this.inner && (this.triggers.length > 0 || this.actions.length > 0 || this.rules.length > 0);
+    this.collapsed = !this.inner() && (this.triggers.length > 0 || this.actions.length > 0 || this.rules.length > 0);
     this.triggersSub = this.triggerService.triggers$.subscribe(triggers => {
       this.triggerDefinitions = Object.fromEntries(triggers.map(t => [t.id, t]));
     });
@@ -156,14 +149,14 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
 
   /** "Finish first" is on for this rule (rules saved before v0.30 have no control yet: off). */
   get finishFirst(): boolean {
-    return !!this.ruleForm.get('finishFirst')?.value;
+    return !!this.ruleForm().get('finishFirst')?.value;
   }
 
   toggleFinishFirst() {
-    const control = this.ruleForm.get('finishFirst');
+    const control = this.ruleForm().get('finishFirst');
     if (control) control.setValue(!control.value);
-    else this.ruleForm.addControl('finishFirst', new FormControl(true));
-    this.ruleForm.markAsDirty();
+    else this.ruleForm().addControl('finishFirst', new FormControl(true));
+    this.ruleForm().markAsDirty();
   }
 
   addInnerRule() {

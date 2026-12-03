@@ -1,4 +1,4 @@
-import {Component, Inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, inject} from '@angular/core';
 import {AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {ReferenceEnum} from "./_namespace/enums/reference.enum";
 import {ValueTypeEnum} from "./_namespace/enums/value-type.enum";
@@ -7,7 +7,7 @@ import {SelectOption} from "../../../shared/models/classes/select-option";
 import {Operator} from "./_namespace/classes/operator";
 import {FilterCondition} from "./_namespace/classes/filter-condition";
 import {filterConditions} from "./_namespace/constants/filter-conditions";
-import {MatTooltip} from "@angular/material/tooltip";
+
 import {NgTemplateOutlet} from "@angular/common";
 import {MatIcon} from "@angular/material/icon";
 import {MatButton, MatIconButton} from "@angular/material/button";
@@ -21,20 +21,22 @@ import {cardVariableConditions} from "./_namespace/constants/card-variable-condi
 
 @Component({
   selector: 'app-filter-modal',
-  standalone: true,
   imports: [
     FormsModule,
-    MatTooltip,
     NgTemplateOutlet,
     ReactiveFormsModule,
     MatIcon,
     MatIconButton,
-    MatButton
+    MatButton,
   ],
   templateUrl: './filter-modal.component.html',
   styleUrl: './filter-modal.component.scss'
 })
 export class FilterModalComponent implements OnInit, OnDestroy {
+  data = inject(MAT_DIALOG_DATA);
+  dialogRef = inject<MatDialogRef<FilterModalComponent>>(MatDialogRef);
+  private fb = inject(FormBuilder);
+
   filterTemplate: FilterTemplate;
   filterForm: FormGroup;
   logicalOperatorEnum = LogicalOperatorEnum;
@@ -43,11 +45,9 @@ export class FilterModalComponent implements OnInit, OnDestroy {
   /** What a condition can test: the filter's fixed properties, then the game's card variables. */
   conditions: FilterConditionTemplate[];
 
-  constructor(@Inject(MAT_DIALOG_DATA) public data: any,
-              public dialogRef: MatDialogRef<FilterModalComponent>,
-              private fb: FormBuilder) {
-    this.filterTemplate = filters[data.filterType]
-    this.conditions = [...this.filterTemplate.conditions, ...cardVariableConditions(data.variables ?? [])];
+  constructor() {
+    this.filterTemplate = filters[this.data.filterType]
+    this.conditions = [...this.filterTemplate.conditions, ...cardVariableConditions(this.data.variables ?? [])];
   }
 
   /** The condition template for an id (a select gives ids back as text: "0", "v12"). */

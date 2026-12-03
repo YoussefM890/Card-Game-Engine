@@ -1,13 +1,12 @@
-import {Inject, Injectable} from '@angular/core';
-import {DOCUMENT} from "@angular/common";
+import {Injectable, DOCUMENT, inject} from '@angular/core';
+
 
 @Injectable({
   providedIn: 'root'
 })
 export class ConfigService {
+  private document = inject<Document>(DOCUMENT);
 
-  constructor(@Inject(DOCUMENT) private document: Document) {
-  }
 
   get baseUrl(): string {
     return `${this.document.location.protocol}//${this.document.location.host}`;

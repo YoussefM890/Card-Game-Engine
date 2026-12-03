@@ -1,4 +1,4 @@
-import {Component, EventEmitter, InjectionToken, Injector, Input, OnChanges, Output, Type} from '@angular/core';
+import {Component, InjectionToken, Injector, OnChanges, Type, input, output, inject} from '@angular/core';
 import {NgComponentOutlet} from '@angular/common';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {Subject} from 'rxjs';
@@ -66,11 +66,10 @@ class SectionRef {
  */
 @Component({
   selector: 'app-section-host',
-  standalone: true,
   imports: [NgComponentOutlet],
   template: `
     @if (injector) {
-      <ng-container *ngComponentOutlet="component; injector: injector"></ng-container>
+      <ng-container *ngComponentOutlet="component(); injector: injector"></ng-container>
     }
   `,
   styles: [`
@@ -87,25 +86,24 @@ class SectionRef {
     :host ::ng-deep .mat-mdc-dialog-actions {
       padding: 16px 0 0 !important;
     }
-  `]
+  `],
 })
 export class SectionHostComponent implements OnChanges {
-  @Input({required: true}) component: Type<unknown>;
-  @Input() data: unknown;
+  private parent = inject(Injector);
+
+  readonly component = input.required<Type<unknown>>();
+  readonly data = input<unknown>(undefined);
   /** The component asked to close: `result` is what it returns (undefined = discard). */
-  @Output() closed = new EventEmitter<unknown>();
+  readonly closed = output<unknown>();
 
   injector: Injector | null = null;
-
-  constructor(private parent: Injector) {
-  }
 
   ngOnChanges(): void {
     // A new injector makes the outlet build a fresh component.
     this.injector = Injector.create({
       parent: this.parent,
       providers: [
-        {provide: MAT_DIALOG_DATA, useValue: this.data},
+        {provide: MAT_DIALOG_DATA, useValue: this.data()},
         {provide: MatDialogRef, useValue: new SectionRef(result => this.closed.emit(result))},
         {provide: EMBEDDED_SECTION, useValue: true},
       ],

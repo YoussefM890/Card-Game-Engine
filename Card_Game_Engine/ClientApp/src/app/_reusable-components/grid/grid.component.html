@@ -1,24 +1,24 @@
 <div
-  [class.on-table]="onTable"
-  [ngStyle]="{'grid-template-columns': 'repeat(' + cols + ', 1fr)', 'grid-template-rows': 'repeat(' + rows + ', 1fr)'}"
+  [class.on-table]="onTable()"
+  [ngStyle]="{'grid-template-columns': 'repeat(' + cols() + ', 1fr)', 'grid-template-rows': 'repeat(' + rows() + ', 1fr)'}"
   class="grid-container"
 >
   @if (mode === GridDisplayMode.DECK) {
-    @for (gridItem of grid; track gridItem.id) {
+    @for (gridItem of grid(); track gridItem.id) {
       @if (gridItem.unused) {
         <div class="grid-item unused" aria-hidden="true"></div>
       } @else {
       <div class="grid-item disable-text-selection" (click)="onCellClick(gridItem)"
            [attr.data-cell-id]="gridItem.id"
-           [class.blocked]="blockedCells?.has(gridItem.id)"
+           [class.blocked]="blockedCells()?.has(gridItem.id)"
            [class.empty]="!gridItem.topCard"
            [class.labeled]="!!gridItem.label"
-           [class.movable]="movableCells?.has(gridItem.id)"
+           [class.movable]="movableCells()?.has(gridItem.id)"
            [style]="getItemStyle(gridItem.id)" [attr.title]="gridItem.label || null"
       >
         @if (gridItem.topCard) {
           <app-card class="max" [card]="gridItem.topCard"></app-card>
-          @if (onTable && gridItem.label) {
+          @if (onTable() && gridItem.label) {
             <span class="cell-label under">{{ gridItem.label }}</span>
           }
         } @else if (gridItem.label) {
@@ -34,13 +34,13 @@
       </div>
     }
   } @else if (mode === GridDisplayMode.INDEX) {
-    @for (value of range(cols * rows); track value) {
+    @for (value of range(cols() * rows()); track value) {
       <div (click)="onCellClick(value)" class="grid-item disable-text-selection" [style]="getItemStyle(value)"
-           [class.unused-cell]="unusedCells?.includes(value)"
-           [class.deck-cell]="deckCell === value"
-           [attr.title]="unusedCells?.includes(value) ? 'Not used' : (labels?.[value] || null)">
+           [class.unused-cell]="unusedCells()?.includes(value)"
+           [class.deck-cell]="deckCell() === value"
+           [attr.title]="unusedCells()?.includes(value) ? 'Not used' : (labels?.[value] || null)">
         <span>{{ $index }}</span>
-        @if (deckCell === value) {
+        @if (deckCell() === value) {
           <span class="deck-badge" title="The starting deck is placed here">Deck</span>
         }
         @if (labels?.[value]) {

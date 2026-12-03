@@ -1,4 +1,4 @@
-import {Component, Inject} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {FormsModule} from "@angular/forms";
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {MatButton, MatIconButton} from "@angular/material/button";
@@ -45,7 +45,6 @@ export interface EditPermissionsData {
  */
 @Component({
   selector: 'app-edit-permissions',
-  standalone: true,
   imports: [
     FormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatHint, MatLabel, MatInput, MatSelect,
     MatOption, MatTooltip, MatButtonToggleModule, DragDropModule, DialogHeaderComponent,
@@ -55,6 +54,9 @@ export interface EditPermissionsData {
   styleUrl: './edit-permissions.component.scss'
 })
 export class EditPermissionsComponent {
+  data = inject<EditPermissionsData>(MAT_DIALOG_DATA);
+  private dialogRef = inject<MatDialogRef<EditPermissionsComponent, MovePermissionSettings>>(MatDialogRef);
+
   readonly effectOptions = effectOptions;
   readonly directionOptions = directionOptions;
   readonly visibilityOptions = moveVisibilityOptions;
@@ -64,10 +66,9 @@ export class EditPermissionsComponent {
   /** The line whose cell picker is open (null = none). */
   pickingCellsFor: MovePermission | null = null;
 
-  constructor(@Inject(MAT_DIALOG_DATA) public data: EditPermissionsData,
-              private dialogRef: MatDialogRef<EditPermissionsComponent, MovePermissionSettings>) {
+  constructor() {
     // Work on a copy: Cancel (closing the dialog) leaves the game unchanged.
-    this.settings = normalizePermissions(JSON.parse(JSON.stringify(data.permissions ?? {})));
+    this.settings = normalizePermissions(JSON.parse(JSON.stringify(this.data.permissions ?? {})));
   }
 
   addEntry() {

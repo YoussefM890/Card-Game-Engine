@@ -19,7 +19,7 @@
 
     // 2. Adjust the container shape
     .mdc-text-field--outlined {
-      --mdc-outlined-text-field-container-shape: 4px;
+      --mat-form-field-outlined-container-shape: 4px;
       // Force the flex container height
       height: 28px !important;
     }

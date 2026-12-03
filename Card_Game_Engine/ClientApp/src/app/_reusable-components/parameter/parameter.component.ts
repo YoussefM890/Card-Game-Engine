@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges} from '@angular/core';
+import {Component, OnChanges, OnInit, SimpleChanges, input, output, inject} from '@angular/core';
 import {FormArray, FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {MatFormFieldModule} from "@angular/material/form-field";
 import {MatSelectModule} from "@angular/material/select";
@@ -19,7 +19,6 @@ import {VariableDefinition, VariableTypeEnum} from "../../create-game/namespace/
 
 @Component({
   selector: 'app-parameter',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -28,30 +27,31 @@ import {VariableDefinition, VariableTypeEnum} from "../../create-game/namespace/
     MatInputModule,
     MatIconModule,
     MatButtonModule,
-    MatTooltipModule
+    MatTooltipModule,
   ],
   templateUrl: './parameter.component.html',
-  styleUrl: './parameter.component.scss',
+  styleUrl: './parameter.component.scss'
 })
 export class ParameterComponent implements OnInit, OnChanges {
+  private dialog = inject(MatDialog);
+  private signalRService = inject(SignalRService);
+
   protected readonly Array = Array;
-  @Input() parameterForm: FormGroup;
-  @Input() availableParameters: Parameter[] = [];
+  readonly parameterForm = input<FormGroup>(undefined);
+  readonly availableParameters = input<Parameter[]>([]);
   /** The other parameters of the same trigger/action (a VariableValue reads its variable from them). */
-  @Input() siblings: FormArray | null = null;
-  @Output() parameterChange: EventEmitter<number> = new EventEmitter<number>();
+  readonly siblings = input<FormArray | null>(null);
+  readonly parameterChange = output<number>();
   selectedParameter: Parameter;
   types = ParameterValueTypeEnum;
   variableTypes = VariableTypeEnum;
 
-  constructor(private dialog: MatDialog, private signalRService: SignalRService) {
-  }
-
   /** For a VariableValue parameter: the variable chosen in the sibling parameter it depends on. */
   get variable(): VariableDefinition | undefined {
     const dependsOn = this.selectedParameter?.dependsOn;
-    if (dependsOn == null || !this.siblings) return undefined;
-    const variableId = this.siblings.value.find((p: any) => p.id === dependsOn)?.value;
+    const siblings = this.siblings();
+    if (dependsOn == null || !siblings) return undefined;
+    const variableId = siblings.value.find((p: any) => p.id === dependsOn)?.value;
     const variables: VariableDefinition[] = this.signalRService.createGameForm.value.variables ?? [];
     return variables.find(v => String(v.id) === String(variableId));
   }
@@ -165,11 +165,12 @@ export class ParameterComponent implements OnInit, OnChanges {
   }
 
   private initParameter() {
-    if (!this.availableParameters || !this.parameterForm) {
+    const availableParameters = this.availableParameters();
+    if (!availableParameters || !this.parameterForm()) {
       return;
     }
 
-    this.selectedParameter = this.availableParameters.find(p => p.id === this.parameterForm.value.id);
+    this.selectedParameter = availableParameters.find(p => p.id === this.parameterForm().value.id);
 
     // Ensure value control exists before accessing
     if (this.selectedParameter?.type === ParameterValueTypeEnum.MultiSelect && this.valueControl) {
@@ -189,12 +190,12 @@ export class ParameterComponent implements OnInit, OnChanges {
   }
 
   onParameterChange(paramId: number) {
-    this.selectedParameter = this.availableParameters.find(p => p.id === paramId);
+    this.selectedParameter = this.availableParameters().find(p => p.id === paramId);
     this.parameterChange.emit(paramId);
   }
 
   get valueControl() {
-    return this.parameterForm.get('value');
+    return this.parameterForm().get('value');
   }
 
   openPositionsSelectorModal(event: any) {

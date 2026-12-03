@@ -1,4 +1,4 @@
-import {AfterViewChecked, Component, ElementRef, ViewChild} from '@angular/core';
+import {AfterViewChecked, Component, ElementRef, ViewChild, inject} from '@angular/core';
 import {AsyncPipe} from "@angular/common";
 import {MatIcon} from "@angular/material/icon";
 import {MatTooltip} from "@angular/material/tooltip";
@@ -15,12 +15,13 @@ type Tab = 'rules' | 'variables' | 'log';
  */
 @Component({
   selector: 'app-debug-panel',
-  standalone: true,
   imports: [AsyncPipe, MatIcon, MatTooltip],
   templateUrl: './debug-panel.component.html',
   styleUrl: './debug-panel.component.scss'
 })
 export class DebugPanelComponent implements AfterViewChecked {
+  private signalr = inject(SignalRService);
+
   readonly modes = DebugModeEnum;
   readonly kinds = LogKindEnum;
   readonly view$: Observable<DebugView | null>;
@@ -36,8 +37,8 @@ export class DebugPanelComponent implements AfterViewChecked {
 
   private view: DebugView | null = null;
 
-  constructor(private signalr: SignalRService) {
-    this.view$ = signalr.debug$.pipe(tap(view => {
+  constructor() {
+    this.view$ = this.signalr.debug$.pipe(tap(view => {
       this.view = view;
       if (view && view.log.length !== this.logLength) {
         this.logLength = view.log.length;

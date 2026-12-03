@@ -1,4 +1,4 @@
-import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnDestroy, ViewChild} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnDestroy, ViewChild, inject} from '@angular/core';
 import {FormBuilder, FormsModule} from "@angular/forms";
 import {MatDialogActions, MatDialogContent, MatDialogRef} from "@angular/material/dialog";
 import {MatButton, MatIconButton, MatMiniFabButton} from "@angular/material/button";
@@ -26,7 +26,6 @@ interface GameSummary {
 
 @Component({
   selector: 'app-ai-chat',
-  standalone: true,
   imports: [
     GameChecksComponent,
     FormsModule,
@@ -50,6 +49,14 @@ interface GameSummary {
   styleUrl: './ai-chat.component.scss'
 })
 export class AiChatComponent implements AfterViewInit, OnDestroy {
+  chat = inject(AiChatService);
+  private dialogRef = inject<MatDialogRef<AiChatComponent>>(MatDialogRef);
+  private fb = inject(FormBuilder);
+  private signalr = inject(SignalRService);
+  private cdr = inject(ChangeDetectorRef);
+  private catalog = inject(CatalogService);
+  private checker = inject(GameCheckService);
+
   draft = '';
   openJson = new Set<AiMessage>();
   loadErrors = new Map<AiMessage, string>();
@@ -62,15 +69,6 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
 
   @ViewChild('scroller') scroller: ElementRef<HTMLElement>;
   @ViewChild('input') input: ElementRef<HTMLTextAreaElement>;
-
-  constructor(public chat: AiChatService,
-              private dialogRef: MatDialogRef<AiChatComponent>,
-              private fb: FormBuilder,
-              private signalr: SignalRService,
-              private cdr: ChangeDetectorRef,
-              private catalog: CatalogService,
-              private checker: GameCheckService) {
-  }
 
   // Re-render once a second so the "Thinking… m:ss" timer advances.
   private ticker = setInterval(() => {

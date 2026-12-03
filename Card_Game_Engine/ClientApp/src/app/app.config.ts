@@ -1,13 +1,11 @@
-import {ApplicationConfig, importProvidersFrom} from '@angular/core';
+import {ApplicationConfig, provideZoneChangeDetection} from "@angular/core";
 import {provideRouter} from '@angular/router';
 
 import {routes} from './app.routes';
-import {provideClientHydration} from '@angular/platform-browser';
 import {provideAnimationsAsync} from '@angular/platform-browser/animations/async';
 import {provideMarkdown} from "ngx-markdown";
-import {HttpClientModule} from "@angular/common/http";
+import {provideHttpClient} from "@angular/common/http";
 import {MAT_TOOLTIP_DEFAULT_OPTIONS, MatTooltipDefaultOptions} from "@angular/material/tooltip";
-
 /**
  * Tooltips never get in the way: the pointer passes through them (so the option or button under a tooltip can
  * still be hovered and clicked), and they wait a moment before showing. Tooltips on list options sit to the
@@ -22,11 +20,11 @@ const tooltipDefaults: MatTooltipDefaultOptions = {
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    {provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: tooltipDefaults},
-    provideRouter(routes),
-    provideClientHydration(),
+    // Still on zone.js (Angular 21 apps are zoneless by default); going zoneless is a later step.
+    provideZoneChangeDetection(),
+    {provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: tooltipDefaults},    provideRouter(routes),
     provideAnimationsAsync(),
-    importProvidersFrom(HttpClientModule),
+    provideHttpClient(),
     provideMarkdown(),
   ]
 };

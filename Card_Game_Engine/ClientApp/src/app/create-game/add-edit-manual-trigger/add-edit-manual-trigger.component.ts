@@ -1,4 +1,4 @@
-import {Component, Inject, OnInit} from '@angular/core';
+import {Component, OnInit, inject} from '@angular/core';
 import {ButtonWhenUnavailableEnum, MAX_MANUAL_TRIGGERS} from "../namespace/classes/manual-trigger";
 import {FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {
@@ -33,7 +33,6 @@ export interface Data {
 }
 @Component({
   selector: 'app-add-edit-button',
-  standalone: true,
   imports: [
     MatTable,
     ReactiveFormsModule,
@@ -60,6 +59,11 @@ export interface Data {
   styleUrl: './add-edit-manual-trigger.component.scss'
 })
 export class AddEditManualTriggerComponent implements OnInit {
+  data = inject<Data>(MAT_DIALOG_DATA);
+  private fb = inject(FormBuilder);
+  private dialogRef = inject<MatDialogRef<AddEditManualTriggerComponent>>(MatDialogRef);
+  private signalrService = inject(SignalRService);
+
   form: FormGroup;
   readonly maxTriggers = MAX_MANUAL_TRIGGERS;
   readonly whenUnavailable = ButtonWhenUnavailableEnum;
@@ -67,14 +71,6 @@ export class AddEditManualTriggerComponent implements OnInit {
   dataSource = []
   visibilityOptions = visibilityOptions.filter(option => option.value !== VisibilityEnum.None)
   players: Player[] = [];
-
-  //add mad dialog data to constructor
-  constructor(@Inject(MAT_DIALOG_DATA) public data: Data,
-              private fb: FormBuilder,
-              private dialogRef: MatDialogRef<AddEditManualTriggerComponent>,
-              private signalrService: SignalRService,
-  ) {
-  }
 
   get manualTriggersArray() {
     return this.form.get('manualTriggers') as FormArray;

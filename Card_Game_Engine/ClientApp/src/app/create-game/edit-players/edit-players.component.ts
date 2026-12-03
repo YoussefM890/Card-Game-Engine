@@ -1,4 +1,4 @@
-import {Component, Inject} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {recreateFormArray, validateForm} from "../../shared/functions/global";
@@ -27,7 +27,6 @@ import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/di
 
 @Component({
   selector: 'app-edit-players',
-  standalone: true,
   imports: [
     FormsModule,
     MatButton,
@@ -49,12 +48,16 @@ import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/di
     MatTable,
     ReactiveFormsModule,
     MatHeaderCellDef,
-    DialogHeaderComponent
+    DialogHeaderComponent,
   ],
   templateUrl: './edit-players.component.html',
   styleUrl: './edit-players.component.scss'
 })
 export class EditPlayersComponent {
+  data = inject(MAT_DIALOG_DATA);
+  private fb = inject(FormBuilder);
+  private dialogRef = inject<MatDialogRef<AddEditManualTriggerComponent>>(MatDialogRef);
+
   form: FormGroup;
   displayedColumns: string[] = ['role', 'description', 'side', 'delete'];
   /** Teams module on: show the teams editor and the Team column. */
@@ -62,13 +65,6 @@ export class EditPlayersComponent {
   dataSource = []
   perspectiveOptions = perspectiveOptions;
   usedIds: number[] = [];
-
-  //add mad dialog data to constructor
-  constructor(@Inject(MAT_DIALOG_DATA) public data: any,
-              private fb: FormBuilder,
-              private dialogRef: MatDialogRef<AddEditManualTriggerComponent>,
-  ) {
-  }
 
   get playersArray() {
     return this.form.get('players') as FormArray;

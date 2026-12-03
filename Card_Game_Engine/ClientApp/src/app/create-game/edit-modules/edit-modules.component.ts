@@ -1,4 +1,4 @@
-import {Component, Inject} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {MatButton} from "@angular/material/button";
 import {MatSlideToggle} from "@angular/material/slide-toggle";
@@ -25,19 +25,21 @@ export interface EditModulesResult {
 /** Lets the creator switch feature modules and play options on and off for this game. */
 @Component({
   selector: 'app-edit-modules',
-  standalone: true,
   imports: [MatButton, MatSlideToggle, MatIcon, DialogHeaderComponent],
   templateUrl: './edit-modules.component.html',
   styleUrl: './edit-modules.component.scss'
 })
 export class EditModulesComponent {
+  private dialogRef = inject<MatDialogRef<EditModulesComponent, EditModulesResult>>(MatDialogRef);
+
   readonly modules: ModuleDefinition[];
   private readonly chosen: Set<string>;
   private readonly used: Set<string>;
   allowUndo: boolean;
 
-  constructor(@Inject(MAT_DIALOG_DATA) data: EditModulesData,
-              private dialogRef: MatDialogRef<EditModulesComponent, EditModulesResult>) {
+  constructor() {
+    const data = inject<EditModulesData>(MAT_DIALOG_DATA);
+
     this.modules = data.modules.filter(m => !m.alwaysOn);
     this.chosen = new Set(data.chosen);
     this.used = new Set(data.used);

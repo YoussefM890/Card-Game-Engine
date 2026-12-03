@@ -1,10 +1,10 @@
-import {Component, Inject, OnInit} from '@angular/core';
+import {Component, OnInit, inject} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
 import {SignalRService} from "../../services/signalr.service";
 import {RoomState} from "../../models/classes/room-state";
 import {RoomParticipant} from "../../models/classes/room-participant";
 import {Player} from "../../../create-game/namespace/classes/player";
-import {CommonModule} from "@angular/common";
+
 import {MatButtonModule} from "@angular/material/button";
 import {MatSelectModule} from "@angular/material/select";
 import {MatFormFieldModule} from "@angular/material/form-field";
@@ -18,9 +18,7 @@ import {MatTooltipModule} from "@angular/material/tooltip";
 
 @Component({
   selector: 'app-player-assignment-dialog',
-  standalone: true,
   imports: [
-    CommonModule,
     MatDialogModule,
     MatButtonModule,
     MatSelectModule,
@@ -38,6 +36,10 @@ import {MatTooltipModule} from "@angular/material/tooltip";
 })
 
 export class PlayerAssignmentDialogComponent implements OnInit {
+  dialogRef = inject<MatDialogRef<PlayerAssignmentDialogComponent>>(MatDialogRef);
+  data = inject(MAT_DIALOG_DATA);
+  private signalrService = inject(SignalRService);
+
   roomState: RoomState | null = null;
   participants: RoomParticipant[] = [];
   allPlayers: Player[] = [];
@@ -48,13 +50,6 @@ export class PlayerAssignmentDialogComponent implements OnInit {
   /** Seats played by a bot (local until Save). A seat can have a person and a bot. */
   botSeats = new Set<number>();
   private botSeatsLoaded = false;
-
-  constructor(
-    public dialogRef: MatDialogRef<PlayerAssignmentDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: any,
-    private signalrService: SignalRService
-  ) {
-  }
 
   ngOnInit(): void {
     this.signalrService.roomState$.subscribe(roomState => {

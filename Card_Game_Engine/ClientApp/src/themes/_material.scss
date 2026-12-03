@@ -4,29 +4,29 @@
 body[class] {
   // ---------- form fields: one soft, rounded field for "fill" and "outline" alike ----------
   .mat-mdc-form-field {
-    --mdc-filled-text-field-container-color: var(--surface-2);
-    --mdc-filled-text-field-disabled-container-color: var(--surface-1);
-    --mdc-filled-text-field-active-indicator-color: transparent;
-    --mdc-filled-text-field-hover-active-indicator-color: transparent;
-    --mdc-filled-text-field-focus-active-indicator-color: var(--accent);
-    --mdc-filled-text-field-label-text-color: var(--text-muted);
-    --mdc-filled-text-field-hover-label-text-color: var(--text-muted);
-    --mdc-filled-text-field-focus-label-text-color: var(--accent);
-    --mdc-filled-text-field-input-text-color: var(--text);
-    --mdc-filled-text-field-input-text-placeholder-color: var(--text-faint);
-    --mdc-filled-text-field-caret-color: var(--accent);
-    --mdc-filled-text-field-container-shape: 10px;
+    --mat-form-field-filled-container-color: var(--surface-2);
+    --mat-form-field-filled-disabled-container-color: var(--surface-1);
+    --mat-form-field-filled-active-indicator-color: transparent;
+    --mat-form-field-filled-hover-active-indicator-color: transparent;
+    --mat-form-field-filled-focus-active-indicator-color: var(--accent);
+    --mat-form-field-filled-label-text-color: var(--text-muted);
+    --mat-form-field-filled-hover-label-text-color: var(--text-muted);
+    --mat-form-field-filled-focus-label-text-color: var(--accent);
+    --mat-form-field-filled-input-text-color: var(--text);
+    --mat-form-field-filled-input-text-placeholder-color: var(--text-faint);
+    --mat-form-field-filled-caret-color: var(--accent);
+    --mat-form-field-filled-container-shape: 10px;
 
-    --mdc-outlined-text-field-outline-color: var(--border-strong);
-    --mdc-outlined-text-field-hover-outline-color: var(--text-faint);
-    --mdc-outlined-text-field-focus-outline-color: var(--accent);
-    --mdc-outlined-text-field-label-text-color: var(--text-muted);
-    --mdc-outlined-text-field-hover-label-text-color: var(--text-muted);
-    --mdc-outlined-text-field-focus-label-text-color: var(--accent);
-    --mdc-outlined-text-field-input-text-color: var(--text);
-    --mdc-outlined-text-field-input-text-placeholder-color: var(--text-faint);
-    --mdc-outlined-text-field-caret-color: var(--accent);
-    --mdc-outlined-text-field-container-shape: 10px;
+    --mat-form-field-outlined-outline-color: var(--border-strong);
+    --mat-form-field-outlined-hover-outline-color: var(--text-faint);
+    --mat-form-field-outlined-focus-outline-color: var(--accent);
+    --mat-form-field-outlined-label-text-color: var(--text-muted);
+    --mat-form-field-outlined-hover-label-text-color: var(--text-muted);
+    --mat-form-field-outlined-focus-label-text-color: var(--accent);
+    --mat-form-field-outlined-input-text-color: var(--text);
+    --mat-form-field-outlined-input-text-placeholder-color: var(--text-faint);
+    --mat-form-field-outlined-caret-color: var(--accent);
+    --mat-form-field-outlined-container-shape: 10px;
 
     --mat-select-enabled-trigger-text-color: var(--text);
     --mat-select-placeholder-text-color: var(--text-faint);
@@ -109,10 +109,10 @@ body[class] {
 
   // ---------- tooltips ----------
   .mat-mdc-tooltip {
-    --mdc-plain-tooltip-container-color: var(--surface-3);
-    --mdc-plain-tooltip-supporting-text-color: var(--text);
-    --mdc-plain-tooltip-container-shape: 8px;
-    --mdc-plain-tooltip-supporting-text-size: 12.5px;
+    --mat-tooltip-container-color: var(--surface-3);
+    --mat-tooltip-supporting-text-color: var(--text);
+    --mat-tooltip-container-shape: 8px;
+    --mat-tooltip-supporting-text-size: 12.5px;
   }
 
   .mat-mdc-tooltip .mdc-tooltip__surface {
@@ -124,10 +124,10 @@ body[class] {
 
   // ---------- dialogs, cards, tables ----------
   .mat-mdc-dialog-container {
-    --mdc-dialog-container-color: var(--surface-1);
-    --mdc-dialog-subhead-color: var(--text);
-    --mdc-dialog-supporting-text-color: var(--text);
-    --mdc-dialog-container-shape: 18px;
+    --mat-dialog-container-color: var(--surface-1);
+    --mat-dialog-subhead-color: var(--text);
+    --mat-dialog-supporting-text-color: var(--text);
+    --mat-dialog-container-shape: 18px;
   }
 
   .mat-mdc-dialog-surface {
@@ -135,9 +135,9 @@ body[class] {
   }
 
   .mat-mdc-card {
-    --mdc-elevated-card-container-color: var(--surface-1);
-    --mdc-outlined-card-container-color: var(--surface-1);
-    --mdc-outlined-card-outline-color: var(--border);
+    --mat-card-elevated-container-color: var(--surface-1);
+    --mat-card-outlined-container-color: var(--surface-1);
+    --mat-card-outlined-outline-color: var(--border);
   }
 
   .mat-mdc-table {
@@ -167,14 +167,14 @@ body[class] {
 
   // ---------- toggle groups (Allow / Deny, etc.) ----------
   .mat-button-toggle-group, .mat-button-toggle-group-appearance-standard {
-    --mat-standard-button-toggle-background-color: var(--surface-2);
-    --mat-standard-button-toggle-text-color: var(--text-muted);
-    --mat-standard-button-toggle-selected-state-background-color: var(--accent);
-    --mat-standard-button-toggle-selected-state-text-color: var(--accent-contrast);
-    --mat-standard-button-toggle-state-layer-color: var(--accent);
-    --mat-standard-button-toggle-divider-color: var(--border-strong);
-    --mat-standard-button-toggle-shape: var(--radius-control);
-    --mat-legacy-button-toggle-text-color: var(--text-muted);
+    --mat-button-toggle-background-color: var(--surface-2);
+    --mat-button-toggle-text-color: var(--text-muted);
+    --mat-button-toggle-selected-state-background-color: var(--accent);
+    --mat-button-toggle-selected-state-text-color: var(--accent-contrast);
+    --mat-button-toggle-state-layer-color: var(--accent);
+    --mat-button-toggle-divider-color: var(--border-strong);
+    --mat-button-toggle-shape: var(--radius-control);
+    --mat-button-toggle-legacy-text-color: var(--text-muted);
     border: 1px solid var(--border-strong) !important;
     border-radius: var(--radius-control) !important;
     overflow: hidden;
@@ -205,99 +205,99 @@ body[class] {
 
   // ---------- buttons ----------
   .mat-mdc-button, .mat-mdc-raised-button, .mat-mdc-unelevated-button, .mat-mdc-outlined-button {
-    --mdc-text-button-container-shape: var(--radius-control);
-    --mdc-protected-button-container-shape: var(--radius-control);
-    --mdc-filled-button-container-shape: var(--radius-control);
-    --mdc-outlined-button-container-shape: var(--radius-control);
-    --mdc-outlined-button-outline-color: var(--border-strong);
-    --mdc-protected-button-container-elevation: none;
-    --mdc-protected-button-hover-container-elevation: var(--shadow-sm);
+    --mat-button-text-container-shape: var(--radius-control);
+    --mat-button-protected-container-shape: var(--radius-control);
+    --mat-button-filled-container-shape: var(--radius-control);
+    --mat-button-outlined-container-shape: var(--radius-control);
+    --mat-button-outlined-outline-color: var(--border-strong);
+    --mat-button-protected-container-elevation: none;
+    --mat-button-protected-hover-container-elevation: var(--shadow-sm);
     letter-spacing: 0.01em !important;
   }
 
   // Plain buttons with no color: a quiet surface button, not a grey slab.
   .mat-mdc-raised-button:not(.mat-primary):not(.mat-accent):not(.mat-warn):not(:disabled) {
-    --mdc-protected-button-container-color: var(--surface-2);
-    --mdc-protected-button-label-text-color: var(--text);
+    --mat-button-protected-container-color: var(--surface-2);
+    --mat-button-protected-label-text-color: var(--text);
     border: 1px solid var(--border-strong);
   }
 
   .mat-mdc-raised-button.mat-primary:not(:disabled), .mat-mdc-unelevated-button.mat-primary:not(:disabled) {
-    --mdc-protected-button-container-color: var(--surface-2);
-    --mdc-protected-button-label-text-color: var(--text);
-    --mdc-filled-button-container-color: var(--surface-2);
-    --mdc-filled-button-label-text-color: var(--text);
+    --mat-button-protected-container-color: var(--surface-2);
+    --mat-button-protected-label-text-color: var(--text);
+    --mat-button-filled-container-color: var(--surface-2);
+    --mat-button-filled-label-text-color: var(--text);
     border: 1px solid var(--border-strong);
   }
 
   .mat-mdc-raised-button.mat-accent:not(:disabled), .mat-mdc-unelevated-button.mat-accent:not(:disabled) {
-    --mdc-protected-button-container-color: var(--accent);
-    --mdc-protected-button-label-text-color: var(--accent-contrast);
-    --mdc-filled-button-container-color: var(--accent);
-    --mdc-filled-button-label-text-color: var(--accent-contrast);
+    --mat-button-protected-container-color: var(--accent);
+    --mat-button-protected-label-text-color: var(--accent-contrast);
+    --mat-button-filled-container-color: var(--accent);
+    --mat-button-filled-label-text-color: var(--accent-contrast);
   }
 
   .mat-mdc-icon-button {
-    --mdc-icon-button-icon-color: var(--text-muted);
+    --mat-icon-button-icon-color: var(--text-muted);
   }
 
   // ---------- checkboxes, toggles, radios, chips ----------
   .mat-mdc-checkbox {
-    --mdc-checkbox-selected-icon-color: var(--accent);
-    --mdc-checkbox-selected-hover-icon-color: var(--accent);
-    --mdc-checkbox-selected-focus-icon-color: var(--accent);
-    --mdc-checkbox-selected-pressed-icon-color: var(--accent);
-    --mdc-checkbox-selected-checkmark-color: var(--accent-contrast);
-    --mdc-checkbox-unselected-icon-color: var(--text-muted);
-    --mdc-checkbox-unselected-hover-icon-color: var(--text);
+    --mat-checkbox-selected-icon-color: var(--accent);
+    --mat-checkbox-selected-hover-icon-color: var(--accent);
+    --mat-checkbox-selected-focus-icon-color: var(--accent);
+    --mat-checkbox-selected-pressed-icon-color: var(--accent);
+    --mat-checkbox-selected-checkmark-color: var(--accent-contrast);
+    --mat-checkbox-unselected-icon-color: var(--text-muted);
+    --mat-checkbox-unselected-hover-icon-color: var(--text);
     --mat-checkbox-label-text-color: var(--text);
   }
 
   .mat-mdc-slide-toggle {
-    --mdc-switch-selected-handle-color: var(--accent);
-    --mdc-switch-selected-hover-handle-color: var(--accent);
-    --mdc-switch-selected-focus-handle-color: var(--accent);
-    --mdc-switch-selected-pressed-handle-color: var(--accent);
-    --mdc-switch-selected-track-color: var(--accent-soft);
-    --mdc-switch-selected-hover-track-color: var(--accent-soft);
-    --mdc-switch-selected-focus-track-color: var(--accent-soft);
-    --mdc-switch-selected-pressed-track-color: var(--accent-soft);
-    --mdc-switch-selected-icon-color: var(--accent-contrast);
-    --mat-switch-label-text-color: var(--text);
+    --mat-slide-toggle-selected-handle-color: var(--accent);
+    --mat-slide-toggle-selected-hover-handle-color: var(--accent);
+    --mat-slide-toggle-selected-focus-handle-color: var(--accent);
+    --mat-slide-toggle-selected-pressed-handle-color: var(--accent);
+    --mat-slide-toggle-selected-track-color: var(--accent-soft);
+    --mat-slide-toggle-selected-hover-track-color: var(--accent-soft);
+    --mat-slide-toggle-selected-focus-track-color: var(--accent-soft);
+    --mat-slide-toggle-selected-pressed-track-color: var(--accent-soft);
+    --mat-slide-toggle-selected-icon-color: var(--accent-contrast);
+    --mat-slide-toggle-label-text-color: var(--text);
   }
 
   .mat-mdc-radio-button {
-    --mdc-radio-selected-icon-color: var(--accent);
-    --mdc-radio-selected-hover-icon-color: var(--accent);
-    --mdc-radio-selected-focus-icon-color: var(--accent);
-    --mdc-radio-unselected-icon-color: var(--text-muted);
+    --mat-radio-selected-icon-color: var(--accent);
+    --mat-radio-selected-hover-icon-color: var(--accent);
+    --mat-radio-selected-focus-icon-color: var(--accent);
+    --mat-radio-unselected-icon-color: var(--text-muted);
     --mat-radio-label-text-color: var(--text);
   }
 
   .mat-mdc-standard-chip {
-    --mdc-chip-elevated-container-color: var(--surface-2);
-    --mdc-chip-label-text-color: var(--text);
-    --mdc-chip-outline-color: var(--border-strong);
+    --mat-chip-elevated-container-color: var(--surface-2);
+    --mat-chip-label-text-color: var(--text);
+    --mat-chip-outline-color: var(--border-strong);
   }
 
   // ---------- snackbars ----------
   .mat-mdc-snack-bar-container {
-    --mdc-snackbar-container-color: var(--surface-3);
-    --mdc-snackbar-supporting-text-color: var(--text);
-    --mdc-snackbar-container-shape: 12px;
+    --mat-snackbar-container-color: var(--surface-3);
+    --mat-snackbar-supporting-text-color: var(--text);
+    --mat-snackbar-container-shape: 12px;
   }
 
   // ---------- tabs, progress ----------
   .mat-mdc-tab-group, .mat-mdc-tab-nav-bar {
-    --mdc-tab-indicator-active-indicator-color: var(--accent);
-    --mat-tab-header-active-label-text-color: var(--text);
-    --mat-tab-header-inactive-label-text-color: var(--text-muted);
-    --mat-tab-header-active-focus-label-text-color: var(--text);
-    --mat-tab-header-active-hover-label-text-color: var(--text);
+    --mat-tab-active-indicator-color: var(--accent);
+    --mat-tab-active-label-text-color: var(--text);
+    --mat-tab-inactive-label-text-color: var(--text-muted);
+    --mat-tab-active-focus-label-text-color: var(--text);
+    --mat-tab-active-hover-label-text-color: var(--text);
   }
 
   .mat-mdc-progress-spinner {
-    --mdc-circular-progress-active-indicator-color: var(--accent);
+    --mat-progress-spinner-active-indicator-color: var(--accent);
   }
 }
 

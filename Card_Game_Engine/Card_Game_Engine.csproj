@@ -32,20 +32,6 @@
         <Folder Include="wwwroot\"/>
     </ItemGroup>
 
-    <ItemGroup>
-        <_ContentIncludedByDefault Remove="wwwroot\server\chunk-3OEKG56K.mjs"/>
-        <_ContentIncludedByDefault Remove="wwwroot\server\chunk-4QGHOW6G.mjs"/>
-        <_ContentIncludedByDefault Remove="wwwroot\server\chunk-FME56UVT.mjs"/>
-        <_ContentIncludedByDefault Remove="wwwroot\server\chunk-I5P5BN5S.mjs"/>
-        <_ContentIncludedByDefault Remove="wwwroot\server\chunk-LQZ3AZDV.mjs"/>
-        <_ContentIncludedByDefault Remove="wwwroot\server\chunk-XJT2NRI3.mjs"/>
-        <_ContentIncludedByDefault Remove="wwwroot\server\index.server.html"/>
-        <_ContentIncludedByDefault Remove="wwwroot\server\main.server.mjs"/>
-        <_ContentIncludedByDefault Remove="wwwroot\server\polyfills.server.mjs"/>
-        <_ContentIncludedByDefault Remove="wwwroot\server\render-utils.server.mjs"/>
-        <_ContentIncludedByDefault Remove="wwwroot\server\server.mjs"/>
-    </ItemGroup>
-
     <Target Name="DebugEnsureNodeEnv" BeforeTargets="Build" Condition=" '$(Configuration)' == 'Debug' And !Exists('$(SpaRoot)node_modules') ">
         <!-- Ensure Node.js is installed -->
         <Exec Command="node --version" ContinueOnError="true">
@@ -61,9 +47,9 @@
         <Exec WorkingDirectory="$(SpaRoot)" Command="npm install"/>
         <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build -- --configuration production"/>
 
-        <!-- Include the newly-built files in the publish output -->
+        <!-- Include the newly-built files (angular.json writes them to wwwroot) in the publish output -->
         <ItemGroup>
-            <DistFiles Include="$(SpaRoot)dist\**; $(SpaRoot)dist-server\**"/>
+            <DistFiles Include="wwwroot\**"/>
             <ResolvedFileToPublish Include="@(DistFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
                 <RelativePath>wwwroot\%(RecursiveDir)%(FileName)%(Extension)</RelativePath>
                 <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
