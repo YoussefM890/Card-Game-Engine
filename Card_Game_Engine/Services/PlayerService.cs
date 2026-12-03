@@ -4,15 +4,16 @@ namespace Card_Game_Engine.Services;
 
 public class PlayerService
 {
-    private List<Player> _players;
+    // The room, not its list: a new game replaces Room.Players (Save & play), and copies must see the new one.
+    private readonly Room _room;
 
     public PlayerService(Room room)
     {
-        _players = room.Players;
+        _room = room;
     }
 
     public List<Player> DeepCopy()
     {
-        return _players.Select(player => player.DeepCopy()).ToList();
+        return _room.Players.Select(player => player.DeepCopy()).ToList();
     }
 }

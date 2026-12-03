@@ -43,7 +43,7 @@ public class StressTestCheckTests
     }
 
     [Fact]
-    public void A_flag_nothing_sets_and_a_stacked_hand_get_tips()
+    public void A_flag_nothing_sets_gets_a_tip_and_a_stacked_hand_a_warning()
     {
         var checks = Check("{" + Board + """
             "modules": ["permissions", "variables"],
@@ -55,7 +55,8 @@ public class StressTestCheckTests
                        "rules": []}]}
             """);
         Assert.Contains(checks, c => c.Message.Contains("\"Swapped\" is never set"));
-        Assert.Contains(checks, c => c.Message.Contains("Several cards are dealt into cell 7"));
+        Assert.Contains(checks, c => c.Message.Contains("Several cards are dealt into cell 7") &&
+                                     c.Severity == CheckSeverityEnum.Warning);
     }
 
     [Fact]

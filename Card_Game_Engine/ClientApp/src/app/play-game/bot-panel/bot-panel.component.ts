@@ -70,6 +70,22 @@ export class BotPanelComponent {
     if (!isNaN(delay) && delay > 0) this.signalr.setBotMode(bot.playerId, bot.mode, delay);
   }
 
+  /** Wheel or arrow key on the delay box: a step that fits the value (0.1 s under 1 s, up to 5 s steps above 15 s),
+   *  shown at once and sent when the scrolling stops. */
+  nudgeDelay(bot: BotState, input: HTMLInputElement, direction: 1 | -1, event: Event) {
+    event.preventDefault();
+    const current = Number(input.value) || bot.delaySeconds;
+    // Going down from a boundary uses the smaller step, so 1 -> 0.9 and 5 -> 4.75.
+    const at = direction > 0 ? current : current - 0.001;
+    const step = at < 1 ? 0.1 : at < 5 ? 0.25 : at < 15 ? 1 : 5;
+    const next = Math.min(60, Math.max(0.2, Math.round((current + direction * step) / step) * step));
+    input.value = String(Math.round(next * 100) / 100);
+    clearTimeout(this.delayTimers.get(bot.playerId));
+    this.delayTimers.set(bot.playerId, setTimeout(() => this.setDelay(bot, input.value), 400));
+  }
+
+  private delayTimers = new Map<number, ReturnType<typeof setTimeout>>();
+
   approve(bot: BotState) {
     this.signalr.approveBotIntention(bot.playerId);
   }

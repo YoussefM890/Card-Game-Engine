@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.31-crown-with-tests.json",
+    "version": "v0.31",
+    "title": "Crown & Sabotage with tests",
+    "description": "The v0.30 trick-taking game with the v0.31 testing tools switched on. Open the Test page and press Simulate: bots play it hundreds of times and the report checks 7 tests (bids stay in range, a trick never holds more than 4 cards, the special cards happen, the winner reached 60) and counts who won, by how much and in how many rounds. Players can undo here; as the host, try the Debugger and Play as on the play screen."
+  },
+  {
     "file": "v0.30-crown-and-sabotage.json",
     "version": "v0.30",
     "title": "Crown & Sabotage: a trick-taking game for 2 teams",

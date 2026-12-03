@@ -122,7 +122,7 @@ internal static class StressTestChecks
         }
 
         if (stacked.Count > 0)
-            checks.Add(new(CheckSeverityEnum.Tip,
+            checks.Add(new(CheckSeverityEnum.Warning,
                 $"Several cards are dealt into cell {string.Join(", ", stacked.Take(6))}, which a player plays from: a " +
                 "cell shows and gives only its top card, so they can never choose. Use one cell per card (a 9-card " +
                 "hand = 9 cells) and deal 1 card to each."));

@@ -70,6 +70,15 @@ public class GameObject
     public string? EndTitle { get; set; }
     public string? EndText { get; set; }
 
+    /// <summary>The host's debugger has stopped the rules partway: nobody can act until it steps or continues.</summary>
+    public bool Paused { get; set; }
+
+    /// <summary>The game allows undo (game setting).</summary>
+    public bool AllowUndo { get; set; }
+
+    /// <summary>What this viewer can undo now ("Seat 1 pressed \"Draw\""), or null.</summary>
+    public string? CanUndo { get; set; }
+
     /// <summary>The game's default look; each player may override it on their own browser.</summary>
     public Card_Game_Engine.Engine.Appearance.GameAppearance? Appearance { get; set; }
 

@@ -1,0 +1,368 @@
+<app-dialog-header icon="science" title="Test your game"></app-dialog-header>
+
+<div class="test-page">
+  <!-- ---- Tests ---- -->
+  <section class="card">
+    <header class="card-head">
+      <div>
+        <h2>Tests</h2>
+        <p class="intro">Formulas Simulate checks while bots play, written like rule conditions, e.g.
+          <code>cards(60) + cards(72) &lt;= 40</code>. A Measure counts a value at the end of each game, e.g. which team
+          won.</p>
+      </div>
+      <button (click)="addTest()" mat-stroked-button type="button">
+        <mat-icon>add</mat-icon>
+        Add test
+      </button>
+    </header>
+
+    @if (tests.length) {
+      <ul class="tests">
+        @for (test of tests; track test; let i = $index) {
+          <li class="test">
+            <select (ngModelChange)="test.kind = $event; changed()" [ngModel]="test.kind" aria-label="When it is checked"
+                    class="kind" [matTooltip]="kindHint(test.kind)">
+              @for (kind of kindOptions; track kind.value) {
+                <option [ngValue]="kind.value">{{ kind.label }}</option>
+              }
+            </select>
+            <input (ngModelChange)="test.name = $event; changed()" [ngModel]="test.name" aria-label="Test name"
+                   class="name" placeholder="Name (optional)" type="text">
+            <input (focus)="editing = i" (ngModelChange)="test.formula = $event; changed()" [ngModel]="test.formula"
+                   aria-label="Formula" class="formula" placeholder="Formula" spellcheck="false" type="text">
+            <button (click)="removeTest(i)" aria-label="Remove test" mat-icon-button matTooltip="Remove" type="button">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (editing !== null && data.variables.length) {
+        <div class="chips" aria-label="Insert a variable">
+          <span class="chips-label">Insert:</span>
+          @for (name of data.variables; track name) {
+            <button (mousedown)="$event.preventDefault()" (click)="insertVariable(name)" class="chip" type="button">
+              [{{ name }}]
+            </button>
+          }
+        </div>
+      }
+    } @else {
+      <p class="empty">No tests yet. Simulate still finds games that get stuck, rules that never run and broken
+        formulas; tests check what only you know about your game.</p>
+    }
+  </section>
+
+  <!-- ---- Simulate ---- -->
+  <section class="card">
+    <header class="card-head">
+      <div>
+        <h2>Simulate</h2>
+        <p class="intro">Plays the game many times on the server, every seat a bot making random legal moves and button
+          presses, then reports what went wrong and how games went.</p>
+      </div>
+    </header>
+    <div class="run-row">
+      <label>
+        <span>Games</span>
+        <input [(ngModel)]="games" [disabled]="running" max="5000" min="1" type="number">
+      </label>
+      <label matTooltip="A game that takes more moves than this counts as never ending">
+        <span>Move limit per game</span>
+        <input [(ngModel)]="maxMoves" [disabled]="running" max="20000" min="10" type="number">
+      </label>
+      @if (running) {
+        <button (click)="stop()" mat-stroked-button type="button">
+          <mat-icon>stop</mat-icon>
+          Stop
+        </button>
+        <span class="running">
+          <mat-spinner diameter="18"></mat-spinner>
+          Playing {{ games }} games…
+        </span>
+      } @else {
+        <button (click)="run()" color="accent" mat-raised-button type="button">
+          <mat-icon>play_arrow</mat-icon>
+          Simulate
+        </button>
+      }
+    </div>
+    @if (error) {
+      <p class="error" role="alert">{{ error }}</p>
+    }
+  </section>
+
+  @if (report; as r) {
+    <!-- ---- Summary ---- -->
+    <section class="summary" aria-label="Summary">
+      <div class="tile" [class.good]="r.finished === r.games">
+        <span class="big">{{ percent(r.finished, r.games) }}%</span>
+        <span>finished ({{ r.finished }} of {{ r.games }})</span>
+      </div>
+      <div class="tile" [class.bad]="r.stuck > 0">
+        <span class="big">{{ r.stuck }}</span>
+        <span>got stuck</span>
+      </div>
+      <div class="tile" [class.bad]="r.hitMoveCap > 0">
+        <span class="big">{{ r.hitMoveCap }}</span>
+        <span>never ended</span>
+      </div>
+      <div class="tile" [class.bad]="r.crashed > 0">
+        <span class="big">{{ r.crashed }}</span>
+        <span>crashed</span>
+      </div>
+      <div class="tile">
+        <span class="big">{{ average(r.moves) | number:'1.0-0' }}</span>
+        <span>moves per game</span>
+      </div>
+      <div class="tile">
+        <span class="big">{{ r.seconds }}s</span>
+        <span>{{ r.timedOut ? 'time limit: ' + r.games + ' of ' + r.gamesAsked + ' played' : 'to play them' }}</span>
+      </div>
+    </section>
+
+    <!-- ---- Problems first ---- -->
+    @if (hasProblems(r)) {
+      <section class="card problems">
+        <h2>
+          <mat-icon>report</mat-icon>
+          To look at
+        </h2>
+
+        @if (r.stuck + r.hitMoveCap + r.crashed > 0) {
+          <div class="problem">
+            <h3>Games that didn't finish</h3>
+            <p>
+              @if (r.stuck) {
+                {{ r.stuck }} got stuck: no seat could move or press a button and the game hadn't ended.
+              }
+              @if (r.hitMoveCap) {
+                {{ r.hitMoveCap }} went past {{ maxMoves }} moves without ending.
+              }
+              @if (r.crashed) {
+                {{ r.crashed }} crashed.
+              }
+            </p>
+            @for (example of r.examples; track example.game) {
+              <ng-container
+                *ngTemplateOutlet="exampleTpl; context: {example: example, key: exampleKey('game', example)}"></ng-container>
+            }
+          </div>
+        }
+
+        @for (trap of r.traps; track trap.text) {
+          <div class="problem trap">
+            <h3>A rule probably doesn't do what you meant <span class="count">{{ trap.games }} games</span></h3>
+            <p>{{ trap.text }}</p>
+          </div>
+        }
+
+        @for (test of failedTests(r); track $index) {
+          <div class="problem">
+            <h3>Test failed: {{ test.name }}</h3>
+            <p><code>{{ test.formula }}</code> · {{ failure(test, r.games) }}</p>
+            @if (test.example; as example) {
+              <ng-container
+                *ngTemplateOutlet="exampleTpl; context: {example: example, key: exampleKey('test' + $index, example)}"></ng-container>
+            }
+          </div>
+        }
+
+        @for (problem of r.problems; track problem.text) {
+          <div class="problem">
+            <h3>Something didn't work <span class="count">{{ problem.games }} games</span></h3>
+            <p>{{ problem.text }}</p>
+          </div>
+        }
+
+        @if (r.cardProblems) {
+          <div class="problem">
+            <h3>Cards went missing or were in two places <span class="count">{{ r.cardProblems }} games</span></h3>
+            <p>{{ r.cardProblemExample }}</p>
+          </div>
+        }
+      </section>
+    } @else {
+      <section class="card all-good">
+        <mat-icon>check_circle</mat-icon>
+        Nothing went wrong in {{ r.games }} games.
+      </section>
+    }
+
+    @if (passedTests(r).length) {
+      <section class="card">
+        <h2>Tests that passed</h2>
+        <ul class="passed">
+          @for (test of passedTests(r); track $index) {
+            <li>
+              <mat-icon>check</mat-icon>
+              <span class="passed-name">{{ test.name }}</span>
+              <span class="muted">{{ success(test, r.games) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <!-- ---- Graphs ---- -->
+    @for (measure of measures(r); track $index) {
+      <section class="card">
+        <h2>{{ measure.name }}</h2>
+        <p class="muted"><code>{{ measure.formula }}</code> at the end of {{ measure.games }} finished games</p>
+        @if (measure.error) {
+          <p class="error">Its formula doesn't work: {{ measure.error }}</p>
+        } @else if (measure.numbers?.length && measure.values.length > 8) {
+          <ng-container *ngTemplateOutlet="histogramTpl; context: {bins: bins(measure.numbers)}"></ng-container>
+        } @else {
+          <ng-container
+            *ngTemplateOutlet="barsTpl; context: {items: measure.values, total: measure.games}"></ng-container>
+        }
+      </section>
+    }
+
+    @if (r.endings.length) {
+      <section class="card">
+        <h2>How games ended</h2>
+        <p class="muted">The end message of each finished game (numbers shown as #).</p>
+        <ng-container *ngTemplateOutlet="barsTpl; context: {items: r.endings, total: r.finished}"></ng-container>
+      </section>
+    }
+
+    <section class="card">
+      <h2>Game length</h2>
+      <p class="muted">Moves and button presses per game.</p>
+      <ng-container *ngTemplateOutlet="histogramTpl; context: {bins: bins(r.moves)}"></ng-container>
+    </section>
+
+    <section class="card">
+      <h2>Rules</h2>
+      @if (rulesNeverFired(r).length) {
+        <p class="warn-text">
+          <mat-icon>visibility_off</mat-icon>
+          Never ran in any game: {{ rulesNeverFired(r).length }} rule(s). Bots play at random, so a rule for a rare
+          situation may need more games, or it can never happen.
+        </p>
+        <ul class="never">
+          @for (rule of rulesNeverFired(r); track rule.path) {
+            <li><span class="path">{{ rule.path }}</span> {{ rule.description || '(no description)' }}</li>
+          }
+        </ul>
+      }
+      <h3 class="sub">How often each rule ran</h3>
+      @if (rulesFired(r); as fired) {
+        <ul class="bars">
+          @for (rule of fired; track rule.path) {
+            <li>
+              <span class="label"><span class="path">{{ rule.path }}</span> {{ rule.description || '' }}</span>
+              <span class="bar-track"><span [style.width.%]="barWidth(rule.fired, mostFired(fired))"
+                                            class="bar"></span></span>
+              <span class="value" [matTooltip]="'In ' + rule.games + ' of ' + r.games + ' games'">
+                {{ rule.fired / r.games | number:'1.0-1' }}/game</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (r.buttons.length) {
+      <section class="card">
+        <h2>Buttons pressed</h2>
+        <ng-container *ngTemplateOutlet="barsTpl; context: {items: r.buttons, total: null}"></ng-container>
+      </section>
+    }
+
+    @if (r.variables.length) {
+      <section class="card">
+        <h2>Variables</h2>
+        @if (numberVariables(r).length) {
+          <table class="vars">
+            <thead>
+            <tr>
+              <th scope="col">Variable</th>
+              <th scope="col">Lowest</th>
+              <th scope="col">Highest</th>
+              <th scope="col">Average at the end</th>
+              <th scope="col">At the end</th>
+            </tr>
+            </thead>
+            <tbody>
+              @for (v of numberVariables(r); track v.name) {
+                <tr>
+                  <th scope="row">{{ v.name }}</th>
+                  <td>{{ v.lowest ?? '—' }}</td>
+                  <td>{{ v.highest ?? '—' }}</td>
+                  <td>{{ v.averageAtEnd ?? '—' }}</td>
+                  <td class="spark-cell">
+                    @if (bins(v.endNumbers); as b) {
+                      <span class="spark" [attr.aria-label]="'Spread of ' + v.name + ' at the end'">
+                        @for (bin of b; track $index) {
+                          <span [matTooltip]="bin.label + ': ' + bin.count + ' games'"
+                                [style.height.%]="barWidth(bin.count, binMost(b))"></span>
+                        }
+                      </span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+        @for (v of textVariables(r); track v.name) {
+          <h3 class="sub">{{ v.name }} at the end</h3>
+          <ng-container *ngTemplateOutlet="barsTpl; context: {items: v.endValues, total: r.games}"></ng-container>
+        }
+      </section>
+    }
+  }
+</div>
+
+<!-- Horizontal bars: a text and how often it came up. -->
+<ng-template #barsTpl let-items="items" let-total="total">
+  <ul class="bars">
+    @for (item of items; track item.text) {
+      <li>
+        <span class="label">{{ item.text || '(empty)' }}</span>
+        <span class="bar-track"><span [style.width.%]="barWidth(item.count, most(items))" class="bar"></span></span>
+        <span class="value">{{ item.count }}{{ total ? ' · ' + percent(item.count, total) + '%' : '' }}</span>
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<!-- Columns: how many games fell in each range. -->
+<ng-template #histogramTpl let-bins="bins">
+  @if (bins.length) {
+    <div class="histogram" role="img" [attr.aria-label]="'Spread over ' + bins.length + ' ranges'">
+      @for (bin of bins; track $index) {
+        <div class="column" [matTooltip]="bin.label + ': ' + bin.count + ' games'">
+          <span class="column-count">{{ bin.count || '' }}</span>
+          <span [style.height.%]="barWidth(bin.count, binMost(bins))" class="column-bar"></span>
+          <span class="column-label">{{ bin.label }}</span>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="muted">No finished games to show.</p>
+  }
+</ng-template>
+
+<!-- One simulated game around the moment it went wrong. -->
+<ng-template #exampleTpl let-example="example" let-key="key">
+  <div class="example">
+    <button (click)="toggle(key)" [attr.aria-expanded]="open.has(key)" class="example-toggle" type="button">
+      <mat-icon>{{ open.has(key) ? 'expand_less' : 'expand_more' }}</mat-icon>
+      Game {{ example.game }}, move {{ example.move }}: what happened last
+    </button>
+    @if (open.has(key)) {
+      <div class="example-body">
+        <ol class="example-log">
+          @for (line of example.log; track $index) {
+            <li>{{ line }}</li>
+          }
+        </ol>
+        @if (example.variables.length) {
+          <p class="example-vars">{{ example.variables.join(' · ') }}</p>
+        }
+      </div>
+    }
+  </div>
+</ng-template>

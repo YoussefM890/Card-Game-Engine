@@ -56,7 +56,9 @@ import {Player} from "./namespace/classes/player";
 import {PerspectiveOption} from "./namespace/classes/perspective-option";
 import {playersColors} from "../shared/models/enums/color.enum";
 import {VisibilityEnum} from "./namespace/enums/visibility.enum";
-import {EditModulesComponent, EditModulesData} from "./edit-modules/edit-modules.component";
+import {TestGameComponent, TestGameData} from "./test-game/test-game.component";
+import {GameTest} from "./namespace/classes/game-test";
+import {EditModulesComponent, EditModulesData, EditModulesResult} from "./edit-modules/edit-modules.component";
 import {CatalogService} from "../shared/services/catalog.service";
 import {combineLatest, distinctUntilChanged, map, take} from "rxjs";
 import {Team} from "./namespace/classes/team";
@@ -74,7 +76,7 @@ import {MatSnackBar} from "@angular/material/snack-bar";
 /** The builder's pages, in menu order. */
 export type BuilderSection =
   'board' | 'deck' | 'players' | 'variables' | 'permissions' | 'rules' | 'buttons' | 'features' | 'look' |
-  'checks' | 'import';
+  'test' | 'checks' | 'import';
 
 interface SectionLink {
   id: BuilderSection;
@@ -158,6 +160,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     permissions: EditPermissionsComponent,
     buttons: AddEditManualTriggerComponent,
     features: EditModulesComponent,
+    test: TestGameComponent,
     checks: GameChecksDialogComponent,
     import: ImportRulesComponent,
   };
@@ -295,6 +298,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
               modules: catalog.modules,
               chosen: this.gameForm.get('modules').value ?? [],
               used: [...used],
+              allowUndo: !!this.gameForm.get('allowUndo').value,
             } as EditModulesData;
           });
         break;
@@ -307,6 +311,18 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'import':
         this.sectionData = {};
         break;
+      case 'test': {
+        const game = this.gameForm.value as Game;
+        game.grid = filterDictBySize<number, GridItem>(game.grid, game.width * game.height);
+        this.sectionData = {
+          game,
+          tests: game.tests ?? [],
+          variables: (game.variables ?? []).map(v => v.name).filter(n => !!n),
+          // Tests are kept as you type, like rules (the page has no Apply).
+          onTestsChange: (tests: GameTest[]) => this.gameForm.get('tests').setValue(tests),
+        } as TestGameData;
+        break;
+      }
       default:
         this.sectionData = null;
     }
@@ -333,7 +349,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         recreateFormArray(this.manualTriggersArray, result);
         break;
       case 'features':
-        this.gameForm.get('modules').setValue(result as string[]);
+        this.gameForm.get('modules').setValue((result as EditModulesResult).modules);
+        this.gameForm.get('allowUndo').setValue((result as EditModulesResult).allowUndo);
         break;
     }
   }
@@ -362,6 +379,12 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** The menu, in two groups, with a short count on each item. */
+  /** Tests written on the Test page (shown beside its link). */
+  get testsCount(): string | undefined {
+    const count = (this.gameForm.get('tests')?.value ?? []).length;
+    return count ? String(count) : undefined;
+  }
+
   get sectionGroups(): { title: string, links: SectionLink[] }[] {
     const draft = this.gameForm.value;
     const variables = draft.variables?.length ?? 0;
@@ -386,11 +409,14 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     ];
   }
 
-  readonly bottomLinks: SectionLink[] = [
-    {id: 'look', label: 'Look & feel', icon: 'palette'},
-    {id: 'checks', label: 'Checks', icon: 'fact_check'},
-    {id: 'import', label: 'Import / export', icon: 'swap_vert'},
-  ];
+  get bottomLinks(): SectionLink[] {
+    return [
+      {id: 'look', label: 'Look & feel', icon: 'palette'},
+      {id: 'test', label: 'Test', icon: 'science', count: this.testsCount},
+      {id: 'checks', label: 'Checks', icon: 'fact_check'},
+      {id: 'import', label: 'Import / export', icon: 'swap_vert'},
+    ];
+  }
 
   get sectionTitle(): string {
     const all = [...this.sectionGroups.flatMap(g => g.links), ...this.bottomLinks];

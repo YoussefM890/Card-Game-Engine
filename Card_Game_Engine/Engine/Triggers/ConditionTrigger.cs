@@ -37,12 +37,20 @@ public class ConditionTrigger : ITriggerHandler
         var condition = RetrievalUtils.GetStringParameterValue(trigger.Parameters, P.Condition);
         if (string.IsNullOrWhiteSpace(condition)) return false;
 
-        var onChange = RetrievalUtils.GetIntParameterValue(trigger.Parameters, P.TriggerBehavior,
-            (int)TriggerBehaviourOptionEnum.OnChange) == (int)TriggerBehaviourOptionEnum.OnChange;
-
         if (!Holds(condition, context.Room, context.After)) return false;
-        return !onChange || context.IsEventCheck || !Holds(condition, context.Room, context.Before);
+        return !IsOnChange(trigger) || context.IsEventCheck || !Holds(condition, context.Room, context.Before);
     }
+
+    /// <summary>The condition text of a Condition trigger (null if it has none).</summary>
+    internal static string? ConditionOf(Trigger trigger) =>
+        RetrievalUtils.GetStringParameterValue(trigger.Parameters, P.Condition) is { Length: > 0 } c && !string.IsNullOrWhiteSpace(c)
+            ? c
+            : null;
+
+    /// <summary>"Triggers when the condition becomes true" (the default) rather than after every action.</summary>
+    internal static bool IsOnChange(Trigger trigger) =>
+        RetrievalUtils.GetIntParameterValue(trigger.Parameters, P.TriggerBehavior,
+            (int)TriggerBehaviourOptionEnum.OnChange) == (int)TriggerBehaviourOptionEnum.OnChange;
 
     internal static bool Holds(string condition, Room room, GameSnapshot state)
     {

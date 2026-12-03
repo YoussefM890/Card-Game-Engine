@@ -27,6 +27,17 @@
   } @empty {
     <p class="intro">There are no optional features yet.</p>
   }
+
+  <h3 class="group-title">While playing</h3>
+  <div class="module-row" [class.on]="allowUndo">
+    <div class="module-text">
+      <div class="module-name">Players can undo</div>
+      <div class="module-description">An Undo button takes back your last move or button press, with everything the
+        rules did because of it. The host can take back anyone's.</div>
+    </div>
+    <mat-slide-toggle [checked]="allowUndo" (change)="allowUndo = $event.checked"
+                      aria-label="Players can undo"></mat-slide-toggle>
+  </div>
 </div>
 
 <div class="modules-actions">

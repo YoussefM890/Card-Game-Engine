@@ -295,6 +295,34 @@
   overflow-y: auto;
 }
 
+.debug-side-panel {
+  width: 360px;
+  flex-shrink: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+// Host: take any seat no other person holds, in one click.
+.play-as {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: 0.85rem;
+
+  select {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px solid var(--gray-300);
+    border-radius: var(--radius-md);
+    background: var(--bg-card);
+    color: inherit;
+    font: inherit;
+  }
+}
+
 // The side column scrolls when its cards are taller than the window (many players or variables), so the table
 // log below them is never squeezed to nothing.
 .side {
@@ -403,7 +431,7 @@
     border-radius: 48px;
   }
 
-  .side, .bots-side-panel {
+  .side, .bots-side-panel, .debug-side-panel {
     width: auto;
   }
 

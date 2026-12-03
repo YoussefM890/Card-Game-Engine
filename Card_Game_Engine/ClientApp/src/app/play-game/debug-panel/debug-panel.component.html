@@ -1,0 +1,171 @@
+<div class="debug-panel">
+  <div class="panel-title">
+    <mat-icon>bug_report</mat-icon>
+    <span>Debugger</span>
+    <span class="beta">host</span>
+  </div>
+
+  @if (view$ | async; as view) {
+    <div aria-label="Debugger mode" class="modes" role="radiogroup">
+      <button (click)="setMode(modes.Off)" class="mode" matTooltip="Rules run straight through; the debugger closes"
+              role="radio" type="button" [attr.aria-checked]="false">Off
+      </button>
+      <button (click)="setMode(modes.Step)" [attr.aria-checked]="view.mode === modes.Step"
+              [class.on]="view.mode === modes.Step" class="mode" role="radio" type="button"
+              matTooltip="Stop when a move or button starts, and after every action">Step
+      </button>
+      <button (click)="setMode(modes.Breakpoints)" [attr.aria-checked]="view.mode === modes.Breakpoints"
+              [class.on]="view.mode === modes.Breakpoints" class="mode" role="radio" type="button"
+              matTooltip="Run until a rule with a breakpoint is about to act, or a watched variable changes">Breakpoints
+      </button>
+    </div>
+
+    <div [class.paused]="view.paused" class="status" role="status">
+      @if (view.paused) {
+        <mat-icon>pause_circle</mat-icon>
+        <div class="status-text">
+          <strong>Paused{{ view.pauseReason && view.pauseReason !== 'Step' ? ': ' + view.pauseReason : '' }}</strong>
+          <span>{{ view.event }}</span>
+        </div>
+      } @else {
+        <mat-icon>play_circle</mat-icon>
+        <div class="status-text">
+          <strong>Waiting for a move or button</strong>
+          <span>{{ view.mode === modes.Step ? 'It will stop as soon as one starts.' : 'Runs until a breakpoint.' }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="controls">
+      <button (click)="step()" [disabled]="!view.paused" class="ctl primary" matTooltip="Run the next action, then stop"
+              type="button">
+        <mat-icon>redo</mat-icon>
+        Step
+      </button>
+      <button (click)="continue()" [disabled]="!view.paused" class="ctl"
+              matTooltip="Run the rest of this move (stops at a breakpoint)" type="button">
+        <mat-icon>fast_forward</mat-icon>
+        Continue
+      </button>
+      <button (click)="stepBack()" [disabled]="view.history === 0" class="ctl"
+              matTooltip="Go back to before the last action, as it was then" type="button">
+        <mat-icon>undo</mat-icon>
+        Back
+      </button>
+    </div>
+
+    @if (view.paused) {
+      <section class="queue">
+        <h3>Waiting to run <span class="count">{{ view.queue.length }}</span></h3>
+        <ol>
+          @for (action of view.queue; track $index) {
+            <li [class.next]="$index === 0">
+              @if (action.rulePath) {
+                <span [matTooltip]="action.ruleDescription ?? ''" class="path">{{ action.rulePath }}</span>
+              } @else {
+                <span class="path hand">move</span>
+              }
+              <span class="text">{{ action.text }}</span>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+
+    <div class="tabs" role="tablist">
+      <button (click)="setTab('rules')" [attr.aria-selected]="tab === 'rules'" [class.on]="tab === 'rules'" role="tab"
+              type="button">Rules
+      </button>
+      <button (click)="setTab('variables')" [attr.aria-selected]="tab === 'variables'" [class.on]="tab === 'variables'"
+              role="tab" type="button">Variables
+      </button>
+      <button (click)="setTab('log')" [attr.aria-selected]="tab === 'log'" [class.on]="tab === 'log'" role="tab"
+              type="button">Log
+      </button>
+    </div>
+
+    <div #tabBody class="tab-body">
+      @switch (tab) {
+        @case ('rules') {
+          <label class="filter">
+            <input (change)="onlyActive = !onlyActive" [checked]="onlyActive" type="checkbox">
+            Only rules whose trigger holds now
+          </label>
+          <ul class="rules">
+            @for (rule of visibleRules(view); track rule.path) {
+              <li [class.active]="isActive(rule)" [class.next]="rule.path === nextRule"
+                  [style.padding-left.px]="8 + rule.depth * 14" class="rule">
+                <div class="rule-head">
+                  <button (click)="toggleBreakpoint(view, rule.path)" [attr.aria-pressed]="hasBreakpoint(view, rule.path)"
+                          [class.set]="hasBreakpoint(view, rule.path)" class="bp" type="button"
+                          [matTooltip]="hasBreakpoint(view, rule.path) ? 'Remove the breakpoint' : 'Stop before this rule (or its inner rules) acts'"
+                          [attr.aria-label]="'Breakpoint on rule ' + rule.path"></button>
+                  <span class="path">{{ rule.path }}</span>
+                  <span class="desc">{{ rule.description || '(no description)' }}</span>
+                </div>
+                @for (trigger of rule.triggers; track $index) {
+                  <div class="trigger">
+                    <span [class.event]="trigger.holds === null" [class.no]="trigger.holds === false"
+                          [class.yes]="trigger.holds === true" class="badge">
+                      {{ trigger.holds === null ? 'event' : trigger.holds ? 'true' : 'false' }}
+                    </span>
+                    <span class="trigger-text">{{ trigger.text }}</span>
+                    @if (trigger.values) {
+                      <code class="values">{{ trigger.values }}</code>
+                    }
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+        @case ('variables') {
+          <ul class="vars">
+            @for (variable of view.variables; track $index) {
+              <li>
+                <button (click)="toggleWatch(view, variable.id)" [attr.aria-pressed]="isWatched(view, variable.id)"
+                        [class.set]="isWatched(view, variable.id)" class="watch" type="button"
+                        [matTooltip]="isWatched(view, variable.id) ? 'Stop watching' : 'Stop the game when this changes (Breakpoints mode)'"
+                        [attr.aria-label]="'Watch ' + variable.name">
+                  <mat-icon>{{ isWatched(view, variable.id) ? 'visibility' : 'visibility_off' }}</mat-icon>
+                </button>
+                <span class="var-name">{{ variable.name }}</span>
+                <span class="var-value">{{ variable.value || '—' }}</span>
+              </li>
+            } @empty {
+              <li class="empty">This game has no variables.</li>
+            }
+          </ul>
+        }
+        @case ('log') {
+          <ol class="log">
+            @for (line of view.log; track $index) {
+              <li [class]="logClass(line.kind)">
+                <span class="step">{{ line.kind === kinds.Action ? line.step : '' }}</span>
+                @if (line.rulePath) {
+                  <span class="path">{{ line.rulePath }}</span>
+                }
+                <span class="text">{{ line.text }}</span>
+              </li>
+            } @empty {
+              <li class="empty">Nothing yet.</li>
+            }
+          </ol>
+        }
+      }
+    </div>
+  } @else {
+    <p class="intro">Step through the rules one action at a time, or run until a breakpoint. While the debugger has
+      stopped the game, nobody can move or press buttons and bots wait.</p>
+    <div class="controls">
+      <button (click)="setMode(modes.Step)" class="ctl primary" type="button">
+        <mat-icon>redo</mat-icon>
+        Start in Step mode
+      </button>
+      <button (click)="setMode(modes.Breakpoints)" class="ctl" type="button">
+        <mat-icon>adjust</mat-icon>
+        Breakpoints
+      </button>
+    </div>
+  }
+</div>

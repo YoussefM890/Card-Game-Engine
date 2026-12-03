@@ -22,6 +22,7 @@ import {rotateGrid} from "./signalr.functions";
 import {defaultScoreVariable} from "../../create-game/namespace/classes/variable";
 import {emptyPermissions} from "../../create-game/namespace/classes/move-permission";
 import {BotModeEnum, BotPanel} from "../../play-game/namespace/classes/moves";
+import {DebugModeEnum, DebugView} from "../../play-game/namespace/classes/debug";
 
 @Injectable({
   providedIn: 'root'
@@ -60,6 +61,9 @@ export class SignalRService {
   /** The bot panel (room owner only). */
   private botPanelSubject = new BehaviorSubject<BotPanel | null>(null);
   public botPanel$ = this.botPanelSubject.asObservable();
+  /** The debugger panel (room owner only, while the debugger is on). */
+  private debugSubject = new BehaviorSubject<DebugView | null>(null);
+  public debug$ = this.debugSubject.asObservable();
   /** Messages rules send to this player (Show Message action); not kept, so late subscribers miss old ones. */
   private gameMessageSubject = new Subject<GameMessage>();
   public gameMessage$ = this.gameMessageSubject.asObservable();
@@ -111,6 +115,8 @@ export class SignalRService {
         this.receiveUsersListener();
         this.receiveRoomStateListener();
         this.hubConnection.on('ReceiveBotPanel', (panel: BotPanel) => this.botPanelSubject.next(panel));
+        this.hubConnection.on('ReceiveDebug', (view: DebugView) =>
+          this.debugSubject.next(view.mode === DebugModeEnum.Off ? null : view));
         this.hubConnection.on('ReceiveGameMessage', (message: GameMessage) => this.gameMessageSubject.next(message));
 
       })
@@ -163,6 +169,37 @@ export class SignalRService {
 
   public approveBotIntention(playerId: number) {
     this.hubConnection.invoke('ApproveBotIntention', playerId);
+  }
+
+  // ---- Debugger, undo, play as (v0.31) ----
+
+  public debugSetMode(mode: DebugModeEnum) {
+    this.hubConnection.invoke('DebugSetMode', mode);
+  }
+
+  public debugSetBreakpoints(rulePaths: string[], variableIds: number[]) {
+    this.hubConnection.invoke('DebugSetBreakpoints', rulePaths, variableIds);
+  }
+
+  public debugStep() {
+    this.hubConnection.invoke('DebugStep');
+  }
+
+  public debugContinue() {
+    this.hubConnection.invoke('DebugContinue');
+  }
+
+  public debugStepBack() {
+    this.hubConnection.invoke('DebugStepBack');
+  }
+
+  public undo() {
+    this.hubConnection.invoke('Undo');
+  }
+
+  /** The host takes a seat (null: watch as a spectator). */
+  public playAs(playerId: number | null) {
+    this.hubConnection.invoke('PlayAs', playerId);
   }
 
   public rerollBotIntentions() {
@@ -230,6 +267,8 @@ export class SignalRService {
         permissions: [emptyPermissions()],
         name: [''],
         appearance: [{}],
+        allowUndo: [false],
+        tests: [[]],
       });
     // this.createGameForm = JsonToForm(defaultGameObject);
     this.listenToPlayers();

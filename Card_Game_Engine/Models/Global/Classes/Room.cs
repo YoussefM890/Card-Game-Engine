@@ -4,6 +4,7 @@ using Card_Game_Engine.Services;
 using Card_Game_Engine.Engine;
 using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Engine.Running;
 
 namespace Card_Game_Engine.Models.Global.Classes;
 
@@ -62,6 +63,36 @@ public class Room
 
     private readonly HashSet<string> _reportedProblems = new();
 
+    /// <summary>Problems found while only looking (see <see cref="Quietly"/>); null while playing.</summary>
+    private List<string>? _quietProblems;
+
+    /// <summary>
+    /// Works something out without playing it, e.g. the debugger evaluating every rule (inner ones too, out of their
+    /// moment): a formula that fails there is not a game problem, so it is returned instead of told to the host.
+    /// </summary>
+    public List<string> Quietly(System.Action look)
+    {
+        var outer = _quietProblems;
+        _quietProblems = new();
+        try
+        {
+            look();
+            return _quietProblems;
+        }
+        finally
+        {
+            _quietProblems = outer;
+        }
+    }
+
+    /// <summary>True when the problem was only collected (<see cref="Quietly"/>), so it must not be reported.</summary>
+    private bool KeptQuiet(string text)
+    {
+        if (_quietProblems == null) return false;
+        _quietProblems.Add(text);
+        return true;
+    }
+
     /// <summary>
     /// A formula failed while the game ran (a condition, permission or button that can't be worked out). It counts
     /// as false (a button stays usable), and the host is told once, with the formula and why, instead of the game
@@ -69,9 +100,12 @@ public class Room
     /// </summary>
     public void ReportFormulaProblem(string where, string formula, string problem)
     {
-        Console.WriteLine($"Room {Id}: {where}: \"{formula}\": {problem}");
-        if (_reportedProblems.Add(where + "|" + formula))
-            PendingProblems.Add($"{where} has a formula that doesn't work: \"{formula}\". {problem}");
+        var text = $"{where} has a formula that doesn't work: \"{formula}\". {problem}";
+        if (KeptQuiet(problem) || !_reportedProblems.Add(where + "|" + formula)) return;
+        if (Observer == null) Console.WriteLine($"Room {Id}: {text}");
+        PendingProblems.Add(text);
+        Log.Problem(text);
+        Observer?.Problem(text);
     }
 
     /// <summary>
@@ -80,9 +114,111 @@ public class Room
     /// </summary>
     public void ReportRuleProblem(string where, string problem)
     {
-        Console.WriteLine($"Room {Id}: {where}: {problem}");
-        if (_reportedProblems.Add(where + "|" + problem))
-            PendingProblems.Add($"{where} doesn't work, so it was skipped: {problem}");
+        var text = $"{where} doesn't work, so it was skipped: {problem}";
+        if (KeptQuiet(problem) || !_reportedProblems.Add(where + "|" + problem)) return;
+        if (Observer == null) Console.WriteLine($"Room {Id}: {text}");
+        PendingProblems.Add(text);
+        Log.Problem(text);
+        Observer?.Problem(text);
+    }
+
+    /// <summary>A rule that probably doesn't do what was meant (see <see cref="TrapDetector"/>): told once per game.</summary>
+    public void ReportTrap(string text)
+    {
+        if (KeptQuiet(text) || !_reportedProblems.Add("trap|" + text)) return;
+        PendingProblems.Add("Check: " + text);
+        Log.Trap(text);
+        Observer?.Trap(text);
+    }
+
+    /// <summary>What happened in this game: events, actions, problems, traps (see <see cref="GameLog"/>).</summary>
+    public GameLog Log { get; set; } = new();
+
+    /// <summary>The host's debugger (null when it's off).</summary>
+    public DebugSession? Debugger { get; set; }
+
+    /// <summary>Watches rules as they run (Simulate); null in live rooms.</summary>
+    public IGameObserver? Observer { get; set; }
+
+    /// <summary>The debugger stopped the rules partway: nobody may act until the host steps or continues.</summary>
+    public bool IsPaused => RuleService.IsPaused;
+
+    // ---- Undo ----
+
+    /// <summary>Most moves and button presses that can be undone, newest last.</summary>
+    public const int UndoLimit = 50;
+
+    /// <summary>The game setting "Allow undo": anyone may take back their last move or button press.</summary>
+    public bool AllowUndo { get; set; }
+
+    /// <summary>A state saved before a move or button press, who made it and what it was.</summary>
+    public sealed record UndoEntry(GameState State, string UserId, string Text);
+
+    private readonly LinkedList<UndoEntry> _undo = new();
+
+    public UndoEntry? LastUndo => _undo.Last?.Value;
+
+    internal void SaveUndo(string userId)
+    {
+        _undo.AddLast(new UndoEntry(GameState.Capture(this), userId, ""));
+        while (_undo.Count > UndoLimit) _undo.RemoveFirst();
+    }
+
+    /// <summary>Names the move or button press just saved (once its event text is known).</summary>
+    internal void NameLastUndo(string text)
+    {
+        if (_undo.Last is { } last && last.Value.Text == "") last.Value = last.Value with { Text = text };
+    }
+
+    /// <summary>
+    /// Takes back the last move or button press with everything it set off. The player who made it or the host may.
+    /// Null on success, else why not.
+    /// </summary>
+    public string? Undo(string userId)
+    {
+        if (!AllowUndo) return "Undo is off for this game.";
+        if (IsPaused) return "The rules are paused in the debugger.";
+        if (_undo.Last is not { } last) return "There is nothing to undo.";
+        var entry = last.Value;
+        var isHost = GetUser(userId)?.IsRoomOwner == true;
+        if (!isHost && entry.UserId != userId) return "Only the player who made the last move (or the host) can undo it.";
+
+        _undo.RemoveLast();
+        entry.State.Restore(this);
+        Log.Event($"{Sentences.Who(this, userId)} undid: {entry.Text}");
+        return null;
+    }
+
+    // ---- Rule paths ----
+
+    private Dictionary<Rule, string> _rulePaths = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>A rule's place in the game as the builder numbers it: "15", "15.9" (null for a rule not in the game).</summary>
+    public string? RulePath(Rule rule) => _rulePaths.GetValueOrDefault(rule);
+
+    /// <summary>Every rule with its path, in order, inner rules after their rule.</summary>
+    public IEnumerable<(Rule Rule, string Path)> AllRules()
+    {
+        IEnumerable<(Rule, string)> Walk(List<Rule> rules, string prefix)
+        {
+            for (var i = 0; i < rules.Count; i++)
+            {
+                var path = prefix + (i + 1);
+                yield return (rules[i], path);
+                foreach (var inner in Walk(rules[i].Rules ?? new(), path + "."))
+                    yield return inner;
+            }
+        }
+
+        return Walk(Rules, "");
+    }
+
+    /// <summary>The game ended or not, as a saved state says (see <see cref="GameState"/>).</summary>
+    internal void RestoreEnd(bool ended, string? title, string? text)
+    {
+        Ended = ended;
+        EndTitle = title;
+        EndText = text;
     }
 
     /// <summary>Card moves, shuffles and pauses since the last broadcast, for the board to animate (then cleared).</summary>
@@ -144,6 +280,11 @@ public class Room
         GameName = string.IsNullOrWhiteSpace(createGame.Name) ? null : createGame.Name.Trim();
         Started = false;
         Ended = false;
+        AllowUndo = createGame.AllowUndo;
+        _undo.Clear();
+        Log.Clear();
+        Debugger?.ClearHistory();
+        RuleService.Current = null;
         EndTitle = null;
         EndText = null;
         SavedGame = createGame;
@@ -175,10 +316,52 @@ public class Room
     /// <summary>Play again / Restart: the saved game, set up again and started (Game Start runs).</summary>
     public List<string> Restart()
     {
-        if (SavedGame == null) throw new InvalidOperationException("There is no game to restart.");
-        var problems = LoadGame(SavedGame);
+        var problems = SetUpAgain();
         RuleService.FireTriggerIfFound((int)TriggerEnum.GameStart);
         return problems;
+    }
+
+    /// <summary>
+    /// First half of <see cref="Restart"/>: the saved game set up again, every card back in the starting pile, and
+    /// one motion per pile that had cards (all in one step) so the board shows the cards being collected before
+    /// Game Start deals. The motions are only for the eye: no action ran, so no rule sees them. Started stays true
+    /// because Game Start follows right away (the table, not the lobby, shows the collected cards).
+    /// </summary>
+    public List<string> SetUpAgain()
+    {
+        if (SavedGame == null) throw new InvalidOperationException("There is no game to restart.");
+        var collect = CollectMotions(SavedGame.StartingPosition);
+        var problems = LoadGame(SavedGame);
+        PendingMotions.AddRange(collect);
+        Started = true;
+        return problems;
+    }
+
+    /// <summary>
+    /// Every pile with cards (other than the starting pile) flying back to it, as each viewer sees the pile now:
+    /// its top card face up to whoever sees it there, a card back to everyone else.
+    /// </summary>
+    private List<RecordedMotion> CollectMotions(int startingPosition)
+    {
+        var motions = new List<RecordedMotion>();
+        if (Grid.Count == 0 || startingPosition < 0 || startingPosition >= Grid.Count) return motions;
+        var step = ++MotionStep;
+        for (var position = 0; position < Grid.Count; position++)
+        {
+            var cell = Grid[position];
+            if (position == startingPosition || cell.Cards.Count == 0) continue;
+            var top = cell.Cards[0];
+            motions.Add(new RecordedMotion
+            {
+                Kind = CardMotionKindEnum.Move, Step = step, From = position, To = startingPosition,
+                Count = cell.Cards.Count,
+                TopCard = new CardTransfer(top.Id, top.FaceValue, top.Suit, top.Name, true),
+                SeenBy = PlayersWhoSee(top, cell),
+                SeenBySpectators = CanSee(top, cell, null),
+            });
+        }
+
+        return motions;
     }
 
     /// <summary>Multi-word names formulas may use without quotes ("Seat 1", "Round over"); set by LoadGame.</summary>
@@ -314,7 +497,7 @@ public class Room
     /// </summary>
     public bool IsManualTriggerAvailable(ManualTrigger trigger, int playerId)
     {
-        if (!Started || Ended || !trigger.VisibleTo.Contains(playerId) || !IsManualTriggerShown(trigger, playerId))
+        if (!Started || Ended || IsPaused || !trigger.VisibleTo.Contains(playerId) || !IsManualTriggerShown(trigger, playerId))
             return false;
         if (string.IsNullOrWhiteSpace(trigger.AvailableWhen)) return true;
         try
@@ -349,6 +532,8 @@ public class Room
     {
         Rules.Clear();
         Rules.AddRange(newRules);
+        _rulePaths = AllRules().ToDictionary(r => r.Rule, r => r.Path,
+            (IEqualityComparer<Rule>)ReferenceEqualityComparer.Instance);
     }
 
     public void UpdateGrid(List<GridItem> newGrid)

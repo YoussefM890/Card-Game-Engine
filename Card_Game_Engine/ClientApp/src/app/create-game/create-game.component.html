@@ -52,6 +52,8 @@
           <span class="label">{{ link.label }}</span>
           @if (link.id === 'checks' && checkProblems > 0) {
             <span class="count">{{ checkProblems }}</span>
+          } @else if (link.count) {
+            <span class="count">{{ link.count }}</span>
           }
         </button>
       }

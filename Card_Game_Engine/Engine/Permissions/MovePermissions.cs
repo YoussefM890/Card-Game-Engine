@@ -93,7 +93,7 @@ public static class MovePermissionEngine
     {
         var evaluator = Evaluator.For(room, playerId);
         var result = new List<MoveSource>();
-        if (evaluator == null || !room.Started || room.Ended) return result;
+        if (evaluator == null || !room.Started || room.Ended || room.IsPaused) return result;
 
         var usable = room.Grid.Where(c => !c.Unused).ToList();
         var drops = usable

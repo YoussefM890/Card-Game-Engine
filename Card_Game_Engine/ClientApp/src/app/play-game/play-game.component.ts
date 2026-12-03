@@ -29,6 +29,7 @@ import {MatIcon} from "@angular/material/icon";
 import {PlayerRoleDisplayComponent} from "../shared/components/player-role-display/player-role-display.component";
 import {MoveSource, MoveTarget} from "./namespace/classes/moves";
 import {BotPanelComponent} from "./bot-panel/bot-panel.component";
+import {DebugPanelComponent} from "./debug-panel/debug-panel.component";
 import {ResolvedAppearance, ThemeService} from "../shared/services/theme.service";
 import {CardMotionPlayer, speedFactor} from "./namespace/card-motion-player";
 import {ALL_STEPS, AnimationClockService} from "./namespace/animation-clock.service";
@@ -49,6 +50,7 @@ import {CardMotion, CardMotionKind} from "./namespace/classes/game";
     MatIcon,
     PlayerRoleDisplayComponent,
     BotPanelComponent,
+    DebugPanelComponent,
   ],
   templateUrl: './play-game.component.html',
   styleUrl: './play-game.component.scss'
@@ -82,6 +84,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   /** Room owner: the bot panel is open. */
   showBots = false;
+
+  /** Room owner: the debugger panel is open. */
+  showDebug = false;
 
   /** The look in use (table, card back...). */
   look: ResolvedAppearance;
@@ -158,8 +163,32 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   /** Play again (win card) or Restart (host panel, asks first while a game is still running). */
   restartGame(ask: boolean) {
     if (ask && !this.game?.ended && !confirm('Restart the game? The board and every score go back to the start.')) return;
-    this.winCardHidden = false;
+    // Close the win card now; it comes back when the next game ends.
+    this.winCardHidden = true;
     this.signalrService.restartGame();
+  }
+
+  /** The seat this user plays (null: watching). */
+  get mySeat(): number | null {
+    return this.game?.userAssignments?.find(a => a.userId === this.signalrService.connectionId)?.playerId ?? null;
+  }
+
+  /** Seats the host can take in one click: theirs, free ones and bot seats (not another person's). */
+  get playAsSeats(): { id: number, role: string, bot: boolean }[] {
+    const me = this.signalrService.connectionId;
+    const takenByOthers = new Set((this.game?.userAssignments ?? [])
+      .filter(a => a.userId !== me && a.playerId !== null).map(a => a.playerId));
+    const bots = new Set(this.game?.botPlayerIds ?? []);
+    return (this.game?.players ?? []).filter(p => !takenByOthers.has(p.id))
+      .map(p => ({id: p.id, role: p.role, bot: bots.has(p.id)}));
+  }
+
+  playAs(value: string) {
+    this.signalrService.playAs(value === '' ? null : Number(value));
+  }
+
+  undo() {
+    this.signalrService.undo();
   }
 
   startGame() {
@@ -210,6 +239,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   get turnTitle(): string {
+    if (this.game?.paused) return 'Paused by the host’s debugger';
     if (this.animating) return 'Cards on the move…';
     switch (this.turnState) {
       case 'yours':
@@ -222,6 +252,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   get turnDetail(): string {
+    if (this.game?.paused) return this.userInfo?.isRoomOwner ? 'Step or continue in the Debugger panel' : '';
     if (this.animating) return '';
     if (this.turnState !== 'yours') return '';
     if (this.selectedCellId !== null) return 'Now pick where it goes';
@@ -431,6 +462,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       return;
     }
     this.themeService.setGameAppearance(gameObject.appearance ?? null);
+    // A new game (Play again, Restart by anyone) closes the last game's win card before its cards move.
+    if (!gameObject.ended) this.winCardHidden = true;
     const motions = gameObject.motions ?? [];
     this.logMotions(motions);
     const animate = motions.length > 0 && !this.skipNextAnimation && !this.look.reduceMotion &&

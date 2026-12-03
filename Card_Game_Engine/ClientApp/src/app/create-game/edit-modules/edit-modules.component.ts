@@ -13,9 +13,16 @@ export interface EditModulesData {
   chosen: string[];
   /** Keys the rules use: shown as on and locked until those rules are removed. */
   used: string[];
+  /** Players may take back their last move or button press (the host may take back anyone's). */
+  allowUndo: boolean;
 }
 
-/** Lets the creator switch feature modules on and off for this game. Closes with the chosen keys. */
+export interface EditModulesResult {
+  modules: string[];
+  allowUndo: boolean;
+}
+
+/** Lets the creator switch feature modules and play options on and off for this game. */
 @Component({
   selector: 'app-edit-modules',
   standalone: true,
@@ -27,12 +34,14 @@ export class EditModulesComponent {
   readonly modules: ModuleDefinition[];
   private readonly chosen: Set<string>;
   private readonly used: Set<string>;
+  allowUndo: boolean;
 
   constructor(@Inject(MAT_DIALOG_DATA) data: EditModulesData,
-              private dialogRef: MatDialogRef<EditModulesComponent, string[]>) {
+              private dialogRef: MatDialogRef<EditModulesComponent, EditModulesResult>) {
     this.modules = data.modules.filter(m => !m.alwaysOn);
     this.chosen = new Set(data.chosen);
     this.used = new Set(data.used);
+    this.allowUndo = data.allowUndo;
   }
 
   isOn(module: ModuleDefinition): boolean {
@@ -48,6 +57,9 @@ export class EditModulesComponent {
   }
 
   save() {
-    this.dialogRef.close(this.modules.filter(m => this.isOn(m)).map(m => m.key));
+    this.dialogRef.close({
+      modules: this.modules.filter(m => this.isOn(m)).map(m => m.key),
+      allowUndo: this.allowUndo,
+    });
   }
 }

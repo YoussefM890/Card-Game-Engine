@@ -49,6 +49,7 @@ public static class GameChecker
         CheckSymmetry(context, checks);
         CheckClutter(context, checks);
         StressTestChecks.Run(game, checks);
+        RunningChecks.Run(game, checks);
         foreach (var problem in Card_Game_Engine.Engine.Appearance.AppearanceCatalog.Problems(game.Appearance))
             checks.Add(new(CheckSeverityEnum.Warning, problem));
         if (context.RepeatedVisibility.Count > 0)

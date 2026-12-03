@@ -54,4 +54,27 @@ public class EndAndRestartTests
         Assert.Empty(game.Room.Grid[1].Cards);
         Assert.True(game.Room.IsManualTriggerAvailable(game.Room.ManualTriggers[0], -1));
     }
+
+    [Fact]
+    public void Restart_shows_the_cards_flying_back_to_the_starting_pile_without_running_rules()
+    {
+        var game = NewGame();
+        game.Room.RuleService.FireTriggerIfFound(0);
+        Press(game);
+        game.Room.PendingMotions.Clear();
+        var piles = Enumerable.Range(0, game.Room.Grid.Count)
+            .Where(i => i != 0 && game.Room.Grid[i].Cards.Count > 0).ToList();
+        Assert.NotEmpty(piles);
+
+        game.Room.SetUpAgain();
+
+        // One move per pile back to the starting pile, all in one step; nothing else happened yet.
+        var motions = game.Room.PendingMotions;
+        Assert.Equal(piles, motions.Select(m => m.From).ToList());
+        Assert.All(motions, m => Assert.Equal(0, m.To));
+        Assert.Single(motions.Select(m => m.Step).Distinct());
+        Assert.Equal(2, game.Room.Grid[0].Cards.Count);
+        Assert.Equal("0", game.Shown("Score"));
+        Assert.True(game.Room.Started);
+    }
 }

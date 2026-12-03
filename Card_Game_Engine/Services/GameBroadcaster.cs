@@ -78,6 +78,15 @@ public class GameBroadcaster
     public Task Alert(string userId, Alert alert) =>
         _hub.Clients.Client(userId).SendAsync("ReceiveAlert", alert);
 
+    /// <summary>The debugger panel, sent to the room owner only while the debugger is on.</summary>
+    public async Task Debug(Room room)
+    {
+        if (room.Debugger == null) return;
+        var view = Card_Game_Engine.Engine.Running.DebugView.Build(room);
+        foreach (var owner in room.Users.Where(u => u.IsRoomOwner))
+            await _hub.Clients.Client(owner.Id).SendAsync("ReceiveDebug", view);
+    }
+
     /// <summary>The bot panel, sent to the room owner only.</summary>
     public async Task BotPanel(Room room, BotPanelDto panel)
     {
@@ -111,6 +120,12 @@ public class GameBroadcaster
             Ended = room.Ended,
             EndTitle = room.EndTitle,
             EndText = room.EndText,
+            Paused = room.IsPaused,
+            AllowUndo = room.AllowUndo,
+            CanUndo = room.AllowUndo && room.LastUndo is { } undo && !room.IsPaused
+                      && (undo.UserId == userId || room.GetUser(userId)?.IsRoomOwner == true)
+                ? undo.Text
+                : null,
             Appearance = room.Appearance,
             Motions = withMotions ? room.GetTransferMotions(userId) : new(),
         };

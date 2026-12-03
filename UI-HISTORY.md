@@ -4,6 +4,17 @@ The app's look, version by version (newest first). Each version shows only the s
 Up to v0.28 the screens come in light and dark; from v0.29 the app has themes and screens are shown in Felt Lounge.
 
 <details open>
+<summary><b>v0.31</b>: test your game: Simulate with tests, the debugger, undo and Play as</summary>
+
+
+## Builder: Test (Simulate 200 games with bots, tests and graphs)
+![Builder: Test](screenshots/v0.31/builder-test.png)
+## Debugger (stopped mid-move: what waits to run, which rules hold), Undo and Play as
+![Debugger](screenshots/v0.31/play-debugger.png)
+
+</details>
+
+<details>
 <summary><b>v0.30</b>: a lobby before the game, clearer rule sentences, Ask AI pickers</summary>
 
 

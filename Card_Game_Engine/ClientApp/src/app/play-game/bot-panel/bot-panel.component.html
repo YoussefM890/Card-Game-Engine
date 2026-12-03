@@ -38,6 +38,10 @@
                 <mat-form-field appearance="outline" class="delay-field" subscriptSizing="dynamic">
                   <mat-label>Delay</mat-label>
                   <input #delay (change)="setDelay(bot, delay.value)" [value]="bot.delaySeconds" matInput
+                         (wheel)="nudgeDelay(bot, delay, $event.deltaY < 0 ? 1 : -1, $event)"
+                         (keydown.arrowup)="nudgeDelay(bot, delay, 1, $event)"
+                         (keydown.arrowdown)="nudgeDelay(bot, delay, -1, $event)"
+                         matTooltip="Scroll or use the arrow keys to change it"
                          min="0.2" max="60" step="0.5" type="number">
                   <span matTextSuffix>s</span>
                 </mat-form-field>

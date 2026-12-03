@@ -18,7 +18,7 @@ The game builder has a menu on the left with pages, instead of a row of buttons 
 
 - **Set the table**: `Board`, `Deck`, `Players & teams`.
 - **Make the rules**: `Variables`, `Move permissions` (only when that feature is on), `Rules`, `Buttons` (the manual triggers), `Features`.
-- At the bottom: `Look & feel`, `Checks`, `Import / export`.
+- At the bottom: `Look & feel`, `Test`, `Checks`, `Import / export`.
 
 Pages that edit something (`Players & teams`, `Variables`, `Move permissions`, `Buttons`, `Features`) have an **Apply** button that puts the changes into the game, and **Discard changes** to undo changes made since the last Apply.
 
@@ -74,6 +74,10 @@ Click `Features` in the builder menu to switch on only what your game uses. Rule
 - **Variables**: values the rules change and react to (on by default: scores are variables).
 - **Move Permissions**: who may move cards by hand, from and to which cells, and when (e.g. only on your turn). When it is on, a `Move permissions` page appears under "Make the rules".
 - A feature your game already uses stays on and is locked until you stop using it.
+
+Under **While playing**:
+
+- **Players can undo**: an `Undo` button in the dock takes back your last move or button press, with everything the rules did because of it. The host can take back anyone's. Off by default.
 
 ### Setting Up the Game Board
 
@@ -184,6 +188,7 @@ Click the check pill in the top bar (`All good` or `N checks to look at`) to che
     - Game Start or a button inside an inner rule
     - an action missing what it needs (e.g. Move Cards with no target cell), or several cells in a one-cell setting
     - card variable mistakes
+    - rule order mistakes: Game Start setting a variable to the value it already has while a rule waits for a condition on it to *become* true (it never does), an inner rule checking a variable its own rule just changed (inner rules see the values from when their rule fired), several cards dealt into a cell a player plays from, a Player variable set to something that isn't a player
 - **Tips**: tidier ways to write the same thing (values that only repeat a default).
 
 ### Look & feel
@@ -535,12 +540,41 @@ The room creator can let bots play seats to test a game alone (bots don't count 
 2. Each bot picks a **random** legal move or one of its player's available buttons, and the panel shows it as **Next**.
 3. Choose how it acts:
     - **Manual**: it acts only when you click `Approve`.
-    - **Auto**: it acts by itself after its delay (in seconds).
+    - **Auto**: it acts by itself after its delay (in seconds) Scroll over the delay box (or use the arrow keys) to change it in steps that fit the value: 0.1 s under 1 s, up to 5 s above 15 s.
     - **Paused**: it does nothing.
 4. `New picks` makes every bot choose again. A bot with nothing to do (e.g. not its turn) waits.
 5. Auto bots pause by themselves after 200 moves in a row without a person playing.
 
 A seat can have a person **and** a bot. The person sees that seat and can play it themselves at any time; the bot plays it too. Click `Bot move` to see what your seat's bot would do, highlighted on the board, then `Approve` to let it do it.
+
+**Play as**: in the `Host` box, `Play as` moves you to any seat in one click (or back to watching), even a bot's seat, so you can try each player's view and moves.
+
+### Testing with Simulate
+
+Click `Test` in the builder menu. **Simulate** plays your game many times on the server (200 by default), every seat a bot making random legal moves and button presses, and reports:
+
+- **To look at** first: games that got stuck (nobody could move and the game hadn't ended), never ended (past the move limit) or crashed, with the last moves of an example game; rules that probably don't do what you meant; failed tests; formulas that didn't work; cards that went missing.
+- Then graphs: how games ended, game length, how often each rule ran (and the rules that never ran), buttons pressed, and every variable's lowest, highest and end values.
+
+**Tests** are your own checks, written as formulas like rule conditions, and kept with the game:
+
+- **Always true**: checked after every move, e.g. `[Cards Played] <= 4`.
+- **Never true**: fails if it is ever true, e.g. `[High Bid] > 24`.
+- **Happens**: true at least once in some game, e.g. a special card's effect.
+- **True at the end**: checked when each game ends.
+- **Measure**: not pass or fail; its value at the end of each game is counted, e.g. `[Score:Gold] > [Score:Shadow]` shows how often Gold wins.
+
+Bots play at random, so Simulate finds what *can* go wrong, not how good players would play.
+
+### The Debugger
+
+In the `Host` box, `Debugger` opens a panel beside the table to see the rules work, one action at a time:
+
+- **Step**: the game stops when a move or button starts, and after every action. `Step` runs the next action, `Continue` runs the rest of the move, `Back` goes back to before the last action.
+- **Breakpoints**: the game runs until a rule with a breakpoint (click the dot beside it) is about to act, or a watched variable changes (the eye beside it in `Variables`).
+- **Waiting to run** lists the actions still queued and which rule queued them.
+- `Rules` shows every rule, whether its trigger holds now and the values its formula reads; `Variables` shows every value (hidden ones too); `Log` shows what happened, in words.
+- While the debugger has stopped the game, nobody can move or press buttons and bots wait. `Off` lets the rules run straight through again.
 
 ---
 
@@ -564,7 +598,8 @@ The board is drawn on a card table.
     - Game and team variables you may see (e.g. Round, Phase, Current, team scores) at the top
     - Each assigned player with their user's name, their team badge, and the player variables you may see (e.g. Score, your own Bid)
 - **Table log**: Under the players, a list of recent moves.
-- **Host box**: The room creator also sees a `Host` box on the right with `Restart`, `Seats` and `Bots`. `Restart` starts over: the board and every value go back to the start.
+- **Host box**: The room creator also sees a `Host` box on the right with `Restart`, `Seats`, `Bots`, `Debugger` and `Play as`. `Restart` starts over: the board and every value go back to the start.
+- **Undo**: in games that allow it, `Undo` in the dock takes back your last move or button press.
 - **When a rule doesn't work**: if a rule's formula, action or condition can't run while playing (e.g. a Move Cards with no target cell), it is skipped and the host sees a message once, saying which rule and why. The game goes on.
 - **Spectator Count**: The number of spectators is displayed in the interface.
 
@@ -606,7 +641,7 @@ Card moves are animated: cards slide from cell to cell one action at a time, shu
 
 ## Ending the Game
 
-- **Usual ending**: a Condition rule (e.g. a player has no cards left) runs **End Game** with a win card ("Player 1 wins!"). Buttons and moves stop, and the host gets `Play again` on the win card, which starts over from the saved game.
+- **Usual ending**: a Condition rule (e.g. a player has no cards left) runs **End Game** with a win card ("Player 1 wins!"). Buttons and moves stop, and the host gets `Play again` on the win card, which starts over from the saved game: the win card closes, every card flies back to the starting pile (only a picture: no rule sees it), then Game Start runs. Restart in the Host box does the same.
 - **Restart**: the host can start over at any time from the `Host` box.
 - **Leave Room**: Use the `Leave Room` button to exit when finished.
 - **Unassignment**: When you leave, you'll be unassigned from your player automatically.

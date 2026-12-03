@@ -1,0 +1,379 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Running;
+using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.Global.Classes;
+using Card_Game_Engine.Models.Global.Enums;
+using Card_Game_Engine.Services;
+using Action = Card_Game_Engine.Models.Global.Classes.Action;
+
+namespace Card_Game_Engine.Engine.Simulation;
+
+public record SimulationOptions(int Games = 200, int MaxMoves = 2000, int TimeLimitSeconds = 60);
+
+/// <summary>
+/// Simulate: plays a game many times on the server only, with a random bot in every seat, no animations, pauses or
+/// people, and reports what happened. Nothing here knows any particular game: it collects what every game has
+/// (rules, buttons, variables, cards, endings) and runs the game's own tests (<see cref="GameTest"/>).
+/// Random bots aren't strategy: win rates are hints, not proof.
+/// </summary>
+public static class Simulator
+{
+    private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
+
+    /// <summary>Log lines kept per game, for the examples of stuck games and failed tests.</summary>
+    private const int LogLinesPerGame = 40;
+
+    public static SimulationReport Run(global::CreateGame game, SimulationOptions options, CancellationToken cancel = default)
+    {
+        var games = Math.Clamp(options.Games, 1, 5000);
+        var maxMoves = Math.Clamp(options.MaxMoves, 10, 20000);
+        var limit = TimeSpan.FromSeconds(Math.Clamp(options.TimeLimitSeconds, 1, 600));
+
+        // Each game gets its own copy: setting a game up writes into it (teams on players, ...).
+        var json = JsonSerializer.Serialize(game);
+        var tests = (game.Tests ?? new()).Where(t => !string.IsNullOrWhiteSpace(t.Formula)).ToList();
+
+        var watch = Stopwatch.StartNew();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        timeout.CancelAfter(limit);
+        var results = new ConcurrentBag<GameResult>();
+        try
+        {
+            Parallel.For(0, games, new ParallelOptions
+            {
+                CancellationToken = timeout.Token,
+                // Leave room for the live games (and the people playing them) on the same machine.
+                MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2),
+            }, i =>
+            {
+                var copy = JsonSerializer.Deserialize<global::CreateGame>(json, Json)!;
+                results.Add(PlayOne(i + 1, copy, tests, maxMoves, timeout.Token));
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            // Time limit: report the games that finished.
+        }
+
+        return SimulationReport.Build(game, tests, results.OrderBy(r => r.Number).ToList(), games,
+            watch.Elapsed.TotalSeconds, timeout.IsCancellationRequested && !cancel.IsCancellationRequested);
+    }
+
+    private static GameResult PlayOne(int number, global::CreateGame game, List<GameTest> tests, int maxMoves,
+        CancellationToken cancel)
+    {
+        var result = new GameResult(number, tests.Count);
+        var room = new Room($"sim-{number}") { Log = new GameLog(LogLinesPerGame), Observer = result };
+        try
+        {
+            room.LoadGame(game);
+            room.AllowUndo = false;
+            foreach (var (rule, path) in room.AllRules()) result.Paths[rule] = path;
+            foreach (var player in room.Players) room.Bots.Add(new BotSeat(player.Id));
+            result.TrackVariables(room);
+            result.StartCards = CountCards(room, out _);
+
+            room.RuleService.FireTriggerIfFound((int)TriggerEnum.GameStart);
+            AfterEvent(room, result, tests, 0);
+
+            var last = -1;
+            var refused = 0;
+            while (!room.Ended)
+            {
+                if (cancel.IsCancellationRequested) throw new OperationCanceledException();
+                if (result.Moves >= maxMoves)
+                {
+                    result.Outcome = GameOutcomeEnum.MoveCap;
+                    break;
+                }
+
+                // Seats take turns like Auto bots do: the next seat after the last one to act that has something to do.
+                var (seat, intention) = NextSeat(room, last);
+                if (intention == null)
+                {
+                    result.Outcome = GameOutcomeEnum.Stuck;
+                    break;
+                }
+
+                var problem = BotService.Perform(room, seat, intention);
+                last = seat;
+                if (problem != null)
+                {
+                    // A fresh pick should always be allowed; if the engine keeps refusing, the game can't go on.
+                    result.Problem($"A legal-looking move was refused: {problem}");
+                    if (++refused > 3 * room.Players.Count)
+                    {
+                        result.Outcome = GameOutcomeEnum.Stuck;
+                        break;
+                    }
+
+                    continue;
+                }
+
+                refused = 0;
+                result.Moves++;
+                if (intention.Kind == BotIntentionKindEnum.Button)
+                    result.Count(result.Buttons, room.ManualTriggers.FirstOrDefault(b => b.Id == intention.ButtonId)?.Name ?? "?");
+                AfterEvent(room, result, tests, result.Moves);
+            }
+
+            if (room.Ended)
+            {
+                result.Outcome = GameOutcomeEnum.Finished;
+                result.Ending = Ending(room.EndTitle, room.EndText);
+                AtEnd(room, result, tests);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            result.Outcome = GameOutcomeEnum.Unfinished;
+        }
+        catch (Exception e)
+        {
+            result.Outcome = GameOutcomeEnum.Crashed;
+            result.Problem($"The game crashed: {e.Message}");
+        }
+
+        result.Actions = room.Log.Step;
+        if (result.Outcome is GameOutcomeEnum.Stuck or GameOutcomeEnum.MoveCap or GameOutcomeEnum.Crashed)
+            result.Example = Example(room, result);
+        return result;
+    }
+
+    private static (int Seat, BotIntention? Intention) NextSeat(Room room, int last)
+    {
+        var seats = room.Players.Select(p => p.Id).ToList();
+        var start = seats.IndexOf(last) + 1;
+        for (var k = 0; k < seats.Count; k++)
+        {
+            var seat = seats[(start + k) % seats.Count];
+            if (BotService.Pick(room, seat) is { } intention) return (seat, intention);
+        }
+
+        return (0, null);
+    }
+
+    /// <summary>After every event: tests that hold always/never/sometimes, variable ranges, cards.</summary>
+    private static void AfterEvent(Room room, GameResult result, List<GameTest> tests, int move)
+    {
+        // Nobody reads these here; don't let them pile up.
+        room.PendingMessages.Clear();
+        room.PendingMotions.Clear();
+        room.PendingProblems.Clear();
+
+        result.SampleVariables(room);
+
+        var cards = CountCards(room, out var duplicated);
+        if (duplicated && result.CardProblem == null)
+            result.CardProblem = $"A card was in two places at once after move {move}.";
+        else if (cards != result.StartCards && result.CardProblem == null)
+            result.CardProblem = $"The table had {cards} cards after move {move} instead of {result.StartCards}.";
+
+        for (var t = 0; t < tests.Count; t++)
+        {
+            var test = tests[t];
+            if (test.Kind is not (GameTestKindEnum.Always or GameTestKindEnum.Never or GameTestKindEnum.Sometimes)) continue;
+            var value = Evaluate(room, test, result, t);
+            if (value is not { } holds) continue;
+            switch (test.Kind)
+            {
+                case GameTestKindEnum.Always when !holds:
+                case GameTestKindEnum.Never when holds:
+                    result.Fail(t, move, room);
+                    break;
+                case GameTestKindEnum.Sometimes when holds:
+                    result.Happened[t] = true;
+                    break;
+            }
+        }
+    }
+
+    private static void AtEnd(Room room, GameResult result, List<GameTest> tests)
+    {
+        for (var t = 0; t < tests.Count; t++)
+        {
+            var test = tests[t];
+            if (test.Kind == GameTestKindEnum.AtEnd)
+            {
+                if (Evaluate(room, test, result, t) == false) result.Fail(t, result.Moves, room);
+            }
+            else if (test.Kind == GameTestKindEnum.Measure)
+            {
+                try
+                {
+                    var value = Expression.Evaluate(test.Formula, new ExpressionContext(room, GameSnapshot.LiveOf(room)));
+                    result.Measures[t] = value.Bool is { } b ? (b ? "yes" : "no") : value.ToString();
+                }
+                catch (ExpressionException e)
+                {
+                    result.TestErrors[t] ??= e.Message;
+                }
+            }
+        }
+    }
+
+    private static bool? Evaluate(Room room, GameTest test, GameResult result, int index)
+    {
+        try
+        {
+            return Expression.Evaluate(test.Formula, new ExpressionContext(room, GameSnapshot.LiveOf(room))).AsBool();
+        }
+        catch (ExpressionException e)
+        {
+            result.TestErrors[index] ??= e.Message;
+            return null;
+        }
+    }
+
+    /// <summary>Cards on the table, and whether any card id is in two places.</summary>
+    private static int CountCards(Room room, out bool duplicated)
+    {
+        var seen = new HashSet<int>();
+        var count = 0;
+        duplicated = false;
+        foreach (var cell in room.Grid)
+        foreach (var card in cell.Cards)
+        {
+            count++;
+            if (!seen.Add(card.Id)) duplicated = true;
+        }
+
+        return count;
+    }
+
+    private static readonly Regex Digits = new(@"-?\d+");
+
+    /// <summary>How a game ended, numbers replaced by # so "Gold wins 62 to 40" and "Gold wins 61 to 38" count together.</summary>
+    private static string Ending(string? title, string? text)
+    {
+        var parts = new[] { title, text }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => Digits.Replace(p!.Trim(), "#"));
+        var ending = string.Join(": ", parts);
+        return ending.Length == 0 ? "Game over" : ending;
+    }
+
+    private static GameExample Example(Room room, GameResult result) => new(
+        result.Number,
+        result.Moves,
+        room.Log.Entries.Select(e => $"{e.Step,5}  {e.Text(room)}").ToList(),
+        Snapshot(room));
+
+    /// <summary>Every game, player and team variable as players would read it ("Phase = Playing").</summary>
+    internal static List<string> Snapshot(Room room)
+    {
+        var lines = new List<string>();
+        foreach (var def in room.Variables.Where(v => v.Scope != VariableScopeEnum.Card))
+        foreach (var owner in VariableStore.OwnersOf(def, room.Players, room.Teams))
+        {
+            var value = room.VariableValues.Get(def.Id, owner);
+            if (value == null) continue;
+            lines.Add($"{def.Name}{OwnerSuffix(room, def, owner)} = {VariableValues.Display(def, value, room.Players)}");
+        }
+
+        return lines;
+    }
+
+    internal static string OwnerSuffix(Room room, VariableDefinition def, int owner) => def.Scope switch
+    {
+        VariableScopeEnum.Player => $" ({room.GetPlayer(owner)?.Role ?? owner.ToString(CultureInfo.InvariantCulture)})",
+        VariableScopeEnum.Team => $" ({room.Teams.FirstOrDefault(t => t.Id == owner)?.Name ?? owner.ToString(CultureInfo.InvariantCulture)})",
+        _ => "",
+    };
+}
+
+public enum GameOutcomeEnum
+{
+    Finished = 0,
+    Stuck = 1,
+    MoveCap = 2,
+    Crashed = 3,
+    Unfinished = 4,
+}
+
+/// <summary>A stuck or failing game: its last log lines and its variables at that moment.</summary>
+public record GameExample(int Game, int Move, List<string> Log, List<string> Variables);
+
+/// <summary>Everything one simulated game reports; also the room's observer while it plays.</summary>
+internal sealed class GameResult : IGameObserver
+{
+    public GameResult(int number, int tests)
+    {
+        Number = number;
+        Happened = new bool[tests];
+        FailedAt = new GameExample?[tests];
+        TestErrors = new string?[tests];
+        Measures = new string?[tests];
+    }
+
+    public int Number { get; }
+    public GameOutcomeEnum Outcome { get; set; } = GameOutcomeEnum.Unfinished;
+    public int Moves { get; set; }
+    public int Actions { get; set; }
+    public string? Ending { get; set; }
+    public int StartCards { get; set; }
+    public string? CardProblem { get; set; }
+    public GameExample? Example { get; set; }
+
+    public Dictionary<Rule, int> Rules { get; } = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>This game's rules by their builder path (each game has its own copy of the rules).</summary>
+    public Dictionary<Rule, string> Paths { get; } = new(ReferenceEqualityComparer.Instance);
+    public Dictionary<string, int> Buttons { get; } = new();
+    public HashSet<string> Problems { get; } = new();
+    public HashSet<string> Traps { get; } = new();
+
+    public bool[] Happened { get; }
+    public GameExample?[] FailedAt { get; }
+    public string?[] TestErrors { get; }
+    public string?[] Measures { get; }
+
+    /// <summary>Per variable and owner: lowest and highest number seen, and the value at the end.</summary>
+    public Dictionary<(int Variable, int Owner), VariableTrack> Variables { get; } = new();
+
+    public void RuleFired(Rule rule) => Rules[rule] = Rules.GetValueOrDefault(rule) + 1;
+    public void Problem(string text) => Problems.Add(text);
+    public void Trap(string text) => Traps.Add(text);
+
+    public void Count(Dictionary<string, int> counts, string key) => counts[key] = counts.GetValueOrDefault(key) + 1;
+
+    public void Fail(int test, int move, Room room) =>
+        FailedAt[test] ??= new GameExample(Number, move,
+            room.Log.Entries.Select(e => $"{e.Step,5}  {e.Text(room)}").ToList(), Simulator.Snapshot(room));
+
+    public void TrackVariables(Room room)
+    {
+        foreach (var def in room.Variables.Where(v => v.Scope != VariableScopeEnum.Card))
+        foreach (var owner in VariableStore.OwnersOf(def, room.Players, room.Teams))
+            Variables[(def.Id, owner)] = new VariableTrack();
+    }
+
+    public void SampleVariables(Room room)
+    {
+        foreach (var ((id, owner), track) in Variables)
+        {
+            var def = room.GetVariable(id);
+            var value = room.VariableValues.Get(id, owner);
+            if (def == null || value == null) continue;
+            track.End = VariableValues.Display(def, value, room.Players);
+            if (def.Type == VariableTypeEnum.Number && double.TryParse(value, NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out var n))
+            {
+                track.Min = Math.Min(track.Min ?? n, n);
+                track.Max = Math.Max(track.Max ?? n, n);
+                track.EndNumber = n;
+            }
+        }
+    }
+}
+
+internal sealed class VariableTrack
+{
+    public double? Min { get; set; }
+    public double? Max { get; set; }
+    public double? EndNumber { get; set; }
+    public string? End { get; set; }
+}

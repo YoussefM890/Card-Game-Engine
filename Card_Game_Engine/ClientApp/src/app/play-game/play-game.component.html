@@ -114,6 +114,13 @@
               }
             }
             <span class="flex-spacer"></span>
+            @if (game?.allowUndo) {
+              <button (click)="undo()" [disabled]="!game.canUndo || animating" class="dock-btn"
+                      [matTooltip]="game.canUndo ? 'Undo: ' + game.canUndo : 'Nothing you can undo'" type="button">
+                <mat-icon>undo</mat-icon>
+                Undo
+              </button>
+            }
             <button (click)="showHint()" [disabled]="animating" class="dock-btn" matTooltip="Show something you can do now" type="button">
               <mat-icon>tips_and_updates</mat-icon>
               Hint
@@ -148,6 +155,12 @@
       </div>
     }
 
+    @if (showDebug && userInfo?.isRoomOwner) {
+      <div class="debug-side-panel">
+        <app-debug-panel></app-debug-panel>
+      </div>
+    }
+
     <aside class="side">
       <section class="side-card">
         <h2>Players</h2>
@@ -171,7 +184,21 @@
               <mat-icon>smart_toy</mat-icon>
               Bots
             </button>
+            <button (click)="showDebug = !showDebug" [class.on]="showDebug" class="side-btn"
+                    matTooltip="Step through the rules, set breakpoints, see every value" type="button">
+              <mat-icon>bug_report</mat-icon>
+              Debugger
+            </button>
           </div>
+          <label class="play-as">
+            <span>Play as</span>
+            <select (change)="playAs($any($event.target).value)" [value]="mySeat ?? ''">
+              <option value="">Spectator</option>
+              @for (seat of playAsSeats; track seat.id) {
+                <option [value]="seat.id">{{ seat.role }}{{ seat.bot ? ' (bot)' : '' }}</option>
+              }
+            </select>
+          </label>
         </section>
       }
 

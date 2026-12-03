@@ -126,6 +126,8 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any) {
   form.get('permissions').setValue(normalizePermissions(data.permissions));
   form.get('name').setValue(typeof data.name === 'string' ? data.name : '');
   form.get('appearance').setValue(normalizeAppearance(data.appearance));
+  form.get('allowUndo').setValue(data.allowUndo === true);
+  form.get('tests').setValue(Array.isArray(data.tests) ? data.tests.filter(t => typeof t?.formula === 'string') : []);
 
   // Emit a single event after all updates are complete
   playersArray.updateValueAndValidity({emitEvent: true});

@@ -1,0 +1,62 @@
+using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.Global.Classes;
+
+namespace Card_Game_Engine.Engine.Running;
+
+/// <summary>
+/// A copy of everything playing changes: the board with its cards, variable values, started/ended, and the rules
+/// still waiting to run. Putting it back (<see cref="Restore"/>) returns the game exactly there, with everything a
+/// move set off undone. Used by Undo, the debugger's Step back, and saved for nothing else (players, rules and
+/// buttons don't change while playing).
+/// </summary>
+public sealed class GameState
+{
+    private GameState(List<GridItem> grid, VariableStore variables, bool started, bool ended, string? endTitle,
+        string? endText, RunState? run, int logStep)
+    {
+        _grid = grid;
+        _variables = variables;
+        _started = started;
+        _ended = ended;
+        _endTitle = endTitle;
+        _endText = endText;
+        _run = run;
+        _logStep = logStep;
+    }
+
+    private readonly List<GridItem> _grid;
+    private readonly VariableStore _variables;
+    private readonly bool _started;
+    private readonly bool _ended;
+    private readonly string? _endTitle;
+    private readonly string? _endText;
+    private readonly RunState? _run;
+    private readonly int _logStep;
+
+    /// <summary>Whether rules were still running (paused in the debugger) when this was saved.</summary>
+    public bool MidRun => _run != null;
+
+    public static GameState Capture(Room room) => new(
+        room.CardContainerService.DeepCopy(),
+        room.VariableValues.DeepCopy(),
+        room.Started,
+        room.Ended,
+        room.EndTitle,
+        room.EndText,
+        room.RuleService.Current?.Copy(),
+        room.Log.Step);
+
+    /// <summary>Puts the game back as it was. The saved copy stays untouched (it can be restored again).</summary>
+    public void Restore(Room room)
+    {
+        room.UpdateGrid(_grid.Select(cell => cell.DeepCopy()).ToList());
+        room.VariableValues = _variables.DeepCopy();
+        room.Started = _started;
+        room.RestoreEnd(_ended, _endTitle, _endText);
+        room.RuleService.Current = _run?.Copy();
+        room.Log.RestoreStep(_logStep);
+        // The board jumps there: nothing to animate.
+        room.PendingMotions.Clear();
+        room.AnimationBusyUntil = DateTime.MinValue;
+    }
+}

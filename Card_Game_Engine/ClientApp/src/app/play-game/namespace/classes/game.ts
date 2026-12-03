@@ -51,6 +51,9 @@ export class Game {
   ended?: boolean // The game ended (End Game action): show the win card
   endTitle?: string | null
   endText?: string | null
+  paused?: boolean // The host's debugger stopped the rules partway: nobody can act until it steps or continues
+  allowUndo?: boolean // Game setting: moves and button presses can be taken back
+  canUndo?: string | null // What this viewer can undo now ("Seat 1 pressed "Draw""), or null
   appearance?: Appearance | null // The game's default look
   motions?: CardMotion[] // Moves and shuffles since the last update, to animate
 

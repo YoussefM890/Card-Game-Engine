@@ -186,6 +186,7 @@ public class GameEngineController : Hub
         await room.Gate.WaitAsync();
         try
         {
+            if (await RefusedWhilePaused(room)) return;
             var playerId = room.GetPlayerIdForUser(Context.ConnectionId);
             var problem = MovePermissionEngine.CheckMove(room, playerId, from.Value, to.Value, visibility);
             if (problem != null)
@@ -215,6 +216,7 @@ public class GameEngineController : Hub
         await room.Gate.WaitAsync();
         try
         {
+            if (await RefusedWhilePaused(room)) return;
             // Buttons (negative ids) only work for players who see them and while their condition holds.
             if (triggerId < 0)
             {
@@ -248,7 +250,11 @@ public class GameEngineController : Hub
         await WithOwnerRoom(async room =>
         {
             if (room.SavedGame == null) return "There is no game to restart yet.";
-            room.Restart();
+            room.Debugger?.ClearHistory();
+            // Two updates: the cards flying back to the starting pile, then Game Start (the deal).
+            room.SetUpAgain();
+            if (room.PendingMotions.Count > 0) await _broadcast.GameObject(room);
+            room.RuleService.FireTriggerIfFound((int)TriggerEnum.GameStart);
             BotService.PersonActed(room);
             await PublishGame(room);
             return null;
@@ -336,6 +342,151 @@ public class GameEngineController : Hub
     {
         await WithOwnerRoom(async room =>
         {
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    private async Task<bool> RefusedWhilePaused(Room room)
+    {
+        if (!room.IsPaused) return false;
+        await Clients.Caller.SendAsync("ReceiveAlert",
+            new Alert("The game is paused in the host's debugger.", AlertTypeEnum.Warning));
+        return true;
+    }
+
+    // ---- Undo and Play as ----
+
+    /// <summary>
+    /// Takes back the last move or button press, with everything it set off (game setting "Allow undo"). The player
+    /// who made it or the host may.
+    /// </summary>
+    public async Task Undo()
+    {
+        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
+        if (room == null) return;
+        string? problem;
+        await room.Gate.WaitAsync();
+        try
+        {
+            problem = room.Undo(Context.ConnectionId);
+            if (problem == null)
+            {
+                BotService.PersonActed(room);
+                await PublishGame(room);
+            }
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+
+        if (problem != null)
+            await Clients.Caller.SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
+    }
+
+    /// <summary>
+    /// The host takes a seat in one click (null: watch as a spectator), to see the game as that player. A seat
+    /// another person holds can't be taken; a bot seat can (the bot keeps playing it unless paused).
+    /// </summary>
+    public async Task PlayAs(int? playerId)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            if (playerId is { } id)
+            {
+                if (room.GetPlayer(id) == null) return "There is no such seat.";
+                var holder = room.GetUserIdForPlayer(id);
+                if (holder != null && holder != Context.ConnectionId)
+                    return $"{room.GetUser(holder)?.Name ?? "Someone"} is playing {room.GetPlayer(id)!.Role}.";
+                room.AssignPlayerToUser(Context.ConnectionId, id);
+            }
+            else
+            {
+                room.UnassignPlayerFromUser(Context.ConnectionId);
+            }
+
+            await BroadcastRoomState(room);
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    // ---- Debugger (host only) ----
+
+    /// <summary>Turns the debugger on in a mode (Step, Breakpoints), or off (0): off lets paused rules finish.</summary>
+    public async Task DebugSetMode(int mode)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            var debugMode = (Card_Game_Engine.Engine.Running.DebugModeEnum)mode;
+            if (debugMode == Card_Game_Engine.Engine.Running.DebugModeEnum.Off)
+            {
+                if (room.Debugger != null)
+                {
+                    room.Debugger.Mode = Card_Game_Engine.Engine.Running.DebugModeEnum.Off;
+                    room.Debugger.RuleBreakpoints.Clear();
+                    room.Debugger.WatchedVariables.Clear();
+                    room.RuleService.Continue();
+                    // One last view so the panel shows "off", then the debugger stops watching.
+                    await _broadcast.Debug(room);
+                    room.Debugger = null;
+                }
+            }
+            else
+            {
+                room.Debugger ??= new Card_Game_Engine.Engine.Running.DebugSession();
+                room.Debugger.Mode = debugMode;
+            }
+
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    public async Task DebugSetBreakpoints(List<string> rulePaths, List<int> variableIds)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            if (room.Debugger == null) return "Turn the debugger on first.";
+            room.Debugger.RuleBreakpoints = rulePaths.Where(p => !string.IsNullOrWhiteSpace(p)).ToHashSet();
+            room.Debugger.WatchedVariables = variableIds.ToHashSet();
+            await _broadcast.Debug(room);
+            return null;
+        });
+    }
+
+    /// <summary>Runs the next waiting action, then stops again.</summary>
+    public async Task DebugStep()
+    {
+        await WithOwnerRoom(async room =>
+        {
+            if (!room.RuleService.Step()) return "Nothing is waiting to run.";
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    /// <summary>Runs the rest of this event (stopping again at a breakpoint).</summary>
+    public async Task DebugContinue()
+    {
+        await WithOwnerRoom(async room =>
+        {
+            if (!room.RuleService.Continue()) return "Nothing is waiting to run.";
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    /// <summary>Goes back to before the last action (or the last event), as it was then.</summary>
+    public async Task DebugStepBack()
+    {
+        await WithOwnerRoom(async room =>
+        {
+            if (room.Debugger?.TakeLast() is not { } state) return "There is nothing to step back to.";
+            state.Restore(room);
+            room.Debugger.PauseReason = "Stepped back";
+            room.Log.Pause("Stepped back");
             await PublishGame(room);
             return null;
         });

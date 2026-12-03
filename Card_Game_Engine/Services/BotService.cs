@@ -46,6 +46,7 @@ public class BotService
 
         await _broadcast.GameObject(room);
         await _broadcast.BotPanel(room, Panel(room));
+        await _broadcast.Debug(room);
         ScheduleNext(room);
     }
 
@@ -56,24 +57,36 @@ public class BotService
     public string? Act(Room room, BotSeat bot)
     {
         if (bot.Intention is not { } intention) return "This bot has nothing to do right now.";
+        var problem = Perform(room, bot.PlayerId, intention);
+        if (problem != null) return problem;
+        lock (_sync) _lastActed[room.Id] = bot.PlayerId;
+        return null;
+    }
 
+    /// <summary>
+    /// Plays an intention for a seat, checked again first (the game may have changed). Null on success, else why
+    /// not. Also used by Simulate, where no hub or timer is involved.
+    /// </summary>
+    public static string? Perform(Room room, int playerId, BotIntention intention)
+    {
+        if (room.IsPaused) return "The rules are paused in the debugger.";
+        var userId = BotSeat.UserIdFor(playerId);
         if (intention.Kind == BotIntentionKindEnum.Move)
         {
-            var problem = MovePermissionEngine.CheckMove(room, bot.PlayerId, intention.From, intention.To,
+            var problem = MovePermissionEngine.CheckMove(room, playerId, intention.From, intention.To,
                 intention.Visibility);
             if (problem != null) return problem;
             room.RuleService.ProcessActions(new List<Action> { HandMove(intention.From, intention.To, intention.Visibility) },
-                bot.UserId);
+                userId, $"{room.GetPlayer(playerId)?.Role ?? "A bot"} (bot): {intention.Text}");
         }
         else
         {
             var button = room.ManualTriggers.FirstOrDefault(t => t.Id == intention.ButtonId);
-            if (button == null || !room.IsManualTriggerAvailable(button, bot.PlayerId))
+            if (button == null || !room.IsManualTriggerAvailable(button, playerId))
                 return "That button can't be used right now.";
-            room.RuleService.FireTriggerIfFound(button.Id, bot.UserId);
+            room.RuleService.FireTriggerIfFound(button.Id, userId);
         }
 
-        lock (_sync) _lastActed[room.Id] = bot.PlayerId;
         return null;
     }
 
@@ -104,10 +117,14 @@ public class BotService
     /// random button, or a random card and destination. Where any visibility is allowed the card follows the
     /// cell (Cell).
     /// </summary>
-    private static BotIntention? Pick(Room room, BotSeat bot)
+    private static BotIntention? Pick(Room room, BotSeat bot) => Pick(room, bot.PlayerId);
+
+    /// <summary>A random legal option for a seat (null: nothing it can do now, or the rules are paused).</summary>
+    public static BotIntention? Pick(Room room, int playerId)
     {
-        var buttons = room.GetManualTriggersByPlayer(bot.PlayerId).Where(t => t.Available == true).ToList();
-        var sources = room.Grid.Count > 0 ? MovePermissionEngine.LegalMoves(room, bot.PlayerId) : new();
+        if (room.IsPaused) return null;
+        var buttons = room.GetManualTriggersByPlayer(playerId).Where(t => t.Available == true).ToList();
+        var sources = room.Grid.Count > 0 ? MovePermissionEngine.LegalMoves(room, playerId) : new();
         if (buttons.Count == 0 && sources.Count == 0) return null;
 
         var pressButton = sources.Count == 0 || (buttons.Count > 0 && Random.Shared.Next(2) == 0);
@@ -180,7 +197,7 @@ public class BotService
             // The room may have closed, or changed in a way that cancelled this turn.
             if (cancel.IsCancellationRequested || _rooms.GetRoomById(room.Id) != room) return;
             var bot = room.GetBot(playerId);
-            if (bot is not { Mode: BotModeEnum.Auto }) return;
+            if (bot is not { Mode: BotModeEnum.Auto } || room.IsPaused) return;
 
             if (room.AutoBotMovesInARow >= AutoMoveCap)
             {

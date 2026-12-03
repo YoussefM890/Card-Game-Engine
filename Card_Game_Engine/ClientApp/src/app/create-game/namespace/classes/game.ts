@@ -7,6 +7,7 @@ import {Player} from "./player";
 import {Team} from "./team";
 import {VariableDefinition} from "./variable";
 import {MovePermissionSettings} from "./move-permission";
+import {GameTest} from "./game-test";
 
 export class Game {
   rules: Rule[]
@@ -30,6 +31,10 @@ export class Game {
   name?: string
   /** How the game looks by default: theme, table, card back and face (each player may change it for themselves). */
   appearance?: Appearance
+  /** Players may undo their last move or button press (the host anyone's). */
+  allowUndo?: boolean
+  /** The creator's tests, checked when the game is simulated (Test page). */
+  tests?: GameTest[]
 
   constructor(
     rules: Rule[],

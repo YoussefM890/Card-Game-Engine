@@ -1,0 +1,140 @@
+using System.Text.RegularExpressions;
+using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.Global.Classes;
+using Card_Game_Engine.Services;
+
+namespace Card_Game_Engine.Engine.Running;
+
+/// <summary>An action waiting to run, as the debugger shows it.</summary>
+public record DebugAction(string? RulePath, string? RuleDescription, string Text);
+
+public record DebugLogLine(int Step, LogKindEnum Kind, string Text, string? RulePath);
+
+/// <summary>A variable value (every owner, hidden ones too: the debugger is the host's).</summary>
+public record DebugVariable(int Id, string Name, string Value);
+
+/// <summary>
+/// A trigger as it stands now: whether it holds (null: an event such as Game Start or a button, never checked by
+/// state), and the values its formula reads, e.g. "[Cards Played] = 3; cards(82) = 1".
+/// </summary>
+public record DebugTrigger(string Text, bool? Holds, string? Values);
+
+public record DebugRule(string Path, string? Description, int Depth, List<DebugTrigger> Triggers);
+
+/// <summary>Everything the host's debugger panel shows, sent after every change while the debugger is on.</summary>
+public record DebugView(
+    DebugModeEnum Mode,
+    bool Paused,
+    string? PauseReason,
+    string? Event,
+    List<DebugAction> Queue,
+    List<DebugLogLine> Log,
+    List<DebugVariable> Variables,
+    List<DebugRule> Rules,
+    int History,
+    List<string> RuleBreakpoints,
+    List<int> WatchedVariables)
+{
+    private const int LogLines = 200;
+
+    public static DebugView Build(Room room)
+    {
+        var debugger = room.Debugger ?? new DebugSession { Mode = DebugModeEnum.Off };
+        var run = room.RuleService.Current;
+        return new DebugView(
+            debugger.Mode,
+            run != null,
+            run != null ? debugger.PauseReason : null,
+            run?.EventText,
+            run?.Queue.Select(q => new DebugAction(
+                q.Rule == null ? null : room.RulePath(q.Rule), q.Rule?.Description, Sentences.Describe(q.Action, room))).ToList()
+            ?? new(),
+            room.Log.Last(LogLines).Select(e => new DebugLogLine(e.Step, e.Kind, e.Text(room),
+                e.Rule == null ? null : room.RulePath(e.Rule))).ToList(),
+            VariablesOf(room),
+            RulesOf(room),
+            debugger.HistoryCount,
+            debugger.RuleBreakpoints.OrderBy(p => p).ToList(),
+            debugger.WatchedVariables.ToList());
+    }
+
+    private static List<DebugVariable> VariablesOf(Room room)
+    {
+        var result = new List<DebugVariable>();
+        foreach (var def in room.Variables.Where(v => v.Scope != VariableScopeEnum.Card))
+        foreach (var owner in VariableStore.OwnersOf(def, room.Players, room.Teams))
+        {
+            var value = room.VariableValues.Get(def.Id, owner) ?? "";
+            result.Add(new DebugVariable(def.Id, def.Name + Simulation.Simulator.OwnerSuffix(room, def, owner),
+                VariableValues.Display(def, value, room.Players)));
+        }
+
+        return result;
+    }
+
+    /// <summary>Every rule, and whether each of its triggers holds right now (with the values it reads).</summary>
+    private static List<DebugRule> RulesOf(Room room)
+    {
+        var live = GameSnapshot.LiveOf(room);
+        var now = new TriggerContext(room, live, live) { IsEventCheck = true };
+        return room.AllRules().Select(r => new DebugRule(
+            r.Path,
+            r.Rule.Description,
+            r.Path.Count(c => c == '.'),
+            r.Rule.Triggers.Select(t => Trigger(room, t, now)).ToList())).ToList();
+    }
+
+    private static DebugTrigger Trigger(Room room, Trigger trigger, TriggerContext now)
+    {
+        var text = Sentences.Describe(trigger, room);
+        if (trigger.Id < 0 || EngineRegistry.GetTrigger(trigger.Id) is not { } handler
+                           || handler.Definition is TriggerDefinition { Kind: TriggerKindEnum.Event })
+            return new DebugTrigger(text, null, null);
+
+        // Inner rules are worked out here outside their moment (e.g. a card that isn't there yet), so a failing
+        // formula is shown on the trigger, not reported to the host as a game problem.
+        var holds = false;
+        string? error = null;
+        var problems = room.Quietly(() =>
+        {
+            try
+            {
+                holds = handler.IsSatisfied(trigger, now);
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or FormatException
+                                          or ExpressionException)
+            {
+                error = e.Message;
+            }
+        });
+        error ??= problems.FirstOrDefault();
+        if (error != null) return new DebugTrigger(text, false, "doesn't work now: " + error);
+
+        var formula = trigger.Parameters.Where(p => Expression.LooksLikeFormula(p.Value)).Select(p => p.Value)
+            .FirstOrDefault();
+        return new DebugTrigger(text, holds, formula == null ? null : Explain(room, formula));
+    }
+
+    private static readonly Regex References = new(@"\[[^\[\]]+\]|\b[A-Za-z_]\w*\([^()]*\)");
+
+    /// <summary>The values a formula reads: each [reference] and simple function call, worked out on its own.</summary>
+    public static string? Explain(Room room, string formula)
+    {
+        var context = new ExpressionContext(room, GameSnapshot.LiveOf(room));
+        var parts = new List<string>();
+        foreach (var reference in References.Matches(formula).Select(m => m.Value).Distinct().Take(12))
+        {
+            try
+            {
+                parts.Add($"{reference} = {Expression.Evaluate(reference, context)}");
+            }
+            catch (ExpressionException)
+            {
+                // A reference that only makes sense in its place (e.g. [Points] of the card being worked out).
+            }
+        }
+
+        return parts.Count == 0 ? null : string.Join("; ", parts);
+    }
+}

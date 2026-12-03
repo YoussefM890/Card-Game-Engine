@@ -29,4 +29,13 @@ public class CreateGame
 
     /// <summary>How the game looks by default (cosmetic only; players may pick their own look).</summary>
     public Card_Game_Engine.Engine.Appearance.GameAppearance? Appearance { get; set; }
+
+    /// <summary>Anyone may take back their last move or button press, with everything it set off.</summary>
+    public bool AllowUndo { get; set; }
+
+    /// <summary>
+    /// Checks for Simulate, written by whoever tests the game (Always, Never, Sometimes, At the end, Measure). The
+    /// engine ignores them while playing.
+    /// </summary>
+    public List<Card_Game_Engine.Engine.Simulation.GameTest>? Tests { get; set; }
 }
