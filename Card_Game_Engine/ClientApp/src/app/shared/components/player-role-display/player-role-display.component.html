@@ -28,6 +28,9 @@
           <span [title]="assignment.userName" class="user-name">
             {{ assignment.userName }}{{ hasBot(assignment) ? ' + bot' : '' }}
           </span>
+          @if (isDropped(assignment)) {
+            <span class="reconnecting-label" matTooltip="Their connection dropped. The seat waits 2 minutes for them.">reconnecting…</span>
+          }
           @if (getTeamName(assignment); as teamName) {
             <span class="team-badge">
               <mat-icon>groups</mat-icon>{{ teamName }}

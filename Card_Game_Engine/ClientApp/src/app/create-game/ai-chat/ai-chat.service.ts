@@ -7,6 +7,10 @@ export type AiRole = 'user' | 'assistant';
 export interface AiProvider {
   id: string;
   label: string;
+  /** Calls a paid API with a key: the user can bring their own (AI settings). */
+  takesUserKey?: boolean;
+  /** The server has its own key for it. */
+  hasServerKey?: boolean;
   /** Models the user can pick (one marked isDefault); empty when the provider has one fixed model. */
   models: AiModel[];
 }
@@ -32,7 +36,16 @@ export interface AiMessage {
   streaming?: boolean;
   /** When the model started thinking (no text yet); used to show a live timer. */
   thinkingSince?: number;
+  /**
+   * "Use your own AI": the text to copy into the user's own chat. The message waits for the reply to be
+   * pasted back (then it becomes a normal reply: questions, game card, checker).
+   */
+  handoff?: string;
 }
+
+/** The choice that has no server AI: the user copies the prompt into their own chat and pastes the reply. */
+export const OWN_AI = 'own';
+const KEYS_STORAGE = 'cge.aiKeys';
 
 /**
  * Holds the AI game-design conversation (kept while the app is open, so closing the
@@ -53,6 +66,8 @@ export class AiChatService {
    */
   askMode: 'build' | 'light' | 'thorough' = 'light';
   busy = false;
+  /** "Use your own AI" has sent its instructions in this conversation (later steps only carry new text). */
+  private ownStarted = false;
   private abort?: AbortController;
   private providersLoaded?: Promise<void>;
 
@@ -69,6 +84,39 @@ export class AiChatService {
       : [{key: p.id, provider: p.id, label: p.label}];
   }
 
+  /** The user's own API keys by provider id, kept in this browser only. */
+  private get keys(): Record<string, string> {
+    try {
+      return JSON.parse(localStorage.getItem(KEYS_STORAGE) ?? '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  keyFor(providerId: string): string {
+    return this.keys[providerId] ?? '';
+  }
+
+  setKey(providerId: string, key: string) {
+    const keys = this.keys;
+    if (key.trim()) keys[providerId] = key.trim(); else delete keys[providerId];
+    localStorage.setItem(KEYS_STORAGE, JSON.stringify(keys));
+  }
+
+  /** Whether a provider can answer right now: a local tool, or a paid API with the server's or the user's key. */
+  usable(p: AiProvider): boolean {
+    return p.id === OWN_AI || !p.takesUserKey || !!p.hasServerKey || !!this.keyFor(p.id);
+  }
+
+  get usingOwnAi(): boolean {
+    return this.selected?.provider === OWN_AI;
+  }
+
+  /** Providers that take the user's key, for AI settings. */
+  get keyProviders(): AiProvider[] {
+    return this.providers.filter(p => p.takesUserKey);
+  }
+
   private get selected(): AiChoice | undefined {
     return this.providers.flatMap(p => this.choicesOf(p)).find(c => c.key === this.choice);
   }
@@ -78,12 +126,8 @@ export class AiChatService {
     this.providersLoaded ??= fetch(`${this.apiBase}/providers`)
       .then(r => r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${r.statusText}`)))
       .then((list: AiProvider[]) => this.zone.run(() => {
-        this.providers = list;
-        if (!this.selected && list.length) {
-          const first = list[0];
-          const model = first.models?.find(m => m.isDefault) ?? first.models?.[0];
-          this.choice = model ? `${first.id}::${model.id}` : first.id;
-        }
+        this.providers = [...list, {id: OWN_AI, label: 'Use your own AI (copy & paste)', models: []}];
+        this.pickUsableChoice();
       }))
       .catch(() => {
         this.providersLoaded = undefined; // try again next time the chat opens
@@ -91,9 +135,50 @@ export class AiChatService {
     return this.providersLoaded;
   }
 
+  /** Keeps the choice if it can answer; otherwise the first provider that can (at worst, Use your own AI). */
+  pickUsableChoice() {
+    const current = this.providers.find(p => p.id === this.selected?.provider);
+    if (current && this.usable(current)) return;
+    const first = this.providers.find(p => this.usable(p))!;
+    const model = first.models?.find(m => m.isDefault) ?? first.models?.[0];
+    this.choice = model ? `${first.id}::${model.id}` : first.id;
+  }
+
   reset() {
     this.stop();
     this.messages = [];
+    this.ownStarted = false;
+  }
+
+  /** "Use your own AI": the user pasted their AI's reply into a waiting step. */
+  pasteReply(message: AiMessage, text: string) {
+    if (!text.trim()) return;
+    message.content = text.trim();
+    message.handoff = undefined;
+  }
+
+  /**
+   * "Use your own AI": the text to copy for a new user message. The first one carries everything the built-in
+   * chat would send (instructions, guide, catalog, the conversation so far); later ones only the new text, since
+   * the user's chat already has the rest.
+   */
+  private async handoffText(text: string, history: { role: string, content: string }[]): Promise<string> {
+    if (this.ownStarted) return text.trim();
+    const prompt = await this.fetchPrompt();
+    const earlier = history.slice(0, -1)
+      .map(m => `${m.role === 'user' ? 'Me' : 'You (earlier)'}: ${m.content}`).join('\n\n');
+    this.ownStarted = true;
+    return `${prompt}\n\n---\n\n# THE CONVERSATION\n\nYou are now talking with me, the user, in a plain chat (not inside the app). ` +
+      `Follow the instructions above exactly as if you were the built-in assistant. When you build the game, put the ` +
+      `complete configuration in one \`\`\`json block: I will paste your reply back into the app.` +
+      (earlier ? `\n\nWhat we said so far:\n\n${earlier}` : '') +
+      `\n\nMy message:\n\n${text.trim()}`;
+  }
+
+  /** The built-in chat's full instructions for the current question mode (GET /api/ai/prompt). */
+  fetchPrompt(): Promise<string> {
+    return fetch(`${this.apiBase}/prompt?askMode=${this.askMode}`)
+      .then(r => r.ok ? r.text() : Promise.reject(new Error(`${r.status} ${r.statusText}`)));
   }
 
   stop() {
@@ -121,10 +206,18 @@ export class AiChatService {
       if (!this.selected) await this.loadProviders();
       const choice = this.selected;
       if (!choice) throw new Error('No AI provider is available.');
+      if (choice.provider === OWN_AI) {
+        const handoff = await this.handoffText(text, history);
+        this.zone.run(() => reply.handoff = handoff);
+        return;
+      }
       const response = await fetch(`${this.apiBase}/chat`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({messages: history, provider: choice.provider, model: choice.model, phase, askMode: this.askMode}),
+        body: JSON.stringify({
+          messages: history, provider: choice.provider, model: choice.model, phase, askMode: this.askMode,
+          apiKey: this.keyFor(choice.provider) || undefined,
+        }),
         signal: this.abort.signal,
       });
       if (!response.ok || !response.body) {
@@ -170,7 +263,7 @@ export class AiChatService {
       }
     } finally {
       this.zone.run(() => {
-        if (!reply.content && !reply.error) reply.error = 'The AI returned an empty reply.';
+        if (!reply.content && !reply.error && !reply.handoff) reply.error = 'The AI returned an empty reply.';
         reply.streaming = false;
         this.busy = false;
         this.abort = undefined;

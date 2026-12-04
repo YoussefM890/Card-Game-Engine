@@ -1,4 +1,5 @@
-import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, DOCUMENT, inject} from '@angular/core';
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, DOCUMENT, inject, DestroyRef} from '@angular/core';
 import {GameMessagesComponent} from "./game-messages/game-messages.component";
 import {GridComponent} from "../_reusable-components/grid/grid.component";
 
@@ -32,6 +33,7 @@ import {BotPanelComponent} from "./bot-panel/bot-panel.component";
 import {DebugPanelComponent} from "./debug-panel/debug-panel.component";
 import {ResolvedAppearance, ThemeService} from "../shared/services/theme.service";
 import {CardMotionPlayer, speedFactor} from "./namespace/card-motion-player";
+import {GamePicturesService} from "../shared/services/game-pictures.service";
 import {ALL_STEPS, AnimationClockService} from "./namespace/animation-clock.service";
 import {CardMotion, CardMotionKind} from "./namespace/classes/game";
 
@@ -52,6 +54,8 @@ import {CardMotion, CardMotionKind} from "./namespace/classes/game";
   styleUrl: './play-game.component.scss'
 })
 export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
+  /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
+  private destroyRef = inject(DestroyRef);
   private document = inject<Document>(DOCUMENT);
   private signalrService = inject(SignalRService);
   private dialog = inject(MatDialog);
@@ -101,6 +105,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   @ViewChild('tableEl') tableEl: ElementRef<HTMLElement>;
   private resizeObserver: ResizeObserver | null = null;
   private readonly motionPlayer = new CardMotionPlayer(() => this.tableEl?.nativeElement ?? null);
+  private readonly pictures = inject(GamePicturesService);
   private lookSub: Subscription;
 
   /** Updates waiting for the board to finish animating the one before (played in order, never cut short). */
@@ -433,7 +438,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   listenToGameObject() {
-    this.signalrService.game$.subscribe((gameObject: Game) => {
+    this.signalrService.game$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((gameObject: Game) => {
       this.queue.push(gameObject);
       if (this.queue.length > PlayGameComponent.MAX_QUEUED) {
         // Too far behind to replay everything: land what's moving and jump to the latest state.
@@ -490,6 +495,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     this.applyState(gameObject);
+    // This update has landed: a moment worth a picture for the game's card in My games? (Counted per update,
+    // not only when nothing is queued: with fast bots the next move always arrives before the board rests.)
+    this.cdr.detectChanges();
+    this.pictures.settled(this.tableEl?.nativeElement ?? null, !!gameObject.started, !!gameObject.ended,
+      (gameObject.grid ?? []).filter(cell => cell.topCard).length);
     if (this.queue.length === 0) {
       this.animating = false;
       this.clock.set(ALL_STEPS);

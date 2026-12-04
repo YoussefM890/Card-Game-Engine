@@ -7,6 +7,7 @@ import {MatTooltip} from "@angular/material/tooltip";
 import {MatCheckbox} from "@angular/material/checkbox";
 import {gameJson} from "./dummy-rules";
 import {SignalRService} from "../../shared/services/signalr.service";
+import {MyGamesService} from "../../shared/services/my-games.service";
 import {applyGameToForm, parseGameJson} from "./game-json";
 import {CatalogService, dropDefaultParameters} from "../../shared/services/catalog.service";
 import {GameCheckService} from "../../shared/services/game-check.service";
@@ -37,6 +38,7 @@ export class ImportRulesComponent implements OnInit {
   private service = inject(SignalRService);
   private catalog = inject(CatalogService);
   private http = inject(HttpClient);
+  private myGames = inject(MyGamesService);
   checker = inject(GameCheckService);
 
   gameJson: string = gameJson;
@@ -116,6 +118,7 @@ export class ImportRulesComponent implements OnInit {
       const data = parseGameJson(this.gameJson);
       applyGameToForm(this.form, this.fb,
         this.checker.removeDefaultsOnImport ? dropDefaultParameters(data, this.catalog.latest) : data);
+      this.myGames.startNew('import');
       this.dialogRef.close('imported');
     } catch (e: any) {
       this.error = e?.message ?? String(e);

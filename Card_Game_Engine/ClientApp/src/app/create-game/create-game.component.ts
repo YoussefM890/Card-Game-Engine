@@ -1,4 +1,5 @@
-import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, inject} from '@angular/core';
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, inject, DestroyRef} from '@angular/core';
 import {GridComponent} from "../_reusable-components/grid/grid.component";
 import {MatIconButton} from "@angular/material/button";
 import {
@@ -12,6 +13,8 @@ import {
 } from "@angular/forms";
 import {MatIcon} from "@angular/material/icon";
 import {ImportRulesComponent} from "./import-rules/import-rules.component";
+import {AddToLibraryComponent} from "./add-to-library/add-to-library.component";
+import {LibraryService} from "../shared/services/library.service";
 import {AiChatComponent} from "./ai-chat/ai-chat.component";
 import {MatDialog} from "@angular/material/dialog";
 import {MatCheckbox} from "@angular/material/checkbox";
@@ -106,9 +109,12 @@ interface SectionLink {
   styleUrl: './create-game.component.scss'
 })
 export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
+  /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
+  private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private signalrService = inject(SignalRService);
   private dialog = inject(MatDialog);
+  library = inject(LibraryService);
   private router = inject(Router);
   dragDropService = inject(RuleDragDropService);
   private cdr = inject(ChangeDetectorRef);
@@ -187,7 +193,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   listenToUserInfo() {
-    this.signalrService.userInfo$.subscribe(userInfo => {
+    this.signalrService.userInfo$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(userInfo => {
       this.userInfo = userInfo;
       this.showRoomId = userInfo?.isRoomOwner;
     });
@@ -497,7 +503,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.catalogService.enabledModules$.subscribe(enabled => {
+    this.library.load(); // also learns whether this server can add games to the library
+    this.catalogService.enabledModules$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(enabled => {
       this.variablesEnabled = enabled.has('variables');
       this.permissionsEnabled = enabled.has('permissions');
     });
@@ -513,7 +520,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       this.dragDropService.registerRuleList(this.topLevelRuleDropList);
     }
     // Subscribe to list changes to update cached connected lists
-    this.dragDropService.listsChanged$.subscribe(() => {
+    this.dragDropService.listsChanged$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.updateConnectedLists();
       this.cdr.detectChanges();
     });
@@ -702,11 +709,16 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.fillGridStyles(currentGrid);
   }
 
+  addToLibrary() {
+    this.dialog.open(AddToLibraryComponent, {autoFocus: false}).afterClosed().subscribe(result => {
+      if (result?.id) this.snackBar.open(
+        `${result.replaced ? 'Updated in' : 'Added to'} the library. Commit it to ship it to everyone.`, '', {duration: 4000});
+    });
+  }
+
   onSubmit() {
-    const form = this.gameForm.value as Game;
-    form.grid = filterDictBySize<number, GridItem>(form.grid, form.width * form.height);
-    this.signalrService.createGame(form);
-    this.router.navigate(['/play']);
+    this.signalrService.markGameEdited(); // saved from the builder: it's the player's game now
+    this.signalrService.saveAndPlay();
   }
 
   /** Cell labels by cell id, for the preview. */

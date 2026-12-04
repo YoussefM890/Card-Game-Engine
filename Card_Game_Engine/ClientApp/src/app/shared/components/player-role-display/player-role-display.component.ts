@@ -1,5 +1,6 @@
 import {VariableScopeEnum, VariableValue} from "../../../create-game/namespace/classes/variable";
 import {Component, OnDestroy, OnInit, input, inject} from '@angular/core';
+import {toSignal} from "@angular/core/rxjs-interop";
 import {SignalRService} from "../../services/signalr.service";
 import {Subscription} from "rxjs";
 
@@ -24,6 +25,7 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
   private signalrService = inject(SignalRService);
 
   readonly game = input<Game | null>(null); // Game object as source of truth
+  private roomState = toSignal(this.signalrService.roomState$);
   currentUserId: string | null = null;
 
   private gameSubscription?: Subscription;
@@ -43,6 +45,11 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
     return (this.game()?.botPlayerIds ?? []).filter(playerId => !seated.has(playerId)).map(playerId => ({
       userId: 'bot:' + playerId, userName: 'Bot', playerId, isRoomOwner: false,
     }));
+  }
+
+  /** A person whose connection dropped; the room keeps their seat for a while. */
+  isDropped(assignment: UserPlayerAssignment): boolean {
+    return this.roomState()?.participants?.find(p => p.userId === assignment.userId)?.isConnected === false;
   }
 
   /** A person's seat that a bot also plays. */

@@ -4,10 +4,12 @@ import {copyToClipboard} from "../../shared/functions/global";
 import {MatTooltip} from "@angular/material/tooltip";
 import {MatMenu, MatMenuItem, MatMenuTrigger} from "@angular/material/menu";
 import {RouterLink} from "@angular/router";
+import {FormsModule} from "@angular/forms";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {UserInfo} from "../../shared/models/classes/user-info";
 import {Subscription} from "rxjs";
 import {MatDialog} from "@angular/material/dialog";
+import {MatSnackBar} from "@angular/material/snack-bar";
 import {GuideComponent} from "../../guide/guide.component";
 import {THEMES, ThemeService} from "../../shared/services/theme.service";
 import {AppearanceSettingsComponent} from "../../shared/components/appearance-settings/appearance-settings.component";
@@ -21,6 +23,7 @@ import {AppearanceSettingsComponent} from "../../shared/components/appearance-se
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    FormsModule,
   ],
   templateUrl: './nav.component.html',
   styleUrl: './nav.component.scss'
@@ -28,12 +31,15 @@ import {AppearanceSettingsComponent} from "../../shared/components/appearance-se
 export class NavComponent implements OnInit, OnDestroy {
   private service = inject(SignalRService);
   private dialog = inject(MatDialog);
+  private snackbar = inject(MatSnackBar);
   themeService = inject(ThemeService);
 
   userInfoSubscription: Subscription
   readonly parentComponent = input<string>(undefined);
   showRoomId: boolean = false;
   userInfo: UserInfo;
+  /** What the person is typing in the name menu. */
+  newName = '';
 
   protected readonly MatTooltip = MatTooltip;
 
@@ -53,14 +59,27 @@ export class NavComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Copies the invite link (/join/<room id>): opening it joins this room. */
   copyRoomId() {
-    copyToClipboard(this.userInfo.roomId)
+    copyToClipboard(`${location.origin}/join/${this.userInfo.roomId}`);
+    this.snackbar.open('Invite link copied. Send it to your friends.', '', {duration: 2500});
   }
 
   /** The room ID stays private on screen (screenshots, streams): only its last four characters show. */
   shortHiddenRoomId(): string {
     const id = this.userInfo?.roomId ?? '';
     return '\u2022\u2022\u2022\u2022' + id.slice(-4).toUpperCase();
+  }
+
+  /** Changes the name the others see in this room (and remembers it for next time). */
+  async rename() {
+    const name = this.newName.trim();
+    if (!name || name === this.userInfo?.name) return;
+    try {
+      await this.service.rename(name);
+    } catch {
+      this.snackbar.open("Couldn't change your name. Check your connection and try again.", '', {duration: 3000});
+    }
   }
 
   leaveRoom() {

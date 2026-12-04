@@ -1,103 +1,180 @@
+using System.Collections.Concurrent;
 using Card_Game_Engine.Exceptions;
 using Card_Game_Engine.Models.Global.Classes;
 
 namespace Card_Game_Engine.Services;
 
+/// <summary>
+/// The open rooms and who is in them. Called from many hub calls at once and from the drop sweep
+/// (<see cref="DroppedPlayersSweep"/>), so membership changes happen under one lock.
+///
+/// A person is identified by their user id (<see cref="PlayerIdentity"/>), not by their connection: when their
+/// last connection drops they stay in the room, marked as dropped, and get everything back if they reconnect
+/// within <see cref="SeatKeptFor"/>. After that they are removed as if they had left.
+/// </summary>
 public class RoomsService
 {
     /// <summary>Most people (connections) in one room. Bots don't count.</summary>
     public const int MaxUsersPerRoom = 10;
 
-    private Dictionary<string, Room> _rooms;
+    /// <summary>How long a dropped person keeps their place in the room.</summary>
+    public static readonly TimeSpan SeatKeptFor = TimeSpan.FromMinutes(2);
 
-    public RoomsService()
+    private const int NameMaxLength = 24;
+
+    private readonly ConcurrentDictionary<string, Room> _rooms = new();
+    private readonly ConcurrentDictionary<string, int> _connections = new(); // user id → open connections
+    private readonly object _sync = new();
+    private readonly int _maxRooms;
+
+    public RoomsService(IConfiguration config)
     {
-        _rooms = new Dictionary<string, Room>();
+        _maxRooms = config.GetValue("Rooms:Max", 30);
     }
 
-
-    public string CreateRoom(string userId)
+    public string CreateRoom(string userId, string? name)
     {
-        var maxRooms = 3;
-        if (_rooms.Count >= maxRooms)
+        lock (_sync)
         {
-            throw new MaxRoomsReachedException();
-        }
+            if (_rooms.Count >= _maxRooms) throw new MaxRoomsReachedException(
+                "All rooms are in use right now. Try again in a few minutes.");
 
-        var roomId = Guid.NewGuid().ToString();
-        _rooms.Add(roomId, new Room(roomId));
-        _rooms.Last().Value.Users.Add(new User(userId, true, "User 1"));
-        Console.WriteLine("room Created");
-        return roomId;
+            var roomId = Guid.NewGuid().ToString();
+            var room = new Room(roomId);
+            room.AddUser(new User(userId, true, CleanName(name, 1)));
+            _rooms[roomId] = room;
+            return roomId;
+        }
     }
 
-    public void JoinRoom(string roomId, string userId)
+    /// <summary>Adds the person to the room; someone already in it (a second tab, a rejoin) just stays.</summary>
+    public void JoinRoom(string roomId, string userId, string? name)
     {
-        if (_rooms.ContainsKey(roomId))
+        lock (_sync)
         {
-            var usersCount = _rooms[roomId].Users.Count;
-            if (usersCount >= MaxUsersPerRoom)
-            {
-                throw new MaxUsersPerRoomException();
-            }
+            if (!_rooms.TryGetValue(roomId, out var room)) throw new RoomDoesNotExistException(
+                "This room doesn't exist any more. Ask the host for a new invite.");
+            if (room.GetUser(userId) != null) return;
+            if (room.Users.Count >= MaxUsersPerRoom) throw new MaxUsersPerRoomException();
 
-            string userName = "User" + (usersCount + 1);
-            _rooms[roomId].Users.Add(new User(userId, false, userName));
-        }
-        else
-        {
-            throw new RoomDoesNotExistException();
+            room.AddUser(new User(userId, false, CleanName(name, room.Users.Count + 1)));
         }
     }
 
     public Room? GetRoomById(string roomId) => _rooms.GetValueOrDefault(roomId);
 
-    public Room? GetRoomByUserId(string userId)
-    {
-        return _rooms.FirstOrDefault(room => room.Value.Users.Any(user => user.Id == userId)).Value;
-    }
+    public Room? GetRoomByUserId(string userId) =>
+        _rooms.Values.FirstOrDefault(room => room.Users.Any(user => user.Id == userId));
 
-    public void RemoveRoomIfEmpty(string roomId)
+    /// <summary>
+    /// A connection opened. Returns the room the person is in (they are back), or null.
+    /// </summary>
+    public Room? Connected(string userId)
     {
-        if (_rooms[roomId].Users.Count == 0)
+        lock (_sync)
         {
-            Console.WriteLine("Room removed: " + _rooms[roomId].Id);
-            _rooms.Remove(roomId);
-            Console.WriteLine(string.Join(", ", _rooms.Select(room => room.Value.Id)));
+            _connections.AddOrUpdate(userId, 1, (_, n) => n + 1);
+            var room = GetRoomByUserId(userId);
+            var user = room?.GetUser(userId);
+            if (user != null) user.DisconnectedAt = null;
+            return room;
         }
     }
 
+    /// <summary>
+    /// A connection closed. When it was the person's last one, they are marked as dropped (they keep their
+    /// place for <see cref="SeatKeptFor"/>) and their room is returned so the others can be told.
+    /// </summary>
+    public Room? Disconnected(string userId)
+    {
+        lock (_sync)
+        {
+            var left = _connections.AddOrUpdate(userId, 0, (_, n) => Math.Max(0, n - 1));
+            if (left > 0) return null;
+            _connections.TryRemove(userId, out _);
+
+            var room = GetRoomByUserId(userId);
+            var user = room?.GetUser(userId);
+            if (user == null) return null;
+            user.DisconnectedAt = DateTime.UtcNow;
+            return room;
+        }
+    }
+
+    /// <summary>
+    /// Removes everyone who dropped more than <see cref="SeatKeptFor"/> ago, as if they had left.
+    /// Returns each room that changed, with the people removed and whether the room closed.
+    /// </summary>
+    public List<(Room Room, List<User> Removed, bool Closed)> RemoveDroppedPlayers(DateTime now)
+    {
+        var changes = new List<(Room, List<User>, bool)>();
+        lock (_sync)
+        {
+            foreach (var room in _rooms.Values)
+            {
+                var expired = room.Users
+                    .Where(u => u.DisconnectedAt is { } at && now - at >= SeatKeptFor).ToList();
+                if (expired.Count == 0) continue;
+
+                var closed = false;
+                foreach (var user in expired) closed |= Remove(room, user);
+                changes.Add((room, expired, closed));
+            }
+        }
+        return changes;
+    }
+
+    /// <summary>The person leaves their room (Leave button or after a drop). Returns them, or null.</summary>
     public User? RemoveUserIfInRoom(string userId)
     {
-        var room = GetRoomByUserId(userId);
-        if (room == null) return null;
-
-        var userToRemove = room.Users.FirstOrDefault(user => user.Id == userId);
-        if (userToRemove == null) return null;
-
-        bool wasRoomOwner = userToRemove.IsRoomOwner;
-        room.Users.Remove(userToRemove);
-
-        if (wasRoomOwner)
+        lock (_sync)
         {
-            _rooms.Remove(room.Id);
+            var room = GetRoomByUserId(userId);
+            var user = room?.GetUser(userId);
+            if (user == null) return null;
+            Remove(room!, user);
+            return user;
         }
-        else
-        {
-            RemoveRoomIfEmpty(room.Id);
-        }
+    }
 
-        return userToRemove;
+    /// <summary>
+    /// The person changes the name the others see. An empty name changes nothing. Returns their room, or null when
+    /// they aren't in one.
+    /// </summary>
+    public Room? Rename(string userId, string? name)
+    {
+        lock (_sync)
+        {
+            var room = GetRoomByUserId(userId);
+            var user = room?.GetUser(userId);
+            if (user == null) return null;
+            var clean = CleanName(name, 0);
+            if (!string.IsNullOrWhiteSpace(name) && clean.Length > 0) user.Name = clean;
+            return room;
+        }
     }
 
     public List<User> GetOtherUsersInTheSameRoom(string userId)
     {
         var room = GetRoomByUserId(userId);
-        if (room == null)
-        {
-            return new List<User>();
-        }
+        return room == null ? new List<User>() : room.Users.Where(user => user.Id != userId).ToList();
+    }
 
-        return room.Users.Where(user => user.Id != userId).ToList();
+    /// <summary>Removes one person; the room closes when the host leaves or nobody is left. True if it closed.</summary>
+    private bool Remove(Room room, User user)
+    {
+        room.UnassignPlayerFromUser(user.Id);
+        room.RemoveUser(user);
+        if (!user.IsRoomOwner && room.Users.Count > 0) return false;
+        _rooms.TryRemove(room.Id, out _);
+        return true;
+    }
+
+    /// <summary>The name a person typed, trimmed and shortened; "Player N" when they gave none.</summary>
+    private static string CleanName(string? name, int number)
+    {
+        var clean = new string((name ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim();
+        if (clean.Length > NameMaxLength) clean = clean[..NameMaxLength].TrimEnd();
+        return clean.Length > 0 ? clean : $"Player {number}";
     }
 }

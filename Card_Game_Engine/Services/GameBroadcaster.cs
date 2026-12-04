@@ -24,7 +24,7 @@ public class GameBroadcaster
     {
         var roomState = room.GetRoomState();
         foreach (var user in room.Users)
-            await _hub.Clients.Client(user.Id).SendAsync("ReceiveRoomState", roomState);
+            await _hub.Clients.User(user.Id).SendAsync("ReceiveRoomState", roomState);
     }
 
     public async Task GameObject(Room room)
@@ -37,7 +37,7 @@ public class GameBroadcaster
         room.AnimationBusyUntil = start.AddMilliseconds(watchMs);
         room.PendingMotions.Clear();
         foreach (var (userId, game) in objects)
-            await _hub.Clients.Client(userId).SendAsync("ReceiveGameObject", game);
+            await _hub.Clients.User(userId).SendAsync("ReceiveGameObject", game);
         await Messages(room);
         await Problems(room);
     }
@@ -50,7 +50,7 @@ public class GameBroadcaster
         room.PendingProblems.Clear();
         foreach (var owner in room.Users.Where(u => u.IsRoomOwner))
         foreach (var problem in problems)
-            await _hub.Clients.Client(owner.Id).SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
+            await _hub.Clients.User(owner.Id).SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
     }
 
     /// <summary>Sends the messages rules queued (Show Message) to the users they are for, then clears them.</summary>
@@ -66,17 +66,17 @@ public class GameBroadcaster
                 if (message.PlayerIds != null &&
                     (room.GetPlayerIdForUser(user.Id) is not { } playerId || !message.PlayerIds.Contains(playerId)))
                     continue;
-                await _hub.Clients.Client(user.Id).SendAsync("ReceiveGameMessage",
+                await _hub.Clients.User(user.Id).SendAsync("ReceiveGameMessage",
                     new { title = message.Title, text = message.Text, style = (int)message.Style, step = message.Step });
             }
         }
     }
 
     public Task GameObjectTo(Room room, string userId) =>
-        _hub.Clients.Client(userId).SendAsync("ReceiveGameObject", Build(room, userId));
+        _hub.Clients.User(userId).SendAsync("ReceiveGameObject", Build(room, userId));
 
     public Task Alert(string userId, Alert alert) =>
-        _hub.Clients.Client(userId).SendAsync("ReceiveAlert", alert);
+        _hub.Clients.User(userId).SendAsync("ReceiveAlert", alert);
 
     /// <summary>The debugger panel, sent to the room owner only while the debugger is on.</summary>
     public async Task Debug(Room room)
@@ -84,14 +84,14 @@ public class GameBroadcaster
         if (room.Debugger == null) return;
         var view = Card_Game_Engine.Engine.Running.DebugView.Build(room);
         foreach (var owner in room.Users.Where(u => u.IsRoomOwner))
-            await _hub.Clients.Client(owner.Id).SendAsync("ReceiveDebug", view);
+            await _hub.Clients.User(owner.Id).SendAsync("ReceiveDebug", view);
     }
 
     /// <summary>The bot panel, sent to the room owner only.</summary>
     public async Task BotPanel(Room room, BotPanelDto panel)
     {
         foreach (var owner in room.Users.Where(u => u.IsRoomOwner))
-            await _hub.Clients.Client(owner.Id).SendAsync("ReceiveBotPanel", panel);
+            await _hub.Clients.User(owner.Id).SendAsync("ReceiveBotPanel", panel);
     }
 
     /// <summary>The game state one user may see: their view of the grid, their buttons and their moves.</summary>

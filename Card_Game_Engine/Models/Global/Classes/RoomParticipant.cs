@@ -21,4 +21,7 @@ public class RoomParticipant
     public bool IsRoomOwner { get; set; }
     public RoleEnum Role { get; set; }
     public Player? AssignedPlayer { get; set; }
+
+    /// <summary>False while the person's connection has dropped and the room keeps their seat for them.</summary>
+    public bool IsConnected { get; set; } = true;
 }

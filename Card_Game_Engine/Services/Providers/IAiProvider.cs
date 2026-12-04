@@ -19,6 +19,15 @@ public interface IAiProvider
     int Order { get; }
 
     /// <summary>
+    /// True for providers that call a paid API with a key (Claude API, Gemini). Users can bring their own key;
+    /// see <see cref="HasServerKey"/>.
+    /// </summary>
+    bool TakesUserKey => false;
+
+    /// <summary>The server has its own key for this provider, so users don't need one.</summary>
+    bool HasServerKey => false;
+
+    /// <summary>
     /// Models the user can choose between, one marked as the default. Empty (the default implementation)
     /// means the provider uses one fixed model and the chat shows no model choice for it.
     /// </summary>
@@ -30,7 +39,24 @@ public interface IAiProvider
 
 /// <param name="Model">The chosen model id (one of GetModelsAsync's), or null for the provider's default.</param>
 /// <param name="Temperature">Sampling temperature; providers that have no such option ignore it.</param>
-public record AiProviderRequest(List<AiChatMessage> Messages, string SystemPrompt, double Temperature, string? Model = null);
+/// <param name="ApiKey">The user's own key for this request (never stored or logged), or null for the server's.</param>
+public record AiProviderRequest(List<AiChatMessage> Messages, string SystemPrompt, double Temperature, string? Model = null,
+    string? ApiKey = null)
+{
+    /// <summary>Without the key or the prompt, so logging a request never shows them.</summary>
+    public override string ToString() =>
+        $"AiProviderRequest {{ Model = {Model}, Messages = {Messages.Count}, ApiKey = {(ApiKey == null ? "none" : "(hidden)")} }}";
+}
+
+/// <summary>Picks the key for a request: the user's own, else the server's, else a clear message.</summary>
+public static class ApiKeys
+{
+    public static string Pick(AiProviderRequest request, string? serverKey, string provider) =>
+        !string.IsNullOrWhiteSpace(request.ApiKey) ? request.ApiKey.Trim()
+        : !string.IsNullOrWhiteSpace(serverKey) ? serverKey
+        : throw new HttpRequestException(
+            $"{provider}: no API key. Add your own key in AI settings (the gear in this panel), or use \"Use your own AI\".");
+}
 
 /// <summary>A model a provider offers. <paramref name="IsDefault"/> marks the one used when none is chosen.</summary>
 public record AiModel(string Id, string Label, bool IsDefault = false);

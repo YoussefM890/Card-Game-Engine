@@ -17,4 +17,7 @@ public class UserInfo
     public RoleEnum Role { get; set; }
     public bool IsRoomOwner { get; set; }
     public Player? Player { get; set; }
+
+    /// <summary>The room already has a game (Save &amp; play was pressed): a returning host goes to the table.</summary>
+    public bool HasGame { get; set; }
 }

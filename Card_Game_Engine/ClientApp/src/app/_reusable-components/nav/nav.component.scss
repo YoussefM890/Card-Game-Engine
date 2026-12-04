@@ -82,7 +82,7 @@
   }
 }
 
-.room-chip {
+.room-chip, .name-chip {
   height: 40px;
   display: flex;
   align-items: center;
@@ -116,6 +116,61 @@
 
   &:hover {
     border-color: var(--accent);
+  }
+}
+
+.name-chip {
+  max-width: 200px;
+
+  .name-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// The rename box inside the name menu.
+.name-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 16px 12px;
+  min-width: 220px;
+
+  .menu-heading {
+    padding: 4px 0 0;
+  }
+
+  .name-input {
+    height: 36px;
+    padding: 0 10px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-1);
+    color: var(--text);
+    font: 400 14px var(--font-body);
+
+    &:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+  }
+
+  .name-save {
+    align-self: flex-end;
+    height: 32px;
+    padding: 0 16px;
+    border-radius: var(--radius-control);
+    border: none;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    font: 600 13px var(--font-body);
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
   }
 }
 
@@ -186,10 +241,19 @@
   .room-chip {
     max-width: 140px;
   }
+
+  .name-chip {
+    max-width: 120px;
+  }
 }
 
 // Builders put a lot in the header: on smaller screens the room chip shrinks to its icon.
 @media (max-width: 1280px) {
+  .name-chip {
+    max-width: 140px;
+    padding: 0 12px;
+  }
+
   .room-chip {
     padding: 0 12px;
 

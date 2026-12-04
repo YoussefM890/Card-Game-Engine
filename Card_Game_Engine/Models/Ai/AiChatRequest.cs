@@ -9,4 +9,15 @@ public record AiChatRequest
 
     /// <summary>How much to ask before building: "build", "light" (default) or "thorough".</summary>
     public string AskMode { get; init; } = "light";
+
+    /// <summary>
+    /// The user's own API key for the chosen provider (pasted in AI settings, kept in their browser). Used for
+    /// this request only: never stored or logged. Null: the server's key, if it has one.
+    /// </summary>
+    public string? ApiKey { get; init; }
+
+    /// <summary>Without the key, so logging a request never shows it.</summary>
+    public override string ToString() =>
+        $"AiChatRequest {{ Provider = {Provider}, Model = {Model}, Phase = {Phase}, AskMode = {AskMode}, " +
+        $"Messages = {Messages.Count}, ApiKey = {(ApiKey == null ? "none" : "(hidden)")} }}";
 }

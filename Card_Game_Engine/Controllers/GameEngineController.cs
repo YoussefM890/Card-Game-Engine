@@ -24,50 +24,60 @@ public class GameEngineController : Hub
         _bots = bots;
     }
 
+    /// <summary>The person behind this connection: a stable id that survives reconnects (see PlayerIdentity).</summary>
+    private string Me => Context.UserIdentifier ?? Context.ConnectionId;
+
+    /// <summary>
+    /// A connection opened. Someone who was already in a room (a reconnect, a reload of the page) gets their
+    /// place back: their user info, the room and the game as they left them.
+    /// </summary>
     public override async Task OnConnectedAsync()
     {
-        var connectionId = Context.ConnectionId;
-        Console.WriteLine($"User connected with ConnectionId: {connectionId}");
         await base.OnConnectedAsync();
+        var room = _roomsService.Connected(Me);
+        if (room == null)
+        {
+            // Not in a room (any more): after a server restart or a seat that wasn't kept, a page that still shows
+            // a room has to know it's gone.
+            await Clients.Caller.SendAsync("ReceiveNoRoom");
+            return;
+        }
+
+        var user = room.GetUser(Me)!;
+        // A host who reloaded the page lost the builder: give them the room's game back first.
+        if (user.IsRoomOwner && room.SavedGame != null) await Clients.Caller.SendAsync("ReceiveSavedGame", room.SavedGame);
+        await Clients.Caller.SendAsync("ReceiveUserInfo", UserInfoFor(room, user));
+        await BroadcastRoomState(room);
+        if (room.Players.Any()) await BroadcastGameObjectToUser(room, Me);
     }
 
+    /// <summary>The caller's user id, as the room knows them (kept name for the client).</summary>
     public string GetConnectionId()
     {
-        return Context.ConnectionId;
+        return Me;
     }
 
-    public override async Task OnDisconnectedAsync(Exception exception)
+    /// <summary>
+    /// A connection closed. The person keeps their place for RoomsService.SeatKeptFor (the others see them
+    /// as reconnecting); DroppedPlayersSweep removes them if they don't come back.
+    /// </summary>
+    public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
-        var participants = this._roomsService.GetOtherUsersInTheSameRoom(Context.ConnectionId);
-        _roomsService.RemoveUserIfInRoom(Context.ConnectionId);
-
-        // Broadcast updated room state to remaining users
-        if (room != null && participants.Any())
-        {
-            await BroadcastRoomState(room);
-        }
-
-        foreach (var participant in participants)
-        {
-            await Clients.Client(participant.Id).SendAsync("UserDisconnected", Context.ConnectionId);
-        }
-
-        Console.WriteLine($"User disconnected with ConnectionId: {Context.ConnectionId}");
+        var room = _roomsService.Disconnected(Me);
+        if (room != null) await BroadcastRoomState(room);
         await base.OnDisconnectedAsync(exception);
     }
 
-    public async Task CreateRoom()
+    public async Task CreateRoom(string? name)
     {
         try
         {
-            var roomId = _roomsService.CreateRoom(Context.ConnectionId);
-            var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
+            if (_roomsService.GetRoomByUserId(Me) != null) _roomsService.RemoveUserIfInRoom(Me);
+            var roomId = _roomsService.CreateRoom(Me, name);
+            var room = _roomsService.GetRoomById(roomId)!;
 
-            await Clients.Caller.SendAsync("ReceiveUserInfo", new UserInfo(roomId, RoleEnum.Spectator, true));
-
-            // Send initial room state
-            await BroadcastRoomState(room!);
+            await Clients.Caller.SendAsync("ReceiveUserInfo", UserInfoFor(room, room.GetUser(Me)!));
+            await BroadcastRoomState(room);
         }
         catch (MaxRoomsReachedException e)
         {
@@ -75,65 +85,85 @@ public class GameEngineController : Hub
         }
     }
 
-    public async Task JoinRoom(string roomId)
+    public async Task JoinRoom(string roomId, string? name)
     {
         try
         {
-            _roomsService.JoinRoom(roomId, Context.ConnectionId);
-            var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
+            var current = _roomsService.GetRoomByUserId(Me);
+            if (current != null && current.Id != roomId) _roomsService.RemoveUserIfInRoom(Me);
+            _roomsService.JoinRoom(roomId, Me, name);
+            var room = _roomsService.GetRoomById(roomId)!;
 
-            // Send user info to the joining user
-            await Clients.Caller.SendAsync("ReceiveUserInfo", new UserInfo(roomId));
-
-            // Send game object to the joining user if game exists
-            if (room!.Players.Any())
+            await Clients.Caller.SendAsync("ReceiveUserInfo", UserInfoFor(room, room.GetUser(Me)!));
+            if (room.Players.Any())
             {
-                await BroadcastGameObjectToUser(room, Context.ConnectionId);
+                await BroadcastGameObjectToUser(room, Me);
             }
 
-            // Broadcast updated room state to all users in the room
             await BroadcastRoomState(room);
         }
         catch (RoomDoesNotExistException e)
         {
             await Clients.Caller.SendAsync("ReceiveAlert", new Alert(e.Message, AlertTypeEnum.Error));
+            await Clients.Caller.SendAsync("ReceiveRoomNotFound", roomId);
         }
         catch (MaxUsersPerRoomException e)
         {
             await Clients.Caller.SendAsync("ReceiveAlert", new Alert(e.Message, AlertTypeEnum.Error));
+            await Clients.Caller.SendAsync("ReceiveRoomNotFound", roomId);
         }
+    }
+
+    /// <summary>The caller changes the name the others see (lobby, seats, Players box, table log).</summary>
+    public async Task Rename(string? name)
+    {
+        var room = _roomsService.Rename(Me, name);
+        if (room == null) return;
+        await Clients.Caller.SendAsync("ReceiveUserInfo", UserInfoFor(room, room.GetUser(Me)!));
+        await BroadcastRoomState(room);
+        if (room.Players.Any()) await BroadcastGameObject(room);
     }
 
     public async Task LeaveRoom()
     {
-        Console.WriteLine("LeaveRoom called");
-        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
-        var removedUser = _roomsService.RemoveUserIfInRoom(Context.ConnectionId);
+        var room = _roomsService.GetRoomByUserId(Me);
+        var removedUser = _roomsService.RemoveUserIfInRoom(Me);
+        if (room == null || removedUser == null) return;
 
-        if (removedUser!.IsRoomOwner)
+        if (removedUser.IsRoomOwner)
         {
-            // Room owner left - notify all remaining users
-            var participants = room!.Users;
-            foreach (var participant in participants)
+            // Host left: the room closes for everyone
+            foreach (var participant in room.Users)
             {
-                await Clients.Client(participant.Id).SendAsync("ReceiveAlert",
-                    new Alert("Room Owner Left The Room", AlertTypeEnum.Warning));
-                await Clients.Client(participant.Id).SendAsync("ReceiveUserInfo", null);
+                await Clients.User(participant.Id).SendAsync("ReceiveAlert",
+                    new Alert("The host left, so the room closed.", AlertTypeEnum.Warning));
+                await Clients.User(participant.Id).SendAsync("ReceiveUserInfo", null);
             }
         }
         else
         {
-            // Regular user left - broadcast updated room state
-            await BroadcastRoomState(room!);
+            await BroadcastRoomState(room);
+            await BroadcastGameObject(room);
             await Clients.Caller.SendAsync("ReceiveAlert",
                 new Alert("You left the room", AlertTypeEnum.Info));
         }
     }
 
+    private static UserInfo UserInfoFor(Room room, User user)
+    {
+        var playerId = room.GetPlayerIdForUser(user.Id);
+        var player = playerId is { } id ? room.GetPlayer(id) : null;
+        return new UserInfo(room.Id, player != null ? RoleEnum.Player : RoleEnum.Spectator, user.IsRoomOwner, player)
+        {
+            Name = user.Name,
+            HasGame = room.SavedGame != null
+        };
+    }
+
     public async Task CreateGame(CreateGame createGame)
     {
         Console.WriteLine("CreateGame called");
-        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
+        var room = _roomsService.GetRoomByUserId(Me);
         if (room == null) return;
 
         var cardValueProblems = new List<string>();
@@ -167,7 +197,7 @@ public class GameEngineController : Hub
     /// </summary>
     public async Task InvokeExplicitAction(Action action)
     {
-        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
+        var room = _roomsService.GetRoomByUserId(Me);
         if (room == null) return;
 
         var parameters = action.Parameters ?? new();
@@ -187,18 +217,18 @@ public class GameEngineController : Hub
         try
         {
             if (await RefusedWhilePaused(room)) return;
-            var playerId = room.GetPlayerIdForUser(Context.ConnectionId);
+            var playerId = room.GetPlayerIdForUser(Me);
             var problem = MovePermissionEngine.CheckMove(room, playerId, from.Value, to.Value, visibility);
             if (problem != null)
             {
                 await Clients.Caller.SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
                 // Their board may be out of date: send it again.
-                await _broadcast.GameObjectTo(room, Context.ConnectionId);
+                await _broadcast.GameObjectTo(room, Me);
                 return;
             }
 
             room.RuleService.ProcessActions(
-                new List<Action> { BotService.HandMove(from.Value, to.Value, visibility) }, Context.ConnectionId);
+                new List<Action> { BotService.HandMove(from.Value, to.Value, visibility) }, Me);
             BotService.PersonActed(room);
             await PublishGame(room);
         }
@@ -210,7 +240,7 @@ public class GameEngineController : Hub
 
     public async Task InvokeExplicitTrigger(int triggerId)
     {
-        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
+        var room = _roomsService.GetRoomByUserId(Me);
         if (room == null) return;
 
         await room.Gate.WaitAsync();
@@ -221,7 +251,7 @@ public class GameEngineController : Hub
             if (triggerId < 0)
             {
                 var button = room.ManualTriggers.FirstOrDefault(t => t.Id == triggerId);
-                var playerId = room.GetPlayerIdForUser(Context.ConnectionId);
+                var playerId = room.GetPlayerIdForUser(Me);
                 if (button == null || playerId == null || !room.IsManualTriggerAvailable(button, playerId.Value))
                 {
                     await Clients.Caller.SendAsync("ReceiveAlert",
@@ -231,7 +261,7 @@ public class GameEngineController : Hub
                 }
             }
 
-            room.RuleService.FireTriggerIfFound(triggerId, Context.ConnectionId);
+            room.RuleService.FireTriggerIfFound(triggerId, Me);
             BotService.PersonActed(room);
             await PublishGame(room);
         }
@@ -309,10 +339,10 @@ public class GameEngineController : Hub
     /// </summary>
     public async Task ApproveBotIntention(int playerId)
     {
-        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
+        var room = _roomsService.GetRoomByUserId(Me);
         if (room == null) return;
-        var isOwner = room.GetUser(Context.ConnectionId)?.IsRoomOwner == true;
-        if (!isOwner && room.GetPlayerIdForUser(Context.ConnectionId) != playerId)
+        var isOwner = room.GetUser(Me)?.IsRoomOwner == true;
+        if (!isOwner && room.GetPlayerIdForUser(Me) != playerId)
         {
             await Clients.Caller.SendAsync("ReceiveAlert",
                 new Alert("You can only approve the bot playing your own seat.", AlertTypeEnum.Error));
@@ -363,13 +393,13 @@ public class GameEngineController : Hub
     /// </summary>
     public async Task Undo()
     {
-        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
+        var room = _roomsService.GetRoomByUserId(Me);
         if (room == null) return;
         string? problem;
         await room.Gate.WaitAsync();
         try
         {
-            problem = room.Undo(Context.ConnectionId);
+            problem = room.Undo(Me);
             if (problem == null)
             {
                 BotService.PersonActed(room);
@@ -397,13 +427,13 @@ public class GameEngineController : Hub
             {
                 if (room.GetPlayer(id) == null) return "There is no such seat.";
                 var holder = room.GetUserIdForPlayer(id);
-                if (holder != null && holder != Context.ConnectionId)
+                if (holder != null && holder != Me)
                     return $"{room.GetUser(holder)?.Name ?? "Someone"} is playing {room.GetPlayer(id)!.Role}.";
-                room.AssignPlayerToUser(Context.ConnectionId, id);
+                room.AssignPlayerToUser(Me, id);
             }
             else
             {
-                room.UnassignPlayerFromUser(Context.ConnectionId);
+                room.UnassignPlayerFromUser(Me);
             }
 
             await BroadcastRoomState(room);
@@ -495,8 +525,8 @@ public class GameEngineController : Hub
     /// <summary>Runs a room-owner-only change inside the room's gate; a returned message is shown as a warning.</summary>
     private async Task WithOwnerRoom(Func<Room, Task<string?>> change)
     {
-        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
-        if (room?.GetUser(Context.ConnectionId) is not { IsRoomOwner: true })
+        var room = _roomsService.GetRoomByUserId(Me);
+        if (room?.GetUser(Me) is not { IsRoomOwner: true })
         {
             await Clients.Caller.SendAsync("ReceiveAlert",
                 new Alert("Only the room owner can do that.", AlertTypeEnum.Error));
@@ -523,8 +553,8 @@ public class GameEngineController : Hub
 
     public async Task AssignPlayerToUser(string userId, int playerId)
     {
-        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
-        var currentUser = room!.GetUser(Context.ConnectionId);
+        var room = _roomsService.GetRoomByUserId(Me);
+        var currentUser = room!.GetUser(Me);
 
         // Only room owner can assign players
         if (currentUser == null || !currentUser.IsRoomOwner)
@@ -562,8 +592,8 @@ public class GameEngineController : Hub
 
     public async Task UnassignPlayerFromUser(string userId)
     {
-        var room = _roomsService.GetRoomByUserId(Context.ConnectionId);
-        var currentUser = room!.GetUser(Context.ConnectionId);
+        var room = _roomsService.GetRoomByUserId(Me);
+        var currentUser = room!.GetUser(Me);
 
         // Only room owner can unassign players
         if (currentUser == null || !currentUser.IsRoomOwner)

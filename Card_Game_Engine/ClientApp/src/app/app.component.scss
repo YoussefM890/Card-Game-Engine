@@ -1,0 +1,30 @@
+.connection-bar {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--warning);
+  color: #1a1a1a;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes pulse {
+  from { opacity: 0.3; }
+  to { opacity: 1; }
+}

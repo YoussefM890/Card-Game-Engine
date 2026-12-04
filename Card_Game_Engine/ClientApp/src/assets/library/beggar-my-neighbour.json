@@ -1,0 +1,1256 @@
+{
+  "rules": [
+    {
+      "description": "Game Start: initialise variables",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Player 1"
+            },
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Flipping"
+            },
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Player 1"
+            },
+            {
+              "id": 12,
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Deal: shuffle and deal 26 cards each",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "12"
+            },
+            {
+              "id": 7,
+              "value": "17,7"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "12"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 0,
+              "value": "26"
+            },
+            {
+              "id": 1,
+              "value": "12"
+            },
+            {
+              "id": 2,
+              "value": "22"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 0,
+              "value": "26"
+            },
+            {
+              "id": 1,
+              "value": "12"
+            },
+            {
+              "id": 2,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Player 1"
+            },
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Flipping"
+            },
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Player 1"
+            },
+            {
+              "id": 12,
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Send to Central: move play area card to central pile and advance turn if Flipping",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "12"
+            },
+            {
+              "id": 7,
+              "value": "17,7"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Advance turn after sending in Flipping phase",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Flipping"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Set Penalty 4 (Ace): declare 4-card penalty",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -5,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "[Turn]"
+            },
+            {
+              "id": 12,
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "4"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Penalty"
+            },
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Set Penalty 3 (King): declare 3-card penalty",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -6,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "[Turn]"
+            },
+            {
+              "id": 12,
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "3"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Penalty"
+            },
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Set Penalty 2 (Queen): declare 2-card penalty",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -7,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "[Turn]"
+            },
+            {
+              "id": 12,
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "2"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Penalty"
+            },
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Set Penalty 1 (Jack): declare 1-card penalty",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -8,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "[Turn]"
+            },
+            {
+              "id": 12,
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "1"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Penalty"
+            },
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Pay Penalty Card: move top pile card to central pile and reduce count",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "12"
+            },
+            {
+              "id": 7,
+              "value": "22,2"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "-1"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Take Central Pile: Penalty Owner takes the whole central pile under their pile",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -4,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Flipping"
+            },
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Penalty Owner is Player 1: take pile to P1",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Penalty Owner] = Player 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 1,
+                  "value": "12"
+                },
+                {
+                  "id": 2,
+                  "value": "22"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Player 1"
+                },
+                {
+                  "id": 12,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Penalty Owner is Player 2: take pile to P2",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Penalty Owner] = Player 2"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 1,
+                  "value": "12"
+                },
+                {
+                  "id": 2,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Player 2"
+                },
+                {
+                  "id": 12,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Player 1 runs out of cards: Player 2 wins",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(22) = 0 and cards(17) = 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Player 1 ran out of cards. Player 2 wins Beggar-My-Neighbour!"
+            },
+            {
+              "id": 18,
+              "value": "Player 2 Wins!"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Player 2 runs out of cards: Player 1 wins",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(2) = 0 and cards(7) = 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Player 2 ran out of cards. Player 1 wins Beggar-My-Neighbour!"
+            },
+            {
+              "id": 18,
+              "value": "Player 1 Wins!"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    }
+  ],
+  "width": 5,
+  "height": 5,
+  "startingDeck": [
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    }
+  ],
+  "startingPosition": 12,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Deal",
+      "description": "Shuffle and deal 26 cards to each player",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "cards(22) = 0 and cards(2) = 0",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -2,
+      "name": "Send to Central",
+      "description": "Move your face-up play card onto the central pile",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "[Turn] = me and (cards(17) \u003E 0 or cards(7) \u003E 0)",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -3,
+      "name": "Pay Penalty Card",
+      "description": "Pay one penalty card onto the central pile",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "[Phase] = Penalty and [Turn] = me and [Penalty Left] \u003E 0",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -4,
+      "name": "Take Central Pile",
+      "description": "All penalty cards were plain: take the central pile under your pile",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "[Penalty Left] = 0 and [Phase] = Penalty and [Penalty Owner] = me",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -5,
+      "name": "Set Penalty 4 (Ace)",
+      "description": "Declare 4-card penalty for an Ace",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -6,
+      "name": "Set Penalty 3 (King)",
+      "description": "Declare 3-card penalty for a King",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -7,
+      "name": "Set Penalty 2 (Queen)",
+      "description": "Declare 2-card penalty for a Queen",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -8,
+      "name": "Set Penalty 1 (Jack)",
+      "description": "Declare 1-card penalty for a Jack",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "Player 1",
+      "description": "Bottom",
+      "perspective": 1,
+      "teamId": null
+    },
+    {
+      "id": -2,
+      "role": "Player 2",
+      "description": "Top",
+      "perspective": 2,
+      "teamId": null
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Turn",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": []
+    },
+    {
+      "id": 2,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Flipping"
+        },
+        {
+          "id": 2,
+          "name": "Penalty"
+        }
+      ],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Penalty Left",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": []
+    },
+    {
+      "id": 4,
+      "name": "Penalty Owner",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": []
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": [
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          22
+        ],
+        "direction": 0,
+        "when": "[Turn] = me and [Phase] = Flipping and cards(17) = 0",
+        "visibilities": [],
+        "description": "P1 flips from their pile on their turn"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          17
+        ],
+        "direction": 1,
+        "when": "[Turn] = me and [Phase] = Flipping and cards(17) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "P1 drops onto their play area face up"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          2
+        ],
+        "direction": 0,
+        "when": "[Turn] = me and [Phase] = Flipping and cards(7) = 0",
+        "visibilities": [],
+        "description": "P2 flips from their pile on their turn"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          7
+        ],
+        "direction": 1,
+        "when": "[Turn] = me and [Phase] = Flipping and cards(7) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "P2 drops onto their play area face up"
+      }
+    ]
+  },
+  "name": "Beggar-my-neighbour",
+  "appearance": {},
+  "allowUndo": false,
+  "tests": [],
+  "grid": {
+    "2": {
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "label": "Player 2 pile",
+      "id": 2,
+      "visibleToTeams": []
+    },
+    "7": {
+      "visibility": 2,
+      "label": "Player 2 play",
+      "id": 7,
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "12": {
+      "visibility": 2,
+      "label": "Central pile",
+      "id": 12,
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "17": {
+      "visibility": 2,
+      "label": "Player 1 play",
+      "id": 17,
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "22": {
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "label": "Player 1 pile",
+      "id": 22,
+      "visibleToTeams": []
+    }
+  }
+}

@@ -761,6 +761,13 @@ public static class Expression
                 player = named.Id;
                 team = named.TeamId;
             }
+            else if (int.TryParse(Owner, out var ownerId) &&
+                     context.Room.Players.FirstOrDefault(pl => pl.Id == ownerId) is { } byId)
+            {
+                // A player's id, the value a Player variable holds: [Bid:-1] is the first player's Bid
+                player = byId.Id;
+                team = byId.TeamId;
+            }
             else if (context.Room.Teams.FirstOrDefault(t =>
                          !t.Solo && string.Equals(t.Name, Owner, StringComparison.OrdinalIgnoreCase)) is { } namedTeam)
             {

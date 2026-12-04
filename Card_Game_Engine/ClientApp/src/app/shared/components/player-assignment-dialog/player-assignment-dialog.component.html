@@ -16,6 +16,9 @@
                   <span [title]="participant.userName" class="user-name">
                     {{ participant.userName }}
                   </span>
+                  @if (participant.isConnected === false) {
+                    <span class="reconnecting-label">reconnecting…</span>
+                  }
                   @if (participant.isRoomOwner) {
                     <mat-chip class="owner-chip">ADMIN</mat-chip>
                   }

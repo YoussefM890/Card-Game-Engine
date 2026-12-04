@@ -1,4 +1,5 @@
-import {Component, OnInit, inject} from '@angular/core';
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {Component, OnInit, inject, DestroyRef} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
 import {SignalRService} from "../../services/signalr.service";
 import {RoomState} from "../../models/classes/room-state";
@@ -36,6 +37,8 @@ import {MatTooltipModule} from "@angular/material/tooltip";
 })
 
 export class PlayerAssignmentDialogComponent implements OnInit {
+  /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
+  private destroyRef = inject(DestroyRef);
   dialogRef = inject<MatDialogRef<PlayerAssignmentDialogComponent>>(MatDialogRef);
   data = inject(MAT_DIALOG_DATA);
   private signalrService = inject(SignalRService);
@@ -52,7 +55,7 @@ export class PlayerAssignmentDialogComponent implements OnInit {
   private botSeatsLoaded = false;
 
   ngOnInit(): void {
-    this.signalrService.roomState$.subscribe(roomState => {
+    this.signalrService.roomState$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(roomState => {
       if (roomState) {
         this.roomState = roomState;
         this.participants = roomState.participants;

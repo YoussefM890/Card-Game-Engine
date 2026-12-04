@@ -21,6 +21,12 @@
         <mat-icon>auto_awesome</mat-icon>
         <span class="hide-mobile">Ask AI</span>
       </button>
+      @if (library.canAdd()) {
+        <button (click)="addToLibrary()" class="bar-btn" matTooltip="Add this game to the library (development server only)">
+          <mat-icon>library_add</mat-icon>
+          <span class="hide-mobile">Add to Library</span>
+        </button>
+      }
       <button (click)="onSubmit()" class="bar-btn primary" matTooltip="Send this game to the table and play it">
         <mat-icon>save</mat-icon>
         <span>Save &amp; play</span>

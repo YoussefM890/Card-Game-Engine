@@ -1,4 +1,5 @@
-import {Component, OnInit, input, inject} from '@angular/core';
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {Component, OnInit, input, inject, DestroyRef} from '@angular/core';
 
 import {ParameterComponent} from "../parameter/parameter.component";
 import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
@@ -27,6 +28,8 @@ import {SignalRService} from "../../shared/services/signalr.service";
   styleUrl: './trigger.component.scss'
 })
 export class TriggerComponent implements OnInit {
+  /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
+  private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private triggerService = inject(TriggerService);
   private signalr = inject(SignalRService);
@@ -65,7 +68,7 @@ export class TriggerComponent implements OnInit {
   }
 
   listenToTriggers() {
-    this.triggerService.triggers$.subscribe(triggers => {
+    this.triggerService.triggers$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(triggers => {
       this.triggers = triggers;
       this.triggersObject = ListToObject(triggers, 'id');
       this.updateParameters()

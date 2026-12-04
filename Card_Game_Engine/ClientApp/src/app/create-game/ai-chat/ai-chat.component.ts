@@ -6,11 +6,13 @@ import {DecimalPipe} from "@angular/common";
 import {MatIcon} from "@angular/material/icon";
 import {MatTooltip} from "@angular/material/tooltip";
 import {MatFormField, MatLabel} from "@angular/material/form-field";
+import {MatInput} from "@angular/material/input";
 import {MatOptgroup, MatOption, MatSelect} from "@angular/material/select";
 import {MarkdownModule} from "ngx-markdown";
 import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/dialog-header.component";
 import {SignalRService} from "../../shared/services/signalr.service";
-import {AiChatService, AiMessage} from "./ai-chat.service";
+import {MyGamesService} from "../../shared/services/my-games.service";
+import {AiChatService, AiMessage, AiProvider, OWN_AI} from "./ai-chat.service";
 import {applyGameToForm, extractJsonBlock, parseGameJson} from "../import-rules/game-json";
 import {CatalogService, dropDefaultParameters} from "../../shared/services/catalog.service";
 import {CheckSeverityEnum, GameCheck, GameCheckService} from "../../shared/services/game-check.service";
@@ -39,6 +41,7 @@ interface GameSummary {
     MatTooltip,
     MatFormField,
     MatLabel,
+    MatInput,
     MatSelect,
     MatOption,
     MatOptgroup,
@@ -56,8 +59,16 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
   private catalog = inject(CatalogService);
   private checker = inject(GameCheckService);
+  private myGames = inject(MyGamesService);
 
   draft = '';
+  /** AI settings (own API keys) open below the composer. */
+  showSettings = false;
+  keyDrafts: Record<string, string> = {};
+  /** "Use your own AI": the reply being pasted into each waiting step. */
+  pasteDrafts = new Map<AiMessage, string>();
+  copied: AiMessage | null = null;
+  readonly OWN_AI = OWN_AI;
   openJson = new Set<AiMessage>();
   loadErrors = new Map<AiMessage, string>();
 
@@ -110,11 +121,75 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  // ---- Use your own AI ----
+
+  copyHandoff(message: AiMessage) {
+    if (!message.handoff) return;
+    navigator.clipboard?.writeText(message.handoff).then(() => {
+      this.copied = message;
+      this.refresh();
+      setTimeout(() => {
+        if (this.copied === message) this.copied = null;
+        this.refresh();
+      }, 2000);
+    });
+  }
+
+  /** For chats that refuse a long paste: the same text as a file to attach. */
+  downloadHandoff(message: AiMessage) {
+    if (!message.handoff) return;
+    const url = URL.createObjectURL(new Blob([message.handoff], {type: 'text/markdown'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'cge-create-with-ai.md';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /** Whether a waiting step is the first of the conversation (it carries the whole guide). */
+  isFirstHandoff(message: AiMessage): boolean {
+    return this.chat.messages.find(m => m.handoff !== undefined || (m.role === 'assistant' && m.content)) === message;
+  }
+
+  submitPaste(message: AiMessage) {
+    this.chat.pasteReply(message, this.pasteDrafts.get(message) ?? '');
+    this.pasteDrafts.delete(message);
+    this.analysis.delete(message);
+    this.refresh();
+  }
+
+  // ---- AI settings ----
+
+  toggleSettings() {
+    this.showSettings = !this.showSettings;
+    if (this.showSettings) {
+      this.keyDrafts = Object.fromEntries(this.chat.keyProviders.map(p => [p.id, this.chat.keyFor(p.id)]));
+    }
+  }
+
+  saveKey(p: AiProvider) {
+    this.chat.setKey(p.id, this.keyDrafts[p.id] ?? '');
+    this.keyDrafts[p.id] = this.chat.keyFor(p.id);
+  }
+
+  forgetKey(p: AiProvider) {
+    this.chat.setKey(p.id, '');
+    this.keyDrafts[p.id] = '';
+    this.chat.pickUsableChoice();
+  }
+
+  /** Picking an AI that needs a key nobody gave yet opens AI settings. */
+  onChoiceChange() {
+    const provider = this.chat.providers.find(p => this.chat.choicesOf(p).some(c => c.key === this.chat.choice));
+    if (provider && !this.chat.usable(provider) && !this.showSettings) this.toggleSettings();
+  }
+
   newConversation() {
     this.chat.reset();
     this.openJson.clear();
     this.loadErrors.clear();
     this.analysis.clear();
+    this.pasteDrafts.clear();
   }
 
   /** The chat text without the JSON block (the block is shown as a card instead). */
@@ -183,6 +258,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
       const data = parseGameJson(json);
       applyGameToForm(this.signalr.createGameForm, this.fb,
         this.checker.removeDefaultsOnImport ? dropDefaultParameters(data, this.catalog.latest) : data);
+      this.myGames.startNew('ai'); // a new AI game is a new entry in My games
       this.dialogRef.close('loaded');
     } catch (e: any) {
       this.loadErrors.set(message, e?.message ?? String(e));

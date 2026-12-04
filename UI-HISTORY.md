@@ -4,6 +4,21 @@ The app's look, version by version (newest first). Each version shows only the s
 Up to v0.28 the screens come in light and dark; from v0.29 the app has themes and screens are shown in Felt Lounge.
 
 <details open>
+<summary><b>v0.34</b>: Friends Beta: ready-made games, My games, invite links and your own AI</summary>
+
+
+## Home (ready-made games with pictures, search and filters)
+![Home](screenshots/v0.34/home.png)
+## My games (saved in this browser, pinned, pictured while you play)
+![My games](screenshots/v0.34/my-games.png)
+## Invite link (a friend picks a name and is in the room)
+![Invite link](screenshots/v0.34/join.png)
+## Ask AI: Use your own AI (copy the request into any AI chat, paste the reply back); your name chip in the top bar
+![Ask AI: Use your own AI](screenshots/v0.34/ask-ai-own.png)
+
+</details>
+
+<details>
 <summary><b>v0.31</b>: test your game: Simulate with tests, the debugger, undo and Play as</summary>
 
 

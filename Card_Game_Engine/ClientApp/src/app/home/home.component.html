@@ -1,51 +1,172 @@
-<div class="home-container">
-  <div class="home-background"></div>
-  <button (click)="toggleTheme()" [matTooltip]="'Theme: ' + themeService.current.theme.name + ' (click to change)'"
-          aria-label="Toggle theme" class="theme-toggle-btn"
-          mat-mini-fab>
-    <mat-icon>palette</mat-icon>
-  </button>
-  <div class="home-content animate-fade-in">
-    <mat-card class="home-card">
-      <div class="card-header">
-        <div class="logo-container">
-          <mat-icon class="logo-icon">style</mat-icon>
-        </div>
+<div class="home">
+  <header class="home-header">
+    <div class="brand">
+      <mat-icon class="logo-icon">style</mat-icon>
+      <div>
         <h1 class="app-title">Card Game Engine</h1>
-        <p class="app-subtitle">Create and play custom card games with friends</p>
+        <p class="app-subtitle">Play ready-made card games with friends, or make your own</p>
       </div>
+    </div>
+    <button (click)="toggleTheme()" [matTooltip]="'Theme: ' + themeService.current.theme.name + ' (click to change)'"
+            aria-label="Toggle theme" class="theme-toggle-btn" mat-mini-fab>
+      <mat-icon>palette</mat-icon>
+    </button>
+  </header>
 
-      <mat-card-content class="card-body">
-        <div class="action-section">
-          <button (click)="createRoom()" class="action-btn create-btn" color="accent" mat-raised-button>
-            <mat-icon>add_circle</mat-icon>
-            <span>Create New Room</span>
-          </button>
+  <section class="start-row">
+    <mat-form-field appearance="outline" class="name-field" subscriptSizing="dynamic">
+      <mat-label>Your name</mat-label>
+      <mat-icon matPrefix>badge</mat-icon>
+      <input (blur)="saveName()" [(ngModel)]="name" matInput maxlength="24" placeholder="What friends will see">
+    </mat-form-field>
+
+    <button (click)="createRoom()" class="action-btn" color="accent" mat-raised-button>
+      <mat-icon>add_circle</mat-icon>
+      Create a new game
+    </button>
+
+    <div class="join">
+      <mat-form-field appearance="outline" class="room-field" subscriptSizing="dynamic">
+        <mat-label>Room ID or invite link</mat-label>
+        <mat-icon matPrefix>meeting_room</mat-icon>
+        <input (keydown.enter)="joinRoom()" [(ngModel)]="roomId" matInput>
+      </mat-form-field>
+      <button (click)="joinRoom()" [disabled]="!roomId.trim()" class="action-btn" color="primary" mat-raised-button>
+        <mat-icon>login</mat-icon>
+        Join
+      </button>
+    </div>
+  </section>
+
+  <!-- Library -->
+  <section class="section">
+    <div class="section-head">
+      <h2>Ready-made games</h2>
+      <span class="count">{{ library.games().length }}</span>
+    </div>
+
+    @if (library.games().length > 0) {
+      <div class="filters">
+        <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+          <mat-icon matPrefix>search</mat-icon>
+          <input (ngModelChange)="search.set($event)" [ngModel]="search()" matInput placeholder="Search games">
+        </mat-form-field>
+        <div class="chips">
+          @for (n of playerCounts(); track n) {
+            <button (click)="playerFilter.set(playerFilter() === n ? null : n)" [class.on]="playerFilter() === n"
+                    class="chip" type="button">{{ n }} {{ n === 1 ? 'player' : 'players' }}</button>
+          }
+          @for (tag of tags(); track tag) {
+            <button (click)="tagFilter.set(tagFilter() === tag ? null : tag)" [class.on]="tagFilter() === tag"
+                    class="chip" type="button">{{ tag }}</button>
+          }
         </div>
-
-        <div class="divider-container">
-          <div class="divider-line"></div>
-          <span class="divider-text">or join existing</span>
-          <div class="divider-line"></div>
-        </div>
-
-        <div class="join-section">
-          <mat-form-field appearance="outline" class="room-input">
-            <mat-label>Room ID</mat-label>
-            <mat-icon matPrefix>meeting_room</mat-icon>
-            <input [(ngModel)]="roomId" matInput placeholder="Enter room ID to join">
-          </mat-form-field>
-          <button (click)="joinRoom()" [disabled]="!roomId" class="action-btn join-btn" color="primary"
-                  mat-raised-button>
-            <mat-icon>login</mat-icon>
-            <span>Join Room</span>
-          </button>
-        </div>
-      </mat-card-content>
-
-      <div class="card-footer">
-        <p class="footer-text">Create custom rules, invite players, and enjoy!</p>
       </div>
-    </mat-card>
-  </div>
+    }
+
+    @if (library.loadError(); as error) {
+      <p class="empty">{{ error }}</p>
+    } @else if (library.games().length === 0) {
+      <p class="empty">No ready-made games yet.</p>
+    } @else if (shownGames().length === 0) {
+      <p class="empty">No game matches. <button (click)="clearFilters()" class="link" type="button">Show all</button></p>
+    }
+
+    <div class="cards">
+      @for (game of shownGames(); track game.id) {
+        <article class="game-card">
+          <app-game-thumb [pictures]="libraryPictures(game)" class="thumb"></app-game-thumb>
+          <div class="card-body">
+            <h3 [title]="game.title">{{ game.title }}</h3>
+            <div class="meta">
+              <span>{{ playersText(game.players, game.teams) }}</span>
+              @for (tag of game.tags; track tag) {
+                <span class="tag">{{ tag }}</span>
+              }
+            </div>
+            <p class="description">{{ game.description }}</p>
+          </div>
+          <div class="card-actions">
+            <button (click)="playLibraryGame(game, true)" [disabled]="opening() !== null" color="accent"
+                    mat-raised-button matTooltip="Open a room with this game, ready to invite friends">
+              <mat-icon>play_arrow</mat-icon>
+              Play
+            </button>
+            <button (click)="playLibraryGame(game, false)" [disabled]="opening() !== null" mat-button
+                    matTooltip="Open a copy in the builder and change it your way">
+              <mat-icon>edit</mat-icon>
+              Start from this
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+
+  <!-- My games -->
+  <section class="section">
+    <div class="section-head">
+      <h2>My games</h2>
+      <span class="count">{{ myGames.games().length }}</span>
+      <span class="section-hint"
+            matTooltip="Kept in this browser only. Download a game to keep it elsewhere; Import reads it back.">
+        Saved in this browser each time you press Save &amp; play. The last {{ kept }} are kept; pin a game to keep it for good.
+      </span>
+    </div>
+
+    @if (myGames.games().length === 0) {
+      <p class="empty">Games you make or change show up here after Save &amp; play.</p>
+    }
+
+    <div class="cards">
+      @for (entry of myGames.games(); track entry.id) {
+        <article [class.pinned]="entry.pinned" class="game-card">
+          <app-game-thumb [game]="entry.game" [pictures]="entry.pictures" class="thumb"></app-game-thumb>
+          @if (entry.pinned) {
+            <mat-icon class="pin-badge" matTooltip="Pinned: never removed">push_pin</mat-icon>
+          }
+          <div class="card-body">
+            <h3 [title]="entry.name">{{ entry.name }}</h3>
+            <div class="meta">
+              <span>{{ playersText(entry.players, entry.teams) }}</span>
+              <span>{{ sourceText(entry) }}</span>
+            </div>
+            <p class="description">{{ savedText(entry) }}</p>
+          </div>
+          <div class="card-actions">
+            <button (click)="openMyGame(entry, true)" [disabled]="opening() !== null" color="accent" mat-raised-button>
+              <mat-icon>play_arrow</mat-icon>
+              Play
+            </button>
+            <button (click)="openMyGame(entry, false)" [disabled]="opening() !== null" mat-button>
+              <mat-icon>edit</mat-icon>
+              Edit
+            </button>
+            <span class="flex-spacer"></span>
+            <button [matMenuTriggerFor]="more" aria-label="More" mat-icon-button>
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #more="matMenu">
+              <button (click)="togglePin(entry)" mat-menu-item>
+                <mat-icon>push_pin</mat-icon>
+                {{ entry.pinned ? 'Unpin' : 'Pin (keep for good)' }}
+              </button>
+              <button (click)="rename(entry)" mat-menu-item>
+                <mat-icon>drive_file_rename_outline</mat-icon>
+                Rename
+              </button>
+              <button (click)="download(entry)" mat-menu-item>
+                <mat-icon>download</mat-icon>
+                Download
+              </button>
+              <button (click)="remove(entry)" mat-menu-item>
+                <mat-icon>delete</mat-icon>
+                Delete
+              </button>
+            </mat-menu>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
 </div>

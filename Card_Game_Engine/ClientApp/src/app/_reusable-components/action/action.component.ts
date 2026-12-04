@@ -1,4 +1,5 @@
-import {Component, OnInit, input, inject} from '@angular/core';
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {Component, OnInit, input, inject, DestroyRef} from '@angular/core';
 
 import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {MatFormFieldModule} from "@angular/material/form-field";
@@ -27,6 +28,8 @@ import {SignalRService} from "../../shared/services/signalr.service";
   styleUrl: './action.component.scss'
 })
 export class ActionComponent implements OnInit {
+  /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
+  private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private actionService = inject(ActionService);
   private signalr = inject(SignalRService);
@@ -86,7 +89,7 @@ export class ActionComponent implements OnInit {
   }
 
   listenToActions() {
-    this.actionService.actions$.subscribe(actions => {
+    this.actionService.actions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(actions => {
       this.actions = actions;
       this.actionsObject = ListToObject(actions, 'id');
       this.updateParameters()

@@ -39,11 +39,20 @@ public class AiController : ControllerBase
             {
                 id = p.Id,
                 label = p.Label,
+                takesUserKey = p.TakesUserKey,
+                hasServerKey = p.HasServerKey,
                 models = models.Select(m => new { id = m.Id, label = m.Label, isDefault = m.IsDefault }),
             });
         }
         return result;
     }
+
+    /// <summary>
+    /// The full instructions the built-in chat sends the AI (behaviour, question mode, guide, catalog), for
+    /// "Use your own AI": the user pastes them into their own chat.
+    /// </summary>
+    [HttpGet("prompt")]
+    public string Prompt([FromQuery] string askMode = "light") => _aiProxy.BuildSystemPrompt(askMode);
 
     [HttpPost("chat")]
     public async Task Chat([FromBody] AiChatRequest request, CancellationToken cancellationToken)

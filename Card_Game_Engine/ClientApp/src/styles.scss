@@ -463,3 +463,10 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
     transition-duration: 0.001ms !important;
   }
 }
+
+/* "reconnecting…" beside a person whose connection dropped (their seat waits 2 minutes): player list, seat dialog */
+.reconnecting-label {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--warning);
+}

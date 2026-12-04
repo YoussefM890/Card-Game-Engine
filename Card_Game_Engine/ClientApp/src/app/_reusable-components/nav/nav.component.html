@@ -21,9 +21,25 @@
 
   <div class="nav-right">
     @if (userInfo?.roomId) {
-      <button (click)="copyRoomId()" [matTooltip]="showRoomId ? userInfo.roomId : 'Copy the room ID to invite friends'"
-              aria-label="Copy room ID" class="room-chip">
-        <span class="room-label">Room</span>
+      <button #nameTrigger="matMenuTrigger" (menuOpened)="newName = userInfo.name ?? ''" [matMenuTriggerFor]="nameMenu"
+              aria-label="Your name" class="name-chip" matTooltip="Your name: click to change it">
+        <mat-icon>badge</mat-icon>
+        <span class="name-text">{{ userInfo.name }}</span>
+      </button>
+      <mat-menu #nameMenu="matMenu" xPosition="before">
+        <form (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()"
+              (ngSubmit)="rename(); nameTrigger.closeMenu()" class="name-form">
+          <label class="menu-heading" for="nav-name">Your name</label>
+          <input [(ngModel)]="newName" autocomplete="nickname" class="name-input" id="nav-name" maxlength="24"
+                 name="name" placeholder="The name others see">
+          <button [disabled]="!newName.trim() || newName.trim() === userInfo.name" class="name-save" type="submit">
+            Save
+          </button>
+        </form>
+      </mat-menu>
+      <button (click)="copyRoomId()" [matTooltip]="(showRoomId ? userInfo.roomId + ': ' : '') + 'Copy an invite link: friends who open it join this room'"
+              aria-label="Copy invite link" class="room-chip">
+        <span class="room-label">Invite</span>
         <span class="room-id">{{ showRoomId ? userInfo.roomId : shortHiddenRoomId() }}</span>
         <mat-icon>content_copy</mat-icon>
       </button>

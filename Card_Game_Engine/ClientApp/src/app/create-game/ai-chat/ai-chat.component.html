@@ -24,7 +24,45 @@
             @if (displayText(message)) {
               <markdown [data]="displayText(message)" class="markdown"></markdown>
             }
-            @if (message.streaming && !message.content) {
+            @if (message.handoff !== undefined) {
+              <div class="handoff">
+                <div class="handoff-title">
+                  <mat-icon>forum</mat-icon>
+                  Your turn: ask your own AI
+                </div>
+                <ol class="handoff-steps">
+                  <li>
+                    Copy this{{ isFirstHandoff(message) ? ' (it includes the CGE guide, so it is long)' : '' }} and
+                    paste it into your own AI chat: Claude, ChatGPT, Gemini…
+                  </li>
+                  <li>Copy the AI's whole reply and paste it below.</li>
+                </ol>
+                <div class="handoff-actions">
+                  <button (click)="copyHandoff(message)" color="accent" mat-raised-button>
+                    <mat-icon>{{ copied === message ? 'check' : 'content_copy' }}</mat-icon>
+                    {{ copied === message ? 'Copied' : 'Copy for my AI' }}
+                  </button>
+                  @if (isFirstHandoff(message)) {
+                    <button (click)="downloadHandoff(message)" mat-button
+                            matTooltip="If your chat refuses a long paste, attach this file instead">
+                      <mat-icon>download</mat-icon>
+                      Download as file
+                    </button>
+                  }
+                  <span class="handoff-size">{{ message.handoff.length | number }} characters</span>
+                </div>
+                <textarea (ngModelChange)="pasteDrafts.set(message, $event)" [ngModel]="pasteDrafts.get(message) ?? ''"
+                          class="paste-input" placeholder="Paste your AI's reply here…" rows="4"></textarea>
+                <div class="handoff-actions">
+                  <button (click)="submitPaste(message)" [disabled]="!(pasteDrafts.get(message) ?? '').trim()"
+                          color="primary" mat-raised-button>
+                    <mat-icon>input</mat-icon>
+                    Use this reply
+                  </button>
+                </div>
+              </div>
+            }
+            @if (message.streaming && !message.content && message.handoff === undefined) {
               @if (message.thinkingSince) {
                 <div class="thinking">
                   <mat-icon class="spin">autorenew</mat-icon>
@@ -134,20 +172,24 @@
   <div class="composer-tools">
     <mat-form-field appearance="outline" class="provider compact-field" subscriptSizing="dynamic">
       <mat-label>AI</mat-label>
-      <mat-select [(ngModel)]="chat.choice" [disabled]="chat.busy" panelWidth="">
+      <mat-select (selectionChange)="onChoiceChange()" [(ngModel)]="chat.choice" [disabled]="chat.busy" panelWidth="">
         @for (p of chat.providers; track p.id) {
           @if (p.models?.length) {
-            <mat-optgroup [label]="p.label">
+            <mat-optgroup [label]="p.label + (chat.usable(p) ? '' : ' (add your key)')">
               @for (c of chat.choicesOf(p); track c.key) {
                 <mat-option [value]="c.key">{{ c.label }}</mat-option>
               }
             </mat-optgroup>
           } @else {
-            <mat-option [value]="p.id">{{ p.label }}</mat-option>
+            <mat-option [value]="p.id">{{ p.label }}{{ chat.usable(p) ? '' : ' (add your key)' }}</mat-option>
           }
         }
       </mat-select>
     </mat-form-field>
+    <button (click)="toggleSettings()" [class.active]="showSettings" mat-icon-button
+            matTooltip="AI settings: use your own API key">
+      <mat-icon>settings</mat-icon>
+    </button>
     <mat-form-field appearance="outline" class="provider compact-field" subscriptSizing="dynamic"
                     matTooltip="How much the AI asks before building. You can change it any time.">
       <mat-label>Questions</mat-label>
@@ -169,4 +211,29 @@
       </button>
     }
   </div>
+  @if (showSettings) {
+    <div class="ai-settings">
+      <div class="ai-settings-title">AI settings</div>
+      <p class="ai-settings-hint">
+        With your own API key, the AI here answers directly. The key is saved only in this browser and sent with
+        each request; the server never keeps it. Tip: set a monthly budget on the key in the provider's console.
+        No key? Pick "Use your own AI" and use any chat you already have.
+      </p>
+      @for (p of chat.keyProviders; track p.id) {
+        <div class="key-row">
+          <mat-form-field appearance="outline" class="compact-field key-field" subscriptSizing="dynamic">
+            <mat-label>{{ p.label.endsWith('API') ? p.label : p.label + ' API' }} key</mat-label>
+            <input [(ngModel)]="keyDrafts[p.id]" autocomplete="off" matInput type="password"
+                   [placeholder]="p.hasServerKey ? 'Optional: the server has a key' : 'Paste your key'">
+          </mat-form-field>
+          <button (click)="saveKey(p)" [disabled]="(keyDrafts[p.id] ?? '') === chat.keyFor(p.id)" mat-stroked-button>
+            Save
+          </button>
+          @if (chat.keyFor(p.id)) {
+            <button (click)="forgetKey(p)" mat-button>Forget key</button>
+          }
+        </div>
+      }
+    </div>
+  }
 </mat-dialog-actions>

@@ -1,244 +1,272 @@
-.home-container {
-  width: 100%;
+:host {
+  display: block;
   height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  position: relative;
-  overflow: hidden;
-}
-
-.theme-toggle-btn {
-  position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
-  z-index: 10;
-  background: var(--surface-2) !important;
-  backdrop-filter: blur(10px);
-  color: var(--text) !important;
-  transition: all var(--transition-fast) !important;
-
-  &:hover {
-    background: var(--surface-3) !important;
-    transform: scale(1.05);
-  }
-}
-
-.home-background {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  overflow-y: auto;
   background: var(--surface-0);
-  z-index: 0;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
-    animation: float 20s ease-in-out infinite;
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -30%;
-    right: -30%;
-    width: 80%;
-    height: 80%;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 50%);
-    animation: float 15s ease-in-out infinite reverse;
-  }
+  color: var(--text);
 }
 
-@keyframes float {
-  0%, 100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate(30px, 30px) rotate(5deg);
-  }
+.home {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) var(--space-12);
 }
 
-.home-content {
-  position: relative;
-  z-index: 1;
-  padding: var(--space-4);
-  width: 100%;
-  max-width: 480px;
-}
-
-.home-card {
-  background: var(--surface-1) !important;
-  backdrop-filter: blur(10px);
-  border-radius: var(--radius-xl) !important;
-  box-shadow: var(--shadow-xl) !important;
-  overflow: hidden;
-  padding: 0 !important;
-}
-
-.card-header {
-  background: var(--accent);
-  padding: var(--space-8) var(--space-6);
-  text-align: center;
-  color: var(--accent-contrast);
-}
-
-.logo-container {
-  width: 80px;
-  height: 80px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 50%;
+.home-header {
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin: 0 auto var(--space-4);
-  backdrop-filter: blur(5px);
+  justify-content: space-between;
+  margin-bottom: var(--space-6);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 
 .logo-icon {
-  font-size: 40px !important;
-  width: 40px !important;
-  height: 40px !important;
-  color: var(--accent-contrast);
+  font-size: 44px !important;
+  width: 44px !important;
+  height: 44px !important;
+  color: var(--accent);
 }
 
 .app-title {
-  margin: 0 0 var(--space-2);
+  margin: 0;
+  font-family: var(--font-display, inherit);
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.5px;
 }
 
 .app-subtitle {
-  margin: 0;
-  opacity: 0.9;
-  font-size: 0.95rem;
+  margin: 2px 0 0;
+  color: var(--text-muted);
 }
 
-.card-body {
-  padding: var(--space-6) !important;
+.theme-toggle-btn {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
 }
 
-.action-section {
-  margin-bottom: var(--space-5);
+// ---- Name, create, join ----
+.start-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-md);
+  margin-bottom: var(--space-8);
+}
+
+.name-field {
+  width: 220px;
+}
+
+.join {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.room-field {
+  width: 260px;
 }
 
 .action-btn {
-  width: 100%;
-  padding: var(--space-3) var(--space-4) !important;
-  font-size: 1rem !important;
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
+  height: 48px;
+  border-radius: var(--radius-lg) !important;
 
   mat-icon {
     margin-right: var(--space-1);
   }
 }
 
-.create-btn {
-  background: var(--accent) !important;
-  color: var(--accent-contrast) !important;
+// ---- Sections ----
+.section {
+  margin-bottom: var(--space-10);
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-display, inherit);
+    font-size: 1.3rem;
+  }
+}
+
+.count {
+  font-size: 13px;
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.section-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.search-field {
+  width: 260px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-transform: capitalize;
 
   &:hover {
-    background: var(--accent-hover) !important;
+    background: var(--surface-2);
+  }
+
+  &.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-contrast);
   }
 }
 
-.divider-container {
-  display: flex;
-  align-items: center;
-  margin: var(--space-5) 0;
-  gap: var(--space-3);
-}
-
-.divider-line {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--border), transparent);
-}
-
-.divider-text {
+.empty {
   color: var(--text-muted);
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  white-space: nowrap;
 }
 
-.join-section {
+.link {
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+}
+
+// ---- Game cards ----
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--space-4);
+}
+
+.game-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-}
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
 
-.room-input {
-  width: 100%;
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
 
-  mat-icon {
-    color: var(--text-muted);
-    margin-right: var(--space-2);
+  &.pinned {
+    outline: 2px solid var(--accent-soft, var(--accent));
   }
 }
 
-.join-btn {
-  background: var(--accent) !important;
+.thumb {
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
 
-  &:hover:not([disabled]) {
-    background: var(--accent-hover) !important;
-  }
+.pin-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: #fff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
 
-  &[disabled] {
-    opacity: 0.6;
+.card-body {
+  flex: 1;
+  padding: var(--space-3) var(--space-4) 0;
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
-.card-footer {
-  background: var(--surface-2);
-  padding: var(--space-4) var(--space-6);
-  text-align: center;
-  border-top: 1px solid var(--border);
-}
-
-.footer-text {
-  margin: 0;
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
   color: var(--text-muted);
-  font-size: 0.85rem;
 }
 
-// Responsive styles
-@media (max-width: 480px) {
-  .home-content {
-    padding: var(--space-3);
-  }
+.tag {
+  text-transform: capitalize;
+}
 
-  .card-header {
-    padding: var(--space-6) var(--space-4);
-  }
+.description {
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 
-  .logo-container {
-    width: 64px;
-    height: 64px;
-  }
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+}
 
-  .logo-icon {
-    font-size: 32px !important;
-    width: 32px !important;
-    height: 32px !important;
-  }
+.flex-spacer {
+  flex: 1;
+}
 
-  .app-title {
-    font-size: 1.5rem;
+@media (max-width: 720px) {
+  .home {
+    padding: var(--space-4);
   }
-
-  .card-body {
-    padding: var(--space-4) !important;
+  .join {
+    margin-left: 0;
+  }
+  .name-field, .room-field, .search-field {
+    width: 100%;
   }
 }

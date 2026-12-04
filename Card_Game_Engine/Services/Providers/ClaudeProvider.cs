@@ -19,14 +19,14 @@ public class ClaudeProvider : IAiProvider
     public string Id => "claude";
     public string Label => "Claude API";
     public int Order => 20;
+    public bool TakesUserKey => true;
+    public bool HasServerKey => !string.IsNullOrWhiteSpace(_config["Ai:AnthropicApiKey"]);
 
     public async IAsyncEnumerable<AiChunk> StreamAsync(
         AiProviderRequest request,
         [EnumeratorCancellation] CancellationToken ct)
     {
-        var apiKey = _config["Ai:AnthropicApiKey"] is { Length: > 0 } key
-            ? key
-            : throw new HttpRequestException("Anthropic API key not configured (Ai:AnthropicApiKey).");
+        var apiKey = ApiKeys.Pick(request, _config["Ai:AnthropicApiKey"], "Claude API");
         var messages = request.Messages;
         var systemPrompt = request.SystemPrompt;
         var temperature = request.Temperature;

@@ -1,4 +1,5 @@
 import {Component, OnInit, inject} from '@angular/core';
+import {toSignal} from "@angular/core/rxjs-interop";
 import {RouterOutlet} from '@angular/router';
 
 import {FormBuilder, FormGroup, ReactiveFormsModule} from "@angular/forms";
@@ -22,6 +23,7 @@ export class AppComponent implements OnInit{
   private signalRService = inject(SignalRService);
 
   title = 'ClientApp';
+  connectionState = toSignal(this.signalRService.connectionState$);
   ngOnInit() {
     this.signalRService.startConnection();
   }

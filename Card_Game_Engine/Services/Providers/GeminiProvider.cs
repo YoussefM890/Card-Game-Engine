@@ -19,20 +19,20 @@ public class GeminiProvider : IAiProvider
     public string Id => "gemini";
     public string Label => "Gemini";
     public int Order => 10;
+    public bool TakesUserKey => true;
+    public bool HasServerKey => !string.IsNullOrWhiteSpace(_config["Ai:GeminiApiKey"]);
 
     public async IAsyncEnumerable<AiChunk> StreamAsync(
         AiProviderRequest request,
         [EnumeratorCancellation] CancellationToken ct)
     {
-        var apiKey = _config["Ai:GeminiApiKey"] is { Length: > 0 } key
-            ? key
-            : throw new HttpRequestException("Gemini API key not configured (Ai:GeminiApiKey).");
+        var apiKey = ApiKeys.Pick(request, _config["Ai:GeminiApiKey"], "Gemini");
         var messages = request.Messages;
         var systemPrompt = request.SystemPrompt;
         var temperature = request.Temperature;
 
         var url = $"https://generativelanguage.googleapis.com/v1beta/models/" +
-                  $"gemini-3.8-flash:streamGenerateContent?key={apiKey}&alt=sse";
+                  $"gemini-3.8-flash:streamGenerateContent?alt=sse";
 
         var body = new
         {
@@ -54,6 +54,8 @@ public class GeminiProvider : IAiProvider
         };
 
         var httpRequest = new HttpRequestMessage(HttpMethod.Post, url);
+        // In a header, not the URL: request URLs end up in logs, and the key may be a user's own.
+        httpRequest.Headers.Add("x-goog-api-key", apiKey);
         httpRequest.Content = new StringContent(
             JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
 

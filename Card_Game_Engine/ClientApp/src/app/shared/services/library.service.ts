@@ -1,0 +1,89 @@
+import {Injectable, inject, signal} from '@angular/core';
+import {ConfigService} from "./config.service";
+
+/** A ready-made game shipped with the app (assets/library/index.json). */
+export interface LibraryGame {
+  id: string;
+  file: string;
+  title: string;
+  description: string;
+  players: number;
+  teams: number;
+  /** Kinds of game: trick-taking, shedding, capture, matching, banking, ... */
+  tags: string[];
+  /** Picture paths inside assets/library. */
+  pictures: string[];
+  added?: string;
+}
+
+const BASE = 'assets/library/';
+
+/**
+ * The library of ready-made games. Players play them as they are or start their own game from one. The PO adds
+ * games from the builder ("Add to Library", development server only), which writes into the app's source.
+ */
+@Injectable({providedIn: 'root'})
+export class LibraryService {
+  private config = inject(ConfigService);
+
+  readonly games = signal<LibraryGame[]>([]);
+  readonly loadError = signal<string | null>(null);
+  /** Whether this server can add games to the library (the development server only). */
+  readonly canAdd = signal(false);
+  private loaded?: Promise<void>;
+
+  load(): Promise<void> {
+    this.loaded ??= fetch(BASE + 'index.json', {cache: 'no-cache'})
+      .then(r => r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${r.statusText}`)))
+      .then((list: LibraryGame[]) => {
+        this.games.set([...list].sort((a, b) => a.title.localeCompare(b.title)));
+        this.loadError.set(null);
+      })
+      .catch(e => {
+        this.loaded = undefined;
+        this.loadError.set(`The library could not be read (${e?.message ?? e}).`);
+      });
+    fetch(`${this.config.baseUrl}/api/library/can-add`)
+      .then(r => r.ok ? r.json() : {canAdd: false})
+      .then(r => this.canAdd.set(!!r.canAdd))
+      .catch(() => this.canAdd.set(false));
+    return this.loaded;
+  }
+
+  /** Reads the library again (after adding a game). */
+  reload(): Promise<void> {
+    this.loaded = undefined;
+    return this.load();
+  }
+
+  pictureUrls(game: LibraryGame): string[] {
+    return (game.pictures ?? []).map(p => BASE + p);
+  }
+
+  async gameJson(game: LibraryGame): Promise<any> {
+    const response = await fetch(BASE + game.file);
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    return response.json();
+  }
+
+  /** Every tag used in the library, for the filter. */
+  allTags(): string[] {
+    return [...new Set(this.games().flatMap(g => g.tags ?? []))].sort();
+  }
+
+  /** Adds (or replaces) a game in the library's source folder; the server refuses games with checker errors. */
+  async add(request: {title: string, description: string, tags: string[], game: any, pictures: string[]}): Promise<{
+    id: string,
+    replaced: boolean
+  }> {
+    const response = await fetch(`${this.config.baseUrl}/api/library`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(request),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body?.error ?? `${response.status} ${response.statusText}`);
+    await this.reload();
+    return body;
+  }
+}

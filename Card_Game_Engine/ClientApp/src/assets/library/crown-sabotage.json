@@ -1,0 +1,6856 @@
+{
+  "rules": [
+    {
+      "description": "Game start: the first round begins",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "Dealing"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "New round: clear what the last round left",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealing"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            },
+            {
+              "id": 9,
+              "value": "None"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 9,
+              "value": "false"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "13"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "14"
+            },
+            {
+              "id": 9,
+              "value": "None"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "15"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "16"
+            },
+            {
+              "id": 9,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "17"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "18"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "20"
+            },
+            {
+              "id": 9,
+              "value": "false"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "21"
+            },
+            {
+              "id": 9,
+              "value": "false"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Deal: shuffle, 9 cards to each player, 4 to the Vault",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealing"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "60"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "60"
+            },
+            {
+              "id": 8,
+              "value": "111,112,113,114,115,116,117,118,119,21,32,43,54,65,76,87,98,109,1,2,3,4,5,6,7,8,9,11,22,33,44,55,66,77,88,99"
+            },
+            {
+              "id": 0,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Odd round: only Gold sees the Vault",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Round] / 2 * 2 \u003C [Round]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "60"
+                },
+                {
+                  "id": 8,
+                  "value": "48,50,70,72"
+                },
+                {
+                  "id": 0,
+                  "value": "1"
+                },
+                {
+                  "id": 17,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Even round: only Shadow sees the Vault",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Round] / 2 * 2 = [Round]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "60"
+                },
+                {
+                  "id": 8,
+                  "value": "48,50,70,72"
+                },
+                {
+                  "id": 0,
+                  "value": "1"
+                },
+                {
+                  "id": 17,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Bidding starts with the player after the dealer",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealing"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "7"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "9"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": "[Dealer]"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "Bidding"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Round {[Round]}: bidding starts with {[Turn]}"
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 15",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "9"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "7"
+            },
+            {
+              "id": 9,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "8"
+            },
+            {
+              "id": 9,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Bidder]} bids 15"
+            },
+            {
+              "id": 19,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 18",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "9"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "7"
+            },
+            {
+              "id": 9,
+              "value": "18"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "8"
+            },
+            {
+              "id": 9,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Bidder]} bids 18"
+            },
+            {
+              "id": 19,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 21",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "9"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "7"
+            },
+            {
+              "id": 9,
+              "value": "21"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "8"
+            },
+            {
+              "id": 9,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Bidder]} bids 21"
+            },
+            {
+              "id": 19,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 24",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": -4,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "9"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "7"
+            },
+            {
+              "id": 9,
+              "value": "24"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "8"
+            },
+            {
+              "id": 9,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Bidder]} bids 24"
+            },
+            {
+              "id": 19,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Pass",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -5,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "9"
+            },
+            {
+              "id": 9,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Turn]} passes"
+            },
+            {
+              "id": 19,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bidding ends: 3 passes in a row after a bid",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Bidding and [Passes] = 3 and [High Bid] \u003E 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Bidder]} wins the bid at {[High Bid]} and picks trump"
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": "[Bidder]"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "Trump"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Trump: Spades",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -6,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            },
+            {
+              "id": 9,
+              "value": "Spades"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "Vault"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Odd round: Gold has the Vault",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Round] / 2 * 2 \u003C [Round]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Trump is Spades. Team Gold may each swap one card with the Vault (or keep their hand)"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Even round: Shadow has the Vault",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Round] / 2 * 2 = [Round]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Trump is Spades. Team Shadow may each swap one card with the Vault (or keep their hand)"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Trump: Hearts",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -7,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            },
+            {
+              "id": 9,
+              "value": "Hearts"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "Vault"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Odd round: Gold has the Vault",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Round] / 2 * 2 \u003C [Round]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Trump is Hearts. Team Gold may each swap one card with the Vault (or keep their hand)"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Even round: Shadow has the Vault",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Round] / 2 * 2 = [Round]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Trump is Hearts. Team Shadow may each swap one card with the Vault (or keep their hand)"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Trump: Diamonds",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -8,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            },
+            {
+              "id": 9,
+              "value": "Diamonds"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "Vault"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Odd round: Gold has the Vault",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Round] / 2 * 2 \u003C [Round]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Trump is Diamonds. Team Gold may each swap one card with the Vault (or keep their hand)"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Even round: Shadow has the Vault",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Round] / 2 * 2 = [Round]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Trump is Diamonds. Team Shadow may each swap one card with the Vault (or keep their hand)"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Trump: Clubs",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -9,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            },
+            {
+              "id": 9,
+              "value": "Clubs"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "Vault"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Odd round: Gold has the Vault",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Round] / 2 * 2 \u003C [Round]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Trump is Clubs. Team Gold may each swap one card with the Vault (or keep their hand)"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Even round: Shadow has the Vault",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Round] / 2 * 2 = [Round]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Trump is Clubs. Team Shadow may each swap one card with the Vault (or keep their hand)"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Swap 1/2: a hand card given to the draw deck cell remembers who is swapping",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "60"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "During the Vault phase",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Vault"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "12"
+                },
+                {
+                  "id": 9,
+                  "value": "me"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Swap 2/2: a Vault card was taken, the given card goes into its place",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "48"
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "50"
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "70"
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "72"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Only in the middle of a swap (not when the Vault burns)",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Vault and cards(60) = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 9,
+                  "value": "true"
+                },
+                {
+                  "id": 10,
+                  "value": "me"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "{[Swapper]} swapped a card with the Vault"
+                },
+                {
+                  "id": 19,
+                  "value": "0"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "description": "Into Vault cell 48",
+              "finishFirst": false,
+              "triggers": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 13,
+                      "value": "cards(48) = 0"
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "id": 2,
+                  "parameters": [
+                    {
+                      "id": 1,
+                      "value": "60"
+                    },
+                    {
+                      "id": 2,
+                      "value": "48"
+                    },
+                    {
+                      "id": 0,
+                      "value": "1"
+                    },
+                    {
+                      "id": 4,
+                      "value": "0"
+                    }
+                  ]
+                },
+                {
+                  "id": 7,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "13"
+                    },
+                    {
+                      "id": 9,
+                      "value": "1"
+                    }
+                  ]
+                }
+              ],
+              "rules": []
+            },
+            {
+              "description": "Into Vault cell 50",
+              "finishFirst": false,
+              "triggers": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 13,
+                      "value": "cards(50) = 0"
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "id": 2,
+                  "parameters": [
+                    {
+                      "id": 1,
+                      "value": "60"
+                    },
+                    {
+                      "id": 2,
+                      "value": "50"
+                    },
+                    {
+                      "id": 0,
+                      "value": "1"
+                    },
+                    {
+                      "id": 4,
+                      "value": "0"
+                    }
+                  ]
+                },
+                {
+                  "id": 7,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "13"
+                    },
+                    {
+                      "id": 9,
+                      "value": "1"
+                    }
+                  ]
+                }
+              ],
+              "rules": []
+            },
+            {
+              "description": "Into Vault cell 70",
+              "finishFirst": false,
+              "triggers": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 13,
+                      "value": "cards(70) = 0"
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "id": 2,
+                  "parameters": [
+                    {
+                      "id": 1,
+                      "value": "60"
+                    },
+                    {
+                      "id": 2,
+                      "value": "70"
+                    },
+                    {
+                      "id": 0,
+                      "value": "1"
+                    },
+                    {
+                      "id": 4,
+                      "value": "0"
+                    }
+                  ]
+                },
+                {
+                  "id": 7,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "13"
+                    },
+                    {
+                      "id": 9,
+                      "value": "1"
+                    }
+                  ]
+                }
+              ],
+              "rules": []
+            },
+            {
+              "description": "Into Vault cell 72",
+              "finishFirst": false,
+              "triggers": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 13,
+                      "value": "cards(72) = 0"
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "id": 2,
+                  "parameters": [
+                    {
+                      "id": 1,
+                      "value": "60"
+                    },
+                    {
+                      "id": 2,
+                      "value": "72"
+                    },
+                    {
+                      "id": 0,
+                      "value": "1"
+                    },
+                    {
+                      "id": 4,
+                      "value": "0"
+                    }
+                  ]
+                },
+                {
+                  "id": 7,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "13"
+                    },
+                    {
+                      "id": 9,
+                      "value": "1"
+                    }
+                  ]
+                }
+              ],
+              "rules": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Keep my hand",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -10,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "12"
+            },
+            {
+              "id": 9,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 9,
+              "value": "true"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Swapper]} keeps their hand"
+            },
+            {
+              "id": 19,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "13"
+            },
+            {
+              "id": 9,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Keep my hand",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -11,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "12"
+            },
+            {
+              "id": 9,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 9,
+              "value": "true"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Swapper]} keeps their hand"
+            },
+            {
+              "id": 19,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "13"
+            },
+            {
+              "id": 9,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Both Vault-team players are done: burn what is left, the bidder leads",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Vault and [Vault Done] = 2"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 7,
+              "value": "48,50,70,72"
+            },
+            {
+              "id": 2,
+              "value": "96"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            },
+            {
+              "id": 4,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": "[Bidder]"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "Playing"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "The Vault burns. {[Turn]} leads the first trick"
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Seat 1 plays a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "82"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "First card: it sets the lead suit",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 9,
+                  "value": "[Suit:82]"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "{[Turn]} leads {[Name:82]}: follow {[Lead Suit]}"
+                },
+                {
+                  "id": 19,
+                  "value": "0"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Queen of Hearts: low cards beat high cards this trick (trumps stay normal)",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:82] = Queen and [Suit:82] = Hearts"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "20"
+                },
+                {
+                  "id": 9,
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Queen of Hearts! Low cards beat high cards this trick"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "King of Diamonds: Gold steals up to 2 points from Shadow",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:82] = King and [Suit:82] = Diamonds"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "max(0, min(2, [Score:Shadow]))"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "0 - max(0, min(2, [Score:Shadow]))"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "King of Diamonds! Gold steals points from Shadow"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "10 of Clubs: this trick counts double",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:82] = 10 and [Suit:82] = Clubs"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "21"
+                },
+                {
+                  "id": 9,
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "10 of Clubs! Double points on this trick"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Ace of Spades: burns Seat 2\u0027s card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:82] = Ace and [Suit:82] = Spades and [Cards Played] \u003E 0 and cards(62) \u003E 0 and ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) \u003E ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit]))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Ace of Spades assassinates {[Name:62]}!"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "62"
+                },
+                {
+                  "id": 2,
+                  "value": "96"
+                },
+                {
+                  "id": 0,
+                  "value": "1"
+                },
+                {
+                  "id": 4,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Ace of Spades: burns Seat 4\u0027s card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:82] = Ace and [Suit:82] = Spades and [Cards Played] \u003E 0 and cards(58) \u003E 0 and ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit])) \u003E ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit]))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Ace of Spades assassinates {[Name:58]}!"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "58"
+                },
+                {
+                  "id": 2,
+                  "value": "96"
+                },
+                {
+                  "id": 0,
+                  "value": "1"
+                },
+                {
+                  "id": 4,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Cards 1-3: next player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] \u003C 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Count the card (last)",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "true"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "15"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Seat 2 plays a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "62"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "First card: it sets the lead suit",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 9,
+                  "value": "[Suit:62]"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "{[Turn]} leads {[Name:62]}: follow {[Lead Suit]}"
+                },
+                {
+                  "id": 19,
+                  "value": "0"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Queen of Hearts: low cards beat high cards this trick (trumps stay normal)",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:62] = Queen and [Suit:62] = Hearts"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "20"
+                },
+                {
+                  "id": 9,
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Queen of Hearts! Low cards beat high cards this trick"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "King of Diamonds: Shadow steals up to 2 points from Gold",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:62] = King and [Suit:62] = Diamonds"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "max(0, min(2, [Score:Gold]))"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "0 - max(0, min(2, [Score:Gold]))"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "King of Diamonds! Shadow steals points from Gold"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "10 of Clubs: this trick counts double",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:62] = 10 and [Suit:62] = Clubs"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "21"
+                },
+                {
+                  "id": 9,
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "10 of Clubs! Double points on this trick"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Ace of Spades: burns Seat 1\u0027s card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:62] = Ace and [Suit:62] = Spades and [Cards Played] \u003E 0 and cards(82) \u003E 0 and ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) \u003E ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit]))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Ace of Spades assassinates {[Name:82]}!"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "82"
+                },
+                {
+                  "id": 2,
+                  "value": "96"
+                },
+                {
+                  "id": 0,
+                  "value": "1"
+                },
+                {
+                  "id": 4,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Ace of Spades: burns Seat 3\u0027s card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:62] = Ace and [Suit:62] = Spades and [Cards Played] \u003E 0 and cards(38) \u003E 0 and ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) \u003E ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit]))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Ace of Spades assassinates {[Name:38]}!"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "38"
+                },
+                {
+                  "id": 2,
+                  "value": "96"
+                },
+                {
+                  "id": 0,
+                  "value": "1"
+                },
+                {
+                  "id": 4,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Cards 1-3: next player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] \u003C 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Count the card (last)",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "true"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "15"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Seat 3 plays a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "38"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "First card: it sets the lead suit",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 9,
+                  "value": "[Suit:38]"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "{[Turn]} leads {[Name:38]}: follow {[Lead Suit]}"
+                },
+                {
+                  "id": 19,
+                  "value": "0"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Queen of Hearts: low cards beat high cards this trick (trumps stay normal)",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:38] = Queen and [Suit:38] = Hearts"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "20"
+                },
+                {
+                  "id": 9,
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Queen of Hearts! Low cards beat high cards this trick"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "King of Diamonds: Gold steals up to 2 points from Shadow",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:38] = King and [Suit:38] = Diamonds"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "max(0, min(2, [Score:Shadow]))"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "0 - max(0, min(2, [Score:Shadow]))"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "King of Diamonds! Gold steals points from Shadow"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "10 of Clubs: this trick counts double",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:38] = 10 and [Suit:38] = Clubs"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "21"
+                },
+                {
+                  "id": 9,
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "10 of Clubs! Double points on this trick"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Ace of Spades: burns Seat 2\u0027s card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:38] = Ace and [Suit:38] = Spades and [Cards Played] \u003E 0 and cards(62) \u003E 0 and ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) \u003E ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit]))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Ace of Spades assassinates {[Name:62]}!"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "62"
+                },
+                {
+                  "id": 2,
+                  "value": "96"
+                },
+                {
+                  "id": 0,
+                  "value": "1"
+                },
+                {
+                  "id": 4,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Ace of Spades: burns Seat 4\u0027s card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:38] = Ace and [Suit:38] = Spades and [Cards Played] \u003E 0 and cards(58) \u003E 0 and ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit])) \u003E ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit]))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Ace of Spades assassinates {[Name:58]}!"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "58"
+                },
+                {
+                  "id": 2,
+                  "value": "96"
+                },
+                {
+                  "id": 0,
+                  "value": "1"
+                },
+                {
+                  "id": 4,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Cards 1-3: next player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] \u003C 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Count the card (last)",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "true"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "15"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Seat 4 plays a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "58"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "First card: it sets the lead suit",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 9,
+                  "value": "[Suit:58]"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "{[Turn]} leads {[Name:58]}: follow {[Lead Suit]}"
+                },
+                {
+                  "id": 19,
+                  "value": "0"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Queen of Hearts: low cards beat high cards this trick (trumps stay normal)",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:58] = Queen and [Suit:58] = Hearts"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "20"
+                },
+                {
+                  "id": 9,
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Queen of Hearts! Low cards beat high cards this trick"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "King of Diamonds: Shadow steals up to 2 points from Gold",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:58] = King and [Suit:58] = Diamonds"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "max(0, min(2, [Score:Gold]))"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "0 - max(0, min(2, [Score:Gold]))"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "King of Diamonds! Shadow steals points from Gold"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "10 of Clubs: this trick counts double",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:58] = 10 and [Suit:58] = Clubs"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "21"
+                },
+                {
+                  "id": 9,
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "10 of Clubs! Double points on this trick"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Ace of Spades: burns Seat 1\u0027s card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:58] = Ace and [Suit:58] = Spades and [Cards Played] \u003E 0 and cards(82) \u003E 0 and ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) \u003E ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit]))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Ace of Spades assassinates {[Name:82]}!"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "82"
+                },
+                {
+                  "id": 2,
+                  "value": "96"
+                },
+                {
+                  "id": 0,
+                  "value": "1"
+                },
+                {
+                  "id": 4,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Ace of Spades: burns Seat 3\u0027s card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Rank:58] = Ace and [Suit:58] = Spades and [Cards Played] \u003E 0 and cards(38) \u003E 0 and ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) \u003E ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit]))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Ace of Spades assassinates {[Name:38]}!"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "38"
+                },
+                {
+                  "id": 2,
+                  "value": "96"
+                },
+                {
+                  "id": 0,
+                  "value": "1"
+                },
+                {
+                  "id": 4,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Cards 1-3: next player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] \u003C 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Count the card (last)",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "true"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "15"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Trick complete: the strongest card wins it",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Playing and [Cards Played] = 4"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Seat 1 wins the trick",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) \u003E= ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) and ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) \u003E= ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) and ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) \u003E= ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit]))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "17"
+                },
+                {
+                  "id": 9,
+                  "value": "total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "18"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Seat 1 wins trick {[Trick]} with {[Name:82]} (\u002B{total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])} for Gold)"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "82, 62, 38, 58"
+                },
+                {
+                  "id": 2,
+                  "value": "108"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 4,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "15"
+                },
+                {
+                  "id": 9,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 9,
+                  "value": "None"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "20"
+                },
+                {
+                  "id": 9,
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "21"
+                },
+                {
+                  "id": 9,
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "-1"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "16"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 2 wins the trick",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) \u003E ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) and ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) \u003E= ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) and ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) \u003E= ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit]))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "17"
+                },
+                {
+                  "id": 9,
+                  "value": "total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "18"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Seat 2 wins trick {[Trick]} with {[Name:62]} (\u002B{total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])} for Shadow)"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "82, 62, 38, 58"
+                },
+                {
+                  "id": 2,
+                  "value": "12"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 4,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "15"
+                },
+                {
+                  "id": 9,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 9,
+                  "value": "None"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "20"
+                },
+                {
+                  "id": 9,
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "21"
+                },
+                {
+                  "id": 9,
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "-2"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "16"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 3 wins the trick",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) \u003E ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) and ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) \u003E ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) and ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) \u003E= ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit]))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "17"
+                },
+                {
+                  "id": 9,
+                  "value": "total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "18"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Seat 3 wins trick {[Trick]} with {[Name:38]} (\u002B{total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])} for Gold)"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "82, 62, 38, 58"
+                },
+                {
+                  "id": 2,
+                  "value": "108"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 4,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "15"
+                },
+                {
+                  "id": 9,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 9,
+                  "value": "None"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "20"
+                },
+                {
+                  "id": 9,
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "21"
+                },
+                {
+                  "id": 9,
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "-3"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "16"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 4 wins the trick",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit])) \u003E ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) and ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit])) \u003E ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) and ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit])) \u003E ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit]))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "17"
+                },
+                {
+                  "id": 9,
+                  "value": "total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "18"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Seat 4 wins trick {[Trick]} with {[Name:58]} (\u002B{total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])} for Shadow)"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "82, 62, 38, 58"
+                },
+                {
+                  "id": 2,
+                  "value": "12"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 4,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "15"
+                },
+                {
+                  "id": 9,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 9,
+                  "value": "None"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "20"
+                },
+                {
+                  "id": 9,
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "21"
+                },
+                {
+                  "id": 9,
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "-4"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "16"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "All 9 tricks played: last-trick and sweep bonuses",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Playing and [Trick] = 10"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Gold won the last trick: \u002B2",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Turn] = \u0022Seat 1\u0022 or [Turn] = \u0022Seat 3\u0022)"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "17"
+                },
+                {
+                  "id": 9,
+                  "value": "2"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Shadow won the last trick: \u002B2",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "not ([Turn] = \u0022Seat 1\u0022 or [Turn] = \u0022Seat 3\u0022)"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "17"
+                },
+                {
+                  "id": 9,
+                  "value": "2"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Gold won all 9 tricks: \u002B10",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Tricks Won:Gold] = 9"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "17"
+                },
+                {
+                  "id": 9,
+                  "value": "10"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Shadow won all 9 tricks: \u002B10",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Tricks Won:Shadow] = 9"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "17"
+                },
+                {
+                  "id": 9,
+                  "value": "10"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Then score the bid",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "true"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                },
+                {
+                  "id": 9,
+                  "value": "Scoring"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Score the bid: made = the bidders add their points, failed = -bid for them and \u002Bbid for the others",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Scoring"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Gold made the bid",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Bidder] = \u0022Seat 1\u0022 or [Bidder] = \u0022Seat 3\u0022) and [Round Points:Gold] \u003E= [High Bid]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "[Round Points:Gold]"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Gold made the bid: {[Round Points:Gold]} of {[High Bid]}"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Gold failed the bid",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Bidder] = \u0022Seat 1\u0022 or [Bidder] = \u0022Seat 3\u0022) and [Round Points:Gold] \u003C [High Bid]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "0 - [High Bid]"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "[High Bid]"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Gold failed the bid: {[Round Points:Gold]} of {[High Bid]}. Shadow gets the {[High Bid]}"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Shadow defended: they add their points",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Bidder] = \u0022Seat 1\u0022 or [Bidder] = \u0022Seat 3\u0022)"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "[Round Points:Shadow]"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Shadow made the bid",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "not ([Bidder] = \u0022Seat 1\u0022 or [Bidder] = \u0022Seat 3\u0022) and [Round Points:Shadow] \u003E= [High Bid]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "[Round Points:Shadow]"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Shadow made the bid: {[Round Points:Shadow]} of {[High Bid]}"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Shadow failed the bid",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "not ([Bidder] = \u0022Seat 1\u0022 or [Bidder] = \u0022Seat 3\u0022) and [Round Points:Shadow] \u003C [High Bid]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "0 - [High Bid]"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "[High Bid]"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Shadow failed the bid: {[Round Points:Shadow]} of {[High Bid]}. Gold gets the {[High Bid]}"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Gold defended: they add their points",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "not ([Bidder] = \u0022Seat 1\u0022 or [Bidder] = \u0022Seat 3\u0022)"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "22"
+                },
+                {
+                  "id": 9,
+                  "value": "[Round Points:Gold]"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Then check for a winner",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "true"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                },
+                {
+                  "id": 9,
+                  "value": "Round over"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Round over: 60 points and ahead wins, else the next round",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = \u0022Round over\u0022"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Round {[Round]} done. Gold {[Score:Gold]}, Shadow {[Score:Shadow]}"
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Gold wins the game",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Score:Gold] \u003E= 60 and [Score:Gold] \u003E [Score:Shadow]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                },
+                {
+                  "id": 9,
+                  "value": "Game over"
+                }
+              ]
+            },
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "Victory!"
+                },
+                {
+                  "id": 9,
+                  "value": "Team Gold wins {[Score:Gold]} to {[Score:Shadow]}"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Shadow wins the game",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Score:Shadow] \u003E= 60 and [Score:Shadow] \u003E [Score:Gold]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                },
+                {
+                  "id": 9,
+                  "value": "Game over"
+                }
+              ]
+            },
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "Victory!"
+                },
+                {
+                  "id": 9,
+                  "value": "Team Shadow wins {[Score:Shadow]} to {[Score:Gold]}"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "No winner yet: collect everything, next round, next dealer",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "not ([Score:Gold] \u003E= 60 and [Score:Gold] \u003E [Score:Shadow]) and not ([Score:Shadow] \u003E= 60 and [Score:Shadow] \u003E [Score:Gold])"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "111,112,113,114,115,116,117,118,119,21,32,43,54,65,76,87,98,109,1,2,3,4,5,6,7,8,9,11,22,33,44,55,66,77,88,99,82,62,38,58,48,50,70,72,96,108,12"
+                },
+                {
+                  "id": 2,
+                  "value": "60"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 4,
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                },
+                {
+                  "id": 9,
+                  "value": "Dealing"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    }
+  ],
+  "width": 11,
+  "height": 11,
+  "startingDeck": [
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    },
+    {
+      "value": 1,
+      "suit": 4
+    }
+  ],
+  "startingPosition": 60,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Bid 15",
+      "description": "Promise 15 points this round",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me and [High Bid] \u003C 15",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -2,
+      "name": "Bid 18",
+      "description": "Promise 18 points this round",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me and [High Bid] \u003C 18",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -3,
+      "name": "Bid 21",
+      "description": "Promise 21 points this round",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me and [High Bid] \u003C 21",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -4,
+      "name": "Bid 24",
+      "description": "Promise 24 points this round",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me and [High Bid] \u003C 24",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -5,
+      "name": "Pass",
+      "description": "Don\u0027t bid now",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me and ([High Bid] \u003E 0 or [Passes] \u003C 3)",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -6,
+      "name": "Trump: Spades",
+      "description": "Spades beat every other suit this round",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Trump",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -7,
+      "name": "Trump: Hearts",
+      "description": "Hearts beat every other suit this round",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Trump",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -8,
+      "name": "Trump: Diamonds",
+      "description": "Diamonds beat every other suit this round",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Trump",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -9,
+      "name": "Trump: Clubs",
+      "description": "Clubs beat every other suit this round",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Trump",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -10,
+      "name": "Keep my hand",
+      "description": "Don\u0027t swap with the Vault",
+      "visibleTo": [
+        -1,
+        -3
+      ],
+      "availableWhen": "[Phase] = Vault and [Round] / 2 * 2 \u003C [Round] and not [Swapped:me] and cards(60) = 0",
+      "shownWhen": "",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -11,
+      "name": "Keep my hand",
+      "description": "Don\u0027t swap with the Vault",
+      "visibleTo": [
+        -2,
+        -4
+      ],
+      "availableWhen": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(60) = 0",
+      "shownWhen": "",
+      "whenUnavailable": 1
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "Seat 1",
+      "description": "Bottom, team Gold",
+      "perspective": 1,
+      "teamId": 1
+    },
+    {
+      "id": -2,
+      "role": "Seat 2",
+      "description": "Right, team Shadow",
+      "perspective": 4,
+      "teamId": 2
+    },
+    {
+      "id": -3,
+      "role": "Seat 3",
+      "description": "Top, team Gold",
+      "perspective": 2,
+      "teamId": 1
+    },
+    {
+      "id": -4,
+      "role": "Seat 4",
+      "description": "Left, team Shadow",
+      "perspective": 3,
+      "teamId": 2
+    }
+  ],
+  "modules": [
+    "teams",
+    "variables",
+    "permissions"
+  ],
+  "teams": [
+    {
+      "id": 1,
+      "name": "Gold"
+    },
+    {
+      "id": 2,
+      "name": "Shadow"
+    }
+  ],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Round",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Strength",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "[Rank]",
+      "options": [],
+      "exceptions": [
+        {
+          "when": "[Rank] = Ace",
+          "value": "14"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Treasure",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "0",
+      "options": [],
+      "exceptions": [
+        {
+          "when": "[Rank] = Ace",
+          "value": "4"
+        },
+        {
+          "when": "[Rank] = King",
+          "value": "3"
+        },
+        {
+          "when": "[Rank] = Queen",
+          "value": "2"
+        },
+        {
+          "when": "[Rank] = Jack",
+          "value": "1"
+        },
+        {
+          "when": "[Rank] = 10",
+          "value": "1"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": [
+        {
+          "id": 1,
+          "name": "Waiting"
+        },
+        {
+          "id": 2,
+          "name": "Dealing"
+        },
+        {
+          "id": 3,
+          "name": "Bidding"
+        },
+        {
+          "id": 4,
+          "name": "Trump"
+        },
+        {
+          "id": 5,
+          "name": "Vault"
+        },
+        {
+          "id": 6,
+          "name": "Playing"
+        },
+        {
+          "id": 7,
+          "name": "Scoring"
+        },
+        {
+          "id": 8,
+          "name": "Round over"
+        },
+        {
+          "id": 9,
+          "name": "Game over"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Turn",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Dealer",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 7,
+      "name": "High Bid",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 8,
+      "name": "Bidder",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 9,
+      "name": "Passes",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 10,
+      "name": "Trump",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": [
+        {
+          "id": 1,
+          "name": "None"
+        },
+        {
+          "id": 2,
+          "name": "Spades"
+        },
+        {
+          "id": 3,
+          "name": "Hearts"
+        },
+        {
+          "id": 4,
+          "name": "Diamonds"
+        },
+        {
+          "id": 5,
+          "name": "Clubs"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Swapped",
+      "type": 1,
+      "scope": 1,
+      "initialValue": "false",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 12,
+      "name": "Swapper",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 13,
+      "name": "Vault Done",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 14,
+      "name": "Lead Suit",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": [
+        {
+          "id": 1,
+          "name": "None"
+        },
+        {
+          "id": 2,
+          "name": "Spades"
+        },
+        {
+          "id": 3,
+          "name": "Hearts"
+        },
+        {
+          "id": 4,
+          "name": "Diamonds"
+        },
+        {
+          "id": 5,
+          "name": "Clubs"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Cards Played",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 16,
+      "name": "Trick",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 17,
+      "name": "Round Points",
+      "type": 0,
+      "scope": 2,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 18,
+      "name": "Tricks Won",
+      "type": 0,
+      "scope": 2,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 20,
+      "name": "Low Wins",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "false",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 21,
+      "name": "Double",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "false",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 22,
+      "name": "Score",
+      "type": 0,
+      "scope": 2,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": [
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119
+        ],
+        "direction": 0,
+        "when": "[Phase] = Vault and [Round] / 2 * 2 \u003C [Round] and not [Swapped:me] and cards(60) = 0",
+        "visibilities": [],
+        "description": "Seat 1: swap 1/2, take a card from your hand"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          60
+        ],
+        "direction": 1,
+        "when": "[Phase] = Vault and [Round] / 2 * 2 \u003C [Round] and not [Swapped:me] and cards(60) = 0",
+        "visibilities": [
+          5
+        ],
+        "description": "Seat 1: swap 1/2, give it (onto the draw deck cell, seen by your team)"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          48,
+          50,
+          70,
+          72
+        ],
+        "direction": 0,
+        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1",
+        "visibilities": [],
+        "description": "Seat 1: swap 2/2, take a Vault card"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119
+        ],
+        "direction": 1,
+        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1 and cards(here) = 0",
+        "visibilities": [
+          1
+        ],
+        "description": "Seat 1: swap 2/2, into the empty hand cell"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(82) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(111, 112, 113, 114, 115, 116, 117, 118, 119, [Lead Suit]) = 0)",
+        "visibilities": [],
+        "description": "Seat 1: play from your hand (follow suit)"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          82
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me and cards(82) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "Seat 1: onto your play slot, face up, one card per trick"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          21,
+          32,
+          43,
+          54,
+          65,
+          76,
+          87,
+          98,
+          109
+        ],
+        "direction": 0,
+        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(60) = 0",
+        "visibilities": [],
+        "description": "Seat 2: swap 1/2, take a card from your hand"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          60
+        ],
+        "direction": 1,
+        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(60) = 0",
+        "visibilities": [
+          5
+        ],
+        "description": "Seat 2: swap 1/2, give it (onto the draw deck cell, seen by your team)"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          48,
+          50,
+          70,
+          72
+        ],
+        "direction": 0,
+        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1",
+        "visibilities": [],
+        "description": "Seat 2: swap 2/2, take a Vault card"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          21,
+          32,
+          43,
+          54,
+          65,
+          76,
+          87,
+          98,
+          109
+        ],
+        "direction": 1,
+        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1 and cards(here) = 0",
+        "visibilities": [
+          1
+        ],
+        "description": "Seat 2: swap 2/2, into the empty hand cell"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          21,
+          32,
+          43,
+          54,
+          65,
+          76,
+          87,
+          98,
+          109
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(62) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(21, 32, 43, 54, 65, 76, 87, 98, 109, [Lead Suit]) = 0)",
+        "visibilities": [],
+        "description": "Seat 2: play from your hand (follow suit)"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          62
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me and cards(62) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "Seat 2: onto your play slot, face up, one card per trick"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "direction": 0,
+        "when": "[Phase] = Vault and [Round] / 2 * 2 \u003C [Round] and not [Swapped:me] and cards(60) = 0",
+        "visibilities": [],
+        "description": "Seat 3: swap 1/2, take a card from your hand"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          60
+        ],
+        "direction": 1,
+        "when": "[Phase] = Vault and [Round] / 2 * 2 \u003C [Round] and not [Swapped:me] and cards(60) = 0",
+        "visibilities": [
+          5
+        ],
+        "description": "Seat 3: swap 1/2, give it (onto the draw deck cell, seen by your team)"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          48,
+          50,
+          70,
+          72
+        ],
+        "direction": 0,
+        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1",
+        "visibilities": [],
+        "description": "Seat 3: swap 2/2, take a Vault card"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "direction": 1,
+        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1 and cards(here) = 0",
+        "visibilities": [
+          1
+        ],
+        "description": "Seat 3: swap 2/2, into the empty hand cell"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(38) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(1, 2, 3, 4, 5, 6, 7, 8, 9, [Lead Suit]) = 0)",
+        "visibilities": [],
+        "description": "Seat 3: play from your hand (follow suit)"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          38
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me and cards(38) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "Seat 3: onto your play slot, face up, one card per trick"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          11,
+          22,
+          33,
+          44,
+          55,
+          66,
+          77,
+          88,
+          99
+        ],
+        "direction": 0,
+        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(60) = 0",
+        "visibilities": [],
+        "description": "Seat 4: swap 1/2, take a card from your hand"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          60
+        ],
+        "direction": 1,
+        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(60) = 0",
+        "visibilities": [
+          5
+        ],
+        "description": "Seat 4: swap 1/2, give it (onto the draw deck cell, seen by your team)"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          48,
+          50,
+          70,
+          72
+        ],
+        "direction": 0,
+        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1",
+        "visibilities": [],
+        "description": "Seat 4: swap 2/2, take a Vault card"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          11,
+          22,
+          33,
+          44,
+          55,
+          66,
+          77,
+          88,
+          99
+        ],
+        "direction": 1,
+        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1 and cards(here) = 0",
+        "visibilities": [
+          1
+        ],
+        "description": "Seat 4: swap 2/2, into the empty hand cell"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          11,
+          22,
+          33,
+          44,
+          55,
+          66,
+          77,
+          88,
+          99
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(58) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(11, 22, 33, 44, 55, 66, 77, 88, 99, [Lead Suit]) = 0)",
+        "visibilities": [],
+        "description": "Seat 4: play from your hand (follow suit)"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          58
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me and cards(58) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "Seat 4: onto your play slot, face up, one card per trick"
+      }
+    ]
+  },
+  "name": "Crown \u0026 Sabotage",
+  "appearance": {},
+  "allowUndo": false,
+  "tests": [],
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "1": {
+      "id": 1,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand"
+    },
+    "2": {
+      "id": 2,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand"
+    },
+    "3": {
+      "id": 3,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand"
+    },
+    "4": {
+      "id": 4,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand"
+    },
+    "5": {
+      "id": 5,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand"
+    },
+    "6": {
+      "id": 6,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand"
+    },
+    "7": {
+      "id": 7,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand"
+    },
+    "8": {
+      "id": 8,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand"
+    },
+    "9": {
+      "id": 9,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand"
+    },
+    "10": {
+      "id": 10,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "11": {
+      "id": 11,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand"
+    },
+    "12": {
+      "id": 12,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Shadow tricks"
+    },
+    "13": {
+      "id": 13,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "14": {
+      "id": 14,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "15": {
+      "id": 15,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "16": {
+      "id": 16,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "17": {
+      "id": 17,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "18": {
+      "id": 18,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "19": {
+      "id": 19,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "20": {
+      "id": 20,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "21": {
+      "id": 21,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand"
+    },
+    "22": {
+      "id": 22,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand"
+    },
+    "23": {
+      "id": 23,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "24": {
+      "id": 24,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "25": {
+      "id": 25,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "26": {
+      "id": 26,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "27": {
+      "id": 27,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "28": {
+      "id": 28,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "29": {
+      "id": 29,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "30": {
+      "id": 30,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "31": {
+      "id": 31,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "32": {
+      "id": 32,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand"
+    },
+    "33": {
+      "id": 33,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand"
+    },
+    "34": {
+      "id": 34,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "35": {
+      "id": 35,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "36": {
+      "id": 36,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "37": {
+      "id": 37,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "38": {
+      "id": 38,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Seat 3 play"
+    },
+    "39": {
+      "id": 39,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "40": {
+      "id": 40,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "41": {
+      "id": 41,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "42": {
+      "id": 42,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "43": {
+      "id": 43,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand"
+    },
+    "44": {
+      "id": 44,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand"
+    },
+    "45": {
+      "id": 45,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "46": {
+      "id": 46,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "47": {
+      "id": 47,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "48": {
+      "id": 48,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Vault"
+    },
+    "49": {
+      "id": 49,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "50": {
+      "id": 50,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Vault"
+    },
+    "51": {
+      "id": 51,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "52": {
+      "id": 52,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "53": {
+      "id": 53,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "54": {
+      "id": 54,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand"
+    },
+    "55": {
+      "id": 55,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand"
+    },
+    "56": {
+      "id": 56,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "57": {
+      "id": 57,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "58": {
+      "id": 58,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Seat 4 play"
+    },
+    "59": {
+      "id": 59,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "60": {
+      "id": 60,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Draw deck"
+    },
+    "61": {
+      "id": 61,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "62": {
+      "id": 62,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Seat 2 play"
+    },
+    "63": {
+      "id": 63,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "64": {
+      "id": 64,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "65": {
+      "id": 65,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand"
+    },
+    "66": {
+      "id": 66,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand"
+    },
+    "67": {
+      "id": 67,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "68": {
+      "id": 68,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "69": {
+      "id": 69,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "70": {
+      "id": 70,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Vault"
+    },
+    "71": {
+      "id": 71,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "72": {
+      "id": 72,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Vault"
+    },
+    "73": {
+      "id": 73,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "74": {
+      "id": 74,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "75": {
+      "id": 75,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "76": {
+      "id": 76,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand"
+    },
+    "77": {
+      "id": 77,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand"
+    },
+    "78": {
+      "id": 78,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "79": {
+      "id": 79,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "80": {
+      "id": 80,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "81": {
+      "id": 81,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "82": {
+      "id": 82,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Seat 1 play"
+    },
+    "83": {
+      "id": 83,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "84": {
+      "id": 84,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "85": {
+      "id": 85,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "86": {
+      "id": 86,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "87": {
+      "id": 87,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand"
+    },
+    "88": {
+      "id": 88,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand"
+    },
+    "89": {
+      "id": 89,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "90": {
+      "id": 90,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "91": {
+      "id": 91,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "92": {
+      "id": 92,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "93": {
+      "id": 93,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "94": {
+      "id": 94,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "95": {
+      "id": 95,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "96": {
+      "id": 96,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Burn pile"
+    },
+    "97": {
+      "id": 97,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "98": {
+      "id": 98,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand"
+    },
+    "99": {
+      "id": 99,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand"
+    },
+    "100": {
+      "id": 100,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "101": {
+      "id": 101,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "102": {
+      "id": 102,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "103": {
+      "id": 103,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "104": {
+      "id": 104,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "105": {
+      "id": 105,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "106": {
+      "id": 106,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "107": {
+      "id": 107,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "108": {
+      "id": 108,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Gold tricks"
+    },
+    "109": {
+      "id": 109,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand"
+    },
+    "110": {
+      "id": 110,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "111": {
+      "id": 111,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand"
+    },
+    "112": {
+      "id": 112,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand"
+    },
+    "113": {
+      "id": 113,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand"
+    },
+    "114": {
+      "id": 114,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand"
+    },
+    "115": {
+      "id": 115,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand"
+    },
+    "116": {
+      "id": 116,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand"
+    },
+    "117": {
+      "id": 117,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand"
+    },
+    "118": {
+      "id": 118,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand"
+    },
+    "119": {
+      "id": 119,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand"
+    },
+    "120": {
+      "id": 120,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    }
+  }
+}

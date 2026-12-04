@@ -1,0 +1,128 @@
+[
+  {
+    "id": "war",
+    "file": "war.json",
+    "title": "War",
+    "description": "The classic battle for two. Both players turn over their top card and the higher one takes both; equal cards mean war: three cards face down, then battle again. Win every card to win the game.",
+    "players": 2,
+    "teams": 0,
+    "tags": [
+      "battle",
+      "luck"
+    ],
+    "pictures": [
+      "pictures/war-1.webp",
+      "pictures/war-2.webp",
+      "pictures/war-3.webp"
+    ],
+    "added": "2026-12-03"
+  },
+  {
+    "id": "crown-sabotage",
+    "file": "crown-sabotage.json",
+    "title": "Crown \u0026 Sabotage",
+    "description": "A trick-taking game for four players in two teams. Bid on the tricks you will win, follow suit, and watch for the special cards: the Crown, saboteurs and the Vault. Rounds are scored until a team reaches 60.",
+    "players": 4,
+    "teams": 2,
+    "tags": [
+      "trick-taking",
+      "teams",
+      "bidding"
+    ],
+    "pictures": [
+      "pictures/crown-sabotage-1.webp",
+      "pictures/crown-sabotage-2.webp",
+      "pictures/crown-sabotage-3.webp"
+    ],
+    "added": "2026-12-03"
+  },
+  {
+    "id": "blackjack",
+    "file": "blackjack.json",
+    "title": "Blackjack",
+    "description": "You against the dealer: get closer to 21 than the dealer without going over. Hit for another card or Stand and let the dealer draw to 17. Aces count 1 or 11.",
+    "players": 1,
+    "teams": 0,
+    "tags": [
+      "casino",
+      "solo"
+    ],
+    "pictures": [
+      "pictures/blackjack-1.webp",
+      "pictures/blackjack-2.webp"
+    ],
+    "added": "2026-12-03"
+  },
+  {
+    "id": "beggar-my-neighbour",
+    "file": "beggar-my-neighbour.json",
+    "title": "Beggar-my-neighbour",
+    "description": "Two players flip cards onto a central pile. A Jack, Queen, King or Ace demands 1 to 4 cards from the other player; if none of them is a face card, the pile goes to whoever played the face card. Lose all your cards and you lose.",
+    "players": 2,
+    "teams": 0,
+    "tags": [
+      "luck",
+      "battle"
+    ],
+    "pictures": [
+      "pictures/beggar-my-neighbour-1.webp",
+      "pictures/beggar-my-neighbour-2.webp",
+      "pictures/beggar-my-neighbour-3.webp"
+    ],
+    "added": "2026-12-03"
+  },
+  {
+    "id": "hearts",
+    "file": "hearts.json",
+    "title": "Hearts",
+    "description": "Four players, every card played to a trick. Each heart costs you a point and the Queen of Spades costs 13, so dodge them. You must follow suit, and hearts can\u0027t be led until one has been thrown. The game ends when someone reaches 100; lowest score wins.",
+    "players": 4,
+    "teams": 0,
+    "tags": [
+      "trick-taking"
+    ],
+    "pictures": [
+      "pictures/hearts-1.webp",
+      "pictures/hearts-2.webp",
+      "pictures/hearts-3.webp"
+    ],
+    "added": "2026-12-03"
+  },
+  {
+    "id": "spades",
+    "file": "spades.json",
+    "title": "Spades",
+    "description": "Two teams of two bid how many tricks they will take, then play them out; spades always win the trick. Make your bid to score, take too many and the extra tricks pile up as bags. First team to 250 wins, a team that falls to -200 loses.",
+    "players": 4,
+    "teams": 2,
+    "tags": [
+      "trick-taking",
+      "teams",
+      "bidding"
+    ],
+    "pictures": [
+      "pictures/spades-1.webp",
+      "pictures/spades-2.webp",
+      "pictures/spades-3.webp"
+    ],
+    "added": "2026-12-03"
+  },
+  {
+    "id": "old-maid",
+    "file": "old-maid.json",
+    "title": "Old Maid",
+    "description": "Three players. Throw away your pairs, then take turns drawing a card blind from the next player\u0027s hand and pairing it. Get rid of all your cards to be safe; whoever is left holding the lone Queen is the Old Maid.",
+    "players": 3,
+    "teams": 0,
+    "tags": [
+      "luck",
+      "matching"
+    ],
+    "pictures": [
+      "pictures/old-maid-1.webp",
+      "pictures/old-maid-2.webp",
+      "pictures/old-maid-3.webp"
+    ],
+    "added": "2026-12-03"
+  }
+]

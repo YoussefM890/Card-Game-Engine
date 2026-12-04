@@ -25,7 +25,15 @@ public class Room
 
     public string Id { get; private set; }
     public List<GridItem> Grid { get; private set; }
+    /// <summary>
+    /// The people in the room. Replaced, never changed in place (see <see cref="AddUser"/>), so code that is
+    /// reading it (broadcasts, bots) never sees it change under it.
+    /// </summary>
     public List<User> Users { get; private set; }
+
+    public void AddUser(User user) => Users = new List<User>(Users) { user };
+
+    public void RemoveUser(User user) => Users = Users.Where(u => u != user).ToList();
     public List<Player> Players { get; set; }
     public List<ManualTrigger> ManualTriggers { get; set; }
     public List<Rule> Rules { get; private set; }
@@ -635,7 +643,8 @@ public class Room
         {
             var playerId = GetPlayerIdForUser(user.Id);
             Player? assignedPlayer = playerId.HasValue ? GetPlayer(playerId.Value) : null;
-            return new RoomParticipant(user.Id, user.Name, user.IsRoomOwner, assignedPlayer);
+            return new RoomParticipant(user.Id, user.Name, user.IsRoomOwner, assignedPlayer)
+                { IsConnected = user.DisconnectedAt == null };
         }).ToList();
 
         var assignedPlayerIds = UserPlayerAssociations.Select(a => a.PlayerId).ToHashSet();

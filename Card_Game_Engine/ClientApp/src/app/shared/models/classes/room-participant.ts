@@ -7,4 +7,6 @@ export class RoomParticipant {
   isRoomOwner: boolean;
   role: RoleEnum;
   assignedPlayer?: Player;
+  /** False while their connection has dropped and the room keeps their seat (2 minutes). */
+  isConnected?: boolean;
 }

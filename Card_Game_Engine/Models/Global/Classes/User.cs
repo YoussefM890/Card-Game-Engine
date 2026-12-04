@@ -19,11 +19,15 @@ public class User
     public RoleEnum Role { get; set; }
     public DateTime JoinedAt { get; set; }
 
+    /// <summary>When the person's last connection dropped; null while connected. See RoomsService.</summary>
+    public DateTime? DisconnectedAt { get; set; }
+
     public User DeepCopy()
     {
         return new User(Id, IsRoomOwner, Name, Role)
         {
-            JoinedAt = JoinedAt
+            JoinedAt = JoinedAt,
+            DisconnectedAt = DisconnectedAt
         };
     }
 }

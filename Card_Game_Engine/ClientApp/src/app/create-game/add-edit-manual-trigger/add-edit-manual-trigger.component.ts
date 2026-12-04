@@ -1,4 +1,5 @@
-import {Component, OnInit, inject} from '@angular/core';
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {Component, OnInit, inject, DestroyRef} from '@angular/core';
 import {ButtonWhenUnavailableEnum, MAX_MANUAL_TRIGGERS} from "../namespace/classes/manual-trigger";
 import {FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {
@@ -59,6 +60,8 @@ export interface Data {
   styleUrl: './add-edit-manual-trigger.component.scss'
 })
 export class AddEditManualTriggerComponent implements OnInit {
+  /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
+  private destroyRef = inject(DestroyRef);
   data = inject<Data>(MAT_DIALOG_DATA);
   private fb = inject(FormBuilder);
   private dialogRef = inject<MatDialogRef<AddEditManualTriggerComponent>>(MatDialogRef);
@@ -82,7 +85,7 @@ export class AddEditManualTriggerComponent implements OnInit {
   }
 
   listenToPlayers() {
-    this.signalrService.Players$.subscribe(players => {
+    this.signalrService.Players$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(players => {
       this.players = players;
     });
   }

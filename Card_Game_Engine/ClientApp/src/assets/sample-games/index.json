@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.34-spades.json",
+    "version": "v0.34",
+    "title": "Spades: a library game to try My games and pictures",
+    "description": "One of the ready-made games from the new Library (two teams bid on tricks, spades always win; first to 250, -200 loses). Its formulas name players by id ([Bid:-1]), which works now. Import it, press Save & play, seat 4 bots and start: it lands in My games on the home page, and the card gets pictures of the table (the first deal, mid-game, the end) that flip when you hover it."
+  },
+  {
     "file": "v0.31-crown-with-tests.json",
     "version": "v0.31",
     "title": "Crown & Sabotage with tests",

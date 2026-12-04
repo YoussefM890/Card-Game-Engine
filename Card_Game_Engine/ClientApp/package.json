@@ -20,6 +20,7 @@
     "@angular/platform-browser-dynamic": "^21.2.27",
     "@angular/router": "^21.2.27",
     "@microsoft/signalr": "^8.0.7",
+    "html-to-image": "1.11.13",
     "ngx-markdown": "^21.3.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",

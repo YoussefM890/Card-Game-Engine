@@ -1,0 +1,1363 @@
+{
+  "rules": [
+    {
+      "description": "Deal: shuffle, deal cards, set phase to Playing",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 0,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "10"
+            },
+            {
+              "id": 7,
+              "value": "11,12,13,14,15,16,17,20,21,22,23,24,25,26"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "10"
+            },
+            {
+              "id": 2,
+              "value": "11"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "10"
+            },
+            {
+              "id": 2,
+              "value": "12"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "10"
+            },
+            {
+              "id": 2,
+              "value": "20"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "10"
+            },
+            {
+              "id": 2,
+              "value": "21"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "total([CardVal],20,21,22,23,24,25,26) \u002B 10 * (rank(20,21,22,23,24,25,26, 1) \u003E 0 and total([CardVal],20,21,22,23,24,25,26) \u003C= 11)"
+            },
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "total([CardVal],12,13,14,15,16,17) \u002B 10 * (rank(12,13,14,15,16,17, 1) \u003E 0 and total([CardVal],12,13,14,15,16,17) \u003C= 11)"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Playing"
+            },
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Hit: deal one card to next empty player cell",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Hit to cell 22",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "cards(22) = 0 and cards(21) \u003E 0 and cards(23) = 0 and cards(24) = 0 and cards(25) = 0 and cards(26) = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "10"
+                },
+                {
+                  "id": 2,
+                  "value": "22"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "total([CardVal],20,21,22,23,24,25,26) \u002B 10 * (rank(20,21,22,23,24,25,26, 1) \u003E 0 and total([CardVal],20,21,22,23,24,25,26) \u003C= 11)"
+                },
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Hit to cell 23",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "cards(23) = 0 and cards(22) \u003E 0 and cards(24) = 0 and cards(25) = 0 and cards(26) = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "10"
+                },
+                {
+                  "id": 2,
+                  "value": "23"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "total([CardVal],20,21,22,23,24,25,26) \u002B 10 * (rank(20,21,22,23,24,25,26, 1) \u003E 0 and total([CardVal],20,21,22,23,24,25,26) \u003C= 11)"
+                },
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Hit to cell 24",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "cards(24) = 0 and cards(23) \u003E 0 and cards(25) = 0 and cards(26) = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "10"
+                },
+                {
+                  "id": 2,
+                  "value": "24"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "total([CardVal],20,21,22,23,24,25,26) \u002B 10 * (rank(20,21,22,23,24,25,26, 1) \u003E 0 and total([CardVal],20,21,22,23,24,25,26) \u003C= 11)"
+                },
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Hit to cell 25",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "cards(25) = 0 and cards(24) \u003E 0 and cards(26) = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "10"
+                },
+                {
+                  "id": 2,
+                  "value": "25"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "total([CardVal],20,21,22,23,24,25,26) \u002B 10 * (rank(20,21,22,23,24,25,26, 1) \u003E 0 and total([CardVal],20,21,22,23,24,25,26) \u003C= 11)"
+                },
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Hit to cell 26",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "cards(26) = 0 and cards(25) \u003E 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "10"
+                },
+                {
+                  "id": 2,
+                  "value": "26"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "total([CardVal],20,21,22,23,24,25,26) \u002B 10 * (rank(20,21,22,23,24,25,26, 1) \u003E 0 and total([CardVal],20,21,22,23,24,25,26) \u003C= 11)"
+                },
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Player busts (over 21)",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Playing and [PlayerTotal] \u003E 21"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Done"
+            },
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "You went over 21. Dealer wins."
+            },
+            {
+              "id": 18,
+              "value": "Bust!"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Stand: reveal dealer hidden card, start dealer turn",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "11"
+            },
+            {
+              "id": 2,
+              "value": "11"
+            },
+            {
+              "id": 4,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "total([CardVal],11,12,13,14,15,16,17) \u002B 10 * (rank(11,12,13,14,15,16,17, 1) \u003E 0 and total([CardVal],11,12,13,14,15,16,17) \u003C= 11)"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Dealer Turn"
+            },
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Dealer hits on 16 or less (cell 13)",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealer Turn and [DealerTotal] \u003C 17 and cards(13) = 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "10"
+            },
+            {
+              "id": 2,
+              "value": "13"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "total([CardVal],11,12,13,14,15,16,17) \u002B 10 * (rank(11,12,13,14,15,16,17, 1) \u003E 0 and total([CardVal],11,12,13,14,15,16,17) \u003C= 11)"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Dealer hits on 16 or less (cell 14)",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealer Turn and [DealerTotal] \u003C 17 and cards(14) = 0 and cards(13) \u003E 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "10"
+            },
+            {
+              "id": 2,
+              "value": "14"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "total([CardVal],11,12,13,14,15,16,17) \u002B 10 * (rank(11,12,13,14,15,16,17, 1) \u003E 0 and total([CardVal],11,12,13,14,15,16,17) \u003C= 11)"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Dealer hits on 16 or less (cell 15)",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealer Turn and [DealerTotal] \u003C 17 and cards(15) = 0 and cards(14) \u003E 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "10"
+            },
+            {
+              "id": 2,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "total([CardVal],11,12,13,14,15,16,17) \u002B 10 * (rank(11,12,13,14,15,16,17, 1) \u003E 0 and total([CardVal],11,12,13,14,15,16,17) \u003C= 11)"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Dealer hits on 16 or less (cell 16)",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealer Turn and [DealerTotal] \u003C 17 and cards(16) = 0 and cards(15) \u003E 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "10"
+            },
+            {
+              "id": 2,
+              "value": "16"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "total([CardVal],11,12,13,14,15,16,17) \u002B 10 * (rank(11,12,13,14,15,16,17, 1) \u003E 0 and total([CardVal],11,12,13,14,15,16,17) \u003C= 11)"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Dealer hits on 16 or less (cell 17)",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealer Turn and [DealerTotal] \u003C 17 and cards(17) = 0 and cards(16) \u003E 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "10"
+            },
+            {
+              "id": 2,
+              "value": "17"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "total([CardVal],11,12,13,14,15,16,17) \u002B 10 * (rank(11,12,13,14,15,16,17, 1) \u003E 0 and total([CardVal],11,12,13,14,15,16,17) \u003C= 11)"
+            },
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Dealer busts",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealer Turn and [DealerTotal] \u003E 21"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Done"
+            },
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Dealer busted with {[DealerTotal]}. Your total: {[PlayerTotal]}."
+            },
+            {
+              "id": 18,
+              "value": "You Win!"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Dealer stands (17\u002B): compare totals",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealer Turn and [DealerTotal] \u003E= 17 and [DealerTotal] \u003C= 21"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Done"
+            },
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Player wins",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[PlayerTotal] \u003E [DealerTotal]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Your {[PlayerTotal]} beats dealer\u0027s {[DealerTotal]}."
+                },
+                {
+                  "id": 18,
+                  "value": "You Win!"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Dealer wins",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[DealerTotal] \u003E [PlayerTotal]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Dealer\u0027s {[DealerTotal]} beats your {[PlayerTotal]}."
+                },
+                {
+                  "id": 18,
+                  "value": "Dealer Wins"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Push (tie)",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[PlayerTotal] = [DealerTotal]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Tie at {[PlayerTotal]}. No winner."
+                },
+                {
+                  "id": 18,
+                  "value": "Push!"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    }
+  ],
+  "width": 9,
+  "height": 4,
+  "startingDeck": [
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    }
+  ],
+  "startingPosition": 10,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Deal",
+      "description": "Shuffle and deal a new hand",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "[Phase] = Waiting or [Phase] = Done",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -2,
+      "name": "Hit",
+      "description": "Take another card",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "[Phase] = Playing",
+      "shownWhen": "[Phase] = Playing",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -3,
+      "name": "Stand",
+      "description": "Keep your hand, dealer plays",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "[Phase] = Playing",
+      "shownWhen": "[Phase] = Playing",
+      "whenUnavailable": 0
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "Player",
+      "description": "The human player",
+      "perspective": 1,
+      "teamId": -1
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Waiting"
+        },
+        {
+          "id": 2,
+          "name": "Playing"
+        },
+        {
+          "id": 3,
+          "name": "Dealer Turn"
+        },
+        {
+          "id": 4,
+          "name": "Done"
+        }
+      ],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "PlayerTotal",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "DealerTotal",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "CardVal",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "[Rank]",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "exceptions": [
+        {
+          "when": "[Rank] \u003E 10",
+          "value": "10"
+        }
+      ]
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": []
+  },
+  "name": "Blackjack",
+  "appearance": {
+    "theme": null,
+    "table": null,
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "allowUndo": false,
+  "tests": [],
+  "grid": {
+    "10": {
+      "id": 10,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Deck",
+      "unused": false
+    },
+    "11": {
+      "id": 11,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Dealer hidden",
+      "unused": false
+    },
+    "12": {
+      "id": 12,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Dealer card 1",
+      "unused": false
+    },
+    "13": {
+      "id": 13,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Dealer card 2",
+      "unused": false
+    },
+    "14": {
+      "id": 14,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Dealer card 3",
+      "unused": false
+    },
+    "15": {
+      "id": 15,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Dealer card 4",
+      "unused": false
+    },
+    "16": {
+      "id": 16,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Dealer card 5",
+      "unused": false
+    },
+    "17": {
+      "id": 17,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Dealer card 6",
+      "unused": false
+    },
+    "20": {
+      "id": 20,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Player card 1",
+      "unused": false
+    },
+    "21": {
+      "id": 21,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Player card 2",
+      "unused": false
+    },
+    "22": {
+      "id": 22,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Player card 3",
+      "unused": false
+    },
+    "23": {
+      "id": 23,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Player card 4",
+      "unused": false
+    },
+    "24": {
+      "id": 24,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Player card 5",
+      "unused": false
+    },
+    "25": {
+      "id": 25,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Player card 6",
+      "unused": false
+    },
+    "26": {
+      "id": 26,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Player card 7",
+      "unused": false
+    }
+  }
+}

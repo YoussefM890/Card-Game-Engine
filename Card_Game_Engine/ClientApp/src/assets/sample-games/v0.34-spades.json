@@ -1,0 +1,4552 @@
+{
+  "rules": [
+    {
+      "description": "Deal: collect, shuffle and deal 13 cards to each player",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Bidding"
+            },
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 12,
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "9"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "13"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "14"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "None"
+            },
+            {
+              "id": 12,
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 0,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "113"
+            },
+            {
+              "id": 7,
+              "value": "98,128,97,111,115,127"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "113"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "113"
+            },
+            {
+              "id": 8,
+              "value": "1,2,3,4,5,6,7,8,9,10,11,12,13"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "113"
+            },
+            {
+              "id": 8,
+              "value": "15,30,45,60,75,90,105,120,135,150,165,180,195"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "113"
+            },
+            {
+              "id": 8,
+              "value": "29,44,59,74,89,104,119,134,149,164,179,194,209"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "113"
+            },
+            {
+              "id": 8,
+              "value": "211,212,213,214,215,216,217,218,219,220,221,222,223"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "-4"
+            },
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 0 (nil)",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Yes"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 1",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "1"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 2",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -4,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "2"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 3",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -5,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "3"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 4",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -6,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "4"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 5",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -7,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "5"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 6",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -8,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "6"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 7",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -9,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "7"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 8",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -10,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "8"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 9",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -11,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "9"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 10",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -12,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "10"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 11",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -13,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "11"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 12",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -14,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "12"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Bid 13",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -15,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "13"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "All 4 bids in: set team bids and start playing",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Bidding and [Bid Count] = 4"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "[Bid:-1] \u002B [Bid:-3]"
+            },
+            {
+              "id": 12,
+              "value": "13"
+            },
+            {
+              "id": 13,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "[Bid:-2] \u002B [Bid:-4]"
+            },
+            {
+              "id": 12,
+              "value": "13"
+            },
+            {
+              "id": 13,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Playing"
+            },
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Card moved to Seat 1 slot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "127"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Set lead suit if first card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "[Suit:127]"
+                },
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Set spades broken if a spade played on a non-spade lead",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] \u003E 0 and [Suit:127] = Spades"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Yes"
+                },
+                {
+                  "id": 12,
+                  "value": "5"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Advance turn if not last card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] \u003C 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Count this card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "1 = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Card moved to Seat 2 slot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "115"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Set lead suit if first card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "[Suit:115]"
+                },
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Set spades broken",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] \u003E 0 and [Suit:115] = Spades"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Yes"
+                },
+                {
+                  "id": 12,
+                  "value": "5"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Advance turn if not last card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] \u003C 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Count this card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "1 = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Card moved to Seat 3 slot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "97"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Set lead suit if first card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "[Suit:97]"
+                },
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Set spades broken",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] \u003E 0 and [Suit:97] = Spades"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Yes"
+                },
+                {
+                  "id": 12,
+                  "value": "5"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Advance turn if not last card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] \u003C 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Count this card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "1 = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Card moved to Seat 4 slot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "111"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Set lead suit if first card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "[Suit:111]"
+                },
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Set spades broken",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] \u003E 0 and [Suit:111] = Spades"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Yes"
+                },
+                {
+                  "id": 12,
+                  "value": "5"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Advance turn if not last card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] \u003C 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Count this card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "1 = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "All 4 cards played: determine trick winner",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Playing and [Cards Played] = 4"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Seat 1 wins trick",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Rank:127] \u002B 13 * ([Rank:127] = 1) \u002B 20 * ([Suit:127] = [Lead Suit]) \u002B 100 * ([Suit:127] = Spades)) \u003E ([Rank:115] \u002B 13 * ([Rank:115] = 1) \u002B 20 * ([Suit:115] = [Lead Suit]) \u002B 100 * ([Suit:115] = Spades)) and ([Rank:127] \u002B 13 * ([Rank:127] = 1) \u002B 20 * ([Suit:127] = [Lead Suit]) \u002B 100 * ([Suit:127] = Spades)) \u003E ([Rank:97] \u002B 13 * ([Rank:97] = 1) \u002B 20 * ([Suit:97] = [Lead Suit]) \u002B 100 * ([Suit:97] = Spades)) and ([Rank:127] \u002B 13 * ([Rank:127] = 1) \u002B 20 * ([Suit:127] = [Lead Suit]) \u002B 100 * ([Suit:127] = Spades)) \u003E ([Rank:111] \u002B 13 * ([Rank:111] = 1) \u002B 20 * ([Suit:111] = [Lead Suit]) \u002B 100 * ([Suit:111] = Spades))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 2,
+                  "value": "98"
+                },
+                {
+                  "id": 7,
+                  "value": "127,115,97,111"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "1"
+                },
+                {
+                  "id": 10,
+                  "value": "-1"
+                },
+                {
+                  "id": 12,
+                  "value": "9"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "1"
+                },
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "0"
+                },
+                {
+                  "id": 12,
+                  "value": "6"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "None"
+                },
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "7"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "-1"
+                },
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 2 wins trick",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Rank:115] \u002B 13 * ([Rank:115] = 1) \u002B 20 * ([Suit:115] = [Lead Suit]) \u002B 100 * ([Suit:115] = Spades)) \u003E ([Rank:127] \u002B 13 * ([Rank:127] = 1) \u002B 20 * ([Suit:127] = [Lead Suit]) \u002B 100 * ([Suit:127] = Spades)) and ([Rank:115] \u002B 13 * ([Rank:115] = 1) \u002B 20 * ([Suit:115] = [Lead Suit]) \u002B 100 * ([Suit:115] = Spades)) \u003E ([Rank:97] \u002B 13 * ([Rank:97] = 1) \u002B 20 * ([Suit:97] = [Lead Suit]) \u002B 100 * ([Suit:97] = Spades)) and ([Rank:115] \u002B 13 * ([Rank:115] = 1) \u002B 20 * ([Suit:115] = [Lead Suit]) \u002B 100 * ([Suit:115] = Spades)) \u003E ([Rank:111] \u002B 13 * ([Rank:111] = 1) \u002B 20 * ([Suit:111] = [Lead Suit]) \u002B 100 * ([Suit:111] = Spades))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 2,
+                  "value": "128"
+                },
+                {
+                  "id": 7,
+                  "value": "127,115,97,111"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "1"
+                },
+                {
+                  "id": 10,
+                  "value": "-2"
+                },
+                {
+                  "id": 12,
+                  "value": "9"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "1"
+                },
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "0"
+                },
+                {
+                  "id": 12,
+                  "value": "6"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "None"
+                },
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "7"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "-2"
+                },
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 3 wins trick",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Rank:97] \u002B 13 * ([Rank:97] = 1) \u002B 20 * ([Suit:97] = [Lead Suit]) \u002B 100 * ([Suit:97] = Spades)) \u003E ([Rank:127] \u002B 13 * ([Rank:127] = 1) \u002B 20 * ([Suit:127] = [Lead Suit]) \u002B 100 * ([Suit:127] = Spades)) and ([Rank:97] \u002B 13 * ([Rank:97] = 1) \u002B 20 * ([Suit:97] = [Lead Suit]) \u002B 100 * ([Suit:97] = Spades)) \u003E ([Rank:115] \u002B 13 * ([Rank:115] = 1) \u002B 20 * ([Suit:115] = [Lead Suit]) \u002B 100 * ([Suit:115] = Spades)) and ([Rank:97] \u002B 13 * ([Rank:97] = 1) \u002B 20 * ([Suit:97] = [Lead Suit]) \u002B 100 * ([Suit:97] = Spades)) \u003E ([Rank:111] \u002B 13 * ([Rank:111] = 1) \u002B 20 * ([Suit:111] = [Lead Suit]) \u002B 100 * ([Suit:111] = Spades))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 2,
+                  "value": "98"
+                },
+                {
+                  "id": 7,
+                  "value": "127,115,97,111"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "1"
+                },
+                {
+                  "id": 10,
+                  "value": "-3"
+                },
+                {
+                  "id": 12,
+                  "value": "9"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "1"
+                },
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "0"
+                },
+                {
+                  "id": 12,
+                  "value": "6"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "None"
+                },
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "7"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "-3"
+                },
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 4 wins trick",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Rank:111] \u002B 13 * ([Rank:111] = 1) \u002B 20 * ([Suit:111] = [Lead Suit]) \u002B 100 * ([Suit:111] = Spades)) \u003E ([Rank:127] \u002B 13 * ([Rank:127] = 1) \u002B 20 * ([Suit:127] = [Lead Suit]) \u002B 100 * ([Suit:127] = Spades)) and ([Rank:111] \u002B 13 * ([Rank:111] = 1) \u002B 20 * ([Suit:111] = [Lead Suit]) \u002B 100 * ([Suit:111] = Spades)) \u003E ([Rank:115] \u002B 13 * ([Rank:115] = 1) \u002B 20 * ([Suit:115] = [Lead Suit]) \u002B 100 * ([Suit:115] = Spades)) and ([Rank:111] \u002B 13 * ([Rank:111] = 1) \u002B 20 * ([Suit:111] = [Lead Suit]) \u002B 100 * ([Suit:111] = Spades)) \u003E ([Rank:97] \u002B 13 * ([Rank:97] = 1) \u002B 20 * ([Suit:97] = [Lead Suit]) \u002B 100 * ([Suit:97] = Spades))"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 2,
+                  "value": "128"
+                },
+                {
+                  "id": 7,
+                  "value": "127,115,97,111"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "1"
+                },
+                {
+                  "id": 10,
+                  "value": "-4"
+                },
+                {
+                  "id": 12,
+                  "value": "9"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "1"
+                },
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "0"
+                },
+                {
+                  "id": 12,
+                  "value": "6"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "None"
+                },
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "7"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "-4"
+                },
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "13 tricks done: move to scoring",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Playing and [Trick] = 13"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Scoring"
+            },
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Scoring phase: award bid points and nil bonuses",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Scoring"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "NS made bid",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Team Tricks:NS] \u003E= [Team Bid:NS] and [Team Bid:NS] \u003E 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "[Team Bid:NS] * 10 \u002B ([Team Tricks:NS] - [Team Bid:NS])"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "[Team Tricks:NS] - [Team Bid:NS]"
+                },
+                {
+                  "id": 12,
+                  "value": "12"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "NS failed bid",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Team Tricks:NS] \u003C [Team Bid:NS] and [Team Bid:NS] \u003E 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "[Team Bid:NS] * -10"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "EW made bid",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Team Tricks:EW] \u003E= [Team Bid:EW] and [Team Bid:EW] \u003E 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "[Team Bid:EW] * 10 \u002B ([Team Tricks:EW] - [Team Bid:EW])"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "[Team Tricks:EW] - [Team Bid:EW]"
+                },
+                {
+                  "id": 12,
+                  "value": "12"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "EW failed bid",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Team Tricks:EW] \u003C [Team Bid:EW] and [Team Bid:EW] \u003E 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "[Team Bid:EW] * -10"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 1 nil made",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Nil Bid:-1] = Yes and [Tricks Won:-1] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "100"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 1 nil broken",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Nil Bid:-1] = Yes and [Tricks Won:-1] \u003E 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "-100"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 3 nil made",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Nil Bid:-3] = Yes and [Tricks Won:-3] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "100"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 3 nil broken",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Nil Bid:-3] = Yes and [Tricks Won:-3] \u003E 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "-100"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 2 nil made",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Nil Bid:-2] = Yes and [Tricks Won:-2] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "100"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 2 nil broken",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Nil Bid:-2] = Yes and [Tricks Won:-2] \u003E 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "-100"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 4 nil made",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Nil Bid:-4] = Yes and [Tricks Won:-4] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "100"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 4 nil broken",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Nil Bid:-4] = Yes and [Tricks Won:-4] \u003E 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "-100"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Advance to BagCheck",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "1 = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "BagCheck"
+                },
+                {
+                  "id": 12,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "BagCheck: NS sandbagging penalty",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = BagCheck and [Bags:NS] \u003E= 10"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "-100"
+            },
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 13,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "-10"
+            },
+            {
+              "id": 12,
+              "value": "12"
+            },
+            {
+              "id": 13,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "BagCheck: EW sandbagging penalty",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = BagCheck and [Bags:EW] \u003E= 10"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "-100"
+            },
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 13,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "-10"
+            },
+            {
+              "id": 12,
+              "value": "12"
+            },
+            {
+              "id": 13,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "BagCheck done: move to RoundOver",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = BagCheck and [Bags:NS] \u003C 10 and [Bags:EW] \u003C 10"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "RoundOver"
+            },
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Round over: check for game winner or redeal",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = RoundOver"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "NS wins game (250 points, or EW fell to -200)",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Score:NS] \u003E= 250 or [Score:EW] \u003C= -200) and [Score:NS] \u003E= [Score:EW]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "NS {[Score:NS]} - EW {[Score:EW]}"
+                },
+                {
+                  "id": 18,
+                  "value": "NS Wins!"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "EW wins game (250 points, or NS fell to -200)",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Score:EW] \u003E= 250 or [Score:NS] \u003C= -200) and [Score:EW] \u003E [Score:NS]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "EW {[Score:EW]} - NS {[Score:NS]}"
+                },
+                {
+                  "id": 18,
+                  "value": "EW Wins!"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "No winner: advance dealer and redeal",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Score:NS] \u003C 250 and [Score:EW] \u003C 250 and [Score:NS] \u003E -200 and [Score:EW] \u003E -200"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Waiting"
+                },
+                {
+                  "id": 12,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    }
+  ],
+  "width": 15,
+  "height": 15,
+  "startingDeck": [
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    }
+  ],
+  "startingPosition": 113,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Deal",
+      "description": "Shuffle and deal 13 cards each",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Phase] = Waiting or [Phase] = RoundOver",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -2,
+      "name": "Bid 0",
+      "description": "Bid nil",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -3,
+      "name": "Bid 1",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -4,
+      "name": "Bid 2",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -5,
+      "name": "Bid 3",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -6,
+      "name": "Bid 4",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -7,
+      "name": "Bid 5",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -8,
+      "name": "Bid 6",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -9,
+      "name": "Bid 7",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -10,
+      "name": "Bid 8",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -11,
+      "name": "Bid 9",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -12,
+      "name": "Bid 10",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -13,
+      "name": "Bid 11",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -14,
+      "name": "Bid 12",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -15,
+      "name": "Bid 13",
+      "description": null,
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Bidding",
+      "whenUnavailable": 1
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "Seat 1",
+      "description": "South",
+      "perspective": 1,
+      "teamId": 1
+    },
+    {
+      "id": -2,
+      "role": "Seat 2",
+      "description": "East",
+      "perspective": 4,
+      "teamId": 2
+    },
+    {
+      "id": -3,
+      "role": "Seat 3",
+      "description": "North",
+      "perspective": 2,
+      "teamId": 1
+    },
+    {
+      "id": -4,
+      "role": "Seat 4",
+      "description": "West",
+      "perspective": 3,
+      "teamId": 2
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions",
+    "teams"
+  ],
+  "teams": [
+    {
+      "id": 1,
+      "name": "NS",
+      "solo": false
+    },
+    {
+      "id": 2,
+      "name": "EW",
+      "solo": false
+    }
+  ],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Waiting"
+        },
+        {
+          "id": 2,
+          "name": "Bidding"
+        },
+        {
+          "id": 3,
+          "name": "Playing"
+        },
+        {
+          "id": 4,
+          "name": "Scoring"
+        },
+        {
+          "id": 5,
+          "name": "BagCheck"
+        },
+        {
+          "id": 6,
+          "name": "RoundOver"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Turn",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Dealer",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "Lead Suit",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "None"
+        },
+        {
+          "id": 2,
+          "name": "Hearts"
+        },
+        {
+          "id": 3,
+          "name": "Diamonds"
+        },
+        {
+          "id": 4,
+          "name": "Clubs"
+        },
+        {
+          "id": 5,
+          "name": "Spades"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 5,
+      "name": "Spades Broken",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Cards Played",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 7,
+      "name": "Trick",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 8,
+      "name": "Bid",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          1
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 9,
+      "name": "Tricks Won",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          1
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 10,
+      "name": "Bid Count",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 11,
+      "name": "Score",
+      "type": 0,
+      "scope": 2,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 12,
+      "name": "Bags",
+      "type": 0,
+      "scope": 2,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 13,
+      "name": "Team Bid",
+      "type": 0,
+      "scope": 2,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 14,
+      "name": "Team Tricks",
+      "type": 0,
+      "scope": 2,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 15,
+      "name": "Nil Bid",
+      "type": 1,
+      "scope": 1,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          1
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": [
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          211,
+          212,
+          213,
+          214,
+          215,
+          216,
+          217,
+          218,
+          219,
+          220,
+          221,
+          222,
+          223
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(127) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(211,212,213,214,215,216,217,218,219,220,221,222,223,[Lead Suit]) = 0) and ([Lead Suit] \u003C\u003E None or [Suit:here] \u003C\u003E Spades or [Spades Broken] = Yes or suit(211,212,213,214,215,216,217,218,219,220,221,222,223,Spades) = cards(211,212,213,214,215,216,217,218,219,220,221,222,223))",
+        "visibilities": [],
+        "description": "Seat 1 take"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          127
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me and cards(127) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "Seat 1 drop"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          29,
+          44,
+          59,
+          74,
+          89,
+          104,
+          119,
+          134,
+          149,
+          164,
+          179,
+          194,
+          209
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(115) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(29,44,59,74,89,104,119,134,149,164,179,194,209,[Lead Suit]) = 0) and ([Lead Suit] \u003C\u003E None or [Suit:here] \u003C\u003E Spades or [Spades Broken] = Yes or suit(29,44,59,74,89,104,119,134,149,164,179,194,209,Spades) = cards(29,44,59,74,89,104,119,134,149,164,179,194,209))",
+        "visibilities": [],
+        "description": "Seat 2 take"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          115
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me and cards(115) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "Seat 2 drop"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(97) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(1,2,3,4,5,6,7,8,9,10,11,12,13,[Lead Suit]) = 0) and ([Lead Suit] \u003C\u003E None or [Suit:here] \u003C\u003E Spades or [Spades Broken] = Yes or suit(1,2,3,4,5,6,7,8,9,10,11,12,13,Spades) = cards(1,2,3,4,5,6,7,8,9,10,11,12,13))",
+        "visibilities": [],
+        "description": "Seat 3 take"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          97
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me and cards(97) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "Seat 3 drop"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          15,
+          30,
+          45,
+          60,
+          75,
+          90,
+          105,
+          120,
+          135,
+          150,
+          165,
+          180,
+          195
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(111) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(15,30,45,60,75,90,105,120,135,150,165,180,195,[Lead Suit]) = 0) and ([Lead Suit] \u003C\u003E None or [Suit:here] \u003C\u003E Spades or [Spades Broken] = Yes or suit(15,30,45,60,75,90,105,120,135,150,165,180,195,Spades) = cards(15,30,45,60,75,90,105,120,135,150,165,180,195))",
+        "visibilities": [],
+        "description": "Seat 4 take"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          111
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me and cards(111) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "Seat 4 drop"
+      }
+    ]
+  },
+  "name": "Spades",
+  "appearance": {
+    "theme": null,
+    "table": null,
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "allowUndo": false,
+  "tests": [],
+  "grid": {
+    "1": {
+      "id": 1,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "2": {
+      "id": 2,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "3": {
+      "id": 3,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "4": {
+      "id": 4,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "5": {
+      "id": 5,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "6": {
+      "id": 6,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "7": {
+      "id": 7,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "8": {
+      "id": 8,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "9": {
+      "id": 9,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "10": {
+      "id": 10,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "11": {
+      "id": 11,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "12": {
+      "id": 12,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "13": {
+      "id": 13,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false
+    },
+    "15": {
+      "id": 15,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "29": {
+      "id": 29,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "30": {
+      "id": 30,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "44": {
+      "id": 44,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "45": {
+      "id": 45,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "59": {
+      "id": 59,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "60": {
+      "id": 60,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "74": {
+      "id": 74,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "75": {
+      "id": 75,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "89": {
+      "id": 89,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "90": {
+      "id": 90,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "97": {
+      "id": 97,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Seat 3 slot",
+      "unused": false
+    },
+    "98": {
+      "id": 98,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "NS tricks",
+      "unused": false
+    },
+    "104": {
+      "id": 104,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "105": {
+      "id": 105,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "111": {
+      "id": 111,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Seat 4 slot",
+      "unused": false
+    },
+    "113": {
+      "id": 113,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Draw deck",
+      "unused": false
+    },
+    "115": {
+      "id": 115,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Seat 2 slot",
+      "unused": false
+    },
+    "119": {
+      "id": 119,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "120": {
+      "id": 120,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "127": {
+      "id": 127,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Seat 1 slot",
+      "unused": false
+    },
+    "128": {
+      "id": 128,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "EW tricks",
+      "unused": false
+    },
+    "134": {
+      "id": 134,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "135": {
+      "id": 135,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "149": {
+      "id": 149,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "150": {
+      "id": 150,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "164": {
+      "id": 164,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "165": {
+      "id": 165,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "179": {
+      "id": 179,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "180": {
+      "id": 180,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "194": {
+      "id": 194,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "195": {
+      "id": 195,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false
+    },
+    "209": {
+      "id": 209,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false
+    },
+    "211": {
+      "id": 211,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    },
+    "212": {
+      "id": 212,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    },
+    "213": {
+      "id": 213,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    },
+    "214": {
+      "id": 214,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    },
+    "215": {
+      "id": 215,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    },
+    "216": {
+      "id": 216,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    },
+    "217": {
+      "id": 217,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    },
+    "218": {
+      "id": 218,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    },
+    "219": {
+      "id": 219,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    },
+    "220": {
+      "id": 220,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    },
+    "221": {
+      "id": 221,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    },
+    "222": {
+      "id": 222,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    },
+    "223": {
+      "id": 223,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false
+    }
+  }
+}

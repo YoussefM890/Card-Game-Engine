@@ -6,11 +6,26 @@ Welcome to the **Card Game Engine (CGE)**! This guide will help you navigate the
 
 ## Getting Started
 
-### Creating a Room
+### The Home Page
 
-1. **Create a Room**: Click on the `Create Room` button.
-2. **Note the Room ID**: Your unique Room ID will appear at the top of the screen.
-3. **Invite Friends**: Share the Room ID with friends to have them join the room.
+- **Your name**: type the name the others will see. It is remembered in this browser.
+- **Create a new game**: opens a room with an empty game in the builder.
+- **Join**: paste a room ID or an invite link and click `Join`.
+- **Ready-made games**: a library of games that are ready to play (War, Blackjack, Hearts, Spades and more). Search by name, or filter by number of players and kind of game. `Play` opens a room with the game ready to invite friends; `Start from this` opens a copy in the builder to change it your way.
+- **My games**: every game you `Save & play` is kept in this browser: the last 20, plus any you pin. Each has `Play` and `Edit`, and the `⋮` menu has `Pin (keep for good)`, `Rename`, `Download` and `Delete`. A downloaded game can be read back with `Import / export`.
+- **Game pictures**: when you play a game from My games, the table is pictured after the first deal, twice more during the game and at the end. The game's card shows these pictures and flips through them when you hover it. A game never played shows a drawing of its board.
+
+### Inviting Friends
+
+1. **Copy the invite link**: in a room, click the `Invite` chip in the top bar. It copies a link to the room.
+2. **Send it**: friends who open the link pick a name and are in the room. They can also paste the link (or the room ID) into `Join` on the home page.
+3. **Your name in the room**: click the name chip next to `Invite` to change the name the others see.
+
+The room ID shows only its last four characters on screen; the eye button next to the chip shows the whole ID.
+
+### If Your Connection Drops
+
+If your connection drops or you reload the page, you get your seat back as soon as you're connected again (the host gets the builder back too). A bar says the connection is lost and that your seat is kept; the others see you as "reconnecting…". After 2 minutes away, your seat is freed. A room closes when the host leaves or the last person leaves.
 
 ### The Builder
 
@@ -236,7 +251,7 @@ Manual triggers are the buttons players press during the game.
 
 Click `Import / export` at the bottom of the builder menu. There you can:
 
-- **Start from a sample**: each CGE version adds one that shows what's new; v0.29's is "War: new look showcase".
+- **Start from a sample**: each CGE version adds one that shows what's new.
 - **Open a file**: click `Open a file` and pick a .json file.
 - **Paste JSON**: paste a game setup in the `Game JSON` box.
   The JSON may use short forms (the AI uses them to keep big games small): a `grid` key can name several cells that share one entry (`"110-118"`, `"11,22,33"`), with no `id` and no empty lists, and `parameters` can be an object of parameter id to value (`{"12": "4", "9": "Spades"}`).
@@ -268,6 +283,8 @@ Instead of building everything by hand, you can describe a game and let an AI bu
 6. **Refine**: Keep chatting to change the game ("make the deck 32 cards", "add a reset scores button"). Every reply contains the complete updated setup.
 
 - **Choosing the AI**: Pick the AI provider from the `AI` list under the message box.
+- **Use your own AI** (no key needed): pick `Use your own AI` in the `AI` list. CGE shows `Copy for my AI`: it copies the whole request (the CGE guide, the list of pieces and your description) to paste into any AI chat you already use (Claude, ChatGPT, Gemini…). If your chat refuses a long paste, `Download as file` and attach the file instead. Then copy the AI's whole reply, paste it into the box and click `Use this reply`. The checker's fix requests go the same way.
+- **Your own API key**: click the settings icon next to the `AI` list to paste a Claude API or Gemini API key. The key is kept only in this browser and sent with each request; the server never stores or logs it. `Forget key` removes it.
 - **Conversation**: The conversation stays while the app is open, even if you close the panel. Click `New chat` to start over.
 - **If Loading Fails**: The app shows what is wrong; click `Ask the AI to fix it` to send the error back to the AI.
 - **Copy JSON**: Use the copy icon on the game card to copy the generated setup and later paste it in `Import / export`.

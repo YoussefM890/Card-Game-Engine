@@ -13,7 +13,7 @@ import {RoleEnum} from "../models/enums/role.enum";
 import {UserInfo} from "../models/classes/user-info";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {Alert} from "../models/classes/alert";
-import {AlertTypeEnumClass} from "../models/enums/alert-type.enum";
+import {AlertTypeEnum, AlertTypeEnumClass} from "../models/enums/alert-type.enum";
 import {PerspectiveEnum, RotationsNeeded} from "../../create-game/namespace/enums/perspective.enum";
 import {Player} from "../../create-game/namespace/classes/player";
 import {User} from "../../play-game/namespace/classes/user";
@@ -23,6 +23,38 @@ import {defaultScoreVariable} from "../../create-game/namespace/classes/variable
 import {emptyPermissions} from "../../create-game/namespace/classes/move-permission";
 import {BotModeEnum, BotPanel} from "../../play-game/namespace/classes/moves";
 import {DebugModeEnum, DebugView} from "../../play-game/namespace/classes/debug";
+import {MyGamesService, MyGameSource} from "./my-games.service";
+import {applyGameToForm, parseGameJson} from "../../create-game/import-rules/game-json";
+import {filterDictBySize} from "../functions/global";
+import {GridItem} from "../../create-game/namespace/classes/grid-item";
+
+/** A game to put in the room being created (library, My games), and what to do with it. */
+export interface RoomGame {
+  game: any;
+  /** Straight to the lobby (Play) instead of the builder (Edit / Start from this game). */
+  play: boolean;
+  /** The My games entry it is (Play/Edit there), or where a new entry would come from. */
+  entryId?: string;
+  source?: MyGameSource;
+  /** Save & play keeps it in My games (not when just playing a library game). */
+  remember?: boolean;
+}
+
+export type ConnectionState = 'connecting' | 'connected' | 'reconnecting';
+
+const NAME_KEY = 'cge.playerName';
+const SECRET_KEY = 'cge.playerSecret';
+
+/** This tab's secret player id: kept across reloads of the tab, never shown to anyone (see PlayerIdentity.cs). */
+function playerSecret(): string {
+  let secret = sessionStorage.getItem(SECRET_KEY);
+  if (!secret) {
+    // randomUUID needs HTTPS or localhost; getRandomValues also works on a plain-http LAN address.
+    secret = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    sessionStorage.setItem(SECRET_KEY, secret);
+  }
+  return secret;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -32,6 +64,13 @@ export class SignalRService {
   private configService = inject(ConfigService);
   private router = inject(Router);
   private snackbar = inject(MatSnackBar);
+  private myGames = inject(MyGamesService);
+  /** The game waiting for the room being created (see createRoomWith). */
+  private pendingGame: RoomGame | null = null;
+  /** Whether Save & play keeps this game in My games (off while playing a library game as it is). */
+  private rememberGame = true;
+  /** True until this page has entered a room: a host coming back after a reload gets the room's game back. */
+  private freshPage = true;
 
   private baseUrl: string;
   private hubConnection: signalR.HubConnection;
@@ -93,35 +132,113 @@ export class SignalRService {
     this.hubConnection.invoke('RestartGame');
   }
 
+  /** Where the connection stands, for the "Reconnecting…" bar. */
+  private connectionStateSubject = new BehaviorSubject<ConnectionState>('connecting');
+  public connectionState$ = this.connectionStateSubject.asObservable();
+  private connected: Promise<void>;
+
+  /**
+   * Connects to the server. The tab's secret player id (sessionStorage) goes with every connection, so the
+   * server knows a reconnect or a reload is the same person and gives them back their room and seat. Each tab
+   * has its own id, so two tabs are two people (as when testing with several windows).
+   */
   public startConnection = () => {
     this.hubConnection = new signalR.HubConnectionBuilder()
-      .withUrl(this.baseUrl + '/connect')
+      .withUrl(this.baseUrl + '/connect?pid=' + encodeURIComponent(playerSecret()))
+      // Keep trying: the server keeps a dropped person's seat for 2 minutes.
+      .withAutomaticReconnect({nextRetryDelayInMilliseconds: c => [0, 2000, 5000][c.previousRetryCount] ?? 5000})
       .build();
 
     this.hubConnection.serverTimeoutInMilliseconds = 1200000
-    this.hubConnection
-      .start()
+    // Listeners first: the server sends a returning person their room as soon as the connection opens.
+    this.userConnectedListener();
+    this.receiveMessageListener();
+    this.receiveGameObjectListener();
+    this.receiveUserInfoListener();
+    this.receiveErrorMessageListener();
+    this.userJoinedRoomListener();
+    this.userLeftRoomListener();
+    this.receiveAlertListener();
+    this.receiveUsersListener();
+    this.receiveRoomStateListener();
+    this.hubConnection.on('ReceiveBotPanel', (panel: BotPanel) => this.botPanelSubject.next(panel));
+    this.hubConnection.on('ReceiveDebug', (view: DebugView) =>
+      this.debugSubject.next(view.mode === DebugModeEnum.Off ? null : view));
+    this.hubConnection.on('ReceiveGameMessage', (message: GameMessage) => this.gameMessageSubject.next(message));
+    this.hubConnection.on('ReceiveSavedGame', (game: any) => {
+      // Only right after a reload: otherwise the builder may hold changes the host hasn't saved yet.
+      if (!this.freshPage || !game) return;
+      applyGameToForm(this.createGameForm, this.fb, parseGameJson(JSON.stringify(game)));
+    });
+    this.hubConnection.on('ReceiveNoRoom', () => {
+      // The server doesn't have us in a room. A page that still shows one (a reconnect after the server restarted
+      // or after our seat was given up, or a reload of the table) goes home; the home page and invite links stay.
+      const url = this.router.url;
+      if (!this.userInfo && !url.startsWith('/play') && !url.startsWith('/create')) return;
+      this.snackbar.open('That room has closed (the server restarted or you were away too long).', '', {
+        duration: 5000,
+        panelClass: AlertTypeEnumClass[AlertTypeEnum.Warning],
+      });
+      this.resetRoom();
+    });
+    this.hubConnection.on('ReceiveRoomNotFound', () => {
+      if (this.router.url.startsWith('/join')) this.router.navigate(['/home']);
+    });
+
+    this.hubConnection.onreconnecting(() => this.connectionStateSubject.next('reconnecting'));
+    this.hubConnection.onreconnected(() => {
+      this.connectionStateSubject.next('connected');
+      this.getConnectionId();
+    });
+    // Automatic reconnect gave up (or never got going): start over in a moment.
+    this.hubConnection.onclose(() => {
+      this.connectionStateSubject.next('reconnecting');
+      setTimeout(() => this.connect(), 5000);
+    });
+    this.connect();
+  }
+
+  private connect() {
+    this.connected = this.hubConnection.start()
       .then(() => {
-        // Get and store connection ID
+        this.connectionStateSubject.next('connected');
         this.getConnectionId();
-
-        this.userConnectedListener();
-        this.receiveMessageListener();
-        this.receiveGameObjectListener();
-        this.receiveUserInfoListener();
-        this.receiveErrorMessageListener();
-        this.userJoinedRoomListener();
-        this.userLeftRoomListener();
-        this.receiveAlertListener();
-        this.receiveUsersListener();
-        this.receiveRoomStateListener();
-        this.hubConnection.on('ReceiveBotPanel', (panel: BotPanel) => this.botPanelSubject.next(panel));
-        this.hubConnection.on('ReceiveDebug', (view: DebugView) =>
-          this.debugSubject.next(view.mode === DebugModeEnum.Off ? null : view));
-        this.hubConnection.on('ReceiveGameMessage', (message: GameMessage) => this.gameMessageSubject.next(message));
-
       })
-      .catch(err => console.log('Error while starting connection: ' + err));
+      .catch(err => {
+        console.log('Error while starting connection: ' + err);
+        this.connectionStateSubject.next('reconnecting');
+        setTimeout(() => this.connect(), 5000);
+        throw err;
+      });
+  }
+
+  /** Calls a hub method once the connection is up (an invite link can be opened before it is). */
+  private async whenConnected(): Promise<void> {
+    while (this.hubConnection?.state !== signalR.HubConnectionState.Connected) {
+      try {
+        await this.connected;
+      } catch {
+        await new Promise(r => setTimeout(r, 1000));
+      }
+    }
+  }
+
+  /** The name this person plays under (remembered in this browser). */
+  get playerName(): string {
+    return localStorage.getItem(NAME_KEY) ?? '';
+  }
+
+  set playerName(name: string) {
+    localStorage.setItem(NAME_KEY, (name ?? '').trim());
+  }
+
+  /** Changes the name the others see in this room, and remembers it for next time. */
+  public async rename(name: string) {
+    const clean = (name ?? '').trim();
+    if (!clean) return;
+    this.playerName = clean;
+    await this.whenConnected();
+    await this.hubConnection.invoke('Rename', clean);
   }
 
   public leaveRoom() {
@@ -138,12 +255,59 @@ export class SignalRService {
   }
 
   // Emitters
-  public createRoom = () => {
-    this.hubConnection.invoke('CreateRoom');
+  public createRoom = async () => {
+    this.pendingGame = null;
+    this.myGames.startNew('built');
+    this.rememberGame = true;
+    await this.whenConnected();
+    await this.hubConnection.invoke('CreateRoom', this.playerName);
   }
 
-  public joinRoom = (roomId: string) => {
-    this.hubConnection.invoke('JoinRoom', roomId);
+  public joinRoom = async (roomId: string) => {
+    await this.whenConnected();
+    await this.hubConnection.invoke('JoinRoom', roomId.trim(), this.playerName);
+  }
+
+  /** Creates a room with a game already in it: to the lobby (Play) or into the builder (Edit, Start from). */
+  public createRoomWith = async (roomGame: RoomGame) => {
+    this.pendingGame = roomGame;
+    await this.whenConnected();
+    await this.hubConnection.invoke('CreateRoom', this.playerName);
+  }
+
+  /** The room just created is ours: put the waiting game in the builder, and start it if asked. */
+  private placePendingGame() {
+    const pending = this.pendingGame;
+    this.pendingGame = null;
+    if (!pending) return false;
+    applyGameToForm(this.createGameForm, this.fb, parseGameJson(JSON.stringify(pending.game)));
+    if (pending.entryId) this.myGames.continueEntry(pending.entryId); else this.myGames.startNew(pending.source ?? 'import');
+    this.rememberGame = pending.remember !== false;
+    if (pending.play) {
+      this.saveAndPlay();
+    } else {
+      this.router.navigate(['/create']);
+    }
+    return true;
+  }
+
+  /**
+   * Save & play: sends the builder's game to the room and opens the lobby. The game is kept in My games
+   * (unless it's a library game played as it is).
+   */
+  public saveAndPlay() {
+    const form = this.createGameForm.value as CreateGame;
+    form.grid = filterDictBySize<number, GridItem>(form.grid, form.width * form.height);
+    if (this.rememberGame) {
+      this.myGames.saveFromBuilder(form).catch(e => console.warn('Could not save to My games', e));
+    }
+    this.createGame(form);
+    this.router.navigate(['/play']);
+  }
+
+  /** Something changed the game in the builder: from now on it's the player's own copy. */
+  public markGameEdited() {
+    this.rememberGame = true;
   }
 
   public createGame(game: CreateGame) {
@@ -243,9 +407,13 @@ export class SignalRService {
     this.hubConnection.on('ReceiveUserInfo', (userInfo: UserInfo) => {
       if (userInfo == null) {
         this.resetRoom()
-      } else {
-        userInfo.isRoomOwner ? this.router.navigate(['/create']) : this.router.navigate(['/play']);
+      } else if (userInfo.isRoomOwner && this.placePendingGame()) {
+        // A room made for a library or My games game: placePendingGame went to the builder or the lobby.
+      } else if (!this.router.url.startsWith('/create') && !this.router.url.startsWith('/play')) {
+        // Entering a room (or coming back to it after a reload); someone already in it stays where they are.
+        userInfo.isRoomOwner && !userInfo.hasGame ? this.router.navigate(['/create']) : this.router.navigate(['/play']);
       }
+      if (userInfo) this.freshPage = false;
       this.userInfoSubject.next(userInfo);
       console.log('Received room:', userInfo);
     });

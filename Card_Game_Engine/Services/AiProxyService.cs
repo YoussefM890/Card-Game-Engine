@@ -29,7 +29,7 @@ public class AiProxyService
         if (model != null && !(await provider.GetModelsAsync(ct)).Any(m => m.Id == model))
             throw new ArgumentException($"Unknown model for {provider.Label}: {model}");
         var providerRequest = new AiProviderRequest(request.Messages, BuildSystemPrompt(request.AskMode),
-            GetTemperature(request.Phase), model);
+            GetTemperature(request.Phase), model, request.ApiKey);
 
         await foreach (var chunk in provider.StreamAsync(providerRequest, ct))
         {
@@ -42,7 +42,11 @@ public class AiProxyService
         return phase == "generating" ? 0.1 : 0.7;
     }
 
-    private string BuildSystemPrompt(string askMode)
+    /// <summary>
+    /// Everything the AI is told before the conversation: how to behave, the question mode, the reference guide
+    /// and the engine catalog. "Use your own AI" copies exactly this, so any chat gets what the built-in one gets.
+    /// </summary>
+    public string BuildSystemPrompt(string askMode)
     {
         return ConversationInstructions + "\n\n" + AskModeInstructions(askMode) +
                "\n\n# CGE REFERENCE GUIDE\n\n" + LoadGuide(_env.ContentRootPath)
