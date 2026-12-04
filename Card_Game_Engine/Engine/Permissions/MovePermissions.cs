@@ -1,3 +1,4 @@
+using Card_Game_Engine.Engine.Cells;
 using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums.ParameterOptions.ActionOptions;
@@ -71,7 +72,14 @@ public class MovePermissionSettings
 public record MoveTarget(int To, List<int>? Visibilities);
 
 /// <summary>A cell a player may take the top card from, and where it may go.</summary>
-public record MoveSource(int From, List<MoveTarget> Targets);
+public record MoveSource(int From, List<MoveTarget> Targets)
+{
+    /// <summary>
+    /// For a cell where any card may be taken: the cards (ids) this player may take now; the board lets them pick
+    /// one of these. Null for a cell where only the top card can be taken.
+    /// </summary>
+    public List<int>? CardIds { get; init; }
+}
 
 /// <summary>
 /// Works out which hand moves a player may make. The same answer feeds the move map sent to players
@@ -103,19 +111,34 @@ public static class MovePermissionEngine
 
         foreach (var cell in usable)
         {
-            if (cell.Cards.Count == 0 || !evaluator.Decide(cell.Id, PermissionDirectionEnum.TakeFrom).Allowed)
+            if (cell.Cards.Count == 0) continue;
+            List<int>? cardIds = null;
+            if (cell.Take == CellTakeEnum.Any)
+            {
+                // Each card is decided on its own: "here" in a take-from condition is the card taken.
+                cardIds = cell.Cards.Where(card => evaluator.Decide(cell.Id, PermissionDirectionEnum.TakeFrom, card).Allowed)
+                    .Select(card => card.Id).ToList();
+                if (cardIds.Count == 0) continue;
+            }
+            else if (!evaluator.Decide(cell.Id, PermissionDirectionEnum.TakeFrom, cell.Cards[0]).Allowed)
+            {
                 continue;
+            }
+
             var targets = drops.Where(d => d.Cell != cell.Id)
                 .Select(d => new MoveTarget(d.Cell, d.Decision.Visibilities))
                 .ToList();
-            if (targets.Count > 0) result.Add(new MoveSource(cell.Id, targets));
+            if (targets.Count > 0) result.Add(new MoveSource(cell.Id, targets) { CardIds = cardIds });
         }
 
         return result;
     }
 
-    /// <summary>Null when the move is allowed, else a short reason to show the player.</summary>
-    public static string? CheckMove(Room room, int? playerId, int from, int to, int visibility)
+    /// <summary>
+    /// Null when the move is allowed, else a short reason to show the player. <paramref name="cardId"/> names the
+    /// card taken; it may be any card of a cell where any card may be taken, else only the top card (null = top).
+    /// </summary>
+    public static string? CheckMove(Room room, int? playerId, int from, int to, int visibility, int? cardId = null)
     {
         var grid = room.Grid;
         if (from < 0 || from >= grid.Count || to < 0 || to >= grid.Count || from == to)
@@ -127,8 +150,15 @@ public static class MovePermissionEngine
         if (grid[from].Unused || grid[to].Unused) return "That cell isn't used in this game.";
         if (grid[from].Cards.Count == 0) return "There is no card there.";
 
-        if (!evaluator.Decide(from, PermissionDirectionEnum.TakeFrom).Allowed)
-            return $"You can't take cards from {CellName(room, from)} right now.";
+        var card = cardId == null ? grid[from].Cards[0] : grid[from].Cards.FirstOrDefault(c => c.Id == cardId);
+        if (card == null) return $"That card isn't on {CellName(room, from)} any more.";
+        if (card != grid[from].Cards[0] && grid[from].Take != CellTakeEnum.Any)
+            return $"Only the top card can be taken from {CellName(room, from)}.";
+
+        if (!evaluator.Decide(from, PermissionDirectionEnum.TakeFrom, card).Allowed)
+            return grid[from].Take == CellTakeEnum.Any
+                ? $"You can't take that card from {CellName(room, from)} right now."
+                : $"You can't take cards from {CellName(room, from)} right now.";
 
         var drop = evaluator.Decide(to, PermissionDirectionEnum.DropOnto);
         if (!drop.Allowed) return $"You can't put cards on {CellName(room, to)} right now.";
@@ -175,14 +205,15 @@ public static class MovePermissionEngine
             return new Evaluator(settings.DenyByDefault, active, room, player);
         }
 
-        public Decision Decide(int cell, PermissionDirectionEnum direction)
+        /// <param name="taking">The card being taken (take-from decisions): what "here" card references read.</param>
+        public Decision Decide(int cell, PermissionDirectionEnum direction, Card? taking = null)
         {
             // The lowest matching entry wins, so look from the bottom up.
             for (var i = _active.Count - 1; i >= 0; i--)
             {
                 var entry = _active[i];
                 if (!entry.Covers(direction) || (entry.Cells.Count > 0 && !entry.Cells.Contains(cell))) continue;
-                if (_room != null && Expression.UsesHere(entry.When) && !ConditionHolds(_room, entry, _player, cell)) continue;
+                if (_room != null && Expression.UsesHere(entry.When) && !ConditionHolds(_room, entry, _player, cell, taking)) continue;
                 if (entry.Effect == PermissionEffectEnum.Deny) return new Decision(false, null);
                 var visibilities = direction == PermissionDirectionEnum.DropOnto && entry.Visibilities.Count > 0
                     ? entry.Visibilities
@@ -194,12 +225,13 @@ public static class MovePermissionEngine
         }
 
         /// <summary>A broken condition is reported to the host and the entry is left out.</summary>
-        private static bool ConditionHolds(Room room, MovePermission entry, int player, int? cell = null)
+        private static bool ConditionHolds(Room room, MovePermission entry, int player, int? cell = null,
+            Card? taking = null)
         {
             if (string.IsNullOrWhiteSpace(entry.When)) return true;
             try
             {
-                var context = new ExpressionContext(room, GameSnapshot.LiveOf(room), player, cell: cell);
+                var context = new ExpressionContext(room, GameSnapshot.LiveOf(room), player, cell: cell, taking: taking);
                 return Expression.Evaluate(entry.When, context).AsBool();
             }
             catch (ExpressionException e)

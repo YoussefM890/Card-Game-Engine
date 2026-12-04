@@ -45,6 +45,9 @@
             <app-grid
               #board
               (cellClick)="onCellClick($event)"
+              (cardClick)="onCardClick($event.cell, $event.cardId)"
+              [pickableCards]="selectedCellId === null || pickedCardId !== null ? cardsBySource : null"
+              [pickedCard]="pickedCard"
               [blockedCells]="blockedCells"
               [cols]="cols"
               [grid]="grid"

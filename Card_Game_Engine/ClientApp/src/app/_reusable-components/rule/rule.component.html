@@ -25,6 +25,7 @@
     <button (click)="collapsed = false" class="summary" type="button">{{ summary }}</button>
   }
 
+  @if (bodyBuilt) {
   <div [hidden]="collapsed" class="steps">
     <!-- WHEN / IF: the triggers -->
     <div class="step-group cat-trigger">
@@ -144,4 +145,5 @@
       </button>
     </div>
   </div>
+  }
 </div>

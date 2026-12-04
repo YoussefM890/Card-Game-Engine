@@ -1,5 +1,8 @@
-import {ChangeDetectorRef, Component, Input, OnInit, input, output, inject} from '@angular/core';
+import {ChangeDetectorRef, Component, Input, OnInit, computed, input, output, inject} from '@angular/core';
+import {cellAreas} from "../../shared/functions/cell-areas";
 import {CardComponent} from "../card/card.component";
+import {CellCardsComponent} from "../cell-cards/cell-cards.component";
+import {Facing} from "../cell-cards/cell-layouts";
 import {MatGridListModule} from "@angular/material/grid-list";
 import {NgStyle} from "@angular/common";
 
@@ -13,6 +16,7 @@ import {CssStyle} from "../../shared/models/classes/css-style";
   selector: 'app-grid',
   imports: [
     CardComponent,
+    CellCardsComponent,
     MatGridListModule,
     NgStyle,
   ],
@@ -36,13 +40,33 @@ export class GridComponent implements OnInit {
   readonly unusedCells = input<number[] | null>(null);
   /** Builder preview: the cell the starting deck is placed in. */
   readonly deckCell = input<number | null>(null);
+  /** Builder preview: merged cells (cell id → the bottom-right corner it covers to). */
+  readonly merges = input<Record<number, number> | null>(null);
+  /** Builder preview: the first corner picked while merging (it glows). */
+  readonly mergeStart = input<number | null>(null);
+  /** Builder preview: a short note on cells with a layout or take setting ("Fan · any card"). */
+  readonly cellBadges = input<Record<number, string> | null>(null);
+
+  /** Builder preview: where merged cells are and which squares they cover. */
+  readonly builderAreas = computed(() => {
+    const merges = this.merges() ?? {};
+    const grid: Record<number, { mergeTo: number }> = {};
+    for (const key of Object.keys(merges)) grid[Number(key)] = {mergeTo: merges[Number(key)]};
+    return cellAreas(grid, this.cols(), this.rows());
+  });
   /** Play grids: cells greyed out because the selected card can't go there. */
   readonly blockedCells = input<Set<number> | null>(null);
   /** Play grids: cells you may pick a card up from right now (they glow softly). */
   readonly movableCells = input<Set<number> | null>(null);
   /** Play grids: drawn on the table (felt) instead of as plain boxes. */
   readonly onTable = input(false);
+  /** Play grids: per cell where any card may be taken, the cards the viewer may pick now. */
+  readonly pickableCards = input<Map<number, Set<number>> | null>(null);
+  /** Play grids: the single card picked up from a cell where any card may be taken. */
+  readonly pickedCard = input<{ cell: number, cardId: number } | null>(null);
   readonly cellClick = output<any>();
+  /** A card clicked inside a spread-out cell (fan, row...): the board decides whether it's a pick or a drop. */
+  readonly cardClick = output<{ cell: GridItem, cardId: number }>();
   mode: GridDisplayMode = GridDisplayMode.DEFAULT;
   previousIndex: number = null;
 
@@ -67,6 +91,47 @@ export class GridComponent implements OnInit {
 
   onCellClick(item: any) {
     this.cellClick.emit(item); // Emit the selected card data
+  }
+
+  onCardClick(item: GridItem, cardId: number, event: MouseEvent) {
+    event.stopPropagation();
+    this.cardClick.emit({cell: item, cardId});
+  }
+
+  isMerged(item: GridItem): boolean {
+    return !!item.area && (item.area.rows > 1 || item.area.cols > 1);
+  }
+
+  /** Each cell is placed where the board puts it (a merged one spans its rectangle). */
+  /** Builder preview: a square's place (a merged cell spans its rectangle). */
+  indexRow(value: number): string {
+    const area = this.builderAreas().areas.get(value);
+    return area ? `${area.row + 1} / span ${area.rows}` : `${Math.floor(value / this.cols()) + 1}`;
+  }
+
+  indexCol(value: number): string {
+    const area = this.builderAreas().areas.get(value);
+    return area ? `${area.col + 1} / span ${area.cols}` : `${(value % this.cols()) + 1}`;
+  }
+
+  /**
+   * Which way a cell's cards face: towards the middle of the table as seen on this screen (the grid is already
+   * turned for the viewer), so the other players' hands are held towards the table like real hands.
+   */
+  facing(item: GridItem): Facing {
+    if (!item.area) return 'up';
+    const dRow = (item.area.row - 1 + item.area.rows / 2 - this.rows() / 2) / this.rows();
+    const dCol = (item.area.col - 1 + item.area.cols / 2 - this.cols() / 2) / this.cols();
+    if (Math.abs(dRow) >= Math.abs(dCol)) return dRow < 0 ? 'down' : 'up';
+    return dCol < 0 ? 'right' : 'left';
+  }
+
+  areaRow(item: GridItem): string | null {
+    return item.area ? `${item.area.row} / span ${item.area.rows}` : null;
+  }
+
+  areaCol(item: GridItem): string | null {
+    return item.area ? `${item.area.col} / span ${item.area.cols}` : null;
   }
 
   range(n: number): number[] {

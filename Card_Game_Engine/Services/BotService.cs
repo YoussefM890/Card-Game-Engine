@@ -74,9 +74,10 @@ public class BotService
         if (intention.Kind == BotIntentionKindEnum.Move)
         {
             var problem = MovePermissionEngine.CheckMove(room, playerId, intention.From, intention.To,
-                intention.Visibility);
+                intention.Visibility, intention.CardId);
             if (problem != null) return problem;
-            room.RuleService.ProcessActions(new List<Action> { HandMove(intention.From, intention.To, intention.Visibility) },
+            room.RuleService.ProcessActions(
+                new List<Action> { HandMove(intention.From, intention.To, intention.Visibility, intention.CardId) },
                 userId, $"{room.GetPlayer(playerId)?.Role ?? "A bot"} (bot): {intention.Text}");
         }
         else
@@ -100,14 +101,19 @@ public class BotService
         room.AutoBotMovesInARow,
         AutoMoveCap);
 
-    /// <summary>The move a person or bot makes by hand: the top card of one cell onto another.</summary>
-    public static Action HandMove(int from, int to, int visibility)
+    /// <summary>
+    /// The move a person or bot makes by hand: one card of a cell onto another: the named card (a cell where any
+    /// card may be taken) or the top card.
+    /// </summary>
+    public static Action HandMove(int from, int to, int visibility, int? cardId = null)
     {
         var action = new Action { Id = (int)ActionEnum.MoveCard };
         action.Parameters.Add(new Parameter { Id = (int)ActionParameterEnum.FromPosition, Value = from.ToString() });
         action.Parameters.Add(new Parameter { Id = (int)ActionParameterEnum.ToPosition, Value = to.ToString() });
         action.Parameters.Add(new Parameter { Id = (int)ActionParameterEnum.CardCount, Value = "1" });
         action.Parameters.Add(new Parameter { Id = (int)ActionParameterEnum.Visibility, Value = visibility.ToString() });
+        if (cardId != null)
+            action.Parameters.Add(new Parameter { Id = (int)ActionParameterEnum.Card, Value = cardId.Value.ToString() });
         return action;
     }
 
@@ -139,10 +145,12 @@ public class BotService
         var visibility = target.Visibilities is { Count: > 0 } allowed
             ? allowed[Random.Shared.Next(allowed.Count)]
             : (int)VisibilityOptionEnum.Cell;
-        var card = room.Grid[source.From].Cards.FirstOrDefault()?.Name ?? "a card";
+        var cells = room.Grid[source.From].Cards;
+        int? cardId = source.CardIds is { Count: > 0 } ids ? ids[Random.Shared.Next(ids.Count)] : null;
+        var card = (cardId == null ? cells.FirstOrDefault() : cells.FirstOrDefault(c => c.Id == cardId))?.Name ?? "a card";
         var text = $"Move {card} from {MovePermissionEngine.CellName(room, source.From)} to " +
                    $"{MovePermissionEngine.CellName(room, target.To)} ({VisibilityName(visibility)})";
-        return new BotIntention(BotIntentionKindEnum.Move, text, source.From, target.To, visibility);
+        return new BotIntention(BotIntentionKindEnum.Move, text, source.From, target.To, visibility, CardId: cardId);
     }
 
     private static string VisibilityName(int visibility) => (VisibilityOptionEnum)visibility switch

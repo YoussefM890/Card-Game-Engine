@@ -22,7 +22,9 @@ public class ChoiceValueTests
              "options": {{Options(Suits)}}},
             {"id": 3, "name": "Trump", "type": 2, "scope": 0, "initialValue": "Spades",
              "options": {{Options(Suits)}}},
-            {"id": 4, "name": "Round", "type": 0, "scope": 0, "initialValue": "1"}
+            {"id": 4, "name": "Round", "type": 0, "scope": 0, "initialValue": "1"},
+            {"id": 5, "name": "Asked For", "type": 2, "scope": 0, "initialValue": "1",
+             "options": {{Options("""["Nothing", "Ace", "7", "8", "9", "10", "Jack", "Queen"]""")}}}
           ],
           "startingDeck": [
             {"value": 12, "suit": 4}, {"value": 11, "suit": 1}, {"value": 1, "suit": 3}, {"value": 7, "suit": 2},
@@ -116,5 +118,17 @@ public class ChoiceValueTests
             Card_Game_Engine.Engine.GameSnapshot.LiveOf(game.Room));
         Assert.Equal("Follow Spades with the Queen of Spades",
             Card_Game_Engine.Engine.Actions.ShowMessageAction.Fill("Follow {[Lead Suit]} with the {[Name:1]}", context));
+    }
+
+    [Fact]
+    public void A_choice_named_like_a_number_is_set_by_its_name_not_by_the_id_with_that_number()
+    {
+        // "7" is option 3 and "Jack" option 7: setting [Rank] 7 must give "7", not option 7 (Jack). (Go Fish, v0.35)
+        var game = NewGame();
+        Assert.Equal("Nothing", game.Shown("Asked For")); // a stored id still works when no option has that name
+        game.Place("7 of Diamonds", 1);
+        game.Set("Asked For", "[Rank:1]");
+        Assert.Equal("7", game.Shown("Asked For"));
+        Assert.True(game.Eval("[Rank:1] = [Asked For]").AsBool());
     }
 }

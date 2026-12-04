@@ -38,10 +38,11 @@ public sealed class RunState
     public List<QueuedAction> Queue { get; private init; } = new();
 
     /// <summary>
-    /// Actions fired automatically by state checks are not queued twice while one is waiting (protection against
-    /// trigger loops). Actions listed by a rule or button all run, even identical ones.
+    /// An action fired automatically by a state check is not queued again while it is still waiting (protection
+    /// against trigger loops). It is the same action of the same rule that is meant (compared by reference): a rule
+    /// that lists the same action twice ("draw a card" twice) runs it twice, also when a condition fires the rule.
     /// </summary>
-    public HashSet<Action> Waiting { get; private init; } = new();
+    public HashSet<Action> Waiting { get; private init; } = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>The "finish first" rule being run and the state before its first action (compared after its last).</summary>
     public object? Group { get; set; }
@@ -63,7 +64,7 @@ public sealed class RunState
     public RunState Copy() => new(UserId, EventText)
     {
         Queue = new List<QueuedAction>(Queue),
-        Waiting = new HashSet<Action>(Waiting),
+        Waiting = new HashSet<Action>(Waiting, ReferenceEqualityComparer.Instance),
         Group = Group,
         GroupBefore = GroupBefore,
         Executed = Executed,

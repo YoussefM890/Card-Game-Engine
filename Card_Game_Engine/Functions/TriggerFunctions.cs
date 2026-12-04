@@ -8,22 +8,25 @@ namespace Card_Game_Engine.Functions;
 
 public static class TriggerFunctions
 {
+    /// <param name="cardCount">How many cards moved; 0 = any number (at least one).</param>
     public static bool IsCardMoved(List<GridItem> before, List<GridItem> after, int? from, int? to, int? cardCount)
     {
+        bool Matches(int moved) => cardCount == 0 ? moved > 0 : moved == cardCount;
+
         bool fromCondition = true, toCondition = true;
 
         if (from != null)
         {
             var fromCountBefore = before[from.Value].Cards.Count;
             var fromCountAfter = after[from.Value].Cards.Count;
-            fromCondition = fromCountBefore - fromCountAfter == cardCount;
+            fromCondition = Matches(fromCountBefore - fromCountAfter);
         }
 
         if (to != null)
         {
             var toCountBefore = before[to.Value].Cards.Count;
             var toCountAfter = after[to.Value].Cards.Count;
-            toCondition = toCountAfter - toCountBefore == cardCount;
+            toCondition = Matches(toCountAfter - toCountBefore);
         }
 
         return fromCondition && toCondition;

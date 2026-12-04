@@ -1,3 +1,4 @@
+using Card_Game_Engine.Engine.Cells;
 using Card_Game_Engine.Models.CreateGame.Classes;
 using Card_Game_Engine.Models.Global.Enums;
 using Card_Game_Engine.Services;
@@ -271,7 +272,8 @@ public class Room
     public List<string> LoadGame(global::CreateGame createGame)
     {
         // The grid first, then the starting deck on it
-        CardContainerService.ClearAndCreateEmptyGrid(createGame.Width, createGame.Height, createGame.Grid);
+        var setupProblems = CardContainerService.ClearAndCreateEmptyGrid(createGame.Width, createGame.Height,
+            createGame.Grid);
         CardContainerService.SetStartingDeck(createGame.StartingDeck, createGame.StartingPosition);
         PendingMotions.Clear();
         AnimationBusyUntil = DateTime.MinValue;
@@ -302,7 +304,8 @@ public class Room
         FormulaNames = Expression.MultiWordNames(Players, Teams, Variables);
         ResetVariables();
         (CardValues, var problems) = CardValueTable.Build(this);
-        return problems;
+        setupProblems.AddRange(problems);
+        return setupProblems;
     }
 
     /// <summary>The game as Save &amp; play sent it: Restart / Play again rebuild from it.</summary>
@@ -363,7 +366,7 @@ public class Room
             {
                 Kind = CardMotionKindEnum.Move, Step = step, From = position, To = startingPosition,
                 Count = cell.Cards.Count,
-                TopCard = new CardTransfer(top.Id, top.FaceValue, top.Suit, top.Name, true),
+                TopCard = CardTransfer.Of(top),
                 SeenBy = PlayersWhoSee(top, cell),
                 SeenBySpectators = CanSee(top, cell, null),
             });
@@ -395,26 +398,30 @@ public class Room
 
         return Grid.Select(item =>
         {
+            // A face-down card is sent without anything that identifies it (not even its id, which would let
+            // a player follow a card they saw earlier): the browser only learns there is a card.
+            CardTransfer Seen(Card card) =>
+                DetermineCardVisibility(card, item, playerId) ? CardTransfer.Of(card) : CardTransfer.FaceDown();
+
             var topCard = item.Cards.FirstOrDefault();
-            CardTransfer? topCardTransfer = null;
-
-            if (topCard != null)
-            {
-                bool isFaceUp = DetermineCardVisibility(topCard, item, playerId);
-
-                // A face-down card is sent without anything that identifies it (not even its id, which would let
-                // a player follow a card they saw earlier): the browser only learns there is a card.
-                topCardTransfer = isFaceUp
-                    ? new CardTransfer(topCard.Id, topCard.FaceValue, topCard.Suit, topCard.Name, true)
-                    : CardTransfer.FaceDown();
-            }
+            // Layouts that spread the cards out get as many as they show, from the top (each by the same rule).
+            var shown = CellLayouts.ShowsSeveral(item.Layout)
+                ? item.Cards.Take(CellLayouts.ShownCount(item.Layout)).Select(Seen).ToList()
+                : null;
 
             return new GridTransferItem
             {
                 Id = item.Id,
-                TopCard = topCardTransfer,
+                TopCard = topCard == null ? null : shown?[0] ?? Seen(topCard),
+                Cards = shown,
+                Count = item.Cards.Count,
                 Label = item.Label,
                 Unused = item.Unused,
+                SpanColumns = item.SpanColumns,
+                SpanRows = item.SpanRows,
+                CoveredBy = item.CoveredBy,
+                Layout = item.Layout == CellLayoutEnum.Pile ? null : CellLayouts.Name(item.Layout),
+                Take = item.Take == CellTakeEnum.Top ? null : CellLayouts.Name(item.Take),
             };
         }).ToList();
     }
@@ -433,8 +440,12 @@ public class Room
             // as the board); everyone else sees a card back fly.
             var saw = playerId is { } p ? motion.SeenBy.Contains(p) : motion.SeenBySpectators;
             var card = motion.TopCard != null && saw ? motion.TopCard : null;
+            var cards = motion.Landed?.Select(landed =>
+                (playerId is { } id ? landed.SeenBy.Contains(id) : landed.SeenBySpectators)
+                    ? landed.Card
+                    : CardTransfer.FaceDown()).ToList();
             motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, motion.Count, card,
-                motion.Seconds));
+                motion.Seconds, cards));
         }
 
         return motions;

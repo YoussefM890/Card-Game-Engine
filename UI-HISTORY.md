@@ -4,6 +4,22 @@ The app's look, version by version (newest first). Each version shows only the s
 Up to v0.28 the screens come in light and dark; from v0.29 the app has themes and screens are shown in Felt Lounge.
 
 <details open>
+<summary><b>v0.35</b>: table layout: merged cells, hands held in a fan, take any card</summary>
+
+
+## Builder: Board (Merge cells and Card layout: Pile, Scatter, Fan, Row, Grid, Cascade; players may take the top card or any card)
+![Builder: Board](screenshots/v0.35/builder-board.png)
+## Play table (Crazy Eights: hands held in a fan, the others' hands as backs, a scattered discard pile)
+![Play table](screenshots/v0.35/play-table.png)
+## Also in v0.35 (no new screen)
+- Sort Cards action: puts the cards of a cell in order (Sort By, Then By, Direction); the cards slide to their new places together.
+- Cards fly to their own place in a fan, row or scatter, and the cards already there slide to make room. A scatter pile shows every card.
+- Library button in the builder's top bar: the host picks another ready-made game from inside a room (`Play` takes everyone to the lobby, `Edit` opens a copy).
+- Library games rebuilt: Hearts (with the 3-card pass), Spades, Old Maid, Blackjack and Crown & Sabotage hold hands as fans and sort them after the deal.
+
+</details>
+
+<details>
 <summary><b>v0.34</b>: Friends Beta: ready-made games, My games, invite links and your own AI</summary>
 
 

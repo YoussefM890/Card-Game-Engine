@@ -1,4 +1,4 @@
-# CGE game guide for AI (v0.30)
+# CGE game guide for AI (v0.35)
 
 You build card games for the Card Game Engine (CGE) as one JSON object. This guide is short on purpose: read all of
 it. The ENGINE CATALOG after it is generated from the engine and is the authority on every trigger, action and
@@ -14,23 +14,30 @@ one that fits (trick-taking, capture, shedding, …). Part 4 is a complete small
 Check every line before you answer. Each one comes from a real game that broke.
 
 **Board**
-1. **A player who chooses among N cards needs N cells, one card each.** A cell shows and gives only its top card.
-   A 9-card hand is 9 cells; a 4-card market everyone picks from is 4 cells. Only piles nobody picks from (draw
-   deck, discard, trick piles, burn pile) are single cells.
+1. **A hand is one merged cell along its seat's side, held as a fan, where the player takes any card:**
+   `"43": {"mergeTo": 47, "layout": "fan", "take": "any", "visibility": 4, "visibleTo": [-1], "label": "Seat 1 hand"}`.
+   Deal into it with one Move Cards (Card Count 9 to that cell); the hand can grow and shrink freely. A plain cell
+   gives only its top card, so piles nobody picks from (draw deck, discard, trick piles) stay plain cells, or a
+   merged `"scatter"` cell for a messy discard. A row of cards everyone picks from (a market) is one merged cell with
+   `"layout": "row"` and `"take": "any"`.
 2. **Each player's cells are on their own side** (perspective: 1 bottom, 2 top, 3 left, 4 right): their hand row or
    column at that edge, their play spot just inside it. Cell id = row × width + column (0-based).
 3. Shared cells (table, deck, market) go near the middle **when the game allows it**; symmetry is nice, not
    required. Never rebuild a correct board only to make it symmetric.
 4. Leave cells the game doesn't use out of `"grid"` (or mark them `"unused": true` to shape the table). Label every
    used cell (`"label": "Seat 1 hand"`).
+   **Keep the board small: every row makes all the cards smaller.** At most 7 rows as each seat sees it (players on
+   the left and right see the board turned, so its width is their height): 4 players 7 × 7, 3 players (bottom, left,
+   right) 7 × 6, 2 players (top, bottom) at most 7 rows, width is free. A hand needs no square per card: a 5-square
+   fan holds 13 cards. No empty rows or columns at the edges.
 
 **Moves and permissions**
 5. Every game with 2+ players uses move permissions (`"modules"` includes `"permissions"`,
    `"denyByDefault": true`). A player may take only from **their own** cells and the shared ones, never from
    another player's private cell (not even a partner's).
-6. "One card per turn" = the drop permission requires the target to be empty: `cards(82) = 0`.
-7. Follow-suit and other "which card may I play" rules = **one take permission per seat** whose `when` uses
-   `here` (the hand cell being checked): `[Suit:here] = [Lead Suit]` (see Recipe A).
+6. "One card per turn" = the drop permission requires the target to be empty: `cards(31) = 0`.
+7. Follow-suit and other "which card may I play" rules = **one take permission per seat** on its hand whose `when`
+   reads **the card being taken** with `here`: `[Suit:here] = [Lead Suit]`, `[Rank:here] = 8` (see Recipe A).
 8. An entry with no players and no teams is open to everyone: give every entry its players or teams.
 
 **Variables and formulas**
@@ -52,18 +59,21 @@ Check every line before you answer. Each one comes from a real game that broke.
 16. Turn-order changes inside a trick/phase must not hand the turn back to someone who already played.
 
 **Ending**
-17. The game ends with the **End Game** action (title + message). It shows the win card, stops buttons and moves,
+17. The step other rules wait for (the next phase) goes **last in the branch that changes the values**: if inner
+    rules add the scores, each inner rule sets `Phase = Round over` itself as its last action; the parent setting
+    it would let the next rule look at the old scores.
+18. The game ends with the **End Game** action (title + message). It shows the win card, stops buttons and moves,
     and the host gets Play again (which resets everything to the start by itself). Don't add your own "Play again"
     or "Reset scores" buttons.
 
 **Delivery**
-18. Parameter values are strings. Leave out parameters that only repeat their default (Card Count 1, Visibility
+19. Parameter values are strings. Leave out parameters that only repeat their default (Card Count 1, Visibility
     Cell, Behavior On Change, Steps 1, Amount 1).
-19. **Keep the JSON short; long answers get cut off.** Use the short forms everywhere: grid keys that name several
-    cells (`"111-119"`, `"11,22,33"`) with no `id` and no empty lists; parameters as an object
+20. **Keep the JSON short; long answers get cut off.** Use the short forms everywhere: grid keys that name several
+    cells (`"43-47"`, `"7,14,21"`) with no `id` and no empty lists; parameters as an object
     (`"parameters": {"12": "4", "9": "Spades"}`); leave out empty `"rules"`, `"actions"` and `"parameters"`.
-    Never shrink the game itself (fewer hand cells, merged cells) to make it shorter.
-20. In message text, `{[Score:Gold]}` shows the value; `[Score:Gold]` without braces is shown as written.
+    Never shrink the game itself (fewer cards, fewer players) to make it shorter.
+21. In message text, `{[Score:Gold]}` shows the value; `[Score:Gold]` without braces is shown as written.
 
 ---
 
@@ -74,15 +84,16 @@ Check every line before you answer. Each one comes from a real game that broke.
 ```json
 {
   "name": "My Game",
-  "width": 5, "height": 5,
-  "startingPosition": 12,
+  "width": 7, "height": 7,
+  "startingPosition": 24,
   "modules": ["variables", "permissions", "teams"],
   "teams": [{"id": 1, "name": "Gold"}, {"id": 2, "name": "Shadow"}],
   "players": [{"id": -1, "role": "Seat 1", "description": "Bottom", "perspective": 1, "teamId": 1}],
   "variables": [],
   "permissions": {"denyByDefault": true, "entries": []},
-  "grid": {"12": {"visibility": 3, "label": "Draw deck"},
-           "111-119": {"visibility": 4, "visibleTo": [-1], "label": "Seat 1 hand"}},
+  "grid": {"24": {"visibility": 3, "label": "Draw deck"},
+           "43-47": {"merged": true, "layout": "fan", "take": "any", "visibility": 4, "visibleTo": [-1],
+                     "label": "Seat 1 hand"}},
   "startingDeck": [{"value": 5, "suit": 1}],
   "manualTriggers": [],
   "rules": []
@@ -102,8 +113,18 @@ Check every line before you answer. Each one comes from a real game that broke.
 | 3 | nobody sees them (face down) |
 | 4 | only `visibleTo` players and `visibleToTeams` teams see them |
 
-A grid key may name several cells that share the entry: a range `"111-119"`, a list `"11,22,33"`, or both
+A grid key may name several cells that share the entry: a range `"8-12"`, a list `"7,14,21"`, or both
 `"1-3,7"`. Each cell gets its own copy (its id is the cell number).
+
+**Merged cells, layouts and taking any card** (three separate settings on a cell; all optional):
+
+- `"mergeTo": N`: the cell becomes the rectangle from itself (top-left corner) to cell N (bottom-right corner), one
+  cell with one id. The other squares are covered: never use their ids. Merged areas must not overlap.
+- `"layout"`: how the cards are drawn, looks only: `pile` (default, only the top card shows), `scatter` (a messy
+  pile, cards a little off and turned), `fan` (a hand held in an arc), `row` (side by side), `grid` (neat rows),
+  `cascade` (a column stepping down, solitaire).
+- `"take": "any"`: players may pick any card of the cell (default `top`: only the top card). Use it for hands and
+  markets; the layout should show the cards (fan, row, grid, cascade), not `pile` or `scatter`.
 
 Cards take their cell's visibility when they land (Move Cards' default "Cell"). A Move Cards action can give the
 moved cards their own visibility instead: `"visibleTo"` players and/or `"visibleToTeams"` teams (they add up), e.g.
@@ -130,20 +151,21 @@ a shared Vault whose cards only Gold sees this round.
  "exceptions": [{"when": "[Rank] = Ace", "value": "14"}]}
 ```
 
-Card variables can't change during play; read them in formulas (`[Strength:82]`, `total([Treasure], 82, 62)`).
+Card variables can't change during play; read them in formulas (`[Strength:31]`, `total([Treasure], 31, 25)`).
 
 ## 2.4 Formulas
 
-- References: `[Round]`, `[Score:Gold]` (team value), `[Swapped:me]` (player value), `[Strength:82]` (card variable
-  of the top card in cell 82), built-in card values `[Rank]`, `[Suit]`, `[Color]`, `[Name]`.
+- References: `[Round]`, `[Score:Gold]` (team value), `[Swapped:me]` (player value), `[Strength:31]` (card variable
+  of the top card in cell 31, the card that arrived there last), built-in card values `[Rank]`, `[Suit]`,
+  `[Color]`, `[Name]`. To look at a whole hand use counts: `rank(43, 8)`, `suit(43, Hearts)`, `cards(43)`.
 - `me` = the player who pressed the button or moved the card (in button and permission conditions: the player
   looking at it).
 - Operators: `+ - * /` (division rounds down), `= <> < > <= >=`, `and or not`, parentheses. Yes/No counts as 1/0
-  in arithmetic: `20 * ([Suit:82] = [Trump])`.
+  in arithmetic: `20 * ([Suit:31] = [Trump])`.
 - Functions: `cards(16, 18)` cards in cells; `suit(16, 17, Hearts)` / `rank(16, 7)` how many of a suit/rank;
   `total([Points], 9, 10)` a card value added over cells; `max min sum avg count` over every player's/team's value;
   `abs(x)`; `odd(x)`, `even(x)`; `mod(a, b)`.
-- A choice copied into another choice keeps its name: Set Lead Suit to `[Suit:38]` gives "Spades". A choice used as
+- A choice copied into another choice keeps its name: Set Lead Suit to `[Suit:17]` gives "Spades". A choice used as
   a number is its position (a card rank: Ace 1, Jack 11).
 
 ## 2.5 Rules
@@ -157,6 +179,8 @@ Card variables can't change during play; read them in formulas (`[Strength:82]`,
 - A rule fires when **any** of its triggers matches. Event triggers: Game Start (0), buttons (negative ids), Card
   Moved (1). Condition (8, `{"id": 13, "value": "<formula>"}`) fires when its formula **becomes** true (On Change,
   the default) or after every action while true (Continuous, `{"id": 11, "value": "1"}`; rarely what you want).
+- Card Moved (1): 1 from cell, 2 to cell, 0 how many cards moved at once (default 1; **0 = any number**, e.g. a
+  hand-over of several cards).
 - Inner rules (`"rules"`) are branches: checked when the parent fires, run after the parent's actions.
 - Game Start and buttons only start top-level rules, never inner ones.
 - `"parameters"` maps parameter id → value (`{"12": "7", "9": "15"}`); the long form
@@ -167,8 +191,9 @@ Common actions (full list and every parameter in the catalog):
 
 | action | id | key parameters |
 |---|---|---|
-| Move Cards | 2 | 1 from cell / 7 from cells, 2 to cell / 8 to cells (Card Count goes to **each**), 0 count (0 = all), 4 visibility, 11 visible to players, 17 visible to teams |
+| Move Cards | 2 | 1 from cell / 7 from cells, 2 to cell / 8 to cells (Card Count goes to **each**), 0 count (0 = all), 23 which cards (a condition on each card: `[Rank:here] = [Asked For]`), 22 leave on top (that many top cards stay), 4 visibility, 11 visible to players, 17 visible to teams |
 | Shuffle | 3 | 5 cell |
+| Sort Cards | 13 | 5 cells, 24 sort by (a formula per card: `[Suit:here]`), 25 then by (for ties: `[Strength:here]`), 26 direction (0 low to high: lowest at the left of a fan, highest on top; 1 high to low) |
 | Set Variable | 6 | 12 variable, 9 value or formula, 10 players, 13 teams |
 | Add To Variable | 7 | 12 variable, 9 amount (formula ok), 10 players, 13 teams |
 | Advance Variable | 8 | 12 variable (next turn / next phase / +1), 9 steps, 14 order (a Player list) |
@@ -191,7 +216,7 @@ Common actions (full list and every parameter in the catalog):
 ## 2.7 Permissions
 
 ```json
-{"effect": 0, "playerIds": [-1], "teamIds": [], "cells": [111], "direction": 0, "visibilities": [],
+{"effect": 0, "playerIds": [-1], "teamIds": [], "cells": [43], "direction": 0, "visibilities": [],
  "when": "[Phase] = Playing and [Turn] = me", "description": "Seat 1: play from this hand cell"}
 ```
 
@@ -199,9 +224,11 @@ Common actions (full list and every parameter in the catalog):
   on drop (e.g. [2] face up).
 - A move needs a take entry for the source **and** a drop entry for the target.
 - A broken `when` formula counts as false and is reported to the host.
-- In `when`, **`here`** is the cell being checked: `cards(here)`, `[Suit:here]`, `[Strength:here]`. One entry
-  covering a whole hand (`"cells": [111, 112, …, 119]`) with `[Suit:here] = [Lead Suit]` lets each card through on
-  its own merits.
+- In `when`, **`here`** is what is being checked: in a take entry, `[Suit:here]`, `[Rank:here]`, `[Strength:here]`
+  read **the card being taken** (any card of a `"take": "any"` hand), so one entry for the hand lets each card
+  through on its own merits; `cards(here)` is the cell's count.
+- Move Cards' **which cards** (23) uses `here` the same way, card by card: `rank(43, [Rank:here]) = 4` moves every
+  card of which the hand holds all four (a book).
 
 ---
 
@@ -211,29 +238,36 @@ Common actions (full list and every parameter in the catalog):
 
 Built and played in full: "Crown & Sabotage" (4 players, 2 teams, 40 cards). Use its shapes.
 
-**Board (11 × 11 for 4 players with 9-card hands):** each hand is a row/column of 9 one-card cells on its side
-(Seat 1 bottom row 111-119, Seat 3 top row 1-9, Seat 4 left column 11, 22, … 99, Seat 2 right column 21, 32, …
-109); each play slot just inside (Seat 1 82, Seat 3 38, Seat 4 58, Seat 2 62); draw deck in the centre (60);
-shared extras around it; one trick pile per team.
+**Board (7 × 7 for 4 players):**
+
+```
+row 0:  T   S3  S3  S3  S3  S3  T      hands: Seat 3 top "1": {"mergeTo": 5}, Seat 1 bottom "43": {"mergeTo": 47},
+row 1:  S4  .   .   .   .   .   S2     Seat 4 left "7": {"mergeTo": 35}, Seat 2 right "13": {"mergeTo": 41}
+row 2:  S4  .   x   p3  x   .   S2     play slots p around the deck: Seat 3 17, Seat 4 23, Seat 2 25, Seat 1 31
+row 3:  S4  .   p4  D   p2  .   S2     draw deck D in the centre (24)
+row 4:  S4  .   x   p1  x   .   S2     shared extras x on the diagonals (16, 18, 30, 32)
+row 5:  S4  .   .   .   .   .   S2     trick piles T in the corners (0, 6, 42, 48)
+row 6:  T   S1  S1  S1  S1  S1  T
+```
 
 **Variables:** Phase (Waiting, Dealing, Bidding, Trump, Playing, Scoring, Round over, Game over), Turn (Player),
 Dealer (Player), Round, Trump (choice: None + suits), Lead Suit (choice: None + suits), Cards Played, Trick,
 High Bid, Bidder (Player), Passes, per-team Round Points / Tricks Won / Score, card variables Strength and Points.
 
 **Phases as a chain:** Game Start → `Phase = Dealing`. Every round starts on `[Phase] = Dealing`: reset round
-variables, shuffle, deal 1 card to **each** hand cell (Move Cards, to cells = all hand cells), set Turn = `[Dealer]`
-then Advance Turn, `Phase = Bidding`.
+variables, shuffle, deal 9 cards to each hand (Move Cards, to cells = the 4 hands, Card Count 9), Sort Cards on the 4
+hands (by `[Suit:here]`, then `[Strength:here]`), set Turn = `[Dealer]` then Advance Turn, `Phase = Bidding`.
 
 **Bidding:** buttons Bid 15/18/21/24 + Pass, `shownWhen: [Phase] = Bidding`, `availableWhen: [Turn] = me and
 [High Bid] < 15` (Pass: `[High Bid] > 0 or [Passes] < 3` so the last player can't pass if nobody bid). A bid sets
 **Passes = 0 first**, then High Bid, Bidder = me, Advance Turn. Condition `[Phase] = Bidding and [Passes] = 3 and
 [High Bid] > 0` → Turn = `[Bidder]`, `Phase = Trump`. Trump buttons set Trump and move on.
 
-**Playing one card (permissions):** two entries per seat (cells = that seat's 9 hand cells, then its slot):
+**Playing one card (permissions):** two entries per seat (its hand, then its slot):
 
 ```
-take from HAND CELLS when: [Phase] = Playing and [Turn] = me and cards(SLOT) = 0
-  and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(HAND CELLS, [Lead Suit]) = 0)
+take from HAND when: [Phase] = Playing and [Turn] = me and cards(SLOT) = 0
+  and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(HAND, [Lead Suit]) = 0)
 drop onto SLOT when: [Phase] = Playing and [Turn] = me and cards(SLOT) = 0   (visibilities [2])
 ```
 
@@ -247,11 +281,11 @@ order:
 **Who wins the trick:** a card's power in the trick (repeat per slot cell):
 
 ```
-[Strength:82] + 20 * ([Suit:82] = [Trump]) + 10 * ([Suit:82] = [Lead Suit])
+[Strength:31] + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])
 ```
 
 Rule on `[Phase] = Playing and [Cards Played] = 4`: Pause 2, then one inner rule per seat:
-"my power > each other seat's power" → add `total([Points], 82, 62, 38, 58)` to that team's Round Points, +1 Tricks
+"my power > each other seat's power" → add `total([Points], 31, 25, 17, 23)` to that team's Round Points, +1 Tricks
 Won, move the 4 slots to that team's trick pile, Cards Played = 0, Lead Suit = None, Turn = that seat, +1 Trick.
 Exactly one seat's condition is true (the best card is trump or lead suit, and ranks don't repeat in a suit).
 
@@ -259,6 +293,12 @@ Exactly one seat's condition is true (the best card is trump or lead suit, and r
 `Phase = Scoring`. On `[Phase] = Scoring`: made bid / failed bid / defenders' points as inner rules, last
 `Phase = Round over`. On `[Phase] = "Round over"`: a team at the target and ahead → End Game; otherwise collect
 every card to the deck, +1 Round, Advance Dealer, `Phase = Dealing`.
+
+**Passing cards before play (Hearts):** one extra cell per seat next to its hand, seen only by that seat
+(`"layout": "row"`, e.g. `"37": {"mergeTo": 39}` between the bottom hand and its play slot). Phase = Passing: take from your hand and drop onto your pass cell
+while `cards(PASS) < 3`. Condition "all four pass cells hold 3" → one inner rule per direction (a Passing choice set
+from the round number: `mod([Round], 4)`), each moving every pass cell to the hand that receives it (Card Count 0),
+then Sort Cards and `Phase = Playing`.
 
 **Special cards that pick "the strongest card"** (e.g. burn the best opposing card): one inner rule per candidate,
 `power(this) > power(other)`; an empty slot's power is 0.
@@ -275,21 +315,47 @@ row 3:  .   T   T   T   T   T   .            table 22-26
 row 4:  .   .   .   P1  P1  P1  P1pile       P1 hand 31-33 (visible to Player 1), P1 capture pile 34
 ```
 
-For 4 players in 2 teams use Recipe A's 11 × 11 board (hands on the four sides) with the table cells around the
+For 4 players in 2 teams use Recipe A's 7 × 7 board (hands on the four sides) with the table cells around the
 centre and one capture pile per team.
 
-Hands as one-card cells, a table area of one-card cells (with spare empty ones), one capture pile per player or
-team. Captures are hand moves today: the player moves the matching table cards to their pile by hand (permissions
+Hands as merged fan cells (take any), the table as one merged cell with `"layout": "grid"` and `"take": "any"`, one
+capture pile per player or team. Captures are hand moves today: the player moves the matching table cards to their pile by hand (permissions
 only on their turn), and a rule checks totals with `total([Value], …)` and `rank(cells, X)`. Count points at the end
 with Condition rules (`rank(14, 7) >= 3`, `suit(14, 15, Diamonds)`).
 
-## Recipe C. Shedding and turn-based games (Crazy Eights, Uno-style)
+## Recipe C. Shedding and collecting games (Crazy Eights, Go Fish)
 
-One-card hand cells, a discard pile, a draw pile. Play permission: `[Turn] = me` and the card matches
-(`[Rank:here] = [Rank:DISCARD] or [Suit:here] = [Suit:DISCARD]`, one entry per seat as in Recipe A). A Card Moved rule on the
-discard advances the turn; "Draw" is a button that moves 1 card from the draw pile to the first empty hand cell: one
-inner rule per hand cell, `cards(c) = 0 and cards(earlier cells) = <how many earlier cells>` (inner rules are all checked
-at once, so each must exclude the others). Win: a Condition `cards(hand cells of seat) = 0` → End Game.
+Built and played in full: the Library's "Crazy Eights" (4 players) and "Go Fish" (3 players). Use their shapes.
+
+**Board (7 × 7, 4 players):** hands are merged fan cells, take any: Seat 1 bottom `"43": {"mergeTo": 47}`, Seat 3 top
+`"1": {"mergeTo": 5}`, Seat 2 left `"7": {"mergeTo": 35}`, Seat 4 right `"13": {"mergeTo": 41}`. The discard is the
+3 × 3 scatter in the middle (`"16": {"mergeTo": 32, "layout": "scatter", "visibility": 2}`), the draw pile in a corner
+(0, face down, the starting position). Go Fish (3 players) is 7 × 6: hands bottom, left and right, the pond in the
+middle and each seat's books in front of its hand.
+
+**Crazy Eights.** Game Start: shuffle, deal 7 to each hand (to cells = the 4 hands, Card Count 7), turn up 1 card on
+the discard, Current Suit = `[Suit:16]`, Phase = Playing. One take entry per seat on its hand:
+
+```
+[Phase] = Playing and [Turn] = me and ([Rank:here] = 8 or [Suit:here] = [Current Suit] or [Rank:here] = [Rank:16])
+```
+
+and one drop entry on the discard for everyone (`[Phase] = Playing and [Turn] = me`). Card Moved to the discard,
+inner rules: an 8 → Phase = Calling (suit buttons shown while Calling set Current Suit, then Advance Turn); any other
+card → Current Suit = `[Suit:16]`, Advance Turn. A Draw button (once per turn, a per-player Yes/No) moves 1 card from
+the draw pile to the hand of the player whose turn it is (one inner rule per seat); Pass after drawing. When the draw
+pile runs out (Condition `cards(0) = 0 and cards(16) > 1`): Move Cards from the discard to the draw pile, Card
+Count 0, **leave on top 1**, then shuffle it. Win: Condition `cards(HAND) = 0` → End Game. (Don't name a variable
+like a built-in card value: `Current Suit`, not `Suit`.)
+
+**Go Fish (asking for a rank).** The player drops one of their own cards on an opponent's hand (take entry on their
+hand, drop entry on the other hands, both `[Phase] = Asking and [Turn] = me`). Card Moved from MY HAND to THEIR HAND
+(one rule per pair), inner rule `[Phase] = Asking and [Turn] = Seat N`: Asked For = `[Rank:THEIR HAND]` (the card
+that just arrived), move 1 card back from their hand to mine, Given = `rank(THEIR HAND, [Asked For])`, then Move
+Cards from their hand to mine, Card Count 0, which cards `[Rank:here] = [Asked For]`, Phase = Asked. Conditions on
+`[Phase] = Asked`: `[Given] > 0` → ask again; `[Given] = 0` → Phase = Fishing (take entry on the pond, drop on your
+own hand). Books: Card Moved to a hand with Card Count 0 → Move Cards from that hand to its books cell, Card Count 0,
+which cards `rank(HAND, [Rank:here]) = 4`.
 
 ---
 
@@ -298,7 +364,7 @@ at once, so each must exclude the others). Win: a Condition `cards(hand cells of
 ```json
 {
   "name": "War",
-  "width": 5, "height": 5, "startingPosition": 12,
+  "width": 3, "height": 3, "startingPosition": 4,
   "modules": ["variables", "permissions"],
   "players": [{"id": -1, "role": "Player 1", "perspective": 1}, {"id": -2, "role": "Player 2", "perspective": 2}],
   "variables": [
@@ -308,31 +374,32 @@ at once, so each must exclude the others). Win: a Condition `cards(hand cells of
   ],
   "permissions": {"denyByDefault": true, "entries": []},
   "grid": {
-    "6": {"visibility": 3, "label": "Player 2 deck"},
-    "7": {"visibility": 2, "label": "Player 2 card"},
-    "8": {"visibility": 3, "label": "Player 2 won"},
-    "12": {"visibility": 3, "label": "Deck"},
-    "16": {"visibility": 3, "label": "Player 1 won"},
-    "17": {"visibility": 2, "label": "Player 1 card"},
-    "18": {"visibility": 3, "label": "Player 1 deck"}
+    "0": {"visibility": 3, "label": "Player 2 deck"},
+    "1": {"visibility": 2, "label": "Player 2 card"},
+    "2": {"visibility": 3, "label": "Player 2 won"},
+    "4": {"visibility": 3, "label": "Deck"},
+    "6": {"visibility": 3, "label": "Player 1 won"},
+    "7": {"visibility": 2, "label": "Player 1 card"},
+    "8": {"visibility": 3, "label": "Player 1 deck"},
+    "3,5": {"unused": true}
   },
   "startingDeck": [{"value": 1, "suit": 1}, {"value": 13, "suit": 2}, "… every card of the deck …"],
   "manualTriggers": [{"id": -1, "name": "Battle", "description": "Both turn over their top card",
-                      "visibleTo": [-1, -2], "availableWhen": "cards(17) = 0 and cards(7) = 0"}],
+                      "visibleTo": [-1, -2], "availableWhen": "cards(7) = 0 and cards(1) = 0"}],
   "rules": [
     {"description": "Shuffle and deal 26 each", "triggers": [{"id": 0}],
-     "actions": [{"id": 3, "parameters": {"5": "12"}},
-                 {"id": 2, "parameters": {"1": "12", "8": "18,6", "0": "26"}}]},
+     "actions": [{"id": 3, "parameters": {"5": "4"}},
+                 {"id": 2, "parameters": {"1": "4", "8": "8,0", "0": "26"}}]},
     {"description": "Battle", "triggers": [{"id": -1}],
-     "actions": [{"id": 2, "parameters": {"1": "18", "2": "17"}},
-                 {"id": 2, "parameters": {"1": "6", "2": "7"}}]},
+     "actions": [{"id": 2, "parameters": {"1": "8", "2": "7"}},
+                 {"id": 2, "parameters": {"1": "0", "2": "1"}}]},
     {"description": "Player 1 has the stronger card",
-     "triggers": [{"id": 8, "parameters": {"13": "cards(17) > 0 and cards(7) > 0 and [Strength:17] > [Strength:7]"}}],
+     "triggers": [{"id": 8, "parameters": {"13": "cards(7) > 0 and cards(1) > 0 and [Strength:7] > [Strength:1]"}}],
      "actions": [{"id": 11, "parameters": {"20": "1"}},
-                 {"id": 2, "parameters": {"7": "7,17", "2": "16", "0": "0"}},
+                 {"id": 2, "parameters": {"7": "1,7", "2": "6", "0": "0"}},
                  {"id": 7, "parameters": {"12": "1", "10": "-1"}}]},
     {"description": "Player 1 wins when Player 2 has no cards left",
-     "triggers": [{"id": 8, "parameters": {"13": "cards(6, 7, 8) = 0"}}],
+     "triggers": [{"id": 8, "parameters": {"13": "cards(0, 1, 2) = 0"}}],
      "actions": [{"id": 12, "parameters": {"18": "Player 1 wins!", "9": "{[Score:Player 1]} battles won"}}]}
   ]
 }

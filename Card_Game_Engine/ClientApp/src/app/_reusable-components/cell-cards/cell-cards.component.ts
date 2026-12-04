@@ -1,0 +1,166 @@
+import {Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, input, output, signal, untracked} from '@angular/core';
+import {CardComponent} from "../card/card.component";
+import {Card} from "../../play-game/namespace/classes/card";
+import {CardPlace, Facing, placeCards} from "./cell-layouts";
+
+/** How long cards take to slide to new places when a cell is put in order (the scss uses the same time). */
+const REORDER_MS = 420;
+
+interface PlacedCard {
+  card: Card;
+  /** Index in the cell, 0 = top (newest). */
+  index: number;
+  place: CardPlace;
+  /** Stacking order: the top card above the others. */
+  z: number;
+  /** Keeps a card's element between updates: its id, or for a face-down card its place counted from the bottom. */
+  key: string | number;
+}
+
+/**
+ * The cards of one cell drawn with its layout (pile, scatter, fan, row, grid, cascade). Measures its own size and
+ * places the cards with the layout functions. Looks only: which cards may be picked comes from the server
+ * (pickable), and a click on a card is reported to the board.
+ */
+@Component({
+  selector: 'app-cell-cards',
+  imports: [CardComponent],
+  template: `
+    @for (item of drawn(); track item.key) {
+      <div class="placed" [attr.data-card-id]="item.card.id || null" [attr.data-top]="item.index === 0 ? '' : null"
+           [attr.data-rotate]="item.place.rotate" [class.reordering]="reordering().has(item.card.id ?? 0)"
+           [class.pickable]="isPickable(item.card)" [class.not-pickable]="pickable() !== null && !isPickable(item.card)"
+           [class.picked]="picked() !== null && picked() === item.card.id"
+           [style.left.px]="item.place.x - item.place.width / 2" [style.top.px]="item.place.y - item.place.height / 2"
+           [style.width.px]="item.place.width" [style.height.px]="item.place.height"
+           [style.transform]="'rotate(' + item.place.rotate + 'deg)'"
+           [style.z-index]="item.z + (reordering().has(item.card.id ?? 0) ? LIFTED : 0)"
+           (click)="onClick(item.card, $event)">
+        <app-card class="max" [card]="item.card"></app-card>
+      </div>
+    }
+    @if (showCount()) {
+      <span class="count" [attr.title]="count() + ' cards'">{{ count() }}</span>
+    }
+  `,
+  styleUrl: './cell-cards.component.scss',
+})
+export class CellCardsComponent implements OnInit, OnDestroy {
+  private host = inject(ElementRef<HTMLElement>);
+
+  /** The cards to draw, from the top down (the server sends as many as the layout shows). */
+  readonly cards = input<Card[]>([]);
+  readonly layout = input<string | null>(null);
+  /** How many cards the cell holds (may be more than are drawn). */
+  readonly count = input<number>(0);
+  /** Cards the viewer may pick from this cell now (null: picking single cards doesn't apply here). */
+  readonly pickable = input<Set<number> | null>(null);
+  /** The card picked up from this cell, if any. */
+  readonly picked = input<number | null>(null);
+  /** How many squares of the board the cell spans (a merged cell), and which way its cards face. */
+  readonly span = input<{ cols: number, rows: number }>({cols: 1, rows: 1});
+  readonly facing = input<Facing>('up');
+  readonly cardClick = output<{ cardId: number, event: MouseEvent }>();
+
+  private size = signal({width: 0, height: 0});
+  private observer: ResizeObserver | null = null;
+
+  readonly placed = computed<PlacedCard[]>(() => {
+    const cards = this.cards() ?? [];
+    const {width, height} = this.size();
+    if (!cards.length || !width || !height) return [];
+    const {cols, rows} = this.span();
+    const places = placeCards(this.layout(), cards.length, width, height, cards.map(c => c.id ?? 0),
+      {unitWidth: width / Math.max(1, cols), unitHeight: height / Math.max(1, rows), facing: this.facing()});
+    // Face-down cards are counted from the bottom, so a card arriving on top is a new element.
+    return cards.map((card, index) => ({
+      card, index, place: places[index], z: cards.length - index, key: card.id || `back-${cards.length - 1 - index}`,
+    }));
+  });
+
+  /**
+   * The cards in the order their elements stand in the page: always the same order (by key), whatever the order
+   * in the cell. An element that changes place in the page restarts, so it would jump instead of sliding; z-index
+   * alone says which card lies on top.
+   */
+  readonly drawn = computed<PlacedCard[]>(() =>
+    [...this.placed()].sort((a, b) => String(a.key).localeCompare(String(b.key), undefined, {numeric: true})));
+
+  /** Added to the z-index of a card that jumps over others, so it passes in front of every card that stays. */
+  readonly LIFTED = 100;
+
+  /**
+   * Cards jumping over others while the same cards stay (Sort Cards, a shuffled hand): they lift and pass in
+   * front while they slide. The cards that keep their order among themselves only slide aside underneath, and
+   * cards already in place don't move.
+   */
+  readonly reordering = signal<Set<number>>(new Set());
+  private lastOrder: number[] = [];
+  private reorderTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** A hand-like layout shows how many cards it holds (most useful for someone else's hand). */
+  readonly showCount = computed(() => this.count() > 1 && !['pile', 'scatter', null, undefined].includes(this.layout()));
+
+  constructor() {
+    effect(() => {
+      const order = (this.cards() ?? []).map(card => card.id ?? 0);
+      const last = this.lastOrder;
+      this.lastOrder = order;
+      const known = order.filter(id => id);
+      if (known.length < 2 || order.length !== last.length || !known.every(id => last.includes(id))) return;
+      // A card that ends where it was never lifts, even when the cards around it jumped.
+      const jumping = jumpers(known.map(id => last.indexOf(id)))
+        .filter(i => order.indexOf(known[i]) !== last.indexOf(known[i]));
+      if (!jumping.length) return;
+      untracked(() => this.reordering.set(new Set(jumping.map(i => known[i]))));
+      if (this.reorderTimer) clearTimeout(this.reorderTimer);
+      this.reorderTimer = setTimeout(() => this.reordering.set(new Set()), REORDER_MS);
+    });
+  }
+
+  ngOnInit(): void {
+    const el = this.host.nativeElement as HTMLElement;
+    const measure = () => this.size.set({width: el.clientWidth, height: el.clientHeight});
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      this.observer = new ResizeObserver(measure);
+      this.observer.observe(el);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
+    if (this.reorderTimer) clearTimeout(this.reorderTimer);
+  }
+
+  isPickable(card: Card): boolean {
+    return !!card.id && !!this.pickable()?.has(card.id);
+  }
+
+  onClick(card: Card, event: MouseEvent) {
+    if (card.id) this.cardClick.emit({cardId: card.id, event});
+  }
+}
+
+/**
+ * Which cards jump: given each card's old place, listed in the new order, the indexes outside the longest run
+ * that kept its order (those only slide). One card moved across a sorted hand is one jumper.
+ */
+function jumpers(oldPlaces: number[]): number[] {
+  const n = oldPlaces.length;
+  const length = new Array<number>(n).fill(1);
+  const previous = new Array<number>(n).fill(-1);
+  let best = -1;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < i; j++) {
+      if (oldPlaces[j] < oldPlaces[i] && length[j] + 1 > length[i]) {
+        length[i] = length[j] + 1;
+        previous[i] = j;
+      }
+    }
+    if (best < 0 || length[i] > length[best]) best = i;
+  }
+  const staying = new Set<number>();
+  for (let i = best; i >= 0; i = previous[i]) staying.add(i);
+  return oldPlaces.map((_, i) => i).filter(i => !staying.has(i));
+}

@@ -19,6 +19,9 @@ public class CardTransfer
     public string Name { get; set; }
     public bool IsFaceUp { get; set; }
 
+    /// <summary>A card the viewer sees face up.</summary>
+    public static CardTransfer Of(Card card) => new(card.Id, card.FaceValue, card.Suit, card.Name, true);
+
     /// <summary>A card the viewer can't see: no id, value, suit or name.</summary>
     public static CardTransfer FaceDown() => new(0, 0, SuitEnum.Other, "Face-down card", false);
 }

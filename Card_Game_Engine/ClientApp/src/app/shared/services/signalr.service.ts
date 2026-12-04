@@ -18,7 +18,7 @@ import {PerspectiveEnum, RotationsNeeded} from "../../create-game/namespace/enum
 import {Player} from "../../create-game/namespace/classes/player";
 import {User} from "../../play-game/namespace/classes/user";
 import {RoomState} from "../models/classes/room-state";
-import {rotateGrid} from "./signalr.functions";
+import {placeCells, rotateGrid} from "./signalr.functions";
 import {defaultScoreVariable} from "../../create-game/namespace/classes/variable";
 import {emptyPermissions} from "../../create-game/namespace/classes/move-permission";
 import {BotModeEnum, BotPanel} from "../../play-game/namespace/classes/moves";
@@ -69,6 +69,22 @@ export class SignalRService {
   private pendingGame: RoomGame | null = null;
   /** Whether Save & play keeps this game in My games (off while playing a library game as it is). */
   private rememberGame = true;
+  /**
+   * The builder page the host was on, per room, so going Play → Build opens it again (the builder is rebuilt on
+   * every visit). Typed loosely here to keep the service free of builder types.
+   */
+  private builderPage: { roomId: string, page: string } | null = null;
+
+  /** The builder page to open: the last one in this room, else null (the builder picks its own start). */
+  lastBuilderPage(): string | null {
+    const roomId = this.userInfo?.roomId;
+    return roomId && this.builderPage?.roomId === roomId ? this.builderPage.page : null;
+  }
+
+  rememberBuilderPage(page: string) {
+    const roomId = this.userInfo?.roomId;
+    if (roomId) this.builderPage = {roomId, page};
+  }
   /** True until this page has entered a room: a host coming back after a reload gets the room's game back. */
   private freshPage = true;
 
@@ -280,6 +296,15 @@ export class SignalRService {
     const pending = this.pendingGame;
     this.pendingGame = null;
     if (!pending) return false;
+    this.openGameInRoom(pending);
+    return true;
+  }
+
+  /**
+   * Puts a game in the room we host, replacing the one there: to the lobby with everyone (Play) or into the
+   * builder (Edit). Used for a new room and when the host picks another library game from inside the room.
+   */
+  public openGameInRoom(pending: RoomGame) {
     applyGameToForm(this.createGameForm, this.fb, parseGameJson(JSON.stringify(pending.game)));
     if (pending.entryId) this.myGames.continueEntry(pending.entryId); else this.myGames.startNew(pending.source ?? 'import');
     this.rememberGame = pending.remember !== false;
@@ -288,7 +313,6 @@ export class SignalRService {
     } else {
       this.router.navigate(['/create']);
     }
-    return true;
   }
 
   /**
@@ -497,6 +521,7 @@ export class SignalRService {
           }
         }
       }
+      placeCells(gameObject.grid ?? [], gameObject.height, gameObject.width);
       this.gameSubject.next(gameObject);
     });
   }

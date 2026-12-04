@@ -5,9 +5,32 @@ public class GridTransferItem
     public int Id { get; set; }
     public CardTransfer? TopCard { get; set; } // Holds the top card at this grid position
 
+    /// <summary>
+    /// For layouts that show several cards (scatter, fan, row, grid, cascade): the cards from the top down, as many
+    /// as the layout shows, each face up or face down for this viewer. Null for a pile (only TopCard).
+    /// </summary>
+    public List<CardTransfer>? Cards { get; set; }
+
+    /// <summary>How many cards the cell holds (everyone may know a pile's size, as on a real table).</summary>
+    public int Count { get; set; }
+
     /// <summary>The cell's label, if the creator gave it one.</summary>
     public string? Label { get; set; }
 
     /// <summary>The game doesn't use this cell: the board leaves it empty and blank.</summary>
     public bool Unused { get; set; }
+
+    /// <summary>Area: the board columns and rows this cell is drawn over (1x1 unless merged).</summary>
+    public int SpanColumns { get; set; } = 1;
+
+    public int SpanRows { get; set; } = 1;
+
+    /// <summary>The merged cell drawn over this square (the board doesn't draw the square itself).</summary>
+    public int? CoveredBy { get; set; }
+
+    /// <summary>Layout name (scatter, fan, row, grid, cascade); null = pile.</summary>
+    public string? Layout { get; set; }
+
+    /// <summary>"any" when a player may take any card (the board lets them pick one); null = top card.</summary>
+    public string? Take { get; set; }
 }

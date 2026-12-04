@@ -30,9 +30,11 @@ public static class VariableValues
 
             case VariableTypeEnum.Enum:
                 if (text == "") return def.Options.FirstOrDefault()?.Id.ToString() ?? "";
-                var option = def.Options.FirstOrDefault(o => o.Id.ToString() == text)
-                             ?? def.Options.FirstOrDefault(o =>
-                                 string.Equals(o.Name, text, StringComparison.OrdinalIgnoreCase));
+                // A name first: values from formulas and players are names, and a choice may be named like
+                // another option's id (a rank choice "10" whose id is 11). Then a stored id.
+                var option = def.Options.FirstOrDefault(o =>
+                                 string.Equals(o.Name, text, StringComparison.OrdinalIgnoreCase))
+                             ?? def.Options.FirstOrDefault(o => o.Id.ToString() == text);
                 return option?.Id.ToString()
                        ?? throw new ArgumentException($"\"{text}\" is not a choice of variable {def.Name}.");
 

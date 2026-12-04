@@ -1,0 +1,82 @@
+:host {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.placed {
+  position: absolute;
+  transform-origin: 50% 50%;
+  // Cards that stay slide to their new places when a card arrives, leaves or the cell is put in order.
+  transition: left 0.26s ease, top 0.26s ease, transform 0.26s ease, translate 0.15s ease, filter 0.15s ease;
+
+  app-card {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  // The card component lifts on hover by itself; in a spread-out cell the whole placed card lifts instead.
+  ::ng-deep .card:hover {
+    transform: none;
+  }
+}
+
+// Hovering a card you may pick lifts it a little so you can see which one you'll take; other cards never move.
+.placed.pickable:hover {
+  translate: 0 -8%;
+}
+
+.placed.pickable ::ng-deep .card {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), 0 6px 14px rgba(0, 0, 0, 0.3);
+}
+
+// A card arriving by a flight (card-motion-player) shows when it lands.
+.placed.in-flight {
+  visibility: hidden;
+}
+
+// Sort Cards: a card jumping over others lifts and passes in front of them (REORDER_MS in the component; the
+// component raises its z-index). The others slide aside with the usual transition.
+.placed.reordering {
+  transition: left 0.42s ease, top 0.42s ease, transform 0.42s ease;
+  animation: reorder-lift 0.42s ease;
+}
+
+@keyframes reorder-lift {
+  50% {
+    translate: 0 -22%;
+    scale: 1.06;
+  }
+}
+
+.placed.not-pickable {
+  filter: brightness(0.62) saturate(0.6);
+  cursor: not-allowed;
+}
+
+.placed.picked {
+  translate: 0 -16%;
+
+  ::ng-deep .card {
+    box-shadow: 0 0 0 3px var(--pick-glow, var(--accent, #ffc107)), 0 0 14px 4px var(--pick-glow, transparent), 0 10px 22px rgba(0, 0, 0, 0.4);
+  }
+}
+
+.count {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 200;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 11px !important;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff !important;
+  text-shadow: none !important;
+  pointer-events: none;
+}

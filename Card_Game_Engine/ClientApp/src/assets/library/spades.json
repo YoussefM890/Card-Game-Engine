@@ -162,11 +162,11 @@
             },
             {
               "id": 2,
-              "value": "113"
+              "value": "24"
             },
             {
               "id": 7,
-              "value": "98,128,97,111,115,127"
+              "value": "42,6,17,23,25,31"
             }
           ]
         },
@@ -175,7 +175,7 @@
           "parameters": [
             {
               "id": 5,
-              "value": "113"
+              "value": "24"
             }
           ]
         },
@@ -184,11 +184,15 @@
           "parameters": [
             {
               "id": 1,
-              "value": "113"
+              "value": "24"
             },
             {
-              "id": 8,
-              "value": "1,2,3,4,5,6,7,8,9,10,11,12,13"
+              "id": 2,
+              "value": "1"
+            },
+            {
+              "id": 0,
+              "value": "13"
             }
           ]
         },
@@ -197,11 +201,15 @@
           "parameters": [
             {
               "id": 1,
-              "value": "113"
+              "value": "24"
             },
             {
-              "id": 8,
-              "value": "15,30,45,60,75,90,105,120,135,150,165,180,195"
+              "id": 2,
+              "value": "7"
+            },
+            {
+              "id": 0,
+              "value": "13"
             }
           ]
         },
@@ -210,11 +218,15 @@
           "parameters": [
             {
               "id": 1,
-              "value": "113"
+              "value": "24"
             },
             {
-              "id": 8,
-              "value": "29,44,59,74,89,104,119,134,149,164,179,194,209"
+              "id": 2,
+              "value": "13"
+            },
+            {
+              "id": 0,
+              "value": "13"
             }
           ]
         },
@@ -223,11 +235,32 @@
           "parameters": [
             {
               "id": 1,
-              "value": "113"
+              "value": "24"
             },
             {
-              "id": 8,
-              "value": "211,212,213,214,215,216,217,218,219,220,221,222,223"
+              "id": 2,
+              "value": "43"
+            },
+            {
+              "id": 0,
+              "value": "13"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "1,7,13,43"
+            },
+            {
+              "id": 24,
+              "value": "[Suit:here]"
+            },
+            {
+              "id": 25,
+              "value": "mod([Rank:here] + 11, 13)"
             }
           ]
         },
@@ -1186,7 +1219,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "[Bid:-1] \u002B [Bid:-3]"
+              "value": "[Bid:-1] + [Bid:-3]"
             },
             {
               "id": 12,
@@ -1203,7 +1236,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "[Bid:-2] \u002B [Bid:-4]"
+              "value": "[Bid:-2] + [Bid:-4]"
             },
             {
               "id": 12,
@@ -1240,7 +1273,7 @@
           "parameters": [
             {
               "id": 2,
-              "value": "127"
+              "value": "31"
             }
           ]
         }
@@ -1267,7 +1300,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "[Suit:127]"
+                  "value": "[Suit:31]"
                 },
                 {
                   "id": 12,
@@ -1287,7 +1320,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] \u003E 0 and [Suit:127] = Spades"
+                  "value": "[Cards Played] > 0 and [Suit:31] = Spades"
                 }
               ]
             }
@@ -1318,7 +1351,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] \u003C 3"
+                  "value": "[Cards Played] < 3"
                 }
               ]
             }
@@ -1374,7 +1407,7 @@
           "parameters": [
             {
               "id": 2,
-              "value": "115"
+              "value": "25"
             }
           ]
         }
@@ -1401,7 +1434,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "[Suit:115]"
+                  "value": "[Suit:25]"
                 },
                 {
                   "id": 12,
@@ -1421,7 +1454,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] \u003E 0 and [Suit:115] = Spades"
+                  "value": "[Cards Played] > 0 and [Suit:25] = Spades"
                 }
               ]
             }
@@ -1452,7 +1485,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] \u003C 3"
+                  "value": "[Cards Played] < 3"
                 }
               ]
             }
@@ -1508,7 +1541,7 @@
           "parameters": [
             {
               "id": 2,
-              "value": "97"
+              "value": "17"
             }
           ]
         }
@@ -1535,7 +1568,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "[Suit:97]"
+                  "value": "[Suit:17]"
                 },
                 {
                   "id": 12,
@@ -1555,7 +1588,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] \u003E 0 and [Suit:97] = Spades"
+                  "value": "[Cards Played] > 0 and [Suit:17] = Spades"
                 }
               ]
             }
@@ -1586,7 +1619,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] \u003C 3"
+                  "value": "[Cards Played] < 3"
                 }
               ]
             }
@@ -1642,7 +1675,7 @@
           "parameters": [
             {
               "id": 2,
-              "value": "111"
+              "value": "23"
             }
           ]
         }
@@ -1669,7 +1702,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "[Suit:111]"
+                  "value": "[Suit:23]"
                 },
                 {
                   "id": 12,
@@ -1689,7 +1722,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] \u003E 0 and [Suit:111] = Spades"
+                  "value": "[Cards Played] > 0 and [Suit:23] = Spades"
                 }
               ]
             }
@@ -1720,7 +1753,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] \u003C 3"
+                  "value": "[Cards Played] < 3"
                 }
               ]
             }
@@ -1802,7 +1835,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Rank:127] \u002B 13 * ([Rank:127] = 1) \u002B 20 * ([Suit:127] = [Lead Suit]) \u002B 100 * ([Suit:127] = Spades)) \u003E ([Rank:115] \u002B 13 * ([Rank:115] = 1) \u002B 20 * ([Suit:115] = [Lead Suit]) \u002B 100 * ([Suit:115] = Spades)) and ([Rank:127] \u002B 13 * ([Rank:127] = 1) \u002B 20 * ([Suit:127] = [Lead Suit]) \u002B 100 * ([Suit:127] = Spades)) \u003E ([Rank:97] \u002B 13 * ([Rank:97] = 1) \u002B 20 * ([Suit:97] = [Lead Suit]) \u002B 100 * ([Suit:97] = Spades)) and ([Rank:127] \u002B 13 * ([Rank:127] = 1) \u002B 20 * ([Suit:127] = [Lead Suit]) \u002B 100 * ([Suit:127] = Spades)) \u003E ([Rank:111] \u002B 13 * ([Rank:111] = 1) \u002B 20 * ([Suit:111] = [Lead Suit]) \u002B 100 * ([Suit:111] = Spades))"
+                  "value": "([Rank:31] + 13 * ([Rank:31] = 1) + 20 * ([Suit:31] = [Lead Suit]) + 100 * ([Suit:31] = Spades)) > ([Rank:25] + 13 * ([Rank:25] = 1) + 20 * ([Suit:25] = [Lead Suit]) + 100 * ([Suit:25] = Spades)) and ([Rank:31] + 13 * ([Rank:31] = 1) + 20 * ([Suit:31] = [Lead Suit]) + 100 * ([Suit:31] = Spades)) > ([Rank:17] + 13 * ([Rank:17] = 1) + 20 * ([Suit:17] = [Lead Suit]) + 100 * ([Suit:17] = Spades)) and ([Rank:31] + 13 * ([Rank:31] = 1) + 20 * ([Suit:31] = [Lead Suit]) + 100 * ([Suit:31] = Spades)) > ([Rank:23] + 13 * ([Rank:23] = 1) + 20 * ([Suit:23] = [Lead Suit]) + 100 * ([Suit:23] = Spades))"
                 }
               ]
             }
@@ -1817,11 +1850,11 @@
                 },
                 {
                   "id": 2,
-                  "value": "98"
+                  "value": "42"
                 },
                 {
                   "id": 7,
-                  "value": "127,115,97,111"
+                  "value": "31,25,17,23"
                 }
               ]
             },
@@ -1919,7 +1952,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Rank:115] \u002B 13 * ([Rank:115] = 1) \u002B 20 * ([Suit:115] = [Lead Suit]) \u002B 100 * ([Suit:115] = Spades)) \u003E ([Rank:127] \u002B 13 * ([Rank:127] = 1) \u002B 20 * ([Suit:127] = [Lead Suit]) \u002B 100 * ([Suit:127] = Spades)) and ([Rank:115] \u002B 13 * ([Rank:115] = 1) \u002B 20 * ([Suit:115] = [Lead Suit]) \u002B 100 * ([Suit:115] = Spades)) \u003E ([Rank:97] \u002B 13 * ([Rank:97] = 1) \u002B 20 * ([Suit:97] = [Lead Suit]) \u002B 100 * ([Suit:97] = Spades)) and ([Rank:115] \u002B 13 * ([Rank:115] = 1) \u002B 20 * ([Suit:115] = [Lead Suit]) \u002B 100 * ([Suit:115] = Spades)) \u003E ([Rank:111] \u002B 13 * ([Rank:111] = 1) \u002B 20 * ([Suit:111] = [Lead Suit]) \u002B 100 * ([Suit:111] = Spades))"
+                  "value": "([Rank:25] + 13 * ([Rank:25] = 1) + 20 * ([Suit:25] = [Lead Suit]) + 100 * ([Suit:25] = Spades)) > ([Rank:31] + 13 * ([Rank:31] = 1) + 20 * ([Suit:31] = [Lead Suit]) + 100 * ([Suit:31] = Spades)) and ([Rank:25] + 13 * ([Rank:25] = 1) + 20 * ([Suit:25] = [Lead Suit]) + 100 * ([Suit:25] = Spades)) > ([Rank:17] + 13 * ([Rank:17] = 1) + 20 * ([Suit:17] = [Lead Suit]) + 100 * ([Suit:17] = Spades)) and ([Rank:25] + 13 * ([Rank:25] = 1) + 20 * ([Suit:25] = [Lead Suit]) + 100 * ([Suit:25] = Spades)) > ([Rank:23] + 13 * ([Rank:23] = 1) + 20 * ([Suit:23] = [Lead Suit]) + 100 * ([Suit:23] = Spades))"
                 }
               ]
             }
@@ -1934,11 +1967,11 @@
                 },
                 {
                   "id": 2,
-                  "value": "128"
+                  "value": "6"
                 },
                 {
                   "id": 7,
-                  "value": "127,115,97,111"
+                  "value": "31,25,17,23"
                 }
               ]
             },
@@ -2036,7 +2069,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Rank:97] \u002B 13 * ([Rank:97] = 1) \u002B 20 * ([Suit:97] = [Lead Suit]) \u002B 100 * ([Suit:97] = Spades)) \u003E ([Rank:127] \u002B 13 * ([Rank:127] = 1) \u002B 20 * ([Suit:127] = [Lead Suit]) \u002B 100 * ([Suit:127] = Spades)) and ([Rank:97] \u002B 13 * ([Rank:97] = 1) \u002B 20 * ([Suit:97] = [Lead Suit]) \u002B 100 * ([Suit:97] = Spades)) \u003E ([Rank:115] \u002B 13 * ([Rank:115] = 1) \u002B 20 * ([Suit:115] = [Lead Suit]) \u002B 100 * ([Suit:115] = Spades)) and ([Rank:97] \u002B 13 * ([Rank:97] = 1) \u002B 20 * ([Suit:97] = [Lead Suit]) \u002B 100 * ([Suit:97] = Spades)) \u003E ([Rank:111] \u002B 13 * ([Rank:111] = 1) \u002B 20 * ([Suit:111] = [Lead Suit]) \u002B 100 * ([Suit:111] = Spades))"
+                  "value": "([Rank:17] + 13 * ([Rank:17] = 1) + 20 * ([Suit:17] = [Lead Suit]) + 100 * ([Suit:17] = Spades)) > ([Rank:31] + 13 * ([Rank:31] = 1) + 20 * ([Suit:31] = [Lead Suit]) + 100 * ([Suit:31] = Spades)) and ([Rank:17] + 13 * ([Rank:17] = 1) + 20 * ([Suit:17] = [Lead Suit]) + 100 * ([Suit:17] = Spades)) > ([Rank:25] + 13 * ([Rank:25] = 1) + 20 * ([Suit:25] = [Lead Suit]) + 100 * ([Suit:25] = Spades)) and ([Rank:17] + 13 * ([Rank:17] = 1) + 20 * ([Suit:17] = [Lead Suit]) + 100 * ([Suit:17] = Spades)) > ([Rank:23] + 13 * ([Rank:23] = 1) + 20 * ([Suit:23] = [Lead Suit]) + 100 * ([Suit:23] = Spades))"
                 }
               ]
             }
@@ -2051,11 +2084,11 @@
                 },
                 {
                   "id": 2,
-                  "value": "98"
+                  "value": "42"
                 },
                 {
                   "id": 7,
-                  "value": "127,115,97,111"
+                  "value": "31,25,17,23"
                 }
               ]
             },
@@ -2153,7 +2186,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Rank:111] \u002B 13 * ([Rank:111] = 1) \u002B 20 * ([Suit:111] = [Lead Suit]) \u002B 100 * ([Suit:111] = Spades)) \u003E ([Rank:127] \u002B 13 * ([Rank:127] = 1) \u002B 20 * ([Suit:127] = [Lead Suit]) \u002B 100 * ([Suit:127] = Spades)) and ([Rank:111] \u002B 13 * ([Rank:111] = 1) \u002B 20 * ([Suit:111] = [Lead Suit]) \u002B 100 * ([Suit:111] = Spades)) \u003E ([Rank:115] \u002B 13 * ([Rank:115] = 1) \u002B 20 * ([Suit:115] = [Lead Suit]) \u002B 100 * ([Suit:115] = Spades)) and ([Rank:111] \u002B 13 * ([Rank:111] = 1) \u002B 20 * ([Suit:111] = [Lead Suit]) \u002B 100 * ([Suit:111] = Spades)) \u003E ([Rank:97] \u002B 13 * ([Rank:97] = 1) \u002B 20 * ([Suit:97] = [Lead Suit]) \u002B 100 * ([Suit:97] = Spades))"
+                  "value": "([Rank:23] + 13 * ([Rank:23] = 1) + 20 * ([Suit:23] = [Lead Suit]) + 100 * ([Suit:23] = Spades)) > ([Rank:31] + 13 * ([Rank:31] = 1) + 20 * ([Suit:31] = [Lead Suit]) + 100 * ([Suit:31] = Spades)) and ([Rank:23] + 13 * ([Rank:23] = 1) + 20 * ([Suit:23] = [Lead Suit]) + 100 * ([Suit:23] = Spades)) > ([Rank:25] + 13 * ([Rank:25] = 1) + 20 * ([Suit:25] = [Lead Suit]) + 100 * ([Suit:25] = Spades)) and ([Rank:23] + 13 * ([Rank:23] = 1) + 20 * ([Suit:23] = [Lead Suit]) + 100 * ([Suit:23] = Spades)) > ([Rank:17] + 13 * ([Rank:17] = 1) + 20 * ([Suit:17] = [Lead Suit]) + 100 * ([Suit:17] = Spades))"
                 }
               ]
             }
@@ -2168,11 +2201,11 @@
                 },
                 {
                   "id": 2,
-                  "value": "128"
+                  "value": "6"
                 },
                 {
                   "id": 7,
-                  "value": "127,115,97,111"
+                  "value": "31,25,17,23"
                 }
               ]
             },
@@ -2319,7 +2352,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Team Tricks:NS] \u003E= [Team Bid:NS] and [Team Bid:NS] \u003E 0"
+                  "value": "[Team Tricks:NS] >= [Team Bid:NS] and [Team Bid:NS] > 0"
                 }
               ]
             }
@@ -2330,7 +2363,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "[Team Bid:NS] * 10 \u002B ([Team Tricks:NS] - [Team Bid:NS])"
+                  "value": "[Team Bid:NS] * 10 + ([Team Tricks:NS] - [Team Bid:NS])"
                 },
                 {
                   "id": 12,
@@ -2371,7 +2404,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Team Tricks:NS] \u003C [Team Bid:NS] and [Team Bid:NS] \u003E 0"
+                  "value": "[Team Tricks:NS] < [Team Bid:NS] and [Team Bid:NS] > 0"
                 }
               ]
             }
@@ -2406,7 +2439,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Team Tricks:EW] \u003E= [Team Bid:EW] and [Team Bid:EW] \u003E 0"
+                  "value": "[Team Tricks:EW] >= [Team Bid:EW] and [Team Bid:EW] > 0"
                 }
               ]
             }
@@ -2417,7 +2450,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "[Team Bid:EW] * 10 \u002B ([Team Tricks:EW] - [Team Bid:EW])"
+                  "value": "[Team Bid:EW] * 10 + ([Team Tricks:EW] - [Team Bid:EW])"
                 },
                 {
                   "id": 12,
@@ -2458,7 +2491,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Team Tricks:EW] \u003C [Team Bid:EW] and [Team Bid:EW] \u003E 0"
+                  "value": "[Team Tricks:EW] < [Team Bid:EW] and [Team Bid:EW] > 0"
                 }
               ]
             }
@@ -2528,7 +2561,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Nil Bid:-1] = Yes and [Tricks Won:-1] \u003E 0"
+                  "value": "[Nil Bid:-1] = Yes and [Tricks Won:-1] > 0"
                 }
               ]
             }
@@ -2598,7 +2631,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Nil Bid:-3] = Yes and [Tricks Won:-3] \u003E 0"
+                  "value": "[Nil Bid:-3] = Yes and [Tricks Won:-3] > 0"
                 }
               ]
             }
@@ -2668,7 +2701,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Nil Bid:-2] = Yes and [Tricks Won:-2] \u003E 0"
+                  "value": "[Nil Bid:-2] = Yes and [Tricks Won:-2] > 0"
                 }
               ]
             }
@@ -2738,7 +2771,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Nil Bid:-4] = Yes and [Tricks Won:-4] \u003E 0"
+                  "value": "[Nil Bid:-4] = Yes and [Tricks Won:-4] > 0"
                 }
               ]
             }
@@ -2806,7 +2839,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = BagCheck and [Bags:NS] \u003E= 10"
+              "value": "[Phase] = BagCheck and [Bags:NS] >= 10"
             }
           ]
         }
@@ -2858,7 +2891,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = BagCheck and [Bags:EW] \u003E= 10"
+              "value": "[Phase] = BagCheck and [Bags:EW] >= 10"
             }
           ]
         }
@@ -2910,7 +2943,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = BagCheck and [Bags:NS] \u003C 10 and [Bags:EW] \u003C 10"
+              "value": "[Phase] = BagCheck and [Bags:NS] < 10 and [Bags:EW] < 10"
             }
           ]
         }
@@ -2957,7 +2990,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Score:NS] \u003E= 250 or [Score:EW] \u003C= -200) and [Score:NS] \u003E= [Score:EW]"
+                  "value": "([Score:NS] >= 250 or [Score:EW] <= -200) and [Score:NS] >= [Score:EW]"
                 }
               ]
             }
@@ -2988,7 +3021,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Score:EW] \u003E= 250 or [Score:NS] \u003C= -200) and [Score:EW] \u003E [Score:NS]"
+                  "value": "([Score:EW] >= 250 or [Score:NS] <= -200) and [Score:EW] > [Score:NS]"
                 }
               ]
             }
@@ -3019,7 +3052,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Score:NS] \u003C 250 and [Score:EW] \u003C 250 and [Score:NS] \u003E -200 and [Score:EW] \u003E -200"
+                  "value": "[Score:NS] < 250 and [Score:EW] < 250 and [Score:NS] > -200 and [Score:EW] > -200"
                 }
               ]
             }
@@ -3053,8 +3086,8 @@
       ]
     }
   ],
-  "width": 15,
-  "height": 15,
+  "width": 7,
+  "height": 7,
   "startingDeck": [
     {
       "value": 1,
@@ -3265,7 +3298,7 @@
       "suit": 4
     }
   ],
-  "startingPosition": 113,
+  "startingPosition": 24,
   "manualTriggers": [
     {
       "id": -1,
@@ -3798,22 +3831,10 @@
         ],
         "teamIds": [],
         "cells": [
-          211,
-          212,
-          213,
-          214,
-          215,
-          216,
-          217,
-          218,
-          219,
-          220,
-          221,
-          222,
-          223
+          43
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards(127) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(211,212,213,214,215,216,217,218,219,220,221,222,223,[Lead Suit]) = 0) and ([Lead Suit] \u003C\u003E None or [Suit:here] \u003C\u003E Spades or [Spades Broken] = Yes or suit(211,212,213,214,215,216,217,218,219,220,221,222,223,Spades) = cards(211,212,213,214,215,216,217,218,219,220,221,222,223))",
+        "when": "[Phase] = Playing and [Turn] = me and cards(31) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(43,[Lead Suit]) = 0) and ([Lead Suit] <> None or [Suit:here] <> Spades or [Spades Broken] = Yes or suit(43,Spades) = cards(43))",
         "visibilities": [],
         "description": "Seat 1 take"
       },
@@ -3824,10 +3845,10 @@
         ],
         "teamIds": [],
         "cells": [
-          127
+          31
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards(127) = 0",
+        "when": "[Phase] = Playing and [Turn] = me and cards(31) = 0",
         "visibilities": [
           2
         ],
@@ -3840,22 +3861,10 @@
         ],
         "teamIds": [],
         "cells": [
-          29,
-          44,
-          59,
-          74,
-          89,
-          104,
-          119,
-          134,
-          149,
-          164,
-          179,
-          194,
-          209
+          13
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards(115) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(29,44,59,74,89,104,119,134,149,164,179,194,209,[Lead Suit]) = 0) and ([Lead Suit] \u003C\u003E None or [Suit:here] \u003C\u003E Spades or [Spades Broken] = Yes or suit(29,44,59,74,89,104,119,134,149,164,179,194,209,Spades) = cards(29,44,59,74,89,104,119,134,149,164,179,194,209))",
+        "when": "[Phase] = Playing and [Turn] = me and cards(25) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(13,[Lead Suit]) = 0) and ([Lead Suit] <> None or [Suit:here] <> Spades or [Spades Broken] = Yes or suit(13,Spades) = cards(13))",
         "visibilities": [],
         "description": "Seat 2 take"
       },
@@ -3866,10 +3875,10 @@
         ],
         "teamIds": [],
         "cells": [
-          115
+          25
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards(115) = 0",
+        "when": "[Phase] = Playing and [Turn] = me and cards(25) = 0",
         "visibilities": [
           2
         ],
@@ -3882,22 +3891,10 @@
         ],
         "teamIds": [],
         "cells": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          12,
-          13
+          1
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards(97) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(1,2,3,4,5,6,7,8,9,10,11,12,13,[Lead Suit]) = 0) and ([Lead Suit] \u003C\u003E None or [Suit:here] \u003C\u003E Spades or [Spades Broken] = Yes or suit(1,2,3,4,5,6,7,8,9,10,11,12,13,Spades) = cards(1,2,3,4,5,6,7,8,9,10,11,12,13))",
+        "when": "[Phase] = Playing and [Turn] = me and cards(17) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(1,[Lead Suit]) = 0) and ([Lead Suit] <> None or [Suit:here] <> Spades or [Spades Broken] = Yes or suit(1,Spades) = cards(1))",
         "visibilities": [],
         "description": "Seat 3 take"
       },
@@ -3908,10 +3905,10 @@
         ],
         "teamIds": [],
         "cells": [
-          97
+          17
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards(97) = 0",
+        "when": "[Phase] = Playing and [Turn] = me and cards(17) = 0",
         "visibilities": [
           2
         ],
@@ -3924,22 +3921,10 @@
         ],
         "teamIds": [],
         "cells": [
-          15,
-          30,
-          45,
-          60,
-          75,
-          90,
-          105,
-          120,
-          135,
-          150,
-          165,
-          180,
-          195
+          7
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards(111) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(15,30,45,60,75,90,105,120,135,150,165,180,195,[Lead Suit]) = 0) and ([Lead Suit] \u003C\u003E None or [Suit:here] \u003C\u003E Spades or [Spades Broken] = Yes or suit(15,30,45,60,75,90,105,120,135,150,165,180,195,Spades) = cards(15,30,45,60,75,90,105,120,135,150,165,180,195))",
+        "when": "[Phase] = Playing and [Turn] = me and cards(23) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(7,[Lead Suit]) = 0) and ([Lead Suit] <> None or [Suit:here] <> Spades or [Spades Broken] = Yes or suit(7,Spades) = cards(7))",
         "visibilities": [],
         "description": "Seat 4 take"
       },
@@ -3950,10 +3935,10 @@
         ],
         "teamIds": [],
         "cells": [
-          111
+          23
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards(111) = 0",
+        "when": "[Phase] = Playing and [Turn] = me and cards(23) = 0",
         "visibilities": [
           2
         ],
@@ -3972,6 +3957,13 @@
   "allowUndo": false,
   "tests": [],
   "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
     "1": {
       "id": 1,
       "visibility": 4,
@@ -3980,573 +3972,259 @@
       ],
       "visibleToTeams": [],
       "label": "Seat 3 hand",
-      "unused": false
-    },
-    "2": {
-      "id": 2,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 3 hand",
-      "unused": false
-    },
-    "3": {
-      "id": 3,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 3 hand",
-      "unused": false
-    },
-    "4": {
-      "id": 4,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 3 hand",
-      "unused": false
-    },
-    "5": {
-      "id": 5,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 3 hand",
-      "unused": false
+      "unused": false,
+      "mergeTo": 5,
+      "layout": "fan",
+      "take": "any"
     },
     "6": {
       "id": 6,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
+      "visibility": 2,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 3 hand",
-      "unused": false
+      "label": "EW tricks",
+      "unused": false,
+      "mergeTo": null
     },
     "7": {
       "id": 7,
       "visibility": 4,
       "visibleTo": [
-        -3
+        -4
       ],
       "visibleToTeams": [],
-      "label": "Seat 3 hand",
-      "unused": false
+      "label": "Seat 4 hand",
+      "unused": false,
+      "mergeTo": 35,
+      "layout": "fan",
+      "take": "any"
     },
     "8": {
       "id": 8,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 3 hand",
-      "unused": false
+      "unused": true
     },
     "9": {
       "id": 9,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 3 hand",
-      "unused": false
+      "unused": true
     },
     "10": {
       "id": 10,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 3 hand",
-      "unused": false
+      "unused": true
     },
     "11": {
       "id": 11,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 3 hand",
-      "unused": false
+      "unused": true
     },
     "12": {
       "id": 12,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 3 hand",
-      "unused": false
+      "unused": true
     },
     "13": {
       "id": 13,
       "visibility": 4,
       "visibleTo": [
-        -3
+        -2
       ],
       "visibleToTeams": [],
-      "label": "Seat 3 hand",
-      "unused": false
+      "label": "Seat 2 hand",
+      "unused": false,
+      "mergeTo": 41,
+      "layout": "fan",
+      "take": "any"
     },
     "15": {
       "id": 15,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
+      "unused": true
     },
-    "29": {
-      "id": 29,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
+    "16": {
+      "id": 16,
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
+      "unused": true
     },
-    "30": {
-      "id": 30,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
-    },
-    "44": {
-      "id": 44,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
-    },
-    "45": {
-      "id": 45,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
-    },
-    "59": {
-      "id": 59,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
-    },
-    "60": {
-      "id": 60,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
-    },
-    "74": {
-      "id": 74,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
-    },
-    "75": {
-      "id": 75,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
-    },
-    "89": {
-      "id": 89,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
-    },
-    "90": {
-      "id": 90,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
-    },
-    "97": {
-      "id": 97,
+    "17": {
+      "id": 17,
       "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
       "label": "Seat 3 slot",
-      "unused": false
+      "unused": false,
+      "mergeTo": null
     },
-    "98": {
-      "id": 98,
-      "visibility": 2,
+    "18": {
+      "id": 18,
+      "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "NS tricks",
-      "unused": false
+      "unused": true
     },
-    "104": {
-      "id": 104,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
+    "19": {
+      "id": 19,
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
+      "unused": true
     },
-    "105": {
-      "id": 105,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
+    "22": {
+      "id": 22,
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
+      "unused": true
     },
-    "111": {
-      "id": 111,
+    "23": {
+      "id": 23,
       "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
       "label": "Seat 4 slot",
-      "unused": false
+      "unused": false,
+      "mergeTo": null
     },
-    "113": {
-      "id": 113,
+    "24": {
+      "id": 24,
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
       "label": "Draw deck",
-      "unused": false
+      "unused": false,
+      "mergeTo": null
     },
-    "115": {
-      "id": 115,
+    "25": {
+      "id": 25,
       "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
       "label": "Seat 2 slot",
-      "unused": false
+      "unused": false,
+      "mergeTo": null
     },
-    "119": {
-      "id": 119,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
+    "26": {
+      "id": 26,
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
+      "unused": true
     },
-    "120": {
-      "id": 120,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
+    "29": {
+      "id": 29,
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
+      "unused": true
     },
-    "127": {
-      "id": 127,
+    "30": {
+      "id": 30,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "31": {
+      "id": 31,
       "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
       "label": "Seat 1 slot",
-      "unused": false
+      "unused": false,
+      "mergeTo": null
     },
-    "128": {
-      "id": 128,
+    "32": {
+      "id": 32,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "33": {
+      "id": 33,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "36": {
+      "id": 36,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "37": {
+      "id": 37,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "38": {
+      "id": 38,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "39": {
+      "id": 39,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "40": {
+      "id": 40,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "42": {
+      "id": 42,
       "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "EW tricks",
-      "unused": false
+      "label": "NS tricks",
+      "unused": false,
+      "mergeTo": null
     },
-    "134": {
-      "id": 134,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
-    },
-    "135": {
-      "id": 135,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
-    },
-    "149": {
-      "id": 149,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
-    },
-    "150": {
-      "id": 150,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
-    },
-    "164": {
-      "id": 164,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
-    },
-    "165": {
-      "id": 165,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
-    },
-    "179": {
-      "id": 179,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
-    },
-    "180": {
-      "id": 180,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
-    },
-    "194": {
-      "id": 194,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
-    },
-    "195": {
-      "id": 195,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand",
-      "unused": false
-    },
-    "209": {
-      "id": 209,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand",
-      "unused": false
-    },
-    "211": {
-      "id": 211,
+    "43": {
+      "id": 43,
       "visibility": 4,
       "visibleTo": [
         -1
       ],
       "visibleToTeams": [],
       "label": "Seat 1 hand",
-      "unused": false
+      "unused": false,
+      "mergeTo": 47,
+      "layout": "fan",
+      "take": "any"
     },
-    "212": {
-      "id": 212,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
+    "48": {
+      "id": 48,
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 1 hand",
-      "unused": false
-    },
-    "213": {
-      "id": 213,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand",
-      "unused": false
-    },
-    "214": {
-      "id": 214,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand",
-      "unused": false
-    },
-    "215": {
-      "id": 215,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand",
-      "unused": false
-    },
-    "216": {
-      "id": 216,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand",
-      "unused": false
-    },
-    "217": {
-      "id": 217,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand",
-      "unused": false
-    },
-    "218": {
-      "id": 218,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand",
-      "unused": false
-    },
-    "219": {
-      "id": 219,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand",
-      "unused": false
-    },
-    "220": {
-      "id": 220,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand",
-      "unused": false
-    },
-    "221": {
-      "id": 221,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand",
-      "unused": false
-    },
-    "222": {
-      "id": 222,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand",
-      "unused": false
-    },
-    "223": {
-      "id": 223,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand",
-      "unused": false
+      "unused": true
     }
   }
 }

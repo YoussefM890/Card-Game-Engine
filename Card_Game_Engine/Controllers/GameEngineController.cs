@@ -192,7 +192,8 @@ public class GameEngineController : Hub
     }
 
     /// <summary>
-    /// A card moved by hand: the top card of one cell onto another, with the visibility the player chose.
+    /// A card moved by hand: the top card of one cell (or the card named, where any card may be taken) onto
+    /// another, with the visibility the player chose.
     /// Checked on the server against unused cells and the game's move permissions; nothing else is accepted.
     /// </summary>
     public async Task InvokeExplicitAction(Action action)
@@ -206,6 +207,7 @@ public class GameEngineController : Hub
         var to = RetrievalUtils.GetIntParameterValue(parameters, ActionParameterEnum.ToPosition);
         var visibility = RetrievalUtils.GetIntParameterValue(parameters, ActionParameterEnum.Visibility,
             (int)VisibilityOptionEnum.Cell)!.Value;
+        var cardId = RetrievalUtils.GetIntParameterValue(parameters, ActionParameterEnum.Card);
         if (action.Id != (int)ActionEnum.MoveCard || from == null || to == null)
         {
             await Clients.Caller.SendAsync("ReceiveAlert",
@@ -218,7 +220,7 @@ public class GameEngineController : Hub
         {
             if (await RefusedWhilePaused(room)) return;
             var playerId = room.GetPlayerIdForUser(Me);
-            var problem = MovePermissionEngine.CheckMove(room, playerId, from.Value, to.Value, visibility);
+            var problem = MovePermissionEngine.CheckMove(room, playerId, from.Value, to.Value, visibility, cardId);
             if (problem != null)
             {
                 await Clients.Caller.SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
@@ -228,7 +230,7 @@ public class GameEngineController : Hub
             }
 
             room.RuleService.ProcessActions(
-                new List<Action> { BotService.HandMove(from.Value, to.Value, visibility) }, Me);
+                new List<Action> { BotService.HandMove(from.Value, to.Value, visibility, cardId) }, Me);
             BotService.PersonActed(room);
             await PublishGame(room);
         }

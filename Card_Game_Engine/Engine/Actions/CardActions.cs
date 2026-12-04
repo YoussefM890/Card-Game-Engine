@@ -1,3 +1,5 @@
+using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Classes.Actions;
 using Card_Game_Engine.Models.Global.Enums;
 using Card_Game_Engine.Models.Global.Enums.ParameterOptions.ActionOptions;
@@ -47,7 +49,7 @@ public class MoveCardActionHandler : IActionHandler
 
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.MoveCard, Key = "moveCard", Display = "Move Cards", Sentence = "Move {cardCount} from {fromPosition}{fromPositions} to {toPosition}{toPositions}[, {visibility}][, visible to {visibleTo}][, visible to team {visibleToTeams}]",
+        Id = (int)ActionEnum.MoveCard, Key = "moveCard", Display = "Move Cards", Sentence = "Move {cardCount}[ where {which}][ (leaving {leave} on top)] from {fromPosition}{fromPositions} to {toPosition}{toPositions}[, {visibility}][, visible to {visibleTo}][, visible to team {visibleToTeams}]",
         Required = new() { new[] { (int)P.FromPosition, (int)P.FromPositions }, new[] { (int)P.ToPosition, (int)P.ToPositions } },
         Description = "Moves cards from one or more positions to one or more positions.",
         Parameters = new()
@@ -78,6 +80,22 @@ public class MoveCardActionHandler : IActionHandler
             {
                 Id = (int)P.CardCount, Key = "cardCount", Display = "Card Count (default is 1)",
                 Description = "Number of cards to move (0 to move all)", Default = "1",
+            },
+            new()
+            {
+                Id = (int)P.Leave, Key = "leave", Display = "Leave On Top",
+                Description = "How many top cards stay where they are; the cards moved come from under them " +
+                              "(e.g. 1 with Card Count 0 turns a discard pile back into the draw pile but its top card).",
+                Default = "0",
+            },
+            new()
+            {
+                Id = (int)P.Which, Key = "which", Display = "Which Cards",
+                Description = "Only cards this condition holds for are moved, from the top down; the others stay. " +
+                              "[Rank:here], [Suit:here] and other card variables read each card, e.g. " +
+                              "[Rank:here] = [Asked Rank] (with Card Count 0: every card of that rank). " +
+                              "Empty: cards from the top.",
+                Type = ParameterTypeEnum.Formula,
             },
             new()
             {
@@ -153,7 +171,162 @@ public class MoveCardActionHandler : IActionHandler
             VisibleTo = ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo)),
             VisibleToTeams =
                 ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams)),
+            Leave = RetrievalUtils.GetIntParameterValue(parameters, P.Leave, 0) ?? 0,
+            // Only hand moves set the card (by id), so it isn't listed in the builder's parameters.
+            CardId = RetrievalUtils.GetIntParameterValue(parameters, P.Card),
+            Which = WhichCards(RetrievalUtils.GetStringParameterValue(parameters, P.Which), context),
         };
         context.Functions.MoveCards(actionParams, context.UserId);
+    }
+
+    /// <summary>
+    /// Which Cards: the condition worked out for each card, as if a player were taking it (card references to
+    /// "here" read that card, "here" alone is its cell). A broken condition stops the action with its message.
+    /// </summary>
+    private static Func<Card, int, bool>? WhichCards(string? condition, ActionContext context)
+    {
+        if (string.IsNullOrWhiteSpace(condition)) return null;
+        var room = context.Room;
+        var me = context.UserId != null ? room.GetPlayerIdForUser(context.UserId) : null;
+        var state = GameSnapshot.LiveOf(room);
+        return (card, cell) =>
+        {
+            try
+            {
+                return Expression.Evaluate(condition, new ExpressionContext(room, state, me, cell: cell, taking: card))
+                    .AsBool();
+            }
+            catch (ExpressionException e)
+            {
+                throw new ArgumentException($"Which Cards \"{condition}\": {e.Message}");
+            }
+        };
+    }
+}
+
+/// <summary>
+/// Puts the cards of each cell in order (v0.35). The order is the cell's real card order, kept by the server: rules,
+/// Undo and every player see the same one. Each card gets a value from Sort By (and Then By for ties), read with
+/// "here" as that card, like Move Cards' Which Cards. Cards that tie keep the order they had.
+/// </summary>
+public class SortCardsAction : IActionHandler
+{
+    private const string HighToLow = "1";
+
+    public ActionDefinition Definition { get; } = new()
+    {
+        Id = (int)ActionEnum.SortCards, Key = "sortCards", Display = "Sort Cards",
+        Sentence = "Sort the cards at {atPositions} by {by}[, then {thenBy}][, {direction}]",
+        Required = new() { new[] { (int)P.AtPositions }, new[] { (int)P.By } },
+        Description = "Puts the cards of each cell in order, e.g. a hand by suit then rank after the deal. " +
+                      "Everyone sees the same order, and rules that read one card of the cell read the top one.",
+        Parameters = new()
+        {
+            new() { Id = (int)P.AtPositions, Key = "atPositions", Display = "At Positions", Type = ParameterTypeEnum.Positions },
+            new()
+            {
+                Id = (int)P.By, Key = "by", Display = "Sort By",
+                Description = "A formula worked out for each card; [Rank:here], [Suit:here] and other card " +
+                              "variables read that card. E.g. [Suit:here] (suits together) or [Rank:here].",
+                Type = ParameterTypeEnum.Formula,
+            },
+            new()
+            {
+                Id = (int)P.ThenBy, Key = "thenBy", Display = "Then By",
+                Description = "Orders the cards that Sort By leaves equal, e.g. [Rank:here] inside each suit.",
+                Type = ParameterTypeEnum.Formula,
+            },
+            new()
+            {
+                Id = (int)P.Direction, Key = "direction", Display = "Direction (default is Low to high)",
+                Type = ParameterTypeEnum.Select, Default = "0",
+                Options = new()
+                {
+                    new("0", "Low to high", "The lowest card first (left of a fan, bottom of a pile), the highest on top"),
+                    new(HighToLow, "High to low", "The highest card first (left of a fan, bottom of a pile), the lowest on top"),
+                },
+            },
+        },
+    };
+
+    public void Execute(Action action, ActionContext context)
+    {
+        var room = context.Room;
+        var parameters = action.Parameters;
+        var positionsString = RetrievalUtils.GetStringParameterValue(parameters, P.AtPositions);
+        var by = RetrievalUtils.GetStringParameterValue(parameters, P.By);
+        ExceptionHandlingUtils.ThrowExceptionIfAnyNullOrEmpty("Sort Cards needs At Positions and Sort By.",
+            positionsString, by);
+        var thenBy = RetrievalUtils.GetStringParameterValue(parameters, P.ThenBy);
+        var highToLow = RetrievalUtils.GetStringParameterValue(parameters, P.Direction)?.Trim() == HighToLow;
+        var positions = ParsingUtils.CsvToIntList(positionsString, "Sort Cards At Positions");
+        ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId(
+            $"Sort Cards: At Positions \"{positionsString}\" has a cell that is not on the board.", room.Grid,
+            positions!.ToArray());
+
+        var me = context.UserId != null ? room.GetPlayerIdForUser(context.UserId) : null;
+        var state = GameSnapshot.LiveOf(room);
+        var formulas = string.IsNullOrWhiteSpace(thenBy) ? new[] { by! } : new[] { by!, thenBy! };
+
+        foreach (var position in positions!)
+        {
+            var cell = room.Grid[position];
+            if (cell.Cards.Count < 2) continue;
+            // Every card's values first (a broken formula stops the action before anything moves).
+            var keys = cell.Cards.ToDictionary(card => card, card => formulas.Select(formula =>
+            {
+                try
+                {
+                    return new SortKey(Expression.Evaluate(formula,
+                        new ExpressionContext(room, state, me, cell: position, taking: card)));
+                }
+                catch (ExpressionException e)
+                {
+                    throw new ArgumentException($"Sort Cards \"{formula}\": {e.Message}");
+                }
+            }).ToArray(), ReferenceEqualityComparer.Instance);
+
+            // The list is kept top first; "first" in a sort is the bottom (the left end of a fan or row).
+            var bottomFirst = cell.Cards.AsEnumerable().Reverse().ToList();
+            var comparer = Comparer<object>.Create((a, b) =>
+            {
+                var (x, y) = (keys[a], keys[b]);
+                for (var i = 0; i < x.Length; i++)
+                {
+                    var c = x[i].CompareTo(y[i]);
+                    if (c != 0) return highToLow ? -c : c;
+                }
+
+                return 0;
+            });
+            var sorted = bottomFirst.OrderBy(card => (object)card, comparer).ToList(); // stable: ties keep their order
+            sorted.Reverse();
+            cell.Cards.Clear();
+            cell.Cards.AddRange(sorted);
+        }
+    }
+
+    /// <summary>A card's sort value: numbers (and choices, by their position) compare as numbers, the rest as text.</summary>
+    private readonly struct SortKey : IComparable<SortKey>
+    {
+        private readonly double? _number;
+        private readonly string _text;
+
+        public SortKey(ExprValue value)
+        {
+            _text = value.ToString();
+            try
+            {
+                _number = value.AsNumber();
+            }
+            catch (ExpressionException)
+            {
+                _number = null;
+            }
+        }
+
+        public int CompareTo(SortKey other) => _number is { } a && other._number is { } b
+            ? a.CompareTo(b)
+            : string.Compare(_text, other._text, StringComparison.OrdinalIgnoreCase);
     }
 }

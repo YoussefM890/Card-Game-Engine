@@ -1,0 +1,72 @@
+using System.Text.Json;
+using Card_Game_Engine.Engine.Simulation;
+using Xunit.Abstractions;
+
+namespace Card_Game_Engine.Tests.Simulation;
+
+/// <summary>
+/// Every Library game finishes every Simulate game (the Library rule, 2026-12-03). Guards engine changes against
+/// breaking games people already play: each game runs 200 bot games and must finish all of them.
+/// </summary>
+public class LibraryGamesTests
+{
+    private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
+    private readonly ITestOutputHelper _output;
+
+    public LibraryGamesTests(ITestOutputHelper output) => _output = output;
+
+    // Tests are often built into a temp folder (OutDir), so find the repository from this source file's path.
+    private static string LibraryFolder([System.Runtime.CompilerServices.CallerFilePath] string source = "")
+    {
+        var dir = new DirectoryInfo(Path.GetDirectoryName(source)!);
+        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "Card_Game_Engine", "ClientApp")))
+            dir = dir.Parent;
+        return Path.Combine(dir?.FullName ?? throw new DirectoryNotFoundException("Repository root not found."),
+            "Card_Game_Engine", "ClientApp", "src", "assets", "library");
+    }
+
+    public static IEnumerable<object[]> Games() =>
+        Directory.GetFiles(LibraryFolder(), "*.json")
+            .Where(f => Path.GetFileName(f) != "index.json")
+            .OrderBy(f => f)
+            .Select(f => new object[] { Path.GetFileNameWithoutExtension(f) });
+
+    /// <summary>Library games known not to finish yet, with why (each has a board card). Remove when fixed.</summary>
+    private static readonly Dictionary<string, string> KnownBroken = new()
+    {
+    };
+
+    [Theory]
+    [MemberData(nameof(Games))]
+    public void Every_simulated_game_finishes(string name)
+    {
+        if (KnownBroken.TryGetValue(name, out var why))
+        {
+            _output.WriteLine($"{name}: skipped, {why}");
+            return;
+        }
+
+        var json = File.ReadAllText(Path.Combine(LibraryFolder(), name + ".json"));
+        var game = JsonSerializer.Deserialize<global::CreateGame>(json, Json)!;
+        var report = Simulator.Run(game, new SimulationOptions(Games: 200, MaxMoves: 20000, TimeLimitSeconds: 300));
+        _output.WriteLine($"{name}: {report.Finished}/{report.Games} finished, stuck {report.Stuck}, " +
+                          $"move cap {report.HitMoveCap}, crashed {report.Crashed}, " +
+                          $"moves avg {(report.Moves.Count > 0 ? report.Moves.Average() : 0):0.0}, problems {report.Problems.Count}");
+        foreach (var rule in report.Rules)
+            _output.WriteLine($"  rule {rule.Path} \"{rule.Description}\": {rule.Fired}x in {rule.Games} games");
+        foreach (var button in report.Buttons)
+            _output.WriteLine($"  button {button.Text}: {button.Count}x in {button.Games} games");
+        foreach (var test in report.Tests)
+            _output.WriteLine($"  test {test.Name}: {(test.Passed ? "passed" : "FAILED")}");
+        foreach (var trap in report.Traps)
+            _output.WriteLine($"  trap {trap.Text} ({trap.Games} games)");
+        var checks = Card_Game_Engine.Engine.Checks.GameChecker.Check(game);
+        foreach (var check in checks)
+            _output.WriteLine($"  check {check.Severity}: {check.Message}");
+
+        Assert.Equal(200, report.Games);
+        Assert.Equal(report.Games, report.Finished);
+        Assert.All(report.Tests, t => Assert.True(t.Passed, $"test \"{t.Name}\" failed"));
+        Assert.DoesNotContain(checks, c => c.Severity == Card_Game_Engine.Engine.Checks.CheckSeverityEnum.Error);
+    }
+}

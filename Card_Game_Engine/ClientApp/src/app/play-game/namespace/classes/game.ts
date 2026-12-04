@@ -24,6 +24,11 @@ export interface CardMotion {
   to: number | null;
   count: number;
   card: Card | null;
+  /**
+   * Moves onto a spread-out cell (fan, row, scatter, ...): every card of the move in the order it landed, face
+   * down ones with id 0. Each flies to its own place in the layout.
+   */
+  cards?: Card[] | null;
 }
 
 export interface UserPlayerAssignment {

@@ -11,7 +11,7 @@ Welcome to the **Card Game Engine (CGE)**! This guide will help you navigate the
 - **Your name**: type the name the others will see. It is remembered in this browser.
 - **Create a new game**: opens a room with an empty game in the builder.
 - **Join**: paste a room ID or an invite link and click `Join`.
-- **Ready-made games**: a library of games that are ready to play (War, Blackjack, Hearts, Spades and more). Search by name, or filter by number of players and kind of game. `Play` opens a room with the game ready to invite friends; `Start from this` opens a copy in the builder to change it your way.
+- **Ready-made games**: a library of games that are ready to play (War, Blackjack, Hearts, Spades, Crazy Eights, Go Fish and more). Hearts, Spades, Old Maid, Blackjack and Crown & Sabotage hold each hand as a fan where you pick any card, and sort hands after the deal. Hearts starts each round with a pass of 3 cards: put 3 cards in your pass spot, and when everyone has, they all change hands together (left, right, across, no pass, then again). It also has the Queen of Spades (13 points), the 2 of Clubs leading and shooting the moon. Old Maid removes pairs by itself, and you draw an unseen card from the next player's hand. Blackjack shows each hand as a row, with the dealer's first card face down. Search by name, or filter by number of players and kind of game. `Play` opens a room with the game ready to invite friends; `Start from this` opens a copy in the builder to change it your way.
 - **My games**: every game you `Save & play` is kept in this browser: the last 20, plus any you pin. Each has `Play` and `Edit`, and the `⋮` menu has `Pin (keep for good)`, `Rename`, `Download` and `Delete`. A downloaded game can be read back with `Import / export`.
 - **Game pictures**: when you play a game from My games, the table is pictured after the first deal, twice more during the game and at the end. The game's card shows these pictures and flips through them when you hover it. A game never played shows a drawing of its board.
 
@@ -35,6 +35,8 @@ The game builder has a menu on the left with pages, instead of a row of buttons 
 - **Make the rules**: `Variables`, `Move permissions` (only when that feature is on), `Rules`, `Buttons` (the manual triggers), `Features`.
 - At the bottom: `Look & feel`, `Test`, `Checks`, `Import / export`.
 
+A new game opens on `Board`, since every game starts with its table. When you go from `Play` back to `Build`, the builder opens the page you were on. On `Rules`, rules that already have steps start folded to one line; click a rule to open it.
+
 Pages that edit something (`Players & teams`, `Variables`, `Move permissions`, `Buttons`, `Features`) have an **Apply** button that puts the changes into the game, and **Discard changes** to undo changes made since the last Apply.
 
 The top bar holds:
@@ -42,7 +44,10 @@ The top bar holds:
 - the game's name: click it to type a name;
 - a check pill: `All good` or `N checks to look at`; click it to open Checks;
 - **Ask AI**: opens as a panel beside the page and can stay open while you work;
+- **Library**: opens the ready-made games without leaving the room (see below);
 - **Save & play**: sends the game to the table and opens Play.
+
+**Library in a room**: the host can click `Library` in the top bar to pick another ready-made game. `Play` loads it and takes everyone to the lobby: friends stay in the room, and a game being played ends. `Edit` loads a copy into the builder.
 
 The old "Submit" button is now **Save & play**, and the old "Play Game" / "Create Game" buttons are now a **Build / Play** switch in the top bar.
 
@@ -151,6 +156,23 @@ Click `Deck starts here`, then click the cell where the starting deck is placed 
 
 Click `Not used`, then click the cells your game doesn't need (click again to use a cell again). They are crossed out in the preview, left blank on the board during play, and cards can never be moved there by hand.
 
+#### Hands and Piles: Merge Cells and Card Layouts
+
+A cell can be bigger than one square, show all of its cards, and let players take any of them. These are three separate settings; a cell you don't touch works as before (one square, a neat pile, only the top card can be taken).
+
+- **Merge cells**: under "Hands and piles" click `Merge cells`, then click two corners: the squares between them become one bigger cell (a hand along the bottom row, a discard pile in the middle). The merged cell keeps the first corner's number. Click a merged cell to split it again.
+- **Card layout**: click `Card layout`, pick a layout and which cards players may take, then click the cells to give them that. Layouts only change how the cards look:
+    - **Pile**: a neat pile, only the top card shows (the default)
+    - **Scatter**: a messy pile, every card lands a little off and turned, the newest on top (a discard pile)
+    - **Fan**: a hand held in an arc, facing the middle of the table
+    - **Row**: a neat line along the longer side, overlapping when crowded (cards laid down, books); in a tall cell
+      the cards lie sideways like a fan's
+    - **Grid**: neat rows filling the cell (a market)
+    - **Cascade**: a column stepping down (solitaire)
+- **Players may take**: `The top card` (the default) or `Any card`. With any card, a player picks the card they want from the cell; move permissions still decide which ones are allowed, and the others are dimmed.
+
+A typical hand: merge a row of squares, give it `Fan` and `Any card`, and paint it visible to its player only. The other players see the backs of the cards, so they know how many are left.
+
 #### The Deck Page
 
 - **Choose Suits**: Tick the suits you want under "Suits to add" (Hearts, Diamonds, Clubs, Spades).
@@ -168,7 +190,7 @@ Turn on **Move Permissions** on the `Features` page, then click `Move permission
     - **Players / Teams**: who the line is about (nobody picked = everyone).
     - **Moving**: taking a card from the cells, putting a card onto them, or both.
     - **Cells**: click the button to pick cells on the board (none picked = every cell).
-    - **Only when** (optional): a formula; `me` is the player moving and `here` is the cell being checked, so one line can cover a whole hand and still judge each card: `[Suit:here] = [Lead Suit]` (follow suit), `cards(here) = 0` (only empty cells).
+    - **Only when** (optional): a formula; `me` is the player moving and `here` is the card being taken from the cell (the top card, or the card picked where players may take any card) or, for a cell cards are dropped on, its top card, so one line can cover a whole hand and still judge each card: `[Suit:here] = [Lead Suit]` (follow suit), `cards(here) = 0` (only empty cells).
     - **Visibility choices** (Allow lines that cover putting cards down): the visibility options a player gets there. Only `Cell` means no choice is asked: the card takes the cell's visibility.
 3. **Order matters**: when several lines match a move, the **lowest** one wins. Drag lines to reorder them.
 
@@ -354,6 +376,7 @@ Within each rule, triggers and actions can also be managed:
 - **Available Actions**:
     - **Shuffle Deck**: Shuffle cards in specific positions.
     - **Move Cards**: Move cards from one position to another.
+    - **Sort Cards**: Put the cards of one or more cells in order.
     - **Set Variable**: Set a variable to a value or a formula.
     - **Add To Variable**: Add an amount to a number variable (e.g. points to a Score).
     - **Advance Variable**: Move to the next player, the next phase, or +1.
@@ -383,7 +406,7 @@ Within each rule, triggers and actions can also be managed:
 - **Parameters**:
     - **From Position**: Specify where the card was moved from.
     - **To Position**: Specify where the card was moved to.
-    - **Card Count**: Specify how many cards were moved.
+    - **Card Count**: Specify how many cards were moved (0: any number).
 
 ### Deck Card Count
 
@@ -462,6 +485,21 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
         - **Hidden (Red)**: The card is hidden from all players.
     - **Visible To Players / Visible To Teams**: Instead of Visibility, name exactly which players or teams see the cards. Players and teams add up.
     - Leave Visibility out to use **Cell**: the card simply takes the destination cell's visibility.
+    - **Which Cards** (optional): a condition; only the cards it holds for are moved, the others stay. `here` is each card in turn: `[Rank:here] = [Asked For]` moves every card of the asked rank (Go Fish), `rank(12, [Rank:here]) = 4` moves every rank the cell holds all four of. With Card Count 0, all matching cards move.
+    - **Leave On Top** (optional): how many top cards stay where they are; the cards moved come from under them. `1` with Card Count 0 turns a discard pile back into the draw pile but its top card.
+
+### Sort Cards
+
+Puts the cards of one or more cells in order, e.g. Hearts sorts every hand by suit, then by rank, after the deal.
+
+- **Parameters**:
+    - **At Positions**: the cells to sort. Each cell is sorted on its own.
+    - **Sort By**: a formula worked out for each card. `[Rank:here]`, `[Suit:here]` and other card variables read that card.
+    - **Then By** (optional): orders the cards that Sort By leaves equal, e.g. `[Rank:here]` inside each suit.
+    - **Direction**: `Low to high` (the default: the lowest card first, which is the left of a fan and the bottom of a pile, with the highest on top) or `High to low`.
+- The new order is the real order of the cell, kept by the server. Every player sees the same order, `Undo` restores the old one, and a rule that reads one card of the cell (like `[Rank:12]`) reads the top one.
+- Cards that tie keep the order they had.
+- On the table the cards slide to their new places together, and a card passing over others lifts a little. Players cannot drag cards to reorder a hand (yet).
 
 ### Set Variable
 
@@ -515,7 +553,7 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 - **Test Thoroughly**: Regularly test your rules to ensure they work as intended with different numbers of players.
 - **Understand Logic**: Remember, multiple triggers within a rule work as "OR" logic, while inner rules enable "AND" logic.
 - **Avoid Infinite Loops**: Be cautious when creating rules that could trigger each other indefinitely. Currently, the system does not prevent infinite loops automatically.
-- **Duplicate Actions**: Actions listed in your rules all run, even identical ones (e.g. two "+1 Score" for two reasons). Only actions fired automatically by state checks are not queued twice.
+- **Duplicate Actions**: Actions listed in your rules all run, even identical ones (e.g. two "+1 Score" for two reasons). This is also true when a Condition trigger fires the rule: a rule that lists "move 1 card" twice moves two cards. Only actions fired automatically by state checks are not queued twice.
 - **Check Often**: Click the check pill in the top bar to catch mistakes before playing.
 
 ---
@@ -629,6 +667,7 @@ The board is drawn on a card table.
 Card moves are animated: cards slide from cell to cell one action at a time, shuffles wiggle the pile, and a Pause action holds the board.
 
 - A card flies face up only to players who could see it at that moment; others see its back.
+- A card flying to a fan, row, scatter or other spread-out cell lands exactly on its own place and appears there only when it lands. The cards already there slide to make room instead of jumping. A card leaving a hand flies from where it was.
 - Scores, buttons and messages update when the cards have landed.
 - While cards are moving the board waits (banner: "Cards on the move…"), so clicks can't jump ahead. Bots also wait for the cards.
 

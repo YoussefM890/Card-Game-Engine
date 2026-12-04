@@ -31,7 +31,11 @@ public class CardMovedTrigger : ITriggerHandler
         {
             new() { Id = (int)P.FromPosition, Key = "fromPosition", Display = "From Position" },
             new() { Id = (int)P.ToPosition, Key = "toPosition", Display = "To Position" },
-            new() { Id = (int)P.CardCount, Key = "cardCount", Display = "Card Count", Default = "1" },
+            new()
+            {
+                Id = (int)P.CardCount, Key = "cardCount", Display = "Card Count", Default = "1",
+                Description = "How many cards must move at once (0: any number, e.g. a whole set or a hand-over)",
+            },
         },
     };
 

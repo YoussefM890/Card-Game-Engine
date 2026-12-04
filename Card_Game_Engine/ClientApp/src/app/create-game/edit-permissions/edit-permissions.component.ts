@@ -36,6 +36,8 @@ export interface EditPermissionsData {
   /** Cell labels by cell id. */
   labels: Record<number, string>;
   unusedCells: number[];
+  /** Merged cells (cell id → the corner they reach), drawn as one cell. */
+  merges?: Record<number, number>;
 }
 
 /**

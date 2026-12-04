@@ -1,3 +1,4 @@
+using Card_Game_Engine.Engine.Cells;
 using Card_Game_Engine.Models.Global.Enums;
 
 namespace Card_Game_Engine.Models.Global.Classes;
@@ -25,9 +26,25 @@ public class GridItem
     /// <summary>A short name shown on the cell, e.g. "Draw pile".</summary>
     public string? Label { get; set; }
 
-    /// <summary>A cell the game doesn't use: hidden on the board and never a place to move cards to.</summary>
+    /// <summary>
+    /// A cell the game doesn't use: hidden on the board and never a place to move cards to. Squares covered by a
+    /// merged cell are unused too (see <see cref="CoveredBy"/>).
+    /// </summary>
     public bool Unused { get; set; }
 
+    /// <summary>Area: how many board columns and rows this cell is drawn over (1x1 unless merged).</summary>
+    public int SpanColumns { get; set; } = 1;
+
+    public int SpanRows { get; set; } = 1;
+
+    /// <summary>The merged cell that covers this square (it is then unused), or null.</summary>
+    public int? CoveredBy { get; set; }
+
+    /// <summary>How the cards are drawn (looks only).</summary>
+    public CellLayoutEnum Layout { get; set; }
+
+    /// <summary>Which cards a player may take by hand.</summary>
+    public CellTakeEnum Take { get; set; }
 
     public GridItem DeepCopy()
     {
@@ -35,6 +52,11 @@ public class GridItem
         {
             Label = Label,
             Unused = Unused,
+            SpanColumns = SpanColumns,
+            SpanRows = SpanRows,
+            CoveredBy = CoveredBy,
+            Layout = Layout,
+            Take = Take,
         };
         foreach (var card in Cards)
         {

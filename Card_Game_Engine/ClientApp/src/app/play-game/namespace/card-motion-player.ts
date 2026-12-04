@@ -1,6 +1,7 @@
 import {CardMotion, CardMotionKind} from "./classes/game";
 import {ResolvedAppearance} from "../../shared/services/theme.service";
 import {buildFaceElement} from "../../_reusable-components/card/card-visuals";
+import {Card} from "./classes/card";
 
 /*
  * Timing, in milliseconds at normal speed. The server estimates the same durations (Models/Global/Classes/
@@ -11,6 +12,8 @@ const STAGGER_MS = 70;
 /** The longest a step's cards take to set off one after another (a 36-card deal); same as the server. */
 const STAGGER_BUDGET_MS = 1500;
 const SHUFFLE_MS = 520;
+/** How far a shuffled fan closes: 1 would stack every card exactly on the middle. */
+const CLOSE = 0.8;
 /** More cards than this in one move fly as a small stack, not one by one. */
 const MAX_FLYING_PER_MOTION = 3;
 
@@ -24,7 +27,10 @@ export function speedFactor(speed: string | null | undefined): number {
  * - each step is one action of the rule chain; its moves fly together (staggered), then the next step starts;
  * - a card that lands on a cell it will leave again later in the same update stays there, drawn over the board
  *   (so both battle cards sit on the table during a Pause), and flies on from there;
- * - a cell's final card stays hidden until the last card arriving there has landed;
+ * - a pile's final card stays hidden until the last card arriving there has landed;
+ * - in a spread-out cell (fan, row, scatter, ...) every card is its own element: an arriving card stays hidden
+ *   until its flight lands exactly on its place (same size and turn), a leaving card flies from where it was,
+ *   and the cards that stay slide to their new places by themselves (CSS, cell-cards.component.scss);
  * - Pause steps hold everything still; shuffles wiggle the pile.
  * Cards fly face up only when the server says this player could see them there (else as backs).
  * Cells are found by data-cell-id, so a rotated board works too.
@@ -37,6 +43,11 @@ export class CardMotionPlayer {
   private cleanup: (() => void) | null = null;
   /** Pictures of what destination cells showed before the update, kept until a card lands there or leaves. */
   private standIns = new Map<number, HTMLElement>();
+  /** The cards of each touched spread-out cell as they were before the update, top card first. */
+  private before = new Map<number, OldCard[]>();
+  /** Cards of spread-out cells kept hidden until their flight lands. */
+  private hidden = new Set<HTMLElement>();
+
   /** Moves still to take cards from each cell in the update being played. */
   private departures = new Map<number, number>();
 
@@ -59,7 +70,20 @@ export class CardMotionPlayer {
       cells.add(m.to!);
     });
     for (const id of cells) {
-      const card = this.cell(board, id)?.querySelector('.card') as HTMLElement | null;
+      const cell = this.cell(board, id);
+      if (cell?.querySelector('app-cell-cards')) {
+        // A spread-out cell: remember every card (place, turn and look). A card leaving it flies from its own
+        // place looking as it did; no picture of the whole cell, so the cards that stay can slide.
+        this.before.set(id, placedCards(cell).map(el => ({
+          id: Number(el.getAttribute('data-card-id')) || 0,
+          spot: spotOf(el),
+          look: el.querySelector('.card')?.cloneNode(true) as HTMLElement | null,
+          used: false,
+        })));
+        continue;
+      }
+      // A pile keeps the look of its top card.
+      const card = cell?.querySelector('.card') as HTMLElement | null;
       if (!card) continue;
       const rect = card.getBoundingClientRect();
       const copy = card.cloneNode(true) as HTMLElement;
@@ -80,6 +104,7 @@ export class CardMotionPlayer {
   private clearStandIns() {
     this.standIns.forEach(el => el.remove());
     this.standIns.clear();
+    this.before.clear();
   }
 
   /** Ends whatever is playing at once: every card lands, every pause ends. */
@@ -113,6 +138,8 @@ export class CardMotionPlayer {
     this.departures.clear();
     moves.forEach(m => this.departures.set(m.from, (this.departures.get(m.from) ?? 0) + 1));
     for (const id of arrivals.keys()) this.cell(board, id)?.classList.add('arriving');
+    const targets = this.hideArrivals(board, moves);
+    const ghosts = this.placeGhosts(board, moves, look);
 
     // Cards resting on a cell (drawn over the board) until a later step moves them on.
     const parked = new Map<number, HTMLElement[]>();
@@ -122,6 +149,8 @@ export class CardMotionPlayer {
       if (done) return;
       done = true;
       board.querySelectorAll('.arriving').forEach(el => el.classList.remove('arriving'));
+      this.hidden.forEach(el => el.classList.remove('in-flight'));
+      this.hidden.clear();
       this.overlays.forEach(el => el.remove());
       this.overlays.clear();
       this.clearStandIns();
@@ -144,7 +173,8 @@ export class CardMotionPlayer {
         const delay = i * gap * speed;
         // The card stays on its new cell if a later step takes cards from there again.
         const stays = later.some(m => isMove(m) && m.from === motion.to);
-        work.push(this.fly(board, motion, look, delay, speed, parked, stays).then(() => {
+        work.push(this.fly(board, motion, look, delay, speed, parked, stays, targets.get(motion) ?? null,
+          ghosts.get(motion) ?? null).then(() => {
           const left = (arrivals.get(motion.to!) ?? 1) - 1;
           arrivals.set(motion.to!, left);
           if (left <= 0 && !stays) this.cell(board, motion.to!)?.classList.remove('arriving');
@@ -159,52 +189,145 @@ export class CardMotionPlayer {
     this.cleanup?.();
   }
 
+  /**
+   * Hides every card arriving on a spread-out cell until its flight lands, and says which element each flight
+   * lands on. A face-up card is found by its id; face-down cards all look the same, so they take the cell's
+   * face-down places from the top (cards arrive on top), the first to land deepest.
+   */
+  private hideArrivals(board: HTMLElement, moves: CardMotion[]): Map<CardMotion, (HTMLElement | null)[]> {
+    const targets = new Map<CardMotion, (HTMLElement | null)[]>();
+    const faceDown = new Map<number, HTMLElement[]>();
+    for (const motion of moves) {
+      if (!motion.cards?.length) continue;
+      const cell = this.cell(board, motion.to!);
+      if (!cell?.querySelector('app-cell-cards')) continue;
+      if (!faceDown.has(motion.to!)) {
+        const arriving = moves.filter(m => m.to === motion.to)
+          .reduce((n, m) => n + (m.cards ?? []).filter(c => !c.id).length, 0);
+        const backs = placedCards(cell).filter(el => !el.hasAttribute('data-card-id'));
+        faceDown.set(motion.to!, backs.slice(0, arriving).reverse());
+      }
+      const list = motion.cards.map(card => card.id
+        ? cell.querySelector<HTMLElement>(`.placed[data-card-id="${card.id}"]`)
+        : faceDown.get(motion.to!)!.shift() ?? null);
+      list.forEach(el => {
+        if (!el) return;
+        el.classList.add('in-flight');
+        this.hidden.add(el);
+      });
+      targets.set(motion, list);
+    }
+    return targets;
+  }
+
+  /**
+   * Cards leaving a spread-out cell are already gone from the board: each one is drawn where it was, looking as
+   * it did, until its flight takes off (at once for the first step, later for the next ones).
+   */
+  private placeGhosts(board: HTMLElement, moves: CardMotion[], look: ResolvedAppearance): Map<CardMotion, (Ghost | null)[]> {
+    const ghosts = new Map<CardMotion, (Ghost | null)[]>();
+    // Cards this viewer could name before and can't see in the cell any more: the ones that left.
+    const gone = new Map<number, Set<number>>();
+    for (const [cellId, cards] of this.before) {
+      const cell = this.cell(board, cellId);
+      const still = new Set(cell ? placedCards(cell).map(el => Number(el.getAttribute('data-card-id')) || 0) : []);
+      gone.set(cellId, new Set(cards.filter(c => c.id && !still.has(c.id)).map(c => c.id)));
+    }
+    for (const motion of moves) {
+      const old = this.before.get(motion.from);
+      if (!old?.length) continue;
+      const cards = this.flyingCards(motion);
+      // The card itself when the viewer can name it, else one that left, else a face-down one (they look alike).
+      // A card found none of these ways came and went within this update: it flies from the cell's top place.
+      const list = cards.map(card => {
+        const from = (card?.id ? old.find(c => !c.used && c.id === card.id) : undefined)
+          ?? old.find(c => !c.used && c.id && gone.get(motion.from)!.has(c.id))
+          ?? old.find(c => !c.used && !c.id);
+        if (!from) return null;
+        from.used = true;
+        return {spot: from.spot, look: from.look, el: this.cardElement(null, look, from.spot, from.look)};
+      });
+      if (list.some(ghost => ghost)) ghosts.set(motion, list);
+    }
+    return ghosts;
+  }
+
+  /**
+   * The cards one move shows flying, in landing order: every card onto a spread-out cell, else a small stack
+   * whose last card is the one that ends on top (null: a card back).
+   */
+  private flyingCards(motion: CardMotion): (Card | null)[] {
+    if (motion.cards?.length) return motion.cards.map(card => card.id ? card : null);
+    const count = Math.min(Math.max(motion.count, 1), MAX_FLYING_PER_MOTION);
+    return Array.from({length: count}, (_, i) => i === count - 1 ? motion.card : null);
+  }
+
   private async fly(board: HTMLElement, motion: CardMotion, look: ResolvedAppearance, delay: number, speed: number,
-                    parked: Map<number, HTMLElement[]>, stays: boolean): Promise<void> {
+                    parked: Map<number, HTMLElement[]>, stays: boolean, targets: (HTMLElement | null)[] | null,
+                    ghosts: (Ghost | null)[] | null): Promise<void> {
     const toCell = this.cell(board, motion.to!);
     if (!toCell) return;
     // Cards resting on the source cell leave from there; else from the cell's card spot.
     const resting = parked.get(motion.from) ?? [];
     const fromCell = this.cell(board, motion.from);
-    const start = resting.length ? resting[resting.length - 1].getBoundingClientRect() : fromCell ? cardRect(fromCell) : null;
-    if (!start) return;
-    const end = cardRect(toCell);
+    const start = resting.length ? spotOfRect(resting[resting.length - 1].getBoundingClientRect())
+      : fromCell ? cellSpot(fromCell) : null;
+    const end = cellSpot(toCell);
 
-    const count = Math.min(Math.max(motion.count, 1), MAX_FLYING_PER_MOTION);
+    const cards = this.flyingCards(motion);
     // The last cards leave the source: its old picture is out of date now (the board shows what's left there).
     const departing = (this.departures.get(motion.from) ?? 1) - 1;
     this.departures.set(motion.from, departing);
     if (departing <= 0) this.clearStandIn(motion.from);
     // The ones lifted off a resting pile disappear from it as they take off.
-    resting.splice(Math.max(0, resting.length - count)).forEach(el => this.dropOverlay(el));
+    resting.splice(Math.max(0, resting.length - cards.length)).forEach(el => this.dropOverlay(el));
 
+    // Many cards of one move set off closer together, so a whole hand still lands quickly.
+    const gap = Math.min(40, 400 / cards.length) * speed;
     const flights: Promise<HTMLElement>[] = [];
-    for (let i = 0; i < count; i++) {
-      // Only the card that ends on top shows its face; cards under it fly as backs.
-      const face = i === count - 1 ? motion.card : null;
-      const el = this.cardElement(face, look, start);
-      const dx = end.left - start.left;
-      const dy = end.top - start.top;
-      const scale = end.width / Math.max(start.width, 1);
+    cards.forEach((card, i) => {
+      const ghost = ghosts?.[i];
+      const from = ghost?.spot ?? start;
+      if (!from) return;
+      const target = targets?.[i] ?? null;
+      const to = target ? spotOf(target) : end;
+      // The face when the viewer sees the card where it lands, else the card as it looked where it left from.
+      // (The waiting copy flies itself, unless the card turns face up on the way.)
+      if (ghost && card) this.dropOverlay(ghost.el);
+      const el = ghost && !card ? ghost.el : this.cardElement(card, look, from);
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const scale = to.width / Math.max(from.width, 1);
+      const turn = shortTurn(from.rotate, to.rotate);
       const tilt = (dx >= 0 ? 1 : -1) * 8;
       const animation = el.animate([
-        {transform: 'translate(0, 0) rotate(0deg) scale(1)', offset: 0},
-        {transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 24}px) rotate(${tilt}deg) scale(${(1 + scale) / 2 * 1.06})`, offset: 0.55},
-        {transform: `translate(${dx}px, ${dy}px) rotate(0deg) scale(${scale})`, offset: 1},
-      ], {duration: SLIDE_MS * speed, delay: delay + i * 40 * speed, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both'});
+        {transform: `translate(0, 0) rotate(${from.rotate}deg) scale(1)`, offset: 0},
+        {transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 24}px) rotate(${from.rotate + turn / 2 + tilt}deg) scale(${(1 + scale) / 2 * 1.06})`, offset: 0.55},
+        {transform: `translate(${dx}px, ${dy}px) rotate(${from.rotate + turn}deg) scale(${scale})`, offset: 1},
+      ], {duration: SLIDE_MS * speed, delay: delay + i * gap, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both'});
       this.running.add(animation);
-      flights.push(animation.finished.then(() => el, () => el).finally(() => this.running.delete(animation)));
-    }
+      flights.push(animation.finished.then(() => el, () => el).finally(() => {
+        this.running.delete(animation);
+        if (!target) return;
+        // Landed on its own place in the layout: the real card takes over at once.
+        target.classList.remove('in-flight');
+        this.hidden.delete(target);
+        this.dropOverlay(el);
+      }));
+    });
 
-    const landed = await Promise.all(flights);
+    const landed = (await Promise.all(flights)).filter((_, i) => !targets?.[i]);
     // The new card is on top of the pile now.
     this.clearStandIn(motion.to!);
-    if (stays && !this.skipping) {
+    if (stays && !this.skipping && landed.length) {
       // Rest on the new cell (only the top card is worth keeping).
       landed.slice(0, -1).forEach(el => this.dropOverlay(el));
       const top = landed[landed.length - 1];
       top.getAnimations().forEach(a => a.cancel());
-      Object.assign(top.style, {left: `${end.left}px`, top: `${end.top}px`, width: `${end.width}px`, height: `${end.height}px`});
+      Object.assign(top.style, {
+        left: `${end.x - end.width / 2}px`, top: `${end.y - end.height / 2}px`, width: `${end.width}px`,
+        height: `${end.height}px`, transform: `rotate(${end.rotate}deg)`,
+      });
       parked.set(motion.to!, [...(parked.get(motion.to!) ?? []), top]);
     } else {
       landed.forEach(el => this.dropOverlay(el));
@@ -213,18 +336,39 @@ export class CardMotionPlayer {
 
   private async riffle(board: HTMLElement, cellId: number, parked: Map<number, HTMLElement[]>, speed: number) {
     const resting = parked.get(cellId) ?? [];
-    const target = (resting[resting.length - 1] ?? this.cell(board, cellId)?.querySelector('app-card')) as HTMLElement | null;
-    if (!target) return;
-    const animation = target.animate([
-      {transform: 'rotate(0) translateX(0)'},
-      {transform: 'rotate(-7deg) translateX(-6px)'},
-      {transform: 'rotate(6deg) translateX(6px)'},
-      {transform: 'rotate(-4deg) translateX(-3px)'},
-      {transform: 'rotate(0) translateX(0)'},
-    ], {duration: SHUFFLE_MS * speed, easing: 'ease-in-out'});
-    this.running.add(animation);
-    await animation.finished.then(() => undefined, () => undefined);
-    this.running.delete(animation);
+    const cell = this.cell(board, cellId);
+    const spread = resting.length || !cell ? [] : placedCards(cell);
+    const duration = SHUFFLE_MS * speed;
+    let animations: Animation[];
+    if (spread.length > 1) {
+      // A spread-out cell (a fan, a row) closes into a loose stack in its middle and opens again: one smooth
+      // move for all its cards. A hand the viewer sees slides to its new order meanwhile (cell-cards), so it
+      // opens already shuffled. translate and rotate are their own properties, so the layout's place and turn stay.
+      const host = spread[0].parentElement!;
+      const turns = spread.map(el => Number(el.getAttribute('data-rotate')) || 0);
+      const middle = turns.reduce((sum, turn) => sum + turn, 0) / turns.length;
+      animations = spread.map((el, index) => {
+        const x = (host.clientWidth / 2 - (parseFloat(el.style.left) + el.offsetWidth / 2)) * CLOSE;
+        const y = (host.clientHeight / 2 - (parseFloat(el.style.top) + el.offsetHeight / 2)) * CLOSE;
+        const open = {translate: '0px 0px', rotate: '0deg', easing: 'ease-in-out'};
+        const closed = {translate: `${x}px ${y}px`, rotate: `${(middle - turns[index]) * CLOSE}deg`, easing: 'ease-in-out'};
+        return el.animate([open, {...closed, offset: 0.4}, {...closed, offset: 0.6}, open], {duration});
+      });
+    } else {
+      // A pile shakes its top card.
+      const target = (resting[resting.length - 1] ?? cell?.querySelector('app-card')) as HTMLElement | null;
+      if (!target) return;
+      animations = [target.animate([
+        {transform: 'rotate(0) translateX(0)'},
+        {transform: 'rotate(-7deg) translateX(-6px)'},
+        {transform: 'rotate(6deg) translateX(6px)'},
+        {transform: 'rotate(-4deg) translateX(-3px)'},
+        {transform: 'rotate(0) translateX(0)'},
+      ], {duration, easing: 'ease-in-out'})];
+    }
+    animations.forEach(animation => this.running.add(animation));
+    await Promise.all(animations.map(animation => animation.finished.then(() => undefined, () => undefined)));
+    animations.forEach(animation => this.running.delete(animation));
   }
 
   private sleep(ms: number): Promise<void> {
@@ -240,18 +384,26 @@ export class CardMotionPlayer {
     });
   }
 
-  /** A card drawn over the page at a card position. */
-  private cardElement(card: CardMotion['card'], look: ResolvedAppearance, at: DOMRect): HTMLElement {
+  /**
+   * A card drawn over the page at a card's place: the face of `card`, else a copy of how a card looked (`copy`),
+   * else a card back.
+   */
+  private cardElement(card: Card | null, look: ResolvedAppearance, at: Spot, copy: HTMLElement | null = null): HTMLElement {
     const el = document.createElement('div');
-    el.className = 'flying-card' + (card ? '' : ` back back-${look.cardBack}`);
+    el.className = 'flying-card' + (card || copy ? '' : ` back back-${look.cardBack}`);
     Object.assign(el.style, {
-      position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px`,
+      position: 'fixed', left: `${at.x - at.width / 2}px`, top: `${at.y - at.height / 2}px`, width: `${at.width}px`,
+      height: `${at.height}px`, transform: `rotate(${at.rotate}deg)`,
       zIndex: '1000', pointerEvents: 'none', borderRadius: '8% / 6%', overflow: 'hidden', background: '#fdfaf2',
       boxShadow: '0 10px 24px rgba(0,0,0,.45)', boxSizing: 'border-box', containerType: 'inline-size',
     } as Partial<CSSStyleDeclaration>);
     if (card) {
       const face = buildFaceElement(card, look.cardFace);
       Object.assign(face.style, {width: '100%', height: '100%', display: 'block'});
+      el.appendChild(face);
+    } else if (copy) {
+      const face = copy.cloneNode(true) as HTMLElement;
+      Object.assign(face.style, {width: '100%', height: '100%', margin: '0', transform: 'none', transition: 'none'});
       el.appendChild(face);
     }
     document.body.appendChild(el);
@@ -284,12 +436,66 @@ function groupBySteps(motions: CardMotion[]): { step: number, motions: CardMotio
   return steps;
 }
 
-/** Where a card sits in a cell: the card's own box when there is one, else a 3:4 box centred in the cell. */
-function cardRect(cell: HTMLElement): DOMRect {
+/** Where a card sits on the page: its centre, its size before turning, and its turn in degrees. */
+interface Spot {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotate: number;
+}
+
+/** A card of a spread-out cell as it was before the update. */
+interface OldCard {
+  id: number;
+  spot: Spot;
+  look: HTMLElement | null;
+  used: boolean;
+}
+
+/** A card that left a spread-out cell: where it was and how it looked. */
+interface Ghost {
+  spot: Spot;
+  look: HTMLElement | null;
+  /** The card drawn where it was, waiting for its flight. */
+  el: HTMLElement;
+}
+
+/** The card elements of a spread-out cell, top card first (cell-cards gives the top card the highest z-index). */
+function placedCards(cell: HTMLElement): HTMLElement[] {
+  return Array.from(cell.querySelectorAll<HTMLElement>('app-cell-cards .placed'))
+    .sort((a, b) => Number(b.style.zIndex) - Number(a.style.zIndex));
+}
+
+/** Where a card of a spread-out cell sits (cell-cards writes its turn in data-rotate). */
+function spotOf(placed: HTMLElement): Spot {
+  const r = placed.getBoundingClientRect();
+  return {
+    x: r.left + r.width / 2, y: r.top + r.height / 2, width: placed.offsetWidth, height: placed.offsetHeight,
+    rotate: Number(placed.getAttribute('data-rotate')) || 0,
+  };
+}
+
+function spotOfRect(r: DOMRect): Spot {
+  return {x: r.left + r.width / 2, y: r.top + r.height / 2, width: r.width, height: r.height, rotate: 0};
+}
+
+/** The turn from one angle to another the short way round (a card never spins more than half a turn). */
+function shortTurn(from: number, to: number): number {
+  return ((to - from) % 360 + 540) % 360 - 180;
+}
+
+/**
+ * Where a cell's top card sits: the top card of a spread-out cell, a pile's card, else a 3:4 box centred in the
+ * cell.
+ */
+function cellSpot(cell: HTMLElement): Spot {
+  const top = cell.querySelector<HTMLElement>('app-cell-cards .placed[data-top]');
+  if (top) return spotOf(top);
   const card = cell.querySelector('.card') as HTMLElement | null;
-  if (card) return card.getBoundingClientRect();
+  if (card) return spotOfRect(card.getBoundingClientRect());
   const r = cell.getBoundingClientRect();
   const height = Math.min(r.height, r.width * 4 / 3);
   const width = height * 3 / 4;
-  return new DOMRect(r.left + (r.width - width) / 2, r.top + (r.height - height) / 2, width, height);
+  return spotOfRect(new DOMRect(r.left + (r.width - width) / 2, r.top + (r.height - height) / 2, width, height));
 }

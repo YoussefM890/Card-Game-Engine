@@ -1,3 +1,4 @@
+using Card_Game_Engine.Engine.Cells;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Classes.Actions;
 using Card_Game_Engine.Models.Global.Enums;
@@ -31,25 +32,51 @@ public class ActionFunctions
         // Get the player ID of the user who invoked this action (for Private visibility)
         int? currentPlayerId = userId != null ? _room.GetPlayerIdForUser(userId) : null;
 
-        foreach (var fromPosition in fromPositions)
+        if (action.CardId is { } cardId)
         {
-            var fromGridItem = _grid[fromPosition];
-            int requestedCount = action.CardCount * toPositions.Count;
-            int availableCards = fromGridItem.Cards.Count;
-            // if card count is 0, move all cards
-            int cardsToMove = requestedCount == 0
-                ? availableCards
-                : Math.Min(availableCards, requestedCount);
-            if (cardsToMove < requestedCount)
+            // A hand move names its card (cells where any card may be taken): exactly that one moves.
+            var fromGridItem = _grid[fromPositions[0]];
+            var card = fromGridItem.Cards.FirstOrDefault(c => c.Id == cardId)
+                       ?? throw new ArgumentException($"Card {cardId} is not at {fromPositions[0]}.");
+            fromGridItem.Cards.Remove(card);
+            origins[card] = fromPositions[0];
+            movedCards.Add(card);
+            fromPositions = new List<int> { fromPositions[0] };
+        }
+        else
+        {
+            foreach (var fromPosition in fromPositions)
             {
-                Console.WriteLine(
-                    $"Warning: Only {cardsToMove} cards available to move from {fromPosition}, less than the requested {requestedCount}.");
-            }
+                var fromGridItem = _grid[fromPosition];
+                int requestedCount = action.CardCount * toPositions.Count;
+                int leave = Math.Min(Math.Max(action.Leave, 0), fromGridItem.Cards.Count);
+                int availableCards = fromGridItem.Cards.Count - leave;
+                // if card count is 0, move all cards
+                int cardsToMove = requestedCount == 0
+                    ? availableCards
+                    : Math.Min(availableCards, requestedCount);
+                if (cardsToMove < requestedCount)
+                {
+                    Console.WriteLine(
+                        $"Warning: Only {cardsToMove} cards available to move from {fromPosition}, less than the requested {requestedCount}.");
+                }
 
-            foreach (var card in fromGridItem.Cards.Take(cardsToMove))
-                origins[card] = fromPosition;
-            movedCards.AddRange(fromGridItem.Cards.Take(cardsToMove));
-            fromGridItem.Cards.RemoveRange(0, cardsToMove);
+                var candidates = fromGridItem.Cards.Skip(leave);
+                if (action.Which is { } which)
+                {
+                    // Only the cards the condition picks, from the top down (decided before any card leaves).
+                    candidates = candidates.Where(card => which(card, fromPosition)).ToList();
+                    cardsToMove = requestedCount == 0 ? candidates.Count() : Math.Min(candidates.Count(), requestedCount);
+                }
+
+                var taken = candidates.Take(cardsToMove).ToList();
+                foreach (var card in taken)
+                {
+                    origins[card] = fromPosition;
+                    fromGridItem.Cards.Remove(card);
+                }
+                movedCards.AddRange(taken);
+            }
         }
 
         // Reverse the order to keep the entered positions order
@@ -145,9 +172,13 @@ public class ActionFunctions
                 {
                     Kind = CardMotionKindEnum.Move, Step = _room.MotionStep, From = group.Key, To = toPosition,
                     Count = group.Count(),
-                    TopCard = landsOnTop ? new CardTransfer(top!.Id, top.FaceValue, top.Suit, top.Name, true) : null,
+                    TopCard = landsOnTop ? CardTransfer.Of(top!) : null,
                     SeenBy = landsOnTop ? _room.PlayersWhoSee(top!, toGridItem) : new(),
                     SeenBySpectators = landsOnTop && _room.CanSee(top!, toGridItem, null),
+                    Landed = CellLayouts.ShowsSeveral(toGridItem.Layout)
+                        ? group.Select(c => new LandedCard(CardTransfer.Of(c), _room.PlayersWhoSee(c, toGridItem),
+                            _room.CanSee(c, toGridItem, null))).ToList()
+                        : null,
                 });
             }
         }

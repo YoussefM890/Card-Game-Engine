@@ -5,8 +5,11 @@
 >
   @if (mode === GridDisplayMode.DECK) {
     @for (gridItem of grid(); track gridItem.id) {
-      @if (gridItem.unused) {
-        <div class="grid-item unused" aria-hidden="true"></div>
+      @if (gridItem.coveredBy != null) {
+        <!-- a square under a merged cell: the merged cell is drawn over it -->
+      } @else if (gridItem.unused) {
+        <div class="grid-item unused" aria-hidden="true" [style.grid-row]="areaRow(gridItem)"
+             [style.grid-column]="areaCol(gridItem)"></div>
       } @else {
       <div class="grid-item disable-text-selection" (click)="onCellClick(gridItem)"
            [attr.data-cell-id]="gridItem.id"
@@ -14,9 +17,22 @@
            [class.empty]="!gridItem.topCard"
            [class.labeled]="!!gridItem.label"
            [class.movable]="movableCells()?.has(gridItem.id)"
+           [class.merged]="isMerged(gridItem)"
+           [class.spread]="!!gridItem.cards"
+           [style.grid-row]="areaRow(gridItem)" [style.grid-column]="areaCol(gridItem)"
            [style]="getItemStyle(gridItem.id)" [attr.title]="gridItem.label || null"
       >
-        @if (gridItem.topCard) {
+        @if (gridItem.cards) {
+          <app-cell-cards [cards]="gridItem.cards" [layout]="gridItem.layout ?? null" [count]="gridItem.count ?? 0"
+                          [span]="{cols: gridItem.area?.cols ?? 1, rows: gridItem.area?.rows ?? 1}"
+                          [facing]="facing(gridItem)"
+                          [pickable]="pickableCards()?.get(gridItem.id) ?? null"
+                          [picked]="pickedCard()?.cell === gridItem.id ? pickedCard()!.cardId : null"
+                          (cardClick)="onCardClick(gridItem, $event.cardId, $event.event)"></app-cell-cards>
+          @if (onTable() && gridItem.label) {
+            <span class="cell-label under">{{ gridItem.label }}</span>
+          }
+        } @else if (gridItem.topCard) {
           <app-card class="max" [card]="gridItem.topCard"></app-card>
           @if (onTable() && gridItem.label) {
             <span class="cell-label under">{{ gridItem.label }}</span>
@@ -35,18 +51,26 @@
     }
   } @else if (mode === GridDisplayMode.INDEX) {
     @for (value of range(cols() * rows()); track value) {
+      @if (!builderAreas().covered.has(value)) {
       <div (click)="onCellClick(value)" class="grid-item disable-text-selection" [style]="getItemStyle(value)"
            [class.unused-cell]="unusedCells()?.includes(value)"
            [class.deck-cell]="deckCell() === value"
+           [class.merged]="builderAreas().areas.has(value)"
+           [class.merge-start]="mergeStart() === value"
+           [style.grid-row]="indexRow(value)" [style.grid-column]="indexCol(value)"
            [attr.title]="unusedCells()?.includes(value) ? 'Not used' : (labels?.[value] || null)">
         <span>{{ $index }}</span>
         @if (deckCell() === value) {
           <span class="deck-badge" title="The starting deck is placed here">Deck</span>
         }
+        @if (cellBadges()?.[value]) {
+          <span class="layout-badge">{{ cellBadges()![value] }}</span>
+        }
         @if (labels?.[value]) {
           <span class="cell-label">{{ labels[value] }}</span>
         }
       </div>
+      }
     }
   } @else if (mode === GridDisplayMode.DEFAULT) {
     @for (value of list; track value) {

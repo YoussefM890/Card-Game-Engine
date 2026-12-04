@@ -1,6 +1,7 @@
 using System.Text;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
+using Card_Game_Engine.Engine.Cells;
 using CreateNamespace = Card_Game_Engine.Models.CreateGame.Classes;
 
 namespace Card_Game_Engine.Services;
@@ -41,8 +42,15 @@ public class CardContainerService
         return _grid.Select(item => item.DeepCopy()).ToList();
     }
 
-    public void ClearAndCreateEmptyGrid(int width, int height, Dictionary<int, CreateNamespace.GridItem> createGrid)
+    /// <summary>
+    /// Builds the empty board: every cell with its visibility, label, layout and take setting, then the merged
+    /// areas (a merged cell spans its rectangle, the squares it covers become unused). Returns the setup problems
+    /// to report to the host (a bad layout name, an area off the board or overlapping another); the cell then
+    /// keeps the default.
+    /// </summary>
+    public List<string> ClearAndCreateEmptyGrid(int width, int height, Dictionary<int, CreateNamespace.GridItem> createGrid)
     {
+        var problems = new List<string>();
         _width = width;
         _height = height;
         _grid.Clear();
@@ -51,10 +59,30 @@ public class CardContainerService
             foreach (var j in Enumerable.Range(1, width))
             {
                 var gridItem = createGrid.GetValueOrDefault(_grid.Count);
-                _grid.Add(new GridItem(_grid.Count, gridItem?.Visibility, gridItem?.VisibleTo,
-                    gridItem?.VisibleToTeams) { Label = gridItem?.Label, Unused = gridItem?.Unused ?? false });
+                var cell = new GridItem(_grid.Count, gridItem?.Visibility, gridItem?.VisibleTo,
+                    gridItem?.VisibleToTeams) { Label = gridItem?.Label, Unused = gridItem?.Unused ?? false };
+                if (CellLayouts.TryParseLayout(gridItem?.Layout, out var layout)) cell.Layout = layout;
+                else problems.Add($"Cell {cell.Id}: \"{gridItem!.Layout}\" is not a layout (pile, scatter, fan, row, grid, cascade).");
+                if (CellLayouts.TryParseTake(gridItem?.Take, out var take)) cell.Take = take;
+                else problems.Add($"Cell {cell.Id}: take is \"{gridItem!.Take}\"; it can be top or any.");
+                _grid.Add(cell);
             }
         }
+
+        var areas = CellAreas.Resolve(width, height, createGrid);
+        problems.AddRange(areas.Problems);
+        foreach (var area in areas.Areas)
+        {
+            _grid[area.Cell].SpanColumns = area.Columns;
+            _grid[area.Cell].SpanRows = area.Rows;
+            foreach (var square in area.Covered)
+            {
+                _grid[square].Unused = true;
+                _grid[square].CoveredBy = area.Cell;
+            }
+        }
+
+        return problems;
     }
 
     public override string ToString()

@@ -104,7 +104,11 @@ internal static class StressTestChecks
                     "a bonus), set it in the rule that does it."));
         }
 
-        // Several cards dealt into one cell a player picks from: only the top one can ever be played
+        // Several cards dealt into one cell a player picks from: only the top one can ever be played (unless the cell
+        // lets players take any card, v0.35)
+        bool TakesAny(int cell) => grid.TryGetValue(cell, out var item) &&
+                                   Cells.CellLayouts.TryParseTake(item.Take, out var take) &&
+                                   take == Cells.CellTakeEnum.Any;
         var takeable = permissions.Where(e => e.Effect == PermissionEffectEnum.Allow &&
                                               e.Covers(PermissionDirectionEnum.TakeFrom))
             .SelectMany(e => e.Cells).ToHashSet();
@@ -117,15 +121,15 @@ internal static class StressTestChecks
                 .Where(p => p.Id is (int)ActionParameterEnum.ToPosition or (int)ActionParameterEnum.ToPositions)
                 .SelectMany(p => (p.Value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
                 .Select(t => int.TryParse(t.Trim(), out var c) ? c : -1);
-            foreach (var cell in targets.Where(c => takeable.Contains(c) && Owners(c).Count > 0))
+            foreach (var cell in targets.Where(c => takeable.Contains(c) && Owners(c).Count > 0 && !TakesAny(c)))
                 stacked.Add(cell);
         }
 
         if (stacked.Count > 0)
             checks.Add(new(CheckSeverityEnum.Warning,
                 $"Several cards are dealt into cell {string.Join(", ", stacked.Take(6))}, which a player plays from: a " +
-                "cell shows and gives only its top card, so they can never choose. Use one cell per card (a 9-card " +
-                "hand = 9 cells) and deal 1 card to each."));
+                "cell gives only its top card, so they can never choose. Let the cell take any card (take: any, best " +
+                "with a fan layout over merged cells), or use one cell per card and deal 1 card to each."));
 
         // Each player's own cells on their side of the board
         if (game.Width > 0 && game.Height > 0)

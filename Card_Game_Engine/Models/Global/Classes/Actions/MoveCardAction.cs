@@ -26,4 +26,16 @@ public class MoveCardAction
     public List<int>? VisibleTo { get; set; }
 
     public List<int>? VisibleToTeams { get; set; }
+
+    /// <summary>Move exactly this card (by id) from the one From cell; set by hand moves. Null = from the top.</summary>
+    public int? CardId { get; set; }
+
+    /// <summary>The top cards that stay where they are: the cards moved are taken from under them.</summary>
+    public int Leave { get; set; }
+
+    /// <summary>
+    /// Only cards this says yes to are moved (card, the cell it is in), from the top down; others stay where they
+    /// are. Null = every card, from the top (as before v0.35).
+    /// </summary>
+    public Func<Card_Game_Engine.Models.Global.Classes.Card, int, bool>? Which { get; set; }
 }

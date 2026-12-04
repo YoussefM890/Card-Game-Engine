@@ -98,3 +98,31 @@ export function rotateGrid(
 
   return {grid: result, rows: currentRows, columns: currentCols};
 }
+
+/**
+ * Works out where each cell is drawn on the board as the viewer sees it (after rotating): its row and column, and
+ * for a merged cell the rectangle it spans. A merged cell's rectangle is found from where its own square and the
+ * squares it covers ended up, so it turns with the board (a bottom row becomes a side column). Sets item.area.
+ */
+export function placeCells(grid: any[], rows: number, columns: number): void {
+  const squares = new Map<number, number[]>();
+  grid.forEach((item, index) => {
+    if (!item) return;
+    const owner = item.coveredBy ?? ((item.spanColumns ?? 1) * (item.spanRows ?? 1) > 1 ? item.id : null);
+    if (owner == null) return;
+    if (!squares.has(owner)) squares.set(owner, []);
+    squares.get(owner)!.push(index);
+  });
+  grid.forEach((item, index) => {
+    if (!item) return;
+    const own = item.coveredBy == null ? squares.get(item.id) : undefined;
+    if (!own) {
+      item.area = {row: Math.floor(index / columns) + 1, col: (index % columns) + 1, rows: 1, cols: 1};
+      return;
+    }
+    const r = own.map(i => Math.floor(i / columns));
+    const c = own.map(i => i % columns);
+    const top = Math.min(...r), left = Math.min(...c);
+    item.area = {row: top + 1, col: left + 1, rows: Math.max(...r) - top + 1, cols: Math.max(...c) - left + 1};
+  });
+}

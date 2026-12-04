@@ -33,5 +33,12 @@ export enum ActionParameterEnum {
   Value = 9,
   Players = 10,
   VisibleTo = 11,
+  /** The card a hand move takes, by id (cells where any card may be taken). */
+  Card = 21,
+  Leave = 22,
+  Which = 23,
+  By = 24,
+  ThenBy = 25,
+  Direction = 26,
 }
 

@@ -1,8 +1,12 @@
 <app-grid
   (cellClick)="onCellClicked($event)"
   [cols]="width"
+  [deckCell]="deckCell"
   [displayCellIndex]="true"
   [itemStyles]="itemStyles"
+  [labels]="labels"
+  [merges]="merges"
   [ngStyle]="gridStyles"
   [rows]="height"
+  [unusedCells]="unusedCells"
 ></app-grid>

@@ -79,6 +79,17 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   /** Hand moves this user may make now, by the cell the card is taken from. */
   movesBySource = new Map<number, MoveTarget[]>();
 
+  /** Cells where any card may be taken: the cards this user may pick from each (others are dimmed). */
+  cardsBySource = new Map<number, Set<number>>();
+
+  /** The card picked up from a cell where any card may be taken (null: the top card of selectedCellId). */
+  pickedCardId: number | null = null;
+
+  get pickedCard(): { cell: number, cardId: number } | null {
+    return this.selectedCellId !== null && this.pickedCardId !== null
+      ? {cell: this.selectedCellId, cardId: this.pickedCardId} : null;
+  }
+
   /** Cells greyed out while a card is picked up: the places it can't go with the chosen visibility. */
   blockedCells: Set<number> | null = null;
 
@@ -286,8 +297,34 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     } else if (this.selectedCellId !== null && this.selectedVisibilityOption !== null &&
       this.canDrop(this.selectedCellId, item.id, this.selectedVisibilityOption)) {
       this.moveCard(this.selectedCellId, item.id, this.selectedVisibilityOption);
-    } else if (this.movesBySource.has(item.id)) {
+    } else if (this.movesBySource.has(item.id) && !this.cardsBySource.has(item.id)) {
+      // (In a cell where any card may be taken, the player clicks the card itself: onCardClick.)
       this.selectedCellId = item.id;
+      this.pickedCardId = null;
+      this.selectFirstActiveOption();
+    }
+    this.updateItemStyles();
+  }
+
+  /**
+   * A card clicked in a spread-out cell. With a card in hand and this cell a place it may go, it's a drop (any
+   * card of the target cell will do); else, in a cell where any card may be taken, it picks that card up (clicking
+   * it again changes its visibility, like a pile); else it counts as a click on the cell.
+   */
+  onCardClick(cell: GridItem, cardId: number) {
+    if (this.animating) return;
+    const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id &&
+      this.selectedVisibilityOption !== null && this.canDrop(this.selectedCellId, cell.id, this.selectedVisibilityOption);
+    if (dropping || !this.cardsBySource.get(cell.id)?.has(cardId)) {
+      this.onCellClick(cell);
+      return;
+    }
+    this.clearHint();
+    if (this.selectedCellId === cell.id && this.pickedCardId === cardId) {
+      this.cycleVisibilityOption();
+    } else {
+      this.selectedCellId = cell.id;
+      this.pickedCardId = cardId;
       this.selectFirstActiveOption();
     }
     this.updateItemStyles();
@@ -420,6 +457,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     if (currentIndex === activeOptions.length - 1) {
       this.selectedVisibilityOption = null;
       this.selectedCellId = null;
+      this.pickedCardId = null;
     } else {
       this.selectedVisibilityOption = activeOptions[currentIndex + 1];
     }
@@ -428,7 +466,10 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private selectFirstActiveOption() {
     this.selectedVisibilityOption = this.usableOptions()[0] ?? null;
-    if (this.selectedVisibilityOption === null) this.selectedCellId = null;
+    if (this.selectedVisibilityOption === null) {
+      this.selectedCellId = null;
+      this.pickedCardId = null;
+    }
     this.updateItemStyles();
   }
 
@@ -466,6 +507,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     // A new game (Play again, Restart by anyone) closes the last game's win card before its cards move.
     if (!gameObject.ended) this.winCardHidden = true;
     const motions = gameObject.motions ?? [];
+    // A game that hasn't started (the lobby after Save & play or a game loaded from the Library) starts a fresh
+    // log: the last game's moves name cells this game may not have.
+    if (!gameObject.started) this.feed = [];
     this.logMotions(motions);
     const animate = motions.length > 0 && !this.skipNextAnimation && !this.look.reduceMotion &&
       document.visibilityState !== 'hidden' &&
@@ -476,6 +520,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       this.animating = true;
       this.clearHint();
       this.selectedCellId = null;
+      this.pickedCardId = null;
       this.selectedVisibilityOption = null;
       this.blockedCells = null;
       // Remember how the touched piles look now, before the board switches to the new state.
@@ -515,11 +560,15 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.grid = [...gameObject.grid];
     this.manualTriggers = gameObject.manualTriggers;
     this.movesBySource = new Map((gameObject.moves ?? []).map((m: MoveSource) => [m.from, m.targets]));
+    this.cardsBySource = new Map((gameObject.moves ?? []).filter((m: MoveSource) => m.cardIds)
+      .map((m: MoveSource) => [m.from, new Set(m.cardIds!)]));
     // A shown bot move is out of date once the game changes.
     if (this.hint?.fromBot) this.hint = null;
     // The picked-up card may not be movable any more (someone else moved, or the turn changed).
-    if (this.selectedCellId !== null && !this.movesBySource.has(this.selectedCellId)) {
+    const pickedGone = this.pickedCardId !== null && !this.cardsBySource.get(this.selectedCellId!)?.has(this.pickedCardId);
+    if (this.selectedCellId !== null && (!this.movesBySource.has(this.selectedCellId) || pickedGone)) {
       this.selectedCellId = null;
+      this.pickedCardId = null;
       this.selectedVisibilityOption = null;
     } else if (this.selectedCellId !== null && !this.usableOptions().includes(this.selectedVisibilityOption)) {
       this.selectFirstActiveOption();
@@ -553,9 +602,10 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.itemStyles = {};
     this.blockedCells = null;
     if (this.selectedCellId !== null && this.selectedVisibilityOption !== null) {
-      this.itemStyles[this.selectedCellId] = [
-        new CssStyle(CssStyleEnum.BoxShadow, `0 0 10px 5px ${this.selectedVisibilityOption.background}`)
-      ];
+      // A card picked from a spread-out cell glows on its own (in the visibility colour), not the whole cell.
+      this.itemStyles[this.selectedCellId] = this.pickedCardId !== null
+        ? [new CssStyle(CssStyleEnum.PickGlow, this.selectedVisibilityOption.background)]
+        : [new CssStyle(CssStyleEnum.BoxShadow, `0 0 10px 5px ${this.selectedVisibilityOption.background}`)];
       const option = this.selectedVisibilityOption;
       this.blockedCells = new Set(this.grid
         .map(g => g.id)
@@ -575,9 +625,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     action.addParameter(new Parameter(ActionParameterEnum.FromPositions, '' + fromPosition));
     action.addParameter(new Parameter(ActionParameterEnum.ToPosition, '' + toPosition));
     action.addParameter(new Parameter(ActionParameterEnum.Visibility, trueVisibility));
+    if (this.pickedCardId !== null) action.addParameter(new Parameter(ActionParameterEnum.Card, '' + this.pickedCardId));
     this.signalrService.invokeExplicitAction(action);
     this.selectedVisibilityOption = null;
     this.selectedCellId = null;
+    this.pickedCardId = null;
     this.updateItemStyles();
   }
 

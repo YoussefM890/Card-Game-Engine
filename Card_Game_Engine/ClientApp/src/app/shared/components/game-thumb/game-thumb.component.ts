@@ -1,9 +1,12 @@
 import {Component, computed, effect, input, OnDestroy, signal} from '@angular/core';
 import {TABLES, THEMES, DEFAULT_THEME} from "../../services/theme.service";
+import {cellAreas} from "../../functions/cell-areas";
 
 interface Slot {
   x: number;
   y: number;
+  w: number;
+  h: number;
   labelled: boolean;
   pile: boolean;
 }
@@ -31,7 +34,7 @@ interface Slot {
       } @else {
         <svg [attr.viewBox]="viewBox()" preserveAspectRatio="xMidYMid meet" class="board">
           @for (slot of slots(); track $index) {
-            <rect [attr.x]="slot.x" [attr.y]="slot.y" width="10" height="14" rx="1.4"
+            <rect [attr.x]="slot.x" [attr.y]="slot.y" [attr.width]="slot.w" [attr.height]="slot.h" rx="1.4"
                   [class.labelled]="slot.labelled"></rect>
             @if (slot.pile) {
               <rect [attr.x]="slot.x + 1.2" [attr.y]="slot.y - 0.6" width="10" height="14" rx="1.4" class="back"></rect>
@@ -150,10 +153,16 @@ export class GameThumbComponent implements OnDestroy {
     const grid = this.game()?.grid ?? {};
     const start = Number(this.game()?.startingPosition ?? 0);
     const slots: Slot[] = [];
+    // A merged cell is one bigger slot; the squares it covers aren't drawn.
+    const {areas, covered} = cellAreas(grid, w, h);
     for (let i = 0; i < w * h; i++) {
+      if (covered.has(i)) continue;
+      const area = areas.get(i);
       slots.push({
         x: (i % w) * 12,
         y: Math.floor(i / w) * 16,
+        w: area ? area.cols * 12 - 2 : 10,
+        h: area ? area.rows * 16 - 2 : 14,
         labelled: !!grid[i]?.label,
         pile: i === start,
       });

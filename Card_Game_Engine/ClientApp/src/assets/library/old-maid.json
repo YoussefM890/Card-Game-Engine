@@ -1,12 +1,43 @@
 {
   "rules": [
     {
-      "description": "Deal: shuffle and deal 17 cards each",
+      "description": "Game start: deal",
       "finishFirst": false,
       "triggers": [
         {
-          "id": -1,
+          "id": 0,
           "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Dealing"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Deal 17 each; pairs go to the middle",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealing"
+            }
+          ]
         }
       ],
       "actions": [
@@ -15,7 +46,7 @@
           "parameters": [
             {
               "id": 5,
-              "value": "56"
+              "value": "35"
             }
           ]
         },
@@ -24,11 +55,28 @@
           "parameters": [
             {
               "id": 1,
-              "value": "56"
+              "value": "35"
             },
             {
               "id": 8,
-              "value": "76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92"
+              "value": "36,0,6"
+            },
+            {
+              "id": 0,
+              "value": "17"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "36"
+            },
+            {
+              "id": 24,
+              "value": "[Rank:here]"
             }
           ]
         },
@@ -37,11 +85,19 @@
           "parameters": [
             {
               "id": 1,
-              "value": "56"
+              "value": "36"
             },
             {
-              "id": 8,
-              "value": "38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54"
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            },
+            {
+              "id": 23,
+              "value": "rank(36, [Rank:here]) = 2 or rank(36, [Rank:here]) = 4"
             }
           ]
         },
@@ -50,11 +106,408 @@
           "parameters": [
             {
               "id": 1,
-              "value": "56"
+              "value": "36"
             },
             {
-              "id": 8,
-              "value": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16"
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(36, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "36"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(36, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "36"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(36, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "36"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(36, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "36"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(36, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "36"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "0"
+            },
+            {
+              "id": 24,
+              "value": "[Rank:here]"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            },
+            {
+              "id": 23,
+              "value": "rank(0, [Rank:here]) = 2 or rank(0, [Rank:here]) = 4"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(0, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(0, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(0, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(0, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(0, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "6"
+            },
+            {
+              "id": 24,
+              "value": "[Rank:here]"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "6"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            },
+            {
+              "id": 23,
+              "value": "rank(6, [Rank:here]) = 2 or rank(6, [Rank:here]) = 4"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "6"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(6, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "6"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(6, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "6"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(6, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "6"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(6, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "6"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "2"
+            },
+            {
+              "id": 23,
+              "value": "rank(6, [Rank:here]) = 3"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "6"
             }
           ]
         },
@@ -62,64 +515,25 @@
           "id": 6,
           "parameters": [
             {
-              "id": 9,
-              "value": "Discard Pairs"
+              "id": 12,
+              "value": "2"
             },
+            {
+              "id": 9,
+              "value": "-1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
             {
               "id": 12,
               "value": "1"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Cards dealt! Each player: discard all pairs from your hand onto the Discard pile, then press Start Playing."
             },
-            {
-              "id": 19,
-              "value": "1"
-            }
-          ]
-        }
-      ],
-      "rules": []
-    },
-    {
-      "description": "Start Playing phase after pairs discarded",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -2,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
             {
               "id": 9,
               "value": "Playing"
-            },
-            {
-              "id": 12,
-              "value": "1"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "-1"
-            },
-            {
-              "id": 12,
-              "value": "2"
             }
           ]
         },
@@ -128,274 +542,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "Player 1 goes first. Draw one card from the next player\u0027s hand, discard any new pair, then press End My Turn."
-            },
-            {
-              "id": 19,
-              "value": "1"
-            }
-          ]
-        }
-      ],
-      "rules": []
-    },
-    {
-      "description": "P1 declares safe",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -3,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Yes"
-            },
-            {
-              "id": 10,
-              "value": "-1"
-            },
-            {
-              "id": 12,
-              "value": "3"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Player 1 is safe and out!"
-            },
-            {
-              "id": 19,
-              "value": "1"
-            }
-          ]
-        }
-      ],
-      "rules": []
-    },
-    {
-      "description": "P2 declares safe",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -4,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Yes"
-            },
-            {
-              "id": 10,
-              "value": "-2"
-            },
-            {
-              "id": 12,
-              "value": "3"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Player 2 is safe and out!"
-            },
-            {
-              "id": 19,
-              "value": "1"
-            }
-          ]
-        }
-      ],
-      "rules": []
-    },
-    {
-      "description": "P3 declares safe",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -5,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Yes"
-            },
-            {
-              "id": 10,
-              "value": "-3"
-            },
-            {
-              "id": 12,
-              "value": "3"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Player 3 is safe and out!"
-            },
-            {
-              "id": 19,
-              "value": "1"
-            }
-          ]
-        }
-      ],
-      "rules": []
-    },
-    {
-      "description": "End turn: advance Turn to next player",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -6,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
-        }
-      ],
-      "rules": []
-    },
-    {
-      "description": "Skip P1 if safe after turn advances",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "[Phase] = Playing and [Turn] = Player 1 and [Safe:-1] = Yes"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
-        }
-      ],
-      "rules": []
-    },
-    {
-      "description": "Skip P2 if safe after turn advances",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "[Phase] = Playing and [Turn] = Player 2 and [Safe:-2] = Yes"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
-        }
-      ],
-      "rules": []
-    },
-    {
-      "description": "Skip P3 if safe after turn advances",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "[Phase] = Playing and [Turn] = Player 3 and [Safe:-3] = Yes"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
-        }
-      ],
-      "rules": []
-    },
-    {
-      "description": "P3 is the Old Maid (P1 and P2 safe)",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "[Phase] = Playing and [Safe:-1] = Yes and [Safe:-2] = Yes and [Safe:-3] = No"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 12,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Player 3 is the Old Maid and loses!"
+              "value": "Draw one card from the next player's hand. Pairs leave your hand by themselves."
             },
             {
               "id": 18,
-              "value": "Old Maid!"
+              "value": "Old Maid"
+            },
+            {
+              "id": 19,
+              "value": "1"
             }
           ]
         }
@@ -403,7 +558,82 @@
       "rules": []
     },
     {
-      "description": "P1 is the Old Maid (P2 and P3 safe)",
+      "description": "Seat 1 draws a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "36"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "A new pair leaves the hand; the hand is mixed; next player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Playing and [Turn] = Seat 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "36"
+                },
+                {
+                  "id": 2,
+                  "value": "9"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 23,
+                  "value": "rank(36, [Rank:here]) = 2"
+                }
+              ]
+            },
+            {
+              "id": 3,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "36"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Seat 1 is out of cards: skipped",
       "finishFirst": false,
       "triggers": [
         {
@@ -411,22 +641,18 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Playing and [Safe:-2] = Yes and [Safe:-3] = Yes and [Safe:-1] = No"
+              "value": "[Phase] = Playing and [Turn] = Seat 1 and cards(36) = 0 and cards(36,0,6) > 1"
             }
           ]
         }
       ],
       "actions": [
         {
-          "id": 12,
+          "id": 8,
           "parameters": [
             {
-              "id": 9,
-              "value": "Player 1 is the Old Maid and loses!"
-            },
-            {
-              "id": 18,
-              "value": "Old Maid!"
+              "id": 12,
+              "value": "2"
             }
           ]
         }
@@ -434,7 +660,82 @@
       "rules": []
     },
     {
-      "description": "P2 is the Old Maid (P1 and P3 safe)",
+      "description": "Seat 2 draws a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "A new pair leaves the hand; the hand is mixed; next player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Playing and [Turn] = Seat 2"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "0"
+                },
+                {
+                  "id": 2,
+                  "value": "9"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 23,
+                  "value": "rank(0, [Rank:here]) = 2"
+                }
+              ]
+            },
+            {
+              "id": 3,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Seat 2 is out of cards: skipped",
       "finishFirst": false,
       "triggers": [
         {
@@ -442,31 +743,245 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Playing and [Safe:-1] = Yes and [Safe:-3] = Yes and [Safe:-2] = No"
+              "value": "[Phase] = Playing and [Turn] = Seat 2 and cards(0) = 0 and cards(36,0,6) > 1"
             }
           ]
         }
       ],
       "actions": [
         {
-          "id": 12,
+          "id": 8,
           "parameters": [
             {
-              "id": 9,
-              "value": "Player 2 is the Old Maid and loses!"
-            },
-            {
-              "id": 18,
-              "value": "Old Maid!"
+              "id": 12,
+              "value": "2"
             }
           ]
         }
       ],
       "rules": []
+    },
+    {
+      "description": "Seat 3 draws a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "A new pair leaves the hand; the hand is mixed; next player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Playing and [Turn] = Seat 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "6"
+                },
+                {
+                  "id": 2,
+                  "value": "9"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 23,
+                  "value": "rank(6, [Rank:here]) = 2"
+                }
+              ]
+            },
+            {
+              "id": 3,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "6"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Seat 3 is out of cards: skipped",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Playing and [Turn] = Seat 3 and cards(6) = 0 and cards(36,0,6) > 1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "One card left: its holder is the Old Maid",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Playing and cards(36,0,6) = 1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 11,
+          "parameters": []
+        }
+      ],
+      "rules": [
+        {
+          "description": "Seat 1 holds the Queen",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "cards(36) = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "Seat 1 is the Old Maid!"
+                },
+                {
+                  "id": 9,
+                  "value": "Left holding the last Queen. Everyone else is safe."
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 2 holds the Queen",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "cards(0) = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "Seat 2 is the Old Maid!"
+                },
+                {
+                  "id": 9,
+                  "value": "Left holding the last Queen. Everyone else is safe."
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 3 holds the Queen",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "cards(6) = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "Seat 3 is the Old Maid!"
+                },
+                {
+                  "id": 9,
+                  "value": "Left holding the last Queen. Everyone else is safe."
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
     }
   ],
-  "width": 19,
-  "height": 5,
+  "width": 7,
+  "height": 6,
   "startingDeck": [
     {
       "value": 1,
@@ -673,102 +1188,29 @@
       "suit": 4
     }
   ],
-  "startingPosition": 56,
-  "manualTriggers": [
-    {
-      "id": -1,
-      "name": "Deal Cards",
-      "description": "Shuffle and deal all 51 cards to the three players",
-      "visibleTo": [
-        -1,
-        -2,
-        -3
-      ],
-      "availableWhen": "[Phase] = Dealing",
-      "shownWhen": "",
-      "whenUnavailable": 0
-    },
-    {
-      "id": -2,
-      "name": "Start Playing",
-      "description": "Begin drawing turns after all pairs are discarded",
-      "visibleTo": [
-        -1,
-        -2,
-        -3
-      ],
-      "availableWhen": "[Phase] = Discard Pairs",
-      "shownWhen": "",
-      "whenUnavailable": 0
-    },
-    {
-      "id": -3,
-      "name": "I\u0027m Safe (P1)",
-      "description": "Player 1 declares their hand empty and is out",
-      "visibleTo": [
-        -1
-      ],
-      "availableWhen": "[Phase] = Playing and cards(76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92) = 0 and [Safe:-1] = No",
-      "shownWhen": "",
-      "whenUnavailable": 0
-    },
-    {
-      "id": -4,
-      "name": "I\u0027m Safe (P2)",
-      "description": "Player 2 declares their hand empty and is out",
-      "visibleTo": [
-        -2
-      ],
-      "availableWhen": "[Phase] = Playing and cards(38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54) = 0 and [Safe:-2] = No",
-      "shownWhen": "",
-      "whenUnavailable": 0
-    },
-    {
-      "id": -5,
-      "name": "I\u0027m Safe (P3)",
-      "description": "Player 3 declares their hand empty and is out",
-      "visibleTo": [
-        -3
-      ],
-      "availableWhen": "[Phase] = Playing and cards(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16) = 0 and [Safe:-3] = No",
-      "shownWhen": "",
-      "whenUnavailable": 0
-    },
-    {
-      "id": -6,
-      "name": "End My Turn",
-      "description": "Pass the turn to the next player after drawing and discarding any pair",
-      "visibleTo": [
-        -1,
-        -2,
-        -3
-      ],
-      "availableWhen": "[Phase] = Playing and [Turn] = me",
-      "shownWhen": "",
-      "whenUnavailable": 0
-    }
-  ],
+  "startingPosition": 35,
+  "manualTriggers": [],
   "players": [
     {
       "id": -1,
-      "role": "Player 1",
-      "description": "Bottom",
+      "role": "Seat 1",
+      "description": "",
       "perspective": 1,
-      "teamId": null
+      "teamId": -1
     },
     {
       "id": -2,
-      "role": "Player 2",
-      "description": "Middle",
-      "perspective": 2,
-      "teamId": null
+      "role": "Seat 2",
+      "description": "",
+      "perspective": 3,
+      "teamId": -2
     },
     {
       "id": -3,
-      "role": "Player 3",
-      "description": "Top",
-      "perspective": 2,
-      "teamId": null
+      "role": "Seat 3",
+      "description": "",
+      "perspective": 4,
+      "teamId": -3
     }
   ],
   "modules": [
@@ -782,15 +1224,15 @@
       "name": "Phase",
       "type": 2,
       "scope": 0,
-      "initialValue": "1",
+      "initialValue": "0",
       "options": [
         {
           "id": 1,
-          "name": "Dealing"
+          "name": "Waiting"
         },
         {
           "id": 2,
-          "name": "Discard Pairs"
+          "name": "Dealing"
         },
         {
           "id": 3,
@@ -798,9 +1240,7 @@
         }
       ],
       "visibility": {
-        "audiences": [
-          0
-        ],
+        "audiences": [],
         "playerIds": [],
         "teamIds": []
       }
@@ -811,29 +1251,14 @@
       "type": 3,
       "scope": 0,
       "initialValue": "-1",
+      "options": [],
       "visibility": {
         "audiences": [
           0
         ],
         "playerIds": [],
         "teamIds": []
-      },
-      "options": []
-    },
-    {
-      "id": 3,
-      "name": "Safe",
-      "type": 1,
-      "scope": 1,
-      "initialValue": "No",
-      "visibility": {
-        "audiences": [
-          0
-        ],
-        "playerIds": [],
-        "teamIds": []
-      },
-      "options": []
+      }
     }
   ],
   "permissions": {
@@ -846,88 +1271,12 @@
         ],
         "teamIds": [],
         "cells": [
-          76,
-          77,
-          78,
-          79,
-          80,
-          81,
-          82,
-          83,
-          84,
-          85,
-          86,
-          87,
-          88,
-          89,
-          90,
-          91,
-          92
+          0
         ],
         "direction": 0,
-        "when": "[Phase] = Discard Pairs or ([Phase] = Playing and [Turn] = me)",
+        "when": "[Phase] = Playing and [Turn] = me",
         "visibilities": [],
-        "description": "P1 takes from own hand to discard or draw turn"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          38,
-          39,
-          40,
-          41,
-          42,
-          43,
-          44,
-          45,
-          46,
-          47,
-          48,
-          49,
-          50,
-          51,
-          52,
-          53,
-          54
-        ],
-        "direction": 0,
-        "when": "[Phase] = Discard Pairs or ([Phase] = Playing and [Turn] = me)",
-        "visibilities": [],
-        "description": "P2 takes from own hand to discard or draw turn"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -3
-        ],
-        "teamIds": [],
-        "cells": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          12,
-          13,
-          14,
-          15,
-          16
-        ],
-        "direction": 0,
-        "when": "[Phase] = Discard Pairs or ([Phase] = Playing and [Turn] = me)",
-        "visibilities": [],
-        "description": "P3 takes from own hand to discard or draw turn"
+        "description": "Seat 1: draw from Seat 2"
       },
       {
         "effect": 0,
@@ -936,106 +1285,12 @@
         ],
         "teamIds": [],
         "cells": [
-          38,
-          39,
-          40,
-          41,
-          42,
-          43,
-          44,
-          45,
-          46,
-          47,
-          48,
-          49,
-          50,
-          51,
-          52,
-          53,
-          54
+          6
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and [Safe:-2] = No",
+        "when": "[Phase] = Playing and [Turn] = me and cards(0) = 0",
         "visibilities": [],
-        "description": "P1 draws from P2 hand on P1 turn"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          12,
-          13,
-          14,
-          15,
-          16
-        ],
-        "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and [Safe:-3] = No",
-        "visibilities": [],
-        "description": "P2 draws from P3 hand on P2 turn"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -3
-        ],
-        "teamIds": [],
-        "cells": [
-          76,
-          77,
-          78,
-          79,
-          80,
-          81,
-          82,
-          83,
-          84,
-          85,
-          86,
-          87,
-          88,
-          89,
-          90,
-          91,
-          92
-        ],
-        "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and [Safe:-1] = No",
-        "visibilities": [],
-        "description": "P3 draws from P1 hand on P3 turn"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -1,
-          -2,
-          -3
-        ],
-        "teamIds": [],
-        "cells": [
-          56
-        ],
-        "direction": 1,
-        "when": "[Phase] = Discard Pairs or [Phase] = Playing",
-        "visibilities": [
-          2
-        ],
-        "description": "Anyone may drop onto discard face up"
+        "description": "Seat 1: draw from Seat 3 when Seat 2 is out"
       },
       {
         "effect": 0,
@@ -1044,30 +1299,12 @@
         ],
         "teamIds": [],
         "cells": [
-          76,
-          77,
-          78,
-          79,
-          80,
-          81,
-          82,
-          83,
-          84,
-          85,
-          86,
-          87,
-          88,
-          89,
-          90,
-          91,
-          92
+          36
         ],
         "direction": 1,
         "when": "[Phase] = Playing and [Turn] = me",
-        "visibilities": [
-          1
-        ],
-        "description": "P1 drops drawn card into own hand"
+        "visibilities": [],
+        "description": "Seat 1: into your own hand"
       },
       {
         "effect": 0,
@@ -1076,30 +1313,40 @@
         ],
         "teamIds": [],
         "cells": [
-          38,
-          39,
-          40,
-          41,
-          42,
-          43,
-          44,
-          45,
-          46,
-          47,
-          48,
-          49,
-          50,
-          51,
-          52,
-          53,
-          54
+          6
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me",
+        "visibilities": [],
+        "description": "Seat 2: draw from Seat 3"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          36
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(6) = 0",
+        "visibilities": [],
+        "description": "Seat 2: draw from Seat 1 when Seat 3 is out"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          0
         ],
         "direction": 1,
         "when": "[Phase] = Playing and [Turn] = me",
-        "visibilities": [
-          1
-        ],
-        "description": "P2 drops drawn card into own hand"
+        "visibilities": [],
+        "description": "Seat 2: into your own hand"
       },
       {
         "effect": 0,
@@ -1108,503 +1355,249 @@
         ],
         "teamIds": [],
         "cells": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          12,
-          13,
-          14,
-          15,
-          16
+          36
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me",
+        "visibilities": [],
+        "description": "Seat 3: draw from Seat 1"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          0
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(36) = 0",
+        "visibilities": [],
+        "description": "Seat 3: draw from Seat 2 when Seat 1 is out"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          6
         ],
         "direction": 1,
         "when": "[Phase] = Playing and [Turn] = me",
-        "visibilities": [
-          1
-        ],
-        "description": "P3 drops drawn card into own hand"
+        "visibilities": [],
+        "description": "Seat 3: into your own hand"
       }
     ]
   },
   "name": "Old Maid",
-  "appearance": {},
+  "appearance": {
+    "theme": null,
+    "table": null,
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
   "allowUndo": false,
-  "tests": [],
+  "tests": [
+    {
+      "name": "One Queen is left at the end",
+      "kind": 3,
+      "formula": "cards(36,0,6) = 1 and rank(36,0,6, Queen) = 1"
+    },
+    {
+      "name": "Every card is somewhere",
+      "kind": 0,
+      "formula": "cards(36,0,6,35,9) = 51"
+    },
+    {
+      "name": "No hand keeps a pair while playing",
+      "kind": 1,
+      "formula": "[Phase] = Playing and (rank(36, Ace) > 1 or rank(36, 7) > 1 or rank(36, King) > 1 or rank(0, Ace) > 1 or rank(0, 7) > 1 or rank(0, King) > 1 or rank(6, Ace) > 1 or rank(6, 7) > 1 or rank(6, King) > 1)"
+    }
+  ],
   "grid": {
     "0": {
-      "visibility": 4,
-      "label": "Player 3 hand",
       "id": 0,
+      "visibility": 4,
       "visibleTo": [
-        -3
+        -2
       ],
-      "visibleToTeams": []
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false,
+      "mergeTo": 28,
+      "layout": "fan",
+      "take": "any"
     },
     "1": {
-      "visibility": 4,
-      "label": "Player 3 hand",
       "id": 1,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
     "2": {
-      "visibility": 4,
-      "label": "Player 3 hand",
       "id": 2,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
     "3": {
-      "visibility": 4,
-      "label": "Player 3 hand",
       "id": 3,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
     "4": {
-      "visibility": 4,
-      "label": "Player 3 hand",
       "id": 4,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
     "5": {
-      "visibility": 4,
-      "label": "Player 3 hand",
       "id": 5,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
     "6": {
-      "visibility": 4,
-      "label": "Player 3 hand",
       "id": 6,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
-    },
-    "7": {
       "visibility": 4,
-      "label": "Player 3 hand",
-      "id": 7,
       "visibleTo": [
         -3
       ],
-      "visibleToTeams": []
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false,
+      "mergeTo": 34,
+      "layout": "fan",
+      "take": "any"
     },
     "8": {
-      "visibility": 4,
-      "label": "Player 3 hand",
       "id": 8,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
     "9": {
-      "visibility": 4,
-      "label": "Player 3 hand",
       "id": 9,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
-    },
-    "10": {
-      "visibility": 4,
-      "label": "Player 3 hand",
-      "id": 10,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
-    },
-    "11": {
-      "visibility": 4,
-      "label": "Player 3 hand",
-      "id": 11,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Pairs",
+      "unused": false,
+      "mergeTo": 25,
+      "layout": "scatter",
+      "take": null
     },
     "12": {
-      "visibility": 4,
-      "label": "Player 3 hand",
       "id": 12,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
-    },
-    "13": {
-      "visibility": 4,
-      "label": "Player 3 hand",
-      "id": 13,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
-    },
-    "14": {
-      "visibility": 4,
-      "label": "Player 3 hand",
-      "id": 14,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
     "15": {
-      "visibility": 4,
-      "label": "Player 3 hand",
       "id": 15,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
-    "16": {
-      "visibility": 4,
-      "label": "Player 3 hand",
-      "id": 16,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": []
+    "19": {
+      "id": 19,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
-    "38": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 38,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
+    "22": {
+      "id": 22,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
-    "39": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 39,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
+    "26": {
+      "id": 26,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
-    "40": {
+    "29": {
+      "id": 29,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "30": {
+      "id": 30,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "31": {
+      "id": 31,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "32": {
+      "id": 32,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "33": {
+      "id": 33,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "35": {
+      "id": 35,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Deck",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "36": {
+      "id": 36,
       "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 40,
       "visibleTo": [
-        -2
+        -1
       ],
-      "visibleToTeams": []
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false,
+      "mergeTo": 40,
+      "layout": "fan",
+      "take": "any"
     },
     "41": {
-      "visibility": 4,
-      "label": "Player 2 hand",
       "id": 41,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "42": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 42,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "43": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 43,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "44": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 44,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "45": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 45,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "46": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 46,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "47": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 47,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "48": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 48,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "49": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 49,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "50": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 50,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "51": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 51,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "52": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 52,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "53": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 53,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "54": {
-      "visibility": 4,
-      "label": "Player 2 hand",
-      "id": 54,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": []
-    },
-    "56": {
-      "visibility": 2,
-      "label": "Discard pile",
-      "id": 56,
+      "visibility": 3,
       "visibleTo": [],
-      "visibleToTeams": []
-    },
-    "76": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 76,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "77": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 77,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "78": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 78,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "79": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 79,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "80": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 80,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "81": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 81,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "82": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 82,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "83": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 83,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "84": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 84,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "85": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 85,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "86": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 86,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "87": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 87,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "88": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 88,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "89": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 89,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "90": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 90,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "91": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 91,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
-    },
-    "92": {
-      "visibility": 4,
-      "label": "Player 1 hand",
-      "id": 92,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": []
+      "visibleToTeams": [],
+      "unused": true
     }
   }
 }

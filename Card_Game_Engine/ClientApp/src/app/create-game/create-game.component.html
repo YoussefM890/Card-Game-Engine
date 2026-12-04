@@ -21,10 +21,13 @@
         <mat-icon>auto_awesome</mat-icon>
         <span class="hide-mobile">Ask AI</span>
       </button>
+      <button (click)="openLibrary()" class="bar-btn" matTooltip="Load a ready-made game into this room">
+        <mat-icon>collections_bookmark</mat-icon>
+        <span class="hide-mobile">Library</span>
+      </button>
       @if (library.canAdd()) {
         <button (click)="addToLibrary()" class="bar-btn" matTooltip="Add this game to the library (development server only)">
           <mat-icon>library_add</mat-icon>
-          <span class="hide-mobile">Add to Library</span>
         </button>
       }
       <button (click)="onSubmit()" class="bar-btn primary" matTooltip="Send this game to the table and play it">
@@ -170,8 +173,8 @@
                 <div class="visibility-buttons">
                   @for (visibility of visibilityOptions; track visibility.value) {
                     <button
-                      (click)="selectedVisibilityOption = visibility; labelMode = false; unusedMode = false; deckMode = false"
-                      [class.selected]="selectedVisibilityOption.value === visibility.value && !labelMode && !unusedMode && !deckMode"
+                      (click)="selectedVisibilityOption = visibility; tool = 'paint'; mergeStart = null"
+                      [class.selected]="selectedVisibilityOption.value === visibility.value && tool === 'paint'"
                       class="paint-btn">
                       <span [style.background]="visibility.background" class="paint-dot"></span>
                       {{ visibility.display }}
@@ -183,39 +186,81 @@
               <div class="tool-group">
                 <div class="tool-title">Other tools</div>
                 <div class="visibility-buttons">
-                  <button (click)="labelMode = !labelMode; unusedMode = false; deckMode = false" [class.selected]="labelMode"
+                  <button (click)="setTool('label')" [class.selected]="tool === 'label'"
                           class="paint-btn" matTooltip="Then click cells to give them this label (empty = remove)">
                     <mat-icon>label</mat-icon>
                     Label cells
                   </button>
-                  <button (click)="deckMode = !deckMode; labelMode = false; unusedMode = false" [class.selected]="deckMode"
+                  <button (click)="setTool('deck')" [class.selected]="tool === 'deck'"
                           class="paint-btn"
                           matTooltip="Then click the cell where the starting deck is placed (e.g. the draw pile)">
                     <mat-icon>layers</mat-icon>
                     Deck starts here
                   </button>
-                  <button (click)="unusedMode = !unusedMode; labelMode = false; deckMode = false" [class.selected]="unusedMode"
+                  <button (click)="setTool('unused')" [class.selected]="tool === 'unused'"
                           class="paint-btn"
                           matTooltip="Then click cells the game doesn't use: they are hidden on the board and cards can't be moved there">
                     <mat-icon>block</mat-icon>
                     Not used
                   </button>
                 </div>
-                @if (labelMode) {
+                @if (tool === 'label') {
                   <input [(ngModel)]="labelText" aria-label="Cell label" class="label-input"
                          placeholder="e.g. Draw pile, Table, Alice's hand">
+                }
+              </div>
+
+              <div class="tool-group">
+                <div class="tool-title">Hands and piles</div>
+                <div class="visibility-buttons">
+                  <button (click)="setTool('merge')" [class.selected]="tool === 'merge'" class="paint-btn"
+                          matTooltip="Click two corners to make the squares between them one bigger cell (e.g. a hand along a row). Click a merged cell to split it.">
+                    <mat-icon>crop_free</mat-icon>
+                    Merge cells
+                  </button>
+                  <button (click)="setTool('layout')" [class.selected]="tool === 'layout'" class="paint-btn"
+                          matTooltip="Then click cells to give them how their cards are laid out and which cards players may take">
+                    <mat-icon>style</mat-icon>
+                    Card layout
+                  </button>
+                </div>
+                @if (tool === 'merge') {
+                  <div class="tool-hint">{{ mergeStart === null ? 'Click the first corner (or a merged cell to split it)' : 'Now click the opposite corner' }}</div>
+                }
+                @if (tool === 'layout') {
+                  <div class="layout-choices">
+                    <label>
+                      Layout
+                      <select [(ngModel)]="layoutChoice" aria-label="Card layout">
+                        @for (choice of layoutChoices; track choice.value) {
+                          <option [value]="choice.value" [title]="choice.description">{{ choice.display }}</option>
+                        }
+                      </select>
+                    </label>
+                    <label>
+                      Players may take
+                      <select [(ngModel)]="takeChoice" aria-label="Which cards players may take">
+                        <option value="top">The top card</option>
+                        <option value="any">Any card</option>
+                      </select>
+                    </label>
+                    <div class="tool-hint">{{ layoutHint }}</div>
+                  </div>
                 }
               </div>
             </section>
 
             <section class="preview-panel">
               <app-grid
-                (cellClick)="labelMode ? setCellLabel($event) : unusedMode ? toggleCellUnused($event) : deckMode ? setDeckCell($event) : changeCellVisibility($event)"
+                (cellClick)="onGridCellClick($event)"
                 [cols]="widthControl.value"
                 [deckCell]="gameForm.get('startingPosition').value ?? 0"
                 [displayCellIndex]="true"
                 [itemStyles]="itemStyles"
                 [labels]="cellLabels"
+                [merges]="cellMerges"
+                [mergeStart]="mergeStart"
+                [cellBadges]="cellBadges"
                 [rows]="heightControl.value"
                 [style.max-width]="previewMaxWidth"
                 [unusedCells]="unusedCellIds"

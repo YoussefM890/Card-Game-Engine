@@ -48,4 +48,10 @@ public enum ActionParameterEnum
     Title = 18,
     Style = 19,
     Seconds = 20,
+    Card = 21,
+    Leave = 22,
+    Which = 23,
+    By = 24,
+    ThenBy = 25,
+    Direction = 26,
 }

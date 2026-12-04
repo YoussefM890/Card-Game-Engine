@@ -1,0 +1,1657 @@
+{
+  "rules": [
+    {
+      "description": "Shuffle, deal 7 each and turn up the first card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 8,
+              "value": "43,7,1,13"
+            },
+            {
+              "id": 0,
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "16"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "1,7,13,43"
+            },
+            {
+              "id": 24,
+              "value": "[Suit:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Rank:here]"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "3"
+            },
+            {
+              "id": 9,
+              "value": "[Suit:16]"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Playing"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "A card is played on the discard",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "16"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "An 8: the player calls a suit",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Playing and [Rank:16] = 8"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Calling"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Any other card: its suit counts, next player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Playing and [Rank:16] <> 8"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "[Suit:16]"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                },
+                {
+                  "id": 9,
+                  "value": "No"
+                },
+                {
+                  "id": 10,
+                  "value": "me"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Draw a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "Yes"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Seat 1 draws",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Turn] = Seat 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "0"
+                },
+                {
+                  "id": 2,
+                  "value": "43"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 2 draws",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Turn] = Seat 2"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "0"
+                },
+                {
+                  "id": 2,
+                  "value": "7"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 3 draws",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Turn] = Seat 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "0"
+                },
+                {
+                  "id": 2,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Seat 4 draws",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Turn] = Seat 4"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "0"
+                },
+                {
+                  "id": 2,
+                  "value": "13"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Pass",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Call Hearts",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "3"
+            },
+            {
+              "id": 9,
+              "value": "Hearts"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Playing"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Turn]} calls Hearts"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Call Diamonds",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -4,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "3"
+            },
+            {
+              "id": 9,
+              "value": "Diamonds"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Playing"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Turn]} calls Diamonds"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Call Clubs",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -5,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "3"
+            },
+            {
+              "id": 9,
+              "value": "Clubs"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Playing"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Turn]} calls Clubs"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Call Spades",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -6,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "3"
+            },
+            {
+              "id": 9,
+              "value": "Spades"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Playing"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Turn]} calls Spades"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "The draw pile runs out: the discard (but its top card) is shuffled into it",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(0) = 0 and cards(16) > 1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "16"
+            },
+            {
+              "id": 2,
+              "value": "0"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            },
+            {
+              "id": 22,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Seat 1 wins",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(43) = 0 and ([Phase] = Playing or [Phase] = Calling)"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Over"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 18,
+              "value": "Seat 1 wins!"
+            },
+            {
+              "id": 9,
+              "value": "First to play every card."
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Seat 2 wins",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(7) = 0 and ([Phase] = Playing or [Phase] = Calling)"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Over"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 18,
+              "value": "Seat 2 wins!"
+            },
+            {
+              "id": 9,
+              "value": "First to play every card."
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Seat 3 wins",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(1) = 0 and ([Phase] = Playing or [Phase] = Calling)"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Over"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 18,
+              "value": "Seat 3 wins!"
+            },
+            {
+              "id": 9,
+              "value": "First to play every card."
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Seat 4 wins",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(13) = 0 and ([Phase] = Playing or [Phase] = Calling)"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Over"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 18,
+              "value": "Seat 4 wins!"
+            },
+            {
+              "id": 9,
+              "value": "First to play every card."
+            }
+          ]
+        }
+      ],
+      "rules": []
+    }
+  ],
+  "width": 7,
+  "height": 7,
+  "startingDeck": [
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    }
+  ],
+  "startingPosition": 0,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Draw",
+      "description": "Take the top card of the draw pile",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Phase] = Playing and [Turn] = me and [Drew:me] = No and cards(0) > 0",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -2,
+      "name": "Pass",
+      "description": "End your turn after drawing",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Phase] = Playing and [Turn] = me and ([Drew:me] = Yes or cards(0) = 0)",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -3,
+      "name": "Hearts",
+      "description": "Call Hearts after playing an 8",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Calling",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -4,
+      "name": "Diamonds",
+      "description": "Call Diamonds after playing an 8",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Calling",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -5,
+      "name": "Clubs",
+      "description": "Call Clubs after playing an 8",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Calling",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -6,
+      "name": "Spades",
+      "description": "Call Spades after playing an 8",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Calling",
+      "whenUnavailable": 1
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "Seat 1",
+      "description": "South",
+      "perspective": 1,
+      "teamId": -1
+    },
+    {
+      "id": -2,
+      "role": "Seat 2",
+      "description": "West",
+      "perspective": 3,
+      "teamId": -2
+    },
+    {
+      "id": -3,
+      "role": "Seat 3",
+      "description": "North",
+      "perspective": 2,
+      "teamId": -3
+    },
+    {
+      "id": -4,
+      "role": "Seat 4",
+      "description": "East",
+      "perspective": 4,
+      "teamId": -4
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Dealing"
+        },
+        {
+          "id": 2,
+          "name": "Playing"
+        },
+        {
+          "id": 3,
+          "name": "Calling"
+        },
+        {
+          "id": 4,
+          "name": "Over"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Turn",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Current Suit",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "None"
+        },
+        {
+          "id": 2,
+          "name": "Hearts"
+        },
+        {
+          "id": 3,
+          "name": "Diamonds"
+        },
+        {
+          "id": 4,
+          "name": "Clubs"
+        },
+        {
+          "id": 5,
+          "name": "Spades"
+        }
+      ],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "Drew",
+      "type": 1,
+      "scope": 1,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": [
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          43
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and ([Rank:here] = 8 or [Suit:here] = [Current Suit] or [Rank:here] = [Rank:16])",
+        "visibilities": [],
+        "description": "Seat 1: play a card that matches (or an 8)"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          7
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and ([Rank:here] = 8 or [Suit:here] = [Current Suit] or [Rank:here] = [Rank:16])",
+        "visibilities": [],
+        "description": "Seat 2: play a card that matches (or an 8)"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          1
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and ([Rank:here] = 8 or [Suit:here] = [Current Suit] or [Rank:here] = [Rank:16])",
+        "visibilities": [],
+        "description": "Seat 3: play a card that matches (or an 8)"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          13
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and ([Rank:here] = 8 or [Suit:here] = [Current Suit] or [Rank:here] = [Rank:16])",
+        "visibilities": [],
+        "description": "Seat 4: play a card that matches (or an 8)"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1,
+          -2,
+          -3,
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          16
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me",
+        "visibilities": [],
+        "description": "Play onto the discard"
+      }
+    ]
+  },
+  "name": "Crazy Eights",
+  "appearance": {
+    "theme": null,
+    "table": null,
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "allowUndo": false,
+  "tests": [
+    {
+      "name": "Someone wins",
+      "kind": 3,
+      "formula": "[Phase] = Over"
+    },
+    {
+      "name": "Every card is somewhere",
+      "kind": 0,
+      "formula": "cards(43, 7, 1, 13, 0, 16) = 52"
+    }
+  ],
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Draw pile",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "1": {
+      "id": 1,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false,
+      "mergeTo": 5,
+      "layout": "fan",
+      "take": "any"
+    },
+    "6": {
+      "id": 6,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "7": {
+      "id": 7,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false,
+      "mergeTo": 35,
+      "layout": "fan",
+      "take": "any"
+    },
+    "8": {
+      "id": 8,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "9": {
+      "id": 9,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "10": {
+      "id": 10,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "11": {
+      "id": 11,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "12": {
+      "id": 12,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "13": {
+      "id": 13,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 4 hand",
+      "unused": false,
+      "mergeTo": 41,
+      "layout": "fan",
+      "take": "any"
+    },
+    "15": {
+      "id": 15,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "16": {
+      "id": 16,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Discard",
+      "unused": false,
+      "mergeTo": 32,
+      "layout": "scatter",
+      "take": null
+    },
+    "19": {
+      "id": 19,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "22": {
+      "id": 22,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "26": {
+      "id": 26,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "29": {
+      "id": 29,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "33": {
+      "id": 33,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "36": {
+      "id": 36,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "37": {
+      "id": 37,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "38": {
+      "id": 38,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "39": {
+      "id": 39,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "40": {
+      "id": 40,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "42": {
+      "id": 42,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "43": {
+      "id": 43,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false,
+      "mergeTo": 47,
+      "layout": "fan",
+      "take": "any"
+    },
+    "48": {
+      "id": 48,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    }
+  }
+}

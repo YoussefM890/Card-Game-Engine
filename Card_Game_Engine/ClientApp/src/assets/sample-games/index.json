@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.35-crazy-eights.json",
+    "version": "v0.35",
+    "title": "Crazy Eights: hands held in a fan",
+    "description": "Four players, 52 cards, shows the v0.35 table layout. Each hand is one merged cell along its side of the table, drawn as a fan; pick any card you're allowed to play (playable cards stand out, the others are dimmed) and drop it on the discard, a 3x3 merged cell where cards land scattered. Who may play what is one move permission per seat that looks at the card being taken ([Rank:here], [Suit:here]). When the draw pile runs out, the discard goes back under it, leaving its top card (Move Cards' new Leave On Top). Seat 4 bots and start."
+  },
+  {
     "file": "v0.34-spades.json",
     "version": "v0.34",
     "title": "Spades: a library game to try My games and pictures",

@@ -28,10 +28,24 @@ export class PositionsSelectorModalComponent implements OnInit, OnDestroy {
   gridStyles: object = {}
   selectedCells: Set<number> = new Set()
   itemStyles: Record<number, CssStyle[]> = {}
+  /** The board as the Board page shows it: labels, merged cells, squares not used, where the deck starts. */
+  labels: Record<number, string> = {}
+  merges: Record<number, number> = {}
+  unusedCells: number[] = []
+  deckCell = 0
 
   constructor() {
-    this.width = this.service.createGameForm.value.width;
-    this.height = this.service.createGameForm.value.height;
+    const game = this.service.createGameForm.value;
+    this.width = game.width;
+    this.height = game.height;
+    this.deckCell = game.startingPosition ?? 0;
+    const grid = (game.grid ?? {}) as Record<number, { label?: string, unused?: boolean, mergeTo?: number | null }>;
+    for (const key of Object.keys(grid)) {
+      const id = Number(key), cell = grid[key];
+      if (cell?.label) this.labels[id] = cell.label;
+      if (cell?.unused) this.unusedCells.push(id);
+      if (cell?.mergeTo != null) this.merges[id] = cell.mergeTo;
+    }
   }
 
   ngOnInit() {
@@ -45,6 +59,7 @@ export class PositionsSelectorModalComponent implements OnInit, OnDestroy {
   }
 
   onCellClicked(index: number) {
+    if (this.unusedCells.includes(index)) return; // cards can never go to a square the game doesn't use
     if (this.selectedCells.has(index)) {
       this.selectedCells.delete(index)
       this.removeStyle(index)

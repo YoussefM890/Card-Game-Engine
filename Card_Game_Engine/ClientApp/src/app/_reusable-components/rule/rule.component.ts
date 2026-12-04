@@ -40,14 +40,52 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   /** An inner rule (inside another rule): it reads "IF" and can't fold. */
   readonly inner = input(false);
   /** A folded rule shows one summary line. Rules that already have steps start folded. */
-  collapsed = false;
+  get collapsed(): boolean {
+    return this._collapsed;
+  }
+
+  set collapsed(value: boolean) {
+    this._collapsed = value;
+    if (!value) this.bodyBuilt = true;
+  }
+
+  private _collapsed = false;
+  /**
+   * Whether the rule's steps (its triggers, actions and inner rules, with all their inputs) have been built. A
+   * folded rule builds them the first time it is opened, then keeps them: a big game's Rules page used to build
+   * tens of thousands of hidden elements, which made opening and leaving the page slow.
+   */
+  bodyBuilt = true;
 
   private triggerDefinitions: Record<number, Trigger> = {};
   private triggersSub: Subscription;
 
-  @ViewChild('triggerDropList') triggerDropList: CdkDropList;
-  @ViewChild('actionDropList') actionDropList: CdkDropList;
-  @ViewChild('ruleDropList') ruleDropList: CdkDropList;
+  triggerDropList?: CdkDropList;
+  actionDropList?: CdkDropList;
+  ruleDropList?: CdkDropList;
+
+  // The drop lists appear when the rule's steps are built (maybe only when it is first opened): each registers
+  // with the drag-and-drop service as it appears, so steps can be dragged between rules.
+  @ViewChild('triggerDropList') set triggerDropListQuery(list: CdkDropList | undefined) {
+    if (list === this.triggerDropList) return;
+    if (this.triggerDropList) this.dragDropService.unregisterTriggerList(this.triggerDropList);
+    this.triggerDropList = list;
+    if (list) this.dragDropService.registerTriggerList(list);
+  }
+
+  @ViewChild('actionDropList') set actionDropListQuery(list: CdkDropList | undefined) {
+    if (list === this.actionDropList) return;
+    if (this.actionDropList) this.dragDropService.unregisterActionList(this.actionDropList);
+    this.actionDropList = list;
+    if (list) this.dragDropService.registerActionList(list);
+  }
+
+  @ViewChild('ruleDropList') set ruleDropListQuery(list: CdkDropList | undefined) {
+    if (list === this.ruleDropList) return;
+    if (this.ruleDropList) this.dragDropService.unregisterRuleList(this.ruleDropList);
+    this.ruleDropList = list;
+    if (list) this.dragDropService.registerRuleList(list);
+  }
 
   // Cached connected lists
   cachedTriggerLists: CdkDropList[] = [];
@@ -84,6 +122,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
 
   ngOnInit(): void {
     this.collapsed = !this.inner() && (this.triggers.length > 0 || this.actions.length > 0 || this.rules.length > 0);
+    this.bodyBuilt = !this.collapsed;
     this.triggersSub = this.triggerService.triggers$.subscribe(triggers => {
       this.triggerDefinitions = Object.fromEntries(triggers.map(t => [t.id, t]));
     });
@@ -95,17 +134,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    // Register drop lists with the service after view init
-    if (this.triggerDropList) {
-      this.dragDropService.registerTriggerList(this.triggerDropList);
-    }
-    if (this.actionDropList) {
-      this.dragDropService.registerActionList(this.actionDropList);
-    }
-    if (this.ruleDropList) {
-      this.dragDropService.registerRuleList(this.ruleDropList);
-    }
-    // Use setTimeout to avoid ExpressionChangedAfterItHasBeenCheckedError
+    // The drop lists registered themselves as they appeared (the @ViewChild setters). Use setTimeout to avoid ExpressionChangedAfterItHasBeenCheckedError
     setTimeout(() => {
       this.updateCachedLists();
       this.cdr.detectChanges();
@@ -114,6 +143,8 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
 
   ngOnDestroy(): void {
     this.triggersSub?.unsubscribe();
+    // Stop listening first: a rule being removed must not redraw itself for the lists it removes.
+    this.listsSub?.unsubscribe();
     // Unregister drop lists when component is destroyed
     if (this.triggerDropList) {
       this.dragDropService.unregisterTriggerList(this.triggerDropList);
@@ -123,9 +154,6 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
     }
     if (this.ruleDropList) {
       this.dragDropService.unregisterRuleList(this.ruleDropList);
-    }
-    if (this.listsSub) {
-      this.listsSub.unsubscribe();
     }
   }
 

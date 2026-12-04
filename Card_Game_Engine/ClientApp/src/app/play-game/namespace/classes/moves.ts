@@ -4,10 +4,12 @@ export interface MoveTarget {
   visibilities: number[] | null;
 }
 
-/** A cell the player may take the top card from, and where it may go. */
+/** A cell the player may take a card from, and where it may go. */
 export interface MoveSource {
   from: number;
   targets: MoveTarget[];
+  /** A cell where any card may be taken: the cards (ids) the player may pick; null = the top card. */
+  cardIds?: number[] | null;
 }
 
 /** What a bot would do next (the backend's BotIntention). kind: 0 move, 1 button. */
@@ -18,6 +20,8 @@ export interface BotIntention {
   to: number;
   visibility: number;
   buttonId: number;
+  /** The card a move takes from a cell where any card may be taken. */
+  cardId?: number | null;
 }
 
 export enum BotModeEnum {

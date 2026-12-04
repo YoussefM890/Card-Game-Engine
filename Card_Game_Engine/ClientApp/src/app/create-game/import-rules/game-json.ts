@@ -38,13 +38,23 @@ export function parseGameJson(text: string): any {
 
 /**
  * The short ways to write a game (they keep AI replies small): a grid key may name several cells ("110-118",
- * "11,22,33", "1-3,7") that share one entry, and "id", "visibleTo" and "visibleToTeams" may be left out.
+ * "11,22,33", "1-3,7") that share one entry, and "id", "visibleTo" and "visibleToTeams" may be left out. With
+ * "merged": true a range is one cell over the rectangle between its two corners (saved as "mergeTo").
  * The result is the full form, one entry per cell.
  */
 function expandGrid(grid: any): any {
   if (!grid || typeof grid !== 'object' || Array.isArray(grid)) throw new Error('"grid" must be an object.');
   const full: any = {};
   for (const [key, entry] of Object.entries<any>(grid)) {
+    if (entry?.merged === true) {
+      // "60-72": {"merged": true}: one cell (60) drawn over the rectangle from corner 60 to corner 72.
+      const range = key.trim().match(/^(\d+)\s*-\s*(\d+)$/);
+      if (!range) throw new Error(`Grid key "${key}": a merged cell needs a range of two corners, like "60-72".`);
+      const {merged, ...rest} = entry;
+      const id = Number(range[1]);
+      full[id] = {...rest, id, mergeTo: Number(range[2]), visibleTo: rest.visibleTo ?? [], visibleToTeams: rest.visibleToTeams ?? []};
+      continue;
+    }
     for (const id of cellList(key)) {
       full[id] = {...entry, id, visibleTo: entry?.visibleTo ?? [], visibleToTeams: entry?.visibleToTeams ?? []};
     }

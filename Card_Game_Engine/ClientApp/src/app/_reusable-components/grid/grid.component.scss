@@ -200,3 +200,35 @@
     opacity: 0.25;
   }
 }
+
+// Merged cells span several squares: no fixed card shape, the cell fills its rectangle.
+.grid-item.merged {
+  aspect-ratio: auto;
+}
+
+// Cells that spread their cards out draw them themselves (app-cell-cards); keep the cards inside a bit of room.
+.grid-item.spread {
+  overflow: visible;
+}
+
+// Builder: the first corner picked while merging cells.
+.grid-item.merge-start {
+  outline: 2px solid var(--primary-500);
+  outline-offset: -3px;
+}
+
+// Builder: a cell's layout / take setting.
+.grid-item .layout-badge {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  font-size: 9px !important;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  // A dark chip with white text reads on any cell colour (players' colours, green, red) in every theme.
+  background: rgba(20, 14, 10, 0.72);
+  color: #fff !important;
+  text-shadow: none !important;
+  pointer-events: none;
+}

@@ -14,14 +14,18 @@ public enum BotIntentionKindEnum
     Button = 1,
 }
 
-/// <summary>What a bot wants to do next: a hand move or pressing one of its player's buttons.</summary>
+/// <summary>
+/// What a bot wants to do next: a hand move or pressing one of its player's buttons. A move from a cell where any
+/// card may be taken names its card (CardId); null = the top card.
+/// </summary>
 public record BotIntention(
     BotIntentionKindEnum Kind,
     string Text,
     int From = 0,
     int To = 0,
     int Visibility = 0,
-    int ButtonId = 0);
+    int ButtonId = 0,
+    int? CardId = null);
 
 /// <summary>
 /// A player seat played by a bot (a test tool for the room owner). Bots aren't connections: they don't

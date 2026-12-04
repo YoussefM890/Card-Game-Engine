@@ -16,4 +16,16 @@ public class GridItem
 
     /// <summary>A cell the game doesn't use: hidden on the board and never a place to move cards to.</summary>
     public bool Unused { get; set; }
+
+    /// <summary>
+    /// Area: this cell covers the rectangle from itself (top-left) to this cell (bottom-right) and is drawn over
+    /// all of it. Still one cell; the other squares are covered (unused). JSON shortcut: "60-72": {"merged": true}.
+    /// </summary>
+    public int? MergeTo { get; set; }
+
+    /// <summary>Layout: how the cards are drawn: pile (default), scatter, fan, row, grid, cascade. Looks only.</summary>
+    public string? Layout { get; set; }
+
+    /// <summary>Take: which cards a player may take by hand: top (default) or any.</summary>
+    public string? Take { get; set; }
 }

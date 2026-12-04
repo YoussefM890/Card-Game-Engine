@@ -46,7 +46,9 @@ public static class GameChecker
         CheckPrivateCells(context, checks);
         CheckPermissions(context, checks);
         CheckUnusedCells(context, checks);
+        CheckCellLayouts(context, checks);
         CheckSymmetry(context, checks);
+        CheckBoardSize(context, checks);
         CheckClutter(context, checks);
         StressTestChecks.Run(game, checks);
         RunningChecks.Run(game, checks);
@@ -106,6 +108,9 @@ public static class GameChecker
 
         /// <summary>Cells any rule refers to (deal targets, piles...).</summary>
         public HashSet<int> ReferencedCells { get; } = new();
+
+        /// <summary>Cells whose top card a formula reads ([Points:17]).</summary>
+        public HashSet<int> SingleCardReads { get; } = new();
 
         public IEnumerable<(Rule Rule, string Path)> AllRules()
         {
@@ -380,6 +385,9 @@ public static class GameChecker
                             (def.Type == ParameterTypeEnum.VariableValue || def.Key is "value" or "steps" or "player")
                             && Expression.LooksLikeFormula(value);
             if (isFormula) CheckFormula(c, name, value, checks);
+            // Move Cards' Which Cards is decided card by card: "here" is the card (and its cell).
+            // (Sort Cards' Sort By and Then By too.)
+            if (def.Key is "which" or "by" or "thenBy") CheckFormula(c, name, value, checks, hereAllowed: true);
 
             // Show Message: the {formula} parts of the text and title.
             if (def.Key is "text" or "title")
@@ -415,13 +423,13 @@ public static class GameChecker
         }
     }
 
-    /// <param name="hereAllowed">Move permission conditions only: "here" is the cell being checked.</param>
+    /// <param name="hereAllowed">Move permission conditions and Which Cards only: "here" is the cell (and card) being checked.</param>
     private static void CheckFormula(Context c, string name, string formula, List<GameCheck> checks,
         bool hereAllowed = false)
     {
         if (!hereAllowed && Expression.UsesHere(formula))
             checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses \"here\", which only has a " +
-                                                    "meaning in a move permission's condition (the cell being checked)."));
+                                                    "meaning in a move permission's condition, Move Cards' Which Cards or Sort Cards (the card being checked)."));
         try
         {
             foreach (var variable in Expression.Check(formula, c.FormulaNames))
@@ -444,7 +452,10 @@ public static class GameChecker
                 else if (cell < 0 || cell >= c.CellCount)
                     checks.Add(new(CheckSeverityEnum.Error, $"{name}: {m.Value} uses cell {cell}, outside the board."));
                 else
+                {
                     c.ReferencedCells.Add(cell);
+                    c.SingleCardReads.Add(cell);
+                }
             }
         }
         catch (ExpressionException e)
@@ -598,12 +609,26 @@ public static class GameChecker
             .ToHashSet();
         used.Remove(c.Game.StartingPosition); // where the starting deck lands (often the draw pile)
 
+        // A merged cell takes up every square of its area (v0.35): a hand along the bottom faces one along the top
+        // even though their corner cells aren't opposite each other. A covered square counts as its area's cell.
+        var areas = Cells.CellAreas.Resolve(c.Game.Width, c.Game.Height, c.Game.Grid);
+        var owner = new Dictionary<int, int>();
+        foreach (var area in areas.Areas.Where(a => used.Contains(a.Cell)))
+        foreach (var square in area.Covered)
+        {
+            owner[square] = area.Cell;
+            used.Add(square);
+        }
+
         // A player's own cell must face another player's own cell; a shared cell must face a shared cell.
-        bool IsPrivate(int cell) => c.Game.Grid.TryGetValue(cell, out var item) && (int)item.Visibility == 4;
-        var lonely = used.Where(i => !used.Contains(c.CellCount - 1 - i)).OrderBy(i => i).ToList();
+        bool IsPrivate(int cell) => c.Game.Grid.TryGetValue(owner.GetValueOrDefault(cell, cell), out var item) &&
+                                    (int)item.Visibility == 4;
+        var lonely = used.Where(i => !used.Contains(c.CellCount - 1 - i))
+            .Select(i => owner.GetValueOrDefault(i, i)).Distinct().OrderBy(i => i).ToList();
         var mismatched = used
             .Where(i => used.Contains(c.CellCount - 1 - i) && i < c.CellCount - 1 - i)
             .Where(i => IsPrivate(i) != IsPrivate(c.CellCount - 1 - i))
+            .Select(i => owner.GetValueOrDefault(i, i)).Distinct()
             .OrderBy(i => i)
             .ToList();
 
@@ -619,6 +644,52 @@ public static class GameChecker
                     $"cell {i} ({(IsPrivate(i) ? "a player's own" : "shared")}) faces cell {c.CellCount - 1 - i} " +
                     $"({(IsPrivate(c.CellCount - 1 - i) ? "a player's own" : "shared")})")) +
                 ". Each player's area usually faces the opponent's area; ignore this if the layout is on purpose."));
+    }
+
+    /// <summary>Above this many rows (as one seat sees the board) the cards get small on a laptop.</summary>
+    private const int MaxRowsSeen = 7;
+
+    /// <summary>
+    /// Board size (v0.35): every row makes all the cards smaller, so two tips. Empty edges: rows or columns at a side
+    /// of the board that nothing uses (counted from each side on its own). Rows seen: players on the left and right
+    /// see the board turned a quarter, so its width is their height. Tips only: shrinking a board renumbers its
+    /// cells, which a quick fix shouldn't attempt.
+    /// </summary>
+    private static void CheckBoardSize(Context c, List<GameCheck> checks)
+    {
+        int width = c.Game.Width, height = c.Game.Height;
+        if (width <= 0 || height <= 0) return;
+
+        var used = c.ReferencedCells
+            .Concat(c.Game.Grid.Where(kv => !kv.Value.Unused && !string.IsNullOrWhiteSpace(kv.Value.Label)).Select(kv => kv.Key))
+            .Append(c.Game.StartingPosition)
+            .Where(i => i >= 0 && i < c.CellCount)
+            .ToHashSet();
+        var areas = Cells.CellAreas.Resolve(width, height, c.Game.Grid);
+        foreach (var area in areas.Areas.Where(a => used.Contains(a.Cell)))
+            used.UnionWith(area.Covered);
+        if (used.Count > 0)
+        {
+            int top = used.Min(i => i / width), bottom = height - 1 - used.Max(i => i / width);
+            int left = used.Min(i => i % width), right = width - 1 - used.Max(i => i % width);
+            string Side(int n, string side, string line) =>
+                n == 0 ? "" : n == 1 ? $"the {side} {line}" : $"the {side} {n} {line}s";
+            var empty = new[] { Side(top, "top", "row"), Side(bottom, "bottom", "row"),
+                                Side(left, "left", "column"), Side(right, "right", "column") }
+                .Where(s => s != "").ToList();
+            if (empty.Count > 0)
+                checks.Add(new(CheckSeverityEnum.Tip,
+                    $"Nothing uses {string.Join(", ", empty)} of the board. A smaller board shows bigger cards " +
+                    "(changing its size renumbers the cells, so the rules that name them change too)."));
+        }
+
+        var sideways = c.Game.Players.Any(p => (int)p.Perspective is 3 or 4);
+        var rowsSeen = sideways ? Math.Max(width, height) : height;
+        if (rowsSeen > MaxRowsSeen)
+            checks.Add(new(CheckSeverityEnum.Tip,
+                $"The board is {rowsSeen} rows tall as {(sideways && width > height ? "the players on the left and right see it (they see it turned)" : "the players see it")}; " +
+                $"above {MaxRowsSeen} rows the cards get small. A hand needs no square per card (a 5-square fan holds 13 " +
+                "cards): 4 players fit in 7 × 7, 3 players in 7 × 6."));
     }
 
     /// <summary>Cells with settings that nothing uses (not labelled, no rule) only clutter the setup.</summary>
@@ -705,6 +776,51 @@ public static class GameChecker
                 $"Rules use cells {string.Join(", ", referenced)}, which are marked as not used (players won't see them)."));
         foreach (var (id, cell) in c.Game.Grid.Where(kv => kv.Value.Unused && !string.IsNullOrWhiteSpace(kv.Value.Label)))
             checks.Add(new(CheckSeverityEnum.Tip, $"Cell {id} is marked as not used but has the label \"{cell.Label}\"."));
+    }
+
+    /// <summary>
+    /// The three cell settings (v0.35): merged areas that can't be built (the same check the room makes), layout and
+    /// take names, cells covered by a merged cell that the game still uses, and two tips about cells where any card
+    /// may be taken.
+    /// </summary>
+    private static void CheckCellLayouts(Context c, List<GameCheck> checks)
+    {
+        var areas = Cells.CellAreas.Resolve(c.Game.Width, c.Game.Height, c.Game.Grid);
+        foreach (var problem in areas.Problems) checks.Add(new(CheckSeverityEnum.Error, problem));
+
+        var coveredBy = areas.Areas.SelectMany(a => a.Covered.Select(s => (Square: s, a.Cell)))
+            .ToDictionary(x => x.Square, x => x.Cell);
+        if (coveredBy.TryGetValue(c.Game.StartingPosition, out var deckCover))
+            checks.Add(new(CheckSeverityEnum.Error,
+                $"The starting deck lands in cell {c.Game.StartingPosition}, which merged cell {deckCover} covers; " +
+                $"use cell {deckCover}."));
+        var used = c.ReferencedCells.Where(coveredBy.ContainsKey).OrderBy(i => i).ToList();
+        if (used.Count > 0)
+            checks.Add(new(CheckSeverityEnum.Error,
+                $"Rules use cells {string.Join(", ", used.Select(s => $"{s} (covered by merged cell {coveredBy[s]})"))}: " +
+                "a merged cell is one cell with the first corner's number; use that number."));
+        foreach (var (id, cell) in c.Game.Grid.Where(kv => coveredBy.ContainsKey(kv.Key)))
+            if (!string.IsNullOrWhiteSpace(cell.Label) || cell.Layout != null || cell.Take != null)
+                checks.Add(new(CheckSeverityEnum.Tip,
+                    $"Cell {id} is covered by merged cell {coveredBy[id]}, so its own settings do nothing."));
+
+        foreach (var (id, cell) in c.Game.Grid.Where(kv => !coveredBy.ContainsKey(kv.Key)).OrderBy(kv => kv.Key))
+        {
+            if (!Cells.CellLayouts.TryParseLayout(cell.Layout, out var layout))
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"Cell {id}: \"{cell.Layout}\" is not a layout (pile, scatter, fan, row, grid, cascade)."));
+            if (!Cells.CellLayouts.TryParseTake(cell.Take, out var take))
+                checks.Add(new(CheckSeverityEnum.Error, $"Cell {id}: take is \"{cell.Take}\"; it can be top or any."));
+            if (take != Cells.CellTakeEnum.Any) continue;
+            if (!Cells.CellLayouts.ShowsSeveral(layout))
+                checks.Add(new(CheckSeverityEnum.Tip,
+                    $"Cell {id} lets players take any card but shows only its top card (layout pile): " +
+                    "give it a layout that spreads the cards, e.g. fan or row."));
+            if (c.SingleCardReads.Contains(id))
+                checks.Add(new(CheckSeverityEnum.Tip,
+                    $"A formula reads one card of cell {id} ([…:{id}]), where players take any card: it reads the card " +
+                    $"that arrived last. To look at all of them use total(…, {id}) or cards({id})."));
+        }
     }
 
     private static int CellVisibility(Context c, int cell) =>

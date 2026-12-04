@@ -20,19 +20,21 @@
   {
     "id": "crown-sabotage",
     "file": "crown-sabotage.json",
-    "title": "Crown \u0026 Sabotage",
+    "title": "Crown & Sabotage",
     "description": "A trick-taking game for four players in two teams. Bid on the tricks you will win, follow suit, and watch for the special cards: the Crown, saboteurs and the Vault. Rounds are scored until a team reaches 60.",
     "players": 4,
     "teams": 2,
     "tags": [
       "trick-taking",
       "teams",
-      "bidding"
+      "bidding",
+      "hand fans"
     ],
     "pictures": [
       "pictures/crown-sabotage-1.webp",
       "pictures/crown-sabotage-2.webp",
-      "pictures/crown-sabotage-3.webp"
+      "pictures/crown-sabotage-3.webp",
+      "pictures/crown-sabotage-4.webp"
     ],
     "added": "2026-12-03"
   },
@@ -75,11 +77,13 @@
     "id": "hearts",
     "file": "hearts.json",
     "title": "Hearts",
-    "description": "Four players, every card played to a trick. Each heart costs you a point and the Queen of Spades costs 13, so dodge them. You must follow suit, and hearts can\u0027t be led until one has been thrown. The game ends when someone reaches 100; lowest score wins.",
+    "description": "Trick-taking for four, lowest score wins. Each round starts by passing 3 cards (left, right, across, then no pass). Follow suit, dodge the hearts (1 point each) and the Queen of Spades (13), or take them all to shoot the moon. The game ends when someone reaches 100.",
     "players": 4,
     "teams": 0,
     "tags": [
-      "trick-taking"
+      "trick-taking",
+      "passing",
+      "hand fans"
     ],
     "pictures": [
       "pictures/hearts-1.webp",
@@ -98,7 +102,8 @@
     "tags": [
       "trick-taking",
       "teams",
-      "bidding"
+      "bidding",
+      "hand fans"
     ],
     "pictures": [
       "pictures/spades-1.webp",
@@ -111,12 +116,13 @@
     "id": "old-maid",
     "file": "old-maid.json",
     "title": "Old Maid",
-    "description": "Three players. Throw away your pairs, then take turns drawing a card blind from the next player\u0027s hand and pairing it. Get rid of all your cards to be safe; whoever is left holding the lone Queen is the Old Maid.",
+    "description": "Three players, one Queen too many. Pairs leave your hand by themselves; on your turn you draw a card, unseen, from the next player's hand. Whoever is left holding the last Queen is the Old Maid.",
     "players": 3,
     "teams": 0,
     "tags": [
+      "matching",
       "luck",
-      "matching"
+      "hand fans"
     ],
     "pictures": [
       "pictures/old-maid-1.webp",
@@ -124,5 +130,43 @@
       "pictures/old-maid-3.webp"
     ],
     "added": "2026-12-03"
+  },
+  {
+    "id": "crazy-eights",
+    "file": "crazy-eights.json",
+    "title": "Crazy Eights",
+    "description": "A shedding game for four. Play a card that matches the suit or rank on the discard, or any 8 and call the next suit. Can't play? Draw one, then play it or pass. Your hand is held in a fan, and the discard is a messy pile in the middle. First to play every card wins.",
+    "players": 4,
+    "teams": 0,
+    "tags": [
+      "shedding",
+      "matching",
+      "hand fans"
+    ],
+    "pictures": [
+      "pictures/crazy-eights-1.webp",
+      "pictures/crazy-eights-2.webp",
+      "pictures/crazy-eights-3.webp"
+    ],
+    "added": "2026-12-04"
+  },
+  {
+    "id": "go-fish",
+    "file": "go-fish.json",
+    "title": "Go Fish",
+    "description": "A collecting game for three. Ask a player for a rank you hold by dropping one of your cards on their hand: they hand over every card of that rank and you ask again. None? Go fish from the pond. Four of a rank go down as a book; most books wins.",
+    "players": 3,
+    "teams": 0,
+    "tags": [
+      "collecting",
+      "sets",
+      "hand fans"
+    ],
+    "pictures": [
+      "pictures/go-fish-1.webp",
+      "pictures/go-fish-2.webp",
+      "pictures/go-fish-3.webp"
+    ],
+    "added": "2026-12-04"
   }
 ]

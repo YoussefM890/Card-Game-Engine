@@ -70,8 +70,19 @@ export class RuleDragDropService {
     return this.ruleLists;
   }
 
-  // Changed from private to public so components can manually trigger updates
+  private changePending = false;
+
+  /**
+   * Tells the rules the lists changed, once per batch: opening or leaving the Rules page registers or removes
+   * hundreds of lists in one go, and telling every rule about each one made switching pages take seconds on big
+   * games (every rule redrew itself for every list). Public so components can ask for an update too.
+   */
   notifyChange(): void {
-    this.listsChangedSubject.next();
+    if (this.changePending) return;
+    this.changePending = true;
+    queueMicrotask(() => {
+      this.changePending = false;
+      this.listsChangedSubject.next();
+    });
   }
 }

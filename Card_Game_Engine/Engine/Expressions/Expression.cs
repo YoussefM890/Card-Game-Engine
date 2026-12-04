@@ -20,9 +20,10 @@ public class ExpressionException : Exception
 public class ExpressionContext
 {
     public ExpressionContext(Room room, GameSnapshot state, int? me = null, int? currentPlayer = null,
-        int? currentTeam = null, Card? card = null, int? cell = null)
+        int? currentTeam = null, Card? card = null, int? cell = null, Card? taking = null)
     {
         Cell = cell;
+        Taking = taking;
         Room = room;
         State = state;
         Me = me;
@@ -52,16 +53,22 @@ public class ExpressionContext
     /// <summary>The cell a move permission is being decided for: what "here" means in its condition.</summary>
     public int? Cell { get; }
 
+    /// <summary>
+    /// The card a player is taking, while a take-from permission is decided: card references to "here" read this
+    /// card ([Suit:here]). For a cell where any card may be taken it is the card picked; elsewhere the top card.
+    /// </summary>
+    public Card? Taking { get; }
+
     /// <summary>The same context for one owner of a variable (its player or team).</summary>
     public ExpressionContext ForOwner(VariableDefinition def, int owner) => def.Scope switch
     {
-        VariableScopeEnum.Player => new ExpressionContext(Room, State, Me, owner, Room.GetTeamOf(owner), Card, Cell),
-        VariableScopeEnum.Team => new ExpressionContext(Room, State, Me, null, owner, Card, Cell),
+        VariableScopeEnum.Player => new ExpressionContext(Room, State, Me, owner, Room.GetTeamOf(owner), Card, Cell, Taking),
+        VariableScopeEnum.Team => new ExpressionContext(Room, State, Me, null, owner, Card, Cell, Taking),
         _ => this,
     };
 
     /// <summary>The same context about one card.</summary>
-    public ExpressionContext WithCard(Card card) => new(Room, State, Me, CurrentPlayer, CurrentTeam, card, Cell);
+    public ExpressionContext WithCard(Card card) => new(Room, State, Me, CurrentPlayer, CurrentTeam, card, Cell, Taking);
 }
 
 /// <summary>
@@ -699,6 +706,10 @@ public static class Expression
             {
                 card = context.Card ?? throw new ExpressionException(
                     $"[{Name}] belongs to each card: say which, e.g. [{Name}:17] for the top card at cell 17.");
+            }
+            else if (context.Taking != null && string.Equals(Owner, "here", StringComparison.OrdinalIgnoreCase))
+            {
+                card = context.Taking; // the card being taken (take-from permissions)
             }
             else if (CellOf(Owner, context) is { } cell)
             {

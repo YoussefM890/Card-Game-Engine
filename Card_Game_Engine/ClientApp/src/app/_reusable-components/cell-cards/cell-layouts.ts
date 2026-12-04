@@ -1,0 +1,178 @@
+/**
+ * Layouts: how a cell's cards are drawn (v0.35). Looks only: the server decides which cards a player gets and who
+ * may take what; a layout only says where each card sits in the cell's area. Each layout is one function with the
+ * same shape, so adding one never touches anything else.
+ */
+
+/** Where one card sits, in pixels inside the cell's area: its centre, size and turn. */
+export interface CardPlace {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotate: number;
+}
+
+/** Which way the cards' tops point: towards the middle of the table, as players hold their cards. */
+export type Facing = 'up' | 'down' | 'left' | 'right';
+
+/** What a layout may know about where it sits besides its size. */
+export interface LayoutContext {
+  /** The size of one square of the board, in px (a merged cell is several squares). */
+  unitWidth: number;
+  unitHeight: number;
+  facing: Facing;
+}
+
+/**
+ * Places `count` cards in an area of `width` x `height` px. Index 0 is the top card (the newest); the result has
+ * one place per card in the same order. `ids` are the card ids (0 for a face-down card), used by layouts that
+ * want a stable look per card.
+ */
+export type CellLayoutFn = (count: number, width: number, height: number, ids: number[],
+                            context: LayoutContext) => CardPlace[];
+
+/** Card shape: 3 wide, 4 high. */
+const RATIO = 3 / 4;
+
+/** The biggest upright card that fits a box, a little smaller than the box. */
+function fit(width: number, height: number, margin = 0.92): { w: number, h: number } {
+  const h = Math.min(height, width / RATIO) * margin;
+  return {w: h * RATIO, h};
+}
+
+const pile: CellLayoutFn = (count, width, height) => {
+  const {w, h} = fit(width, height, 1);
+  return Array.from({length: count}, () => ({x: width / 2, y: height / 2, width: w, height: h, rotate: 0}));
+};
+
+/** A stable number in [-1, 1) from a card id and a salt, so a card keeps its spot between updates. */
+function wobble(id: number, salt: number): number {
+  let n = (id * 374761393 + salt * 668265263) | 0;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  n ^= n >>> 16;
+  return ((n >>> 0) % 2000) / 1000 - 1;
+}
+
+/**
+ * A messy pile: each card a little off-centre and turned, the same way every time for the same card. Cards keep
+ * the size of a card on one square, so a bigger (merged) area gives them more room to land in, not bigger cards.
+ */
+const scatter: CellLayoutFn = (count, width, height, ids, context) => {
+  const {w, h} = fit(Math.min(width, context.unitWidth), Math.min(height, context.unitHeight), 0.8);
+  const spreadX = (width - w) / 2;
+  const spreadY = (height - h) / 2;
+  return ids.slice(0, count).map((id, i) => {
+    // Face-down cards have no id: use their place in the pile instead.
+    const key = id || 1000 + count - i;
+    return {
+      x: width / 2 + wobble(key, 1) * spreadX * 0.85,
+      y: height / 2 + wobble(key, 2) * spreadY * 0.85,
+      width: w, height: h,
+      rotate: wobble(key, 3) * 28,
+    };
+  });
+};
+
+/**
+ * Places laid out across a wide (W x H) area, turned to run top to bottom in a tall area instead: the cards turn a
+ * quarter, their tops towards the middle of the table, like a player sitting at the side holds them.
+ */
+function sideways(places: CardPlace[], W: number, H: number, facing: Facing): CardPlace[] {
+  return facing === 'left'
+    ? places.map(p => ({x: p.y, y: W - p.x, width: p.width, height: p.height, rotate: p.rotate - 90}))
+    : places.map(p => ({x: H - p.y, y: p.x, width: p.width, height: p.height, rotate: p.rotate + 90}));
+}
+
+/**
+ * Cards side by side along the longer side, oldest first, overlapping more as they get crowded. In a tall area
+ * the row runs top to bottom and its cards lie sideways, tops towards the middle, as a fan's do.
+ */
+const row: CellLayoutFn = (count, width, height, _ids, context) => {
+  const across = width >= height;
+  const W = across ? width : height;
+  const H = across ? height : width;
+  const {w, h} = fit(W, H);
+  const step = count > 1 ? Math.min(w * 1.06, (W - w) / (count - 1)) : 0;
+  const start = (W - (w + step * (count - 1))) / 2 + w / 2;
+  const places = Array.from({length: count}, (_, i) =>
+    ({x: start + step * (count - 1 - i), y: H / 2, width: w, height: h, rotate: 0})); // index 0 (the newest) is last
+  return across ? places : sideways(places, W, H, context.facing);
+};
+
+/**
+ * A hand held in an arc, the cards' tops towards the middle of the table. In a tall area the whole hand turns
+ * sideways (a player sitting at the side).
+ */
+const fan: CellLayoutFn = (count, width, height, _ids, context) => {
+  const across = width >= height;
+  const W = across ? width : height;
+  const H = across ? height : width;
+  const {w, h} = fit(W, H, 0.82);
+  const spread = Math.min(30, 4 + count * 3); // degrees from the middle to each end
+  const step = count > 1 ? Math.min(w * 0.75, (W - w * 1.2) / (count - 1)) : 0;
+  const start = W / 2 - (step * (count - 1)) / 2;
+  const places = Array.from({length: count}, (_, i) => {
+    const k = count - 1 - i; // 0 = leftmost (the oldest)
+    const t = count > 1 ? (k / (count - 1)) * 2 - 1 : 0; // -1 … 1
+    const x = start + step * k;
+    const y = H / 2 + (t * t) * h * 0.12 + h * 0.04;
+    return {x, y, width: w, height: h, rotate: t * spread};
+  });
+  if (across) {
+    // Seen from across the table: the whole hand turned half round.
+    return context.facing === 'down'
+      ? places.map(p => ({...p, x: W - p.x, y: H - p.y, rotate: p.rotate + 180}))
+      : places;
+  }
+  return sideways(places, W, H, context.facing);
+};
+
+/** Neat rows filling the area, oldest first, with the biggest cards that fit. */
+const grid: CellLayoutFn = (count, width, height) => {
+  if (count === 0) return [];
+  let best = {cols: 1, rows: count, w: 0, h: 0};
+  for (let cols = 1; cols <= count; cols++) {
+    const rows = Math.ceil(count / cols);
+    const {w, h} = fit(width / cols, height / rows, 0.9);
+    if (h > best.h) best = {cols, rows, w, h};
+  }
+  const cellW = width / best.cols;
+  const cellH = height / best.rows;
+  return Array.from({length: count}, (_, i) => {
+    const k = count - 1 - i;
+    return {
+      x: cellW * (k % best.cols) + cellW / 2,
+      y: cellH * Math.floor(k / best.cols) + cellH / 2,
+      width: best.w, height: best.h, rotate: 0,
+    };
+  });
+};
+
+/** A column stepping down, every card's top edge showing, the newest at the bottom (solitaire). */
+const cascade: CellLayoutFn = (count, width, height) => {
+  const {w, h} = fit(width, height / (count > 1 ? 1.6 : 1));
+  const step = count > 1 ? Math.min(h * 0.28, (height - h) / (count - 1)) : 0;
+  const top = (height - (h + step * (count - 1))) / 2 + h / 2;
+  return Array.from({length: count}, (_, i) => ({
+    x: width / 2, y: top + step * (count - 1 - i), width: w, height: h, rotate: 0,
+  }));
+};
+
+export const CELL_LAYOUTS: Record<string, CellLayoutFn> = {pile, scatter, fan, row, grid, cascade};
+
+/** The layout names a game can use, for pickers (first is the default). */
+export const LAYOUT_CHOICES: { value: string, display: string, description: string }[] = [
+  {value: 'pile', display: 'Pile', description: 'A neat pile: only the top card shows'},
+  {value: 'scatter', display: 'Scatter', description: 'A messy pile: the last cards land a little off and turned'},
+  {value: 'fan', display: 'Fan', description: 'A hand held in an arc'},
+  {value: 'row', display: 'Row', description: 'A neat line along the longer side, overlapping when crowded'},
+  {value: 'grid', display: 'Grid', description: 'Neat rows filling the area'},
+  {value: 'cascade', display: 'Cascade', description: 'A column stepping down (solitaire)'},
+];
+
+export function placeCards(layout: string | null | undefined, count: number, width: number, height: number,
+                           ids: number[], context?: Partial<LayoutContext>): CardPlace[] {
+  const full: LayoutContext = {unitWidth: width, unitHeight: height, facing: 'up', ...context};
+  return (CELL_LAYOUTS[layout ?? 'pile'] ?? pile)(count, width, height, ids, full);
+}

@@ -80,11 +80,11 @@
           "parameters": [
             {
               "id": 2,
-              "value": "12"
+              "value": "4"
             },
             {
               "id": 7,
-              "value": "17,7"
+              "value": "7,1"
             }
           ]
         },
@@ -93,7 +93,7 @@
           "parameters": [
             {
               "id": 5,
-              "value": "12"
+              "value": "4"
             }
           ]
         },
@@ -106,11 +106,11 @@
             },
             {
               "id": 1,
-              "value": "12"
+              "value": "4"
             },
             {
               "id": 2,
-              "value": "22"
+              "value": "8"
             }
           ]
         },
@@ -123,11 +123,11 @@
             },
             {
               "id": 1,
-              "value": "12"
+              "value": "4"
             },
             {
               "id": 2,
-              "value": "2"
+              "value": "0"
             }
           ]
         },
@@ -201,11 +201,11 @@
           "parameters": [
             {
               "id": 2,
-              "value": "12"
+              "value": "4"
             },
             {
               "id": 7,
-              "value": "17,7"
+              "value": "7,1"
             }
           ]
         }
@@ -499,11 +499,11 @@
           "parameters": [
             {
               "id": 2,
-              "value": "12"
+              "value": "4"
             },
             {
               "id": 7,
-              "value": "22,2"
+              "value": "8,0"
             }
           ]
         },
@@ -585,11 +585,11 @@
                 },
                 {
                   "id": 1,
-                  "value": "12"
+                  "value": "4"
                 },
                 {
                   "id": 2,
-                  "value": "22"
+                  "value": "8"
                 }
               ]
             },
@@ -642,11 +642,11 @@
                 },
                 {
                   "id": 1,
-                  "value": "12"
+                  "value": "4"
                 },
                 {
                   "id": 2,
-                  "value": "2"
+                  "value": "0"
                 }
               ]
             },
@@ -686,7 +686,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(22) = 0 and cards(17) = 0"
+              "value": "cards(8) = 0 and cards(7) = 0"
             }
           ]
         }
@@ -717,7 +717,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(2) = 0 and cards(7) = 0"
+              "value": "cards(0) = 0 and cards(1) = 0"
             }
           ]
         }
@@ -740,8 +740,8 @@
       "rules": []
     }
   ],
-  "width": 5,
-  "height": 5,
+  "width": 3,
+  "height": 3,
   "startingDeck": [
     {
       "value": 1,
@@ -952,7 +952,7 @@
       "suit": 4
     }
   ],
-  "startingPosition": 12,
+  "startingPosition": 4,
   "manualTriggers": [
     {
       "id": -1,
@@ -962,7 +962,7 @@
         -1,
         -2
       ],
-      "availableWhen": "cards(22) = 0 and cards(2) = 0",
+      "availableWhen": "cards(8) = 0 and cards(0) = 0",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -974,7 +974,7 @@
         -1,
         -2
       ],
-      "availableWhen": "[Turn] = me and (cards(17) \u003E 0 or cards(7) \u003E 0)",
+      "availableWhen": "[Turn] = me and (cards(7) > 0 or cards(1) > 0)",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -986,7 +986,7 @@
         -1,
         -2
       ],
-      "availableWhen": "[Phase] = Penalty and [Turn] = me and [Penalty Left] \u003E 0",
+      "availableWhen": "[Phase] = Penalty and [Turn] = me and [Penalty Left] > 0",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -1153,10 +1153,10 @@
         ],
         "teamIds": [],
         "cells": [
-          22
+          8
         ],
         "direction": 0,
-        "when": "[Turn] = me and [Phase] = Flipping and cards(17) = 0",
+        "when": "[Turn] = me and [Phase] = Flipping and cards(7) = 0",
         "visibilities": [],
         "description": "P1 flips from their pile on their turn"
       },
@@ -1167,10 +1167,10 @@
         ],
         "teamIds": [],
         "cells": [
-          17
+          7
         ],
         "direction": 1,
-        "when": "[Turn] = me and [Phase] = Flipping and cards(17) = 0",
+        "when": "[Turn] = me and [Phase] = Flipping and cards(7) = 0",
         "visibilities": [
           2
         ],
@@ -1183,10 +1183,10 @@
         ],
         "teamIds": [],
         "cells": [
-          2
+          0
         ],
         "direction": 0,
-        "when": "[Turn] = me and [Phase] = Flipping and cards(7) = 0",
+        "when": "[Turn] = me and [Phase] = Flipping and cards(1) = 0",
         "visibilities": [],
         "description": "P2 flips from their pile on their turn"
       },
@@ -1197,10 +1197,10 @@
         ],
         "teamIds": [],
         "cells": [
-          7
+          1
         ],
         "direction": 1,
-        "when": "[Turn] = me and [Phase] = Flipping and cards(7) = 0",
+        "when": "[Turn] = me and [Phase] = Flipping and cards(1) = 0",
         "visibilities": [
           2
         ],
@@ -1213,44 +1213,77 @@
   "allowUndo": false,
   "tests": [],
   "grid": {
-    "2": {
+    "0": {
       "visibility": 4,
       "visibleTo": [
         -2
       ],
       "label": "Player 2 pile",
+      "id": 0,
+      "visibleToTeams": [],
+      "mergeTo": null
+    },
+    "1": {
+      "visibility": 2,
+      "label": "Player 2 play",
+      "id": 1,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "mergeTo": null
+    },
+    "2": {
       "id": 2,
-      "visibleToTeams": []
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "3": {
+      "id": 3,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "4": {
+      "visibility": 2,
+      "label": "Central pile",
+      "id": 4,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "mergeTo": null
+    },
+    "5": {
+      "id": 5,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "6": {
+      "id": 6,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
     "7": {
       "visibility": 2,
-      "label": "Player 2 play",
+      "label": "Player 1 play",
       "id": 7,
       "visibleTo": [],
-      "visibleToTeams": []
+      "visibleToTeams": [],
+      "mergeTo": null
     },
-    "12": {
-      "visibility": 2,
-      "label": "Central pile",
-      "id": 12,
-      "visibleTo": [],
-      "visibleToTeams": []
-    },
-    "17": {
-      "visibility": 2,
-      "label": "Player 1 play",
-      "id": 17,
-      "visibleTo": [],
-      "visibleToTeams": []
-    },
-    "22": {
+    "8": {
       "visibility": 4,
       "visibleTo": [
         -1
       ],
       "label": "Player 1 pile",
-      "id": 22,
-      "visibleToTeams": []
+      "id": 8,
+      "visibleToTeams": [],
+      "mergeTo": null
     }
   }
 }

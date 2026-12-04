@@ -14,10 +14,12 @@ public enum CardMotionKindEnum
 /// rule chain runs is one step; the board plays steps one after another). Move: Count cards went from cell From to
 /// cell To; Card is the card that landed on top when this viewer could see it there at that moment, else null (the
 /// board animates a card back, so nothing hidden is told). Shuffle: the cards at From were shuffled. Pause: wait
-/// Seconds.
+/// Seconds. Cards: when To is a spread-out cell (fan, row, scatter, ...), every card of the move in the order it
+/// landed, each face up or face down for this viewer by the same rule (the board shows those cards anyway), so
+/// each one can fly to its own place in the layout.
 /// </summary>
 public record CardMotion(CardMotionKindEnum Kind, int Step, int From, int? To, int Count, CardTransfer? Card,
-    double Seconds = 0);
+    double Seconds = 0, List<CardTransfer>? Cards = null);
 
 /// <summary>A move, shuffle or pause as the engine did it (server side only).</summary>
 public class RecordedMotion
@@ -37,7 +39,16 @@ public class RecordedMotion
 
     /// <summary>Whether people with no seat (spectators) could see TopCard then.</summary>
     public bool SeenBySpectators { get; init; }
+
+    /// <summary>
+    /// Every card of the move, in the order it landed, with who could see it there right then. Only for a
+    /// destination that shows several cards (players receive those cards anyway); null for a pile.
+    /// </summary>
+    public List<LandedCard>? Landed { get; init; }
 }
+
+/// <summary>One card of a move onto a spread-out cell, and who saw it face up when it landed.</summary>
+public record LandedCard(CardTransfer Card, HashSet<int> SeenBy, bool SeenBySpectators);
 
 /// <summary>
 /// How long the board takes to play a list of motions, in milliseconds. The browser's timeline

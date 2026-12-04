@@ -194,7 +194,7 @@
           "parameters": [
             {
               "id": 5,
-              "value": "60"
+              "value": "24"
             }
           ]
         },
@@ -203,15 +203,32 @@
           "parameters": [
             {
               "id": 1,
-              "value": "60"
+              "value": "24"
             },
             {
               "id": 8,
-              "value": "111,112,113,114,115,116,117,118,119,21,32,43,54,65,76,87,98,109,1,2,3,4,5,6,7,8,9,11,22,33,44,55,66,77,88,99"
+              "value": "43,13,1,7"
             },
             {
               "id": 0,
-              "value": "1"
+              "value": "9"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "1,7,13,43"
+            },
+            {
+              "id": 24,
+              "value": "[Suit:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Strength:here]"
             }
           ]
         }
@@ -226,7 +243,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 \u003C [Round]"
+                  "value": "[Round] / 2 * 2 < [Round]"
                 }
               ]
             }
@@ -237,11 +254,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "60"
+                  "value": "24"
                 },
                 {
                   "id": 8,
-                  "value": "48,50,70,72"
+                  "value": "16,18,30,32"
                 },
                 {
                   "id": 0,
@@ -276,11 +293,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "60"
+                  "value": "24"
                 },
                 {
                   "id": 8,
-                  "value": "48,50,70,72"
+                  "value": "16,18,30,32"
                 },
                 {
                   "id": 0,
@@ -742,7 +759,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Bidding and [Passes] = 3 and [High Bid] \u003E 0"
+              "value": "[Phase] = Bidding and [Passes] = 3 and [High Bid] > 0"
             }
           ]
         }
@@ -837,7 +854,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 \u003C [Round]"
+                  "value": "[Round] / 2 * 2 < [Round]"
                 }
               ]
             }
@@ -939,7 +956,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 \u003C [Round]"
+                  "value": "[Round] / 2 * 2 < [Round]"
                 }
               ]
             }
@@ -1041,7 +1058,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 \u003C [Round]"
+                  "value": "[Round] / 2 * 2 < [Round]"
                 }
               ]
             }
@@ -1143,7 +1160,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 \u003C [Round]"
+                  "value": "[Round] / 2 * 2 < [Round]"
                 }
               ]
             }
@@ -1207,7 +1224,7 @@
           "parameters": [
             {
               "id": 2,
-              "value": "60"
+              "value": "24"
             }
           ]
         }
@@ -1256,7 +1273,7 @@
           "parameters": [
             {
               "id": 1,
-              "value": "48"
+              "value": "16"
             }
           ]
         },
@@ -1265,7 +1282,7 @@
           "parameters": [
             {
               "id": 1,
-              "value": "50"
+              "value": "18"
             }
           ]
         },
@@ -1274,7 +1291,7 @@
           "parameters": [
             {
               "id": 1,
-              "value": "70"
+              "value": "30"
             }
           ]
         },
@@ -1283,7 +1300,7 @@
           "parameters": [
             {
               "id": 1,
-              "value": "72"
+              "value": "32"
             }
           ]
         }
@@ -1299,7 +1316,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Vault and cards(60) = 1"
+                  "value": "[Phase] = Vault and cards(24) = 1"
                 }
               ]
             }
@@ -1346,7 +1363,7 @@
                   "parameters": [
                     {
                       "id": 13,
-                      "value": "cards(48) = 0"
+                      "value": "cards(16) = 0"
                     }
                   ]
                 }
@@ -1357,11 +1374,11 @@
                   "parameters": [
                     {
                       "id": 1,
-                      "value": "60"
+                      "value": "24"
                     },
                     {
                       "id": 2,
-                      "value": "48"
+                      "value": "16"
                     },
                     {
                       "id": 0,
@@ -1398,7 +1415,7 @@
                   "parameters": [
                     {
                       "id": 13,
-                      "value": "cards(50) = 0"
+                      "value": "cards(18) = 0"
                     }
                   ]
                 }
@@ -1409,11 +1426,11 @@
                   "parameters": [
                     {
                       "id": 1,
-                      "value": "60"
+                      "value": "24"
                     },
                     {
                       "id": 2,
-                      "value": "50"
+                      "value": "18"
                     },
                     {
                       "id": 0,
@@ -1450,7 +1467,7 @@
                   "parameters": [
                     {
                       "id": 13,
-                      "value": "cards(70) = 0"
+                      "value": "cards(30) = 0"
                     }
                   ]
                 }
@@ -1461,11 +1478,11 @@
                   "parameters": [
                     {
                       "id": 1,
-                      "value": "60"
+                      "value": "24"
                     },
                     {
                       "id": 2,
-                      "value": "70"
+                      "value": "30"
                     },
                     {
                       "id": 0,
@@ -1502,7 +1519,7 @@
                   "parameters": [
                     {
                       "id": 13,
-                      "value": "cards(72) = 0"
+                      "value": "cards(32) = 0"
                     }
                   ]
                 }
@@ -1513,11 +1530,11 @@
                   "parameters": [
                     {
                       "id": 1,
-                      "value": "60"
+                      "value": "24"
                     },
                     {
                       "id": 2,
-                      "value": "72"
+                      "value": "32"
                     },
                     {
                       "id": 0,
@@ -1707,11 +1724,11 @@
           "parameters": [
             {
               "id": 7,
-              "value": "48,50,70,72"
+              "value": "16,18,30,32"
             },
             {
               "id": 2,
-              "value": "96"
+              "value": "6"
             },
             {
               "id": 0,
@@ -1774,7 +1791,7 @@
           "parameters": [
             {
               "id": 2,
-              "value": "82"
+              "value": "31"
             }
           ]
         }
@@ -1805,7 +1822,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Suit:82]"
+                  "value": "[Suit:31]"
                 }
               ]
             },
@@ -1814,7 +1831,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} leads {[Name:82]}: follow {[Lead Suit]}"
+                  "value": "{[Turn]} leads {[Name:31]}: follow {[Lead Suit]}"
                 },
                 {
                   "id": 19,
@@ -1834,7 +1851,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:82] = Queen and [Suit:82] = Hearts"
+                  "value": "[Rank:31] = Queen and [Suit:31] = Hearts"
                 }
               ]
             }
@@ -1878,7 +1895,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:82] = King and [Suit:82] = Diamonds"
+                  "value": "[Rank:31] = King and [Suit:31] = Diamonds"
                 }
               ]
             }
@@ -1943,7 +1960,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:82] = 10 and [Suit:82] = Clubs"
+                  "value": "[Rank:31] = 10 and [Suit:31] = Clubs"
                 }
               ]
             }
@@ -1979,7 +1996,7 @@
           "rules": []
         },
         {
-          "description": "Ace of Spades: burns Seat 2\u0027s card",
+          "description": "Ace of Spades: burns Seat 2's card",
           "finishFirst": false,
           "triggers": [
             {
@@ -1987,7 +2004,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:82] = Ace and [Suit:82] = Spades and [Cards Played] \u003E 0 and cards(62) \u003E 0 and ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) \u003E ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit]))"
+                  "value": "[Rank:31] = Ace and [Suit:31] = Spades and [Cards Played] > 0 and cards(25) > 0 and ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) > ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit]))"
                 }
               ]
             }
@@ -1998,7 +2015,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:62]}!"
+                  "value": "Ace of Spades assassinates {[Name:25]}!"
                 },
                 {
                   "id": 19,
@@ -2011,11 +2028,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "62"
+                  "value": "25"
                 },
                 {
                   "id": 2,
-                  "value": "96"
+                  "value": "6"
                 },
                 {
                   "id": 0,
@@ -2031,7 +2048,7 @@
           "rules": []
         },
         {
-          "description": "Ace of Spades: burns Seat 4\u0027s card",
+          "description": "Ace of Spades: burns Seat 4's card",
           "finishFirst": false,
           "triggers": [
             {
@@ -2039,7 +2056,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:82] = Ace and [Suit:82] = Spades and [Cards Played] \u003E 0 and cards(58) \u003E 0 and ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit])) \u003E ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit]))"
+                  "value": "[Rank:31] = Ace and [Suit:31] = Spades and [Cards Played] > 0 and cards(23) > 0 and ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit])) > ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit]))"
                 }
               ]
             }
@@ -2050,7 +2067,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:58]}!"
+                  "value": "Ace of Spades assassinates {[Name:23]}!"
                 },
                 {
                   "id": 19,
@@ -2063,11 +2080,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "58"
+                  "value": "23"
                 },
                 {
                   "id": 2,
-                  "value": "96"
+                  "value": "6"
                 },
                 {
                   "id": 0,
@@ -2091,7 +2108,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] \u003C 3"
+                  "value": "[Cards Played] < 3"
                 }
               ]
             }
@@ -2151,7 +2168,7 @@
           "parameters": [
             {
               "id": 2,
-              "value": "62"
+              "value": "25"
             }
           ]
         }
@@ -2182,7 +2199,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Suit:62]"
+                  "value": "[Suit:25]"
                 }
               ]
             },
@@ -2191,7 +2208,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} leads {[Name:62]}: follow {[Lead Suit]}"
+                  "value": "{[Turn]} leads {[Name:25]}: follow {[Lead Suit]}"
                 },
                 {
                   "id": 19,
@@ -2211,7 +2228,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:62] = Queen and [Suit:62] = Hearts"
+                  "value": "[Rank:25] = Queen and [Suit:25] = Hearts"
                 }
               ]
             }
@@ -2255,7 +2272,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:62] = King and [Suit:62] = Diamonds"
+                  "value": "[Rank:25] = King and [Suit:25] = Diamonds"
                 }
               ]
             }
@@ -2320,7 +2337,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:62] = 10 and [Suit:62] = Clubs"
+                  "value": "[Rank:25] = 10 and [Suit:25] = Clubs"
                 }
               ]
             }
@@ -2356,7 +2373,7 @@
           "rules": []
         },
         {
-          "description": "Ace of Spades: burns Seat 1\u0027s card",
+          "description": "Ace of Spades: burns Seat 1's card",
           "finishFirst": false,
           "triggers": [
             {
@@ -2364,7 +2381,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:62] = Ace and [Suit:62] = Spades and [Cards Played] \u003E 0 and cards(82) \u003E 0 and ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) \u003E ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit]))"
+                  "value": "[Rank:25] = Ace and [Suit:25] = Spades and [Cards Played] > 0 and cards(31) > 0 and ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) > ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit]))"
                 }
               ]
             }
@@ -2375,7 +2392,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:82]}!"
+                  "value": "Ace of Spades assassinates {[Name:31]}!"
                 },
                 {
                   "id": 19,
@@ -2388,11 +2405,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "82"
+                  "value": "31"
                 },
                 {
                   "id": 2,
-                  "value": "96"
+                  "value": "6"
                 },
                 {
                   "id": 0,
@@ -2408,7 +2425,7 @@
           "rules": []
         },
         {
-          "description": "Ace of Spades: burns Seat 3\u0027s card",
+          "description": "Ace of Spades: burns Seat 3's card",
           "finishFirst": false,
           "triggers": [
             {
@@ -2416,7 +2433,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:62] = Ace and [Suit:62] = Spades and [Cards Played] \u003E 0 and cards(38) \u003E 0 and ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) \u003E ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit]))"
+                  "value": "[Rank:25] = Ace and [Suit:25] = Spades and [Cards Played] > 0 and cards(17) > 0 and ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) > ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit]))"
                 }
               ]
             }
@@ -2427,7 +2444,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:38]}!"
+                  "value": "Ace of Spades assassinates {[Name:17]}!"
                 },
                 {
                   "id": 19,
@@ -2440,11 +2457,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "38"
+                  "value": "17"
                 },
                 {
                   "id": 2,
-                  "value": "96"
+                  "value": "6"
                 },
                 {
                   "id": 0,
@@ -2468,7 +2485,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] \u003C 3"
+                  "value": "[Cards Played] < 3"
                 }
               ]
             }
@@ -2528,7 +2545,7 @@
           "parameters": [
             {
               "id": 2,
-              "value": "38"
+              "value": "17"
             }
           ]
         }
@@ -2559,7 +2576,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Suit:38]"
+                  "value": "[Suit:17]"
                 }
               ]
             },
@@ -2568,7 +2585,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} leads {[Name:38]}: follow {[Lead Suit]}"
+                  "value": "{[Turn]} leads {[Name:17]}: follow {[Lead Suit]}"
                 },
                 {
                   "id": 19,
@@ -2588,7 +2605,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:38] = Queen and [Suit:38] = Hearts"
+                  "value": "[Rank:17] = Queen and [Suit:17] = Hearts"
                 }
               ]
             }
@@ -2632,7 +2649,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:38] = King and [Suit:38] = Diamonds"
+                  "value": "[Rank:17] = King and [Suit:17] = Diamonds"
                 }
               ]
             }
@@ -2697,7 +2714,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:38] = 10 and [Suit:38] = Clubs"
+                  "value": "[Rank:17] = 10 and [Suit:17] = Clubs"
                 }
               ]
             }
@@ -2733,7 +2750,7 @@
           "rules": []
         },
         {
-          "description": "Ace of Spades: burns Seat 2\u0027s card",
+          "description": "Ace of Spades: burns Seat 2's card",
           "finishFirst": false,
           "triggers": [
             {
@@ -2741,7 +2758,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:38] = Ace and [Suit:38] = Spades and [Cards Played] \u003E 0 and cards(62) \u003E 0 and ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) \u003E ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit]))"
+                  "value": "[Rank:17] = Ace and [Suit:17] = Spades and [Cards Played] > 0 and cards(25) > 0 and ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) > ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit]))"
                 }
               ]
             }
@@ -2752,7 +2769,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:62]}!"
+                  "value": "Ace of Spades assassinates {[Name:25]}!"
                 },
                 {
                   "id": 19,
@@ -2765,11 +2782,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "62"
+                  "value": "25"
                 },
                 {
                   "id": 2,
-                  "value": "96"
+                  "value": "6"
                 },
                 {
                   "id": 0,
@@ -2785,7 +2802,7 @@
           "rules": []
         },
         {
-          "description": "Ace of Spades: burns Seat 4\u0027s card",
+          "description": "Ace of Spades: burns Seat 4's card",
           "finishFirst": false,
           "triggers": [
             {
@@ -2793,7 +2810,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:38] = Ace and [Suit:38] = Spades and [Cards Played] \u003E 0 and cards(58) \u003E 0 and ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit])) \u003E ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit]))"
+                  "value": "[Rank:17] = Ace and [Suit:17] = Spades and [Cards Played] > 0 and cards(23) > 0 and ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit])) > ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit]))"
                 }
               ]
             }
@@ -2804,7 +2821,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:58]}!"
+                  "value": "Ace of Spades assassinates {[Name:23]}!"
                 },
                 {
                   "id": 19,
@@ -2817,11 +2834,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "58"
+                  "value": "23"
                 },
                 {
                   "id": 2,
-                  "value": "96"
+                  "value": "6"
                 },
                 {
                   "id": 0,
@@ -2845,7 +2862,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] \u003C 3"
+                  "value": "[Cards Played] < 3"
                 }
               ]
             }
@@ -2905,7 +2922,7 @@
           "parameters": [
             {
               "id": 2,
-              "value": "58"
+              "value": "23"
             }
           ]
         }
@@ -2936,7 +2953,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Suit:58]"
+                  "value": "[Suit:23]"
                 }
               ]
             },
@@ -2945,7 +2962,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} leads {[Name:58]}: follow {[Lead Suit]}"
+                  "value": "{[Turn]} leads {[Name:23]}: follow {[Lead Suit]}"
                 },
                 {
                   "id": 19,
@@ -2965,7 +2982,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:58] = Queen and [Suit:58] = Hearts"
+                  "value": "[Rank:23] = Queen and [Suit:23] = Hearts"
                 }
               ]
             }
@@ -3009,7 +3026,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:58] = King and [Suit:58] = Diamonds"
+                  "value": "[Rank:23] = King and [Suit:23] = Diamonds"
                 }
               ]
             }
@@ -3074,7 +3091,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:58] = 10 and [Suit:58] = Clubs"
+                  "value": "[Rank:23] = 10 and [Suit:23] = Clubs"
                 }
               ]
             }
@@ -3110,7 +3127,7 @@
           "rules": []
         },
         {
-          "description": "Ace of Spades: burns Seat 1\u0027s card",
+          "description": "Ace of Spades: burns Seat 1's card",
           "finishFirst": false,
           "triggers": [
             {
@@ -3118,7 +3135,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:58] = Ace and [Suit:58] = Spades and [Cards Played] \u003E 0 and cards(82) \u003E 0 and ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) \u003E ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit]))"
+                  "value": "[Rank:23] = Ace and [Suit:23] = Spades and [Cards Played] > 0 and cards(31) > 0 and ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) > ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit]))"
                 }
               ]
             }
@@ -3129,7 +3146,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:82]}!"
+                  "value": "Ace of Spades assassinates {[Name:31]}!"
                 },
                 {
                   "id": 19,
@@ -3142,11 +3159,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "82"
+                  "value": "31"
                 },
                 {
                   "id": 2,
-                  "value": "96"
+                  "value": "6"
                 },
                 {
                   "id": 0,
@@ -3162,7 +3179,7 @@
           "rules": []
         },
         {
-          "description": "Ace of Spades: burns Seat 3\u0027s card",
+          "description": "Ace of Spades: burns Seat 3's card",
           "finishFirst": false,
           "triggers": [
             {
@@ -3170,7 +3187,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:58] = Ace and [Suit:58] = Spades and [Cards Played] \u003E 0 and cards(38) \u003E 0 and ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) \u003E ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit]))"
+                  "value": "[Rank:23] = Ace and [Suit:23] = Spades and [Cards Played] > 0 and cards(17) > 0 and ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) > ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit]))"
                 }
               ]
             }
@@ -3181,7 +3198,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:38]}!"
+                  "value": "Ace of Spades assassinates {[Name:17]}!"
                 },
                 {
                   "id": 19,
@@ -3194,11 +3211,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "38"
+                  "value": "17"
                 },
                 {
                   "id": 2,
-                  "value": "96"
+                  "value": "6"
                 },
                 {
                   "id": 0,
@@ -3222,7 +3239,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] \u003C 3"
+                  "value": "[Cards Played] < 3"
                 }
               ]
             }
@@ -3308,7 +3325,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) \u003E= ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) and ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) \u003E= ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) and ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) \u003E= ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit]))"
+                  "value": "([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) >= ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) and ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) >= ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) and ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) >= ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit]))"
                 }
               ]
             }
@@ -3323,7 +3340,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])"
+                  "value": "total([Treasure], 31, 25, 17, 23) * (1 + [Double])"
                 },
                 {
                   "id": 13,
@@ -3353,7 +3370,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 1 wins trick {[Trick]} with {[Name:82]} (\u002B{total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])} for Gold)"
+                  "value": "Seat 1 wins trick {[Trick]} with {[Name:31]} (+{total([Treasure], 31, 25, 17, 23) * (1 + [Double])} for Gold)"
                 },
                 {
                   "id": 19,
@@ -3366,11 +3383,11 @@
               "parameters": [
                 {
                   "id": 7,
-                  "value": "82, 62, 38, 58"
+                  "value": "31,25,17,23"
                 },
                 {
                   "id": 2,
-                  "value": "108"
+                  "value": "48"
                 },
                 {
                   "id": 0,
@@ -3472,7 +3489,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) \u003E ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) and ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) \u003E= ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) and ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) \u003E= ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit]))"
+                  "value": "([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) > ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) and ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) >= ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) and ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) >= ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit]))"
                 }
               ]
             }
@@ -3487,7 +3504,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])"
+                  "value": "total([Treasure], 31, 25, 17, 23) * (1 + [Double])"
                 },
                 {
                   "id": 13,
@@ -3517,7 +3534,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 2 wins trick {[Trick]} with {[Name:62]} (\u002B{total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])} for Shadow)"
+                  "value": "Seat 2 wins trick {[Trick]} with {[Name:25]} (+{total([Treasure], 31, 25, 17, 23) * (1 + [Double])} for Shadow)"
                 },
                 {
                   "id": 19,
@@ -3530,11 +3547,11 @@
               "parameters": [
                 {
                   "id": 7,
-                  "value": "82, 62, 38, 58"
+                  "value": "31,25,17,23"
                 },
                 {
                   "id": 2,
-                  "value": "12"
+                  "value": "0"
                 },
                 {
                   "id": 0,
@@ -3636,7 +3653,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) \u003E ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) and ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) \u003E ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) and ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit])) \u003E= ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit]))"
+                  "value": "([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) > ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) and ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) > ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) and ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) >= ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit]))"
                 }
               ]
             }
@@ -3651,7 +3668,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])"
+                  "value": "total([Treasure], 31, 25, 17, 23) * (1 + [Double])"
                 },
                 {
                   "id": 13,
@@ -3681,7 +3698,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 3 wins trick {[Trick]} with {[Name:38]} (\u002B{total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])} for Gold)"
+                  "value": "Seat 3 wins trick {[Trick]} with {[Name:17]} (+{total([Treasure], 31, 25, 17, 23) * (1 + [Double])} for Gold)"
                 },
                 {
                   "id": 19,
@@ -3694,11 +3711,11 @@
               "parameters": [
                 {
                   "id": 7,
-                  "value": "82, 62, 38, 58"
+                  "value": "31,25,17,23"
                 },
                 {
                   "id": 2,
-                  "value": "108"
+                  "value": "48"
                 },
                 {
                   "id": 0,
@@ -3800,7 +3817,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit])) \u003E ([Strength:82] \u002B [Low Wins] * (1 - ([Suit:82] = [Trump])) * (15 - 2 * [Strength:82]) \u002B 20 * ([Suit:82] = [Trump]) \u002B 10 * ([Suit:82] = [Lead Suit])) and ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit])) \u003E ([Strength:62] \u002B [Low Wins] * (1 - ([Suit:62] = [Trump])) * (15 - 2 * [Strength:62]) \u002B 20 * ([Suit:62] = [Trump]) \u002B 10 * ([Suit:62] = [Lead Suit])) and ([Strength:58] \u002B [Low Wins] * (1 - ([Suit:58] = [Trump])) * (15 - 2 * [Strength:58]) \u002B 20 * ([Suit:58] = [Trump]) \u002B 10 * ([Suit:58] = [Lead Suit])) \u003E ([Strength:38] \u002B [Low Wins] * (1 - ([Suit:38] = [Trump])) * (15 - 2 * [Strength:38]) \u002B 20 * ([Suit:38] = [Trump]) \u002B 10 * ([Suit:38] = [Lead Suit]))"
+                  "value": "([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit])) > ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) and ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit])) > ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) and ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit])) > ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit]))"
                 }
               ]
             }
@@ -3815,7 +3832,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])"
+                  "value": "total([Treasure], 31, 25, 17, 23) * (1 + [Double])"
                 },
                 {
                   "id": 13,
@@ -3845,7 +3862,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 4 wins trick {[Trick]} with {[Name:58]} (\u002B{total([Treasure], 82, 62, 38, 58) * (1 \u002B [Double])} for Shadow)"
+                  "value": "Seat 4 wins trick {[Trick]} with {[Name:23]} (+{total([Treasure], 31, 25, 17, 23) * (1 + [Double])} for Shadow)"
                 },
                 {
                   "id": 19,
@@ -3858,11 +3875,11 @@
               "parameters": [
                 {
                   "id": 7,
-                  "value": "82, 62, 38, 58"
+                  "value": "31,25,17,23"
                 },
                 {
                   "id": 2,
-                  "value": "12"
+                  "value": "0"
                 },
                 {
                   "id": 0,
@@ -3974,7 +3991,7 @@
       "actions": [],
       "rules": [
         {
-          "description": "Gold won the last trick: \u002B2",
+          "description": "Gold won the last trick: +2",
           "finishFirst": false,
           "triggers": [
             {
@@ -3982,7 +3999,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Turn] = \u0022Seat 1\u0022 or [Turn] = \u0022Seat 3\u0022)"
+                  "value": "([Turn] = \"Seat 1\" or [Turn] = \"Seat 3\")"
                 }
               ]
             }
@@ -4009,7 +4026,7 @@
           "rules": []
         },
         {
-          "description": "Shadow won the last trick: \u002B2",
+          "description": "Shadow won the last trick: +2",
           "finishFirst": false,
           "triggers": [
             {
@@ -4017,7 +4034,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not ([Turn] = \u0022Seat 1\u0022 or [Turn] = \u0022Seat 3\u0022)"
+                  "value": "not ([Turn] = \"Seat 1\" or [Turn] = \"Seat 3\")"
                 }
               ]
             }
@@ -4044,7 +4061,7 @@
           "rules": []
         },
         {
-          "description": "Gold won all 9 tricks: \u002B10",
+          "description": "Gold won all 9 tricks: +10",
           "finishFirst": false,
           "triggers": [
             {
@@ -4079,7 +4096,7 @@
           "rules": []
         },
         {
-          "description": "Shadow won all 9 tricks: \u002B10",
+          "description": "Shadow won all 9 tricks: +10",
           "finishFirst": false,
           "triggers": [
             {
@@ -4147,7 +4164,7 @@
       ]
     },
     {
-      "description": "Score the bid: made = the bidders add their points, failed = -bid for them and \u002Bbid for the others",
+      "description": "Score the bid: made = the bidders add their points, failed = -bid for them and +bid for the others",
       "finishFirst": false,
       "triggers": [
         {
@@ -4171,7 +4188,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Bidder] = \u0022Seat 1\u0022 or [Bidder] = \u0022Seat 3\u0022) and [Round Points:Gold] \u003E= [High Bid]"
+                  "value": "([Bidder] = \"Seat 1\" or [Bidder] = \"Seat 3\") and [Round Points:Gold] >= [High Bid]"
                 }
               ]
             }
@@ -4219,7 +4236,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Bidder] = \u0022Seat 1\u0022 or [Bidder] = \u0022Seat 3\u0022) and [Round Points:Gold] \u003C [High Bid]"
+                  "value": "([Bidder] = \"Seat 1\" or [Bidder] = \"Seat 3\") and [Round Points:Gold] < [High Bid]"
                 }
               ]
             }
@@ -4284,7 +4301,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Bidder] = \u0022Seat 1\u0022 or [Bidder] = \u0022Seat 3\u0022)"
+                  "value": "([Bidder] = \"Seat 1\" or [Bidder] = \"Seat 3\")"
                 }
               ]
             }
@@ -4319,7 +4336,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not ([Bidder] = \u0022Seat 1\u0022 or [Bidder] = \u0022Seat 3\u0022) and [Round Points:Shadow] \u003E= [High Bid]"
+                  "value": "not ([Bidder] = \"Seat 1\" or [Bidder] = \"Seat 3\") and [Round Points:Shadow] >= [High Bid]"
                 }
               ]
             }
@@ -4367,7 +4384,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not ([Bidder] = \u0022Seat 1\u0022 or [Bidder] = \u0022Seat 3\u0022) and [Round Points:Shadow] \u003C [High Bid]"
+                  "value": "not ([Bidder] = \"Seat 1\" or [Bidder] = \"Seat 3\") and [Round Points:Shadow] < [High Bid]"
                 }
               ]
             }
@@ -4432,7 +4449,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not ([Bidder] = \u0022Seat 1\u0022 or [Bidder] = \u0022Seat 3\u0022)"
+                  "value": "not ([Bidder] = \"Seat 1\" or [Bidder] = \"Seat 3\")"
                 }
               ]
             }
@@ -4500,7 +4517,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = \u0022Round over\u0022"
+              "value": "[Phase] = \"Round over\""
             }
           ]
         }
@@ -4539,7 +4556,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Score:Gold] \u003E= 60 and [Score:Gold] \u003E [Score:Shadow]"
+                  "value": "[Score:Gold] >= 60 and [Score:Gold] > [Score:Shadow]"
                 }
               ]
             }
@@ -4583,7 +4600,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Score:Shadow] \u003E= 60 and [Score:Shadow] \u003E [Score:Gold]"
+                  "value": "[Score:Shadow] >= 60 and [Score:Shadow] > [Score:Gold]"
                 }
               ]
             }
@@ -4627,7 +4644,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not ([Score:Gold] \u003E= 60 and [Score:Gold] \u003E [Score:Shadow]) and not ([Score:Shadow] \u003E= 60 and [Score:Shadow] \u003E [Score:Gold])"
+                  "value": "not ([Score:Gold] >= 60 and [Score:Gold] > [Score:Shadow]) and not ([Score:Shadow] >= 60 and [Score:Shadow] > [Score:Gold])"
                 }
               ]
             }
@@ -4638,11 +4655,11 @@
               "parameters": [
                 {
                   "id": 7,
-                  "value": "111,112,113,114,115,116,117,118,119,21,32,43,54,65,76,87,98,109,1,2,3,4,5,6,7,8,9,11,22,33,44,55,66,77,88,99,82,62,38,58,48,50,70,72,96,108,12"
+                  "value": "43,13,1,7,31,25,17,23,16,18,30,32,6,48,0"
                 },
                 {
                   "id": 2,
-                  "value": "60"
+                  "value": "24"
                 },
                 {
                   "id": 0,
@@ -4695,8 +4712,8 @@
       ]
     }
   ],
-  "width": 11,
-  "height": 11,
+  "width": 7,
+  "height": 7,
   "startingDeck": [
     {
       "value": 5,
@@ -4859,7 +4876,7 @@
       "suit": 4
     }
   ],
-  "startingPosition": 60,
+  "startingPosition": 24,
   "manualTriggers": [
     {
       "id": -1,
@@ -4871,7 +4888,7 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [High Bid] \u003C 15",
+      "availableWhen": "[Turn] = me and [High Bid] < 15",
       "shownWhen": "[Phase] = Bidding",
       "whenUnavailable": 0
     },
@@ -4885,7 +4902,7 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [High Bid] \u003C 18",
+      "availableWhen": "[Turn] = me and [High Bid] < 18",
       "shownWhen": "[Phase] = Bidding",
       "whenUnavailable": 0
     },
@@ -4899,7 +4916,7 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [High Bid] \u003C 21",
+      "availableWhen": "[Turn] = me and [High Bid] < 21",
       "shownWhen": "[Phase] = Bidding",
       "whenUnavailable": 0
     },
@@ -4913,21 +4930,21 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [High Bid] \u003C 24",
+      "availableWhen": "[Turn] = me and [High Bid] < 24",
       "shownWhen": "[Phase] = Bidding",
       "whenUnavailable": 0
     },
     {
       "id": -5,
       "name": "Pass",
-      "description": "Don\u0027t bid now",
+      "description": "Don't bid now",
       "visibleTo": [
         -1,
         -2,
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and ([High Bid] \u003E 0 or [Passes] \u003C 3)",
+      "availableWhen": "[Turn] = me and ([High Bid] > 0 or [Passes] < 3)",
       "shownWhen": "[Phase] = Bidding",
       "whenUnavailable": 0
     },
@@ -4990,24 +5007,24 @@
     {
       "id": -10,
       "name": "Keep my hand",
-      "description": "Don\u0027t swap with the Vault",
+      "description": "Don't swap with the Vault",
       "visibleTo": [
         -1,
         -3
       ],
-      "availableWhen": "[Phase] = Vault and [Round] / 2 * 2 \u003C [Round] and not [Swapped:me] and cards(60) = 0",
+      "availableWhen": "[Phase] = Vault and [Round] / 2 * 2 < [Round] and not [Swapped:me] and cards(24) = 0",
       "shownWhen": "",
       "whenUnavailable": 1
     },
     {
       "id": -11,
       "name": "Keep my hand",
-      "description": "Don\u0027t swap with the Vault",
+      "description": "Don't swap with the Vault",
       "visibleTo": [
         -2,
         -4
       ],
-      "availableWhen": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(60) = 0",
+      "availableWhen": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(24) = 0",
       "shownWhen": "",
       "whenUnavailable": 1
     }
@@ -5465,18 +5482,10 @@
         ],
         "teamIds": [],
         "cells": [
-          111,
-          112,
-          113,
-          114,
-          115,
-          116,
-          117,
-          118,
-          119
+          43
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 \u003C [Round] and not [Swapped:me] and cards(60) = 0",
+        "when": "[Phase] = Vault and [Round] / 2 * 2 < [Round] and not [Swapped:me] and cards(24) = 0",
         "visibilities": [],
         "description": "Seat 1: swap 1/2, take a card from your hand"
       },
@@ -5487,10 +5496,10 @@
         ],
         "teamIds": [],
         "cells": [
-          60
+          24
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 \u003C [Round] and not [Swapped:me] and cards(60) = 0",
+        "when": "[Phase] = Vault and [Round] / 2 * 2 < [Round] and not [Swapped:me] and cards(24) = 0",
         "visibilities": [
           5
         ],
@@ -5503,13 +5512,13 @@
         ],
         "teamIds": [],
         "cells": [
-          48,
-          50,
-          70,
-          72
+          16,
+          18,
+          30,
+          32
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1",
+        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
         "visibilities": [],
         "description": "Seat 1: swap 2/2, take a Vault card"
       },
@@ -5520,22 +5529,14 @@
         ],
         "teamIds": [],
         "cells": [
-          111,
-          112,
-          113,
-          114,
-          115,
-          116,
-          117,
-          118,
-          119
+          43
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1 and cards(here) = 0",
+        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
         "visibilities": [
           1
         ],
-        "description": "Seat 1: swap 2/2, into the empty hand cell"
+        "description": "Seat 1: swap 2/2, back into your hand"
       },
       {
         "effect": 0,
@@ -5544,18 +5545,10 @@
         ],
         "teamIds": [],
         "cells": [
-          111,
-          112,
-          113,
-          114,
-          115,
-          116,
-          117,
-          118,
-          119
+          43
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards(82) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(111, 112, 113, 114, 115, 116, 117, 118, 119, [Lead Suit]) = 0)",
+        "when": "[Phase] = Playing and [Turn] = me and cards(31) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(43, [Lead Suit]) = 0)",
         "visibilities": [],
         "description": "Seat 1: play from your hand (follow suit)"
       },
@@ -5566,10 +5559,10 @@
         ],
         "teamIds": [],
         "cells": [
-          82
+          31
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards(82) = 0",
+        "when": "[Phase] = Playing and [Turn] = me and cards(31) = 0",
         "visibilities": [
           2
         ],
@@ -5582,18 +5575,10 @@
         ],
         "teamIds": [],
         "cells": [
-          21,
-          32,
-          43,
-          54,
-          65,
-          76,
-          87,
-          98,
-          109
+          13
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(60) = 0",
+        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(24) = 0",
         "visibilities": [],
         "description": "Seat 2: swap 1/2, take a card from your hand"
       },
@@ -5604,10 +5589,10 @@
         ],
         "teamIds": [],
         "cells": [
-          60
+          24
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(60) = 0",
+        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(24) = 0",
         "visibilities": [
           5
         ],
@@ -5620,13 +5605,13 @@
         ],
         "teamIds": [],
         "cells": [
-          48,
-          50,
-          70,
-          72
+          16,
+          18,
+          30,
+          32
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1",
+        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
         "visibilities": [],
         "description": "Seat 2: swap 2/2, take a Vault card"
       },
@@ -5637,22 +5622,14 @@
         ],
         "teamIds": [],
         "cells": [
-          21,
-          32,
-          43,
-          54,
-          65,
-          76,
-          87,
-          98,
-          109
+          13
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1 and cards(here) = 0",
+        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
         "visibilities": [
           1
         ],
-        "description": "Seat 2: swap 2/2, into the empty hand cell"
+        "description": "Seat 2: swap 2/2, back into your hand"
       },
       {
         "effect": 0,
@@ -5661,18 +5638,10 @@
         ],
         "teamIds": [],
         "cells": [
-          21,
-          32,
-          43,
-          54,
-          65,
-          76,
-          87,
-          98,
-          109
+          13
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards(62) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(21, 32, 43, 54, 65, 76, 87, 98, 109, [Lead Suit]) = 0)",
+        "when": "[Phase] = Playing and [Turn] = me and cards(25) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(13, [Lead Suit]) = 0)",
         "visibilities": [],
         "description": "Seat 2: play from your hand (follow suit)"
       },
@@ -5683,10 +5652,10 @@
         ],
         "teamIds": [],
         "cells": [
-          62
+          25
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards(62) = 0",
+        "when": "[Phase] = Playing and [Turn] = me and cards(25) = 0",
         "visibilities": [
           2
         ],
@@ -5699,18 +5668,10 @@
         ],
         "teamIds": [],
         "cells": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9
+          1
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 \u003C [Round] and not [Swapped:me] and cards(60) = 0",
+        "when": "[Phase] = Vault and [Round] / 2 * 2 < [Round] and not [Swapped:me] and cards(24) = 0",
         "visibilities": [],
         "description": "Seat 3: swap 1/2, take a card from your hand"
       },
@@ -5721,10 +5682,10 @@
         ],
         "teamIds": [],
         "cells": [
-          60
+          24
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 \u003C [Round] and not [Swapped:me] and cards(60) = 0",
+        "when": "[Phase] = Vault and [Round] / 2 * 2 < [Round] and not [Swapped:me] and cards(24) = 0",
         "visibilities": [
           5
         ],
@@ -5737,13 +5698,13 @@
         ],
         "teamIds": [],
         "cells": [
-          48,
-          50,
-          70,
-          72
+          16,
+          18,
+          30,
+          32
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1",
+        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
         "visibilities": [],
         "description": "Seat 3: swap 2/2, take a Vault card"
       },
@@ -5754,22 +5715,14 @@
         ],
         "teamIds": [],
         "cells": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9
+          1
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1 and cards(here) = 0",
+        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
         "visibilities": [
           1
         ],
-        "description": "Seat 3: swap 2/2, into the empty hand cell"
+        "description": "Seat 3: swap 2/2, back into your hand"
       },
       {
         "effect": 0,
@@ -5778,18 +5731,10 @@
         ],
         "teamIds": [],
         "cells": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9
+          1
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards(38) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(1, 2, 3, 4, 5, 6, 7, 8, 9, [Lead Suit]) = 0)",
+        "when": "[Phase] = Playing and [Turn] = me and cards(17) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(1, [Lead Suit]) = 0)",
         "visibilities": [],
         "description": "Seat 3: play from your hand (follow suit)"
       },
@@ -5800,10 +5745,10 @@
         ],
         "teamIds": [],
         "cells": [
-          38
+          17
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards(38) = 0",
+        "when": "[Phase] = Playing and [Turn] = me and cards(17) = 0",
         "visibilities": [
           2
         ],
@@ -5816,18 +5761,10 @@
         ],
         "teamIds": [],
         "cells": [
-          11,
-          22,
-          33,
-          44,
-          55,
-          66,
-          77,
-          88,
-          99
+          7
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(60) = 0",
+        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(24) = 0",
         "visibilities": [],
         "description": "Seat 4: swap 1/2, take a card from your hand"
       },
@@ -5838,10 +5775,10 @@
         ],
         "teamIds": [],
         "cells": [
-          60
+          24
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(60) = 0",
+        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(24) = 0",
         "visibilities": [
           5
         ],
@@ -5854,13 +5791,13 @@
         ],
         "teamIds": [],
         "cells": [
-          48,
-          50,
-          70,
-          72
+          16,
+          18,
+          30,
+          32
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1",
+        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
         "visibilities": [],
         "description": "Seat 4: swap 2/2, take a Vault card"
       },
@@ -5871,22 +5808,14 @@
         ],
         "teamIds": [],
         "cells": [
-          11,
-          22,
-          33,
-          44,
-          55,
-          66,
-          77,
-          88,
-          99
+          7
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(60) = 1 and cards(here) = 0",
+        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
         "visibilities": [
           1
         ],
-        "description": "Seat 4: swap 2/2, into the empty hand cell"
+        "description": "Seat 4: swap 2/2, back into your hand"
       },
       {
         "effect": 0,
@@ -5895,18 +5824,10 @@
         ],
         "teamIds": [],
         "cells": [
-          11,
-          22,
-          33,
-          44,
-          55,
-          66,
-          77,
-          88,
-          99
+          7
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards(58) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(11, 22, 33, 44, 55, 66, 77, 88, 99, [Lead Suit]) = 0)",
+        "when": "[Phase] = Playing and [Turn] = me and cards(23) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(7, [Lead Suit]) = 0)",
         "visibilities": [],
         "description": "Seat 4: play from your hand (follow suit)"
       },
@@ -5917,10 +5838,10 @@
         ],
         "teamIds": [],
         "cells": [
-          58
+          23
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards(58) = 0",
+        "when": "[Phase] = Playing and [Turn] = me and cards(23) = 0",
         "visibilities": [
           2
         ],
@@ -5928,8 +5849,14 @@
       }
     ]
   },
-  "name": "Crown \u0026 Sabotage",
-  "appearance": {},
+  "name": "Crown & Sabotage",
+  "appearance": {
+    "theme": null,
+    "table": null,
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
   "allowUndo": false,
   "tests": [],
   "grid": {
@@ -5938,7 +5865,8 @@
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "unused": true
+      "label": "Shadow tricks",
+      "mergeTo": null
     },
     "1": {
       "id": 1,
@@ -5947,79 +5875,44 @@
         -3
       ],
       "visibleToTeams": [],
-      "label": "Seat 3 hand"
-    },
-    "2": {
-      "id": 2,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 3 hand"
-    },
-    "3": {
-      "id": 3,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 3 hand"
-    },
-    "4": {
-      "id": 4,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 3 hand"
-    },
-    "5": {
-      "id": 5,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 3 hand"
+      "label": "Seat 3 hand",
+      "mergeTo": 5,
+      "layout": "fan",
+      "take": "any"
     },
     "6": {
       "id": 6,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
+      "visibility": 2,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 3 hand"
+      "label": "Burn pile",
+      "mergeTo": null
     },
     "7": {
       "id": 7,
       "visibility": 4,
       "visibleTo": [
-        -3
+        -4
       ],
       "visibleToTeams": [],
-      "label": "Seat 3 hand"
+      "label": "Seat 4 hand",
+      "mergeTo": 35,
+      "layout": "fan",
+      "take": "any"
     },
     "8": {
       "id": 8,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 3 hand"
+      "unused": true
     },
     "9": {
       "id": 9,
-      "visibility": 4,
-      "visibleTo": [
-        -3
-      ],
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 3 hand"
+      "unused": true
     },
     "10": {
       "id": 10,
@@ -6030,33 +5923,29 @@
     },
     "11": {
       "id": 11,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 4 hand"
+      "unused": true
     },
     "12": {
       "id": 12,
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Shadow tricks"
+      "unused": true
     },
     "13": {
       "id": 13,
-      "visibility": 3,
-      "visibleTo": [],
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
       "visibleToTeams": [],
-      "unused": true
-    },
-    "14": {
-      "id": 14,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
+      "label": "Seat 2 hand",
+      "mergeTo": 41,
+      "layout": "fan",
+      "take": "any"
     },
     "15": {
       "id": 15,
@@ -6070,21 +5959,24 @@
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "unused": true
+      "label": "Vault",
+      "mergeTo": null
     },
     "17": {
       "id": 17,
-      "visibility": 3,
+      "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
-      "unused": true
+      "label": "Seat 3 play",
+      "mergeTo": null
     },
     "18": {
       "id": 18,
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "unused": true
+      "label": "Vault",
+      "mergeTo": null
     },
     "19": {
       "id": 19,
@@ -6093,68 +5985,39 @@
       "visibleToTeams": [],
       "unused": true
     },
-    "20": {
-      "id": 20,
+    "22": {
+      "id": 22,
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
       "unused": true
-    },
-    "21": {
-      "id": 21,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand"
-    },
-    "22": {
-      "id": 22,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand"
     },
     "23": {
       "id": 23,
-      "visibility": 3,
+      "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
-      "unused": true
+      "label": "Seat 4 play",
+      "mergeTo": null
     },
     "24": {
       "id": 24,
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "unused": true
+      "label": "Draw deck",
+      "mergeTo": null
     },
     "25": {
       "id": 25,
-      "visibility": 3,
+      "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
-      "unused": true
+      "label": "Seat 2 play",
+      "mergeTo": null
     },
     "26": {
       "id": 26,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "27": {
-      "id": 27,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "28": {
-      "id": 28,
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
@@ -6172,42 +6035,27 @@
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "unused": true
+      "label": "Vault",
+      "mergeTo": null
     },
     "31": {
       "id": 31,
-      "visibility": 3,
+      "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
-      "unused": true
+      "label": "Seat 1 play",
+      "mergeTo": null
     },
     "32": {
       "id": 32,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand"
-    },
-    "33": {
-      "id": 33,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand"
-    },
-    "34": {
-      "id": 34,
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "unused": true
+      "label": "Vault",
+      "mergeTo": null
     },
-    "35": {
-      "id": 35,
+    "33": {
+      "id": 33,
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
@@ -6229,10 +6077,10 @@
     },
     "38": {
       "id": 38,
-      "visibility": 2,
+      "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 3 play"
+      "unused": true
     },
     "39": {
       "id": 39,
@@ -6243,13 +6091,6 @@
     },
     "40": {
       "id": 40,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "41": {
-      "id": 41,
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
@@ -6266,591 +6107,21 @@
       "id": 43,
       "visibility": 4,
       "visibleTo": [
-        -2
+        -1
       ],
       "visibleToTeams": [],
-      "label": "Seat 2 hand"
-    },
-    "44": {
-      "id": 44,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand"
-    },
-    "45": {
-      "id": 45,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "46": {
-      "id": 46,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "47": {
-      "id": 47,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
+      "label": "Seat 1 hand",
+      "mergeTo": 47,
+      "layout": "fan",
+      "take": "any"
     },
     "48": {
       "id": 48,
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Vault"
-    },
-    "49": {
-      "id": 49,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "50": {
-      "id": 50,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "label": "Vault"
-    },
-    "51": {
-      "id": 51,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "52": {
-      "id": 52,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "53": {
-      "id": 53,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "54": {
-      "id": 54,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand"
-    },
-    "55": {
-      "id": 55,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand"
-    },
-    "56": {
-      "id": 56,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "57": {
-      "id": 57,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "58": {
-      "id": 58,
-      "visibility": 2,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "label": "Seat 4 play"
-    },
-    "59": {
-      "id": 59,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "60": {
-      "id": 60,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "label": "Draw deck"
-    },
-    "61": {
-      "id": 61,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "62": {
-      "id": 62,
-      "visibility": 2,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "label": "Seat 2 play"
-    },
-    "63": {
-      "id": 63,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "64": {
-      "id": 64,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "65": {
-      "id": 65,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand"
-    },
-    "66": {
-      "id": 66,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand"
-    },
-    "67": {
-      "id": 67,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "68": {
-      "id": 68,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "69": {
-      "id": 69,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "70": {
-      "id": 70,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "label": "Vault"
-    },
-    "71": {
-      "id": 71,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "72": {
-      "id": 72,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "label": "Vault"
-    },
-    "73": {
-      "id": 73,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "74": {
-      "id": 74,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "75": {
-      "id": 75,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "76": {
-      "id": 76,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand"
-    },
-    "77": {
-      "id": 77,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand"
-    },
-    "78": {
-      "id": 78,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "79": {
-      "id": 79,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "80": {
-      "id": 80,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "81": {
-      "id": 81,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "82": {
-      "id": 82,
-      "visibility": 2,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "label": "Seat 1 play"
-    },
-    "83": {
-      "id": 83,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "84": {
-      "id": 84,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "85": {
-      "id": 85,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "86": {
-      "id": 86,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "87": {
-      "id": 87,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand"
-    },
-    "88": {
-      "id": 88,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand"
-    },
-    "89": {
-      "id": 89,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "90": {
-      "id": 90,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "91": {
-      "id": 91,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "92": {
-      "id": 92,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "93": {
-      "id": 93,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "94": {
-      "id": 94,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "95": {
-      "id": 95,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "96": {
-      "id": 96,
-      "visibility": 2,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "label": "Burn pile"
-    },
-    "97": {
-      "id": 97,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "98": {
-      "id": 98,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand"
-    },
-    "99": {
-      "id": 99,
-      "visibility": 4,
-      "visibleTo": [
-        -4
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 4 hand"
-    },
-    "100": {
-      "id": 100,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "101": {
-      "id": 101,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "102": {
-      "id": 102,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "103": {
-      "id": 103,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "104": {
-      "id": 104,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "105": {
-      "id": 105,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "106": {
-      "id": 106,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "107": {
-      "id": 107,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "108": {
-      "id": 108,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "label": "Gold tricks"
-    },
-    "109": {
-      "id": 109,
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 2 hand"
-    },
-    "110": {
-      "id": 110,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "111": {
-      "id": 111,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand"
-    },
-    "112": {
-      "id": 112,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand"
-    },
-    "113": {
-      "id": 113,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand"
-    },
-    "114": {
-      "id": 114,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand"
-    },
-    "115": {
-      "id": 115,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand"
-    },
-    "116": {
-      "id": 116,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand"
-    },
-    "117": {
-      "id": 117,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand"
-    },
-    "118": {
-      "id": 118,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand"
-    },
-    "119": {
-      "id": 119,
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "visibleToTeams": [],
-      "label": "Seat 1 hand"
-    },
-    "120": {
-      "id": 120,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
+      "label": "Gold tricks",
+      "mergeTo": null
     }
   }
 }
