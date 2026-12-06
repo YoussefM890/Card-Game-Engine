@@ -1,4 +1,4 @@
-# CGE game guide for AI (v0.35)
+# CGE game guide for AI (v0.36)
 
 You build card games for the Card Game Engine (CGE) as one JSON object. This guide is short on purpose: read all of
 it. The ENGINE CATALOG after it is generated from the engine and is the authority on every trigger, action and
@@ -101,15 +101,16 @@ Check every line before you answer. Each one comes from a real game that broke.
 ```
 
 - **players**: ids -1, -2, … ; `role` is the name everyone sees; perspective 1 bottom, 2 top, 3 left, 4 right.
-- **startingDeck**: every card listed; it starts on `startingPosition`. value 1 = Ace, 11 Jack, 12 Queen, 13 King;
-  suit 1 Hearts, 2 Diamonds, 3 Clubs, 4 Spades.
+- **startingDeck**: every card listed; it starts on `startingPosition`. value 1 = Ace, 11 Jack, 12 Queen, 13 King,
+  14 Joker (suit 5); suit 1 Hearts, 2 Diamonds, 3 Clubs, 4 Spades. A game with cards of its own (not Ace to King):
+  see 2.8.
 - **modules**: only the ones the game uses: `variables`, `permissions`, `teams`.
 
 ## 2.2 Cells
 
 | visibility | meaning |
 |---|---|
-| 2 | everyone sees the cards |
+| 2 | everyone sees the cards (also when a cell doesn't say) |
 | 3 | nobody sees them (face down) |
 | 4 | only `visibleTo` players and `visibleToTeams` teams see them |
 
@@ -191,7 +192,7 @@ Common actions (full list and every parameter in the catalog):
 
 | action | id | key parameters |
 |---|---|---|
-| Move Cards | 2 | 1 from cell / 7 from cells, 2 to cell / 8 to cells (Card Count goes to **each**), 0 count (0 = all), 23 which cards (a condition on each card: `[Rank:here] = [Asked For]`), 22 leave on top (that many top cards stay), 4 visibility, 11 visible to players, 17 visible to teams |
+| Move Cards | 2 | 1 from cell / 7 from cells, 2 to cell / 8 to cells (Card Count goes to **each**), 0 count (0 = all; or a formula such as `[To Draw]`, where a result of 0 moves nothing), 23 which cards (a condition on each card: `[Rank:here] = [Asked For]`), 22 leave on top (that many top cards stay), 4 visibility, 11 visible to players, 17 visible to teams |
 | Shuffle | 3 | 5 cell |
 | Sort Cards | 13 | 5 cells, 24 sort by (a formula per card: `[Suit:here]`), 25 then by (for ties: `[Strength:here]`), 26 direction (0 low to high: lowest at the left of a fan, highest on top; 1 high to low) |
 | Set Variable | 6 | 12 variable, 9 value or formula, 10 players, 13 teams |
@@ -210,6 +211,9 @@ Common actions (full list and every parameter in the catalog):
 
 - `shownWhen` (optional): the button exists only while true. `availableWhen`: usable while true; otherwise greyed
   out (`whenUnavailable` 0) or hidden (1).
+- `"botsPress": 1` (optional) on a button a player may press at any time but rarely does (a Draw or Pass that is
+  there even when they have a card to play): test bots press it only when they can do nothing else. Without it
+  random bots press it all game long and test games don't end.
 - Hand moves are for single cards a player chooses; buttons are for choices and bulk work (bid, pass, pick trump,
   deal). Keep to 3-8 buttons, at most 20.
 
@@ -231,6 +235,38 @@ Common actions (full list and every parameter in the catalog):
   card of which the hand holds all four (a book).
 
 ---
+
+## 2.8 Cards of the game's own (only when it isn't played with Ace to King)
+
+Every card has a Rank, a Suit and a Color. A game with other cards renames them and lists its own choices in
+`cardColumns`. Leave `cardColumns` out for a standard deck.
+
+```json
+"cardColumns": {
+  "rank": {"name": "Number", "options": [
+    {"id": 101, "name": "0", "number": 0}, {"id": 102, "name": "1", "number": 1},
+    {"id": 111, "name": "Skip", "number": 20}, {"id": 114, "name": "Wild", "number": 50}]},
+  "suit": {"name": "Colour", "options": [
+    {"id": 101, "name": "Crimson"}, {"id": 102, "name": "Gold"}, {"id": 5, "name": "No colour"}]},
+  "color": {"off": true}
+},
+"startingDeck": [{"value": 102, "suit": 101}, {"value": 111, "suit": 102}, {"value": 114, "suit": 5, "name": "Wild"}]
+```
+
+- `options` is the **whole** list of choices, in order. Choices of the game's own get ids **from 101**. Standard
+  ids keep their meaning and may be kept or renamed: rank 1-13 Ace to King, 14 Joker; suit 1-4, and **5 = no suit**
+  (keep 5 when some cards have no suit, like a Wild).
+- A deck card's `value` is a rank id and its `suit` a suit id. Its name is "Skip of Gold" (just "Wild" with suit 5);
+  give `"name"` for another one ("Gold Skip").
+- `number` is what a choice counts as in formulas and when sorting. Compare with a **number** to use it
+  (`[Number:here] <= 9` = a number card), with a **name** to mean that choice (`[Number:16] = Skip`).
+- Formulas, permissions and Sort Cards use the game's names: `[Colour:here] = [Current Colour]`,
+  `[Number:here] = [Number:16]`, `suit(43, Gold)`, `rank(43, Skip)`, `total([Colour] = Gold, 43)`.
+- `"off": true` switches one off (no formula may use it). Anything else a card has is a card variable (2.3).
+- A variable that holds a colour is a Choice with the same names: Set Current Colour to `[Colour:16]`.
+- Never write `face` or `pictures`: the creator adds pictures in the builder; a card without one shows its name.
+- Standard deck where a few cards only count differently (Ace high)? Don't use `cardColumns`: use a card variable
+  with exceptions (2.3).
 
 # Part 3. Recipes
 

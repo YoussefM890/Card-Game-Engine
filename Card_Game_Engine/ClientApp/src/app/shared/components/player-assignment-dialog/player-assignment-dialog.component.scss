@@ -185,7 +185,8 @@
       border: 2px solid var(--border);
       border-radius: var(--radius-md);
       transition: all var(--transition-fast);
-      cursor: default;
+      // The whole seat switches its bot on or off, not just the little switch
+      cursor: pointer;
 
       &:hover {
         border-color: var(--accent);

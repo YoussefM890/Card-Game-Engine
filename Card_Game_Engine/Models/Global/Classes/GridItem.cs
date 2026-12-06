@@ -66,6 +66,8 @@ public class GridItem
                 VisibleTo = new List<int>(card.VisibleTo),
                 VisibleToTeams = new List<int>(card.VisibleToTeams),
                 PinnedValues = card.PinnedValues, // fixed for the whole game: shared, never changed
+                Face = card.Face,
+                Info = card.Info,
             });
         }
 

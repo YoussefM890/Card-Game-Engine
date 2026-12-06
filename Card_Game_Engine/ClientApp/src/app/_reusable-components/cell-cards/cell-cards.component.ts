@@ -2,6 +2,9 @@ import {Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, inpu
 import {CardComponent} from "../card/card.component";
 import {Card} from "../../play-game/namespace/classes/card";
 import {CardPlace, Facing, placeCards} from "./cell-layouts";
+import {toSignal} from "@angular/core/rxjs-interop";
+import {map} from "rxjs";
+import {ThemeService} from "../../shared/services/theme.service";
 
 /** How long cards take to slide to new places when a cell is put in order (the scss uses the same time). */
 const REORDER_MS = 420;
@@ -35,7 +38,18 @@ interface PlacedCard {
            [style.width.px]="item.place.width" [style.height.px]="item.place.height"
            [style.transform]="'rotate(' + item.place.rotate + 'deg)'"
            [style.z-index]="item.z + (reordering().has(item.card.id ?? 0) ? LIFTED : 0)"
+           (pointerenter)="onPoint(item.card, $event)" (pointerleave)="onPointAway(item.card)"
            (click)="onClick(item.card, $event)">
+        <app-card class="max" [card]="item.card"></app-card>
+      </div>
+    }
+    @if (shownFully(); as item) {
+      <div class="shown-fully" [class.pickable]="isPickable(item.card)"
+           [class.not-pickable]="pickable() !== null && !isPickable(item.card)"
+           [class.picked]="picked() !== null && picked() === item.card.id"
+           [style.left.px]="item.place.x - item.place.width / 2" [style.top.px]="item.place.y - item.place.height / 2"
+           [style.width.px]="item.place.width" [style.height.px]="item.place.height"
+           [style.transform]="'rotate(' + item.place.rotate + 'deg)'">
         <app-card class="max" [card]="item.card"></app-card>
       </div>
     }
@@ -98,6 +112,22 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   private lastOrder: number[] = [];
   private reorderTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /**
+   * The player's own choice (Look & feel): the card under the mouse is shown fully. A copy of it is drawn over
+   * the cell's cards and lets the mouse through, so the cards keep reacting where they always did: a raised card
+   * never stands in the way of the next one. Only where cards overlap in order (not a pile or a scatter), only
+   * cards the viewer sees, and not while cards are changing places.
+   */
+  private showHovered = toSignal(inject(ThemeService).appearance$.pipe(map(look => look.showHoveredCard)),
+    {initialValue: false});
+  private pointedAt = signal<number | null>(null);
+  readonly shownFully = computed<PlacedCard | null>(() => {
+    const id = this.pointedAt();
+    if (!id || !this.showHovered() || this.reordering().size || !this.spreadInOrder()) return null;
+    return this.placed().find(item => item.card.id === id && item.card.isFaceUp) ?? null;
+  });
+  private spreadInOrder = computed(() => !['pile', 'scatter', null, undefined].includes(this.layout()));
+
   /** A hand-like layout shows how many cards it holds (most useful for someone else's hand). */
   readonly showCount = computed(() => this.count() > 1 && !['pile', 'scatter', null, undefined].includes(this.layout()));
 
@@ -135,6 +165,15 @@ export class CellCardsComponent implements OnInit, OnDestroy {
 
   isPickable(card: Card): boolean {
     return !!card.id && !!this.pickable()?.has(card.id);
+  }
+
+  /** The mouse is over a card (a finger isn't: a tap picks the card, there is nothing to point with). */
+  onPoint(card: Card, event: PointerEvent) {
+    if (event.pointerType === 'mouse' && card.id) this.pointedAt.set(card.id);
+  }
+
+  onPointAway(card: Card) {
+    if (this.pointedAt() === card.id) this.pointedAt.set(null);
   }
 
   onClick(card: Card, event: MouseEvent) {

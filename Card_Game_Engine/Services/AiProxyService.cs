@@ -148,7 +148,7 @@ public class AiProxyService
           and a "Score" variable).
         - Players use "id", "role", "description", "perspective" (and "teamId" in team games). Manual triggers
           use "id", "name", "description", "visibleTo" (and optionally "shownWhen", "availableWhen",
-          "whenUnavailable"). Rules may have "finishFirst": true.
+          "whenUnavailable", "botsPress"). Rules may have "finishFirst": true.
           Card variables use "scope": 3, "initialValue" (value or formula) and "exceptions" [{"when", "value"}].
         - Never use the removed score actions (4, 5) or score triggers (3, 5, 6).
         - KEEP THE JSON SHORT (long replies get cut off and the game is lost), with the guide's short forms:

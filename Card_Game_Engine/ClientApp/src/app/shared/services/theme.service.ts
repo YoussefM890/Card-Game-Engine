@@ -18,6 +18,8 @@ export interface Appearance {
 /** What a player picked for themselves on this browser. Wins over the game's appearance. */
 export interface PlayerAppearance extends Appearance {
   reduceMotion?: boolean;
+  /** Pointing at a card in a hand, row or column shows it fully, over its neighbours. Off unless chosen. */
+  showHoveredCard?: boolean;
 }
 
 export interface AppearanceOption {
@@ -48,6 +50,7 @@ export const CARD_BACKS: AppearanceOption[] = [
   {id: 'burgundy', name: 'Burgundy'},
   {id: 'felt-gold', name: 'Felt gold'},
   {id: 'sunburst', name: 'Sunburst'},
+  {id: 'slash', name: 'Slash'},
   {id: 'minimal', name: 'Minimal'},
 ];
 
@@ -75,6 +78,7 @@ export interface ResolvedAppearance {
   cardFace: string;
   animationSpeed: string;
   reduceMotion: boolean;
+  showHoveredCard: boolean;
 }
 
 /**
@@ -157,6 +161,7 @@ export class ThemeService {
       cardFace: pick(CARD_FACES, player.cardFace, game?.cardFace) ?? DEFAULT_CARD_FACE,
       animationSpeed: pick(ANIMATION_SPEEDS, player.animationSpeed, game?.animationSpeed) ?? 'normal',
       reduceMotion: !!player.reduceMotion,
+      showHoveredCard: !!player.showHoveredCard,
     };
   }
 

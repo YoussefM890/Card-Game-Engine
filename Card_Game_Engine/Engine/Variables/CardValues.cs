@@ -5,10 +5,10 @@ using Card_Game_Engine.Models.Global.Enums;
 namespace Card_Game_Engine.Engine.Variables;
 
 /// <summary>
-/// The card variables every card has without the creator defining them: [Rank], [Suit], [Color] and [Name].
-/// They describe the standard deck; a card that isn't a standard card (later: custom decks) simply has no rank
-/// or suit. Rank, Suit and Color are Choice variables so the usual formula rules apply: <c>[Rank] = Queen</c>,
-/// <c>[Rank] &gt; 10</c> (by order) and <c>min([Rank], 10)</c> (by number).
+/// The card variables every game starts with, as the standard deck has them: [Rank], [Suit], [Color] and [Name].
+/// Rank, Suit and Color are Choice variables so the usual formula rules apply: <c>[Rank] = Queen</c>,
+/// <c>[Rank] &gt; 10</c> (by order) and <c>min([Rank], 10)</c> (by number). A game may change them
+/// (<see cref="CardColumns"/>): these are the defaults and the ids they keep.
 /// </summary>
 public static class CardBuiltIns
 {
@@ -39,29 +39,151 @@ public static class CardBuiltIns
 
     public static bool IsBuiltIn(VariableDefinition def) => def.Id is RankId or SuitId or ColorId or NameId;
 
-    /// <summary>The stored value of a built-in for a card (an option id; Name is handled as text by the caller).</summary>
-    public static string Value(VariableDefinition def, Card card) => def.Id switch
+    /// <summary>Red for Hearts and Diamonds, Black for Clubs and Spades, None for everything else (as option ids).</summary>
+    public static string StandardColor(int suit) => suit switch
     {
-        RankId => card.FaceValue.ToString(),
-        SuitId => ((int)card.Suit).ToString(),
-        ColorId => card.Suit switch
-        {
-            SuitEnum.Hearts or SuitEnum.Diamonds => "1",
-            SuitEnum.Clubs or SuitEnum.Spades => "2",
-            _ => "3",
-        },
-        _ => card.Name,
+        (int)SuitEnum.Hearts or (int)SuitEnum.Diamonds => "1",
+        (int)SuitEnum.Clubs or (int)SuitEnum.Spades => "2",
+        _ => "3",
     };
-
-    /// <summary>"Queen of Spades" style name for a rank and suit (cards keep their own names; this is for display).</summary>
-    public static string RankName(int rank) =>
-        rank >= 1 && rank <= Rank.Options.Count ? Rank.Options[rank - 1].Name : rank.ToString();
 
     private static VariableDefinition Def(int id, string name, string[] options) => new()
     {
         Id = id, Name = name, Type = VariableTypeEnum.Enum, Scope = VariableScopeEnum.Card,
         Options = options.Select((o, i) => new VariableOption { Id = i + 1, Name = o }).ToList(),
     };
+}
+
+/// <summary>
+/// The default card variables of one game: the standard Rank, Suit and Color with the game's changes
+/// (<see cref="CardColumnSettings"/>): its own names, its own choices (a Skip next to Ace…Joker, colours for
+/// suits, Ace counting as 14) or switched off. A card stores its Rank and Suit as option ids
+/// (<see cref="Card.FaceValue"/>, <see cref="Card.Suit"/>), so renaming or renumbering never touches a card.
+/// </summary>
+public class CardColumns
+{
+    /// <summary>What every game without <c>cardColumns</c> has: exactly the standard deck's variables.</summary>
+    public static readonly CardColumns Standard = new(null);
+
+    private readonly HashSet<int> _hidden = new();
+
+    public CardColumns(CardColumnSettings? settings)
+    {
+        Changed = settings != null;
+        Rank = Build(CardBuiltIns.Rank, settings?.Rank);
+        Suit = Build(CardBuiltIns.Suit, settings?.Suit);
+        Color = Build(CardBuiltIns.Color, settings?.Color);
+        // Renaming Red to Rouge keeps the standard working out (by suit); only a rule of the game's own replaces it
+        OwnColor = Color != null && settings?.Color is { } color &&
+                   (color.Exceptions is { Count: > 0 } || !string.IsNullOrWhiteSpace(color.InitialValue));
+        All = new[] { Rank, Suit, Color, CardBuiltIns.Name }.Where(d => d != null).Select(d => d!).ToList();
+        foreach (var (column, def) in new[] { (settings?.Rank, Rank), (settings?.Suit, Suit), (settings?.Color, Color) })
+            if (column?.Hidden == true && def != null)
+                _hidden.Add(def.Id);
+    }
+
+    /// <summary>Null when the game switched it off.</summary>
+    public VariableDefinition? Rank { get; }
+
+    public VariableDefinition? Suit { get; }
+    public VariableDefinition? Color { get; }
+
+    /// <summary>The game wrote <c>cardColumns</c> (even an empty one).</summary>
+    public bool Changed { get; }
+
+    /// <summary>Color has the game's own value and exceptions: worked out like a creator's card variable.</summary>
+    public bool OwnColor { get; }
+
+    /// <summary>The ones the game uses, Name included.</summary>
+    public IReadOnlyList<VariableDefinition> All { get; }
+
+    /// <summary>Whether players see this column's value when they point at a card.</summary>
+    public bool ShownToPlayers(VariableDefinition def) => !_hidden.Contains(def.Id);
+
+    /// <summary>
+    /// By the game's name for it, else by its standard name (a game that calls Suit "Colour" still understands
+    /// [Suit]; the caller looks at the creator's own variables first, so one of those named Suit wins).
+    /// </summary>
+    public VariableDefinition? Find(string name)
+    {
+        bool Same(string a) => string.Equals(a, name.Trim(), StringComparison.OrdinalIgnoreCase);
+        return All.FirstOrDefault(d => Same(d.Name))
+               ?? All.FirstOrDefault(d => Same(CardBuiltIns.All.First(b => b.Id == d.Id).Name));
+    }
+
+    public VariableDefinition? ById(int id) => All.FirstOrDefault(d => d.Id == id);
+
+    /// <summary>The stored value of a default card variable for a card (an option id; Name is the card's name).</summary>
+    public string Stored(VariableDefinition def, Card card, Room room) => def.Id switch
+    {
+        CardBuiltIns.RankId => card.FaceValue.ToString(),
+        CardBuiltIns.SuitId => card.Suit.ToString(),
+        CardBuiltIns.ColorId => OwnColor ? room.CardValues.Get(card, def) : CardBuiltIns.StandardColor(card.Suit),
+        _ => card.Name,
+    };
+
+    /// <summary>"Queen of Spades", "Skip of Crimson", "Joker": the name of a card that has none of its own.</summary>
+    public string CardName(int value, int suit)
+    {
+        var rank = Rank?.Options.FirstOrDefault(o => o.Id == value)?.Name;
+        var suitName = suit == (int)SuitEnum.Other ? null : Suit?.Options.FirstOrDefault(o => o.Id == suit)?.Name;
+        if (value == 14) suitName = null; // the Joker's id: a card of no suit
+        if (rank == null) return suitName ?? "Card";
+        return suitName == null ? rank : $"{rank} of {suitName}";
+    }
+
+    /// <summary>What's wrong with the game's changes, in words (the checker and Save &amp; play report them).</summary>
+    public List<string> Problems()
+    {
+        var problems = new List<string>();
+        foreach (var def in new[] { Rank, Suit, Color }.Where(d => d != null).Select(d => d!))
+        {
+            if (def.Options.Any(o => string.IsNullOrWhiteSpace(o.Name)))
+                problems.Add($"Card variable \"{def.Name}\" has a choice without a name.");
+            foreach (var same in def.Options.GroupBy(o => o.Id).Where(g => g.Count() > 1))
+                problems.Add($"Card variable \"{def.Name}\": choices {string.Join(" and ", same.Select(o => $"\"{o.Name}\""))} " +
+                             $"share the id {same.Key}; every choice needs its own.");
+            foreach (var same in def.Options.Where(o => !string.IsNullOrWhiteSpace(o.Name))
+                         .GroupBy(o => o.Name.Trim().ToLowerInvariant()).Where(g => g.Count() > 1))
+                problems.Add($"Card variable \"{def.Name}\" has the choice \"{same.First().Name}\" {same.Count()} times.");
+        }
+
+        // Without a rule of its own, Color is still worked out from the four standard suits: it needs their choices
+        if (Color != null && !OwnColor && CardBuiltIns.Color.Options.Any(o => Color.Options.All(c => c.Id != o.Id)))
+            problems.Add($"Card variable \"{Color.Name}\" no longer has all of the standard choices (Red, Black, None) but " +
+                         "nothing says how it's worked out: give it a value for every card and exceptions, or switch it off.");
+
+        var names = new[] { Rank, Suit, Color }.Where(d => d != null).Select(d => d!.Name.Trim().ToLowerInvariant()).ToList();
+        foreach (var same in names.GroupBy(n => n).Where(g => g.Count() > 1))
+            problems.Add($"Two of the default card variables are both named \"{same.Key}\".");
+        return problems;
+    }
+
+    private VariableDefinition? Build(VariableDefinition standard, CardColumn? column)
+    {
+        if (column == null) return standard;
+        if (column.Off) return null;
+
+        var options = (column.Options is { Count: > 0 } own ? own : standard.Options)
+            .Select(o => new VariableOption { Id = o.Id, Name = (o.Name ?? "").Trim(), Number = o.Number }).ToList();
+        // Every choice of a changed column counts as a number: a standard one as before (its id: Ace 1, King 13),
+        // a game's own as the next number after the highest so far.
+        var highest = options.Where(o => o.Id <= standard.Options.Count).Select(o => o.Number ?? o.Id)
+            .Concat(options.Where(o => o.Number != null).Select(o => o.Number!.Value)).DefaultIfEmpty(0).Max();
+        foreach (var option in options.Where(o => o.Number == null))
+            option.Number = option.Id <= standard.Options.Count ? option.Id : ++highest;
+
+        return new VariableDefinition
+        {
+            Id = standard.Id,
+            Name = string.IsNullOrWhiteSpace(column.Name) ? standard.Name : column.Name.Trim(),
+            Type = VariableTypeEnum.Enum,
+            Scope = VariableScopeEnum.Card,
+            Options = options,
+            InitialValue = column.InitialValue,
+            Exceptions = column.Exceptions ?? new(),
+        };
+    }
 }
 
 /// <summary>
@@ -190,7 +312,9 @@ public class CardValueTable
         var table = new CardValueTable(room);
         var problems = new List<string>(table._order.Problems);
         var cards = room.Grid.SelectMany(g => g.Cards).ToList();
-        foreach (var def in table._order.Order)
+        // A Color the game wrote itself is worked out like the creator's own card variables
+        var defs = room.Columns.OwnColor ? table._order.Order.Prepend(room.Columns.Color!) : table._order.Order;
+        foreach (var def in defs)
         {
             foreach (var card in cards)
             {
@@ -242,24 +366,31 @@ public class CardValueTable
     {
         if (item is not Card card) return false;
         var def = _room.Variables.FirstOrDefault(v => v.Id == variableId && v.Scope == VariableScopeEnum.Card)
-                  ?? CardBuiltIns.All.FirstOrDefault(b => b.Id == variableId)
+                  ?? _room.Columns.ById(variableId)
                   ?? throw new ArgumentException($"The filter uses card variable {variableId}, which doesn't exist.");
 
         int? order;
+        bool same;
         if (def.Id == CardBuiltIns.NameId)
         {
-            order = string.Equals(card.Name, value.Trim(), StringComparison.OrdinalIgnoreCase) ? 0 : null;
+            same = string.Equals(card.Name, value.Trim(), StringComparison.OrdinalIgnoreCase);
+            order = same ? 0 : null;
         }
         else
         {
-            var stored = CardBuiltIns.IsBuiltIn(def) ? CardBuiltIns.Value(def, card) : Get(card, def);
-            order = VariableValues.Compare(def, stored, VariableValues.Parse(def, value, _room.Players));
+            var stored = CardBuiltIns.IsBuiltIn(def) ? _room.Columns.Stored(def, card, _room) : Get(card, def);
+            // A filter names a choice by its id (what the filter dialog writes); a name works too.
+            var wanted = def.Type == VariableTypeEnum.Enum && def.Options.Any(o => o.Id.ToString() == value.Trim())
+                ? value.Trim()
+                : VariableValues.Parse(def, value, _room.Players);
+            order = VariableValues.Compare(def, stored, wanted);
+            same = VariableValues.Same(def, stored, wanted);
         }
 
         return op switch
         {
-            Models.Filter.Enums.OperatorEnum.EqualTo => order == 0,
-            Models.Filter.Enums.OperatorEnum.NotEqualTo => order != 0,
+            Models.Filter.Enums.OperatorEnum.EqualTo => same,
+            Models.Filter.Enums.OperatorEnum.NotEqualTo => !same,
             Models.Filter.Enums.OperatorEnum.GreaterThan => order > 0,
             Models.Filter.Enums.OperatorEnum.LessThan => order < 0,
             Models.Filter.Enums.OperatorEnum.GreaterThanOrEqualTo => order >= 0,

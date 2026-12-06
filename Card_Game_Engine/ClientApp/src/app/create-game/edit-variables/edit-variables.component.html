@@ -3,9 +3,8 @@
 <div [formGroup]="form" class="variables-body">
   <p class="intro">
     Values the rules can change and react to: rounds, phases, whose turn it is, bids. Each one starts at its
-    starting value when the game starts. A variable that belongs to <strong>each card</strong> is a fixed value per
-    card (Blackjack points, Hearts penalties) that formulas read with [Points:17] or total([Points], 17); the
-    Card Values table below shows every card's value.
+    starting value when the game starts. Values that belong to <strong>each card</strong> (Blackjack points, Hearts
+    penalties) are on the Deck page.
   </p>
 
   <div formArrayName="variables" class="variables-list">
@@ -28,7 +27,7 @@
           <mat-form-field appearance="fill">
             <mat-label>Type</mat-label>
             <mat-select (selectionChange)="onTypeChange(variable)" formControlName="type">
-              @for (option of (isCard(variable) ? cardTypeOptions : typeOptions); track option.value) {
+              @for (option of typeOptions; track option.value) {
                 <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
               }
             </mat-select>
@@ -43,14 +42,6 @@
           </mat-form-field>
 
           <!-- Each editor has its own field, so the label always sits correctly -->
-          @if (isCard(variable)) {
-            <mat-form-field appearance="fill" class="card-value">
-              <mat-label>Value for every card</mat-label>
-              <input formControlName="initialValue" matInput placeholder="min([Rank], 10)"
-                     matTooltip="A value, or a formula about the card: [Rank], [Suit], [Color], [Name] and other card variables. E.g. min([Rank], 10) or [Color] = Red">
-              <mat-hint>A value or a formula: [Rank], [Suit], [Color], [Name]</mat-hint>
-            </mat-form-field>
-          } @else {
           @switch (variable.value.type) {
             @case (types.Number) {
               <mat-form-field appearance="fill">
@@ -100,7 +91,6 @@
               </mat-form-field>
             }
           }
-          }
         </div>
 
         <!-- Choices: a vertical list you reorder by dragging -->
@@ -128,43 +118,7 @@
           </div>
         }
 
-        <!-- Card variables: exceptions and the value of every card -->
-        @if (isCard(variable)) {
-          <div class="card-values">
-            <span class="label">Exceptions (the first one that matches a card gives its value)</span>
-            <div formArrayName="exceptions" class="exception-list">
-              @for (exception of exceptions(variable).controls; track exception; let e = $index) {
-                <div class="exception" [formGroupName]="e">
-                  <span class="exception-word">Cards where</span>
-                  <input class="exception-when" formControlName="when" placeholder='[Rank] = Queen and [Suit] = Spades'
-                         [attr.aria-label]="'Exception ' + (e + 1) + ' condition'">
-                  <span class="exception-word">get</span>
-                  <input class="exception-value" formControlName="value" placeholder="13"
-                         [attr.aria-label]="'Exception ' + (e + 1) + ' value'">
-                  <button (click)="removeException(variable, e)" mat-icon-button aria-label="Remove exception"
-                          matTooltip="Remove exception">
-                    <mat-icon>close</mat-icon>
-                  </button>
-                </div>
-              }
-            </div>
-            <div class="card-buttons">
-              <button (click)="addException(variable)" color="primary" mat-stroked-button>
-                <mat-icon>add</mat-icon>
-                Add Exception
-              </button>
-              @if (pinCount(variable); as pinned) {
-                <span class="pin-note">
-                  <mat-icon>push_pin</mat-icon>
-                  {{ pinned }} {{ pinned === 1 ? 'card has' : 'cards have' }} a value typed by hand
-                </span>
-              }
-            </div>
-          </div>
-        }
-
-        <!-- Who can see it (card values aren't shown to players) -->
-        @if (!isCard(variable)) {
+        <!-- Who can see it -->
         <div class="field-row" formGroupName="visibility">
           <mat-form-field appearance="fill">
             <mat-label>Who can see it</mat-label>
@@ -199,71 +153,11 @@
             </mat-form-field>
           }
         </div>
-        }
       </div>
     } @empty {
       <p class="intro">No variables yet.</p>
     }
   </div>
-
-  <!-- Every card's value of every card variable, kept up to date while editing -->
-  @if (hasCardVariables()) {
-    <section class="card-table" aria-label="Card values">
-      <div class="card-table-header">
-        <h3>Card Values</h3>
-        @if (cardTable.loading) {
-          <span class="intro">Updating…</span>
-        }
-      </div>
-      <p class="intro">
-        Worked out from each card variable's value and exceptions, and updated as you edit. Type in a box to give
-        that card its own value (pinned <mat-icon class="inline-icon">push_pin</mat-icon>); formulas no longer change it.
-        Clear the box to let the formula decide again.
-      </p>
-      @for (problem of cardTable.problems; track problem) {
-        <p class="card-problem">{{ problem }}</p>
-      }
-      @if (data.startingDeck.length === 0) {
-        <p class="intro">The deck is empty: add cards to the starting deck to see their values.</p>
-      } @else if (cardTable.rows.length) {
-        <div class="table-wrap">
-          <table>
-            <thead>
-            <tr>
-              <th>Card</th>
-              @for (column of cardTable.columns; track column.id) {
-                <th>{{ column.name }}</th>
-              }
-            </tr>
-            </thead>
-            <tbody>
-              @for (row of cardTable.rows; track row.index) {
-                <tr>
-                  <td class="card-name">{{ row.name }}</td>
-                  @for (column of cardTable.columns; track column.id) {
-                    <td [class.pinned]="isPinned(row, column.id)">
-                      <div class="value-box">
-                        <input class="value-input" [value]="row.values[column.id] ?? ''"
-                               (change)="setPin(row, column.id, $any($event.target).value)"
-                               [attr.aria-label]="column.name + ' of ' + row.name">
-                        @if (isPinned(row, column.id)) {
-                          <button (click)="setPin(row, column.id, '')" class="unpin" mat-icon-button
-                                  matTooltip="Typed by hand. Click to let the formula decide again"
-                                  [attr.aria-label]="'Unpin ' + column.name + ' of ' + row.name">
-                            <mat-icon>push_pin</mat-icon>
-                          </button>
-                        }
-                      </div>
-                    </td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </section>
-  }
 </div>
 
 <div class="actions">

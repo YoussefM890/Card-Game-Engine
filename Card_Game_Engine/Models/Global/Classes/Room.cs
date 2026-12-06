@@ -239,6 +239,9 @@ public class Room
     /// <summary>Until when people are still watching the last update's animation (bots wait for it).</summary>
     public DateTime AnimationBusyUntil { get; set; } = DateTime.MinValue;
 
+    /// <summary>The game's default card variables (Rank, Suit, Color) with its changes; the standard deck's by default.</summary>
+    public CardColumns Columns { get; set; } = CardColumns.Standard;
+
     private CardValueTable? _cardValues;
 
     /// <summary>
@@ -274,7 +277,17 @@ public class Room
         // The grid first, then the starting deck on it
         var setupProblems = CardContainerService.ClearAndCreateEmptyGrid(createGame.Width, createGame.Height,
             createGame.Grid);
-        CardContainerService.SetStartingDeck(createGame.StartingDeck, createGame.StartingPosition);
+        Columns = new CardColumns(createGame.CardColumns);
+        setupProblems.AddRange(Columns.Problems());
+        try
+        {
+            CardContainerService.SetStartingDeck(createGame.StartingDeck, createGame.StartingPosition, Columns);
+        }
+        catch (ArgumentException e)
+        {
+            setupProblems.Add($"The deck can't be set up, so the game has no cards: {e.Message}");
+        }
+
         PendingMotions.Clear();
         AnimationBusyUntil = DateTime.MinValue;
 
@@ -301,15 +314,56 @@ public class Room
         _reportedProblems.Clear();
         PendingProblems.Clear();
         Appearance = createGame.Appearance;
-        FormulaNames = Expression.MultiWordNames(Players, Teams, Variables);
+        // Kept as cleaned, so a restart or the host's reload gets the same pictures back
+        createGame.Pictures = Pictures = Card_Game_Engine.Engine.Appearance.GamePictures.Clean(createGame.Pictures, setupProblems);
+        FormulaNames = Expression.MultiWordNames(Players, Teams, Variables.Concat(Columns.All));
         ResetVariables();
         (CardValues, var problems) = CardValueTable.Build(this);
         setupProblems.AddRange(problems);
+        SetCardInfo();
         return setupProblems;
+    }
+
+    /// <summary>
+    /// Writes on every card what players read when they point at it face up: the creator's card variables they may
+    /// see and, in a game that changed the default ones, those too. A standard game with no card variables adds
+    /// nothing (the picture says it all).
+    /// </summary>
+    private void SetCardInfo()
+    {
+        var shown = (Columns.Changed
+                ? Columns.All.Where(d => d.Id != CardBuiltIns.NameId && Columns.ShownToPlayers(d))
+                : Enumerable.Empty<VariableDefinition>())
+            .Concat(Variables.Where(v => v.Scope == VariableScopeEnum.Card &&
+                                         v.Visibility.Audiences.Contains(AudienceEnum.All)))
+            .ToList();
+        if (shown.Count == 0) return;
+
+        foreach (var card in Grid.SelectMany(g => g.Cards))
+        {
+            var lines = new List<string>();
+            foreach (var def in shown)
+            {
+                try
+                {
+                    var stored = CardBuiltIns.IsBuiltIn(def) ? Columns.Stored(def, card, this) : CardValues.Get(card, def);
+                    lines.Add($"{def.Name}: {Card_Game_Engine.Engine.Variables.VariableValues.Display(def, stored, Players)}");
+                }
+                catch (ExpressionException)
+                {
+                    // already reported by CardValueTable.Build; the card just doesn't show this value
+                }
+            }
+
+            card.Info = lines.Count > 0 ? string.Join("\n", lines) : null;
+        }
     }
 
     /// <summary>The game as Save &amp; play sent it: Restart / Play again rebuild from it.</summary>
     public global::CreateGame? SavedGame { get; private set; }
+
+    /// <summary>The loaded game's own card pictures (null: none). Sent to a player once, never with a move.</summary>
+    public Card_Game_Engine.Engine.Appearance.GamePictures? Pictures { get; private set; }
 
     /// <summary>The game ended (End Game action): the win card shows, buttons and moves stop.</summary>
     public bool Ended { get; private set; }
@@ -376,7 +430,7 @@ public class Room
     }
 
     /// <summary>Multi-word names formulas may use without quotes ("Seat 1", "Round over"); set by LoadGame.</summary>
-    public IReadOnlyList<string> FormulaNames { get; private set; } = Array.Empty<string>();
+    public IReadOnlyList<string> FormulaNames { get; set; } = Array.Empty<string>();
 
     /// <summary>Puts every variable back to its starting value (at game creation and at Game Start).</summary>
     public void ResetVariables()
@@ -504,6 +558,7 @@ public class Room
             {
                 Id = t.Id, Name = t.Name, Description = t.Description, VisibleTo = t.VisibleTo,
                 AvailableWhen = t.AvailableWhen, ShownWhen = t.ShownWhen, WhenUnavailable = t.WhenUnavailable,
+                BotsPress = t.BotsPress,
                 Available = IsManualTriggerAvailable(t, playerId),
             })
             .Where(t => t.Available == true || t.WhenUnavailable != ButtonWhenUnavailableEnum.Hide)

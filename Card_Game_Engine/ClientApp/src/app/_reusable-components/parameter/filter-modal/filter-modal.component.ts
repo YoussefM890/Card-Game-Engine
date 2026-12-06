@@ -17,7 +17,7 @@ import {filters} from "./_namespace/constants/filters";
 import {LogicalOperatorEnum} from "./_namespace/enums/logical-operator.enum";
 import {FilterGroup} from "./_namespace/classes/filter-group";
 import {FilterConditionTemplate} from "./_namespace/classes/filter-condition-template";
-import {cardVariableConditions} from "./_namespace/constants/card-variable-conditions";
+import {cardConditions} from "./_namespace/constants/card-variable-conditions";
 
 @Component({
   selector: 'app-filter-modal',
@@ -42,12 +42,12 @@ export class FilterModalComponent implements OnInit, OnDestroy {
   logicalOperatorEnum = LogicalOperatorEnum;
   isFilterSubmitted = false;
 
-  /** What a condition can test: the filter's fixed properties, then the game's card variables. */
+  /** What a condition can test: the game's card variables, the ones every game starts with first. */
   conditions: FilterConditionTemplate[];
 
   constructor() {
     this.filterTemplate = filters[this.data.filterType]
-    this.conditions = [...this.filterTemplate.conditions, ...cardVariableConditions(this.data.variables ?? [])];
+    this.conditions = cardConditions(this.data.variables ?? [], this.data.cardColumns ?? null);
   }
 
   /** The condition template for an id (a select gives ids back as text: "0", "v12"). */

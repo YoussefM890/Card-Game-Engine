@@ -221,6 +221,7 @@ export class ParameterComponent implements OnInit, OnChanges {
         filter: this.valueControl.value,
         // Card variables can be tested in card filters too.
         variables: this.signalRService.createGameForm.value.variables ?? [],
+        cardColumns: this.signalRService.createGameForm.value.cardColumns ?? null,
       }
     }).afterClosed().subscribe((filter) => {
       console.log('filter back from modal:', filter)

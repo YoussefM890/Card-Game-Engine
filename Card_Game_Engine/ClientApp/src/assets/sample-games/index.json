@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.36-mau.json",
+    "version": "v0.36",
+    "title": "Mau: a game with its own cards",
+    "description": "Four players and 108 cards that aren't Ace to King, shows v0.36's own cards. On the Deck page, Rank is renamed Number with choices of its own (0 to 9, Skip, Turn Around, Draw Two, Wild, Wild Draw Four, each counting as a number), Suit is renamed Colour (Crimson, Gold, Green, Blue), Color is switched off, and a card variable Points says what a card left in a hand costs. Every card shows its own picture (SVG files, stretched to the card) and the game has its own card back. Rules read the cards under the game's names: [Colour:here] = [Current Colour], [Number:16] = Skip. Point at a face-up card to read its values. Seat 4 bots and start."
+  },
+  {
     "file": "v0.35-crazy-eights.json",
     "version": "v0.35",
     "title": "Crazy Eights: hands held in a fan",

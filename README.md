@@ -21,6 +21,8 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 ![Builder: Rules](screenshots/v0.30/builder-rules.png)
 ## Builder: Board (from v0.35)
 ![Builder: Board](screenshots/v0.35/builder-board.png)
+## Builder: Deck (from v0.36)
+![Builder: Deck](screenshots/v0.36/builder-deck.png)
 ## Builder: Look & feel (from v0.29)
 ![Builder: Look & feel](screenshots/v0.29/look-and-feel.png)
 ## Builder: Import / export (from v0.29)
@@ -31,8 +33,8 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 ![Builder: Test](screenshots/v0.31/builder-test.png)
 ## Lobby (from v0.30)
 ![Lobby](screenshots/v0.30/lobby.png)
-## Play table (from v0.35)
-![Play table](screenshots/v0.35/play-table.png)
+## Play table (from v0.36)
+![Play table](screenshots/v0.36/play-table.png)
 ## Debugger (from v0.31)
 ![Debugger](screenshots/v0.31/play-debugger.png)
 ## Bot panel (from v0.29)
@@ -152,7 +154,7 @@ Under **While playing**:
 
 #### Paint Who Sees a Cell
 
-Define which players can see each cell by default:
+Define which players can see each cell by default. A cell without a colour was never painted: everyone sees it. That is so whatever else the cell has (a label, merged squares, a card layout).
 
 1. **Visibility Options**: Under "Paint who sees a cell" you'll see buttons for:
 
@@ -178,6 +180,7 @@ Define which players can see each cell by default:
 4. **Modifying Visibility**:
 
 - To remove a player from "All Players" visibility: Select that specific player and click the green cell. It will now be visible to all players *except* that one.
+- To take a colour off: click the cell again with the same choice. `All Players` on a green cell, `No Players` on a red one, or the last player or team left on a cell: the cell has no colour again and everyone sees it.
 
 5. **Team Visibility**: When the game has teams, each team gets a button too. Clicking a cell with a team button makes it visible to everyone on that team (click again to remove the team).
 
@@ -205,7 +208,7 @@ A cell can be bigger than one square, show all of its cards, and let players tak
 - **Merge cells**: under "Hands and piles" click `Merge cells`, then click two corners: the squares between them become one bigger cell (a hand along the bottom row, a discard pile in the middle). The merged cell keeps the first corner's number. Click a merged cell to split it again.
 - **Card layout**: click `Card layout`, pick a layout and which cards players may take, then click the cells to give them that. Layouts only change how the cards look:
     - **Pile**: a neat pile, only the top card shows (the default)
-    - **Scatter**: a messy pile, every card lands a little off and turned, the newest on top (a discard pile)
+    - **Scatter**: a messy pile, every card lands a little off and turned; the newest lies in the middle, on top, so everyone sees which card was played last (a discard pile)
     - **Fan**: a hand held in an arc, facing the middle of the table
     - **Row**: a neat line along the longer side, overlapping when crowded (cards laid down, books); in a tall cell
       the cards lie sideways like a fan's
@@ -217,10 +220,35 @@ A typical hand: merge a row of squares, give it `Fan` and `Any card`, and paint 
 
 #### The Deck Page
 
-- **Choose Suits**: Tick the suits you want under "Suits to add" (Hearts, Diamonds, Clubs, Spades).
-- **Add Card Values**: Click a value (Ace … King, Joker) under "Add a value" to add those cards in the ticked suits.
-- **View the Deck**: The deck shows as a grid of cards.
-- **Remove Cards**: Click any card in the deck to remove it.
+Everything about the game's cards is on the `Deck` page, and it is kept as you edit (there is no Apply).
+
+**The cards**
+
+- **Add cards**: tick the suits you want under "Suit to add", then click a rank (Ace … King, Joker) to add one card of that rank in every ticked suit.
+- **Edit a card**: click a card in the deck. Give it its own name, another rank or suit, its own value of a card variable, another picture, or add a copy of it. The mark in a card's corner removes it.
+
+**Pictures**
+
+A card's picture has nothing to do with its values. Standard cards (Ace to King, the Joker) come with their pictures; a card without a picture shows its name.
+
+- **Add pictures**: SVG, PNG or JPG files, many at once. A file named like a card goes on that card by itself (`crimson-7.svg` on every card named Crimson 7); the words may be in another order or joined differently (`7_Crimson.png`, `Queen-Spades.png` for Queen of Spades), but must be spelled the same. A file named `back` becomes the back of every card of the game. Photos are made smaller when you add them. `Match to cards by name` puts every picture on the cards named like it again.
+- **A card you add later** finds its picture by itself: the one the cards like it already show, else the picture named like it. So a new Crimson 7 isn't a blank card when Crimson 7 already has a picture.
+- **One card**: click a card. Under `Picture` every picture it can show is drawn on the card: click one (`None` shows the name; type in `Find a picture` when there are many). Only this card changes. `Upload its picture` adds a new file and puts it on every card of the same name.
+- **A file called anything** (`IMG_2041.png`): put it on a card this way and it is called like that card from then on, so cards of that name added later get it too. It keeps its own name while cards with different names show it. Renaming a card or a choice (Crimson to Red) takes the picture's name along.
+- **Fit, Fill or Stretch**: what happens when a picture doesn't have the card's shape (a card is 3 wide and 4 high). `Fit` shows the whole picture and fills the rest with a colour you choose, `Fill` covers the card and cuts off what sticks out, `Stretch` pulls the picture to the card's shape. The cards on the page show the result as you choose.
+- The pictures are saved with the game in `My games`, and the other players get them when the game loads. A game's pictures may be 3 MB together.
+
+**What a card has**
+
+Every card has a value for each card variable. Rules read them as `[Rank:here]`, `[Suit:16]` or `total([Points], 17)`.
+
+- **Rank, Suit and Color** come with every game. Rename them (`Rank` → `Number`, `Suit` → `Colour`), change their choices (add `Skip` or `Crimson`, rename, reorder, remove), or switch one off. Each Rank choice counts as a number in formulas and when sorting: make the Ace count 14 by changing its number. Removing a choice removes the cards that have it (you are asked first). The ↺ button ("Back to the standard Rank") undoes your changes.
+- **Color** is Red for Hearts and Diamonds, Black for Clubs and Spades. `Change how it's worked out` turns that into a value and exceptions you can edit.
+- **Your own card variables**: `Add a card variable` for anything else a card has, e.g. Blackjack points or Hearts penalties. It is a Number, a Yes / No or a Choice. Its value is a value or a formula about the card (`min([Rank], 10)`); add **Exceptions** to give some cards another value ("Cards where [Rank] = Ace get 14"), the first one that matches wins. A card variable can use other card variables (`[Points] * 2`), as long as they don't use each other in a loop.
+- **Card values** (the table at the bottom) lists every card with each card variable's value. Type in a box to give that one card its own value: it is pinned (📌) and the formula no longer changes it, so even two copies of the same card can differ. Clear the box, or click the pin, to let the formula decide again.
+- **Players can see it**: when ticked, players read the value by pointing at a face-up card. In a game that changed Rank, Suit or Color, those show too.
+
+Card values never change during the game. The sample game **Mau** (Import page, v0.36) is played with cards of its own: four colours, numbers, Skip, Turn Around, Draw Two and Wild cards, each with its own picture.
 
 ### Move Permissions
 
@@ -246,11 +274,9 @@ Turn on **Variables** on the `Features` page, then click `Variables` in the buil
 
 - **Name**: what players see and what formulas use, e.g. `[Round]`.
 - **Type**: Number, Yes / No, Choice (an ordered list such as Deal, Bid, Play; drag to reorder), Player, or Player list (e.g. a turn order).
-- **Belongs to**: one value for the Game, one per player, one per team, or one per card (`Each card`).
+- **Belongs to**: one value for the Game, one per player, or one per team. (Variables that belong to each card are made on the `Deck` page.)
 - **Starting value**: every variable goes back to it when the game starts.
 - **Who can see it**: Everyone, its owner (the player, or the team's members), the owner's team, specific players or teams. Pick nothing to hide it (only rules use it).
-
-**Each card**: a variable that belongs to `Each card` has one fixed value per card, e.g. Blackjack points or Hearts penalties. Its value is a value or a formula about the card, using the built-in card values `[Rank]`, `[Suit]`, `[Color]` and `[Name]` (e.g. `min([Rank], 10)`). Add **Exceptions** to give some cards another value ("Cards where [Rank] = Ace get 14"); the first exception that matches wins. A card variable can use other card variables (`[Points] * 2`), as long as they don't use each other in a loop. The **Card Values** table at the bottom of the page lists every card of the deck with each card variable's value and updates as you edit. Type a value in a box to give that one card its own value: it is pinned (📌) and formulas no longer change it, so even two copies of the same card can differ. Clear the box, or click the pin, to let the formula decide again. Card values never change during the game, and players don't see them; rules read them.
 
 New games start with a **Score** variable (a number per player, visible to everyone). Rename it, change it or delete it like any other variable.
 
@@ -297,6 +323,7 @@ Manual triggers are the buttons players press during the game.
 - **Visible To**: Multi-select which players can see and use the button. You can select multiple players, making the button visible only to those players.
 - **Shown When** (optional): a formula; the button only appears while it is true, e.g. `[Phase] = Bidding` for bid buttons. Without it the button is always shown.
 - **Available When** (optional): a formula that must be true for the button to work, e.g. `[Current] = me` (only on your turn) or `[Phase] = Bid`. A button with an Available When formula also gets an **Otherwise** choice: **Greyed out** (as before, the button stays visible but can't be used) or **Hidden** (the button only appears while it can be used, e.g. "Play again" only at game over). While the formula is false the server refuses the button.
+- **Bots press it**: only for test bots and Simulate; it changes nothing for people. **Any time** (a bot presses the button like anything else it could do) or **Only when stuck** (a bot presses it only when it has no card to move and no other button). Choose Only when stuck for a button players may press but rarely do, such as a `Draw` that is always there: bots play at random and would press it all game long, so their games would hardly ever end.
 
 4. **Managing buttons**:
 
@@ -517,7 +544,7 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 - **Parameters**:
     - **From Position/Positions**: Specify where to move cards from.
     - **To Position/Positions**: Specify where to move cards to.
-    - **Card Count**: Indicate how many cards to move (0 for all).
+    - **Card Count**: Indicate how many cards to move (0 for all), or a formula such as `[To Draw]` (draw as many cards as have piled up). A formula that gives 0 moves nothing.
     - **Visibility**:
         - **Keep**: The card retains its current visibility state.
         - **Cell**: The card adopts the visibility setting of the destination cell.
@@ -661,7 +688,7 @@ Click `Test` in the builder menu. **Simulate** plays your game many times on the
 - **True at the end**: checked when each game ends.
 - **Measure**: not pass or fail; its value at the end of each game is counted, e.g. `[Score:Gold] > [Score:Shadow]` shows how often Gold wins.
 
-Bots play at random, so Simulate finds what *can* go wrong, not how good players would play.
+Bots play at random, so Simulate finds what *can* go wrong, not how good players would play. The one thing you can tell them: a button's **Bots press it** can be **Only when stuck** (see Buttons).
 
 ### The Debugger
 
@@ -732,7 +759,7 @@ Card moves are animated: cards slide from cell to cell one action at a time, shu
 ### Your Own Look
 
 - The palette button in the top bar switches the theme: `Felt Lounge`, `Arcade Night` or `Paper`.
-- `Cards, table & motion…` in the same menu opens your own choices: theme, table, card back, card face, card speed, and `Reduce motion`.
+- `Cards, table & motion…` in the same menu opens your own choices: theme, table, card back, card face, card speed, `Reduce motion`, and `Show the card I point at fully`: in a hand, row or column of overlapping cards, the card under your mouse is drawn over its neighbours so you see all of it (off unless you switch it on; the cards still react where they always did).
 - Your choices are saved on this browser and win over the game's look. `Use the game's look` clears them.
 
 ---

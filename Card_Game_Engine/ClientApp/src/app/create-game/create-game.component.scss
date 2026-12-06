@@ -775,7 +775,9 @@
   }
 }
 
-@media (max-width: 1100px) {
+// The top bar is full at laptop widths: Ask AI and Library keep their icons only, so the game's name stays readable
+// and Save & play doesn't slide under the player's name.
+@media (max-width: 1500px) {
   .bar-btn:not(.primary) span {
     display: none;
   }

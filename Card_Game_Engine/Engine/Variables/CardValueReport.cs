@@ -24,13 +24,16 @@ public static class CardValueReport
         {
             Players = game.Players,
             Variables = game.Variables ?? new(),
+            Columns = new CardColumns(game.CardColumns),
         };
+        room.FormulaNames = Expression.MultiWordNames(room.Players ?? new(), game.Teams ?? new(),
+            room.Variables.Concat(room.Columns.All));
 
         try
         {
             // Only the deck matters: a one-cell board holding every card.
             room.CardContainerService.ClearAndCreateEmptyGrid(1, 1, new());
-            room.CardContainerService.SetStartingDeck(game.StartingDeck);
+            room.CardContainerService.SetStartingDeck(game.StartingDeck, 0, room.Columns);
         }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException)
         {
@@ -43,7 +46,7 @@ public static class CardValueReport
         var defs = room.Variables.Where(v => v.Scope == VariableScopeEnum.Card).ToList();
         // Deck cards get ids 1, 2, 3... in deck order.
         var rows = room.Grid.SelectMany(g => g.Cards).Select(card => new CardValueRow(
-            card.Id - 1, card.Name, card.FaceValue, (int)card.Suit,
+            card.Id - 1, card.Name, card.FaceValue, card.Suit,
             defs.ToDictionary(d => d.Id, d => Display(table, card, d, room)),
             defs.Where(d => card.PinnedValues.ContainsKey(d.Id)).Select(d => d.Id).ToList())).ToList();
 

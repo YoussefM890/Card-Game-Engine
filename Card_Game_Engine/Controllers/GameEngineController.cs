@@ -48,7 +48,11 @@ public class GameEngineController : Hub
         if (user.IsRoomOwner && room.SavedGame != null) await Clients.Caller.SendAsync("ReceiveSavedGame", room.SavedGame);
         await Clients.Caller.SendAsync("ReceiveUserInfo", UserInfoFor(room, user));
         await BroadcastRoomState(room);
-        if (room.Players.Any()) await BroadcastGameObjectToUser(room, Me);
+        if (room.Players.Any())
+        {
+            await _broadcast.PicturesTo(room, Me);
+            await BroadcastGameObjectToUser(room, Me);
+        }
     }
 
     /// <summary>The caller's user id, as the room knows them (kept name for the client).</summary>
@@ -97,6 +101,7 @@ public class GameEngineController : Hub
             await Clients.Caller.SendAsync("ReceiveUserInfo", UserInfoFor(room, room.GetUser(Me)!));
             if (room.Players.Any())
             {
+                await _broadcast.PicturesTo(room, Me);
                 await BroadcastGameObjectToUser(room, Me);
             }
 
@@ -178,6 +183,7 @@ public class GameEngineController : Hub
 
             // Broadcast updated room state AND game object (so players update in real-time)
             await _broadcast.RoomState(room);
+            await _broadcast.Pictures(room);
             await PublishGame(room);
         }
         finally
@@ -187,7 +193,7 @@ public class GameEngineController : Hub
 
         await Clients.Caller.SendAsync("ReceiveAlert", cardValueProblems.Count == 0
             ? new Alert("Game updated successfully", AlertTypeEnum.Success)
-            : new Alert("Game updated, but some card values use their default: " + string.Join(" ", cardValueProblems),
+            : new Alert("Game updated, with something to look at: " + string.Join(" ", cardValueProblems),
                 AlertTypeEnum.Warning));
     }
 

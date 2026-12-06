@@ -207,7 +207,19 @@ public class RuleService
         _room.MotionStep++;
         _room.Log.ActionRun(next.Action, next.Rule);
         _room.Observer?.ActionRun(next.Action, next.Rule);
+        var endedBefore = _room.Ended;
         ExecuteAction(next, run.UserId);
+
+        // End Game ends the rules too: what was still waiting (the rest of this rule, other rules the same event
+        // set off) doesn't run, so the table stays as it was when the game was won.
+        if (_room.Ended && !endedBefore)
+        {
+            run.Queue.Clear();
+            run.Waiting.Clear();
+            run.Group = null;
+            run.GroupBefore = null;
+            return true;
+        }
 
         // A rule's last action: were its inner rules decided too early?
         if (next.Ends != null)

@@ -168,5 +168,43 @@
       "pictures/go-fish-3.webp"
     ],
     "added": "2026-12-04"
+  },
+  {
+    "id": "mau",
+    "file": "mau.json",
+    "title": "Mau",
+    "description": "A fast shedding game for four, played with its own cards: four colours of 0 to 9, Skip, Turn Around and Draw Two, plus Wild and Wild Draw Four. Play a card of the colour to follow or with the same number or symbol, or a wild card any time. With nothing to play you draw a card by yourself: play it if it fits, or your turn is over. You may also draw instead of playing. Call Mau! when you're down to one card before someone catches you. First with no cards wins.",
+    "players": 4,
+    "teams": 0,
+    "tags": [
+      "shedding",
+      "own cards",
+      "hand fans"
+    ],
+    "pictures": [
+      "pictures/mau-1.webp",
+      "pictures/mau-2.webp",
+      "pictures/mau-3.webp"
+    ],
+    "added": "2026-12-05"
+  },
+  {
+    "id": "mau-stack",
+    "file": "mau-stack.json",
+    "title": "Mau Stack",
+    "description": "Mau with two table rules. Draw cards pile up: answer a Draw Two with a Draw Two or a Wild Draw Four, and a Wild Draw Four with another one; the cards to draw add up and go round the table until a player can't answer, or won't, and takes them all. And nobody passes: with nothing to play you keep drawing until a card fits, then you play.",
+    "players": 4,
+    "teams": 0,
+    "tags": [
+      "shedding",
+      "own cards",
+      "hand fans"
+    ],
+    "pictures": [
+      "pictures/mau-stack-1.webp",
+      "pictures/mau-stack-2.webp",
+      "pictures/mau-stack-3.webp"
+    ],
+    "added": "2026-12-06"
   }
 ]

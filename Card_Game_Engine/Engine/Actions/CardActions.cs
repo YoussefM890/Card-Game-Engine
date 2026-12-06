@@ -79,7 +79,9 @@ public class MoveCardActionHandler : IActionHandler
             new()
             {
                 Id = (int)P.CardCount, Key = "cardCount", Display = "Card Count (default is 1)",
-                Description = "Number of cards to move (0 to move all)", Default = "1",
+                Description = "Number of cards to move (0 to move all), or a formula like [To Draw] " +
+                              "(a formula that gives 0 moves nothing)",
+                Default = "1",
             },
             new()
             {
@@ -139,7 +141,8 @@ public class MoveCardActionHandler : IActionHandler
         var fromPositionsString = RetrievalUtils.GetStringParameterValue(parameters, P.FromPositions);
         var toPosition = RetrievalUtils.GetIntParameterValue(parameters, P.ToPosition);
         var toPositionsString = RetrievalUtils.GetStringParameterValue(parameters, P.ToPositions);
-        var cardCount = RetrievalUtils.GetIntParameterValue(parameters, P.CardCount, 1);
+        var cardCount = CardCount(RetrievalUtils.GetStringParameterValue(parameters, P.CardCount), context);
+        if (cardCount == null) return; // a formula that gives 0 or less: nothing to move
         var visibility = RetrievalUtils.GetIntParameterValue(parameters, P.Visibility,
             (int)VisibilityOptionEnum.Cell);
 
@@ -177,6 +180,26 @@ public class MoveCardActionHandler : IActionHandler
             Which = WhichCards(RetrievalUtils.GetStringParameterValue(parameters, P.Which), context),
         };
         context.Functions.MoveCards(actionParams, context.UserId);
+    }
+
+    /// <summary>
+    /// Card Count: a number (0 = every card, nothing = 1) or a formula worked out now ("me" = the player who
+    /// acted). A formula that gives 0 or less moves nothing (null): only a written 0 means every card.
+    /// </summary>
+    private static int? CardCount(string? text, ActionContext context)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return 1;
+        if (int.TryParse(text.Trim(), out var written)) return written;
+        if (!Expression.LooksLikeFormula(text)) return 1;
+        try
+        {
+            var count = (int)Math.Floor(Expression.Evaluate(text, VariableActionParams.Formulas(context)).AsNumber());
+            return count > 0 ? count : null;
+        }
+        catch (ExpressionException e)
+        {
+            throw new ArgumentException($"Move Cards: Card Count \"{text}\": {e.Message}");
+        }
     }
 
     /// <summary>

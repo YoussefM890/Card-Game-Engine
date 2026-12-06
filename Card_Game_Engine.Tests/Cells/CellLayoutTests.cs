@@ -46,6 +46,19 @@ public class CellLayoutTests
         game.Room.Grid.SelectMany(c => c.Cards).First(c => c.Name == name).Id;
 
     [Fact]
+    public void A_cell_that_doesnt_say_who_sees_it_is_seen_by_everyone()
+    {
+        // A cell with only a label (the builder writes no visibility for a cell that was never painted)
+        var game = new TestGame(Game.Replace("\"visibility\": 2, \"label\": \"Discard\"", "\"label\": \"Discard\""));
+        game.Room.Started = true;
+        game.Place("5 of Hearts", 3);
+        var card = game.Room.Grid[3].Cards[0];
+        Assert.True(game.Room.CanSee(card, game.Room.Grid[3], -1));
+        Assert.True(game.Room.CanSee(card, game.Room.Grid[3], -2));
+        Assert.True(game.Room.CanSee(card, game.Room.Grid[3], null)); // a spectator
+    }
+
+    [Fact]
     public void A_merged_cell_spans_its_rectangle_and_covers_the_other_squares()
     {
         var game = new TestGame(Game);
@@ -178,7 +191,7 @@ public class CellLayoutTests
         }
 
         Assert.Null(BotService.Perform(game.Room, -1, BotService.Pick(game.Room, -1)!));
-        Assert.Equal("Spades", Assert.Single(game.Room.Grid[3].Cards).Suit.ToString());
+        Assert.Equal("Spades", ((Card_Game_Engine.Models.Global.Enums.SuitEnum)Assert.Single(game.Room.Grid[3].Cards).Suit).ToString());
     }
 
     [Fact]
@@ -205,7 +218,7 @@ public class CellLayoutTests
         move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.CardCount, Value = "0" });
         move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.Which, Value = "[Suit:here] = Hearts" });
         game.Room.RuleService.ProcessActions(new List<Card_Game_Engine.Models.Global.Classes.Action> { move }, null);
-        Assert.All(game.Room.Grid[4].Cards, c => Assert.Equal("Hearts", c.Suit.ToString()));
+        Assert.All(game.Room.Grid[4].Cards, c => Assert.Equal((int)Card_Game_Engine.Models.Global.Enums.SuitEnum.Hearts, c.Suit));
         Assert.Equal(2, game.Room.Grid[4].Cards.Count);
         Assert.Equal(new[] { "8 of Spades", "6 of Spades" }, game.Room.Grid[0].Cards.Select(c => c.Name));
 

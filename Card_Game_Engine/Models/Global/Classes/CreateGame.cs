@@ -21,6 +21,9 @@ public class CreateGame
     /// <summary>Game variables (variables module).</summary>
     public List<Card_Game_Engine.Engine.Variables.VariableDefinition>? Variables { get; set; }
 
+    /// <summary>The game's changes to the default card variables Rank, Suit and Color; null = the standard deck's.</summary>
+    public Card_Game_Engine.Engine.Variables.CardColumnSettings? CardColumns { get; set; }
+
     /// <summary>Who may move cards by hand, where and when (permissions module).</summary>
     public Card_Game_Engine.Engine.Permissions.MovePermissionSettings? Permissions { get; set; }
 
@@ -29,6 +32,9 @@ public class CreateGame
 
     /// <summary>How the game looks by default (cosmetic only; players may pick their own look).</summary>
     public Card_Game_Engine.Engine.Appearance.GameAppearance? Appearance { get; set; }
+
+    /// <summary>The game's own card pictures (a deck card shows one with face "pic:id"). Never part of the rules.</summary>
+    public Card_Game_Engine.Engine.Appearance.GamePictures? Pictures { get; set; }
 
     /// <summary>Anyone may take back their last move or button press, with everything it set off.</summary>
     public bool AllowUndo { get; set; }

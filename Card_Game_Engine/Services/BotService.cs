@@ -1,4 +1,5 @@
 using Card_Game_Engine.Engine.Permissions;
+using Card_Game_Engine.Models.CreateGame.Classes;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
 using Card_Game_Engine.Models.Global.Enums.ParameterOptions.ActionOptions;
@@ -121,7 +122,8 @@ public class BotService
     /// A random legal option. When the bot can both press a button and move a card, it first picks one of the
     /// two at even odds (so buttons such as "End turn" aren't drowned out by the many possible moves), then a
     /// random button, or a random card and destination. Where any visibility is allowed the card follows the
-    /// cell (Cell).
+    /// cell (Cell). A button set to "bots press it only when there's nothing else to do" is left alone while the
+    /// bot has a card to move or another button.
     /// </summary>
     private static BotIntention? Pick(Room room, BotSeat bot) => Pick(room, bot.PlayerId);
 
@@ -129,8 +131,10 @@ public class BotService
     public static BotIntention? Pick(Room room, int playerId)
     {
         if (room.IsPaused) return null;
-        var buttons = room.GetManualTriggersByPlayer(playerId).Where(t => t.Available == true).ToList();
+        var usable = room.GetManualTriggersByPlayer(playerId).Where(t => t.Available == true).ToList();
         var sources = room.Grid.Count > 0 ? MovePermissionEngine.LegalMoves(room, playerId) : new();
+        var buttons = usable.Where(t => t.BotsPress != ButtonBotsPressEnum.LastResort).ToList();
+        if (buttons.Count == 0 && sources.Count == 0) buttons = usable;
         if (buttons.Count == 0 && sources.Count == 0) return null;
 
         var pressButton = sources.Count == 0 || (buttons.Count > 0 && Random.Shared.Next(2) == 0);

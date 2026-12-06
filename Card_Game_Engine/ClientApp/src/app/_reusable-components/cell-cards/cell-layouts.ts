@@ -57,6 +57,8 @@ function wobble(id: number, salt: number): number {
 /**
  * A messy pile: each card a little off-centre and turned, the same way every time for the same card. Cards keep
  * the size of a card on one square, so a bigger (merged) area gives them more room to land in, not bigger cards.
+ * The top card lies in the middle, nearly straight, so nobody has to guess which card is the last one played; it
+ * slides to its own spot when the next card lands on it.
  */
 const scatter: CellLayoutFn = (count, width, height, ids, context) => {
   const {w, h} = fit(Math.min(width, context.unitWidth), Math.min(height, context.unitHeight), 0.8);
@@ -65,6 +67,7 @@ const scatter: CellLayoutFn = (count, width, height, ids, context) => {
   return ids.slice(0, count).map((id, i) => {
     // Face-down cards have no id: use their place in the pile instead.
     const key = id || 1000 + count - i;
+    if (i === 0) return {x: width / 2, y: height / 2, width: w, height: h, rotate: wobble(key, 3) * 5};
     return {
       x: width / 2 + wobble(key, 1) * spreadX * 0.85,
       y: height / 2 + wobble(key, 2) * spreadY * 0.85,
@@ -164,7 +167,7 @@ export const CELL_LAYOUTS: Record<string, CellLayoutFn> = {pile, scatter, fan, r
 /** The layout names a game can use, for pickers (first is the default). */
 export const LAYOUT_CHOICES: { value: string, display: string, description: string }[] = [
   {value: 'pile', display: 'Pile', description: 'A neat pile: only the top card shows'},
-  {value: 'scatter', display: 'Scatter', description: 'A messy pile: the last cards land a little off and turned'},
+  {value: 'scatter', display: 'Scatter', description: 'A messy pile: the last card in the middle, the ones before a little off and turned'},
   {value: 'fan', display: 'Fan', description: 'A hand held in an arc'},
   {value: 'row', display: 'Row', description: 'A neat line along the longer side, overlapping when crowded'},
   {value: 'grid', display: 'Grid', description: 'Neat rows filling the area'},

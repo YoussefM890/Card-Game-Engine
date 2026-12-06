@@ -32,16 +32,9 @@ import {
   JsonToForm,
   recreateFormArray
 } from '../shared/functions/global';
-import {CardNameEnum} from "../_reusable-components/card/namespace/enums/card-name.enum";
-import {SuitEnum, suitsList} from "./namespace/enums/suit.enum";
-import {Card as CreateGameCard} from "./namespace/classes/card";
+import {EditDeckComponent, EditDeckData, EditDeckResult} from "./edit-deck/edit-deck.component";
 import {visibilityOptions} from './namespace/constants/visibility-options';
-import {
-  distinctCardsNameObject,
-  distinctCardsValueObject
-} from "../_reusable-components/card/namespace/constants/distinct-cards";
-import {cellSettings, GridItem, isPlainCell} from "./namespace/classes/grid-item";
-import {Card as GlobalCard} from "../_reusable-components/card/namespace/classes/card";
+import {GridItem, isPlainCell, newCell} from "./namespace/classes/grid-item";
 import {VisibilityOption} from "./namespace/classes/visibility-option";
 
 import {ManualTrigger} from "./namespace/classes/manual-trigger";
@@ -69,7 +62,7 @@ import {Team} from "./namespace/classes/team";
 import {GameCheckService} from "../shared/services/game-check.service";
 import {GameChecksDialogComponent} from "./game-checks-dialog/game-checks-dialog.component";
 import {EditVariablesComponent, EditVariablesData, EditVariablesResult} from "./edit-variables/edit-variables.component";
-import {VariableDefinition, variableScopeOptions, variableTypeOptions} from "./namespace/classes/variable";
+import {VariableDefinition, VariableScopeEnum, variableScopeOptions, variableTypeOptions} from "./namespace/classes/variable";
 import {EditPermissionsComponent, EditPermissionsData} from "./edit-permissions/edit-permissions.component";
 import {emptyPermissions, MovePermissionSettings} from "./namespace/classes/move-permission";
 import {SectionHostComponent} from "./section-host/section-host.component";
@@ -78,6 +71,8 @@ import {Appearance, ThemeService} from "../shared/services/theme.service";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {LAYOUT_CHOICES} from "../_reusable-components/cell-cards/cell-layouts";
 import {corners} from "../shared/functions/cell-areas";
+import {builderPictures, picturesFrom} from "../_reusable-components/card/card-visuals";
+import {toGamePictures} from "./namespace/classes/card-pictures";
 
 /** The builder's pages, in menu order. */
 export type BuilderSection =
@@ -98,8 +93,7 @@ interface SectionLink {
     MatIconButton,
     ReactiveFormsModule,
     MatIcon,
-    MatCheckbox,
-    CardComponent,
+    EditDeckComponent,
     RuleComponent,
     FormsModule,
     MatTooltip,
@@ -130,10 +124,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   perspectiveOptions: PerspectiveOption[] = perspectiveOptions
   selectedVisibilityOption: VisibilityOption = this.visibilityOptions[0];
   itemStyles: Record<number, CssStyle[]> = {};
-  suitsForm: FormGroup;
-  suits = suitsList.slice(0, 4);
-  distinctCardsValues = getEnumValues(CardNameEnum);
-  selectedCards: GlobalCard[] = [];
+  /** What the Deck page edits; a new object makes the page load the game again. */
+  deckData: EditDeckData | null = null;
   userInfo: UserInfo
   showRoomId = false;
   players: Player[] = [];
@@ -278,6 +270,23 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  /** The Deck page changed something: the game follows at once (the page has no Apply). */
+  onDeckChanged(result: EditDeckResult) {
+    const deck = this.startingDeckArray;
+    deck.clear({emitEvent: false});
+    result.startingDeck.forEach(card => deck.push(this.fb.control(card), {emitEvent: false}));
+    this.gameForm.get('cardColumns').setValue(result.cardColumns, {emitEvent: false});
+    this.gameForm.get('variables').setValue(result.variables, {emitEvent: false});
+    this.gameForm.get('pictures').setValue(result.pictures, {emitEvent: false});
+    this.gameForm.updateValueAndValidity();
+    this.showBuilderPictures();
+  }
+
+  /** The cards drawn on the builder's pages show the pictures of the game being built. */
+  private showBuilderPictures() {
+    builderPictures.set(toGamePictures(this.gameForm.get('pictures').value));
+  }
+
   private buildSectionData(section: BuilderSection) {
     switch (section) {
       case 'players':
@@ -289,12 +298,25 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
           };
         });
         break;
+      case 'deck': {
+        const draft = this.gameForm.value;
+        this.deckData = {
+          startingDeck: draft.startingDeck ?? [],
+          cardColumns: draft.cardColumns ?? null,
+          variables: draft.variables ?? [],
+          players: draft.players ?? [],
+          pictures: draft.pictures ?? null,
+        };
+        break;
+      }
       case 'variables':
         this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
           const draft = this.gameForm.value;
+          const all: VariableDefinition[] = draft.variables ?? [];
           this.sectionData = {
-            startingDeck: draft.startingDeck ?? [],
-            variables: draft.variables ?? [],
+            // Card variables are edited on the Deck page; their ids stay taken.
+            variables: all.filter(v => v.scope !== VariableScopeEnum.Card),
+            takenIds: all.filter(v => v.scope === VariableScopeEnum.Card).map(v => v.id),
             players: draft.players ?? [],
             // Only creator-made teams: a player on their own is picked under "Specific players" instead.
             teams: (draft.teams ?? []).map((t: Team) => ({value: t.id, display: t.name})),
@@ -370,10 +392,9 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         break;
       case 'variables': {
         const r = result as EditVariablesResult;
-        this.gameForm.get('variables').setValue(r.variables);
-        // Card values typed by hand live on the deck cards (one copy of a card can differ from another).
-        if (r.startingDeck.length === this.startingDeckArray.length)
-          r.startingDeck.forEach((card, i) => this.startingDeckArray.at(i).setValue(card));
+        const cardVariables = ((this.gameForm.get('variables').value ?? []) as VariableDefinition[])
+          .filter(v => v.scope === VariableScopeEnum.Card);
+        this.gameForm.get('variables').setValue([...r.variables, ...cardVariables]);
         break;
       }
       case 'permissions':
@@ -421,7 +442,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
   get sectionGroups(): { title: string, links: SectionLink[] }[] {
     const draft = this.gameForm.value;
-    const variables = draft.variables?.length ?? 0;
+    // Card variables are on the Deck page
+    const variables = (draft.variables ?? []).filter((v: VariableDefinition) => v.scope !== VariableScopeEnum.Card).length;
     const modules = draft.modules?.length ?? 0;
     const make: SectionLink[] = [];
     if (this.variablesEnabled) make.push({id: 'variables', label: 'Variables', icon: 'data_object', count: String(variables)});
@@ -485,16 +507,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   fillDisplay(form: FormGroup) {
-    this.fillSelectedCards(form.value.startingDeck);
+    this.showBuilderPictures();
     this.fillGridStyles(form.value.grid);
-  }
-
-  fillSelectedCards(startingDeck: GlobalCard[]) {
-    this.selectedCards = startingDeck.map(card => {
-      const viewCard = {...distinctCardsValueObject[card.value]}
-      viewCard.suit = card.suit;
-      return viewCard;
-    });
   }
 
   listenToPlayers() {
@@ -538,13 +552,13 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit() {
+    picturesFrom.set('builder');
     this.library.load(); // also learns whether this server can add games to the library
     this.catalogService.enabledModules$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(enabled => {
       this.variablesEnabled = enabled.has('variables');
       this.permissionsEnabled = enabled.has('permissions');
     });
     this.listenToPlayers();
-    this.createSuitsForm()
     this.fillDisplay(this.gameForm);
     this.listenToUserInfo();
     this.refreshChecks();
@@ -675,45 +689,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     }, {} as Record<number, CssStyle[]>);
   }
 
-  get suitsFormArray() {
-    return this.suitsForm.get('suits') as FormArray;
-  }
-
-  createSuitsForm() {
-    this.suitsForm = this.fb.group({
-      suits: this.fb.array(this.suits.map(() => new FormControl(true)))
-    });
-    console.log(this.suitsForm.value);
-  }
-
-  onValueSelected(value: string | number) {
-    let currentCard: GlobalCard
-    if (value === CardNameEnum.JOKER) {
-      this.selectedCards.push(new GlobalCard(1, distinctCardsNameObject[value].value, SuitEnum.OTHER, 'Joker'));
-      this.startingDeckArray.push(this.fb.control(new CreateGameCard(distinctCardsNameObject[value].value, SuitEnum.OTHER)));
-    } else {
-      this.suitsFormArray.value.forEach((selected: boolean, index: number) => {
-        if (selected) {
-          this.selectedCards.push(new GlobalCard(1, distinctCardsNameObject[value].value, this.suits[index].value as SuitEnum, value as string));
-          this.startingDeckArray.push(this.fb.control(new CreateGameCard(distinctCardsNameObject[value].value, this.suits[index].value as SuitEnum)));
-        }
-      });
-    }
-    //to trigger the @input to change
-    this.selectedCards = [...this.selectedCards];
-  }
-
-  onCardSelectedFromLine(card: GlobalCard) {
-    const selectedCardIndex = this.selectedCards.findIndex(c => c === card);
-    if (selectedCardIndex >= 0) {
-      this.selectedCards = [...this.selectedCards.slice(0, selectedCardIndex), ...this.selectedCards.slice(selectedCardIndex + 1)];
-      this.startingDeckArray.removeAt(selectedCardIndex);
-    } else {
-      console.log("Card not found in the selected cards:", card);
-    }
-  }
-
-
   changeWidth(delta: number) {
     this.widthControl.setValue(this.widthControl.value + delta);
   }
@@ -794,7 +769,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   setCellLabel(index: number) {
     const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
     const label = this.labelText.trim();
-    const cell = grid[index] ?? {id: index, visibility: VisibilityEnum.All, visibleTo: [], visibleToTeams: []};
+    const cell = grid[index] ?? newCell(index);
     if (label) {
       cell.label = label;
     } else {
@@ -806,7 +781,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       grid[index] = cell;
     }
-    this.gameForm.setControl('grid', JsonToForm(grid));
+    this.saveGrid(grid);
   }
 
   /** Cells marked as not used, for the preview. */
@@ -824,7 +799,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Marks a cell as not used by the game, or as used again. */
   toggleCellUnused(index: number) {
     const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
-    const cell = grid[index] ?? {id: index, visibility: VisibilityEnum.All, visibleTo: [], visibleToTeams: []};
+    const cell = grid[index] ?? newCell(index);
     if (cell.unused) {
       delete cell.unused;
     } else {
@@ -835,7 +810,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       grid[index] = cell;
     }
-    this.gameForm.setControl('grid', JsonToForm(grid));
+    this.saveGrid(grid);
   }
 
 
@@ -875,7 +850,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       if (grid[index]?.mergeTo != null) {
         delete grid[index].mergeTo;
         if (isPlainCell(grid[index])) delete grid[index];
-        this.gameForm.setControl('grid', JsonToForm(grid));
+        this.saveGrid(grid);
       } else {
         this.mergeStart = index;
       }
@@ -893,115 +868,66 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         if (isPlainCell(grid[key])) delete grid[key];
       }
     }
-    const cell = grid[first] ?? {id: first, visibility: VisibilityEnum.All, visibleTo: [], visibleToTeams: []};
+    const cell = grid[first] ?? newCell(first);
     cell.mergeTo = last;
     grid[first] = cell;
-    this.gameForm.setControl('grid', JsonToForm(grid));
+    this.saveGrid(grid);
   }
 
   /** Layout tool: gives the clicked cell the chosen layout and take setting (Pile and Top card are the defaults). */
   paintLayout(index: number) {
     const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
-    const cell = grid[index] ?? {id: index, visibility: VisibilityEnum.All, visibleTo: [], visibleToTeams: []};
+    const cell = grid[index] ?? newCell(index);
     if (this.layoutChoice === 'pile') delete cell.layout; else cell.layout = this.layoutChoice;
     if (this.takeChoice === 'top') delete cell.take; else cell.take = this.takeChoice;
     if (isPlainCell(cell)) delete grid[index]; else grid[index] = cell;
-    this.gameForm.setControl('grid', JsonToForm(grid));
+    this.saveGrid(grid);
   }
 
+  /** Keeps the edited grid and redraws the colours of its cells. */
+  private saveGrid(grid: Record<number, GridItem>) {
+    this.gameForm.setControl('grid', JsonToForm(grid));
+    this.fillGridStyles(grid);
+  }
+
+  /**
+   * Paints who sees a cell. A cell that was never painted has no colour (everyone sees it), whatever else it has
+   * (a label, merged squares, a layout). Painting the same choice again takes the colour off:
+   * - All Players / No Players: paint it, or take it off when it's already that;
+   * - a player or a team: added to or removed from the ones who see the cell (on a cell painted All Players, a
+   *   player is taken out of everyone); removing the last one takes the colour off.
+   */
   changeCellVisibility(index: number) {
     const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
     const selected = this.selectedVisibilityOption;
     const teamId = typeof selected.value === 'string' && selected.value.startsWith('team:')
       ? Number(selected.value.slice(5)) : null;
-    const isSpecific = teamId === null && (selected.value as number) < 0;
+    const playerId = teamId === null && (selected.value as number) < 0 ? selected.value as number : null;
+    const toggle = (list: number[], id: number) => list.includes(id) ? list.filter(x => x !== id) : [...list, id];
+
+    const cell: GridItem = grid[index] ?? newCell(index);
+    const was = cell.visibility ?? null; // null: not painted
+    let players = was === VisibilityEnum.Specific ? [...(cell.visibleTo ?? [])] : [];
+    let teams = was === VisibilityEnum.Specific ? [...(cell.visibleToTeams ?? [])] : [];
+    let now: VisibilityEnum | null;
 
     if (teamId !== null) {
-      // A team: All/None become "only this team"; a specific cell toggles the team in or out.
-      const cell = grid[index] ?? {id: index, visibility: VisibilityEnum.None, visibleTo: [], visibleToTeams: []};
-      const teamsOfCell = cell.visibility === VisibilityEnum.Specific ? [...(cell.visibleToTeams ?? [])] : [];
-      const playersOfCell = cell.visibility === VisibilityEnum.Specific ? cell.visibleTo : [];
-      const toggled = teamsOfCell.includes(teamId) ? teamsOfCell.filter(id => id !== teamId) : [...teamsOfCell, teamId];
-      grid[index] = toggled.length === 0 && playersOfCell.length === 0
-        ? {id: index, visibility: VisibilityEnum.None, visibleTo: [], visibleToTeams: [], ...cellSettings(cell)}
-        : {id: index, visibility: VisibilityEnum.Specific, visibleTo: playersOfCell, visibleToTeams: toggled,
-          ...cellSettings(cell)};
-      this.itemStyles[index] = this.getStylesForGridItem(grid[index]);
-      this.gameForm.setControl('grid', JsonToForm(grid));
-      return;
-    }
-
-    // Use negative numeric IDs
-    const allPlayerIds = this.players.map(p => p.id); // [-1, -2, -3, ...]
-
-    let existing = grid[index];
-    if (!existing) {
-      existing = {
-        id: index,
-        visibility: isSpecific ? VisibilityEnum.Specific : selected.value as VisibilityEnum,
-        visibleTo: isSpecific ? [selected.value as number] : [],
-        visibleToTeams: [],
-      };
+      teams = toggle(teams, teamId);
+      now = players.length || teams.length ? VisibilityEnum.Specific : null;
+    } else if (playerId !== null) {
+      players = was === VisibilityEnum.All
+        ? this.players.map(p => p.id).filter(id => id !== playerId)
+        : toggle(players, playerId);
+      now = players.length || teams.length ? VisibilityEnum.Specific : null;
     } else {
-      if (selected.value === VisibilityEnum.All) {
-        if (existing.visibility === VisibilityEnum.All && isPlainCell({...existing, visibility: VisibilityEnum.All, visibleTo: [], visibleToTeams: []})) {
-          delete grid[index];
-          delete this.itemStyles[index];
-          // Convert back to form
-          this.gameForm.setControl('grid', JsonToForm(grid));
-          return;
-        }
-        existing.visibility = VisibilityEnum.All;
-        existing.visibleTo = [];
-        existing.visibleToTeams = [];
-
-      } else if (selected.value === VisibilityEnum.None) {
-        if (existing.visibility === VisibilityEnum.None && isPlainCell({...existing, visibility: VisibilityEnum.All, visibleTo: [], visibleToTeams: []})) {
-          delete grid[index];
-          delete this.itemStyles[index];
-          // Convert back to form
-          this.gameForm.setControl('grid', JsonToForm(grid));
-          return;
-        }
-        existing.visibility = VisibilityEnum.None;
-        existing.visibleTo = [];
-        existing.visibleToTeams = [];
-      } else if (isSpecific) {
-        if (existing.visibility === VisibilityEnum.All) {
-          existing.visibility = VisibilityEnum.Specific;
-          existing.visibleTo = allPlayerIds.filter(id => id !== selected.value);
-          existing.visibleToTeams = [];
-        } else if (existing.visibility === VisibilityEnum.None) {
-          existing.visibility = VisibilityEnum.Specific;
-          existing.visibleTo = [selected.value as number];
-          existing.visibleToTeams = [];
-        } else { // Specific
-          if (existing.visibleTo.includes(selected.value as number)) {
-            existing.visibleTo = existing.visibleTo.filter(id => id !== selected.value);
-          } else {
-            existing.visibleTo.push(selected.value as number);
-          }
-        }
-      }
+      now = was === selected.value ? null : selected.value as VisibilityEnum;
     }
 
-    // Grouping
-    if (existing.visibility === VisibilityEnum.Specific) {
-      if (existing.visibleTo.length === allPlayerIds.length) {
-        // existing.visibility = VisibilityEnum.All;
-        // existing.visibleTo = [];
-      } else if (existing.visibleTo.length === 0 && !(existing.visibleToTeams?.length)) {
-        existing.visibility = VisibilityEnum.None;
-        existing.visibleTo = [];
-        existing.visibleToTeams = [];
-      }
-    }
-
-    grid[index] = existing;
-    this.itemStyles[index] = this.getStylesForGridItem(existing);
-
-    // Convert the mutated grid back to a FormGroup
-    this.gameForm.setControl('grid', JsonToForm(grid));
+    if (now === null) delete cell.visibility; else cell.visibility = now;
+    cell.visibleTo = now === VisibilityEnum.Specific ? players : [];
+    cell.visibleToTeams = now === VisibilityEnum.Specific ? teams : [];
+    if (isPlainCell(cell)) delete grid[index]; else grid[index] = cell;
+    this.saveGrid(grid);
   }
 
   getStylesForGridItem(item: GridItem): CssStyle[] {

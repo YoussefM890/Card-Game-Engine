@@ -105,6 +105,14 @@ public static class FilterUtils
                 FilterCondition { VariableId: { } variableId } condition =>
                     (variableCondition ?? throw new ArgumentException("This filter can't use card variables here."))
                     (item!, variableId, condition.Operator, condition.Value),
+                // A card's Suit and Face Value are the game's Suit and Rank card variables (its own choices and
+                // their numbers), so they are answered the same way when the caller knows the game's cards.
+                FilterCondition condition when variableCondition != null && filterType == FilterEnum.Card =>
+                    variableCondition(item!,
+                        condition.PropertyId == PropertyEnum.Suit
+                            ? Card_Game_Engine.Engine.Variables.CardBuiltIns.SuitId
+                            : Card_Game_Engine.Engine.Variables.CardBuiltIns.RankId,
+                        condition.Operator, condition.Value),
                 FilterCondition condition => EvaluateCondition(item, condition, filterType),
                 _ => throw new ArgumentException("Invalid filter node type")
             };

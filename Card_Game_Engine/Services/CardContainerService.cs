@@ -17,7 +17,12 @@ public class CardContainerService
         _grid = room.Grid;
     }
 
-    public void SetStartingDeck(List<CreateNamespace.Card> startingDeck, int startingPosition = 0)
+    /// <summary>
+    /// Puts the starting deck on its cell: card ids 1, 2, 3... in deck order. A card whose value or suit isn't one
+    /// of the game's choices is refused (ArgumentException, in words).
+    /// </summary>
+    public void SetStartingDeck(List<CreateNamespace.Card> startingDeck, int startingPosition = 0,
+        Card_Game_Engine.Engine.Variables.CardColumns? columns = null)
     {
         // Validate that the grid has been initialized and position is valid
         if (_grid == null || _grid.Count == 0)
@@ -32,8 +37,21 @@ public class CardContainerService
                 $"Starting position {startingPosition} is out of range. Grid has {_grid.Count} items.");
         }
 
+        columns ??= Card_Game_Engine.Engine.Variables.CardColumns.Standard;
+        foreach (var (card, index) in startingDeck.Select((c, i) => (c, i)))
+        {
+            if (columns.Rank is { } rank && rank.Options.All(o => o.Id != card.Value))
+                throw new ArgumentException(
+                    $"Card {index + 1} of the deck has the value {card.Value}, which isn't one of this game's " +
+                    $"{rank.Name} choices ({string.Join(", ", rank.Options.Select(o => $"{o.Id} {o.Name}"))}).");
+            if (columns.Suit is { } suit && suit.Options.All(o => o.Id != card.Suit))
+                throw new ArgumentException(
+                    $"Card {index + 1} of the deck has the suit {card.Suit}, which isn't one of this game's " +
+                    $"{suit.Name} choices ({string.Join(", ", suit.Options.Select(o => $"{o.Id} {o.Name}"))}).");
+        }
+
         _grid[startingPosition].Cards = startingDeck
-            .Select((createCard, index) => createCard.ToGlobalCard(index + 1, null, CardVisibilityEnum.Cell))
+            .Select((createCard, index) => createCard.ToGlobalCard(index + 1, columns, CardVisibilityEnum.Cell))
             .ToList();
     }
 

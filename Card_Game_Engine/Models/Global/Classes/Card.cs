@@ -5,31 +5,49 @@ namespace Card_Game_Engine.Models.Global.Classes;
 public class Card
 {
     // Constructor
-    public Card(int? id = null, int? value = null, SuitEnum? suit = null, string? name = null,
+    public Card(int? id = null, int? value = null, int? suit = null, string? name = null,
         CardVisibilityEnum? visibility = null, bool? isPlayable = null)
     {
         FaceValue = value ?? 1;
-        if (FaceValue < 1 || FaceValue > 14)
-            throw new ArgumentOutOfRangeException(nameof(value), "Value must be between 1 and 13.");
-
         Id = id ?? 1;
-        Suit = suit ?? SuitEnum.Hearts;
-        Name = name ?? DefaultName(FaceValue, Suit);
+        Suit = suit ?? (int)SuitEnum.Hearts;
+        Name = name ?? Card_Game_Engine.Engine.Variables.CardColumns.Standard.CardName(FaceValue, Suit);
         Visibility = visibility ?? CardVisibilityEnum.Cell;
         IsPlayable = isPlayable ?? true;
+        Face = StandardFace(FaceValue, Suit);
     }
 
-    /// <summary>"Queen of Spades", "7 of Clubs", "Joker": what players, bots and the [Name] card variable read.</summary>
-    public static string DefaultName(int faceValue, SuitEnum suit)
-    {
-        var rank = Card_Game_Engine.Engine.Variables.CardBuiltIns.RankName(faceValue);
-        return faceValue == 14 || suit == SuitEnum.Other ? rank : $"{rank} of {suit}";
-    }
+    /// <summary>
+    /// The picture of a standard card: "std:12:4" is the Queen of Spades. Empty when the value or the suit is one
+    /// of a game's own (no standard picture exists): the card then shows its name.
+    /// </summary>
+    public static string StandardFace(int value, int suit) =>
+        value is >= 1 and <= 14 && suit is >= 1 and <= 5 ? $"std:{value}:{suit}" : "";
 
     public int Id { get; set; }
+
+    /// <summary>The card's Rank: an option id of the game's Rank variable (1-14 are Ace to Joker).</summary>
     public int FaceValue { get; set; }
-    public SuitEnum Suit { get; set; }
+
+    /// <summary>The card's Suit: an option id of the game's Suit variable (1-5 are Hearts to Other).</summary>
+    public int Suit { get; set; }
+
+    /// <summary>"Queen of Spades", "Crimson 7": what players, bots and the [Name] card variable read.</summary>
     public string Name { get; set; }
+
+    /// <summary>
+    /// The card's picture, which has nothing to do with its values: "std:value:suit" (a standard card's picture,
+    /// drawn in the viewer's face style), "pic:id" (one of the game's own pictures) or empty (no picture: the
+    /// card shows its name). Changing a card's Rank or Suit doesn't change it.
+    /// </summary>
+    public string Face { get; set; }
+
+    /// <summary>
+    /// What players read when they point at the card face up: the card variables they may see, one "Name: value"
+    /// per line. Null when there is nothing to add to the picture.
+    /// </summary>
+    public string? Info { get; set; }
+
     public CardVisibilityEnum Visibility { get; set; }
     public bool IsPlayable { get; set; }
     public List<int> VisibleTo { get; set; } = new List<int>(); // List of player IDs who can see this card

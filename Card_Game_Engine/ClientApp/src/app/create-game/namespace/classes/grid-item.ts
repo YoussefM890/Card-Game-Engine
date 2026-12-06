@@ -2,7 +2,8 @@ import {VisibilityEnum} from "../enums/visibility.enum";
 
 export class GridItem {
   id: number;
-  visibility: VisibilityEnum;
+  /** Who sees the cell's cards. Left out = never painted: everyone sees it, and the builder shows no colour. */
+  visibility?: VisibilityEnum;
   visibleTo: number[];
   /** Teams whose members see this cell (Specific visibility). */
   visibleToTeams?: number[];
@@ -18,20 +19,13 @@ export class GridItem {
   take?: string | null;
 }
 
-/** A cell entry that says nothing beyond the defaults (visible to all, no label...): the grid can drop it. */
+/** A cell entry that says nothing (never painted, no label, not merged...): the grid can drop it. */
 export function isPlainCell(cell: GridItem): boolean {
   return !cell.label && !cell.unused && cell.mergeTo == null && !cell.layout && !cell.take &&
-    (cell.visibility === undefined || cell.visibility === 2) && !cell.visibleTo?.length && !cell.visibleToTeams?.length;
+    cell.visibility == null && !cell.visibleTo?.length && !cell.visibleToTeams?.length;
 }
 
-/** The settings a cell keeps when its visibility is repainted. */
-export function cellSettings(cell: GridItem | undefined): Partial<GridItem> {
-  if (!cell) return {};
-  const keep: Partial<GridItem> = {};
-  if (cell.label) keep.label = cell.label;
-  if (cell.unused) keep.unused = true;
-  if (cell.mergeTo != null) keep.mergeTo = cell.mergeTo;
-  if (cell.layout) keep.layout = cell.layout;
-  if (cell.take) keep.take = cell.take;
-  return keep;
+/** A cell entry for a tool to fill in: no visibility of its own (see GridItem.visibility). */
+export function newCell(id: number): GridItem {
+  return {id, visibleTo: [], visibleToTeams: []};
 }

@@ -5,7 +5,8 @@ namespace Card_Game_Engine.Models.CreateGame.Classes;
 public class GridItem
 {
     public int Id { get; set; }
-    public GridItemVisibility Visibility { get; set; }
+    /// <summary>Who sees the cell's cards. A cell that doesn't say is seen by everyone.</summary>
+    public GridItemVisibility Visibility { get; set; } = GridItemVisibility.Visible;
     public List<int> VisibleTo { get; set; } = new();
 
     /// <summary>Teams whose members see this cell (Specific visibility), besides the VisibleTo players.</summary>

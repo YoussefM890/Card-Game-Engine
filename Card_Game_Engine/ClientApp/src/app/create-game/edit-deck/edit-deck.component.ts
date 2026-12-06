@@ -1,0 +1,886 @@
+import {NgTemplateOutlet} from "@angular/common";
+import {Component, DestroyRef, OnChanges, inject, input, output} from '@angular/core';
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {FormsModule} from "@angular/forms";
+import {CdkDragDrop, DragDropModule, moveItemInArray} from "@angular/cdk/drag-drop";
+import {MatButton, MatIconButton} from "@angular/material/button";
+import {MatCheckbox} from "@angular/material/checkbox";
+import {MatFormField, MatHint, MatLabel} from "@angular/material/form-field";
+import {MatIcon} from "@angular/material/icon";
+import {MatInput} from "@angular/material/input";
+import {MatOption, MatSelect} from "@angular/material/select";
+import {MatTooltip} from "@angular/material/tooltip";
+import {debounceTime, Subject} from "rxjs";
+import {CardComponent} from "../../_reusable-components/card/card.component";
+import {PictureFit, standardFace} from "../../_reusable-components/card/card-visuals";
+import {GameCheckService} from "../../shared/services/game-check.service";
+import {Card as DeckCard} from "../namespace/classes/card";
+import {
+  CardColumnSettings, CardOption, ColumnKey, COLUMN_KEYS, FIRST_OWN_OPTION_ID, JOKER_ID, NO_SUIT_ID, ResolvedColumn,
+  ResolvedColumns, STANDARD_COLOR_RULE, STANDARD_OPTIONS, cardNameOf, columnsToSettings, resolveColumn, resolveColumns,
+} from "../namespace/classes/card-columns";
+import {
+  GamePictureSettings, PICTURE_LIMITS, pictureNamedLike, pictureSlug, pictureWords, picturesSize, readPictureFile
+} from "../namespace/classes/card-pictures";
+import {
+  AudienceEnum, VariableDefinition, VariableOption, VariableScopeEnum, VariableTypeEnum, variableTypeOptions
+} from "../namespace/classes/variable";
+
+/** What the Deck page reads when it opens. */
+export interface EditDeckData {
+  startingDeck: DeckCard[];
+  cardColumns: CardColumnSettings | null;
+  /** Every variable of the game: the page edits the ones that belong to each card and leaves the rest alone. */
+  variables: VariableDefinition[];
+  players: { id: number, role: string }[];
+  pictures: GamePictureSettings | null;
+}
+
+/** What it hands back after every change (the page has no Apply: it is kept as you edit, like rules). */
+export interface EditDeckResult {
+  startingDeck: DeckCard[];
+  cardColumns: CardColumnSettings | null;
+  variables: VariableDefinition[];
+  pictures: GamePictureSettings | null;
+}
+
+/** A deck card as the page draws it. */
+interface CardView {
+  value: number;
+  suit: number;
+  name: string;
+  face?: string | null;
+  isFaceUp: true;
+}
+
+/** One of the game's own pictures as the page lists it. */
+interface PictureView {
+  id: string;
+  /** How many deck cards show it. */
+  cards: number;
+  card: CardView;
+}
+
+/** A picture the card being edited can show, drawn on that card so it can be picked by eye. */
+interface PictureOption {
+  /** "standard", "none", or the picture itself ("pic:crimson-7"). */
+  choice: string;
+  label: string;
+  hint: string;
+  card: CardView;
+}
+
+/** One row of the card values table: one copy of a card in the deck. */
+interface CardRow {
+  index: number;
+  name: string;
+  values: Record<number, string>;
+}
+
+const COLUMN_HELP: Record<ColumnKey, string> = {
+  rank: 'What the card is: Ace, 7, King, or a value of your own like Skip. Each choice counts as a number in formulas.',
+  suit: 'The group the card belongs to: Hearts, Spades, or groups of your own like colours.',
+  color: 'Red for Hearts and Diamonds, Black for Clubs and Spades, None for the rest.',
+};
+
+/**
+ * The Deck page: everything about the game's cards. What a card has (Rank, Suit and Color, which every game starts
+ * with and may change, plus the game's own card variables), and the cards themselves: add them by ticking suits and
+ * clicking a value, click a card to give it its own name and values.
+ */
+@Component({
+  selector: 'app-edit-deck',
+  imports: [
+    FormsModule, DragDropModule, MatButton, MatIconButton, MatCheckbox, MatFormField, MatHint, MatLabel, MatIcon,
+    MatInput, MatSelect, MatOption, MatTooltip, CardComponent, NgTemplateOutlet,
+  ],
+  templateUrl: './edit-deck.component.html',
+  styleUrl: './edit-deck.component.scss'
+})
+export class EditDeckComponent implements OnChanges {
+  private checker = inject(GameCheckService);
+  private destroyRef = inject(DestroyRef);
+
+  /** The game to edit. A new object loads it again (opening the page, an import, the AI loading a game). */
+  readonly data = input.required<EditDeckData>();
+  readonly changed = output<EditDeckResult>();
+
+  readonly keys = COLUMN_KEYS;
+  readonly help = COLUMN_HELP;
+  readonly types = VariableTypeEnum;
+  /** A card holds a number, a yes/no or a choice; players and player lists make no sense for a card. */
+  readonly typeOptions = variableTypeOptions.filter(o =>
+    o.value !== VariableTypeEnum.Player && o.value !== VariableTypeEnum.PlayerList);
+
+  columns: ResolvedColumns = resolveColumns(null);
+  cardVariables: VariableDefinition[] = [];
+  deck: DeckCard[] = [];
+  views: CardView[] = [];
+  /** The deck position of the card being edited. */
+  selected: number | null = null;
+
+  /** The game's own card pictures. */
+  pictures: GamePictureSettings = {items: {}};
+  pictureViews: PictureView[] = [];
+  /** The pictures the card being edited can show, its own kind first. */
+  pictureOptions: PictureOption[] = [];
+  pictureFilter = '';
+  /** Said under the card being edited when its picture took the card's name. */
+  editorNote = '';
+  /** What the last upload did, and what went wrong with it. */
+  pictureNote = '';
+  pictureProblems: string[] = [];
+  readonly fits: { value: PictureFit, name: string, help: string }[] = [
+    {value: 'fit', name: 'Fit', help: 'The whole picture is shown; a colour fills what it leaves free.'},
+    {value: 'fill', name: 'Fill', help: 'The picture covers the card; what sticks out is cut off.'},
+    {value: 'stretch', name: 'Stretch', help: 'The picture is pulled to the card\'s shape.'},
+  ];
+  /** A face-down card, to show the game's own back. */
+  readonly backView = {value: 0, suit: 0, name: 'Card back', isFaceUp: false};
+
+  /** Suits ticked in "Add cards". */
+  tickedSuits = new Set<number>();
+  /** Choices ticked in "Add cards" for the game's own Choice card variables: variable id → option ids. */
+  tickedChoices: Record<number, Set<number>> = {};
+  addHint = '';
+
+  /** The card values table: every deck card's value of every card variable, worked out by the server. */
+  cardTable = {
+    loading: false,
+    columns: [] as { id: number, name: string }[],
+    rows: [] as CardRow[],
+    problems: [] as string[],
+  };
+
+  private otherVariables: VariableDefinition[] = [];
+  private players: { id: number, role: string }[] = [];
+  private readonly refreshes = new Subject<void>();
+  private requestNo = 0;
+
+  constructor() {
+    this.refreshes.pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshCardValues());
+  }
+
+  ngOnChanges(): void {
+    const data = this.data();
+    const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value ?? null));
+    this.columns = resolveColumns(copy(data.cardColumns));
+    const variables: VariableDefinition[] = copy(data.variables) ?? [];
+    this.cardVariables = variables.filter(v => v.scope === VariableScopeEnum.Card);
+    this.otherVariables = variables.filter(v => v.scope !== VariableScopeEnum.Card);
+    for (const variable of this.cardVariables) {
+      variable.options ??= [];
+      variable.exceptions ??= [];
+      variable.visibility ??= {audiences: [AudienceEnum.All], playerIds: [], teamIds: []};
+    }
+    this.deck = copy(data.startingDeck) ?? [];
+    this.players = data.players ?? [];
+    // The pictures are long texts that never change in place: share them instead of copying
+    this.pictures = {...(data.pictures ?? {}), items: {...(data.pictures?.items ?? {})}};
+    this.pictureNote = '';
+    this.pictureProblems = [];
+    this.selected = null;
+    this.editorNote = '';
+    this.pictureFilter = '';
+    this.tickedSuits = new Set(this.columns.suit.options.filter(o => o.id !== NO_SUIT_ID).map(o => o.id));
+    this.tickedChoices = {};
+    this.rebuildViews();
+    this.refreshCardValues();
+  }
+
+  // ---------- what a card has: Rank, Suit, Color ----------
+
+  column(key: ColumnKey): ResolvedColumn {
+    return this.columns[key];
+  }
+
+  /** Nothing about the column differs from what every game starts with. */
+  isStandard(key: ColumnKey): boolean {
+    return columnsToSettings({...resolveColumns(null), [key]: this.columns[key]} as ResolvedColumns) === null;
+  }
+
+  resetColumn(key: ColumnKey) {
+    const column = this.columns[key];
+    if (key !== 'color') {
+      const standard = new Set(STANDARD_OPTIONS[key].map(o => o.id));
+      const lost = this.deck.filter(card => !standard.has(key === 'rank' ? card.value : card.suit)).length;
+      if (lost > 0 && !confirm(`${lost} ${lost === 1 ? 'card uses' : 'cards use'} a choice of your own. ` +
+        `Go back to the standard ${column.standardName} and remove ${lost === 1 ? 'that card' : 'those cards'}?`)) return;
+      this.deck = this.deck.filter(card => standard.has(key === 'rank' ? card.value : card.suit));
+      this.selected = null;
+    }
+    this.columns[key] = resolveColumn(key, null);
+    this.afterOptionsChange(key);
+  }
+
+  /** Rank choices show their number; Suit and Color choices simply count by their place in the list. */
+  showsNumbers(key: ColumnKey): boolean {
+    return key === 'rank';
+  }
+
+  /** Color worked out by the game's own value and exceptions (not the standard way). */
+  get ownColor(): boolean {
+    const color = this.columns.color;
+    return !!color.initialValue?.trim() || color.exceptions.length > 0;
+  }
+
+  /** Writes the standard Color out as a value and exceptions the creator can then change. */
+  customizeColor() {
+    const color = this.columns.color;
+    color.initialValue = STANDARD_COLOR_RULE.initialValue;
+    color.exceptions = STANDARD_COLOR_RULE.exceptions.map(e => ({...e}));
+    this.emit();
+  }
+
+  cardsUsing(key: ColumnKey, option: CardOption): number {
+    if (key === 'color') return 0;
+    return this.deck.filter(card => (key === 'rank' ? card.value : card.suit) === option.id).length;
+  }
+
+  addOption(key: ColumnKey) {
+    const column = this.columns[key];
+    const id = Math.max(FIRST_OWN_OPTION_ID - 1, ...column.options.map(o => o.id)) + 1;
+    const taken = new Set(column.options.map(o => o.name.toLowerCase()));
+    let n = column.options.length + 1;
+    while (taken.has(`choice ${n}`)) n++;
+    column.options.push({id, name: `Choice ${n}`, number: Math.max(0, ...column.options.map(o => o.number ?? 0)) + 1});
+    this.afterOptionsChange(key);
+  }
+
+  /** Standard choices the game removed, offered to add back (they keep their standard id and picture). */
+  missingStandard(key: ColumnKey): CardOption[] {
+    const have = new Set(this.columns[key].options.map(o => o.id));
+    return STANDARD_OPTIONS[key].filter(o => !have.has(o.id));
+  }
+
+  addStandardBack(key: ColumnKey, option: CardOption) {
+    const column = this.columns[key];
+    const taken = column.options.some(o => o.name.toLowerCase() === option.name.toLowerCase());
+    column.options.push({...option, name: taken ? `${option.name} (standard)` : option.name});
+    this.afterOptionsChange(key);
+  }
+
+  removeOption(key: ColumnKey, index: number) {
+    const column = this.columns[key];
+    const option = column.options[index];
+    const used = this.cardsUsing(key, option);
+    if (used > 0) {
+      if (!confirm(`${used} ${used === 1 ? 'card' : 'cards'} in the deck ${used === 1 ? 'is' : 'are'} ` +
+        `"${option.name}". Remove the choice and ${used === 1 ? 'that card' : 'those cards'}?`)) return;
+      this.deck = this.deck.filter(card => (key === 'rank' ? card.value : card.suit) !== option.id);
+      this.selected = null;
+    }
+    column.options.splice(index, 1);
+    this.afterOptionsChange(key);
+  }
+
+  dropOption(key: ColumnKey, event: CdkDragDrop<unknown>) {
+    if (event.previousIndex === event.currentIndex) return;
+    moveItemInArray(this.columns[key].options, event.previousIndex, event.currentIndex);
+    this.afterOptionsChange(key);
+  }
+
+  private afterOptionsChange(key: ColumnKey) {
+    const column = this.columns[key];
+    // Suit and Color choices count by their place in the list (what sorting by them follows).
+    if (!this.showsNumbers(key)) column.options.forEach((o, i) => o.number = i + 1);
+    if (key === 'suit') {
+      const have = new Set(column.options.map(o => o.id));
+      this.tickedSuits = new Set([...this.tickedSuits].filter(id => have.has(id)));
+    }
+    this.emit();
+  }
+
+  setOff(key: ColumnKey, off: boolean) {
+    this.columns[key].off = off;
+    this.emit();
+  }
+
+  // ---------- what a card has: the game's own card variables ----------
+
+  addVariable() {
+    const ids = [...this.cardVariables, ...this.otherVariables].map(v => v.id);
+    const id = ids.length ? Math.max(...ids) + 1 : 1;
+    const taken = new Set([...this.cardVariables, ...this.otherVariables].map(v => v.name.toLowerCase()));
+    let name = 'Points';
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `Card value ${n}`;
+    this.cardVariables.push({
+      id, name, type: VariableTypeEnum.Number, scope: VariableScopeEnum.Card, initialValue: '0', options: [],
+      exceptions: [], visibility: {audiences: [AudienceEnum.All], playerIds: [], teamIds: []},
+    });
+    this.emit();
+  }
+
+  removeVariable(index: number) {
+    const [removed] = this.cardVariables.splice(index, 1);
+    for (const card of this.deck) if (card.values) delete card.values[removed.id];
+    delete this.tickedChoices[removed.id];
+    this.emit();
+  }
+
+  onTypeChange(variable: VariableDefinition) {
+    switch (variable.type) {
+      case VariableTypeEnum.Number:
+        variable.initialValue = '0';
+        break;
+      case VariableTypeEnum.Boolean:
+        variable.initialValue = 'false';
+        break;
+      case VariableTypeEnum.Enum:
+        if (variable.options.length === 0) {
+          this.addChoice(variable, false);
+          this.addChoice(variable, false);
+        }
+        variable.initialValue = variable.options[0].name;
+        break;
+    }
+    this.emit();
+  }
+
+  addChoice(variable: VariableDefinition, emit = true) {
+    const id = Math.max(0, ...variable.options.map(o => o.id)) + 1;
+    variable.options.push({id, name: 'Choice ' + id});
+    if (emit) this.emit();
+  }
+
+  /** A renamed choice keeps the cards that were given it by hand. */
+  renameChoice(variable: VariableDefinition, option: VariableOption, name: string) {
+    const before = option.name;
+    option.name = name;
+    for (const card of this.deck) if (card.values?.[variable.id] === before) card.values[variable.id] = name;
+    if (variable.initialValue === before) variable.initialValue = name;
+    this.emit();
+  }
+
+  removeChoice(variable: VariableDefinition, index: number) {
+    const [removed] = variable.options.splice(index, 1);
+    this.tickedChoices[variable.id]?.delete(removed.id);
+    this.emit();
+  }
+
+  dropChoice(variable: VariableDefinition, event: CdkDragDrop<unknown>) {
+    if (event.previousIndex === event.currentIndex) return;
+    moveItemInArray(variable.options, event.previousIndex, event.currentIndex);
+    this.emit();
+  }
+
+  addException(target: { exceptions?: { when: string, value: string }[] }) {
+    (target.exceptions ??= []).push({when: '', value: ''});
+    this.emit();
+  }
+
+  removeException(target: { exceptions?: { when: string, value: string }[] }, index: number) {
+    target.exceptions.splice(index, 1);
+    this.emit();
+  }
+
+  playersSee(variable: VariableDefinition): boolean {
+    return (variable.visibility?.audiences ?? []).includes(AudienceEnum.All);
+  }
+
+  setPlayersSee(variable: VariableDefinition, see: boolean) {
+    variable.visibility = {audiences: see ? [AudienceEnum.All] : [], playerIds: [], teamIds: []};
+    this.emit();
+  }
+
+  /** How many cards have a value typed by hand for this variable. */
+  pinCount(variable: VariableDefinition): number {
+    return this.deck.filter(card => card.values?.[variable.id] !== undefined).length;
+  }
+
+  // ---------- the cards ----------
+
+  /** The game's own Choice card variables: their choices can be ticked when adding cards. */
+  get choiceVariables(): VariableDefinition[] {
+    return this.cardVariables.filter(v => v.type === VariableTypeEnum.Enum && v.options.length > 0);
+  }
+
+  toggleSuit(id: number, on: boolean) {
+    on ? this.tickedSuits.add(id) : this.tickedSuits.delete(id);
+  }
+
+  isChoiceTicked(variable: VariableDefinition, option: VariableOption): boolean {
+    return this.tickedChoices[variable.id]?.has(option.id) ?? false;
+  }
+
+  toggleChoice(variable: VariableDefinition, option: VariableOption, on: boolean) {
+    const ticked = this.tickedChoices[variable.id] ??= new Set<number>();
+    on ? ticked.add(option.id) : ticked.delete(option.id);
+  }
+
+  /**
+   * Adds the cards of one value: one per ticked suit (a Joker, or any value when no suit is ticked, is a card
+   * without a suit), times every combination of the ticked choices of the game's own Choice card variables.
+   */
+  addCards(rank: CardOption | null) {
+    this.addHint = '';
+    const value = rank?.id ?? 1;
+    const suitColumn = this.columns.suit;
+    const hasNoSuit = suitColumn.off || suitColumn.options.some(o => o.id === NO_SUIT_ID);
+    let suits = suitColumn.off ? [] : suitColumn.options.filter(o => this.tickedSuits.has(o.id)).map(o => o.id);
+    if (rank?.id === JOKER_ID && hasNoSuit) suits = [NO_SUIT_ID];
+    if (suits.length === 0) {
+      if (!hasNoSuit) {
+        this.addHint = `Tick at least one ${suitColumn.name.toLowerCase()} first.`;
+        return;
+      }
+      suits = [NO_SUIT_ID];
+    }
+
+    let combos: Record<number, string>[] = [{}];
+    for (const variable of this.choiceVariables) {
+      const ticked = variable.options.filter(o => this.isChoiceTicked(variable, o));
+      if (ticked.length === 0) continue;
+      combos = combos.flatMap(combo => ticked.map(o => ({...combo, [variable.id]: o.name})));
+    }
+
+    for (const suit of suits)
+      for (const combo of combos) {
+        const card = new DeckCard(value, suit);
+        // With Rank switched off a card has no rank to show: it gets no standard picture (that would be an Ace,
+        // the first rank, which every card still stores underneath) and shows its name until it gets a picture.
+        const face = this.pictureForNew(card) ?? (rank ? undefined : 'none');
+        if (face) card.face = face;
+        if (Object.keys(combo).length) card.values = {...combo};
+        this.deck.push(card);
+      }
+    this.emit();
+  }
+
+  /**
+   * The picture a card just added starts with, so it isn't a blank card when its kind already has one: what the
+   * cards like it in the deck show (same rank, suit and name; most of them, so one card changed by hand doesn't
+   * decide), else the game's picture named like it. Undefined: its standard picture.
+   */
+  private pictureForNew(card: DeckCard): string | undefined {
+    const named = pictureNamedLike(cardNameOf(card, this.columns), Object.keys(this.pictures.items));
+    const twins = this.deck.filter(other => other.value === card.value && other.suit === card.suit
+      && (other.name?.trim() ?? '') === (card.name?.trim() ?? ''));
+    if (twins.length === 0) return named ? 'pic:' + named : undefined;
+    const counts = new Map<string, number>();
+    for (const twin of twins) counts.set(twin.face ?? '', (counts.get(twin.face ?? '') ?? 0) + 1);
+    const most = Math.max(...counts.values());
+    const leading = [...counts].filter(([, count]) => count === most).map(([face]) => face);
+    return (named && leading.includes('pic:' + named) ? 'pic:' + named : leading[0]) || undefined;
+  }
+
+  select(index: number) {
+    this.selected = this.selected === index ? null : index;
+    this.editorNote = '';
+    this.pictureFilter = '';
+    this.rebuildPictureOptions();
+  }
+
+  get selectedCard(): DeckCard | null {
+    return this.selected === null ? null : this.deck[this.selected] ?? null;
+  }
+
+  removeCard(index: number, event?: Event) {
+    event?.stopPropagation();
+    this.deck.splice(index, 1);
+    if (this.selected !== null) {
+      if (this.selected === index) this.selected = null;
+      else if (this.selected > index) this.selected--;
+    }
+    this.emit();
+  }
+
+  duplicateSelected() {
+    const card = this.selectedCard;
+    if (!card) return;
+    const copy: DeckCard = JSON.parse(JSON.stringify(card));
+    this.deck.splice(this.selected + 1, 0, copy);
+    this.selected++;
+    this.emit();
+  }
+
+  clearDeck() {
+    if (!confirm(`Remove all ${this.deck.length} cards from the deck?`)) return;
+    this.deck = [];
+    this.selected = null;
+    this.emit();
+  }
+
+  /** The name a card gets when it has none of its own. */
+  autoName(card: DeckCard): string {
+    return cardNameOf({value: card.value, suit: card.suit}, this.columns);
+  }
+
+  setName(card: DeckCard, name: string) {
+    if (name.trim()) card.name = name;
+    else delete card.name;
+    this.emit();
+  }
+
+  /**
+   * Changes a card's rank or suit. Its picture has nothing to do with its values, so a card that showed a
+   * standard picture keeps that picture.
+   */
+  setValue(card: DeckCard, field: 'value' | 'suit', id: number) {
+    if (card.face === undefined || card.face === null) {
+      const picture = standardFace(card.value, card.suit);
+      if (picture) card.face = picture;
+    }
+    card[field] = id;
+    this.emit();
+  }
+
+  // ---------- the game's own pictures ----------
+
+  get hasPictures(): boolean {
+    return this.pictureViews.length > 0;
+  }
+
+  /** "850 KB of 3 MB": how much room the pictures kept in the game take. */
+  get picturesRoom(): string {
+    const used = picturesSize(this.pictures.items);
+    return `${used >= 1_000_000 ? (used / 1_000_000).toFixed(1) + ' MB' : Math.round(used / 1000) + ' KB'} of ${this.picturesMaxMb} MB`;
+  }
+
+  readonly picturesMaxMb = PICTURE_LIMITS.total / 1_000_000;
+
+  /** The first card that shows one of the game's pictures (else the first picture): what Fit, Fill and Stretch are tried on. */
+  get previewCard(): CardView | null {
+    return this.views.find(v => v.face?.startsWith('pic:') && this.pictures.items[v.face.slice(4)])
+      ?? this.pictureViews[0]?.card ?? null;
+  }
+
+  /**
+   * Adds picture files. A file named like a card goes on every card of that name ("crimson-7.svg" on Crimson 7),
+   * one named "back" becomes the back of every card; a file named like a picture the game has replaces it.
+   */
+  async addPictureFiles(input: HTMLInputElement) {
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (files.length === 0) return;
+    const problems: string[] = [];
+    const added: string[] = [];
+    for (const file of files) {
+      const id = pictureSlug(file.name);
+      try {
+        if (!id) throw new Error('needs a name made of letters or digits');
+        const source = await readPictureFile(file);
+        const others = picturesSize(this.pictures.items) - (this.pictures.items[id]?.length ?? 0);
+        if (others + source.length > PICTURE_LIMITS.total)
+          throw new Error(`doesn't fit any more: a game's pictures may be ${this.picturesMaxMb} MB together`);
+        if (!this.pictures.items[id] && Object.keys(this.pictures.items).length >= PICTURE_LIMITS.count)
+          throw new Error(`is one too many: a game may have ${PICTURE_LIMITS.count} pictures`);
+        this.pictures.items[id] = source;
+        added.push(id);
+      } catch (e: any) {
+        problems.push(`${file.name} ${e?.message ?? 'could not be read'}.`);
+      }
+    }
+    const matched = this.matchPictures(added);
+    if (added.includes('back')) this.pictures.back = 'back';
+    const unmatched = added.filter(id => id !== this.pictures.back && !this.deck.some(card => card.face === 'pic:' + id));
+    this.pictureProblems = problems;
+    this.pictureNote = added.length === 0 ? '' :
+      `${added.length} ${added.length === 1 ? 'picture' : 'pictures'} added` +
+      (matched ? `, on ${matched} ${matched === 1 ? 'card' : 'cards'} named like ${added.length === 1 ? 'it' : 'them'}` : '') +
+      (added.includes('back') ? ', "back" is now the back of every card' : '') + '.' +
+      (unmatched.length ? ` No card is named like ${unmatched.slice(0, 6).join(', ')}${unmatched.length > 6 ? ', ...' : ''}: ` +
+        'click a card and pick its picture.' : '');
+    this.emit();
+  }
+
+  /**
+   * Puts pictures on the cards named like them: exactly, or made of the same words in another order
+   * ("7_crimson.png" on Crimson 7). Returns how many cards got one.
+   */
+  private matchPictures(ids: string[]): number {
+    let matched = 0;
+    for (const card of this.deck) {
+      const id = pictureNamedLike(cardNameOf(card, this.columns), ids);
+      if (!id) continue;
+      card.face = 'pic:' + id;
+      matched++;
+    }
+    return matched;
+  }
+
+  /**
+   * A picture is called like the card it is on, so cards of that name added later find it. One that carries
+   * another name (a file called anything, a card or a choice renamed since) takes the card's name when that is
+   * clear: every card showing it has the same name, no card is named like the picture, and no other picture has
+   * that name. A name made of the card's words in another order is left alone: the card finds it as it is.
+   * Returns old name → new name.
+   */
+  private namePicturesLikeTheirCards(): Map<string, string> {
+    const renamed = new Map<string, string>();
+    const shownOn = new Map<string, Set<string>>();
+    const cardNames = new Set<string>();
+    for (const card of this.deck) {
+      const name = pictureSlug(cardNameOf(card, this.columns));
+      cardNames.add(pictureWords(name));
+      if (!card.face?.startsWith('pic:')) continue;
+      const id = card.face.slice(4);
+      if (!shownOn.has(id)) shownOn.set(id, new Set());
+      shownOn.get(id)!.add(name);
+    }
+    for (const [id, names] of shownOn) {
+      const [name] = names;
+      if (names.size !== 1 || !name || cardNames.has(pictureWords(id))) continue;
+      if (!this.pictures.items[id] || this.pictures.items[name]) continue;
+      this.pictures.items[name] = this.pictures.items[id];
+      delete this.pictures.items[id];
+      if (this.pictures.back === id) this.pictures.back = name;
+      for (const card of this.deck) if (card.face === 'pic:' + id) card.face = 'pic:' + name;
+      renamed.set(id, name);
+    }
+    return renamed;
+  }
+
+  /** Goes over every picture again: for cards added or renamed after their pictures. */
+  matchAllPictures() {
+    const matched = this.matchPictures(Object.keys(this.pictures.items));
+    this.pictureProblems = [];
+    this.pictureNote = `${matched} ${matched === 1 ? 'card has' : 'cards have'} a picture named like ${matched === 1 ? 'it' : 'them'}.`;
+    this.emit();
+  }
+
+  /** A picture for the card being edited, and for the other cards of the same name. */
+  async addPictureForCard(card: DeckCard, input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const name = cardNameOf(card, this.columns);
+    const id = pictureSlug(name) || pictureSlug(file.name) || 'card';
+    try {
+      const source = await readPictureFile(file);
+      const others = picturesSize(this.pictures.items) - (this.pictures.items[id]?.length ?? 0);
+      if (others + source.length > PICTURE_LIMITS.total)
+        throw new Error(`doesn't fit any more: a game's pictures may be ${this.picturesMaxMb} MB together`);
+      this.pictures.items[id] = source;
+      for (const other of this.deck) if (cardNameOf(other, this.columns) === name) other.face = 'pic:' + id;
+      this.pictureProblems = [];
+      this.pictureNote = '';
+    } catch (e: any) {
+      this.pictureProblems = [`${file.name} ${e?.message ?? 'could not be read'}.`];
+    }
+    this.emit();
+  }
+
+  /** Takes a picture out of the game: the cards that showed it go back to their standard picture or their name. */
+  removePicture(id: string) {
+    delete this.pictures.items[id];
+    for (const card of this.deck) if (card.face === 'pic:' + id) delete card.face;
+    if (this.pictures.back === id) this.pictures.back = null;
+    this.pictureNote = '';
+    this.emit();
+  }
+
+  removeAllPictures() {
+    if (!confirm(`Remove all ${this.pictureViews.length} pictures from the game?`)) return;
+    for (const card of this.deck) if (card.face?.startsWith('pic:')) delete card.face;
+    this.pictures = {items: {}};
+    this.pictureNote = '';
+    this.emit();
+  }
+
+  setBack(id: string, on: boolean) {
+    this.pictures.back = on ? id : null;
+    this.emit();
+  }
+
+  setFit(fit: PictureFit) {
+    this.pictures.fit = fit;
+    this.emit();
+  }
+
+  setBackground(colour: string | null) {
+    this.pictures.background = colour;
+    this.emit();
+  }
+
+  /** "standard" (the picture of its value and suit), "none" (shows its name) or a picture kept from before. */
+  pictureChoice(card: DeckCard): string {
+    if (card.face === undefined || card.face === null || card.face === '') return 'standard';
+    return card.face;
+  }
+
+  setPicture(card: DeckCard, choice: string) {
+    if (choice === 'standard') delete card.face;
+    else card.face = choice;
+    const renamed = this.namePicturesLikeTheirCards();
+    this.editorNote = [...renamed].map(([from, to]) =>
+      `The picture "${from}" is now called "${to}", like its card: cards of that name added later get it by themselves.`).join(' ');
+    this.emit();
+  }
+
+  /** Whether a tile of the picture grid is the card's picture now. */
+  isPictureChosen(card: DeckCard, choice: string): boolean {
+    const current = this.pictureChoice(card);
+    if (current === choice) return true;
+    // Without a standard picture "standard" and "none" look the same: only "None" is offered
+    return choice === 'none' && current === 'standard' && !standardFace(card.value, card.suit);
+  }
+
+  /** The tiles shown: all of them, or the game's pictures whose name has the text typed in "Find a picture". */
+  get shownPictureOptions(): PictureOption[] {
+    const text = this.pictureFilter.trim().toLowerCase();
+    if (!text) return this.pictureOptions;
+    return this.pictureOptions.filter(option => !option.choice.startsWith('pic:') || option.label.includes(text)
+      || option.label.replace(/-/g, ' ').includes(text));
+  }
+
+  /** The pictures the card being edited can show, each drawn on that card: its own kind first. */
+  private rebuildPictureOptions() {
+    const card = this.selectedCard;
+    if (!card) {
+      this.pictureOptions = [];
+      return;
+    }
+    const name = cardNameOf(card, this.columns);
+    const view = (face: string | undefined): CardView => ({value: card.value, suit: card.suit, name, face, isFaceUp: true});
+    const options: PictureOption[] = [];
+    if (standardFace(card.value, card.suit))
+      options.push({choice: 'standard', label: 'Standard', hint: this.standardPictureLabel(card), card: view(undefined)});
+    options.push({choice: 'none', label: 'None', hint: 'No picture: it shows its name', card: view('none')});
+    const current = this.pictureChoice(card);
+    if (this.isOtherPicture(current))
+      options.push({choice: current, label: 'Kept', hint: this.pictureLabel(current), card: view(current)});
+    const ids = Object.keys(this.pictures.items);
+    const own = pictureNamedLike(name, ids);
+    ids.sort((a, b) => Number(b === own) - Number(a === own) || a.localeCompare(b, undefined, {numeric: true}));
+    for (const id of ids)
+      options.push({choice: 'pic:' + id, label: id, hint: id === own ? `${id}: the picture named like this card` : id, card: view('pic:' + id)});
+    this.pictureOptions = options;
+  }
+
+  /** What the "standard" choice shows for this card. */
+  standardPictureLabel(card: DeckCard): string {
+    return standardFace(card.value, card.suit)
+      ? 'The standard picture of its value and suit'
+      : 'None (it shows its name): no standard picture exists for it';
+  }
+
+  /** A picture choice that is neither standard, none nor one of the game's pictures (a standard picture kept). */
+  isOtherPicture(choice: string): boolean {
+    return choice !== 'standard' && choice !== 'none' && !(choice.startsWith('pic:') && !!this.pictures.items[choice.slice(4)]);
+  }
+
+  /** "Queen of Spades" for a kept standard picture ("std:12:4"). */
+  pictureLabel(face: string): string {
+    const match = /^std:(\d+):(\d+)$/.exec(face);
+    if (face.startsWith('pic:')) return `A picture the game no longer has (${face.slice(4)})`;
+    if (!match) return face;
+    const rank = STANDARD_OPTIONS.rank.find(o => o.id === +match[1])?.name ?? match[1];
+    const suit = STANDARD_OPTIONS.suit.find(o => o.id === +match[2])?.name ?? match[2];
+    return `Standard picture: ${+match[1] === JOKER_ID ? rank : `${rank} of ${suit}`}`;
+  }
+
+  pin(card: DeckCard, variable: VariableDefinition): string {
+    return card.values?.[variable.id] ?? '';
+  }
+
+  /** Types a value for one card (pins it); an empty value lets the variable's formula decide again. */
+  setPin(card: DeckCard, variableId: number, value: string) {
+    const trimmed = (value ?? '').trim();
+    if (trimmed === '') {
+      if (card.values) delete card.values[variableId];
+    } else {
+      (card.values ??= {})[variableId] = trimmed;
+    }
+    this.emit();
+  }
+
+  isPinned(row: CardRow, variableId: number): boolean {
+    return this.deck[row.index]?.values?.[variableId] !== undefined;
+  }
+
+  setRowPin(row: CardRow, variableId: number, value: string) {
+    const card = this.deck[row.index];
+    if (card) this.setPin(card, variableId, value);
+  }
+
+  // ---------- keeping the game and the table up to date ----------
+
+  /** Hands the game the page's current state and asks for the card values again. */
+  emit() {
+    // Before anything is shown or saved: a card or choice renamed takes its picture's name along
+    this.namePicturesLikeTheirCards();
+    this.rebuildViews();
+    this.changed.emit(this.result());
+    this.refreshes.next();
+  }
+
+  private result(): EditDeckResult {
+    return {
+      startingDeck: this.cleanDeck(),
+      cardColumns: columnsToSettings(this.columns),
+      variables: [...this.otherVariables, ...this.cardVariables.map(v => ({
+        ...v,
+        options: v.type === VariableTypeEnum.Enum ? v.options : [],
+        exceptions: (v.exceptions ?? []).filter(e => e.when.trim()),
+      }))],
+      pictures: this.cleanPictures(),
+    };
+  }
+
+  /** The pictures as the game keeps them: null without any, and only what differs from the usual. */
+  private cleanPictures(): GamePictureSettings | null {
+    const ids = Object.keys(this.pictures.items);
+    if (ids.length === 0) return null;
+    const out: GamePictureSettings = {items: {...this.pictures.items}};
+    if (this.pictures.fit && this.pictures.fit !== 'fit') out.fit = this.pictures.fit;
+    if (this.pictures.background) out.background = this.pictures.background;
+    if (this.pictures.back && this.pictures.items[this.pictures.back]) out.back = this.pictures.back;
+    return out;
+  }
+
+  /** The deck as the game keeps it: no empty names, and typed values only for card variables that still exist. */
+  private cleanDeck(): DeckCard[] {
+    const ids = new Set(this.cardVariables.map(v => v.id));
+    return this.deck.map(card => {
+      const out = new DeckCard(card.value, card.suit);
+      if (card.name?.trim()) out.name = card.name.trim();
+      if (card.face !== undefined && card.face !== null) out.face = card.face;
+      const kept = Object.entries(card.values ?? {}).filter(([id, value]) => ids.has(Number(id)) && `${value}`.trim() !== '');
+      if (kept.length) out.values = Object.fromEntries(kept);
+      return out;
+    });
+  }
+
+  private rebuildViews() {
+    this.views = this.deck.map(card => ({
+      value: card.value, suit: card.suit, name: cardNameOf(card, this.columns), face: card.face, isFaceUp: true,
+    }));
+    const uses = new Map<string, number>();
+    for (const card of this.deck)
+      if (card.face?.startsWith('pic:')) uses.set(card.face.slice(4), (uses.get(card.face.slice(4)) ?? 0) + 1);
+    this.pictureViews = Object.keys(this.pictures.items).sort().map(id => ({
+      id, cards: uses.get(id) ?? 0, card: {value: 0, suit: 0, name: id, face: 'pic:' + id, isFaceUp: true},
+    }));
+    this.rebuildPictureOptions();
+  }
+
+  /** Asks the server for every card variable's value on every deck card (the same engine as the game). */
+  private async refreshCardValues() {
+    if (this.cardVariables.length === 0 || this.deck.length === 0) {
+      this.requestNo++;
+      this.cardTable = {loading: false, columns: [], rows: [], problems: []};
+      return;
+    }
+    const requestNo = ++this.requestNo;
+    this.cardTable.loading = true;
+    const {pictures, ...game} = this.result();
+    const result = await this.checker.cardValues({players: this.players, ...game});
+    if (requestNo !== this.requestNo) return; // a newer edit asked again
+    const copies = new Map<string, number>();
+    const total = new Map<string, number>();
+    for (const card of result.cards) total.set(card.name, (total.get(card.name) ?? 0) + 1);
+    this.cardTable = {
+      loading: false,
+      columns: result.variables,
+      rows: result.cards.map(card => {
+        const copy = (copies.get(card.name) ?? 0) + 1;
+        copies.set(card.name, copy);
+        // Copies of the same card are told apart by number: they can have different typed values.
+        return {index: card.index, name: (total.get(card.name) ?? 0) > 1 ? `${card.name} #${copy}` : card.name, values: card.values};
+      }),
+      problems: result.problems,
+    };
+  }
+}

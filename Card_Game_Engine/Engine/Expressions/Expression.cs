@@ -100,6 +100,8 @@ public class ExprValue
     /// </summary>
     public double AsNumber() =>
         Number ?? (Bool is { } b ? (b ? 1 : 0)
+            : Def is { Type: VariableTypeEnum.Enum } choice &&
+              choice.Options.FirstOrDefault(o => o.Id.ToString() == Text)?.Number is { } numbered ? numbered
             : double.TryParse(Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? n
             : throw new ExpressionException($"\"{ToString()}\" is not a number."));
 
@@ -617,11 +619,11 @@ public static class Expression
         {
             var a = _left.Evaluate(context);
             var b = _right.Evaluate(context);
-            int? order = Order(a, b, context);
+            var (order, same) = Order(a, b, context);
             return ExprValue.Of(_op switch
             {
-                "=" => order == 0,
-                "<>" => order != 0,
+                "=" => same,
+                "<>" => !same,
                 "<" => order < 0,
                 ">" => order > 0,
                 "<=" => order <= 0,
@@ -629,21 +631,34 @@ public static class Expression
             });
         }
 
-        /// <summary>Compares by the variable's type when one side is a typed variable value.</summary>
-        private static int? Order(ExprValue a, ExprValue b, ExpressionContext context)
+        /// <summary>
+        /// Compares by the variable's type when one side is a typed variable value. Order is for &lt; and &gt;;
+        /// "same" is for = (two choices that share a number are level but not the same).
+        /// </summary>
+        private static (int? Order, bool Same) Order(ExprValue a, ExprValue b, ExpressionContext context)
         {
             var def = a.Def?.Type is VariableTypeEnum.Enum or VariableTypeEnum.Player or VariableTypeEnum.PlayerList
                 ? a.Def
                 : b.Def?.Type is VariableTypeEnum.Enum or VariableTypeEnum.Player or VariableTypeEnum.PlayerList
                     ? b.Def
                     : null;
+            // A numbered choice against a plain number is compared as numbers: [Rank:here] >= 10 is true for a
+            // Jack that counts 10, and [Rank:here] = 14 finds the Ace of a game where Ace is 14.
+            var plain = ReferenceEquals(def, a.Def) ? b : a;
+            if (def is { Type: VariableTypeEnum.Enum } && def.Options.Any(o => o.Number != null) &&
+                plain is { Def: null, Number: not null })
+            {
+                var byNumber = a.AsNumber().CompareTo(b.AsNumber());
+                return (byNumber, byNumber == 0);
+            }
+
             if (def != null)
             {
                 try
                 {
                     var left = VariableValues.Parse(def, a.ToString(), context.Room.Players);
                     var right = VariableValues.Parse(def, b.ToString(), context.Room.Players);
-                    return VariableValues.Compare(def, left, right);
+                    return (VariableValues.Compare(def, left, right), VariableValues.Same(def, left, right));
                 }
                 catch (ArgumentException e)
                 {
@@ -651,9 +666,11 @@ public static class Expression
                 }
             }
 
-            if (a.Bool != null || b.Bool != null) return a.AsBool() == b.AsBool() ? 0 : null;
-            if (a.Number != null || b.Number != null) return a.AsNumber().CompareTo(b.AsNumber());
-            return string.Equals(a.ToString(), b.ToString(), StringComparison.OrdinalIgnoreCase) ? 0 : null;
+            int? order;
+            if (a.Bool != null || b.Bool != null) order = a.AsBool() == b.AsBool() ? 0 : null;
+            else if (a.Number != null || b.Number != null) order = a.AsNumber().CompareTo(b.AsNumber());
+            else order = string.Equals(a.ToString(), b.ToString(), StringComparison.OrdinalIgnoreCase) ? 0 : null;
+            return (order, order == 0);
         }
     }
 
@@ -673,8 +690,10 @@ public static class Expression
 
         public VariableDefinition Definition(ExpressionContext context) =>
             context.Room.Variables.FirstOrDefault(v => string.Equals(v.Name, Name, StringComparison.OrdinalIgnoreCase))
-            ?? CardBuiltIns.Find(Name)
-            ?? throw new ExpressionException($"There is no variable named \"{Name}\".");
+            ?? context.Room.Columns.Find(Name)
+            ?? throw new ExpressionException(CardBuiltIns.Find(Name) != null
+                ? $"This game switched the card variable [{Name}] off."
+                : $"There is no variable named \"{Name}\".");
 
         public override ExprValue Evaluate(ExpressionContext context)
         {
@@ -735,7 +754,7 @@ public static class Expression
 
             if (def.Id == CardBuiltIns.NameId) return ExprValue.OfText(card.Name);
             var stored = CardBuiltIns.IsBuiltIn(def)
-                ? CardBuiltIns.Value(def, card)
+                ? context.Room.Columns.Stored(def, card, context.Room)
                 : context.Room.CardValues.Get(card, def);
             return ExprValue.OfVariable(def, stored);
         }
@@ -886,7 +905,8 @@ public static class Expression
                         throw new ExpressionException($"{_name}(position, {(_name == "rank" ? "rank" : "suit")}) " +
                                                       "needs a position and a value.");
                     var wanted = _args[^1].Evaluate(context);
-                    var match = _name == "rank" ? RankOf(wanted) : SuitOf(wanted);
+                    var match = OwnChoice(_name == "rank" ? context.Room.Columns.Rank : context.Room.Columns.Suit, wanted)
+                                ?? (_name == "rank" ? RankOf(wanted) : SuitOf(wanted));
                     var cells = context.State.Grid;
                     return ExprValue.Of(_args.Take(_args.Count - 1).Sum(a =>
                     {
@@ -894,13 +914,20 @@ public static class Expression
                         if (position < 0 || position >= cells.Count)
                             throw new ExpressionException($"{_name}({position}, ...): no such position.");
                         return cells[position].Cards.Count(card =>
-                            _name == "rank" ? card.FaceValue == match : (int)card.Suit == match);
+                            _name == "rank" ? card.FaceValue == match : card.Suit == match);
                     }));
                 default:
                     throw new ExpressionException($"Unknown function {_name}(). Known: max, min, sum, avg, " +
                                                   "count, cards, rank, suit, abs, total, odd, even, mod.");
             }
         }
+
+        /// <summary>One of the game's own ranks or suits by name (Skip, Crimson); null for anything else.</summary>
+        private static int? OwnChoice(VariableDefinition? column, ExprValue value) =>
+            value.Number == null && column?.Options.FirstOrDefault(o =>
+                string.Equals(o.Name, value.ToString().Trim(), StringComparison.OrdinalIgnoreCase)) is { } option
+                ? option.Id
+                : null;
 
         /// <summary>A card rank from a number (1-14) or a name: Ace, Jack, Queen, King, Joker.</summary>
         private static int RankOf(ExprValue value)

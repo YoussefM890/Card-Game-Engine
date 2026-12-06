@@ -1,6 +1,4 @@
-import {Component, DestroyRef, inject} from '@angular/core';
-import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
-import {debounceTime, Subject} from "rxjs";
+import {Component, inject} from '@angular/core';
 import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {MatButton, MatIconButton} from "@angular/material/button";
@@ -21,22 +19,12 @@ import {
 } from "../namespace/classes/variable";
 import {validateForm} from "../../shared/functions/global";
 import {CdkDragDrop, DragDropModule} from "@angular/cdk/drag-drop";
-import {GameCheckService} from "../../shared/services/game-check.service";
-import {Card as DeckCard} from "../namespace/classes/card";
-
-/** One row of the card values table: one copy of a card in the deck. */
-interface CardRow {
-  /** Position in the starting deck. */
-  index: number;
-  name: string;
-  /** Values by variable id, as players read them. */
-  values: Record<number, string>;
-}
 
 export interface EditVariablesData {
-  /** The starting deck: the card values table has a row per card, and values typed by hand are kept on it. */
-  startingDeck: DeckCard[];
+  /** The game, player and team variables (the ones that belong to each card are edited on the Deck page). */
   variables: VariableDefinition[];
+  /** Ids other variables of the game use (its card variables): a new variable gets a free one. */
+  takenIds?: number[];
   players: { id: number, role: string }[];
   /** The creator-made teams (players on their own are picked as specific players). */
   teams: { value: number, display: string }[];
@@ -44,13 +32,12 @@ export interface EditVariablesData {
   teamsEnabled: boolean;
 }
 
-/** What the dialog closes with: the definitions, and the deck with the card values typed by hand. */
+/** What the dialog closes with: the definitions. */
 export interface EditVariablesResult {
   variables: VariableDefinition[];
-  startingDeck: DeckCard[];
 }
 
-/** Lets the creator define the game's variables and see every card's card variable values. */
+/** Lets the creator define the game's variables (values per card are on the Deck page). */
 @Component({
   selector: 'app-edit-variables',
   imports: [
@@ -63,8 +50,6 @@ export interface EditVariablesResult {
 export class EditVariablesComponent {
   data = inject<EditVariablesData>(MAT_DIALOG_DATA);
   private fb = inject(FormBuilder);
-  private checker = inject(GameCheckService);
-  private destroyRef = inject(DestroyRef);
   private dialogRef = inject<MatDialogRef<EditVariablesComponent, EditVariablesResult>>(MatDialogRef);
 
   readonly typeOptions = variableTypeOptions;
@@ -75,29 +60,13 @@ export class EditVariablesComponent {
   readonly audiences = AudienceEnum;
   readonly form: FormGroup;
 
-  /** A card holds a number, a yes/no or a choice; players and player lists make no sense for a card. */
-  readonly cardTypeOptions = variableTypeOptions.filter(o =>
-    o.value !== VariableTypeEnum.Player && o.value !== VariableTypeEnum.PlayerList);
-
-  /** The card values table: every deck card's value of every card variable, worked out by the server. */
-  cardTable = {
-    loading: false,
-    columns: [] as { id: number, name: string }[],
-    rows: [] as CardRow[],
-    problems: [] as string[],
-  };
-
-  /** Card values typed by hand ("pinned"): deck position → variable id → value. They win over the formula. */
-  private readonly pins: Record<number, Record<number, string>> = {};
-  private readonly refreshes = new Subject<void>();
-  private requestNo = 0;
-
   constructor() {
     // Team choices only make sense when the Teams feature is on (or a variable already uses them).
     const usesTeams = this.data.teamsEnabled || this.data.variables.some(v =>
       v.scope === VariableScopeEnum.Team ||
       v.visibility?.audiences?.some(a => a === AudienceEnum.OwnersTeam || a === AudienceEnum.SpecificTeams));
-    this.scopeOptions = variableScopeOptions.filter(o => usesTeams || o.value !== VariableScopeEnum.Team);
+    this.scopeOptions = variableScopeOptions.filter(o =>
+      o.value !== VariableScopeEnum.Card && (usesTeams || o.value !== VariableScopeEnum.Team));
     this.audienceOptions = audienceOptions.filter(o =>
       usesTeams || (o.value !== AudienceEnum.OwnersTeam && o.value !== AudienceEnum.SpecificTeams));
 
@@ -106,17 +75,7 @@ export class EditVariablesComponent {
     for (const variable of this.variablesArray.controls) {
       const audiences = variable.get('visibility.audiences');
       this.lastAudiences.set(audiences, audiences.value ?? []);
-      this.lastScopes.set(variable, variable.get('scope').value);
     }
-
-    // The table follows every change (formulas, exceptions, new card variables, pins), like a spreadsheet.
-    this.data.startingDeck.forEach((card, index) => {
-      if (card.values && Object.keys(card.values).length) this.pins[index] = {...card.values};
-    });
-    this.refreshes.pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.refreshCardValues());
-    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshes.next());
-    this.refreshCardValues();
   }
 
   get variablesArray(): FormArray {
@@ -188,117 +147,12 @@ export class EditVariablesComponent {
       });
   }
 
-  /**
-   * Drops audiences the new scope doesn't offer (e.g. "its owner" when switching to Game). A card variable
-   * gets a card type and isn't shown to players; leaving the card scope drops its exceptions.
-   */
+  /** Drops audiences the new scope doesn't offer (e.g. "its owner" when switching to Game). */
   onScopeChange(variable: AbstractControl) {
     const control = variable.get('visibility.audiences');
-    const wasCard = this.lastScopes.get(variable) === VariableScopeEnum.Card;
-    this.lastScopes.set(variable, variable.get('scope').value);
-    if (this.isCard(variable)) {
-      const type: VariableTypeEnum = variable.get('type').value;
-      if (type === VariableTypeEnum.Player || type === VariableTypeEnum.PlayerList) {
-        variable.get('type').setValue(VariableTypeEnum.Number);
-        this.onTypeChange(variable);
-      }
-      control.setValue([]);
-      this.lastAudiences.set(control, []);
-      return;
-    }
-
-    this.exceptions(variable).clear();
     const allowed = new Set(this.audiencesFor(variable).map(o => o.value));
-    const kept = (control.value ?? []).filter((a: AudienceEnum) => allowed.has(a));
-    // A card variable had no audiences: show it to everyone again when it stops being one.
-    control.setValue(wasCard ? [AudienceEnum.All] : kept);
+    control.setValue((control.value ?? []).filter((a: AudienceEnum) => allowed.has(a)));
     this.lastAudiences.set(control, control.value);
-  }
-
-  /** Each variable's scope before the latest change, to tell when it stops being a card variable. */
-  private readonly lastScopes = new WeakMap<AbstractControl, VariableScopeEnum>();
-
-  isCard(variable: AbstractControl): boolean {
-    return variable.get('scope').value === VariableScopeEnum.Card;
-  }
-
-  exceptions(variable: AbstractControl): FormArray {
-    return variable.get('exceptions') as FormArray;
-  }
-
-  addException(variable: AbstractControl, when = '', value = '') {
-    this.exceptions(variable).push(this.fb.group({when: [when, Validators.required], value: [value]}));
-  }
-
-  removeException(variable: AbstractControl, index: number) {
-    this.exceptions(variable).removeAt(index);
-  }
-
-  hasCardVariables(): boolean {
-    return this.variablesArray.controls.some(v => this.isCard(v));
-  }
-
-  /** Asks the server for every card variable's value on every deck card (the same engine as the game). */
-  async refreshCardValues() {
-    if (!this.hasCardVariables() || this.data.startingDeck.length === 0) {
-      this.cardTable = {loading: false, columns: [], rows: [], problems: []};
-      return;
-    }
-    const requestNo = ++this.requestNo;
-    this.cardTable.loading = true;
-    const result = await this.checker.cardValues({
-      players: this.data.players,
-      startingDeck: this.deckWithPins(),
-      variables: this.variablesArray.value,
-    });
-    if (requestNo !== this.requestNo) return; // a newer edit asked again
-    const copies = new Map<string, number>();
-    const total = new Map<string, number>();
-    for (const card of result.cards) total.set(card.name, (total.get(card.name) ?? 0) + 1);
-    this.cardTable = {
-      loading: false,
-      columns: result.variables,
-      rows: result.cards.map(card => {
-        const copy = (copies.get(card.name) ?? 0) + 1;
-        copies.set(card.name, copy);
-        // Copies of the same card are told apart by number: they can have different pinned values.
-        return {index: card.index, name: (total.get(card.name) ?? 0) > 1 ? `${card.name} #${copy}` : card.name, values: card.values};
-      }),
-      problems: result.problems,
-    };
-  }
-
-  isPinned(row: CardRow, variableId: number): boolean {
-    return this.pins[row.index]?.[variableId] !== undefined;
-  }
-
-  /** Types a value for one card (pins it); an empty value lets the formula decide again. */
-  setPin(row: CardRow, variableId: number, value: string) {
-    const trimmed = value.trim();
-    if (trimmed === '') {
-      if (this.pins[row.index]) delete this.pins[row.index][variableId];
-    } else {
-      (this.pins[row.index] ??= {})[variableId] = trimmed;
-    }
-    this.refreshes.next();
-  }
-
-  /** How many cards have a value typed by hand for this variable. */
-  pinCount(variable: AbstractControl): number {
-    const id = variable.value.id;
-    return Object.values(this.pins).filter(p => p[id] !== undefined).length;
-  }
-
-  /** The deck with each card's pinned values (only for variables that are still card variables). */
-  private deckWithPins(): DeckCard[] {
-    const cardIds = new Set(this.variablesArray.value
-      .filter((v: VariableDefinition) => v.scope === VariableScopeEnum.Card).map((v: VariableDefinition) => v.id));
-    return this.data.startingDeck.map((card, index) => {
-      const kept = Object.entries(this.pins[index] ?? {}).filter(([id]) => cardIds.has(Number(id)));
-      const plain: DeckCard = {...card};
-      delete plain.values;
-      return kept.length ? {...plain, values: Object.fromEntries(kept)} : plain;
-    });
   }
 
   isHidden(variable: AbstractControl): boolean {
@@ -306,14 +160,13 @@ export class EditVariablesComponent {
   }
 
   addVariable() {
-    const ids = this.variablesArray.value.map((v: VariableDefinition) => v.id);
+    const ids = [...this.variablesArray.value.map((v: VariableDefinition) => v.id), ...(this.data.takenIds ?? [])];
     const id = ids.length > 0 ? Math.max(...ids) + 1 : 1;
     const group = this.variableGroup({
       id, name: 'Variable ' + id, type: VariableTypeEnum.Number, scope: 0, initialValue: '0', options: [],
       visibility: {audiences: [AudienceEnum.All], playerIds: [], teamIds: []},
     });
     this.lastAudiences.set(group.get('visibility.audiences'), [AudienceEnum.All]);
-    this.lastScopes.set(group, VariableScopeEnum.Game);
     this.variablesArray.push(group);
   }
 
@@ -376,7 +229,7 @@ export class EditVariablesComponent {
 
   save() {
     if (!validateForm(this.form)) return;
-    this.dialogRef.close({variables: this.variablesArray.value, startingDeck: this.deckWithPins()});
+    this.dialogRef.close({variables: this.variablesArray.value});
   }
 
   private variableGroup(v: VariableDefinition): FormGroup {
@@ -393,8 +246,6 @@ export class EditVariablesComponent {
         playerIds: [v.visibility?.playerIds ?? []],
         teamIds: [v.visibility?.teamIds ?? []],
       }),
-      exceptions: this.fb.array((v.exceptions ?? []).map(e =>
-        this.fb.group({when: [e.when, Validators.required], value: [e.value]}))),
     });
   }
 }

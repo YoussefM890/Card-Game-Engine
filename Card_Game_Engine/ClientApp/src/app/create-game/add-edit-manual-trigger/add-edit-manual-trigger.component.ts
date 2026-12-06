@@ -1,6 +1,6 @@
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {Component, OnInit, inject, DestroyRef} from '@angular/core';
-import {ButtonWhenUnavailableEnum, MAX_MANUAL_TRIGGERS} from "../namespace/classes/manual-trigger";
+import {ButtonBotsPressEnum, ButtonWhenUnavailableEnum, MAX_MANUAL_TRIGGERS} from "../namespace/classes/manual-trigger";
 import {FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {
   MatCell,
@@ -70,6 +70,7 @@ export class AddEditManualTriggerComponent implements OnInit {
   form: FormGroup;
   readonly maxTriggers = MAX_MANUAL_TRIGGERS;
   readonly whenUnavailable = ButtonWhenUnavailableEnum;
+  readonly botsPress = ButtonBotsPressEnum;
   displayedColumns: string[] = ['name', 'description', 'visibleTo', 'availableWhen', 'actions'];
   dataSource = []
   visibilityOptions = visibilityOptions.filter(option => option.value !== VisibilityEnum.None)
@@ -96,7 +97,8 @@ export class AddEditManualTriggerComponent implements OnInit {
     });
     recreateFormArray(this.manualTriggersArray,
       this.data.manualTriggers.map((t: any) =>
-        ({...t, availableWhen: t.availableWhen ?? '', shownWhen: t.shownWhen ?? '', whenUnavailable: t.whenUnavailable ?? ButtonWhenUnavailableEnum.GreyOut})))
+        ({...t, availableWhen: t.availableWhen ?? '', shownWhen: t.shownWhen ?? '', whenUnavailable: t.whenUnavailable ?? ButtonWhenUnavailableEnum.GreyOut,
+          botsPress: t.botsPress ?? ButtonBotsPressEnum.AnyTime})))
     if (this.manualTriggersArray.length === 0) {
       this.addManualTrigger();
     }
@@ -116,6 +118,7 @@ export class AddEditManualTriggerComponent implements OnInit {
       availableWhen: [''],
       shownWhen: [''],
       whenUnavailable: [ButtonWhenUnavailableEnum.GreyOut],
+      botsPress: [ButtonBotsPressEnum.AnyTime],
     }));
     this.dataSource = [...this.manualTriggersArray.controls];
   }
@@ -135,6 +138,7 @@ export class AddEditManualTriggerComponent implements OnInit {
       availableWhen: [triggerToDuplicate.value.availableWhen ?? ''],
       shownWhen: [triggerToDuplicate.value.shownWhen ?? ''],
       whenUnavailable: [triggerToDuplicate.value.whenUnavailable ?? ButtonWhenUnavailableEnum.GreyOut],
+      botsPress: [triggerToDuplicate.value.botsPress ?? ButtonBotsPressEnum.AnyTime],
     });
     this.manualTriggersArray.insert(index + 1, newTrigger);
     this.dataSource = [...this.manualTriggersArray.controls];

@@ -65,8 +65,9 @@ public static class VariableValues
     }
 
     /// <summary>
-    /// Orders two canonical values: numbers by value, Enum choices by their position, everything else
-    /// only equal (0) or not (null).
+    /// Orders two canonical values: numbers by value, Enum choices by their number (their position when the
+    /// choices carry none), everything else only level (0) or not (null). Level is not the same as equal: two
+    /// choices may share a number (Jack and Queen both 10), so "is it the same value" is <see cref="Same"/>.
     /// </summary>
     public static int? Compare(VariableDefinition def, string a, string b)
     {
@@ -75,11 +76,17 @@ public static class VariableValues
             case VariableTypeEnum.Number:
                 return int.Parse(a).CompareTo(int.Parse(b));
             case VariableTypeEnum.Enum:
-                return OptionIndex(def, a).CompareTo(OptionIndex(def, b));
+                return def.Options.All(o => o.Number == null)
+                    ? OptionIndex(def, a).CompareTo(OptionIndex(def, b))
+                    : OptionNumber(def, a).CompareTo(OptionNumber(def, b));
             default:
                 return a == b ? 0 : null;
         }
     }
+
+    /// <summary>Two canonical values are the same value (= and &lt;&gt;): the same number, the same choice.</summary>
+    public static bool Same(VariableDefinition def, string a, string b) =>
+        def.Type == VariableTypeEnum.Number ? int.Parse(a) == int.Parse(b) : a == b;
 
     /// <summary>The value as players read it: option names, player roles, Yes/No.</summary>
     public static string Display(VariableDefinition def, string value, IReadOnlyList<Player> players)
@@ -97,6 +104,13 @@ public static class VariableValues
 
     private static int OptionIndex(VariableDefinition def, string value) =>
         def.Options.FindIndex(o => o.Id.ToString() == value);
+
+    /// <summary>A choice as a number: its own number, else its place in the list (first = 1); no such choice = 0.</summary>
+    public static int OptionNumber(VariableDefinition def, string value)
+    {
+        var index = OptionIndex(def, value);
+        return index < 0 ? 0 : def.Options[index].Number ?? index + 1;
+    }
 
     private static int ParsePlayer(VariableDefinition def, string text, IReadOnlyList<Player> players)
     {

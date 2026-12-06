@@ -65,13 +65,15 @@
         <div class="available-players-grid">
           @for (player of allPlayers; track player.id) {
             <div [title]="player.description || player.role" class="available-player-card seat-card"
-                 [class.has-bot]="botSeats.has(player.id)">
+                 [class.has-bot]="botSeats.has(player.id)"
+                 (click)="toggleBot(player.id, !botSeats.has(player.id))">
               <mat-icon>{{ botSeats.has(player.id) ? 'smart_toy' : 'sports_esports' }}</mat-icon>
               <div class="player-info">
                 <span class="player-role">{{ player.role }}</span>
                 <span class="player-desc">{{ seatHolder(player.id) }}</span>
               </div>
               <mat-slide-toggle (change)="toggleBot(player.id, $event.checked)" [checked]="botSeats.has(player.id)"
+                                (click)="$event.stopPropagation()"
                                 class="bot-toggle"
                                 matTooltip="A bot plays this seat. With a person too, they see the seat and can play or let the bot play.">
                 Bot

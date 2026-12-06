@@ -79,16 +79,23 @@ public static class GameChecker
         {
             Game = game;
             CellCount = Math.Max(0, game.Width * game.Height);
+            Columns = new CardColumns(game.CardColumns);
+            // The default card variables answer to the game's name for them and to their standard name
+            var columnNames = Columns.All.SelectMany(d => new[] { d.Name, CardBuiltIns.All.First(b => b.Id == d.Id).Name })
+                .Select(n => n.Trim().ToLowerInvariant()).ToList();
             VariableNames = (game.Variables ?? new()).Select(v => v.Name.Trim().ToLowerInvariant())
-                .Concat(CardBuiltIns.All.Select(b => b.Name.ToLowerInvariant()))
+                .Concat(columnNames)
                 .ToHashSet();
             CardVariables = (game.Variables ?? new()).Where(v => v.Scope == VariableScopeEnum.Card)
                 .Select(v => v.Name.Trim().ToLowerInvariant())
-                .Concat(CardBuiltIns.All.Select(b => b.Name.ToLowerInvariant()))
+                .Concat(columnNames)
                 .ToHashSet();
             FormulaNames = Expression.MultiWordNames(game.Players ?? new(), game.Teams ?? new(),
-                game.Variables ?? new());
+                (game.Variables ?? new()).Concat(Columns.All));
         }
+
+        /// <summary>The game's default card variables (Rank, Suit, Color) with its changes.</summary>
+        public CardColumns Columns { get; }
 
         /// <summary>Multi-word names formulas may use without quotes (players, teams, choice options).</summary>
         public List<string> FormulaNames { get; }
@@ -382,7 +389,7 @@ public static class GameChecker
                 CheckPlayers(c, name, def.Display, value, checks);
 
             var isFormula = def.Key is "condition" ||
-                            (def.Type == ParameterTypeEnum.VariableValue || def.Key is "value" or "steps" or "player")
+                            (def.Type == ParameterTypeEnum.VariableValue || def.Key is "value" or "steps" or "player" or "cardCount")
                             && Expression.LooksLikeFormula(value);
             if (isFormula) CheckFormula(c, name, value, checks);
             // Move Cards' Which Cards is decided card by card: "here" is the card (and its cell).
@@ -544,14 +551,17 @@ public static class GameChecker
         var all = c.Game.Variables ?? new();
         foreach (var variable in all)
         {
-            if (CardBuiltIns.Find(variable.Name.Trim()) != null)
+            if (c.Columns.All.Any(d => string.Equals(d.Name, variable.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
                 checks.Add(new(CheckSeverityEnum.Error,
-                    $"Variable \"{variable.Name}\": the name is taken by the built-in card variable " +
-                    $"[{variable.Name.Trim()}]; rename it."));
+                    $"Variable \"{variable.Name}\": the name is taken by the card variable " +
+                    $"[{variable.Name.Trim()}] every game starts with; rename one of them (or switch that one off " +
+                    "on the Deck page)."));
             if (variable.Scope != VariableScopeEnum.Card && variable.Exceptions.Count > 0)
                 checks.Add(new(CheckSeverityEnum.Tip,
                     $"Variable \"{variable.Name}\" has card exceptions but isn't a card variable; they are ignored."));
         }
+
+        CheckCardColumns(c, checks);
 
         var cardVariables = all.Where(v => v.Scope == VariableScopeEnum.Card).ToList();
         foreach (var variable in cardVariables.Where(v => v.Type is VariableTypeEnum.Player or VariableTypeEnum.PlayerList))
@@ -565,9 +575,43 @@ public static class GameChecker
                 $"{strayPins} card values typed by hand belong to variables that aren't card variables (any more); " +
                 "they are ignored."));
 
-        if (cardVariables.Count == 0 || c.Game.StartingDeck.Count == 0) return;
+        if ((cardVariables.Count == 0 && !c.Columns.OwnColor) || c.Game.StartingDeck.Count == 0) return;
         foreach (var problem in CardValueReport.For(c.Game).Problems)
             checks.Add(new(CheckSeverityEnum.Error, problem));
+    }
+
+    /// <summary>
+    /// The default card variables as the game changed them: sound lists of choices, every deck card uses choices
+    /// that exist, and no choice the game added is left without a card.
+    /// </summary>
+    private static void CheckCardColumns(Context c, List<GameCheck> checks)
+    {
+        if (!c.Columns.Changed) return;
+        foreach (var problem in c.Columns.Problems())
+            checks.Add(new(CheckSeverityEnum.Error, problem));
+
+        foreach (var (def, pick, what) in new (VariableDefinition?, Func<Models.CreateGame.Classes.Card, int>, string)[]
+                 {
+                     (c.Columns.Rank, card => card.Value, "value"),
+                     (c.Columns.Suit, card => card.Suit, "suit"),
+                 })
+        {
+            if (def == null) continue;
+            var known = def.Options.Select(o => o.Id).ToHashSet();
+            var strangers = c.Game.StartingDeck.Select(pick).Where(id => !known.Contains(id)).Distinct().OrderBy(id => id).ToList();
+            if (strangers.Count > 0)
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"The deck has cards with the {what} {string.Join(", ", strangers)}, which {def.Name} doesn't list " +
+                    $"(its choices: {string.Join(", ", def.Options.Select(o => $"{o.Id} = {o.Name}"))}). Add the choice or " +
+                    "change those cards."));
+
+            var used = c.Game.StartingDeck.Select(pick).ToHashSet();
+            var unused = def.Options.Where(o => o.Id > 100 && !used.Contains(o.Id)).Select(o => o.Name).ToList();
+            if (unused.Count > 0 && c.Game.StartingDeck.Count > 0)
+                checks.Add(new(CheckSeverityEnum.Tip,
+                    $"{def.Name}: no card in the deck is {string.Join(", ", unused)}. Add those cards or remove " +
+                    (unused.Count == 1 ? "the choice." : "the choices.")));
+        }
     }
 
     /// <summary>Every player should have a cell only they (or their team) can see: their hand.</summary>

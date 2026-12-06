@@ -1,4 +1,5 @@
 import {Injectable, inject} from '@angular/core';
+import {withoutPictures} from "../../create-game/namespace/classes/card-pictures";
 import {ConfigService} from "./config.service";
 
 /** Mirrors the backend's CheckSeverityEnum. */
@@ -54,7 +55,7 @@ export class GameCheckService {
       const response = await fetch(`${this.apiBase}/check`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(game),
+        body: JSON.stringify(withoutPictures(game)),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return await response.json();

@@ -4,6 +4,27 @@ The app's look, version by version (newest first). Each version shows only the s
 Up to v0.28 the screens come in light and dark; from v0.29 the app has themes and screens are shown in Felt Lounge.
 
 <details open>
+<summary><b>v0.36</b>: cards are yours: your own Rank, Suit and Color, card pictures, and Mau</summary>
+
+
+## Builder: Deck (Mau: 108 cards with a Number and a Colour instead of Rank and Suit; click a card to give it its own name and values)
+![Builder: Deck](screenshots/v0.36/builder-deck.png)
+## Builder: Deck, Pictures (your own SVG, PNG or JPG files, matched to cards by file name; Fit, Fill or Stretch; the game's own card back)
+![Builder: Deck, Pictures](screenshots/v0.36/builder-deck-pictures.png)
+## Builder: Deck, What a card has (rename Rank, Suit and Color, change their choices and numbers, or switch one off; card variables live here too)
+![Builder: Deck, What a card has](screenshots/v0.36/builder-deck-values.png)
+## Play table (Mau: the game's own card faces and back)
+![Play table](screenshots/v0.36/play-table.png)
+## Also in v0.36 (no new screen)
+- Point at a face-up card on the table to see its values (a card value can be kept from the players).
+- A card without a picture shows its name.
+- Library: Mau (4 players, match the colour or the number, action cards, call Mau! on your last card) and Mau Stack (draw cards pile up until someone takes them all).
+- Move Cards can take a formula as its Card Count; a scattered pile shows its newest card in the middle.
+- End Game also stops the rules still waiting to run; War ends in a draw when a war takes both players' last cards.
+
+</details>
+
+<details>
 <summary><b>v0.35</b>: table layout: merged cells, hands held in a fan, take any card</summary>
 
 

@@ -9,8 +9,8 @@ import {
   VariableTypeEnum
 } from "../../../../../create-game/namespace/classes/variable";
 
-/** Id of the built-in [Color] card variable on the server (CardBuiltIns.ColorId). */
-const COLOR_ID = -103;
+import {CardColumnSettings, resolveColumns} from "../../../../../create-game/namespace/classes/card-columns";
+import {ReferenceEnum} from "../enums/reference.enum";
 
 const ordered = [
   OperatorEnum.EqualTo, OperatorEnum.NotEqualTo, OperatorEnum.GreaterThan, OperatorEnum.LessThan,
@@ -19,11 +19,26 @@ const ordered = [
 const equality = [OperatorEnum.EqualTo, OperatorEnum.NotEqualTo].map(o => new Operator(o));
 
 /**
- * Filter conditions on card variables: the game's own (Points > 5, Penalty <> 0) and the built-in Color.
- * Their ids are "v" + the variable id, which is how the server's filter text names them.
+ * What a card filter can test in this game: its Suit and Rank under the game's own names and choices (kept as the
+ * filter text's fixed properties 0 and 1, so old filters read the same), its Color, and the game's own card
+ * variables (Points > 5, Penalty <> 0), whose ids are "v" + the variable id. A variable the game switched off
+ * isn't offered.
  */
-export function cardVariableConditions(variables: VariableDefinition[]): FilterConditionTemplate[] {
-  const conditions = (variables ?? [])
+export function cardConditions(variables: VariableDefinition[], cardColumns: CardColumnSettings | null): FilterConditionTemplate[] {
+  const columns = resolveColumns(cardColumns);
+  const choices = (options: { id: number, name: string }[]) => options.map(o => new SelectOption(String(o.id), o.name));
+  const conditions: FilterConditionTemplate[] = [];
+  if (!columns.suit.off)
+    conditions.push(new FilterConditionTemplate(ReferenceEnum.Suit, columns.suit.name, equality, ValueTypeEnum.Select,
+      choices(columns.suit.options)));
+  if (!columns.rank.off)
+    conditions.push(new FilterConditionTemplate(ReferenceEnum.FaceValue, columns.rank.name, ordered, ValueTypeEnum.Select,
+      choices(columns.rank.options)));
+  if (!columns.color.off)
+    conditions.push(new FilterConditionTemplate(`v${columns.color.id}`, columns.color.name, equality, ValueTypeEnum.Select,
+      choices(columns.color.options)));
+
+  return conditions.concat((variables ?? [])
     .filter(v => v.scope === VariableScopeEnum.Card)
     .map(v => {
       const id = `v${v.id}`;
@@ -37,9 +52,5 @@ export function cardVariableConditions(variables: VariableDefinition[]): FilterC
         default:
           return new FilterConditionTemplate(id, v.name, ordered, ValueTypeEnum.Text);
       }
-    });
-
-  conditions.push(new FilterConditionTemplate(`v${COLOR_ID}`, 'Color', equality, ValueTypeEnum.Select,
-    [new SelectOption('1', 'Red'), new SelectOption('2', 'Black'), new SelectOption('3', 'None')]));
-  return conditions;
+    }));
 }

@@ -1,4 +1,5 @@
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {picturesFrom} from "../_reusable-components/card/card-visuals";
 import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, DOCUMENT, inject, DestroyRef} from '@angular/core';
 import {GameMessagesComponent} from "./game-messages/game-messages.component";
 import {GridComponent} from "../_reusable-components/grid/grid.component";
@@ -146,6 +147,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnInit(): void {
+    picturesFrom.set('room'); // the table shows the room's game, whatever the builder holds
     this.listenToGameObject();
     this.listenToUserInfo();
   }
@@ -590,7 +592,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       const text = motion.kind === CardMotionKind.Shuffle
         ? `Shuffled ${this.cellName(motion.from)}`
         : `${this.cellName(motion.from)} → ${this.cellName(motion.to!)}` +
-        (motion.card ? ` · ${motion.card.name}` : motion.count > 1 ? ` · ${motion.count} cards` : '');
+        (motion.count > 1 ? ` · ${motion.count} cards` : motion.card ? ` · ${motion.card.name}` : '');
       if (lines[lines.length - 1] !== text) lines.push(text);
     }
     if (lines.length > 6) lines.splice(3, lines.length - 5, `… ${lines.length - 5} more moves`);

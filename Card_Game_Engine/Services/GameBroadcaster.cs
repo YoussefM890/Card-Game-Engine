@@ -72,6 +72,20 @@ public class GameBroadcaster
         }
     }
 
+    /// <summary>
+    /// The game's own card pictures, to everyone in the room: once when a game is loaded. They are big, so they
+    /// never travel with the table (which goes out after every move).
+    /// </summary>
+    public async Task Pictures(Room room)
+    {
+        foreach (var user in room.Users)
+            await _hub.Clients.User(user.Id).SendAsync("ReceivePictures", room.Pictures);
+    }
+
+    /// <summary>The pictures for someone who joined or came back after the game was loaded.</summary>
+    public Task PicturesTo(Room room, string userId) =>
+        _hub.Clients.User(userId).SendAsync("ReceivePictures", room.Pictures);
+
     public Task GameObjectTo(Room room, string userId) =>
         _hub.Clients.User(userId).SendAsync("ReceiveGameObject", Build(room, userId));
 

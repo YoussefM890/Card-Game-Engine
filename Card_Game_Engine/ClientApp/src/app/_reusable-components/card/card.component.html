@@ -1,15 +1,31 @@
 <div class="card-wrapper">
-  <div #cardElm [class]="card().isFaceUp ? 'card' : 'card back back-' + look.cardBack">
+  <div #cardElm [class]="card().isFaceUp ? 'card' : ownBack ? 'card back own-back' : 'card back back-' + look.cardBack"
+       [matTooltip]="info" [matTooltipDisabled]="!info" [matTooltipShowDelay]="350" matTooltipClass="card-info-tip">
     @if (card().isFaceUp) {
-      @if (look.cardFace === 'classic') {
-        <img [alt]="altText" [src]="getCardImagePath()" class="card-image"/>
-      } @else {
-        <span [attr.aria-label]="altText" [class]="'drawn-face ' + look.cardFace + ' ' + suitClass" role="img">
-          <span class="idx">{{ rank }}@if (look.cardFace !== 'big-index') {<br>{{ symbol }}}</span>
-          <span class="pip">{{ symbol }}</span>
-          <span class="idx-bottom">{{ rank }}</span>
-        </span>
+      @let pic = picture;
+      @switch (pic.kind) {
+        @case ('own') {
+          <img [alt]="altText" [src]="pic.src" [style]="ownStyle" class="card-image own-picture"/>
+        }
+        @case ('name') {
+          <span [attr.aria-label]="altText" class="drawn-face name-face" role="img">
+            <span class="name" [style.font-size.cqw]="nameSize(pic.name)">{{ pic.name }}</span>
+          </span>
+        }
+        @default {
+          @if (look.cardFace === 'classic') {
+            <img [alt]="altText" [src]="imagePath(pic)" class="card-image"/>
+          } @else {
+            <span [attr.aria-label]="altText" [class]="'drawn-face ' + look.cardFace + ' ' + suitClass(pic)" role="img">
+              <span class="idx">{{ rank(pic) }}@if (look.cardFace !== 'big-index') {<br>{{ symbol(pic) }}}</span>
+              <span class="pip">{{ symbol(pic) }}</span>
+              <span class="idx-bottom">{{ rank(pic) }}</span>
+            </span>
+          }
+        }
       }
+    } @else if (ownBack) {
+      <img [src]="ownBack" [style]="ownStyle" alt="Face-down card" class="card-image own-picture"/>
     }
   </div>
 </div>

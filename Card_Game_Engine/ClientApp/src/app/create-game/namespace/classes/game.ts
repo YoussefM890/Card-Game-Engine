@@ -8,10 +8,16 @@ import {Team} from "./team";
 import {VariableDefinition} from "./variable";
 import {MovePermissionSettings} from "./move-permission";
 import {GameTest} from "./game-test";
+import {CardColumnSettings} from "./card-columns";
+import {GamePictureSettings} from "./card-pictures";
 
 export class Game {
   rules: Rule[]
   startingDeck: Card[]
+  /** The game's changes to the card variables every game starts with (Rank, Suit, Color). */
+  cardColumns?: CardColumnSettings | null
+  /** The game's own card pictures (a deck card shows one with face "pic:id"). */
+  pictures?: GamePictureSettings | null
   /** The cell the starting deck is placed in when the game is created (often the draw pile). */
   startingPosition?: number
   grid: Record<number, GridItem>

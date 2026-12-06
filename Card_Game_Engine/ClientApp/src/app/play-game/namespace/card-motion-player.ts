@@ -1,6 +1,6 @@
 import {CardMotion, CardMotionKind} from "./classes/game";
 import {ResolvedAppearance} from "../../shared/services/theme.service";
-import {buildFaceElement} from "../../_reusable-components/card/card-visuals";
+import {buildFaceElement, buildOwnBackElement} from "../../_reusable-components/card/card-visuals";
 import {Card} from "./classes/card";
 
 /*
@@ -390,7 +390,9 @@ export class CardMotionPlayer {
    */
   private cardElement(card: Card | null, look: ResolvedAppearance, at: Spot, copy: HTMLElement | null = null): HTMLElement {
     const el = document.createElement('div');
-    el.className = 'flying-card' + (card || copy ? '' : ` back back-${look.cardBack}`);
+    // A back: the game's own when it has one, else the player's choice
+    const ownBack = card || copy ? null : buildOwnBackElement();
+    el.className = 'flying-card' + (card || copy || ownBack ? '' : ` back back-${look.cardBack}`);
     Object.assign(el.style, {
       position: 'fixed', left: `${at.x - at.width / 2}px`, top: `${at.y - at.height / 2}px`, width: `${at.width}px`,
       height: `${at.height}px`, transform: `rotate(${at.rotate}deg)`,
@@ -405,6 +407,8 @@ export class CardMotionPlayer {
       const face = copy.cloneNode(true) as HTMLElement;
       Object.assign(face.style, {width: '100%', height: '100%', margin: '0', transform: 'none', transition: 'none'});
       el.appendChild(face);
+    } else if (ownBack) {
+      el.appendChild(ownBack);
     }
     document.body.appendChild(el);
     this.overlays.add(el);

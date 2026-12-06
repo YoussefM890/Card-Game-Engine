@@ -51,6 +51,48 @@ public class VariableOption
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
+
+    /// <summary>
+    /// What the choice counts as in arithmetic and in &lt; and &gt; (Ace = 14 for "Ace high"). Empty = the old rule:
+    /// its id as a number, and its place in the list for &lt; and &gt;. Two choices may share a number; they are
+    /// still different choices (= is true only for the same one).
+    /// </summary>
+    public int? Number { get; set; }
+}
+
+/// <summary>
+/// One of the card variables every game starts with (Rank, Suit, Color), as a game changed it. Everything left
+/// out keeps the standard: the name, the options, how Color is worked out.
+/// </summary>
+public class CardColumn
+{
+    /// <summary>The game's own name for it ("Colour" for Suit). Formulas use this name; the standard one keeps
+    /// working unless another variable took it.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>The game's list of choices, replacing the standard one. Standard choices keep their ids (Rank 1-14,
+    /// Suit 1-5) so standard cards and pictures still fit; a game's own choices use ids from 101.</summary>
+    public List<VariableOption>? Options { get; set; }
+
+    /// <summary>The game doesn't use it: formulas can't read it and the builder hides it.</summary>
+    public bool Off { get; set; }
+
+    /// <summary>Players don't see its value when they point at a card.</summary>
+    public bool Hidden { get; set; }
+
+    /// <summary>Color only: the value of cards no exception matches (with <see cref="Exceptions"/>).</summary>
+    public string? InitialValue { get; set; }
+
+    /// <summary>Color only: the game's own way to work it out, like a creator's card variable.</summary>
+    public List<CardValueException>? Exceptions { get; set; }
+}
+
+/// <summary>A game's changes to the default card variables (<c>cardColumns</c> in the game JSON).</summary>
+public class CardColumnSettings
+{
+    public CardColumn? Rank { get; set; }
+    public CardColumn? Suit { get; set; }
+    public CardColumn? Color { get; set; }
 }
 
 /// <summary>

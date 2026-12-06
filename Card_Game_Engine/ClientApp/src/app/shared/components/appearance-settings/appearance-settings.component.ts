@@ -20,6 +20,10 @@ import {Appearance, PlayerAppearance, ThemeService} from '../../services/theme.s
         <mat-slide-toggle (change)="setReduceMotion($event.checked)" [checked]="!!choice.reduceMotion">
           Reduce motion (no card animations)
         </mat-slide-toggle>
+        <mat-slide-toggle (change)="setShowHoveredCard($event.checked)" [checked]="!!choice.showHoveredCard"
+                          title="In a hand, row or column of overlapping cards, the card under your mouse is drawn over its neighbours so you see all of it.">
+          Show the card I point at fully
+        </mat-slide-toggle>
       </div>
       <div class="actions">
         <button (click)="reset()" mat-button>Use the game's look</button>
@@ -38,6 +42,12 @@ import {Appearance, PlayerAppearance, ThemeService} from '../../services/theme.s
     .hint {
       margin: 0;
       color: var(--text-muted);
+    }
+
+    .motion {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
     .actions {
@@ -63,6 +73,11 @@ export class AppearanceSettingsComponent {
 
   setReduceMotion(on: boolean) {
     this.themeService.setPlayerChoice({reduceMotion: on});
+    this.choice = this.themeService.playerChoice;
+  }
+
+  setShowHoveredCard(on: boolean) {
+    this.themeService.setPlayerChoice({showHoveredCard: on});
     this.choice = this.themeService.playerChoice;
   }
 

@@ -40,6 +40,35 @@ public class EndAndRestartTests
     }
 
     [Fact]
+    public void End_game_stops_the_rules_that_were_still_waiting()
+    {
+        // A third rule fires on the same change as the End Game rule and would run after it.
+        var game = new TestGame("""
+            {
+              "width": 2, "height": 1, "startingPosition": 0, "modules": ["variables"],
+              "players": [{"id": -1, "role": "Seat 1"}],
+              "variables": [{"id": 1, "name": "Score", "type": 0, "scope": 0, "initialValue": "0"}],
+              "startingDeck": [{"value": 5, "suit": 1}, {"value": 6, "suit": 1}],
+              "manualTriggers": [{"id": -1, "name": "Score a point", "visibleTo": [-1]}],
+              "rules": [
+                {"triggers": [{"id": -1, "parameters": []}],
+                 "actions": [{"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "1"}]}], "rules": []},
+                {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Score] = 1"}]}],
+                 "actions": [{"id": 12, "parameters": [{"id": 18, "value": "Victory!"}, {"id": 9, "value": "Done"}]},
+                             {"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "50"}]}], "rules": []},
+                {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Score] = 1"}]}],
+                 "actions": [{"id": 2, "parameters": [{"id": 1, "value": "0"}, {"id": 2, "value": "1"}]}], "rules": []}
+              ]
+            }
+            """);
+        game.Room.RuleService.FireTriggerIfFound(0);
+        Press(game);
+        Assert.True(game.Room.Ended);
+        Assert.Equal("1", game.Shown("Score")); // the action after End Game in the same rule didn't run
+        Assert.Empty(game.Room.Grid[1].Cards); // nor the other rule the same change set off
+    }
+
+    [Fact]
     public void Restart_puts_board_and_variables_back_and_starts_again()
     {
         var game = NewGame();

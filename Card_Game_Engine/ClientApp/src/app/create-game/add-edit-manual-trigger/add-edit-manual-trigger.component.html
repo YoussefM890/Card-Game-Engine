@@ -23,7 +23,7 @@
     </ng-container>
 
     <ng-container matColumnDef="visibleTo">
-      <th *matHeaderCellDef mat-header-cell>Visible&nbsp;to</th>
+      <th *matHeaderCellDef mat-header-cell>Visible&nbsp;to / bots</th>
       <td *matCellDef="let row" mat-cell>
         <mat-form-field appearance="fill" class="w-100">
           <mat-label>Visible to</mat-label>
@@ -36,6 +36,14 @@
                 {{ player.role ?? player.id }}
               </mat-option>
             }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="fill" class="w-100">
+          <mat-label>Bots press it</mat-label>
+          <mat-select [formControl]="row.get('botsPress')"
+                      title="For test bots and Simulate. Choose 'Only when stuck' for a button a player may press but rarely does (an optional Draw a card), so bots don't press it all game long.">
+            <mat-option [value]="botsPress.AnyTime">Any time</mat-option>
+            <mat-option [value]="botsPress.LastResort">Only when stuck</mat-option>
           </mat-select>
         </mat-form-field>
       </td>

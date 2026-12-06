@@ -1,4 +1,5 @@
 import {Injectable, inject} from '@angular/core';
+import {withoutPictures} from "../../create-game/namespace/classes/card-pictures";
 import {ConfigService} from "./config.service";
 import {GameTestKindEnum} from "../../create-game/namespace/classes/game-test";
 
@@ -97,7 +98,7 @@ export class SimulateService {
       response = await fetch(`${this.config.baseUrl}/api/simulate?${query}`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(game),
+        body: JSON.stringify(withoutPictures(game)), // bots don't look at pictures
         signal: this.abort.signal,
       });
     } catch (e) {

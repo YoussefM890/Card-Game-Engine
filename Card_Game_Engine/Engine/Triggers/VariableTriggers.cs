@@ -116,8 +116,8 @@ public class VariableTrigger : ITriggerHandler
         var order = VariableValues.Compare(def, value, target);
         return op switch
         {
-            P.EqualTo => order == 0,
-            P.NotEqualTo => order != 0,
+            P.EqualTo => VariableValues.Same(def, value, target),
+            P.NotEqualTo => !VariableValues.Same(def, value, target),
             P.LessThan => order < 0,
             P.GreaterThan => order > 0,
             _ => false,

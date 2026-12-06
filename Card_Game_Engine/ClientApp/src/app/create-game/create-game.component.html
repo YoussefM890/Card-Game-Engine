@@ -79,7 +79,7 @@
             <p>The table's cells: how many, who can see each one, and their labels.</p>
           }
           @case ('deck') {
-            <p>The cards the game starts with. Click a value to add it in the ticked suits; click a card to remove it.</p>
+            <p>Everything about the game's cards: what a card has, and the cards the game starts with.</p>
           }
           @case ('look') {
             <p>How the game looks when it's played. Each player can still pick their own look.</p>
@@ -181,6 +181,7 @@
                     </button>
                   }
                 </div>
+                <div class="tool-hint">A cell without a colour is seen by everyone. Click a cell again with the same choice to take its colour off.</div>
               </div>
 
               <div class="tool-group">
@@ -271,47 +272,9 @@
         }
 
         @case ('deck') {
-          <div class="deck-page">
-            <section class="tool-panel deck-tools">
-              <div [formGroup]="suitsForm" class="tool-group">
-                <div class="tool-title">Suits to add</div>
-                <div class="suits-grid" formArrayName="suits">
-                  @for (suitControl of suitsFormArray.controls; track suitControl.value) {
-                    <mat-checkbox [formControlName]="$index" class="suit-checkbox">
-                      {{ suits[$index].display }}
-                    </mat-checkbox>
-                  }
-                </div>
-              </div>
-              <div class="tool-group">
-                <div class="tool-title">Add a value</div>
-                <div class="value-buttons">
-                  @for (value of distinctCardsValues; track value) {
-                    <button (click)="onValueSelected(value)" class="value-btn">{{ value }}</button>
-                  }
-                </div>
-              </div>
-            </section>
-            <section class="deck-panel">
-              <div class="tool-title">In the deck · {{ startingDeckArray.length }} cards</div>
-              @if (selectedCards.length === 0) {
-                <div class="empty-hint">
-                  <mat-icon>style</mat-icon>
-                  <span>No cards yet. Tick the suits, then click a value to add those cards.</span>
-                </div>
-              } @else {
-                <div class="deck-cards">
-                  @for (card of selectedCards; track $index) {
-                    <button (click)="onCardSelectedFromLine(card)" [attr.aria-label]="'Remove ' + (card.name || 'card')"
-                            class="deck-card" matTooltip="Click to remove" type="button">
-                      <app-card [card]="card"></app-card>
-                      <span class="remove-mark" aria-hidden="true"><mat-icon>close</mat-icon></span>
-                    </button>
-                  }
-                </div>
-              }
-            </section>
-          </div>
+          @if (deckData) {
+            <app-edit-deck (changed)="onDeckChanged($event)" [data]="deckData"></app-edit-deck>
+          }
         }
 
         @case ('look') {

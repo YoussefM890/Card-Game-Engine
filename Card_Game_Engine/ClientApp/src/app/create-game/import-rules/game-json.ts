@@ -1,4 +1,6 @@
 import {Appearance} from "../../shared/services/theme.service";
+import {normalizeCardColumns} from "../namespace/classes/card-columns";
+import {normalizePictures} from "../namespace/classes/card-pictures";
 import {normalizePermissions} from "../namespace/classes/move-permission";
 import {FormArray, FormBuilder, FormControl, FormGroup} from "@angular/forms";
 
@@ -129,6 +131,8 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any) {
   // Modules the rules use are added on top by the builder and the server, so a missing list is fine.
   form.get('modules').setValue(Array.isArray(data.modules) ? data.modules : []);
   form.get('teams').setValue(Array.isArray(data.teams) ? data.teams.filter(t => !t?.solo) : []);
+  form.get('cardColumns').setValue(normalizeCardColumns(data.cardColumns));
+  form.get('pictures').setValue(normalizePictures(data.pictures));
   form.get('variables').setValue(Array.isArray(data.variables)
     ? data.variables.map(v => normalizeVariable(v, data.players))
     : []);
@@ -177,12 +181,19 @@ function createRuleFormGroup(fb: FormBuilder, rule: any): FormGroup {
   });
 }
 
-/** A deck card is one control (like the cards the builder adds), with any card values typed by hand. */
+/**
+ * A deck card is one control (like the cards the builder adds), with its own name and picture if it has them and
+ * any card values typed by hand.
+ */
 function createCardFormGroup(fb: FormBuilder, card: any): FormControl {
   const values = card.values && typeof card.values === 'object' && Object.keys(card.values).length
     ? Object.fromEntries(Object.entries(card.values).map(([id, value]) => [id, String(value)]))
     : undefined;
-  return fb.control(values ? {value: card.value, suit: card.suit, values} : {value: card.value, suit: card.suit});
+  const out: any = {value: card.value, suit: card.suit};
+  if (typeof card.name === 'string' && card.name.trim()) out.name = card.name.trim();
+  if (typeof card.face === 'string' && card.face.trim()) out.face = card.face.trim();
+  if (values) out.values = values;
+  return fb.control(out);
 }
 
 function createManualTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup {
@@ -194,6 +205,7 @@ function createManualTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup 
     availableWhen: trigger.availableWhen ?? '',
     shownWhen: trigger.shownWhen ?? '',
     whenUnavailable: trigger.whenUnavailable ?? 0,
+    botsPress: trigger.botsPress ?? 0,
   });
 }
 
@@ -217,7 +229,8 @@ function normalizeVariable(v: any, players: any[]): any {
     list.find(x => String(x.id) === name || String(x[key]).toLowerCase() === name.toLowerCase());
   let initialValue = v.initialValue == null ? null : String(v.initialValue).trim();
   if (initialValue) {
-    if (v.type === 2) initialValue = String(byName(options, initialValue, 'name')?.id ?? initialValue);
+    // (A card variable's value is a text or a formula about the card, kept as written.)
+    if (v.type === 2 && v.scope !== 3) initialValue = String(byName(options, initialValue, 'name')?.id ?? initialValue);
     if (v.type === 3) initialValue = String(byName(players, initialValue, 'role')?.id ?? initialValue);
     if (v.type === 4) initialValue = initialValue.split(',')
       .map(p => String(byName(players, p.trim(), 'role')?.id ?? p.trim())).join(',');
@@ -226,10 +239,10 @@ function normalizeVariable(v: any, players: any[]): any {
     ...v,
     initialValue,
     options,
-    // Card variables (scope 3) are never shown to players.
     exceptions: v.scope === 3 ? (Array.isArray(v.exceptions) ? v.exceptions : []) : undefined,
     visibility: {
-      audiences: v.scope === 3 ? [] : v.visibility?.audiences ?? [0],
+      // A card variable is shown to everyone (when they point at a card) or to nobody.
+      audiences: v.scope === 3 ? ((v.visibility?.audiences ?? [0]).includes(0) ? [0] : []) : v.visibility?.audiences ?? [0],
       playerIds: v.visibility?.playerIds ?? [],
       teamIds: v.visibility?.teamIds ?? [],
     },

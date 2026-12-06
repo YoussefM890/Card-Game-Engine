@@ -38,7 +38,7 @@ public static class AppearanceCatalog
     public static readonly IReadOnlyList<Option> CardBacks = new Option[]
     {
         new("burgundy", "Burgundy"), new("felt-gold", "Felt gold"), new("sunburst", "Sunburst"),
-        new("minimal", "Minimal"),
+        new("minimal", "Minimal"), new("slash", "Slash"),
     };
 
     public static readonly IReadOnlyList<Option> CardFaces = new Option[]
