@@ -27,6 +27,9 @@ body.theme-paper {
   --cat-condition-soft: rgba(31, 116, 66, 0.08);
   --cat-action-soft: rgba(173, 84, 47, 0.08);
   --cat-block-text: #221c16;
+  // The game's own names in formulas and sentences: its variables, and what its cards have
+  --var-ink: #a02a6c;
+  --card-ink: #0b6a80;
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Inter', 'Segoe UI', Roboto, sans-serif;
   --radius-control: 20px;

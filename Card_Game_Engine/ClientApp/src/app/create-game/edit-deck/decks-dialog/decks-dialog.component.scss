@@ -1,0 +1,260 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 860px;
+  max-width: 100%;
+}
+
+.group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.group-title {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+
+  .group-head & {
+    margin: 0;
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+
+// A few of the deck's cards, overlapping and leaning like a hand
+.fan {
+  display: flex;
+  justify-content: center;
+  height: 104px;
+  padding-top: 8px;
+
+  app-card {
+    width: 66px;
+    height: 88px;
+    margin: 0 -14px;
+    flex: none;
+    transform: rotate(calc(var(--i) * 7deg)) translateY(calc(var(--i) * var(--i) * 2.5px));
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+  }
+}
+
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+}
+
+// Rename, download, delete: small and quiet next to the deck's name
+.tool {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover, &:focus-visible {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+}
+
+.about {
+  min-width: 0;
+
+  h4 {
+    margin: 0;
+    font: 600 16px var(--font-body);
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+}
+
+.meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.name-input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 14px var(--font-body);
+
+  &:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+}
+
+.save-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+
+  .name-input {
+    flex: 0 1 260px;
+    width: auto;
+  }
+}
+
+.muted {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+
+  &.empty {
+    margin-bottom: 12px;
+  }
+}
+
+.fine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--text);
+
+  mat-icon {
+    flex: none;
+    color: var(--success, #3fa56b);
+  }
+}
+
+.problem {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--danger);
+  font-size: 13px;
+  color: var(--danger);
+}
+
+// ---------- before a deck replaces the game's cards ----------
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  h3 {
+    margin: 0;
+    font: 600 18px var(--font-body);
+    color: var(--text);
+  }
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .fine {
+    color: var(--text);
+  }
+}
+
+.losses {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-1);
+  font-size: 13px;
+  color: var(--text);
+
+  ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    max-height: 220px;
+    overflow: auto;
+  }
+
+  li + li {
+    margin-top: 4px;
+  }
+
+  .more {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+}
+
+.losses-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+
+  mat-icon {
+    color: var(--warning, #d9a441);
+  }
+}
+
+.ask-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

@@ -1,4 +1,4 @@
-import {Component, OnChanges, OnInit, SimpleChanges, input, output, inject} from '@angular/core';
+import {Component, OnChanges, OnDestroy, OnInit, SimpleChanges, input, output, inject} from '@angular/core';
 import {FormArray, FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {MatFormFieldModule} from "@angular/material/form-field";
 import {MatSelectModule} from "@angular/material/select";
@@ -13,9 +13,11 @@ import {MatDialog} from "@angular/material/dialog";
 import {PositionsSelectorModalComponent} from "./positions-selector-modal/positions-selector-modal.component";
 import {CsvToIntSet} from "../../shared/functions/global";
 import {FilterModalComponent} from "./filter-modal/filter-modal.component";
-import {FormulaBuilderModalComponent} from "./formula-builder-modal/formula-builder-modal.component";
 import {SignalRService} from "../../shared/services/signalr.service";
-import {VariableDefinition, VariableTypeEnum} from "../../create-game/namespace/classes/variable";
+import {VariableDefinition, VariableScopeEnum, VariableTypeEnum} from "../../create-game/namespace/classes/variable";
+import {BoardHighlightService} from "../../shared/services/board-highlight.service";
+import {cellsInValue} from "../../shared/functions/formula-cells";
+import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
 
 @Component({
   selector: 'app-parameter',
@@ -28,13 +30,15 @@ import {VariableDefinition, VariableTypeEnum} from "../../create-game/namespace/
     MatIconModule,
     MatButtonModule,
     MatTooltipModule,
+    FormulaInkDirective,
   ],
   templateUrl: './parameter.component.html',
   styleUrl: './parameter.component.scss'
 })
-export class ParameterComponent implements OnInit, OnChanges {
+export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   private dialog = inject(MatDialog);
   private signalRService = inject(SignalRService);
+  private boardHighlight = inject(BoardHighlightService);
 
   protected readonly Array = Array;
   readonly parameterForm = input<FormGroup>(undefined);
@@ -198,6 +202,42 @@ export class ParameterComponent implements OnInit, OnChanges {
     return this.parameterForm().get('value');
   }
 
+  /** A variable picked from a list wears its colour (a card's value has its own): the name in the sentence does too. */
+  get pickKind(): 'variable' | 'card' | null {
+    if (this.selectedParameter?.optionSource !== 'variables') return null;
+    const picked = this.valueControl?.value;
+    if (picked == null || picked === '') return null;
+    const variables: VariableDefinition[] = this.signalRService.createGameForm.value.variables ?? [];
+    const variable = variables.find(v => String(v.id) === String(picked));
+    return variable?.scope === VariableScopeEnum.Card ? 'card' : 'variable';
+  }
+
+  /** A long formula gets a wider field so the whole of it can be read; short values keep the usual width. */
+  get valueWidth(): string | null {
+    const typed = [ParameterValueTypeEnum.Text, ParameterValueTypeEnum.Formula, ParameterValueTypeEnum.VariableValue];
+    if (!typed.includes(this.selectedParameter?.type)) return null;
+    const value = this.valueControl?.value;
+    const length = typeof value === 'string' ? value.length : 0;
+    return length > 24 ? `${Math.min(700, Math.round(length * 8.4) + 64)}px` : null;
+  }
+
+  /** Pointing at or typing in a value lights up the cells it names on the Rules page's small board. */
+  showCells() {
+    const text = String(this.valueControl?.value ?? '');
+    // From Position, To Positions, At Positions...: plain numbers there are cells; anywhere else only a formula's cells
+    const positions = this.selectedParameter?.type === ParameterValueTypeEnum.Positions
+      || /positions?$/i.test(this.selectedParameter?.key ?? '');
+    this.boardHighlight.show(this, positions && /^[\d,\s]+$/.test(text) ? CsvToIntSet(text) : cellsInValue(text));
+  }
+
+  hideCells() {
+    this.boardHighlight.hide(this);
+  }
+
+  ngOnDestroy(): void {
+    this.boardHighlight.hide(this);
+  }
+
   openPositionsSelectorModal(event: any) {
     event.preventDefault();
     event.stopPropagation();
@@ -226,21 +266,6 @@ export class ParameterComponent implements OnInit, OnChanges {
     }).afterClosed().subscribe((filter) => {
       console.log('filter back from modal:', filter)
       this.valueControl.setValue(filter);
-    });
-  }
-
-  openFormulaBuilderModal(event: any) {
-    event.preventDefault();
-    event.stopPropagation();
-    this.dialog.open(FormulaBuilderModalComponent, {
-      width: '1300px',
-      height: '800px',
-      data: {
-        formula: this.valueControl.value
-      }
-    }).afterClosed().subscribe((formula) => {
-      console.log('formula back from modal:', formula)
-      this.valueControl.setValue(formula);
     });
   }
 }

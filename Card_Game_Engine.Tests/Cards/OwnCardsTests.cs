@@ -113,6 +113,26 @@ public class OwnCardsTests
     }
 
     [Fact]
+    public void A_choice_against_a_number_variable_is_compared_by_its_number()
+    {
+        // [Rank:here] = [Card Played]: the variable holds what a card counts as, not the name of a choice
+        var game = new TestGame(Game(variables: """
+            {"id": 1, "name": "Wanted", "type": 0, "scope": 0, "initialValue": "14"},
+            {"id": 2, "name": "Points", "type": 0, "scope": 3, "initialValue": "[Number]"}
+            """));
+        game.Place("Ace of Gold", 1); // counts 14
+        game.Place("Jack of Crimson", 2); // counts 10
+        game.Place("10 of Crimson", 3);
+        Assert.True(game.Eval("[Number:1] = [Wanted]").AsBool());
+        Assert.True(game.Eval("[Wanted] = [Number:1]").AsBool());
+        Assert.False(game.Eval("[Number:2] = [Wanted]").AsBool());
+        Assert.True(game.Eval("[Number:2] < [Wanted]").AsBool());
+        Assert.True(game.Eval("[Number:2] = [Wanted] - 4").AsBool());
+        Assert.True(game.Eval("[Number:2] = [Points:3]").AsBool()); // a Jack counts what the 10's Points say
+        Assert.Equal(1, game.Eval("total([Number] = [Wanted], 1, 2, 3)").AsNumber());
+    }
+
+    [Fact]
     public void Two_choices_with_the_same_number_are_level_but_not_the_same()
     {
         var game = new TestGame(Game());

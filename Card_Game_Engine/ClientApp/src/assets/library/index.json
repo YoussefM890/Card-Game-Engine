@@ -206,5 +206,24 @@
       "pictures/mau-stack-3.webp"
     ],
     "added": "2026-12-06"
+  },
+  {
+    "id": "chkobba",
+    "file": "chkobba.json",
+    "title": "Chkobba",
+    "description": "The Tunisian capture game for two, played with 40 cards. Play a card to take a table card worth the same, or table cards that add up to it (Queen 8, Jack 9, King 10); a card that takes nothing stays on the table. Clear the table for a Chkobba. Each round scores most cards, most diamonds, the 7 of diamonds, most sevens and every Chkobba. First to 21 wins.",
+    "players": 2,
+    "teams": 0,
+    "tags": [
+      "capture",
+      "adding up",
+      "hand fans"
+    ],
+    "pictures": [
+      "pictures/chkobba-1.webp",
+      "pictures/chkobba-2.webp",
+      "pictures/chkobba-3.webp"
+    ],
+    "added": "2026-12-07"
   }
 ]

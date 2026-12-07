@@ -34,6 +34,7 @@ import {BotPanelComponent} from "./bot-panel/bot-panel.component";
 import {DebugPanelComponent} from "./debug-panel/debug-panel.component";
 import {ResolvedAppearance, ThemeService} from "../shared/services/theme.service";
 import {CardMotionPlayer, speedFactor} from "./namespace/card-motion-player";
+import {SoundService} from "../shared/services/sound.service";
 import {GamePicturesService} from "../shared/services/game-pictures.service";
 import {ALL_STEPS, AnimationClockService} from "./namespace/animation-clock.service";
 import {CardMotion, CardMotionKind} from "./namespace/classes/game";
@@ -63,6 +64,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private themeService = inject(ThemeService);
   private cdr = inject(ChangeDetectorRef);
   private clock = inject(AnimationClockService);
+  private sound = inject(SoundService);
 
   private userInfoSubscription: Subscription;
   game: Game;
@@ -116,7 +118,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   @ViewChild('tableEl') tableEl: ElementRef<HTMLElement>;
   private resizeObserver: ResizeObserver | null = null;
-  private readonly motionPlayer = new CardMotionPlayer(() => this.tableEl?.nativeElement ?? null);
+  private readonly motionPlayer = new CardMotionPlayer(() => this.tableEl?.nativeElement ?? null, this.sound);
   private readonly pictures = inject(GamePicturesService);
   private lookSub: Subscription;
 
@@ -148,6 +150,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   ngOnInit(): void {
     picturesFrom.set('room'); // the table shows the room's game, whatever the builder holds
+    this.sound.table(true);
     this.listenToGameObject();
     this.listenToUserInfo();
   }
@@ -155,6 +158,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   ngOnDestroy(): void {
     this.cancelHintTimer();
     this.motionPlayer.finish();
+    this.sound.table(false);
     this.resizeObserver?.disconnect();
     this.lookSub?.unsubscribe();
     // Outside a game the game's own look no longer applies.
@@ -221,12 +225,12 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const colGap = 8;
     const rowGap = 22;
     const availableWidth = Math.max(120, table.clientWidth - 120);
-    // 190 px leaves room for the banner and a one-line button row; a row that wraps (many buttons) takes more,
+    // 208 px leaves room for the banner, a top cell's name strip and a one-line button row; a row that wraps (many buttons) takes more,
     // and the board stays centred, so it gives up twice the extra height (it never covers the bottom hand).
     const dock = table.querySelector('.dock') as HTMLElement | null;
     if (dock) this.resizeObserver?.observe(dock);
     const extraDock = Math.max(0, (dock?.offsetHeight ?? 0) - 42);
-    const availableHeight = Math.max(120, table.clientHeight - 190 - 2 * extraDock);
+    const availableHeight = Math.max(120, table.clientHeight - 208 - 2 * extraDock);
     const cellWidth = Math.min(
       (availableWidth - colGap * (this.cols - 1)) / this.cols,
       ((availableHeight - rowGap * (this.rows - 1)) / this.rows) * 3 / 4,
@@ -445,6 +449,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   invokeTrigger(triggerId: number) {
     if (this.animating) return;
+    this.sound.play('button');
     this.signalrService.invokeExplicitTrigger(triggerId);
   }
 
@@ -557,6 +562,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   /** Shows a game state: board, buttons, legal moves, players and scores. */
   private applyState(gameObject: Game) {
+    const couldAct = this.turnState === 'yours';
+    const sawItRunning = !!this.game && !this.game.ended;
     this.game = gameObject;
     if (!gameObject.ended) this.winCardHidden = false;
     this.grid = [...gameObject.grid];
@@ -564,6 +571,13 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.movesBySource = new Map((gameObject.moves ?? []).map((m: MoveSource) => [m.from, m.targets]));
     this.cardsBySource = new Map((gameObject.moves ?? []).filter((m: MoveSource) => m.cardIds)
       .map((m: MoveSource) => [m.from, new Set(m.cardIds!)]));
+    // Heard: the game ending (for those who saw it running), and this player's move coming up
+    if (gameObject.ended) {
+      if (sawItRunning) this.sound.play('game.end');
+    } else if (gameObject.started && !couldAct) {
+      const now: string = this.turnState;
+      if (now === 'yours') this.sound.play('turn');
+    }
     // A shown bot move is out of date once the game changes.
     if (this.hint?.fromBot) this.hint = null;
     // The picked-up card may not be movable any more (someone else moved, or the turn changed).

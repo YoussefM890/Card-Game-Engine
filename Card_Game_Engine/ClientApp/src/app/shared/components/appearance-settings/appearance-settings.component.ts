@@ -4,7 +4,8 @@ import {MatSlideToggle} from '@angular/material/slide-toggle';
 import {MatButton} from '@angular/material/button';
 import {DialogHeaderComponent} from '../../../_reusable-components/dialog-header/dialog-header.component';
 import {AppearancePickerComponent} from './appearance-picker.component';
-import {Appearance, PlayerAppearance, ThemeService} from '../../services/theme.service';
+import {Appearance, CELL_NAMES, CellNames, PlayerAppearance, ThemeService} from '../../services/theme.service';
+import {SoundService} from '../../services/sound.service';
 
 /** A player's own look on this browser: wins over the game's choices. */
 @Component({
@@ -24,6 +25,47 @@ import {Appearance, PlayerAppearance, ThemeService} from '../../services/theme.s
                           title="In a hand, row or column of overlapping cards, the card under your mouse is drawn over its neighbours so you see all of it.">
           Show the card I point at fully
         </mat-slide-toggle>
+      </div>
+      <div class="names">
+        <span class="names-title">Cell names on the table</span>
+        <div aria-label="Cell names on the table" class="names-buttons" role="radiogroup">
+          @for (option of cellNames; track option.id) {
+            <button (click)="setCellNames(option.id)" [attr.aria-checked]="(choice.cellNames ?? 'always') === option.id"
+                    [class.active]="(choice.cellNames ?? 'always') === option.id" [title]="option.help" role="radio"
+                    type="button">{{ option.name }}</button>
+          }
+        </div>
+      </div>
+      <div class="sound">
+        <span class="section-title">Sound</span>
+        @if (sound.hasSounds() === false && sound.hasMusic() === false) {
+          <p class="hint">This version of the app has no sounds yet.</p>
+        }
+        @if (sound.hasSounds() !== false) {
+        <div class="sound-row">
+          <mat-slide-toggle (change)="sound.change({sounds: $event.checked})" [checked]="sound.settings().sounds"
+                            title="Cards sliding, landing and being shuffled, your move coming up, messages.">
+            Sounds
+          </mat-slide-toggle>
+          <input (input)="setVolume('volume', $event)" [disabled]="!sound.settings().sounds"
+                 [value]="sound.settings().volume * 100" aria-label="Sounds volume" max="100" min="0" step="5"
+                 type="range">
+        </div>
+        }
+        @if (sound.hasMusic() !== false) {
+        <div class="sound-row">
+          <mat-slide-toggle (change)="sound.change({music: $event.checked})" [checked]="sound.settings().music"
+                            title="One quiet tune at the table. It stops when you leave the table or the page.">
+            Music
+          </mat-slide-toggle>
+          <input (input)="setVolume('musicVolume', $event)" [disabled]="!sound.settings().music"
+                 [value]="sound.settings().musicVolume * 100" aria-label="Music volume" max="100" min="0" step="5"
+                 type="range">
+        </div>
+        }
+        @if (sound.settings().muted && (sound.hasSounds() || sound.hasMusic())) {
+          <p class="hint">Sound is muted (the speaker button at the top). Switching one on here unmutes it.</p>
+        }
       </div>
       <div class="actions">
         <button (click)="reset()" mat-button>Use the game's look</button>
@@ -50,6 +92,75 @@ import {Appearance, PlayerAppearance, ThemeService} from '../../services/theme.s
       gap: 10px;
     }
 
+    .names {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+
+    .names-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .names-buttons button {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: none;
+      color: var(--text-muted);
+      font: 13px var(--font-body);
+      cursor: pointer;
+    }
+
+    .names-buttons button:hover {
+      color: var(--text);
+    }
+
+    .names-buttons button.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+
+    .sound {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+    }
+
+    .sound-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 18px;
+    }
+
+    .sound-row mat-slide-toggle {
+      min-width: 120px;
+    }
+
+    .sound-row input[type=range] {
+      flex: 1;
+      min-width: 140px;
+      max-width: 260px;
+      accent-color: var(--accent);
+    }
+
+    .sound-row input[type=range]:disabled {
+      opacity: 0.4;
+    }
+
     .actions {
       display: flex;
       justify-content: flex-end;
@@ -59,11 +170,19 @@ import {Appearance, PlayerAppearance, ThemeService} from '../../services/theme.s
 })
 export class AppearanceSettingsComponent {
   private themeService = inject(ThemeService);
+  readonly sound = inject(SoundService);
 
   choice: PlayerAppearance;
+  readonly cellNames = CELL_NAMES;
 
   constructor() {
     this.choice = this.themeService.playerChoice;
+    // Finds out whether this build has sounds at all
+    void this.sound.prepare();
+  }
+
+  setVolume(which: 'volume' | 'musicVolume', event: Event) {
+    this.sound.change({[which]: Number((event.target as HTMLInputElement).value) / 100});
   }
 
   change(value: Appearance) {
@@ -78,6 +197,11 @@ export class AppearanceSettingsComponent {
 
   setShowHoveredCard(on: boolean) {
     this.themeService.setPlayerChoice({showHoveredCard: on});
+    this.choice = this.themeService.playerChoice;
+  }
+
+  setCellNames(value: CellNames) {
+    this.themeService.setPlayerChoice({cellNames: value});
     this.choice = this.themeService.playerChoice;
   }
 

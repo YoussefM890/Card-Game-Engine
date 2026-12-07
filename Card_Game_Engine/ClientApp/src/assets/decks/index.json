@@ -1,0 +1,22 @@
+[
+  {
+    "id": "standard-52",
+    "file": "standard-52.json"
+  },
+  {
+    "id": "standard-54",
+    "file": "standard-54.json"
+  },
+  {
+    "id": "cards-40",
+    "file": "cards-40.json"
+  },
+  {
+    "id": "cards-32",
+    "file": "cards-32.json"
+  },
+  {
+    "id": "colour",
+    "file": "colour.json"
+  }
+]

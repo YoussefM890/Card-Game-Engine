@@ -1,0 +1,2508 @@
+{
+  "rules": [
+    {
+      "description": "Game start",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Dealing"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Shuffle, three cards each and four on the table",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealing"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "7"
+            },
+            {
+              "id": 8,
+              "value": "23,2"
+            },
+            {
+              "id": 0,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "7"
+            },
+            {
+              "id": 2,
+              "value": "8"
+            },
+            {
+              "id": 0,
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "23,2"
+            },
+            {
+              "id": 24,
+              "value": "[Rank:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Suit:here]"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Playing"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "A card is played from a hand",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "23"
+            },
+            {
+              "id": 2,
+              "value": "13"
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "2"
+            },
+            {
+              "id": 2,
+              "value": "13"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "[Rank:13]"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "One table card is worth the same: it is taken",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "total([Rank] = [Rank:13], 8) = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 9,
+                  "value": "Took one"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Take One"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Several table cards are worth the same: pick one",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "total([Rank] = [Rank:13], 8) > 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Pick One"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Several table cards are worth the same: put the one you want on your card."
+                },
+                {
+                  "id": 16,
+                  "value": "[Turn]"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "The whole table adds up to it: all of it is taken",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "total([Rank] = [Rank:13], 8) = 0 and total([Rank], 8) = [Rank:13]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 9,
+                  "value": "Took the table"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Take All"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Some table cards add up to it: pick them",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "total([Rank] = [Rank:13], 8) = 0 and total([Rank], 8) <> [Rank:13] and adds([Rank], [Rank:13], 8)"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Pick Sum"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Put the table cards that add up to {[Card Played]} on your card. They are taken once they add up."
+                },
+                {
+                  "id": 16,
+                  "value": "[Turn]"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "It takes nothing: it stays on the table",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "total([Rank] = [Rank:13], 8) = 0 and not adds([Rank], [Rank:13], 8)"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 9,
+                  "value": "Left a card"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Leave"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "A table card is put on the card played",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "8"
+            },
+            {
+              "id": 2,
+              "value": "13"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "The equal card was picked",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Pick One"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 9,
+                  "value": "Took one"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Take"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "The cards picked add up to the card played",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Pick Sum and 2 * [Card Played] - total([Rank], 13) = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 9,
+                  "value": "Took a sum"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Take"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Put back: the cards picked go back to the table",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "13"
+            },
+            {
+              "id": 2,
+              "value": "8"
+            },
+            {
+              "id": 0,
+              "value": "cards(13) - 1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Take One: the equal table card goes onto the card played",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Take One"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "0.4"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "8"
+            },
+            {
+              "id": 2,
+              "value": "13"
+            },
+            {
+              "id": 23,
+              "value": "[Rank:here] = [Card Played]"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Take"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Take All: the whole table goes onto the card played",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Take All"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "0.4"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "8"
+            },
+            {
+              "id": 2,
+              "value": "13"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Take"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Take: the card played and what it took go to the player's won cards",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Take"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Player 1 takes them",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Turn] = Player 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 11,
+              "parameters": []
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "13"
+                },
+                {
+                  "id": 2,
+                  "value": "27"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "-1"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Taken"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Player 2 takes them",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Turn] = Player 2"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 11,
+              "parameters": []
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "13"
+                },
+                {
+                  "id": 2,
+                  "value": "0"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "-2"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Taken"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "After a capture",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Taken"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Player 1 cleared the table: Chkobba",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Turn] = Player 1 and cards(8) = 0 and (cards(7) > 0 or not cards(23, 2) = 0)"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "7"
+                },
+                {
+                  "id": 10,
+                  "value": "-1"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Player 1: Chkobba!"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Next"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Player 2 cleared the table: Chkobba",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Turn] = Player 2 and cards(8) = 0 and (cards(7) > 0 or not cards(23, 2) = 0)"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "7"
+                },
+                {
+                  "id": 10,
+                  "value": "-2"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Player 2: Chkobba!"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Next"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "No Chkobba",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "cards(8) > 0 or (cards(7) = 0 and cards(23, 2) = 0)"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Next"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Leave: the card played stays on the table",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Leave"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "13"
+            },
+            {
+              "id": 2,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Next"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "A turn ends",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Next"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Cards left in hand: the other player plays",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "not cards(23, 2) = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Playing"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "The hands are empty: three more cards each",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "cards(23, 2) = 0 and cards(7) > 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "7"
+                },
+                {
+                  "id": 8,
+                  "value": "23,2"
+                },
+                {
+                  "id": 0,
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "id": 13,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "23,2"
+                },
+                {
+                  "id": 24,
+                  "value": "[Rank:here]"
+                },
+                {
+                  "id": 25,
+                  "value": "[Suit:here]"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Playing"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "The hands and the deck are empty: the round ends",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "cards(23, 2) = 0 and cards(7) = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Round End"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Round end: what is left on the table goes to the player who captured last",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Round End"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Player 1 captured last",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Last Capture] = Player 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 11,
+              "parameters": [
+                {
+                  "id": 20,
+                  "value": "0.6"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "8"
+                },
+                {
+                  "id": 2,
+                  "value": "27"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Scoring"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Player 2 captured last",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Last Capture] = Player 2"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 11,
+              "parameters": [
+                {
+                  "id": 20,
+                  "value": "0.6"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "8"
+                },
+                {
+                  "id": 2,
+                  "value": "0"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Scoring"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Scoring: most cards, most diamonds, the 7 of diamonds, most sevens (a tie: most sixes), each Chkobba",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Scoring"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            },
+            {
+              "id": 9,
+              "value": "(cards(27) > cards(0)) + (suit(27, Diamonds) > suit(0, Diamonds)) + total([Rank] = 7 and [Suit] = Diamonds, 27) + (rank(27, 7) > rank(0, 7) or (rank(27, 7) = rank(0, 7) and rank(27, 6) > rank(0, 6))) + [Chkobbas:Player 1]"
+            },
+            {
+              "id": 10,
+              "value": "-1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            },
+            {
+              "id": 9,
+              "value": "(cards(0) > cards(27)) + (suit(0, Diamonds) > suit(27, Diamonds)) + total([Rank] = 7 and [Suit] = Diamonds, 0) + (rank(0, 7) > rank(27, 7) or (rank(0, 7) = rank(27, 7) and rank(0, 6) > rank(27, 6))) + [Chkobbas:Player 2]"
+            },
+            {
+              "id": 10,
+              "value": "-2"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "6"
+            },
+            {
+              "id": 9,
+              "value": "[Round Points:Player 1]"
+            },
+            {
+              "id": 10,
+              "value": "-1"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "6"
+            },
+            {
+              "id": 9,
+              "value": "[Round Points:Player 2]"
+            },
+            {
+              "id": 10,
+              "value": "-2"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Player 1: {cards(27)} cards, {suit(27, Diamonds)} diamonds, {rank(27, 7)} sevens, {[Chkobbas:Player 1]} Chkobba: +{[Round Points:Player 1]}\nPlayer 2: {cards(0)} cards, {suit(0, Diamonds)} diamonds, {rank(0, 7)} sevens, {[Chkobbas:Player 2]} Chkobba: +{[Round Points:Player 2]}"
+            },
+            {
+              "id": 18,
+              "value": "Round {[Round]}"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Scored"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "After scoring",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Scored"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Player 1 reached the score to play to and is ahead",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Score:Player 1] >= [Play To] and [Score:Player 1] > [Score:Player 2]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Over"
+                }
+              ]
+            },
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "Player 1 wins!"
+                },
+                {
+                  "id": 9,
+                  "value": "{[Score:Player 1]} to {[Score:Player 2]} after {[Round]} rounds."
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Player 2 reached the score to play to and is ahead",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Score:Player 2] >= [Play To] and [Score:Player 2] > [Score:Player 1]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Over"
+                }
+              ]
+            },
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "Player 2 wins!"
+                },
+                {
+                  "id": 9,
+                  "value": "{[Score:Player 2]} to {[Score:Player 1]} after {[Round]} rounds."
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Nobody has won yet: another round",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Score:Player 1] < [Play To] and [Score:Player 2] < [Play To]) or [Score:Player 1] = [Score:Player 2]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "New Round"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "New round: every card back to the deck, the other player deals, the one who didn't deal plays first",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = New Round"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 7,
+              "value": "27,0,8"
+            },
+            {
+              "id": 2,
+              "value": "7"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "7"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 10,
+              "value": "-1,-2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 9,
+              "value": "None"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            },
+            {
+              "id": 9,
+              "value": "[Dealer]"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Dealing"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    }
+  ],
+  "width": 7,
+  "height": 4,
+  "startingDeck": [
+    {
+      "value": 1,
+      "suit": 1,
+      "face": "pic:ace-hearts"
+    },
+    {
+      "value": 2,
+      "suit": 1,
+      "face": "pic:2-hearts"
+    },
+    {
+      "value": 3,
+      "suit": 1,
+      "face": "pic:3-hearts"
+    },
+    {
+      "value": 4,
+      "suit": 1,
+      "face": "pic:4-hearts"
+    },
+    {
+      "value": 5,
+      "suit": 1,
+      "face": "pic:5-hearts"
+    },
+    {
+      "value": 6,
+      "suit": 1,
+      "face": "pic:6-hearts"
+    },
+    {
+      "value": 7,
+      "suit": 1,
+      "face": "pic:7-hearts"
+    },
+    {
+      "value": 11,
+      "suit": 1,
+      "face": "pic:jack-hearts"
+    },
+    {
+      "value": 12,
+      "suit": 1,
+      "face": "pic:queen-hearts"
+    },
+    {
+      "value": 13,
+      "suit": 1,
+      "face": "pic:king-hearts"
+    },
+    {
+      "value": 1,
+      "suit": 2,
+      "face": "pic:ace-diamonds"
+    },
+    {
+      "value": 2,
+      "suit": 2,
+      "face": "pic:2-diamonds"
+    },
+    {
+      "value": 3,
+      "suit": 2,
+      "face": "pic:3-diamonds"
+    },
+    {
+      "value": 4,
+      "suit": 2,
+      "face": "pic:4-diamonds"
+    },
+    {
+      "value": 5,
+      "suit": 2,
+      "face": "pic:5-diamonds"
+    },
+    {
+      "value": 6,
+      "suit": 2,
+      "face": "pic:6-diamonds"
+    },
+    {
+      "value": 7,
+      "suit": 2,
+      "face": "pic:7-diamonds"
+    },
+    {
+      "value": 11,
+      "suit": 2,
+      "face": "pic:jack-diamonds"
+    },
+    {
+      "value": 12,
+      "suit": 2,
+      "face": "pic:queen-diamonds"
+    },
+    {
+      "value": 13,
+      "suit": 2,
+      "face": "pic:king-diamonds"
+    },
+    {
+      "value": 1,
+      "suit": 3,
+      "face": "pic:ace-clubs"
+    },
+    {
+      "value": 2,
+      "suit": 3,
+      "face": "pic:2-clubs"
+    },
+    {
+      "value": 3,
+      "suit": 3,
+      "face": "pic:3-clubs"
+    },
+    {
+      "value": 4,
+      "suit": 3,
+      "face": "pic:4-clubs"
+    },
+    {
+      "value": 5,
+      "suit": 3,
+      "face": "pic:5-clubs"
+    },
+    {
+      "value": 6,
+      "suit": 3,
+      "face": "pic:6-clubs"
+    },
+    {
+      "value": 7,
+      "suit": 3,
+      "face": "pic:7-clubs"
+    },
+    {
+      "value": 11,
+      "suit": 3,
+      "face": "pic:jack-clubs"
+    },
+    {
+      "value": 12,
+      "suit": 3,
+      "face": "pic:queen-clubs"
+    },
+    {
+      "value": 13,
+      "suit": 3,
+      "face": "pic:king-clubs"
+    },
+    {
+      "value": 1,
+      "suit": 4,
+      "face": "pic:ace-spades"
+    },
+    {
+      "value": 2,
+      "suit": 4,
+      "face": "pic:2-spades"
+    },
+    {
+      "value": 3,
+      "suit": 4,
+      "face": "pic:3-spades"
+    },
+    {
+      "value": 4,
+      "suit": 4,
+      "face": "pic:4-spades"
+    },
+    {
+      "value": 5,
+      "suit": 4,
+      "face": "pic:5-spades"
+    },
+    {
+      "value": 6,
+      "suit": 4,
+      "face": "pic:6-spades"
+    },
+    {
+      "value": 7,
+      "suit": 4,
+      "face": "pic:7-spades"
+    },
+    {
+      "value": 11,
+      "suit": 4,
+      "face": "pic:jack-spades"
+    },
+    {
+      "value": 12,
+      "suit": 4,
+      "face": "pic:queen-spades"
+    },
+    {
+      "value": 13,
+      "suit": 4,
+      "face": "pic:king-spades"
+    }
+  ],
+  "startingPosition": 7,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Put back",
+      "description": "Put the table cards you picked back and pick again",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "[Turn] = me",
+      "shownWhen": "[Phase] = Pick Sum and cards(13) > 1",
+      "whenUnavailable": 1,
+      "botsPress": 1
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "Player 1",
+      "description": "Bottom player",
+      "perspective": 1,
+      "teamId": -1
+    },
+    {
+      "id": -2,
+      "role": "Player 2",
+      "description": "Top player",
+      "perspective": 2,
+      "teamId": -2
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [
+        {
+          "id": 1,
+          "name": "Waiting"
+        },
+        {
+          "id": 2,
+          "name": "Dealing"
+        },
+        {
+          "id": 3,
+          "name": "Playing"
+        },
+        {
+          "id": 4,
+          "name": "Pick One"
+        },
+        {
+          "id": 5,
+          "name": "Pick Sum"
+        },
+        {
+          "id": 6,
+          "name": "Take One"
+        },
+        {
+          "id": 7,
+          "name": "Take All"
+        },
+        {
+          "id": 8,
+          "name": "Take"
+        },
+        {
+          "id": 9,
+          "name": "Taken"
+        },
+        {
+          "id": 10,
+          "name": "Leave"
+        },
+        {
+          "id": 11,
+          "name": "Next"
+        },
+        {
+          "id": 12,
+          "name": "Round End"
+        },
+        {
+          "id": 13,
+          "name": "Scoring"
+        },
+        {
+          "id": 14,
+          "name": "Scored"
+        },
+        {
+          "id": 15,
+          "name": "New Round"
+        },
+        {
+          "id": 16,
+          "name": "Over"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Turn",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Dealer",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-2",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "Card Played",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 5,
+      "name": "Last Capture",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Score",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 7,
+      "name": "Chkobbas",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 8,
+      "name": "Round",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 9,
+      "name": "Play To",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "21",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 10,
+      "name": "Round Points",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 11,
+      "name": "Last Move",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [
+        {
+          "id": 1,
+          "name": "None"
+        },
+        {
+          "id": 2,
+          "name": "Took one"
+        },
+        {
+          "id": 3,
+          "name": "Took a sum"
+        },
+        {
+          "id": 4,
+          "name": "Took the table"
+        },
+        {
+          "id": 5,
+          "name": "Left a card"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": [
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          23
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me",
+        "visibilities": [],
+        "description": "Player 1: play a card on your turn"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          2
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me",
+        "visibilities": [],
+        "description": "Player 2: play a card on your turn"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1,
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          8
+        ],
+        "direction": 0,
+        "when": "[Turn] = me and (([Phase] = Pick One and [Rank:here] = [Card Played]) or ([Phase] = Pick Sum and adds([Rank], 2 * [Card Played] - total([Rank], 13), 8)))",
+        "visibilities": [],
+        "description": "Take from the table: a card worth the same as yours, or cards that add up to it"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1,
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          13
+        ],
+        "direction": 1,
+        "when": "[Turn] = me and ([Phase] = Playing or [Phase] = Pick One or [Phase] = Pick Sum)",
+        "visibilities": [
+          1
+        ],
+        "description": "Your card, and the table cards it takes, go here"
+      }
+    ]
+  },
+  "name": "Chkobba",
+  "appearance": {
+    "theme": null,
+    "table": null,
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "allowUndo": false,
+  "tests": [
+    {
+      "name": "Someone wins",
+      "kind": 3,
+      "formula": "[Phase] = Over"
+    },
+    {
+      "name": "Every card is somewhere",
+      "kind": 0,
+      "formula": "cards(7,8,13,23,2,27,0) = 40"
+    },
+    {
+      "name": "The winner reached the score to play to and is ahead",
+      "kind": 3,
+      "formula": "max([Score]) >= [Play To] and [Score:Player 1] <> [Score:Player 2]"
+    },
+    {
+      "name": "A card that could take an equal card never stays on the table",
+      "kind": 1,
+      "formula": "[Last Move] = Left a card and [Phase] = Playing and total([Rank] = [Rank:8], 8) > 1"
+    },
+    {
+      "name": "A card that could take cards adding up to it never stays on the table",
+      "kind": 1,
+      "formula": "[Last Move] = Left a card and [Phase] = Playing and adds([Rank] * ([Rank] <> [Rank:8]), [Rank:8], 8)"
+    },
+    {
+      "name": "While cards are picked, the rest can still be reached",
+      "kind": 1,
+      "formula": "[Phase] = Pick Sum and not adds([Rank], 2 * [Card Played] - total([Rank], 13), 8)"
+    },
+    {
+      "name": "Pick one: at least two table cards are worth the same as the card played",
+      "kind": 1,
+      "formula": "[Phase] = Pick One and total([Rank] = [Card Played], 8) < 2"
+    },
+    {
+      "name": "A card takes cards that add up to it",
+      "kind": 2,
+      "formula": "[Last Move] = Took a sum"
+    },
+    {
+      "name": "A card takes an equal card",
+      "kind": 2,
+      "formula": "[Last Move] = Took one"
+    },
+    {
+      "name": "Two equal cards on the table: the player picks one",
+      "kind": 2,
+      "formula": "[Phase] = Pick One"
+    },
+    {
+      "name": "A card takes the whole table",
+      "kind": 2,
+      "formula": "[Last Move] = Took the table"
+    },
+    {
+      "name": "A card stays on the table",
+      "kind": 2,
+      "formula": "[Last Move] = Left a card"
+    },
+    {
+      "name": "A Chkobba happens",
+      "kind": 2,
+      "formula": "[Chkobbas:Player 1] + [Chkobbas:Player 2] > 0"
+    },
+    {
+      "name": "A round gives at most 4 points besides the Chkobbas",
+      "kind": 1,
+      "formula": "[Phase] = Scored and [Round Points:Player 1] - [Chkobbas:Player 1] + [Round Points:Player 2] - [Chkobbas:Player 2] > 4"
+    }
+  ],
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Player 2 won cards",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "1": {
+      "id": 1,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "2": {
+      "id": 2,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Player 2 hand",
+      "unused": false,
+      "mergeTo": 4,
+      "layout": "fan",
+      "take": "any"
+    },
+    "5": {
+      "id": 5,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "6": {
+      "id": 6,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "7": {
+      "id": 7,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Deck",
+      "unused": false,
+      "mergeTo": 14,
+      "layout": null,
+      "take": null
+    },
+    "8": {
+      "id": 8,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Table",
+      "unused": false,
+      "mergeTo": 19,
+      "layout": "grid",
+      "take": "any"
+    },
+    "13": {
+      "id": 13,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Your card",
+      "unused": false,
+      "mergeTo": 20,
+      "layout": "cascade",
+      "take": null
+    },
+    "21": {
+      "id": 21,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "22": {
+      "id": 22,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "23": {
+      "id": 23,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Player 1 hand",
+      "unused": false,
+      "mergeTo": 25,
+      "layout": "fan",
+      "take": "any"
+    },
+    "26": {
+      "id": 26,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "27": {
+      "id": 27,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Player 1 won cards",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    }
+  },
+  "cardColumns": {
+    "rank": {
+      "options": [
+        {
+          "id": 1,
+          "name": "Ace",
+          "number": 1
+        },
+        {
+          "id": 2,
+          "name": "2",
+          "number": 2
+        },
+        {
+          "id": 3,
+          "name": "3",
+          "number": 3
+        },
+        {
+          "id": 4,
+          "name": "4",
+          "number": 4
+        },
+        {
+          "id": 5,
+          "name": "5",
+          "number": 5
+        },
+        {
+          "id": 6,
+          "name": "6",
+          "number": 6
+        },
+        {
+          "id": 7,
+          "name": "7",
+          "number": 7
+        },
+        {
+          "id": 12,
+          "name": "Queen",
+          "number": 8
+        },
+        {
+          "id": 11,
+          "name": "Jack",
+          "number": 9
+        },
+        {
+          "id": 13,
+          "name": "King",
+          "number": 10
+        }
+      ]
+    }
+  },
+  "pictures": {
+    "fit": "stretch",
+    "back": "back",
+    "items": {
+      "ace-hearts": "assets/cards/chkobba/ace-hearts.webp",
+      "2-hearts": "assets/cards/chkobba/2-hearts.webp",
+      "3-hearts": "assets/cards/chkobba/3-hearts.webp",
+      "4-hearts": "assets/cards/chkobba/4-hearts.webp",
+      "5-hearts": "assets/cards/chkobba/5-hearts.webp",
+      "6-hearts": "assets/cards/chkobba/6-hearts.webp",
+      "7-hearts": "assets/cards/chkobba/7-hearts.webp",
+      "jack-hearts": "assets/cards/chkobba/jack-hearts.webp",
+      "queen-hearts": "assets/cards/chkobba/queen-hearts.webp",
+      "king-hearts": "assets/cards/chkobba/king-hearts.webp",
+      "ace-diamonds": "assets/cards/chkobba/ace-diamonds.webp",
+      "2-diamonds": "assets/cards/chkobba/2-diamonds.webp",
+      "3-diamonds": "assets/cards/chkobba/3-diamonds.webp",
+      "4-diamonds": "assets/cards/chkobba/4-diamonds.webp",
+      "5-diamonds": "assets/cards/chkobba/5-diamonds.webp",
+      "6-diamonds": "assets/cards/chkobba/6-diamonds.webp",
+      "7-diamonds": "assets/cards/chkobba/7-diamonds.webp",
+      "jack-diamonds": "assets/cards/chkobba/jack-diamonds.webp",
+      "queen-diamonds": "assets/cards/chkobba/queen-diamonds.webp",
+      "king-diamonds": "assets/cards/chkobba/king-diamonds.webp",
+      "ace-clubs": "assets/cards/chkobba/ace-clubs.webp",
+      "2-clubs": "assets/cards/chkobba/2-clubs.webp",
+      "3-clubs": "assets/cards/chkobba/3-clubs.webp",
+      "4-clubs": "assets/cards/chkobba/4-clubs.webp",
+      "5-clubs": "assets/cards/chkobba/5-clubs.webp",
+      "6-clubs": "assets/cards/chkobba/6-clubs.webp",
+      "7-clubs": "assets/cards/chkobba/7-clubs.webp",
+      "jack-clubs": "assets/cards/chkobba/jack-clubs.webp",
+      "queen-clubs": "assets/cards/chkobba/queen-clubs.webp",
+      "king-clubs": "assets/cards/chkobba/king-clubs.webp",
+      "ace-spades": "assets/cards/chkobba/ace-spades.webp",
+      "2-spades": "assets/cards/chkobba/2-spades.webp",
+      "3-spades": "assets/cards/chkobba/3-spades.webp",
+      "4-spades": "assets/cards/chkobba/4-spades.webp",
+      "5-spades": "assets/cards/chkobba/5-spades.webp",
+      "6-spades": "assets/cards/chkobba/6-spades.webp",
+      "7-spades": "assets/cards/chkobba/7-spades.webp",
+      "jack-spades": "assets/cards/chkobba/jack-spades.webp",
+      "queen-spades": "assets/cards/chkobba/queen-spades.webp",
+      "king-spades": "assets/cards/chkobba/king-spades.webp",
+      "back": "assets/cards/chkobba/back.webp"
+    }
+  }
+}

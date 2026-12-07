@@ -17,6 +17,7 @@ import {
   TestResult,
   VariableStat
 } from "../../shared/services/simulate.service";
+import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
 
 export interface TestGameData {
   /** The game as it is being built (sent to Simulate with the tests below). */
@@ -45,7 +46,7 @@ let lastSettings = {games: 200, maxMoves: 2000};
  */
 @Component({
   selector: 'app-test-game',
-  imports: [DialogHeaderComponent, FormsModule, MatIcon, MatTooltip, MatButton, MatIconButton, MatProgressSpinner,
+  imports: [FormulaInkDirective, DialogHeaderComponent, FormsModule, MatIcon, MatTooltip, MatButton, MatIconButton, MatProgressSpinner,
   DecimalPipe, NgTemplateOutlet],
   templateUrl: './test-game.component.html',
   styleUrl: './test-game.component.scss'

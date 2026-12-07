@@ -1,4 +1,8 @@
 import {ChangeDetectorRef, Component, Input, OnInit, computed, input, output, inject} from '@angular/core';
+import {toSignal} from "@angular/core/rxjs-interop";
+import {map} from "rxjs";
+import {CellNames, ThemeService} from "../../shared/services/theme.service";
+import {TableName, tableNames} from "./cell-names";
 import {cellAreas} from "../../shared/functions/cell-areas";
 import {CardComponent} from "../card/card.component";
 import {CellCardsComponent} from "../cell-cards/cell-cards.component";
@@ -69,6 +73,23 @@ export class GridComponent implements OnInit {
   readonly cardClick = output<{ cell: GridItem, cardId: number }>();
   mode: GridDisplayMode = GridDisplayMode.DEFAULT;
   previousIndex: number = null;
+
+  /** The player's own choice (Look & feel): cell names always, only in empty cells, or not at all. */
+  private cellNames = toSignal(
+    inject(ThemeService).appearance$.pipe(map(look => look.cellNames)), {initialValue: 'always' as CellNames});
+  private lastNames: TableName[] = [];
+
+  /**
+   * The table's cell names as they are to be drawn now. The board changes its cells in place, so this is worked
+   * out on every look; the same list is handed back while nothing changed, so the names aren't drawn anew.
+   */
+  names(): TableName[] {
+    const choice = this.cellNames();
+    const all = choice === 'off' ? [] : tableNames(this.grid(), this.rows(), this.cols());
+    const next = choice === 'empty' ? all.filter(name => name.place === 'inside') : all;
+    if (JSON.stringify(next) !== JSON.stringify(this.lastNames)) this.lastNames = next;
+    return this.lastNames;
+  }
 
   ngOnInit(): void {
     this.initDisplayMode();

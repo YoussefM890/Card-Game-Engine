@@ -1,0 +1,78 @@
+{
+  "name": "Table",
+  "sounds": {
+    "card.slide": {
+      "files": [
+        "card-slide-1.wav",
+        "card-slide-2.wav",
+        "card-slide-3.wav",
+        "card-slide-4.wav",
+        "card-slide-5.wav",
+        "card-slide-6.wav",
+        "card-slide-7.wav",
+        "card-slide-8.wav"
+      ],
+      "volume": 0.9
+    },
+    "card.place": {
+      "files": [
+        "card-place-1.wav",
+        "card-place-2.wav",
+        "card-place-3.wav",
+        "card-place-4.wav"
+      ],
+      "volume": 0.9
+    },
+    "card.gather": {
+      "files": [
+        "card-gather-1.wav",
+        "card-gather-2.wav"
+      ],
+      "volume": 0.9
+    },
+    "card.shuffle": {
+      "files": [
+        "card-shuffle.wav"
+      ],
+      "volume": 1
+    },
+    "turn": {
+      "files": [
+        "turn.wav"
+      ],
+      "volume": 0.6,
+      "pitch": 0
+    },
+    "button": {
+      "files": [
+        "button.wav"
+      ],
+      "volume": 0.8
+    },
+    "refused": {
+      "files": [
+        "refused.wav"
+      ],
+      "volume": 0.6,
+      "pitch": 0
+    },
+    "message": {
+      "files": [
+        "message.wav"
+      ],
+      "volume": 0.6,
+      "pitch": 0
+    },
+    "game.end": {
+      "files": [
+        "game-end.wav"
+      ],
+      "volume": 0.6,
+      "pitch": 0
+    }
+  },
+  "music": {
+    "file": "music.m4a",
+    "volume": 0.35
+  }
+}

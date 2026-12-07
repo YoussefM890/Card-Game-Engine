@@ -25,6 +25,12 @@ export function parseGameJson(text: string): any {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new Error('The game JSON must be an object with rules, players, grid, etc.');
   }
+  // A deck file (the Deck page's Decks gallery writes them) holds only cards: importing it as a game would
+  // wipe the board and the rules.
+  if (data.cgeDeck) {
+    throw new Error('This is a deck, not a game: it only holds cards. To use it, open the Deck page, click Decks, ' +
+      'then Upload a deck.');
+  }
   for (const key of ['rules', 'players', 'startingDeck', 'manualTriggers']) {
     data[key] ??= [];
     if (!Array.isArray(data[key])) throw new Error(`"${key}" must be a list.`);

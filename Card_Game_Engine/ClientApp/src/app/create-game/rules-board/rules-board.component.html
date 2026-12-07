@@ -1,0 +1,18 @@
+<div class="head">
+  <span class="title">Board</span>
+  <span class="hint">Point at a position to see its cells</span>
+  <button (click)="closed.emit()" aria-label="Hide the board" class="close" type="button">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+<app-grid
+  [cols]="cols"
+  [deckCell]="deckCell"
+  [displayCellIndex]="true"
+  [itemStyles]="styles"
+  [labels]="labels"
+  [merges]="merges"
+  [rows]="rows"
+  [unusedCells]="unusedCells"
+  class="grid"
+></app-grid>

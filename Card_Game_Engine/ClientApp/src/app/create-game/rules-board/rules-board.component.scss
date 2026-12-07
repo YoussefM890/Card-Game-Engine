@@ -1,0 +1,139 @@
+// The small board beside the rules: stays in view while the rules scroll.
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  flex: 0 0 clamp(250px, 24vw, 380px);
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.close {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+}
+
+.grid {
+  display: block;
+
+  // Small cells: the number is what a rule names, so it reads first; the name sits under it.
+  ::ng-deep {
+    .grid-container {
+      height: auto;
+      gap: 3px;
+      padding: 0;
+    }
+
+    .grid-item {
+      cursor: default;
+      flex-direction: column;
+      gap: 1px;
+      box-shadow: none;
+      transition: opacity var(--transition-fast);
+    }
+
+    // (the doubled class outweighs the grid's own rule for named cells)
+    .grid-item .cell-number.cell-number,
+    .grid-item.named .cell-number.cell-number {
+      position: static;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.1;
+      opacity: 1;
+    }
+
+    .grid-item.unused-cell .cell-number {
+      display: none;
+    }
+
+    .grid-item.named .board-name.board-name {
+      -webkit-line-clamp: 3;
+      padding: 0 1px;
+      font-size: 9.5px;
+      line-height: 1.1;
+      overflow-wrap: normal;
+    }
+
+    .grid-item .deck-badge {
+      display: none;
+    }
+  }
+}
+
+// A value with cells is pointed at: its cells keep their colour and get a ring, the rest fade.
+:host(.pointing) .grid ::ng-deep .grid-item {
+  opacity: 0.35;
+}
+
+// Not enough room beside the rules (a small window, or the AI panel open): the board floats over the corner.
+@mixin floating {
+  position: fixed;
+  top: auto;
+  right: 18px;
+  bottom: 18px;
+  z-index: 20;
+  width: min(320px, calc(100vw - 36px));
+  box-shadow: var(--shadow-xl);
+}
+
+@media (max-width: 1500px) {
+  :host {
+    @include floating;
+  }
+}
+
+:host(.beside-ai) {
+  @include floating;
+  right: calc(clamp(400px, 34vw, 560px) + 18px);
+}
+
+@media (max-width: 900px) {
+  :host(.beside-ai) {
+    right: 18px;
+  }
+}

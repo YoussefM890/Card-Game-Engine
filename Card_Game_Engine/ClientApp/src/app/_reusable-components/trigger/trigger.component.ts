@@ -14,11 +14,13 @@ import {clearFormArray, ListToObject} from "../../shared/functions/global";
 import {TriggerService} from "./namespace/trigger.service";
 import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
 import {SignalRService} from "../../shared/services/signalr.service";
+import {FormulaTextComponent} from "../../shared/components/formula-text/formula-text.component";
 
 @Component({
   selector: 'app-trigger',
   imports: [
     ParameterComponent,
+    FormulaTextComponent,
     ReactiveFormsModule,
     MatIcon,
     MatFormFieldModule,
@@ -46,7 +48,7 @@ export class TriggerComponent implements OnInit {
   /** The trigger read as a sentence, with the values chosen so far. */
   get sentence(): string {
     return renderSentence(this.triggersObject[this.triggerForm().value.id], this.parametersArray.value,
-      cellLabelsOf(this.signalr.createGameForm?.value?.grid));
+      cellLabelsOf(this.signalr.createGameForm?.value?.grid), true);
   }
 
   get parametersArray(): FormArray {

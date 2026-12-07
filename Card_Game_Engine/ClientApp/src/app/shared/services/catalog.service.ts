@@ -95,6 +95,7 @@ export class CatalogService {
     );
     parameter.dependsOn = definition.dependsOn;
     parameter.key = definition.key;
+    parameter.optionSource = definition.optionSource;
     parameter.defaultValue = definition.default;
     return parameter;
   }

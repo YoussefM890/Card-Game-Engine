@@ -29,18 +29,21 @@
                           [pickable]="pickableCards()?.get(gridItem.id) ?? null"
                           [picked]="pickedCard()?.cell === gridItem.id ? pickedCard()!.cardId : null"
                           (cardClick)="onCardClick(gridItem, $event.cardId, $event.event)"></app-cell-cards>
-          @if (onTable() && gridItem.label) {
-            <span class="cell-label under">{{ gridItem.label }}</span>
-          }
         } @else if (gridItem.topCard) {
           <app-card class="max" [card]="gridItem.topCard"></app-card>
-          @if (onTable() && gridItem.label) {
-            <span class="cell-label under">{{ gridItem.label }}</span>
-          }
-        } @else if (gridItem.label) {
+        } @else if (gridItem.label && !onTable()) {
           <span class="cell-label">{{ gridItem.label }}</span>
         }
       </div>
+      }
+    }
+    <!-- The table's cell names: inside an empty cell, on a strip outside a cell that holds cards (cell-names.ts) -->
+    @if (onTable()) {
+      @for (name of names(); track name.key) {
+        <div [class]="'cell-name ' + name.place" [style.grid-row]="name.row" [style.grid-column]="name.col"
+             aria-hidden="true">
+          <span class="name-box"><span class="name-text" [style.font-size]="name.font">{{ name.text }}</span></span>
+        </div>
       }
     }
   } @else if (mode === GridDisplayMode.TEXT) {
@@ -58,8 +61,9 @@
            [class.merged]="builderAreas().areas.has(value)"
            [class.merge-start]="mergeStart() === value"
            [style.grid-row]="indexRow(value)" [style.grid-column]="indexCol(value)"
+           [class.named]="!!labels?.[value]"
            [attr.title]="unusedCells()?.includes(value) ? 'Not used' : (labels?.[value] || null)">
-        <span>{{ $index }}</span>
+        <span class="cell-number">{{ $index }}</span>
         @if (deckCell() === value) {
           <span class="deck-badge" title="The starting deck is placed here">Deck</span>
         }
@@ -67,7 +71,7 @@
           <span class="layout-badge">{{ cellBadges()![value] }}</span>
         }
         @if (labels?.[value]) {
-          <span class="cell-label">{{ labels[value] }}</span>
+          <span class="board-name">{{ labels[value] }}</span>
         }
       </div>
       }

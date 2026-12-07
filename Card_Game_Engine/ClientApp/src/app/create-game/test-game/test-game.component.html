@@ -28,7 +28,7 @@
             </select>
             <input (ngModelChange)="test.name = $event; changed()" [ngModel]="test.name" aria-label="Test name"
                    class="name" placeholder="Name (optional)" type="text">
-            <input (focus)="editing = i" (ngModelChange)="test.formula = $event; changed()" [ngModel]="test.formula"
+            <input appFormulaInk (focus)="editing = i" (ngModelChange)="test.formula = $event; changed()" [ngModel]="test.formula"
                    aria-label="Formula" class="formula" placeholder="Formula" spellcheck="false" type="text">
             <button (click)="removeTest(i)" aria-label="Remove test" mat-icon-button matTooltip="Remove" type="button">
               <mat-icon>delete_outline</mat-icon>

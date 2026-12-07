@@ -112,7 +112,7 @@ input, select {
     padding: 2px 8px;
     border-radius: 999px;
     border: 1px solid var(--chip-border, var(--border));
-    background: var(--chip-faint, var(--surface-2));
+    background: var(--chip-bg, var(--surface-2));
     color: var(--chip-text, var(--text));
     cursor: pointer;
 

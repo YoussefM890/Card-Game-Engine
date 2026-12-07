@@ -1,0 +1,169 @@
+[
+ {
+  "id": "mau",
+  "name": "Colour deck",
+  "folder": "assets/cards/mau",
+  "fit": "stretch",
+  "groups": [
+   {
+    "name": "Crimson",
+    "files": [
+     "crimson-0.svg",
+     "crimson-1.svg",
+     "crimson-2.svg",
+     "crimson-3.svg",
+     "crimson-4.svg",
+     "crimson-5.svg",
+     "crimson-6.svg",
+     "crimson-7.svg",
+     "crimson-8.svg",
+     "crimson-9.svg",
+     "crimson-skip.svg",
+     "crimson-turn-around.svg",
+     "crimson-draw-two.svg"
+    ]
+   },
+   {
+    "name": "Gold",
+    "files": [
+     "gold-0.svg",
+     "gold-1.svg",
+     "gold-2.svg",
+     "gold-3.svg",
+     "gold-4.svg",
+     "gold-5.svg",
+     "gold-6.svg",
+     "gold-7.svg",
+     "gold-8.svg",
+     "gold-9.svg",
+     "gold-skip.svg",
+     "gold-turn-around.svg",
+     "gold-draw-two.svg"
+    ]
+   },
+   {
+    "name": "Green",
+    "files": [
+     "green-0.svg",
+     "green-1.svg",
+     "green-2.svg",
+     "green-3.svg",
+     "green-4.svg",
+     "green-5.svg",
+     "green-6.svg",
+     "green-7.svg",
+     "green-8.svg",
+     "green-9.svg",
+     "green-skip.svg",
+     "green-turn-around.svg",
+     "green-draw-two.svg"
+    ]
+   },
+   {
+    "name": "Blue",
+    "files": [
+     "blue-0.svg",
+     "blue-1.svg",
+     "blue-2.svg",
+     "blue-3.svg",
+     "blue-4.svg",
+     "blue-5.svg",
+     "blue-6.svg",
+     "blue-7.svg",
+     "blue-8.svg",
+     "blue-9.svg",
+     "blue-skip.svg",
+     "blue-turn-around.svg",
+     "blue-draw-two.svg"
+    ]
+   },
+   {
+    "name": "Wild cards",
+    "files": [
+     "wild.svg",
+     "wild-draw-four.svg"
+    ]
+   },
+   {
+    "name": "Card back",
+    "files": [
+     "back.svg"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chkobba",
+  "name": "Chkobba cards",
+  "folder": "assets/cards/chkobba",
+  "fit": "stretch",
+  "groups": [
+   {
+    "name": "Hearts",
+    "files": [
+     "ace-hearts.webp",
+     "2-hearts.webp",
+     "3-hearts.webp",
+     "4-hearts.webp",
+     "5-hearts.webp",
+     "6-hearts.webp",
+     "7-hearts.webp",
+     "jack-hearts.webp",
+     "queen-hearts.webp",
+     "king-hearts.webp"
+    ]
+   },
+   {
+    "name": "Diamonds",
+    "files": [
+     "ace-diamonds.webp",
+     "2-diamonds.webp",
+     "3-diamonds.webp",
+     "4-diamonds.webp",
+     "5-diamonds.webp",
+     "6-diamonds.webp",
+     "7-diamonds.webp",
+     "jack-diamonds.webp",
+     "queen-diamonds.webp",
+     "king-diamonds.webp"
+    ]
+   },
+   {
+    "name": "Clubs",
+    "files": [
+     "ace-clubs.webp",
+     "2-clubs.webp",
+     "3-clubs.webp",
+     "4-clubs.webp",
+     "5-clubs.webp",
+     "6-clubs.webp",
+     "7-clubs.webp",
+     "jack-clubs.webp",
+     "queen-clubs.webp",
+     "king-clubs.webp"
+    ]
+   },
+   {
+    "name": "Spades",
+    "files": [
+     "ace-spades.webp",
+     "2-spades.webp",
+     "3-spades.webp",
+     "4-spades.webp",
+     "5-spades.webp",
+     "6-spades.webp",
+     "7-spades.webp",
+     "jack-spades.webp",
+     "queen-spades.webp",
+     "king-spades.webp"
+    ]
+   },
+   {
+    "name": "Card back",
+    "files": [
+     "back.webp"
+    ]
+   }
+  ]
+ }
+]

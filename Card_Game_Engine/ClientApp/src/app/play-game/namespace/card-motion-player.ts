@@ -17,6 +17,14 @@ const CLOSE = 0.8;
 /** More cards than this in one move fly as a small stack, not one by one. */
 const MAX_FLYING_PER_MOTION = 3;
 
+/** What the moving cards say (the sound service); left out, they move in silence. */
+export interface MotionSounds {
+  play(event: 'card.slide' | 'card.place' | 'card.gather' | 'card.shuffle', delayMs?: number): void;
+
+  /** Drops what was to sound later: the cards were landed at once. */
+  hush(): void;
+}
+
 /** "slow" / "normal" / "fast" as a time multiplier (same as the server). */
 export function speedFactor(speed: string | null | undefined): number {
   return speed === 'slow' ? 1.6 : speed === 'fast' ? 0.55 : 1;
@@ -51,7 +59,7 @@ export class CardMotionPlayer {
   /** Moves still to take cards from each cell in the update being played. */
   private departures = new Map<number, number>();
 
-  constructor(private board: () => HTMLElement | null) {
+  constructor(private board: () => HTMLElement | null, private sounds: MotionSounds | null = null) {
   }
 
   /**
@@ -110,6 +118,7 @@ export class CardMotionPlayer {
   /** Ends whatever is playing at once: every card lands, every pause ends. */
   finish() {
     this.skipping = true;
+    this.sounds?.hush();
     this.running.forEach(a => a.finish());
     this.sleeps.forEach(wake => wake());
     this.cleanup?.();
@@ -285,6 +294,9 @@ export class CardMotionPlayer {
     // Many cards of one move set off closer together, so a whole hand still lands quickly.
     const gap = Math.min(40, 400 / cards.length) * speed;
     const flights: Promise<HTMLElement>[] = [];
+    // A stack moved as one (a pile, a collected trick) sounds as one; else every card is heard taking off
+    const stack = !motion.cards?.length && motion.count > MAX_FLYING_PER_MOTION;
+    if (stack) this.sounds?.play('card.gather', delay);
     cards.forEach((card, i) => {
       const ghost = ghosts?.[i];
       const from = ghost?.spot ?? start;
@@ -306,6 +318,10 @@ export class CardMotionPlayer {
         {transform: `translate(${dx}px, ${dy}px) rotate(${from.rotate + turn}deg) scale(${scale})`, offset: 1},
       ], {duration: SLIDE_MS * speed, delay: delay + i * gap, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both'});
       this.running.add(animation);
+      // Heard taking off and landing (a stack lands once, with its last card). Both are asked for now, on the
+      // sound's own clock: exact however busy the page is, and dropped if everything is landed at once.
+      if (!stack) this.sounds?.play('card.slide', delay + i * gap);
+      if (!stack || i === cards.length - 1) this.sounds?.play('card.place', delay + i * gap + SLIDE_MS * speed);
       flights.push(animation.finished.then(() => el, () => el).finally(() => {
         this.running.delete(animation);
         if (!target) return;
@@ -339,6 +355,7 @@ export class CardMotionPlayer {
     const cell = this.cell(board, cellId);
     const spread = resting.length || !cell ? [] : placedCards(cell);
     const duration = SHUFFLE_MS * speed;
+    this.sounds?.play('card.shuffle');
     let animations: Animation[];
     if (spread.length > 1) {
       // A spread-out cell (a fan, a row) closes into a loose stack in its middle and opens again: one smooth

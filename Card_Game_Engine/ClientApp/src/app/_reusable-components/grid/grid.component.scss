@@ -103,6 +103,34 @@
   pointer-events: none;
 }
 
+// Builder (Board page, cell picker): a named cell shows its whole name in the middle, on up to three lines, and
+// its number small in the corner.
+.grid-item.named {
+  .cell-number {
+    position: absolute;
+    left: 4px;
+    bottom: 2px;
+    font-size: 9px;
+    font-weight: 600;
+    opacity: 0.75;
+  }
+
+  .board-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    max-width: 100%;
+    padding: 0 3px;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+}
+
 // A cell the game doesn't use: blank in play, crossed out in the builder.
 .grid-item.unused {
   visibility: hidden;
@@ -184,20 +212,86 @@
       visibility: hidden;
     }
 
-    .cell-label {
-      bottom: -16px;
-      font-size: 11px;
-      color: var(--table-ink-muted);
-      opacity: 1;
-    }
-
-    &.empty .cell-label {
-      bottom: 6px;
-    }
   }
 
   .grid-item.blocked {
     opacity: 0.25;
+  }
+
+  // ---- Cell names (cell-names.ts): one element per cell or group, laid over it. The text sits inside an empty
+  // cell, or on a strip just outside a cell that holds cards. Its sizes are in units of the cell (a container).
+  .cell-name {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    container-type: size;
+    pointer-events: none;
+    color: var(--table-ink-muted);
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .name-box {
+    position: absolute;
+    display: flex;
+    justify-content: center;
+  }
+
+  .name-text {
+    min-width: 0;
+    // Lines break between words only: a word is never cut in two
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  .cell-name.inside .name-box {
+    inset: 5%;
+    align-items: center;
+  }
+
+  // A cell too small for readable text (a big board on a phone) shows no name; its strip, outside it, stays
+  @container (max-width: 31px) {
+    .cell-name.inside .name-box {
+      display: none;
+    }
+  }
+
+  // Under the cell (also every cell in the middle of the table)
+  .cell-name.below .name-box {
+    top: 100%;
+    left: -4px;
+    right: -4px;
+    margin-top: 5px;
+    align-items: flex-start;
+  }
+
+  // Over a cell on the table's top edge
+  .cell-name.above .name-box {
+    bottom: 100%;
+    left: -4px;
+    right: -4px;
+    margin-bottom: 5px;
+    align-items: flex-end;
+  }
+
+  // Beside a cell on the table's left or right edge, turned like that seat's cards
+  .cell-name.left .name-box, .cell-name.right .name-box {
+    top: 0;
+    bottom: 0;
+    writing-mode: vertical-rl;
+    align-items: flex-start;
+  }
+
+  .cell-name.left .name-box {
+    right: 100%;
+    // A fan's tilted cards reach a little past their cell
+    margin-right: 10px;
+    transform: rotate(180deg);
+  }
+
+  .cell-name.right .name-box {
+    left: 100%;
+    margin-left: 10px;
   }
 }
 

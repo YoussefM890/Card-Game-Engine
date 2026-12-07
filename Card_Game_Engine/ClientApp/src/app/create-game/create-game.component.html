@@ -74,6 +74,11 @@
         @switch (section) {
           @case ('rules') {
             <p>Each rule runs when its trigger happens, top to bottom. Drag a rule to reorder it.</p>
+            <button (click)="toggleRulesBoard()" [attr.aria-pressed]="showRulesBoard" [class.on]="showRulesBoard"
+                    class="ghost-btn" matTooltip="A small board beside the rules: point at a position or a formula and its cells light up">
+              <mat-icon>grid_on</mat-icon>
+              Board
+            </button>
           }
           @case ('board') {
             <p>The table's cells: how many, who can see each one, and their labels.</p>
@@ -98,6 +103,7 @@
 
       @switch (section) {
         @case ('rules') {
+          <div class="rules-layout">
           <form [formGroup]="gameForm" class="rules-page">
             <div #topLevelRuleDropList="cdkDropList"
                  (cdkDropListDropped)="onRuleDrop($event)"
@@ -140,6 +146,23 @@
               New rule
             </button>
           </form>
+          @if (showRulesBoard) {
+            <app-rules-board
+              (closed)="toggleRulesBoard()"
+              [besideAi]="aiOpen"
+              [cols]="widthControl.value"
+              [deckCell]="gameForm.get('startingPosition').value ?? 0"
+              [grid]="gameForm.get('grid').value"
+              [itemStyles]="itemStyles"
+              [labels]="cellLabels"
+              [merges]="cellMerges"
+              [rows]="heightControl.value"
+              [unusedCells]="unusedCellIds"
+              aria-label="The board"
+              role="complementary"
+            ></app-rules-board>
+          }
+          </div>
         }
 
         @case ('board') {
@@ -273,7 +296,8 @@
 
         @case ('deck') {
           @if (deckData) {
-            <app-edit-deck (changed)="onDeckChanged($event)" [data]="deckData"></app-edit-deck>
+            <app-edit-deck (changed)="onDeckChanged($event)" [data]="deckData"
+                           [problemsWith]="deckProblems"></app-edit-deck>
           }
         }
 

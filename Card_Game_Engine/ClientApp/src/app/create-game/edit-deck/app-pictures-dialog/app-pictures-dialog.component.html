@@ -1,0 +1,69 @@
+<app-dialog-header icon="collections" title="Pictures from the app"></app-dialog-header>
+<mat-dialog-content class="content">
+  <p class="muted">
+    Card pictures that come with the app. Click the ones you want, or take a whole group or set. They join your
+    game's pictures like the ones you upload, and take no room in the game.
+  </p>
+  <p class="always">
+    <mat-icon>info</mat-icon>
+    <span>
+      <b>Standard cards are always available</b>, so they aren't listed here. For one picture, click a card on the
+      Deck page and switch on <b>Standard cards</b> in its Picture box. For the cards themselves, use
+      <b>Decks</b> at the top of the Deck page.
+    </span>
+  </p>
+  @if (library.loadError(); as error) {
+    <p class="muted">{{ error }}</p>
+  }
+  @for (view of views(); track view.set.id) {
+    <section class="set">
+      <div class="set-head">
+        <h3>{{ view.set.name }}</h3>
+        <span class="count">{{ view.set.count }} pictures</span>
+        <span class="spacer"></span>
+        @if (allInGame(all(view.set))) {
+          <span class="count">All in your game</span>
+        } @else {
+          <button (click)="toggleAll(all(view.set))" mat-stroked-button type="button">
+            <mat-icon>{{ allPicked(all(view.set)) ? 'remove_done' : 'done_all' }}</mat-icon>
+            {{ allPicked(all(view.set)) ? 'Clear the set' : 'Select the whole set' }}
+          </button>
+        }
+      </div>
+      @for (group of view.set.groups; track group.name) {
+        <div class="group">
+          <div class="group-head">
+            <span class="group-title">{{ group.name }}</span>
+            @if (!allInGame(group.pictures)) {
+              <button (click)="toggleAll(group.pictures)" class="link-btn" type="button">
+                {{ allPicked(group.pictures) ? 'Clear' : 'Select all' }}
+              </button>
+            }
+          </div>
+          <div class="pictures">
+            @for (picture of group.pictures; track picture.source) {
+              <button (click)="toggle(picture)" [attr.aria-pressed]="isPicked(picture)" [class.have]="inGame(picture)"
+                      [class.picked]="isPicked(picture)" [disabled]="inGame(picture)"
+                      [title]="inGame(picture) ? picture.id + ': already in your game' : picture.id" class="picture"
+                      type="button">
+                <span class="picture-card">
+                  <app-card [card]="card(picture)" [pictures]="view.look" [small]="true"></app-card>
+                </span>
+                @if (isPicked(picture)) {
+                  <mat-icon class="mark">check_circle</mat-icon>
+                }
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Cancel</button>
+  <button (click)="add()" [disabled]="picked().size === 0" color="accent" mat-raised-button>
+    <mat-icon>add_photo_alternate</mat-icon>
+    {{ picked().size === 0 ? 'Add pictures' : picked().size === 1 ? 'Add 1 picture' : 'Add ' + picked().size + ' pictures' }}
+  </button>
+</mat-dialog-actions>

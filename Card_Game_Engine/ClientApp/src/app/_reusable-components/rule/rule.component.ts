@@ -14,6 +14,7 @@ import {TriggerService} from '../trigger/namespace/trigger.service';
 import {Trigger} from '../trigger/namespace/classes/trigger';
 import {cellLabelsOf, renderSentence} from '../_namespace/sentence';
 import {SignalRService} from '../../shared/services/signalr.service';
+import {FormulaTextComponent} from '../../shared/components/formula-text/formula-text.component';
 
 @Component({
   selector: 'app-rule',
@@ -25,6 +26,7 @@ import {SignalRService} from '../../shared/services/signalr.service';
     MatIcon,
     TextFieldModule,
     MatTooltip,
+    FormulaTextComponent,
   ],
   templateUrl: './rule.component.html',
   styleUrl: './rule.component.scss'
@@ -98,7 +100,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   get summary(): string {
     const labels = cellLabelsOf(this.signalr.createGameForm?.value?.grid);
     const whens = (this.triggers.value as any[])
-      .map(t => renderSentence(this.triggerDefinitions[t.id], t.parameters ?? [], labels))
+      .map(t => renderSentence(this.triggerDefinitions[t.id], t.parameters ?? [], labels, true))
       .filter(Boolean);
     const parts = [whens.length ? 'When ' + lowerFirst(whens.join(' or ')) : 'No trigger yet'];
     const actions = this.actions.length;

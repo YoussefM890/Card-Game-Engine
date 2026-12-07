@@ -5,6 +5,7 @@ import {MatButton, MatIconButton} from "@angular/material/button";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {GameMessage, MessageStyleEnum} from "../../shared/models/classes/game-message";
 import {AnimationClockService} from "../namespace/animation-clock.service";
+import {SoundService} from "../../shared/services/sound.service";
 
 /** How long a toast stays before fading away. */
 const TOAST_MS = 4000;
@@ -24,6 +25,7 @@ export class GameMessagesComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private zone = inject(NgZone);
   private clock = inject(AnimationClockService);
+  private sound = inject(SoundService);
 
   toasts: GameMessage[] = [];
   banner: GameMessage | null = null;
@@ -54,6 +56,7 @@ export class GameMessagesComponent implements OnInit {
   }
 
   private show(message: GameMessage) {
+    this.sound.play('message');
     switch (message.style) {
       case MessageStyleEnum.Title:
         this.title = message;

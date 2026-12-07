@@ -1,4 +1,5 @@
-<div [formGroup]="parameterForm()" class="parameter">
+<div (focusin)="showCells()" (focusout)="hideCells()" (input)="showCells()" (mouseenter)="showCells()"
+     (mouseleave)="hideCells()" [class.wide]="!!valueWidth" [formGroup]="parameterForm()" class="parameter">
   <mat-form-field appearance="outline" class="compact-field param-select">
     <mat-select (selectionChange)="onParameterChange($event.value)" formControlName="id" placeholder="Parameter...">
       @for (parameter of availableParameters(); track parameter.id) {
@@ -8,10 +9,11 @@
   </mat-form-field>
 
   @if (selectedParameter) {
-    <mat-form-field appearance="outline" class="compact-field value-field">
+    <mat-form-field [class.pick-card]="pickKind === 'card'" [class.pick-variable]="pickKind === 'variable'"
+                    [style.width]="valueWidth" appearance="outline" class="compact-field value-field">
       @switch (selectedParameter.type) {
         @case (types.Text) {
-          <input formControlName="value" matInput [placeholder]="selectedParameter.description || 'Value...'"
+          <input appFormulaInk formControlName="value" matInput [placeholder]="selectedParameter.description || 'Value...'"
                  [matTooltip]="selectedParameter.description">
         }
         @case (types.Select) {
@@ -36,20 +38,18 @@
           </button>
         }
         @case (types.Formula) {
-          <input formControlName="value" matInput placeholder="Formula...">
-          <button (click)="openFormulaBuilderModal($event)" class="suffix-btn" mat-icon-button matSuffix>
-            <mat-icon>functions</mat-icon>
-          </button>
+          <!-- Typed like every other formula ([Points:here], [Rank] + 1): the game check explains a mistake -->
+          <input appFormulaInk formControlName="value" matInput placeholder="Formula..." [matTooltip]="selectedParameter.description">
         }
         @case (types.VariableValue) {
           @switch (variable?.type) {
             @case (variableTypes.Number) {
-              <input formControlName="value" matInput placeholder="Number or formula, e.g. [Round] + 1"
+              <input appFormulaInk formControlName="value" matInput placeholder="Number or formula, e.g. [Round] + 1"
                      matTooltip="A number, or a formula: [Variable], [Score:me], + - * /, max([Score]), cards(5), a card value [Points:17] or total([Points], 9, 10)">
             }
             @case (variableTypes.Boolean) {
               @if (isFormula) {
-                <input formControlName="value" matInput placeholder="Formula, e.g. [Score:me] > 10">
+                <input appFormulaInk formControlName="value" matInput placeholder="Formula, e.g. [Score:me] > 10">
               } @else {
               <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Yes / No...">
                 <mat-option value="true">Yes</mat-option>
@@ -59,7 +59,7 @@
             }
             @case (variableTypes.Enum) {
               @if (isFormula) {
-                <input formControlName="value" matInput placeholder="Formula, e.g. [Suit:82]">
+                <input appFormulaInk formControlName="value" matInput placeholder="Formula, e.g. [Suit:82]">
               } @else {
                 <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Choice...">
                   @for (option of variable.options; track option.id) {
@@ -70,7 +70,7 @@
             }
             @case (variableTypes.Player) {
               @if (isFormula) {
-                <input formControlName="value" matInput placeholder="Formula, e.g. [Dealer]">
+                <input appFormulaInk formControlName="value" matInput placeholder="Formula, e.g. [Dealer]">
               } @else {
                 <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Player...">
                   <mat-option matTooltip="The player who pressed the button or moved the card" matTooltipPosition="right"
@@ -90,7 +90,7 @@
               </mat-select>
             }
             @default {
-              <input formControlName="value" matInput placeholder="Choose a variable first...">
+              <input appFormulaInk formControlName="value" matInput placeholder="Choose a variable first...">
             }
           }
           @if (canBeFormula) {

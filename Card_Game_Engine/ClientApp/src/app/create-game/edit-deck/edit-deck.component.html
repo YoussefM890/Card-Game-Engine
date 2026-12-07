@@ -1,4 +1,21 @@
 <div class="deck-page">
+  <!-- ============ Decks: ready-made, My decks ============ -->
+  <div class="decks-bar">
+    <button (click)="openDecks()" mat-stroked-button
+            matTooltip="Pick a ready-made deck or one you saved: use it, or add its cards to this game">
+      <mat-icon>style</mat-icon>
+      Decks
+    </button>
+    <button (click)="openDecks(true)" [disabled]="deck.length === 0" mat-button
+            matTooltip="Keep this game's cards as a deck of your own, to use in another game">
+      <mat-icon>bookmark_add</mat-icon>
+      Save as deck
+    </button>
+    @if (deckNote) {
+      <span class="deck-note">{{ deckNote }}</span>
+    }
+  </div>
+
   <!-- ============ The cards ============ -->
   <div class="cards-area">
     <section class="tool-panel add-tools">
@@ -123,6 +140,12 @@
             <div class="picture-picker">
               <div class="picker-head">
                 <span class="tool-title">Picture</span>
+                <button (click)="toggleStandardPictures()" [attr.aria-pressed]="showStandardPictures"
+                        [class.on]="showStandardPictures" class="picker-toggle" type="button"
+                        matTooltip="Also offer the picture of every standard card, Ace to King and the Joker. They follow each player's face style.">
+                  Standard cards
+                </button>
+                <span class="picker-space"></span>
                 @if (pictureOptions.length > 14) {
                   <input [(ngModel)]="pictureFilter" aria-label="Find a picture" class="picker-filter"
                          placeholder="Find a picture">
@@ -176,7 +199,7 @@
         (<code>crimson-7.svg</code> or <code>7_Crimson.png</code> on every card named Crimson 7), and a file named
         <code>back</code> becomes the back of every card. Any other file: click a card and pick it there; it is then
         called like that card, and cards of that name added later get it by themselves. A card without a picture
-        shows its name.
+        shows its name. <b>From the app</b> offers the pictures that come with the app; they mix with yours.
       </p>
     </div>
 
@@ -186,6 +209,11 @@
       <button (click)="pictureFiles.click()" color="primary" mat-flat-button type="button">
         <mat-icon>add_photo_alternate</mat-icon>
         Add pictures
+      </button>
+      <button (click)="openAppPictures()" mat-stroked-button type="button"
+              matTooltip="Card pictures that come with the app: pick single ones, a group or a whole set">
+        <mat-icon>collections</mat-icon>
+        From the app
       </button>
       @if (hasPictures) {
         <button (click)="matchAllPictures()" mat-stroked-button
@@ -321,7 +349,7 @@
                 <div class="field-row">
                   <mat-form-field appearance="fill" class="card-value">
                     <mat-label>Value for every card</mat-label>
-                    <input [ngModel]="col.initialValue" (ngModelChange)="col.initialValue = $event; emit()" matInput>
+                    <input appFormulaInk [ngModel]="col.initialValue" (ngModelChange)="col.initialValue = $event; emit()" matInput>
                     <mat-hint>One of the choices below, or a formula about the card</mat-hint>
                   </mat-form-field>
                 </div>
@@ -405,7 +433,7 @@
             </mat-form-field>
             <mat-form-field appearance="fill" class="card-value">
               <mat-label>Value for every card</mat-label>
-              <input [ngModel]="variable.initialValue" (ngModelChange)="variable.initialValue = $event; emit()" matInput placeholder="min([Rank], 10)"
+              <input appFormulaInk [ngModel]="variable.initialValue" (ngModelChange)="variable.initialValue = $event; emit()" matInput placeholder="min([Rank], 10)"
                      matTooltip="A value, or a formula about the card: [Rank], [Suit], [Color], [Name] and other card variables. E.g. min([Rank], 10) or [Color] = Red">
               <mat-hint>A value or a formula about the card</mat-hint>
             </mat-form-field>
@@ -514,10 +542,10 @@
       @for (exception of target.exceptions; track $index; let e = $index) {
         <div class="exception">
           <span class="exception-word">Cards where</span>
-          <input [ngModel]="exception.when" (ngModelChange)="exception.when = $event; emit()" [attr.aria-label]="'Exception ' + (e + 1) + ' condition'"
+          <input appFormulaInk [ngModel]="exception.when" (ngModelChange)="exception.when = $event; emit()" [attr.aria-label]="'Exception ' + (e + 1) + ' condition'"
                  class="exception-when" placeholder="[Rank] = Queen and [Suit] = Spades">
           <span class="exception-word">get</span>
-          <input [ngModel]="exception.value" (ngModelChange)="exception.value = $event; emit()" [attr.aria-label]="'Exception ' + (e + 1) + ' value'"
+          <input appFormulaInk [ngModel]="exception.value" (ngModelChange)="exception.value = $event; emit()" [attr.aria-label]="'Exception ' + (e + 1) + ' value'"
                  class="exception-value" placeholder="13">
           <button (click)="removeException(target, e)" aria-label="Remove exception" mat-icon-button
                   matTooltip="Remove exception">

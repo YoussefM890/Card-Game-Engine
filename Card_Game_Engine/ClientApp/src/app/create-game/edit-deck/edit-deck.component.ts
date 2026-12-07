@@ -5,6 +5,7 @@ import {FormsModule} from "@angular/forms";
 import {CdkDragDrop, DragDropModule, moveItemInArray} from "@angular/cdk/drag-drop";
 import {MatButton, MatIconButton} from "@angular/material/button";
 import {MatCheckbox} from "@angular/material/checkbox";
+import {MatDialog} from "@angular/material/dialog";
 import {MatFormField, MatHint, MatLabel} from "@angular/material/form-field";
 import {MatIcon} from "@angular/material/icon";
 import {MatInput} from "@angular/material/input";
@@ -22,9 +23,15 @@ import {
 import {
   GamePictureSettings, PICTURE_LIMITS, pictureNamedLike, pictureSlug, pictureWords, picturesSize, readPictureFile
 } from "../namespace/classes/card-pictures";
+import {GameCards} from "../namespace/classes/decks";
+import {
+  AppPicturesDialogComponent, AppPicturesDialogData, AppPicturesDialogResult
+} from "./app-pictures-dialog/app-pictures-dialog.component";
+import {DecksDialogComponent, DecksDialogData, DecksDialogResult} from "./decks-dialog/decks-dialog.component";
 import {
   AudienceEnum, VariableDefinition, VariableOption, VariableScopeEnum, VariableTypeEnum, variableTypeOptions
 } from "../namespace/classes/variable";
+import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
 
 /** What the Deck page reads when it opens. */
 export interface EditDeckData {
@@ -34,6 +41,8 @@ export interface EditDeckData {
   variables: VariableDefinition[];
   players: { id: number, role: string }[];
   pictures: GamePictureSettings | null;
+  /** The game's name: what "Save as deck" suggests calling its cards. */
+  name?: string;
 }
 
 /** What it hands back after every change (the page has no Apply: it is kept as you edit, like rules). */
@@ -90,7 +99,7 @@ const COLUMN_HELP: Record<ColumnKey, string> = {
  */
 @Component({
   selector: 'app-edit-deck',
-  imports: [
+  imports: [FormulaInkDirective,
     FormsModule, DragDropModule, MatButton, MatIconButton, MatCheckbox, MatFormField, MatHint, MatLabel, MatIcon,
     MatInput, MatSelect, MatOption, MatTooltip, CardComponent, NgTemplateOutlet,
   ],
@@ -100,10 +109,16 @@ const COLUMN_HELP: Record<ColumnKey, string> = {
 export class EditDeckComponent implements OnChanges {
   private checker = inject(GameCheckService);
   private destroyRef = inject(DestroyRef);
+  private dialog = inject(MatDialog);
 
   /** The game to edit. A new object loads it again (opening the page, an import, the AI loading a game). */
   readonly data = input.required<EditDeckData>();
   readonly changed = output<EditDeckResult>();
+  /**
+   * What the checker would newly say about the game if its cards became these: asked before a ready-made or saved
+   * deck replaces the cards. Left out: the Decks gallery replaces without that list.
+   */
+  readonly problemsWith = input<((cards: GameCards) => Promise<string[]>) | null>(null);
 
   readonly keys = COLUMN_KEYS;
   readonly help = COLUMN_HELP;
@@ -125,6 +140,8 @@ export class EditDeckComponent implements OnChanges {
   /** The pictures the card being edited can show, its own kind first. */
   pictureOptions: PictureOption[] = [];
   pictureFilter = '';
+  /** The picker also offers every standard card's picture (not only the one of the card's own value and suit). */
+  showStandardPictures = false;
   /** Said under the card being edited when its picture took the card's name. */
   editorNote = '';
   /** What the last upload did, and what went wrong with it. */
@@ -137,6 +154,9 @@ export class EditDeckComponent implements OnChanges {
   ];
   /** A face-down card, to show the game's own back. */
   readonly backView = {value: 0, suit: 0, name: 'Card back', isFaceUp: false};
+
+  /** What using a deck just did (said under the Decks button). */
+  deckNote = '';
 
   /** Suits ticked in "Add cards". */
   tickedSuits = new Set<number>();
@@ -163,7 +183,13 @@ export class EditDeckComponent implements OnChanges {
   }
 
   ngOnChanges(): void {
-    const data = this.data();
+    this.players = this.data().players ?? [];
+    this.deckNote = '';
+    this.load(this.data());
+  }
+
+  /** Shows these cards: the game's when the page opens, a deck's when one was just used. */
+  private load(data: GameCards) {
     const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value ?? null));
     this.columns = resolveColumns(copy(data.cardColumns));
     const variables: VariableDefinition[] = copy(data.variables) ?? [];
@@ -175,7 +201,6 @@ export class EditDeckComponent implements OnChanges {
       variable.visibility ??= {audiences: [AudienceEnum.All], playerIds: [], teamIds: []};
     }
     this.deck = copy(data.startingDeck) ?? [];
-    this.players = data.players ?? [];
     // The pictures are long texts that never change in place: share them instead of copying
     this.pictures = {...(data.pictures ?? {}), items: {...(data.pictures?.items ?? {})}};
     this.pictureNote = '';
@@ -187,6 +212,22 @@ export class EditDeckComponent implements OnChanges {
     this.tickedChoices = {};
     this.rebuildViews();
     this.refreshCardValues();
+  }
+
+  // ---------- decks: ready-made, My decks ----------
+
+  /** Opens the Decks gallery. What it hands back becomes the game's cards. */
+  openDecks(saving = false) {
+    const data: DecksDialogData = {
+      cards: this.result(), gameName: this.data().name ?? '', saving, problemsWith: this.problemsWith() ?? undefined,
+    };
+    this.dialog.open<DecksDialogComponent, DecksDialogData, DecksDialogResult>(DecksDialogComponent, {data, autoFocus: false})
+      .afterClosed().subscribe(result => {
+      if (!result) return;
+      this.load(result.cards);
+      this.deckNote = result.note;
+      this.emit();
+    });
   }
 
   // ---------- what a card has: Rank, Suit, Color ----------
@@ -572,6 +613,42 @@ export class EditDeckComponent implements OnChanges {
         problems.push(`${file.name} ${e?.message ?? 'could not be read'}.`);
       }
     }
+    this.afterPicturesAdded(added, problems);
+  }
+
+  /**
+   * Opens "From the app": the card pictures that ship with the app. What is picked joins the game's pictures like
+   * uploaded files (on the cards named like them, "back" as the back), but the game keeps only their address.
+   */
+  openAppPictures() {
+    const data: AppPicturesDialogData = {have: Object.values(this.pictures.items)};
+    this.dialog.open<AppPicturesDialogComponent, AppPicturesDialogData, AppPicturesDialogResult>(
+      AppPicturesDialogComponent, {data, autoFocus: false})
+      .afterClosed().subscribe(result => {
+      if (!result) return;
+      const problems: string[] = [];
+      const added: string[] = [];
+      const hadPictures = Object.keys(this.pictures.items).length > 0;
+      for (const picture of result.pictures) {
+        if (Object.values(this.pictures.items).includes(picture.source)) continue;
+        if (Object.keys(this.pictures.items).length >= PICTURE_LIMITS.count) {
+          problems.push(`Not every picture was added: a game may have ${PICTURE_LIMITS.count} pictures.`);
+          break;
+        }
+        // A name the game already uses for another picture: this one gets a number
+        let id = picture.id;
+        for (let n = 2; this.pictures.items[id] !== undefined; n++) id = `${picture.id.slice(0, 60)}-${n}`;
+        this.pictures.items[id] = picture.source;
+        added.push(id);
+      }
+      // How pictures sit on a card is the game's choice; a game without pictures takes the set's
+      if (!hadPictures && added.length) this.pictures.fit = result.fit;
+      this.afterPicturesAdded(added, problems);
+    });
+  }
+
+  /** Pictures just joined the game: puts them on the cards named like them and says what happened. */
+  private afterPicturesAdded(added: string[], problems: string[]) {
     const matched = this.matchPictures(added);
     if (added.includes('back')) this.pictures.back = 'back';
     const unmatched = added.filter(id => id !== this.pictures.back && !this.deck.some(card => card.face === 'pic:' + id));
@@ -721,8 +798,14 @@ export class EditDeckComponent implements OnChanges {
   get shownPictureOptions(): PictureOption[] {
     const text = this.pictureFilter.trim().toLowerCase();
     if (!text) return this.pictureOptions;
-    return this.pictureOptions.filter(option => !option.choice.startsWith('pic:') || option.label.includes(text)
-      || option.label.replace(/-/g, ' ').includes(text));
+    return this.pictureOptions.filter(option => option.choice === 'standard' || option.choice === 'none'
+      || option.label === 'Kept' || option.label.toLowerCase().includes(text)
+      || option.label.toLowerCase().replace(/-/g, ' ').includes(text));
+  }
+
+  toggleStandardPictures() {
+    this.showStandardPictures = !this.showStandardPictures;
+    this.rebuildPictureOptions();
   }
 
   /** The pictures the card being edited can show, each drawn on that card: its own kind first. */
@@ -746,6 +829,16 @@ export class EditDeckComponent implements OnChanges {
     ids.sort((a, b) => Number(b === own) - Number(a === own) || a.localeCompare(b, undefined, {numeric: true}));
     for (const id of ids)
       options.push({choice: 'pic:' + id, label: id, hint: id === own ? `${id}: the picture named like this card` : id, card: view('pic:' + id)});
+    if (this.showStandardPictures) {
+      // Every standard card's picture: a card may show any of them, drawn in each player's own face style
+      const offered = new Set(options.map(o => o.choice === 'standard' ? standardFace(card.value, card.suit) : o.choice));
+      const suits = STANDARD_OPTIONS.suit.filter(o => o.id !== NO_SUIT_ID);
+      const ranks = STANDARD_OPTIONS.rank.filter(o => o.id !== JOKER_ID);
+      const all = [...suits.flatMap(suit => ranks.map(rank => ({face: `std:${rank.id}:${suit.id}`, label: `${rank.name} of ${suit.name}`}))),
+        {face: `std:${JOKER_ID}:${NO_SUIT_ID}`, label: 'Joker'}];
+      for (const {face, label} of all)
+        if (!offered.has(face)) options.push({choice: face, label, hint: `Standard picture: ${label}`, card: view(face)});
+    }
     this.pictureOptions = options;
   }
 

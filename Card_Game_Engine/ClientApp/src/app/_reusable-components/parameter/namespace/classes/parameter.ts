@@ -16,6 +16,8 @@ export class Parameter {
   dependsOn?: number;
   /** Stable name used in sentences, e.g. "toPositions". */
   key?: string;
+  /** Where its list comes from when the game fills it in ("variables", "players"...: OptionSources). */
+  optionSource?: string;
   /** What the engine uses when the parameter is left out. */
   defaultValue?: string;
 

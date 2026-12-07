@@ -22,7 +22,7 @@
   </div>
 
   @if (collapsed) {
-    <button (click)="collapsed = false" class="summary" type="button">{{ summary }}</button>
+    <button (click)="collapsed = false" class="summary" type="button"><app-formula-text [text]="summary"></app-formula-text></button>
   }
 
   @if (bodyBuilt) {

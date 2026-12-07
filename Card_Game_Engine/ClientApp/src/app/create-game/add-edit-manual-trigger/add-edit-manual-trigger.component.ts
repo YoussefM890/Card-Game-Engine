@@ -27,6 +27,7 @@ import {ManualTrigger} from "../namespace/classes/manual-trigger";
 import {Player} from "../namespace/classes/player";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/dialog-header.component";
+import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
 
 export interface Data {
   manualTriggers: ManualTrigger[];
@@ -34,7 +35,7 @@ export interface Data {
 }
 @Component({
   selector: 'app-add-edit-button',
-  imports: [
+  imports: [FormulaInkDirective,
     MatTable,
     ReactiveFormsModule,
     MatFormField,

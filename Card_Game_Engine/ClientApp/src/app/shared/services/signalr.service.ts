@@ -14,6 +14,7 @@ import {UserInfo} from "../models/classes/user-info";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {Alert} from "../models/classes/alert";
 import {AlertTypeEnum, AlertTypeEnumClass} from "../models/enums/alert-type.enum";
+import {SoundService} from "./sound.service";
 import {PerspectiveEnum, RotationsNeeded} from "../../create-game/namespace/enums/perspective.enum";
 import {Player} from "../../create-game/namespace/classes/player";
 import {User} from "../../play-game/namespace/classes/user";
@@ -66,6 +67,7 @@ export class SignalRService {
   private configService = inject(ConfigService);
   private router = inject(Router);
   private snackbar = inject(MatSnackBar);
+  private sound = inject(SoundService);
   private myGames = inject(MyGamesService);
   /** The game waiting for the room being created (see createRoomWith). */
   private pendingGame: RoomGame | null = null;
@@ -495,6 +497,7 @@ export class SignalRService {
     this.hubConnection.on('ReceiveAlert', (alert: Alert) => {
       console.log('Received alert:', alert);
       console.log('Alert type:', AlertTypeEnumClass[alert.type])
+      if (alert.type === AlertTypeEnum.Error || alert.type === AlertTypeEnum.Warning) this.sound.play('refused');
       this.snackbar.open(alert.message, '', {
         duration: 3000,
         panelClass: AlertTypeEnumClass[alert.type],

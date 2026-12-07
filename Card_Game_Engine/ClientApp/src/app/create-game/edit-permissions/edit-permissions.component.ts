@@ -24,6 +24,7 @@ import {
   PermissionDirectionEnum,
   PermissionEffectEnum
 } from "../namespace/classes/move-permission";
+import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
 
 export interface EditPermissionsData {
   permissions: MovePermissionSettings;
@@ -47,7 +48,7 @@ export interface EditPermissionsData {
  */
 @Component({
   selector: 'app-edit-permissions',
-  imports: [
+  imports: [FormulaInkDirective,
     FormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatHint, MatLabel, MatInput, MatSelect,
     MatOption, MatTooltip, MatButtonToggleModule, DragDropModule, DialogHeaderComponent,
     GridComponent,

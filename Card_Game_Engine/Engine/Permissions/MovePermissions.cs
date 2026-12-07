@@ -174,7 +174,8 @@ public static class MovePermissionEngine
 
     /// <summary>
     /// One player's view of the entries. A condition is worked out once, except one that mentions "here" (the
-    /// cell being decided, e.g. [Suit:here] = [LeadSuit]): that one is worked out for each cell it covers.
+    /// cell being decided, e.g. [Suit:here] = [LeadSuit]) or asks adds() (about the card being taken): that one
+    /// is worked out for each cell and card it covers.
     /// </summary>
     private class Evaluator
     {
@@ -200,7 +201,7 @@ public static class MovePermissionEngine
             var team = room.GetTeamOf(player);
             var settings = room.Permissions;
             var active = settings.Entries
-                .Where(e => e.IsAbout(player, team) && (Expression.UsesHere(e.When) || ConditionHolds(room, e, player)))
+                .Where(e => e.IsAbout(player, team) && (Expression.DecidedPerCard(e.When) || ConditionHolds(room, e, player)))
                 .ToList();
             return new Evaluator(settings.DenyByDefault, active, room, player);
         }
@@ -213,7 +214,7 @@ public static class MovePermissionEngine
             {
                 var entry = _active[i];
                 if (!entry.Covers(direction) || (entry.Cells.Count > 0 && !entry.Cells.Contains(cell))) continue;
-                if (_room != null && Expression.UsesHere(entry.When) && !ConditionHolds(_room, entry, _player, cell, taking)) continue;
+                if (_room != null && Expression.DecidedPerCard(entry.When) && !ConditionHolds(_room, entry, _player, cell, taking)) continue;
                 if (entry.Effect == PermissionEffectEnum.Deny) return new Decision(false, null);
                 var visibilities = direction == PermissionDirectionEnum.DropOnto && entry.Visibilities.Count > 0
                     ? entry.Visibilities

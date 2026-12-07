@@ -23,10 +23,19 @@ body.theme-arcade {
   --cat-trigger: #ffd23f;
   --cat-condition: #2ad4c0;
   --cat-action: #ff7a59;
-  --cat-trigger-soft: #ffd23f;
-  --cat-condition-soft: #2ad4c0;
-  --cat-action-soft: #ff7a59;
-  --cat-block-text: #231a4f;
+  // Rule blocks: night-coloured with a bright stripe and a bright WHEN / DO / THEN (v0.37; they were solid
+  // yellow, coral and teal slabs with white chips before, which the PO found hard on the eye).
+  --cat-trigger-soft: rgba(255, 210, 63, 0.10);
+  --cat-condition-soft: rgba(42, 212, 192, 0.09);
+  --cat-action-soft: rgba(255, 122, 89, 0.11);
+  --cat-block-text: #f4f1ff;
+  --cat-trigger-word: #ffd23f;
+  --cat-condition-word: #2ad4c0;
+  --cat-action-word: #ff9a80;
+  --cat-word-opacity: 1;
+  // The game's own names in formulas and sentences: its variables, and what its cards have
+  --var-ink: #ff9ecb;
+  --card-ink: #6fd3ff;
   --font-display: 'Baloo 2', 'Nunito', sans-serif;
   --font-body: 'Nunito', 'Segoe UI', sans-serif;
   --radius-control: 22px;
@@ -36,10 +45,10 @@ body.theme-arcade {
   --radius-xl: 28px;
   --table-default: midnight;
 
-  --chip-bg: rgba(255, 255, 255, 0.92);
-  --chip-text: #231a4f;
-  --chip-border: transparent;
-  --chip-faint: #5c5490;
+  --chip-bg: #2a2163;
+  --chip-text: #f4f1ff;
+  --chip-border: #453a85;
+  --chip-faint: #a69ed3;
 
   --gray-50: #140f33;
   --gray-100: #1d1647;

@@ -145,7 +145,8 @@ public class ExprValue
 /// <item>Operators: + - * /, = &lt;&gt; &lt; &gt; &lt;= &gt;=, and, or, not, parentheses.</item>
 /// <item>Functions: max, min, sum, avg, count over [Variable] (all owners), cards(position, ...).</item>
 /// <item>Card variables: [Points] (the card being worked out), [Points:17] (the top card at cell 17),
-/// total(formula, cells...) (the formula added up over every card at those cells).</item>
+/// total(formula, cells...) (the formula added up over every card at those cells),
+/// adds(formula, number, cells...) (can some of those cards add up to the number: capture games).</item>
 /// </list>
 /// </summary>
 public static class Expression
@@ -183,6 +184,15 @@ public static class Expression
         !string.IsNullOrWhiteSpace(text) &&
         System.Text.RegularExpressions.Regex.IsMatch(
             System.Text.RegularExpressions.Regex.Replace(text, "\"[^\"]*\"", ""), @"\bhere\b",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// Whether a move permission's condition must be worked out for each cell and card it covers: it mentions
+    /// "here", or asks adds(), which in a take-from permission is about the card being taken.
+    /// </summary>
+    public static bool DecidedPerCard(string? text) =>
+        UsesHere(text) || System.Text.RegularExpressions.Regex.IsMatch(
+            System.Text.RegularExpressions.Regex.Replace(text ?? "", "\"[^\"]*\"", ""), @"\badds\s*\(",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     public static ExprValue Evaluate(string text, ExpressionContext context)
@@ -642,11 +652,12 @@ public static class Expression
                 : b.Def?.Type is VariableTypeEnum.Enum or VariableTypeEnum.Player or VariableTypeEnum.PlayerList
                     ? b.Def
                     : null;
-            // A numbered choice against a plain number is compared as numbers: [Rank:here] >= 10 is true for a
-            // Jack that counts 10, and [Rank:here] = 14 finds the Ace of a game where Ace is 14.
+            // A numbered choice against a number is compared as numbers: [Rank:here] >= 10 is true for a Jack that
+            // counts 10, and [Rank:here] = 14 finds the Ace of a game where Ace is 14. The number may be written
+            // out, worked out or held by a number variable ([Rank:here] = [Card Played]).
             var plain = ReferenceEquals(def, a.Def) ? b : a;
             if (def is { Type: VariableTypeEnum.Enum } && def.Options.Any(o => o.Number != null) &&
-                plain is { Def: null, Number: not null })
+                plain is { Number: not null, Def: null or { Type: VariableTypeEnum.Number } })
             {
                 var byNumber = a.AsNumber().CompareTo(b.AsNumber());
                 return (byNumber, byNumber == 0);
@@ -897,6 +908,34 @@ public static class Expression
                     }
 
                     return ExprValue.Of(total);
+                case "adds":
+                {
+                    // adds([Value], 7, 14): can some of the cards at cell 14 add up to exactly 7? The first
+                    // argument is worked out for every card, as in total(); cards worth 0 or less are left out.
+                    // In a take-from permission for one of those cells the question is about the card being
+                    // taken: can it be part of such a group? (So only those cards can be picked.)
+                    if (_args.Count < 3)
+                        throw new ExpressionException("adds(value, number, cell, ...) needs a card value, the number " +
+                                                      "to reach and at least one cell, e.g. adds([Value], 7, 14).");
+                    var target = _args[1].Evaluate(context).AsNumber();
+                    var table = context.State.Grid;
+                    var worth = new List<double>();
+                    double? taken = null;
+                    foreach (var a in _args.Skip(2))
+                    {
+                        var position = (int)a.Evaluate(context).AsNumber();
+                        if (position < 0 || position >= table.Count)
+                            throw new ExpressionException($"adds(..., {position}): no such cell.");
+                        foreach (var card in table[position].Cards)
+                        {
+                            var value = _args[0].Evaluate(context.WithCard(card)).AsNumber();
+                            if (context.Taking != null && card.Id == context.Taking.Id) taken = value;
+                            else if (value > 0) worth.Add(value);
+                        }
+                    }
+
+                    return ExprValue.Of(AddsUp(worth, taken, target));
+                }
                 case "rank":
                 case "suit":
                     // rank(position, 7) = how many 7s are at that position; suit(position, Diamonds) = how many
@@ -918,8 +957,36 @@ public static class Expression
                     }));
                 default:
                     throw new ExpressionException($"Unknown function {_name}(). Known: max, min, sum, avg, " +
-                                                  "count, cards, rank, suit, abs, total, odd, even, mod.");
+                                                  "count, cards, rank, suit, abs, total, adds, odd, even, mod.");
             }
+        }
+
+        /// <summary>
+        /// Whether some of these values (all above 0) add up to exactly the target; with a start value, whether
+        /// it and some of them do (the start alone counts). Every total a group can reach is kept, never one over
+        /// the target, so whole-number card values stay cheap however many cards there are.
+        /// </summary>
+        private static bool AddsUp(List<double> values, double? start, double target)
+        {
+            const int Digits = 6, MostTotals = 100_000;
+            target = Math.Round(target, Digits);
+            if (target <= 0 || start <= 0) return false;
+            var reached = new HashSet<double> { Math.Round(start ?? 0, Digits) };
+            if (reached.Contains(target)) return start != null;
+            foreach (var value in values)
+            {
+                foreach (var sum in reached.ToList())
+                {
+                    var next = Math.Round(sum + value, Digits);
+                    if (next == target) return true;
+                    if (next < target) reached.Add(next);
+                }
+
+                if (reached.Count > MostTotals)
+                    throw new ExpressionException("adds(): too many different totals to go through. Use whole-number card values.");
+            }
+
+            return false;
         }
 
         /// <summary>One of the game's own ranks or suits by name (Skip, Crimson); null for anything else.</summary>

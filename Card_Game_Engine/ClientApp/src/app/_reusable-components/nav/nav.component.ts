@@ -12,6 +12,7 @@ import {MatDialog} from "@angular/material/dialog";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {GuideComponent} from "../../guide/guide.component";
 import {THEMES, ThemeService} from "../../shared/services/theme.service";
+import {SoundService} from "../../shared/services/sound.service";
 import {AppearanceSettingsComponent} from "../../shared/components/appearance-settings/appearance-settings.component";
 
 @Component({
@@ -33,6 +34,7 @@ export class NavComponent implements OnInit, OnDestroy {
   private dialog = inject(MatDialog);
   private snackbar = inject(MatSnackBar);
   themeService = inject(ThemeService);
+  sound = inject(SoundService);
 
   userInfoSubscription: Subscription
   readonly parentComponent = input<string>(undefined);

@@ -59,7 +59,8 @@ import {EditModulesComponent, EditModulesData, EditModulesResult} from "./edit-m
 import {CatalogService} from "../shared/services/catalog.service";
 import {combineLatest, distinctUntilChanged, map, take} from "rxjs";
 import {Team} from "./namespace/classes/team";
-import {GameCheckService} from "../shared/services/game-check.service";
+import {CheckSeverityEnum, GameCheckService} from "../shared/services/game-check.service";
+import {GameCards} from "./namespace/classes/decks";
 import {GameChecksDialogComponent} from "./game-checks-dialog/game-checks-dialog.component";
 import {EditVariablesComponent, EditVariablesData, EditVariablesResult} from "./edit-variables/edit-variables.component";
 import {VariableDefinition, VariableScopeEnum, variableScopeOptions, variableTypeOptions} from "./namespace/classes/variable";
@@ -70,7 +71,8 @@ import {AppearancePickerComponent} from "../shared/components/appearance-setting
 import {Appearance, ThemeService} from "../shared/services/theme.service";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {LAYOUT_CHOICES} from "../_reusable-components/cell-cards/cell-layouts";
-import {corners} from "../shared/functions/cell-areas";
+import {cellAreas, corners} from "../shared/functions/cell-areas";
+import {RulesBoardComponent} from "./rules-board/rules-board.component";
 import {builderPictures, picturesFrom} from "../_reusable-components/card/card-visuals";
 import {toGamePictures} from "./namespace/classes/card-pictures";
 
@@ -101,6 +103,7 @@ interface SectionLink {
     DragDropModule,
     SectionHostComponent,
     AppearancePickerComponent,
+    RulesBoardComponent,
   ],
   templateUrl: './create-game.component.html',
   styleUrl: './create-game.component.scss'
@@ -282,6 +285,19 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.showBuilderPictures();
   }
 
+  /**
+   * What the checker would newly say (errors and warnings) if the game's cards became these: the Decks gallery
+   * shows it before a deck replaces the cards.
+   */
+  readonly deckProblems = async (cards: GameCards): Promise<string[]> => {
+    const now = this.gameForm.value as Game;
+    now.grid = filterDictBySize<number, GridItem>(now.grid, now.width * now.height);
+    const then = {...now, startingDeck: cards.startingDeck, cardColumns: cards.cardColumns, variables: cards.variables};
+    const [before, after] = await Promise.all([this.checker.check(now), this.checker.check(then)]);
+    const had = new Set(before.map(check => check.message));
+    return after.filter(check => check.severity !== CheckSeverityEnum.Tip && !had.has(check.message)).map(check => check.message);
+  };
+
   /** The cards drawn on the builder's pages show the pictures of the game being built. */
   private showBuilderPictures() {
     builderPictures.set(toGamePictures(this.gameForm.get('pictures').value));
@@ -306,6 +322,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
           variables: draft.variables ?? [],
           players: draft.players ?? [],
           pictures: draft.pictures ?? null,
+          name: draft.name ?? '',
         };
         break;
       }
@@ -753,6 +770,14 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   onSubmit() {
     this.signalrService.markGameEdited(); // saved from the builder: it's the player's game now
     this.signalrService.saveAndPlay();
+  }
+
+  /** The small board beside the rules: which cell a position is. The creator can fold it away (kept on this device). */
+  showRulesBoard = localStorage.getItem('cge.rulesBoard') !== 'off';
+
+  toggleRulesBoard() {
+    this.showRulesBoard = !this.showRulesBoard;
+    localStorage.setItem('cge.rulesBoard', this.showRulesBoard ? 'on' : 'off');
   }
 
   /** Cell labels by cell id, for the preview. */

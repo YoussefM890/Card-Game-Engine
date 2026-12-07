@@ -1,0 +1,156 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 860px;
+  max-width: 100%;
+}
+
+.muted {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+// Where the standard cards are: they are never added, so the gallery only points at them
+.always {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  font-size: 13px;
+  color: var(--text-muted);
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: var(--text-faint);
+  }
+
+  b {
+    color: var(--text);
+    font-weight: 600;
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.set {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+}
+
+.set-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+
+  h3 {
+    margin: 0;
+    font: 600 17px var(--font-body);
+    color: var(--text);
+  }
+}
+
+.count {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.group-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: 13px var(--font-body);
+  cursor: pointer;
+  text-decoration: underline;
+
+  &:hover {
+    color: var(--accent);
+  }
+}
+
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 8px;
+}
+
+// One picture, drawn on a card: click to pick it
+.picture {
+  position: relative;
+  min-width: 0;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+
+  &:hover:not(.have) {
+    border-color: var(--border-strong);
+  }
+
+  &.picked {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+
+  // Already one of the game's pictures
+  &.have {
+    cursor: default;
+    opacity: 0.35;
+  }
+
+  .picture-card {
+    display: block;
+    aspect-ratio: 3 / 4;
+    pointer-events: none;
+
+    app-card {
+      display: block;
+      height: 100%;
+    }
+  }
+
+  .mark {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    border-radius: 50%;
+    background: var(--surface-1);
+    color: var(--accent);
+  }
+}

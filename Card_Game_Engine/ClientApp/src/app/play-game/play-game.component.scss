@@ -57,7 +57,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 72px 60px 96px;
+  // The top leaves room for the turn banner and, under it, the name strip over a top-row cell
+  padding: 90px 60px 96px;
 }
 
 .turn-banner {

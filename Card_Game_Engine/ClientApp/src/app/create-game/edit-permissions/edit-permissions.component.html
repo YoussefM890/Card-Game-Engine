@@ -90,7 +90,7 @@
 
           <mat-form-field appearance="fill" class="wide">
             <mat-label>Only when (optional)</mat-label>
-            <input [(ngModel)]="entry.when" matInput placeholder="e.g. [Current] <> me">
+            <input appFormulaInk [(ngModel)]="entry.when" matInput placeholder="e.g. [Current] <> me">
             <mat-hint>A formula; me = the player moving, here = the cell (e.g. [Suit:here]). Empty = always.</mat-hint>
           </mat-form-field>
 

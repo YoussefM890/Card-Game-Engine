@@ -20,7 +20,18 @@ export interface PlayerAppearance extends Appearance {
   reduceMotion?: boolean;
   /** Pointing at a card in a hand, row or column shows it fully, over its neighbours. Off unless chosen. */
   showHoveredCard?: boolean;
+  /** Where the names of the table's cells show: "always" (left out), "empty" (only in empty cells) or "off". */
+  cellNames?: CellNames | null;
 }
+
+/** A player's choice for the names of the table's cells. */
+export type CellNames = 'always' | 'empty' | 'off';
+
+export const CELL_NAMES: { id: CellNames, name: string, help: string }[] = [
+  {id: 'always', name: 'Always', help: 'In an empty cell, and next to a cell that holds cards.'},
+  {id: 'empty', name: 'Empty cells only', help: 'Only where no card lies; cells with cards show no name.'},
+  {id: 'off', name: 'Off', help: 'No names on the table. Pointing at a cell still shows its name.'},
+];
 
 export interface AppearanceOption {
   id: string;
@@ -79,6 +90,7 @@ export interface ResolvedAppearance {
   animationSpeed: string;
   reduceMotion: boolean;
   showHoveredCard: boolean;
+  cellNames: CellNames;
 }
 
 /**
@@ -162,6 +174,7 @@ export class ThemeService {
       animationSpeed: pick(ANIMATION_SPEEDS, player.animationSpeed, game?.animationSpeed) ?? 'normal',
       reduceMotion: !!player.reduceMotion,
       showHoveredCard: !!player.showHoveredCard,
+      cellNames: CELL_NAMES.find(option => option.id === player.cellNames)?.id ?? 'always',
     };
   }
 

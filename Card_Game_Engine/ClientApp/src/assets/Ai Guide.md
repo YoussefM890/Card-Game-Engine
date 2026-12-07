@@ -164,7 +164,8 @@ Card variables can't change during play; read them in formulas (`[Strength:31]`,
 - Operators: `+ - * /` (division rounds down), `= <> < > <= >=`, `and or not`, parentheses. Yes/No counts as 1/0
   in arithmetic: `20 * ([Suit:31] = [Trump])`.
 - Functions: `cards(16, 18)` cards in cells; `suit(16, 17, Hearts)` / `rank(16, 7)` how many of a suit/rank;
-  `total([Points], 9, 10)` a card value added over cells; `max min sum avg count` over every player's/team's value;
+  `total([Points], 9, 10)` a card value added over cells; `adds([Rank], 7, 8)` yes when some cards at cell 8
+  add up to exactly 7 (in a take permission: the card being taken is part of such a group); `max min sum avg count` over every player's/team's value;
   `abs(x)`; `odd(x)`, `even(x)`; `mod(a, b)`.
 - A choice copied into another choice keeps its name: Set Lead Suit to `[Suit:17]` gives "Spades". A choice used as
   a number is its position (a card rank: Ace 1, Jack 11).
@@ -265,8 +266,10 @@ Every card has a Rank, a Suit and a Color. A game with other cards renames them 
 - `"off": true` switches one off (no formula may use it). Anything else a card has is a card variable (2.3).
 - A variable that holds a colour is a Choice with the same names: Set Current Colour to `[Colour:16]`.
 - Never write `face` or `pictures`: the creator adds pictures in the builder; a card without one shows its name.
-- Standard deck where a few cards only count differently (Ace high)? Don't use `cardColumns`: use a card variable
-  with exceptions (2.3).
+- Standard cards that count differently: a card variable with exceptions (2.3: Strength with Ace 14, Points)
+  is the usual way and leaves Rank as it is. Give Rank itself other numbers only when the whole game reads a rank
+  as another number (Chkobba: Queen 8, Jack 9, King 10): list the deck's ranks under `"rank"` with their standard
+  ids and a `number` each (no `name` for the column, nothing for suit and color), and write `[Rank]` everywhere.
 
 # Part 3. Recipes
 
@@ -341,23 +344,49 @@ then Sort Cards and `Phase = Playing`.
 
 ## Recipe B. Capture games (Chkobba, Casino)
 
-**Board (2 players, 7 × 5, 3-card hands, up to 10 table cards):**
+A card played takes table cards: one worth the same, or several that add up to it. The engine checks it with
+`adds(value, number, cells)`: yes when some cards at those cells add up to exactly the number. In a move permission
+for taking from one of those cells it asks about the card being taken (is it part of such a group?), so players can
+pick only cards that lead to a full capture.
+
+**Board (2 players, 7 × 4, 3-card hands):**
 
 ```
-row 0:  P2pile  P2  P2  P2  .   .   .        P2 hand 1-3 (visible to Player 2), P2 capture pile 0
-row 1:  .   T   T   T   T   T   .            table 8-12 (everyone sees)
-row 2:  Deck .  .   .   .   .   .            draw deck 14
-row 3:  .   T   T   T   T   T   .            table 22-26
-row 4:  .   .   .   P1  P1  P1  P1pile       P1 hand 31-33 (visible to Player 1), P1 capture pile 34
+row 0:  P2pile  .   P2  P2  P2  .   .        P2 hand 2-4 (merged fan, take any, visible to Player 2), P2 won cards 0
+row 1:  Deck    T   T   T   T   T   Card     deck 7-14 (merged), table 8-19 (merged, "layout": "grid", "take": "any"),
+row 2:  Deck    T   T   T   T   T   Card     the card played 13-20 (merged, "layout": "cascade")
+row 3:  .   .   P1  P1  P1  .   P1pile       P1 hand 23-25 (visible to Player 1), P1 won cards 27
 ```
 
-For 4 players in 2 teams use Recipe A's 7 × 7 board (hands on the four sides) with the table cells around the
-centre and one capture pile per team.
+For 4 players in 2 teams use Recipe A's 7 × 7 board (hands on the four sides) with the table and the card played
+in the centre and one pile of won cards per team.
 
-Hands as merged fan cells (take any), the table as one merged cell with `"layout": "grid"` and `"take": "any"`, one
-capture pile per player or team. Captures are hand moves today: the player moves the matching table cards to their pile by hand (permissions
-only on their turn), and a rule checks totals with `total([Value], …)` and `rank(cells, X)`. Count points at the end
-with Condition rules (`rank(14, 7) >= 3`, `suit(14, 15, Diamonds)`).
+What a card counts is Rank's own number in this game (2.8), so every formula reads `[Rank]`:
+
+```json
+"cardColumns": {"rank": {"options": [
+  {"id": 1, "name": "Ace", "number": 1}, {"id": 2, "name": "2", "number": 2}, {"id": 3, "name": "3", "number": 3},
+  {"id": 4, "name": "4", "number": 4}, {"id": 5, "name": "5", "number": 5}, {"id": 6, "name": "6", "number": 6},
+  {"id": 7, "name": "7", "number": 7}, {"id": 12, "name": "Queen", "number": 8},
+  {"id": 11, "name": "Jack", "number": 9}, {"id": 13, "name": "King", "number": 10}]}}
+```
+
+(When several ranks count the same, or a card's worth depends on its suit too, use a card variable instead and
+write its name where this recipe says Rank.) A game variable Card Played (number). Permissions: take from your hand when `[Phase] = Playing and [Turn] = me`; drop on the card-played cell
+(13) when it is your turn (visibilities Cell only); take from the table when
+`[Turn] = me and (([Phase] = Pick One and [Rank:here] = [Card Played]) or ([Phase] = Pick Sum and adds([Rank], 2 * [Card Played] - total([Rank], 13), 8)))`
+(what is still missing = what the card counts less the table cards already on it).
+
+Rule "a card moves from a hand to 13" (one Card Moved trigger per hand): set Card Played to `[Rank:13]`; inner
+rules, exactly one true: `total([Rank] = [Rank:13], 8) = 1` → Phase = Take One (a single equal card goes before a
+sum); `> 1` → Pick One; none equal and `adds([Rank], [Rank:13], 8)` → Pick Sum; none equal and
+`not adds([Rank], [Rank:13], 8)` → Leave. Rule "a card moves from 8 to 13": Pick One → Phase = Take;
+`[Phase] = Pick Sum and 2 * [Card Played] - total([Rank], 13) = 0` → Take. Condition rules: Take One moves the
+equal card to 13 (Move Cards with Which Cards `[Rank:here] = [Card Played]`), then Take; Take moves all of 13 to
+the pile of the player whose turn it is and remembers who captured last; Leave moves 13 to the table. Every path
+ends in Phase = Next: pass the turn, deal again when the hands are empty, or score the round when the deck is
+empty too. Count points with formulas over the piles: `cards(27) > cards(0)`, `suit(27, Diamonds)`, `rank(27, 7)`
+(yes/no counts as 1/0, so several can be added up in one Set Variable).
 
 ## Recipe C. Shedding and collecting games (Crazy Eights, Go Fish)
 

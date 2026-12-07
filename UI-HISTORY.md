@@ -4,6 +4,34 @@ The app's look, version by version (newest first). Each version shows only the s
 Up to v0.28 the screens come in light and dark; from v0.29 the app has themes and screens are shown in Felt Lounge.
 
 <details open>
+<summary><b>v0.37</b>: ready-made decks, cell names you can read, sound, and Chkobba</summary>
+
+
+## Home (Chkobba joins the ready-made games, with cards of its own)
+![Home](screenshots/v0.37/home.png)
+## Builder: Rules (a step's name on its own line, one value per line, names in colour, and a small board that lights the cells a field names)
+![Builder: Rules](screenshots/v0.37/builder-rules.png)
+## Builder: Board (each cell shows its name in the middle and its number small in a corner)
+![Builder: Board](screenshots/v0.37/builder-board.png)
+## Builder: Decks (ready-made decks to use or add: Standard 52, Standard 54, 40 cards, 32 cards, Colour deck; save your own)
+![Builder: Decks](screenshots/v0.37/builder-decks.png)
+## Builder: Deck, Pictures from the app (a new Chkobba cards set, mixed with your own pictures)
+![Builder: Deck, Pictures from the app](screenshots/v0.37/builder-deck-pictures.png)
+## Your own look (the palette menu: Cell names Always, Empty cells only or Off; Sounds and Music, each with a switch and a volume)
+![Your own look](screenshots/v0.37/look-and-feel.png)
+## Play table (Chkobba with its own cards, and cell names on the table)
+![Play table](screenshots/v0.37/play-table.png)
+## Also in v0.37 (no new screen)
+- Cards sound like cards: a slide, a tap, a shuffle, and table sounds for your turn and the end of the game. One quiet tune, off until you switch it on. A speaker button in the top bar mutes everything.
+- New formula function `adds()`: yes when some cards at those cells add up to exactly a number. Chkobba uses it to know when the card played can take table cards that add up to it.
+- Chkobba is in the Library for 2 players, with its own cards in a Tunisian look.
+- Names a game made stand out in colour wherever a formula or a step shows.
+- Cards, buttons and labels can no longer be selected with the mouse. Text to type, read or copy still can.
+- Arcade Night's rule blocks are dark with a colour stripe instead of bright orange and yellow.
+
+</details>
+
+<details>
 <summary><b>v0.36</b>: cards are yours: your own Rank, Suit and Color, card pictures, and Mau</summary>
 
 

@@ -1,0 +1,68 @@
+// The game's own names inside formulas and rule sentences (FormulaTextComponent, FormulaInkDirective): a variable
+// and a value a card has each get the theme's colour for them, so they read apart from the engine's words.
+// Global: the copy over a formula field is built outside any component.
+
+.fx-variable {
+  color: var(--var-ink, var(--accent));
+}
+
+.fx-card {
+  color: var(--card-ink, var(--accent));
+}
+
+// In a sentence the names are bold too (in a field they can't be: see the directive).
+.fx-name {
+  font-weight: 800;
+}
+
+// A formula field whose names are coloured: its own text hides under an exact copy.
+.formula-ink {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  color: var(--formula-ink, var(--text));
+
+  &[hidden] {
+    display: none;
+  }
+
+  > span {
+    flex: none;
+    will-change: transform;
+  }
+}
+
+body[class] input.formula-inked.formula-inked.formula-inked {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: var(--formula-ink, var(--text));
+
+  // A selection rule of our own takes the browser's highlight away with it, so the highlight is said too:
+  // see-through, because the coloured copy lies over it and its names must stay readable.
+  &::selection {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    background-color: color-mix(in srgb, Highlight 55%, transparent);
+  }
+}
+
+// In a rule step the fields are chips with their own text colour.
+.step-body {
+  --formula-ink: var(--chip-text);
+}
+
+// A variable picked from a list wears the same colour as its name in the sentence.
+body[class] .step-body .value-field.pick-variable .mat-mdc-select-value-text {
+  color: var(--var-ink, var(--accent));
+  font-weight: 800;
+}
+
+body[class] .step-body .value-field.pick-card .mat-mdc-select-value-text {
+  color: var(--card-ink, var(--accent));
+  font-weight: 800;
+}

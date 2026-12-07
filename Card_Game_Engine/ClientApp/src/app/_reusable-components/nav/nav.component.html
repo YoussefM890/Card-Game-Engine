@@ -48,6 +48,13 @@
         <mat-icon>{{ showRoomId ? 'visibility_off' : 'visibility' }}</mat-icon>
       </button>
     }
+    @if (sound.hasSounds() || sound.hasMusic()) {
+      <button (click)="sound.change({muted: !sound.settings().muted})" [attr.aria-pressed]="sound.settings().muted"
+              [matTooltip]="sound.settings().muted ? 'Sound is off: click to hear the table again' : 'Mute sounds and music'"
+              aria-label="Mute sounds and music" class="icon-btn">
+        <mat-icon>{{ sound.settings().muted ? 'volume_off' : 'volume_up' }}</mat-icon>
+      </button>
+    }
     <button (click)="openGuide()" aria-label="Open the guide" class="icon-btn" matTooltip="Guide">
       <mat-icon>help_outline</mat-icon>
     </button>
@@ -64,7 +71,7 @@
       }
       <button (click)="openAppearanceSettings()" mat-menu-item>
         <mat-icon>style</mat-icon>
-        <span>Cards, table &amp; motion…</span>
+        <span>Cards, table, motion &amp; sound…</span>
       </button>
     </mat-menu>
     <button (click)="leaveRoom()" class="leave-btn">

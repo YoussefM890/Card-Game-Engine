@@ -14,6 +14,7 @@ import {getAvailableParameters} from "../_namespace/functions";
 import {ActionService} from "./namespace/action.service";
 import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
 import {SignalRService} from "../../shared/services/signalr.service";
+import {FormulaTextComponent} from "../../shared/components/formula-text/formula-text.component";
 
 @Component({
   selector: 'app-action',
@@ -22,6 +23,7 @@ import {SignalRService} from "../../shared/services/signalr.service";
     MatFormFieldModule,
     MatSelectModule,
     ParameterComponent,
+    FormulaTextComponent,
     MatIcon,
   ],
   templateUrl: './action.component.html',
@@ -42,7 +44,7 @@ export class ActionComponent implements OnInit {
   /** The action read as a sentence, with the values chosen so far. */
   get sentence(): string {
     return renderSentence(this.actionsObject[this.actionForm().value.id], this.parametersArray.value,
-      cellLabelsOf(this.signalr.createGameForm?.value?.grid));
+      cellLabelsOf(this.signalr.createGameForm?.value?.grid), true);
   }
 
   get parametersArray() {

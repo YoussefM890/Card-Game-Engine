@@ -195,10 +195,10 @@
           </div>
           <label class="play-as">
             <span>Play as</span>
-            <select (change)="playAs($any($event.target).value)" [value]="mySeat ?? ''">
-              <option value="">Spectator</option>
+            <select (change)="playAs($any($event.target).value)">
+              <option [selected]="mySeat == null" value="">Spectator</option>
               @for (seat of playAsSeats; track seat.id) {
-                <option [value]="seat.id">{{ seat.role }}{{ seat.bot ? ' (bot)' : '' }}</option>
+                <option [selected]="seat.id === mySeat" [value]="seat.id">{{ seat.role }}{{ seat.bot ? ' (bot)' : '' }}</option>
               }
             </select>
           </label>

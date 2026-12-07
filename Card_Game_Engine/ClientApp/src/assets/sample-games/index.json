@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.37-chkobba.json",
+    "version": "v0.37",
+    "title": "Chkobba: cards that add up",
+    "description": "Two players and the 40-card deck (Ace to 7, Queen, Jack, King), one of v0.37's ready-made decks on the Deck page. Drop a card from your hand on Your card: it takes a table card worth the same, or table cards that add up to it (a 7 takes a 4 and a 3). When there is a choice, the table cards you may take stand out; move them onto your card. Rank has its own numbers here (Queen 8, Jack 9, King 10: see the Deck page). The new formula function adds([Rank], 7, 8) says whether some cards at a cell add up to a number, and in a move permission it lets players pick only cards that are part of such a group. Seat a bot and start; in Look & feel, switch on cell names and sound."
+  },
+  {
     "file": "v0.36-mau.json",
     "version": "v0.36",
     "title": "Mau: a game with its own cards",

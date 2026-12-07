@@ -1,5 +1,5 @@
 <div [formGroup]="actionForm()" class="action step-body">
-  <div class="sentence">{{ sentence || 'Choose what happens…' }}</div>
+  <div class="sentence"><app-formula-text [text]="sentence || 'Choose what happens…'"></app-formula-text></div>
   <div class="controls">
   <mat-form-field appearance="outline" class="compact-field action-select">
     <mat-select (selectionChange)="onActionChange()" formControlName="id" placeholder="Select action...">

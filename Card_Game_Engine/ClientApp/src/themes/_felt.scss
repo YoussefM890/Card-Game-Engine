@@ -28,6 +28,9 @@ body.theme-felt {
   --cat-condition-soft: rgba(143, 209, 158, 0.10);
   --cat-action-soft: rgba(233, 196, 106, 0.10);
   --cat-block-text: #f3ece0;
+  // The game's own names in formulas and sentences: its variables, and what its cards have
+  --var-ink: #f0a3c0;
+  --card-ink: #8ecae6;
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Inter', 'Segoe UI', Roboto, sans-serif;
   --radius-control: 20px;

@@ -8,6 +8,21 @@
   gap: 28px;
 }
 
+// ---------- decks ----------
+.decks-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -12px;
+}
+
+.deck-note {
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 // ---------- the cards ----------
 .cards-area {
   display: flex;
@@ -229,12 +244,36 @@
   .picker-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
     margin-bottom: 8px;
 
     .tool-title {
       margin: 0;
+    }
+  }
+
+  .picker-space {
+    flex: 1;
+  }
+
+  // Shows or hides the standard cards' pictures among the tiles
+  .picker-toggle {
+    padding: 3px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: none;
+    color: var(--text-muted);
+    font: 12px var(--font-body);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &.on {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
     }
   }
 

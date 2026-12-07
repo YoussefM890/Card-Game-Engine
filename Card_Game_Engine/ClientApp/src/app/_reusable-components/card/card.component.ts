@@ -3,7 +3,7 @@ import {MatTooltip} from "@angular/material/tooltip";
 import {Subscription} from 'rxjs';
 import {ResolvedAppearance, ThemeService} from "../../shared/services/theme.service";
 import {
-  CardPicture, cardImagePath, cardPicture, gamePictures, nameFontSize, ownPictureStyle, rankShort, smallPicture, suitClass,
+  CardPicture, GamePictures, cardImagePath, cardPicture, gamePictures, nameFontSize, ownPictureStyle, rankShort, smallPicture, suitClass,
   suitSymbol
 } from "./card-visuals";
 
@@ -26,6 +26,11 @@ export class CardComponent implements OnDestroy {
    * the browser far less to draw (see smallPicture).
    */
   readonly small = input(false);
+  /**
+   * The own pictures this card reads, for a card that isn't one of the game on screen (a deck shown in the Decks
+   * gallery). Left out: the pictures of the game being played or built.
+   */
+  readonly pictures = input<GamePictures | null>(null);
 
   look: ResolvedAppearance;
   private sub: Subscription;
@@ -42,19 +47,23 @@ export class CardComponent implements OnDestroy {
   }
 
   get picture(): CardPicture {
-    const picture = cardPicture(this.card());
+    const picture = cardPicture(this.card(), this.from);
     return this.small() && picture.kind === 'own' ? {kind: 'own', src: smallPicture(picture.src)} : picture;
   }
 
   /** The game's own card back, if it has one. */
   get ownBack(): string | null {
-    const pictures = gamePictures();
+    const pictures = this.from;
     const back = pictures.back ? pictures.items[pictures.back] ?? null : null;
     return back && this.small() ? smallPicture(back) : back;
   }
 
   get ownStyle(): Record<string, string> {
-    return ownPictureStyle();
+    return ownPictureStyle(this.from);
+  }
+
+  private get from(): GamePictures {
+    return this.pictures() ?? gamePictures();
   }
 
   imagePath(picture: { value: number, suit: number }): string {

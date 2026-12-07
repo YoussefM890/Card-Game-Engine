@@ -147,7 +147,7 @@ Give cells short names like "Draw pile", "Table" or "South hand":
 1. Click `Label cells` under Other tools on the `Board` page.
 2. Type the label, then click the cells it applies to (an empty label removes it).
 
-Labels show in the grid preview and on empty cells during play.
+Labels show in the grid preview (the name in the middle of the cell, its number small in a corner) and on the table during play: inside a cell while it is empty, next to it once it holds cards. Each player can change that for themselves (see "Your Own Look").
 
 #### Where the Deck Starts
 
@@ -178,6 +178,16 @@ A typical hand: merge a row of squares, give it `Fan` and `Any card`, and paint 
 
 Everything about the game's cards is on the `Deck` page, and it is kept as you edit (there is no Apply).
 
+**Decks**
+
+A deck is a whole set of cards for any game: the cards, their choices (ranks, suits), card variables and pictures.
+
+- `Decks` at the top of the page opens the gallery. **Ready-made**: `Standard 52`, `Standard 54` (with two Jokers), `40 cards` (Ace to 7, Jack, Queen, King), `32 cards` (7 to Ace) and the `Colour deck` (Mau's cards and pictures). **My decks**: the ones you saved.
+- **Use this deck**: the game's cards become this deck. When the game already has cards you are asked first, and you see what the checker would newly say about your rules (a rule that reads a rank the new deck doesn't have, for example). Rules, the board and everything else stay.
+- **Add its cards**: its cards join the cards the game already has. Choices and card variables of the same name are shared; new ones are added.
+- **Save as deck** (or `Save this game's cards` in the gallery): keeps this game's cards as a deck of your own, on this browser, to use in another game. Saving under a name you already have updates that deck. A deck in My decks can be renamed, downloaded as a file (to keep, or to give to someone) and deleted.
+- **Upload a deck**: a deck file, or a game file to take its cards from.
+
 **The cards**
 
 - **Add cards**: tick the suits you want under "Suit to add", then click a rank (Ace … King, Joker) to add one card of that rank in every ticked suit.
@@ -188,6 +198,8 @@ Everything about the game's cards is on the `Deck` page, and it is kept as you e
 A card's picture has nothing to do with its values. Standard cards (Ace to King, the Joker) come with their pictures; a card without a picture shows its name.
 
 - **Add pictures**: SVG, PNG or JPG files, many at once. A file named like a card goes on that card by itself (`crimson-7.svg` on every card named Crimson 7); the words may be in another order or joined differently (`7_Crimson.png`, `Queen-Spades.png` for Queen of Spades), but must be spelled the same. A file named `back` becomes the back of every card of the game. Photos are made smaller when you add them. `Match to cards by name` puts every picture on the cards named like it again.
+- **From the app**: the card pictures that come with the app, in sets and groups (today the Colour deck's 55 and the Chkobba cards: 40 faces in a Tunisian look and their back). Click single pictures, `Select all` of a group or `Select the whole set`; they join your pictures like uploaded ones and take no room in the game.
+- **Standard cards** (in a card's Picture box): also offers the picture of every standard card, so any card can show the Queen of Spades. Standard pictures follow each player's own face style; your own pictures look the same for everyone.
 - **A card you add later** finds its picture by itself: the one the cards like it already show, else the picture named like it. So a new Crimson 7 isn't a blank card when Crimson 7 already has a picture.
 - **One card**: click a card. Under `Picture` every picture it can show is drawn on the card: click one (`None` shows the name; type in `Find a picture` when there are many). Only this card changes. `Upload its picture` adds a new file and puts it on every card of the same name.
 - **A file called anything** (`IMG_2041.png`): put it on a card this way and it is called like that card from then on, so cards of that name added later get it too. It keeps its own name while cards with different names show it. Renaming a card or a choice (Crimson to Red) takes the picture's name along.
@@ -204,7 +216,7 @@ Every card has a value for each card variable. Rules read them as `[Rank:here]`,
 - **Card values** (the table at the bottom) lists every card with each card variable's value. Type in a box to give that one card its own value: it is pinned (📌) and the formula no longer changes it, so even two copies of the same card can differ. Clear the box, or click the pin, to let the formula decide again.
 - **Players can see it**: when ticked, players read the value by pointing at a face-up card. In a game that changed Rank, Suit or Color, those show too.
 
-Card values never change during the game. The sample game **Mau** (Import page, v0.36) is played with cards of its own: four colours, numbers, Skip, Turn Around, Draw Two and Wild cards, each with its own picture.
+Card values never change during the game. The sample game **Chkobba** (Import page, v0.37) uses the ready-made 40 cards and gives Rank its own numbers on the Deck page (Queen counts 8, Jack 9, King 10), so its formulas read `[Rank]`; it is played with the Chkobba cards, pictures that come with the app. The sample game **Mau** (Import page, v0.36) is played with cards of its own: four colours, numbers, Skip, Turn Around, Draw Two and Wild cards, each with its own picture.
 
 ### Move Permissions
 
@@ -362,9 +374,11 @@ An open rule reads as sentences in coloured groups:
 - **DO**: its actions, in order.
 - **THEN**: its inner rules. They run after the actions, each only if its own condition holds.
 
-Each step shows a sentence, such as "Move all cards from P2 Battle to P1 Won cards" or "Move 1 card from Draw deck to each of 36 cells: Seat 1 hand (9), …". The chips under it are where you choose the values; `+ Option` adds an optional value.
+Each step shows a sentence, such as "Move all cards from P2 Battle to P1 Won cards" or "Move 1 card from Draw deck to each of 36 cells: Seat 1 hand (9), …". Under it, the step's name (Move Cards, Card Moved) has a line of its own, and each of its values a line below it; `+ Option` beside the name adds an optional value.
 
 - **A value or a formula**: a value chip has a `Σ` switch. Pick from the list (player lists include `me`, the player who acted), or switch to a formula such as `[Score:me] + 2`. Variable pickers list only the variables that step can use.
+- **The board beside the rules**: a small board shows every cell's number and name. Point at a position or at a formula and the cells it names light up (`23,2`, `[Rank:13]`, `cards(8)`). **Board** at the top of the page hides or shows it; on a small window it floats over the corner.
+- **Your names stand out**: wherever a formula or a step is shown (Rules, Buttons, Move permissions, Test, the Deck's values), the names you made are coloured: your variables in one colour, what a card has (Rank, Suit, Color and your own card values) in another. Words that stay plain belong to the engine (`total`, `cards`, `here`, `and`).
 
 ### Managing Rules
 
@@ -380,7 +394,7 @@ Each rule can be managed using the buttons that appear when you hover over it:
 Within each rule, triggers and actions can also be managed:
 
 - **Add**: Use **+ When**, **+ Do** or **+ Then check** under the rule.
-- **Choose values**: click the chips under a step; `+ Option` adds an optional value.
+- **Choose values**: click the chips under a step's name; `+ Option` adds an optional value.
 - **Duplicate**: Hover over a trigger or action and click the copy icon to duplicate it with all its parameters.
 - **Delete**: Hover over a trigger or action and click the close icon to remove it.
 - **Reorder**: Drag and drop triggers and actions to reorder them within the rule or move them between different rules.
@@ -475,7 +489,7 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 
 - **Variables**: `[Round]`; a player's or team's value: `[Score:Alice]`, `[Score:North-South]`; the acting player's: `[Score:me]`; the value of whoever a Player variable holds: `[Score:Current]`.
 - **Cards**: `cards(16)` = number of cards at cell 16; `rank(16, 7)` = how many 7s; `suit(16, Diamonds)` = how many diamonds.
-- **Card values**: `[Points:17]` = the value of the top card at cell 17 (0 when the cell is empty); `total([Points], 9, 10, 11)` = the values of every card at those cells added up. For example, War compares `[Strength:17] > [Strength:7]`, and Blackjack busts when `total([Points], 15, 16, 17, 18, 19) > 21`.
+- **Card values**: `[Points:17]` = the value of the top card at cell 17 (0 when the cell is empty); `total([Points], 9, 10, 11)` = the values of every card at those cells added up. For example, War compares `[Strength:17] > [Strength:7]`, and Blackjack busts when `total([Points], 15, 16, 17, 18, 19) > 21`. `adds([Value], 7, 8)` = yes when some of the cards at cell 8 add up to exactly 7 (capture games: a 7 takes a 4 and a 3). In a move permission for taking a card from that cell it asks about the card being taken, so players can pick only cards that are part of such a group.
 - **Maths and logic**: `+ - * /`, `= <> < > <= >=`, `and`, `or`, `not`, parentheses.
 - **Across players or teams**: `max([Score])`, `min`, `sum`, `avg`, `count`; `abs(x)`; `odd([Round])` and `even([Round])` (yes/no); `mod(a, b)` = what's left after dividing, e.g. `mod([Turn Count], 4)`.
 - `me` is the player who pressed the button or moved the card.
@@ -677,6 +691,7 @@ The board is drawn on a card table.
 - **Players Panel**: On the right side:
     - Game and team variables you may see (e.g. Round, Phase, Current, team scores) at the top
     - Each assigned player with their user's name, their team badge, and the player variables you may see (e.g. Score, your own Bid)
+- **Cell names**: a cell with a label shows it: inside the cell while it is empty, next to it once it holds cards.
 - **Table log**: Under the players, a list of recent moves.
 - **Host box**: The room creator also sees a `Host` box on the right with `Restart`, `Seats`, `Bots`, `Debugger` and `Play as`. `Restart` starts over: the board and every value go back to the start.
 - **Undo**: in games that allow it, `Undo` in the dock takes back your last move or button press.
@@ -715,7 +730,11 @@ Card moves are animated: cards slide from cell to cell one action at a time, shu
 ### Your Own Look
 
 - The palette button in the top bar switches the theme: `Felt Lounge`, `Arcade Night` or `Paper`.
-- `Cards, table & motion…` in the same menu opens your own choices: theme, table, card back, card face, card speed, `Reduce motion`, and `Show the card I point at fully`: in a hand, row or column of overlapping cards, the card under your mouse is drawn over its neighbours so you see all of it (off unless you switch it on; the cards still react where they always did).
+- `Cards, table, motion & sound…` in the same menu opens your own choices: theme, table, card back, card face, card speed, `Reduce motion`, and `Show the card I point at fully`: in a hand, row or column of overlapping cards, the card under your mouse is drawn over its neighbours so you see all of it (off unless you switch it on; the cards still react where they always did).
+- **Cell names on the table**: `Always` (inside an empty cell, next to a cell that holds cards), `Empty cells only` or `Off`. Pointing at a cell shows its name in every mode.
+- **Sounds**: cards sliding, landing and being shuffled, your turn, buttons, messages, a move that isn't allowed and the end of a game. A switch and a volume.
+- **Music**: one quiet tune that plays while you are at a table. Off until you switch it on; it has its own volume.
+- The speaker button in the top bar mutes sounds and music at once and keeps your choices.
 - Your choices are saved on this browser and win over the game's look. `Use the game's look` clears them.
 
 ---

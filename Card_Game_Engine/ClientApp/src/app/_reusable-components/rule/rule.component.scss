@@ -102,8 +102,8 @@
   margin-top: 12px;
 }
 
-// One category: a keyword column, then its steps. Colors come from the theme
-// (subtle stripes in Felt and Paper, solid blocks in Arcade).
+// One category: a keyword column, then its steps. Colors come from the theme: a stripe and a soft tint.
+// A theme may also colour the keyword itself (--cat-trigger-word, -action-word, -condition-word: Arcade does).
 .step-group {
   display: flex;
   gap: 12px;
@@ -145,7 +145,20 @@
   font-weight: 800;
   letter-spacing: 0.1em;
   color: var(--cat-block-text);
-  opacity: 0.85;
+  // (a theme that colours the word can show it at full strength)
+  opacity: var(--cat-word-opacity, 0.85);
+}
+
+.cat-trigger > .keyword {
+  color: var(--cat-trigger-word, var(--cat-block-text));
+}
+
+.cat-action > .keyword {
+  color: var(--cat-action-word, var(--cat-block-text));
+}
+
+.cat-condition:not(.empty) > .keyword {
+  color: var(--cat-condition-word, var(--cat-block-text));
 }
 
 .drop-list {

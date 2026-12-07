@@ -56,13 +56,13 @@
         @if (row.get('shownWhen')) {
           <mat-form-field appearance="fill" class="w-100">
             <mat-label>Shown: always</mat-label>
-            <input [formControl]="row.get('shownWhen')" matInput placeholder="e.g. [Phase] = Bidding"
+            <input appFormulaInk [formControl]="row.get('shownWhen')" matInput placeholder="e.g. [Phase] = Bidding"
                    title="A formula; the button is only shown while it is true (hidden otherwise). Then 'available when' greys it out or not.">
           </mat-form-field>
         }
         <mat-form-field appearance="fill" class="w-100">
           <mat-label>Usable: always</mat-label>
-          <input [formControl]="row.get('availableWhen')" matInput placeholder="e.g. [Current] = me"
+          <input appFormulaInk [formControl]="row.get('availableWhen')" matInput placeholder="e.g. [Current] = me"
                  title="A formula; the button can't be used while it is false. me = the player pressing it.">
         </mat-form-field>
         @if (row.get('availableWhen').value) {

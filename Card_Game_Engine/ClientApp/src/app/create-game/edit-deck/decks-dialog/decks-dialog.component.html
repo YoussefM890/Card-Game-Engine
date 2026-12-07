@@ -1,0 +1,168 @@
+<app-dialog-header icon="style" title="Decks"></app-dialog-header>
+<mat-dialog-content class="content">
+  @if (asking(); as tile) {
+    <!-- ============ Before a deck replaces the game's cards ============ -->
+    <section class="ask">
+      <ng-container [ngTemplateOutlet]="fan" [ngTemplateOutletContext]="{tile}"></ng-container>
+      <h3>Use {{ tile.deck.name }} instead of your cards?</h3>
+      <p>
+        Your game's {{ gameCardCount }} cards, their choices, card variables and pictures are replaced by this deck's
+        ({{ tile.about }}). Rules, the board and everything else stay as they are.
+      </p>
+      @if (askProblems() === null) {
+        <p class="muted">Checking what your rules would lose…</p>
+      } @else if (askProblems()!.length === 0) {
+        <p class="fine">
+          <mat-icon>check_circle</mat-icon>
+          The checker finds nothing new: your rules don't lose anything they read.
+        </p>
+      } @else {
+        <div class="losses">
+          <div class="losses-title">
+            <mat-icon>warning</mat-icon>
+            After this the checker would say:
+          </div>
+          <ul>
+            @for (problem of askProblems()!.slice(0, askShown); track $index) {
+              <li>{{ problem }}</li>
+            }
+          </ul>
+          @if (askProblems()!.length > askShown) {
+            <p class="more">
+              … and {{ askProblems()!.length - askShown }} more. The Checks page lists them all once the deck is in use.
+            </p>
+          }
+        </div>
+      }
+      <div class="ask-actions">
+        <button (click)="cancelAsk()" mat-button>Back</button>
+        <button (click)="replace(tile)" color="accent" mat-raised-button>
+          <mat-icon>swap_horiz</mat-icon>
+          Use this deck
+        </button>
+      </div>
+    </section>
+  } @else {
+    @if (problem()) {
+      <p class="problem">{{ problem() }}</p>
+    }
+
+    <!-- ============ Ready-made ============ -->
+    <section>
+      <h3 class="group-title">Ready-made</h3>
+      @if (decks.loadError(); as error) {
+        <p class="muted">{{ error }}</p>
+      }
+      <div class="tiles">
+        @for (tile of readyMade(); track tile.deck.name) {
+          <ng-container [ngTemplateOutlet]="deckTile" [ngTemplateOutletContext]="{tile}"></ng-container>
+        }
+      </div>
+    </section>
+
+    <!-- ============ My decks ============ -->
+    <section>
+      <div class="group-head">
+        <h3 class="group-title">My decks</h3>
+        <span class="spacer"></span>
+        <button (click)="saveOpen = !saveOpen" [disabled]="!canSave" mat-stroked-button
+                [matTooltip]="canSave ? 'Keep this game\'s cards as a deck to use in other games' : 'This game has no cards yet'">
+          <mat-icon>bookmark_add</mat-icon>
+          Save this game's cards
+        </button>
+        <button (click)="file.click()" mat-stroked-button matTooltip="A deck file, or a game file to take its cards from">
+          <mat-icon>upload</mat-icon>
+          Upload a deck
+        </button>
+        <input #file (change)="upload(file)" accept=".json,application/json" hidden multiple type="file">
+      </div>
+      @if (saveOpen) {
+        <div class="save-row">
+          <input [(ngModel)]="saveName" (keydown.enter)="save()" aria-label="Deck name" class="name-input" maxlength="60"
+                 placeholder="Deck name">
+          <button (click)="save()" [disabled]="!saveName.trim()" color="accent" mat-raised-button>
+            {{ saveReplaces ? 'Update' : 'Save' }}
+          </button>
+          <span class="muted">
+            {{ saveAbout }}.
+            @if (saveReplaces) {
+              A deck of this name is in My decks: it is updated.
+            }
+          </span>
+        </div>
+      }
+      @if (note()) {
+        <p class="fine">
+          <mat-icon>check_circle</mat-icon>
+          {{ note() }}
+        </p>
+      }
+      @if (mine().length === 0) {
+        <p class="muted empty">
+          No decks of your own yet. Build your cards on the Deck page, then save them here to use them in another game
+          or to give them to someone as a file.
+        </p>
+      }
+      <div class="tiles">
+        @for (tile of mine(); track tile.entryId) {
+          <ng-container [ngTemplateOutlet]="deckTile" [ngTemplateOutletContext]="{tile}"></ng-container>
+        }
+      </div>
+    </section>
+  }
+</mat-dialog-content>
+
+<!-- A few of the deck's cards, fanned -->
+<ng-template #fan let-tile="tile">
+  <div class="fan" aria-hidden="true">
+    @for (card of tile.sample; track $index) {
+      <app-card [card]="card" [pictures]="tile.pictures" [small]="true"
+                [style.--i]="$index - (tile.sample.length - 1) / 2"></app-card>
+    }
+  </div>
+</ng-template>
+
+<ng-template #deckTile let-tile="tile">
+  <article class="tile">
+    <ng-container [ngTemplateOutlet]="fan" [ngTemplateOutletContext]="{tile}"></ng-container>
+    <div class="about">
+      <div class="name-row">
+        @if (renaming !== null && renaming === tile.entryId) {
+          <input #rename [(ngModel)]="renameText" (blur)="finishRename(tile)" (keydown.enter)="rename.blur()"
+                 (keydown.escape)="renaming = null" aria-label="Deck name" class="name-input" maxlength="60">
+        } @else {
+          <h4>{{ tile.deck.name }}</h4>
+        }
+        <span class="spacer"></span>
+        @if (tile.entryId) {
+          <button (click)="startRename(tile)" aria-label="Rename" class="tool" matTooltip="Rename" type="button">
+            <mat-icon>edit</mat-icon>
+          </button>
+        }
+        <button (click)="decks.download(tile.deck)" aria-label="Download" class="tool" type="button"
+                matTooltip="Download as a file, to keep or to give to someone">
+          <mat-icon>download</mat-icon>
+        </button>
+        @if (tile.entryId) {
+          <button (click)="remove(tile)" aria-label="Delete" class="tool" matTooltip="Delete from My decks" type="button">
+            <mat-icon>delete</mat-icon>
+          </button>
+        }
+      </div>
+      <div class="meta">{{ tile.about }}</div>
+      @if (tile.deck.description) {
+        <p>{{ tile.deck.description }}</p>
+      }
+    </div>
+    <div class="actions">
+      <button (click)="use(tile)" color="accent" mat-raised-button
+              matTooltip="The game's cards become this deck">
+        Use this deck
+      </button>
+      <button (click)="add(tile)" mat-button matTooltip="Its cards join the cards the game already has">
+        <mat-icon>add</mat-icon>
+        Add its cards
+      </button>
+    </div>
+  </article>
+</ng-template>

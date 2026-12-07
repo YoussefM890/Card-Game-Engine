@@ -1,6 +1,7 @@
 import {Parameter} from "../parameter/namespace/classes/parameter";
 import {ParameterValueTypeEnum} from "../parameter/namespace/enums/parameter-value-type.enum";
 import {SelectOption} from "../../shared/models/classes/select-option";
+import {asName} from "../../shared/functions/formula-parts";
 
 /** A trigger or action as the builder knows it. */
 export interface SentenceElement {
@@ -18,11 +19,17 @@ export interface SentenceValue {
 /**
  * Reads a trigger or action as a sentence, e.g. "Move 1 card from Draw pile to each of 3 cells: Hand (3)", from its
  * engine template ({key} = a parameter, [ ... ] = left out when a parameter in it isn't set). Without a template:
- * "Display: value, value". Cells show their label when they have one.
+ * "Display: value, value". Cells show their label when they have one. names: a variable picked from a list is wrapped
+ * with asName(), for app-formula-text to set it apart (plain text for everything else).
  */
 export function renderSentence(element: SentenceElement | undefined, values: SentenceValue[],
-                               labels: Record<number, string> = {}): string {
+                               labels: Record<number, string> = {}, names = false): string {
   if (!element) return '';
+  const describeValue = (parameter: Parameter, value: any, cells: Record<number, string>): string => {
+    const text = describe(parameter, value, cells);
+    return names && text && parameter.optionSource === 'variables' && parameter.type === ParameterValueTypeEnum.Select
+      ? asName(text) : text;
+  };
   // Values the creator set, and the engine's defaults (used only where the sentence can't do without a value).
   const byKey = new Map<string, string>();
   const defaults = new Map<string, string>();
@@ -61,7 +68,7 @@ export function renderSentence(element: SentenceElement | undefined, values: Sen
   return text.replace(/\s+/g, ' ').trim();
 }
 
-function describeValue(parameter: Parameter, value: any, labels: Record<number, string>): string {
+function describe(parameter: Parameter, value: any, labels: Record<number, string>): string {
   if (value === null || value === undefined || value === '') return '';
   switch (parameter.type) {
     case ParameterValueTypeEnum.Positions:

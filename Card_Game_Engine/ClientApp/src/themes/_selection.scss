@@ -1,0 +1,36 @@
+// What the mouse can select. The app is a table and a workbench, not a page of text: cards, cells, buttons,
+// labels and headings are things to click and drag, and a drag or a double click must not paint them blue.
+// Only what a person types, reads at length or copies stays selectable. A new place with such text is added
+// to the list below or gets the class `selectable`.
+
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable]:not([contenteditable='false']),
+.selectable,
+markdown, // the guide and the AI's answers
+app-formula-text, // a rule step in words: formulas to copy
+app-ai-chat .messages, // the talk with the AI
+app-game-checks, // what the checker found
+app-test-game .card, // test results and Simulate reports
+app-debug-panel .tab-body, // rules, steps and values while stepping through a game
+app-game-messages, // what the game tells the players
+.feed-list, // the table log
+.mat-mdc-snack-bar-label { // notices
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+// Controls and icons never, even inside such text (an icon would be selected as its name: "check_circle")
+button,
+[role='button'],
+mat-icon,
+.mat-icon,
+.material-icons {
+  -webkit-user-select: none;
+  user-select: none;
+}
