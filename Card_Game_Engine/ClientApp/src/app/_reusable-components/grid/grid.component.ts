@@ -68,9 +68,24 @@ export class GridComponent implements OnInit {
   readonly pickableCards = input<Map<number, Set<number>> | null>(null);
   /** Play grids: the single card picked up from a cell where any card may be taken. */
   readonly pickedCard = input<{ cell: number, cardId: number } | null>(null);
+  /**
+   * Play grids, player actions (v0.38): per cell, the places of the cards that glow (0 = the top card, so a pile's
+   * card is place 0). They look like cards that can be picked up.
+   */
+  readonly pickGlow = input<Map<number, Set<number>> | null>(null);
+  /** Play grids, player actions: cells that can be picked as a cell (they glow like the cards). */
+  readonly pickCells = input<Set<number> | null>(null);
+  /**
+   * Play grids, player actions: what is picked so far, per cell: place in the cell (-1 = the cell itself) to its
+   * order (1, 2, 3...), shown on a badge.
+   */
+  readonly chosen = input<Map<number, Map<number, number>> | null>(null);
   readonly cellClick = output<any>();
-  /** A card clicked inside a spread-out cell (fan, row...): the board decides whether it's a pick or a drop. */
-  readonly cardClick = output<{ cell: GridItem, cardId: number }>();
+  /**
+   * A card clicked inside a spread-out cell (fan, row...): the board decides whether it's a pick or a drop. A
+   * face-down card has cardId 0 and is named by its place in the cell (index, 0 = the top card).
+   */
+  readonly cardClick = output<{ cell: GridItem, cardId: number, index: number }>();
   mode: GridDisplayMode = GridDisplayMode.DEFAULT;
   previousIndex: number = null;
 
@@ -114,9 +129,24 @@ export class GridComponent implements OnInit {
     this.cellClick.emit(item); // Emit the selected card data
   }
 
-  onCardClick(item: GridItem, cardId: number, event: MouseEvent) {
+  onCardClick(item: GridItem, cardId: number, index: number, event: MouseEvent) {
     event.stopPropagation();
-    this.cardClick.emit({cell: item, cardId});
+    this.cardClick.emit({cell: item, cardId, index});
+  }
+
+  /** A pile's card glows (it can start an action or be picked for one). */
+  topGlows(item: GridItem): boolean {
+    return !!item.topCard && !item.cards && !!this.pickGlow()?.get(item.id)?.has(0);
+  }
+
+  /** The order badge of a pile's picked card or of a picked cell (null: neither is picked). */
+  chosenOrder(item: GridItem): { order: number, cell: boolean } | null {
+    const marks = this.chosen()?.get(item.id);
+    if (!marks) return null;
+    const cell = marks.get(-1);
+    if (cell !== undefined) return {order: cell, cell: true};
+    const top = !item.cards && item.topCard ? marks.get(0) : undefined;
+    return top !== undefined ? {order: top, cell: false} : null;
   }
 
   isMerged(item: GridItem): boolean {

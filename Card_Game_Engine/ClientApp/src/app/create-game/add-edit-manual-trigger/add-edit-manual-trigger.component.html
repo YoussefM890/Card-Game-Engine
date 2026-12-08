@@ -1,20 +1,29 @@
-<app-dialog-header title="Add Manual Triggers"></app-dialog-header>
+<app-dialog-header title="Player actions"></app-dialog-header>
 
 <div [formGroup]="form">
-  <table [dataSource]="dataSource" class="mat-elevation-z8" formArrayName="manualTriggers" mat-table>
+  <table [dataSource]="dataSource" class="mat-elevation-z8" formArrayName="manualTriggers" mat-table multiTemplateDataRows>
     <ng-container matColumnDef="name">
       <th *matHeaderCellDef mat-header-cell> Name</th>
-      <td *matCellDef="let element; let i = index" mat-cell>
+      <td *matCellDef="let element" mat-cell>
         <mat-form-field appearance="fill">
           <mat-label>Name</mat-label>
           <input [formControl]="element.get('name')" matInput>
+        </mat-form-field>
+        <mat-form-field appearance="fill">
+          <mat-label>Starts with</mat-label>
+          <mat-select (selectionChange)="onStartsWithChange(element, $event.value)" [formControl]="element.get('startsWith')"
+                      title="A button the player presses, or a click (or double click) on a card that pick 1 accepts.">
+            <mat-option [value]="startsWith.Button">A button</mat-option>
+            <mat-option [value]="startsWith.Click">A click on a card</mat-option>
+            <mat-option [value]="startsWith.DoubleClick">A double click on a card</mat-option>
+          </mat-select>
         </mat-form-field>
       </td>
     </ng-container>
 
     <ng-container matColumnDef="description">
       <th *matHeaderCellDef mat-header-cell> Description</th>
-      <td *matCellDef="let element; let i = index" mat-cell>
+      <td *matCellDef="let element" mat-cell>
         <mat-form-field appearance="fill">
           <mat-label>Description</mat-label>
           <input [formControl]="element.get('description')" matInput>
@@ -79,7 +88,8 @@
 
     <ng-container matColumnDef="actions">
       <th *matHeaderCellDef mat-header-cell> Actions</th>
-      <td *matCellDef="let element; let i = index" mat-cell>
+      <!-- dataIndex: with a detail row under each action, index would count the detail rows too -->
+      <td *matCellDef="let element; let i = dataIndex" mat-cell>
         <button (click)="duplicateManualTrigger(i)" color="primary"
                 mat-icon-button title="Duplicate">
           <mat-icon>content_copy</mat-icon>
@@ -91,14 +101,154 @@
       </td>
     </ng-container>
 
+    <!-- Under each action, the full width: the cards it asks for before its rules run -->
+    <ng-container matColumnDef="picks">
+      <td *matCellDef="let element" [attr.colspan]="displayedColumns.length" class="picks-cell" mat-cell>
+        @if (picksOf(element).length === 0) {
+          <div class="picks-empty">
+            <button (click)="addPick(element)" mat-button type="button"
+                    title="The player picks cards (or a cell) first; the rules read each pick by its name, e.g. [Played]">
+              <mat-icon>add</mat-icon>
+              Ask for cards
+            </button>
+            @if (startNeedsCards(element); as warning) {
+              <span class="pick-warning">{{ warning }}</span>
+            }
+          </div>
+        } @else {
+          <div class="picks">
+            @for (pick of pickGroups(element); track pick; let p = $index; let last = $last) {
+              <div [formGroup]="pick" class="pick">
+                <span class="pick-number" title="The order the player is asked in">Pick {{ p + 1 }}</span>
+                @if (namingFor(pick); as naming) {
+                  <!-- A new Cards or Cell variable: its name is typed right here -->
+                  <mat-form-field appearance="fill" class="pick-what">
+                    <mat-label>{{ naming.type === variableTypes.Cell ? 'New cell pick' : 'New cards pick' }}</mat-label>
+                    <input #newName (keydown.enter)="createPickVariable(newName.value); $event.preventDefault()"
+                           (keydown.escape)="cancelNaming()" matInput
+                           [placeholder]="naming.type === variableTypes.Cell ? 'e.g. Pile' : 'e.g. Played'"
+                           title="The rules read the pick by this name, e.g. [Played]. It is added to the game's variables, hidden from players.">
+                    <button (click)="createPickVariable(newName.value)" mat-icon-button matSuffix title="Add this name"
+                            type="button">
+                      <mat-icon>check</mat-icon>
+                    </button>
+                    @if (naming.error) {
+                      <mat-hint class="pick-warning">{{ naming.error }}</mat-hint>
+                    }
+                  </mat-form-field>
+                  <button (click)="cancelNaming()" mat-icon-button title="Cancel" type="button">
+                    <mat-icon>close</mat-icon>
+                  </button>
+                } @else {
+                  <mat-form-field appearance="fill" class="pick-what">
+                    <mat-label>Name</mat-label>
+                    <mat-select (selectionChange)="onPickVariableChange(pick, $event.value)" formControlName="variable"
+                                title="The variable this pick fills: a Cards variable (the player picks cards) or a Cell variable (the player picks a cell). The rules read the pick by this name.">
+                      @if (cardsVariables.length) {
+                        <mat-optgroup label="Cards">
+                          @for (variable of cardsVariables; track variable.id) {
+                            <mat-option [value]="variable.id">{{ variable.name }}</mat-option>
+                          }
+                        </mat-optgroup>
+                      }
+                      @if (cellVariables.length) {
+                        <mat-optgroup label="Cell">
+                          @for (variable of cellVariables; track variable.id) {
+                            <mat-option [value]="variable.id">{{ variable.name }}</mat-option>
+                          }
+                        </mat-optgroup>
+                      }
+                      <mat-option [value]="newCards">New cards pick…</mat-option>
+                      <mat-option [value]="newCell">New cell pick…</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                }
+                <mat-form-field appearance="fill" class="pick-from">
+                  <mat-label>From cells</mat-label>
+                  <input formControlName="from" matInput placeholder="Any cell"
+                         title="Cell numbers, separated by commas. Empty = any cell.">
+                  <button (click)="openPickCells(pick, $event)" mat-icon-button matSuffix title="Choose on the board"
+                          type="button">
+                    <mat-icon>grid_on</mat-icon>
+                  </button>
+                </mat-form-field>
+                <mat-form-field appearance="fill" class="pick-which">
+                  <mat-label>Which</mat-label>
+                  <input appFormulaInk formControlName="which" matInput placeholder="Any"
+                         [title]="whichTitle(element)">
+                </mat-form-field>
+                @if (!isCellPick(pick)) {
+                  <mat-form-field appearance="fill" class="pick-count">
+                    <mat-label>At least</mat-label>
+                    <input formControlName="min" matInput min="0" type="number">
+                  </mat-form-field>
+                  <mat-form-field appearance="fill" class="pick-count">
+                    <mat-label>At most</mat-label>
+                    <input formControlName="max" matInput min="0" type="number">
+                    @if (pick.get('max').value === 0) {
+                      <mat-hint>0 = any number</mat-hint>
+                    }
+                  </mat-form-field>
+                }
+                <mat-form-field appearance="fill" class="pick-prompt">
+                  <mat-label>Prompt</mat-label>
+                  <input formControlName="prompt" matInput placeholder="e.g. Pick the card to play"
+                         [title]="promptTitle(element)">
+                </mat-form-field>
+                <mat-checkbox formControlName="glow" class="pick-glow"
+                              title="Light up the cards (or cells) the player can pick">Show what can be picked
+                </mat-checkbox>
+                <span class="pick-buttons">
+                  <button (click)="movePick(element, p, -1)" [disabled]="p === 0" mat-icon-button title="Move up"
+                          type="button">
+                    <mat-icon>arrow_upward</mat-icon>
+                  </button>
+                  <button (click)="movePick(element, p, 1)" [disabled]="last" mat-icon-button title="Move down"
+                          type="button">
+                    <mat-icon>arrow_downward</mat-icon>
+                  </button>
+                  <button (click)="removePick(element, p)" color="warn" mat-icon-button title="Remove this pick"
+                          type="button">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </span>
+                @if (pickVariableWarning(element, pick); as warning) {
+                  <div class="pick-warning pick-name-warning">{{ warning }}</div>
+                }
+              </div>
+            }
+            @if (startNeedsCards(element); as warning) {
+              <div class="pick-warning">{{ warning }}</div>
+            }
+            <div class="picks-footer">
+              <button (click)="addPick(element)" mat-button type="button">
+                <mat-icon>add</mat-icon>
+                Another pick
+              </button>
+              <mat-form-field appearance="fill" class="ready-when">
+                <mat-label>Ready when</mat-label>
+                <input appFormulaInk [formControl]="element.get('readyWhen')" matInput placeholder="Every pick has enough"
+                       title="A formula over the picks, e.g. total([Rank], [Taken]) = [Rank:Played]. The action can only be done while it is true, and it is done by itself as soon as it is. Empty: ready as soon as every pick has its minimum.">
+              </mat-form-field>
+              <mat-checkbox [formControl]="element.get('alwaysConfirm')"
+                            title="Off: the action is done by itself when its last pick is full, or when Ready when is filled in and holds. Otherwise the player presses a confirm button once every pick has its minimum. On: the player always confirms.">
+                Always ask to confirm
+              </mat-checkbox>
+            </div>
+          </div>
+        }
+      </td>
+    </ng-container>
+
     <tr *matHeaderRowDef="displayedColumns" mat-header-row></tr>
-    <tr *matRowDef="let row; columns: displayedColumns" mat-row></tr>
+    <tr *matRowDef="let row; columns: displayedColumns" class="action-row" mat-row></tr>
+    <tr *matRowDef="let row; columns: detailColumns" class="picks-row" mat-row></tr>
   </table>
   <div class="w-100 d-flex justify-content-between">
     <button (click)="addManualTrigger()" [disabled]="manualTriggersArray.length >= maxTriggers"
-            [title]="manualTriggersArray.length >= maxTriggers ? 'A game can have at most ' + maxTriggers + ' buttons' : ''" class="m-3" color="primary"
+            [title]="manualTriggersArray.length >= maxTriggers ? 'A game can have at most ' + maxTriggers + ' actions' : ''" class="m-3" color="primary"
             mat-raised-button>
-      Add Trigger
+      Add an action
     </button>
     <button (click)="onSubmit()" class="m-3" color="accent" mat-raised-button>Apply</button>
   </div>

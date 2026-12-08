@@ -1,3 +1,4 @@
+using Card_Game_Engine.Engine.Picks;
 using Card_Game_Engine.Engine.Permissions;
 using Card_Game_Engine.Models.CreateGame.Classes;
 using Card_Game_Engine.Models.Global.Classes;
@@ -86,6 +87,16 @@ public class BotService
             var button = room.ManualTriggers.FirstOrDefault(t => t.Id == intention.ButtonId);
             if (button == null || !room.IsManualTriggerAvailable(button, playerId))
                 return "That button can't be used right now.";
+            if (button.Picks.Count > 0)
+            {
+                // A player action that asks for cards: the bot's selection, checked again like a person's
+                if (intention.Picks == null || !PickEngine.Valid(room, playerId, button, intention.Picks))
+                    return $"\"{button.Name}\" can't be done with those cards any more.";
+                room.RuleService.FireAction(button, userId, intention.Picks,
+                    $"{room.GetPlayer(playerId)?.Role ?? "A bot"} (bot): {intention.Text}");
+                return null;
+            }
+
             room.RuleService.FireTriggerIfFound(button.Id, userId);
         }
 
@@ -132,6 +143,17 @@ public class BotService
     {
         if (room.IsPaused) return null;
         var usable = room.GetManualTriggersByPlayer(playerId).Where(t => t.Available == true).ToList();
+        // An action that asks for cards is an option only with a whole selection found for it (a few tries)
+        var selections = new Dictionary<int, PickSet>();
+        usable = usable.Where(t =>
+        {
+            if (t.Picks.Count == 0) return true;
+            var action = room.ManualTriggers.First(x => x.Id == t.Id);
+            for (var tries = 0; tries < 8 && !selections.ContainsKey(t.Id); tries++)
+                if (PickEngine.RandomSelection(room, playerId, action, Random.Shared) is { } found)
+                    selections[t.Id] = found;
+            return selections.ContainsKey(t.Id);
+        }).ToList();
         var sources = room.Grid.Count > 0 ? MovePermissionEngine.LegalMoves(room, playerId) : new();
         var buttons = usable.Where(t => t.BotsPress != ButtonBotsPressEnum.LastResort).ToList();
         if (buttons.Count == 0 && sources.Count == 0) buttons = usable;
@@ -141,7 +163,10 @@ public class BotService
         if (pressButton)
         {
             var button = buttons[Random.Shared.Next(buttons.Count)];
-            return new BotIntention(BotIntentionKindEnum.Button, $"Press \"{button.Name}\"", ButtonId: button.Id);
+            return selections.TryGetValue(button.Id, out var selection)
+                ? new BotIntention(BotIntentionKindEnum.Button,
+                    $"\"{button.Name}\" with {PickEngine.Describe(room, selection)}", ButtonId: button.Id, Picks: selection)
+                : new BotIntention(BotIntentionKindEnum.Button, $"Press \"{button.Name}\"", ButtonId: button.Id);
         }
 
         var source = sources[Random.Shared.Next(sources.Count)];

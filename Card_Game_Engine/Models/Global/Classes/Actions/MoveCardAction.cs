@@ -30,6 +30,12 @@ public class MoveCardAction
     /// <summary>Move exactly this card (by id) from the one From cell; set by hand moves. Null = from the top.</summary>
     public int? CardId { get; set; }
 
+    /// <summary>
+    /// Move exactly these cards (by id, in this order) from the one From cell: the cards of a pick (v0.38). Cards
+    /// that are no longer there are left out.
+    /// </summary>
+    public List<int>? CardIds { get; set; }
+
     /// <summary>The top cards that stay where they are: the cards moved are taken from under them.</summary>
     public int Leave { get; set; }
 

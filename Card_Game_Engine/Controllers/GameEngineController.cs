@@ -1,3 +1,4 @@
+using Card_Game_Engine.Engine.Picks;
 using Card_Game_Engine.Engine;
 using Card_Game_Engine.Engine.Permissions;
 using Card_Game_Engine.Models.Global.Enums.ParameterOptions.ActionOptions;
@@ -269,7 +270,71 @@ public class GameEngineController : Hub
                 }
             }
 
+            // A button that asks for cards starts its picking; a click or double-click action can't be pressed.
+            if (room.ManualTriggers.FirstOrDefault(t => t.Id == triggerId) is { Picks.Count: > 0 } asks)
+            {
+                if (room.GetPlayerIdForUser(Me) is { } picker && PickEngine.StartByButton(room, picker, asks))
+                    await _broadcast.GameObjectTo(room, Me);
+                return;
+            }
+
             room.RuleService.FireTriggerIfFound(triggerId, Me);
+            BotService.PersonActed(room);
+            await PublishGame(room);
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+    }
+
+    // ---- Player actions: picking cards (v0.38) ----
+
+    /// <summary>
+    /// A click on a card (its cell and its place there; the card's id when the player sees it) or on a cell
+    /// (index null), for a player action. The server decides what the click means: it starts an action, adds to
+    /// the picks, un-picks, or finishes the action, whose rules then run. Picking is answered to the picker only.
+    /// </summary>
+    public async Task PickCard(int cell, int? index, int? cardId, int? actionId, bool doubleClick)
+    {
+        await Picking((room, player) => PickEngine.Click(room, player, cell, index, cardId, actionId, doubleClick));
+    }
+
+    /// <summary>The player confirms their picks: the action is done if it is ready.</summary>
+    public async Task ConfirmPicks()
+    {
+        await Picking((room, player) => PickEngine.Confirm(room, player));
+    }
+
+    /// <summary>The player drops their picks. Nothing happened in the game, so nothing is undone.</summary>
+    public async Task CancelPicks()
+    {
+        await Picking((room, player) =>
+        {
+            PickEngine.Cancel(room, player);
+            return new PickResult(PickOutcomeEnum.Changed);
+        });
+    }
+
+    private async Task Picking(Func<Room, int, PickResult> step)
+    {
+        var room = _roomsService.GetRoomByUserId(Me);
+        if (room == null) return;
+
+        await room.Gate.WaitAsync();
+        try
+        {
+            if (await RefusedWhilePaused(room)) return;
+            if (room.GetPlayerIdForUser(Me) is not { } player) return;
+            var result = step(room, player);
+            if (result.Outcome != PickOutcomeEnum.Done)
+            {
+                // Only the picker's board changes (or it was out of date: it gets the board again)
+                await _broadcast.GameObjectTo(room, Me);
+                return;
+            }
+
+            room.RuleService.FireAction(result.Action!, Me, result.Picks!);
             BotService.PersonActed(room);
             await PublishGame(room);
         }

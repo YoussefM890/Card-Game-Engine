@@ -19,6 +19,16 @@ public enum VariableTypeEnum
 
     /// <summary>An ordered list of players (turn order).</summary>
     PlayerList = 4,
+
+    /// <summary>
+    /// Cards, in order, each remembering the cell it was taken from (v0.38): what a player picked for a player
+    /// action, or cards a rule noted (the card that led the trick). The cards are named, not held: they stay
+    /// where they lie on the board. In formulas it stands where a cell number goes: cards([Taken]), [Rank:Played].
+    /// </summary>
+    Cards = 5,
+
+    /// <summary>One cell of the board (v0.38): a cell a player picked, or one a rule noted. Empty = no cell.</summary>
+    Cell = 6,
 }
 
 /// <summary>What a variable is attached to: one value for the game, or one per player / per team / per card.</summary>

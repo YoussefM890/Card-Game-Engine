@@ -32,14 +32,17 @@
               }
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="fill">
-            <mat-label>Belongs to</mat-label>
-            <mat-select (selectionChange)="onScopeChange(variable)" formControlName="scope">
-              @for (option of scopeOptions; track option.value) {
-                <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <!-- Cards and Cell variables always belong to the game -->
+          @if (!isPickType(variable)) {
+            <mat-form-field appearance="fill">
+              <mat-label>Belongs to</mat-label>
+              <mat-select (selectionChange)="onScopeChange(variable)" formControlName="scope">
+                @for (option of scopeOptions; track option.value) {
+                  <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
 
           <!-- Each editor has its own field, so the label always sits correctly -->
           @switch (variable.value.type) {
@@ -88,6 +91,17 @@
                     <mat-option [value]="'' + player.id">{{ player.role }}</mat-option>
                   }
                 </mat-select>
+              </mat-form-field>
+            }
+            @case (types.Cell) {
+              <mat-form-field appearance="fill">
+                <mat-label>Starting cell</mat-label>
+                <input formControlName="initialValue" matInput min="0" placeholder="None" type="number">
+                <button (click)="openStartingCell(variable, $event)" mat-icon-button matSuffix
+                        matTooltip="Choose on the board" type="button">
+                  <mat-icon>grid_on</mat-icon>
+                </button>
+                <mat-hint>Empty = no cell</mat-hint>
               </mat-form-field>
             }
           }

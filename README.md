@@ -11,8 +11,8 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 # Current UI
 ## Themes: Felt Lounge, Arcade Night, Paper (from v0.29)
 ![Themes](screenshots/v0.29/themes.png)
-## Home: ready-made games (from v0.37)
-![Home](screenshots/v0.37/home.png)
+## Home: ready-made games (from v0.38)
+![Home](screenshots/v0.38/home.png)
 ## Home: My games (from v0.34)
 ![My games](screenshots/v0.34/my-games.png)
 ## Invite link (from v0.34)
@@ -21,22 +21,24 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 ![Builder: Rules](screenshots/v0.37/builder-rules.png)
 ## Builder: Board (from v0.37)
 ![Builder: Board](screenshots/v0.37/builder-board.png)
+## Builder: Player actions (from v0.38)
+![Builder: Player actions](screenshots/v0.38/builder-player-actions.png)
 ## Builder: Deck (from v0.36)
 ![Builder: Deck](screenshots/v0.36/builder-deck.png)
 ## Builder: Decks (from v0.37)
 ![Builder: Decks](screenshots/v0.37/builder-decks.png)
 ## Builder: Look & feel (from v0.29)
 ![Builder: Look & feel](screenshots/v0.29/look-and-feel.png)
-## Builder: Import / export (from v0.29)
-![Builder: Import / export](screenshots/v0.29/import.png)
+## Builder: Import / export (from v0.38)
+![Builder: Import / export](screenshots/v0.38/import.png)
 ## Ask AI: Use your own AI (from v0.34)
 ![Ask AI: Use your own AI](screenshots/v0.34/ask-ai-own.png)
 ## Builder: Test and Simulate (from v0.31)
 ![Builder: Test](screenshots/v0.31/builder-test.png)
 ## Lobby (from v0.30)
 ![Lobby](screenshots/v0.30/lobby.png)
-## Play table (from v0.37)
-![Play table](screenshots/v0.37/play-table.png)
+## Play table: picking cards for a capture (from v0.38)
+![Play table](screenshots/v0.38/play-picking.png)
 ## Your own look: cards, table, motion & sound (from v0.37)
 ![Your own look](screenshots/v0.37/look-and-feel.png)
 ## Debugger (from v0.31)
@@ -80,12 +82,12 @@ If your connection drops or you reload the page, you get your seat back as soon 
 The game builder has a menu on the left with pages, instead of a row of buttons and pop-up dialogs. The pages are grouped:
 
 - **Set the table**: `Board`, `Deck`, `Players & teams`.
-- **Make the rules**: `Variables`, `Move permissions` (only when that feature is on), `Rules`, `Buttons` (the manual triggers), `Features`.
+- **Make the rules**: `Variables`, `Move permissions` (only when that feature is on), `Rules`, `Player actions` (buttons and card clicks), `Features`.
 - At the bottom: `Look & feel`, `Test`, `Checks`, `Import / export`.
 
 A new game opens on `Board`, since every game starts with its table. When you go from `Play` back to `Build`, the builder opens the page you were on. On `Rules`, rules that already have steps start folded to one line; click a rule to open it.
 
-Pages that edit something (`Players & teams`, `Variables`, `Move permissions`, `Buttons`, `Features`) have an **Apply** button that puts the changes into the game, and **Discard changes** to undo changes made since the last Apply.
+Pages that edit something (`Players & teams`, `Variables`, `Move permissions`, `Player actions`, `Features`) have an **Apply** button that puts the changes into the game, and **Discard changes** to undo changes made since the last Apply.
 
 The top bar holds:
 
@@ -289,7 +291,10 @@ When this feature is on, spectators can't move cards.
 Turn on **Variables** on the `Features` page, then click `Variables` in the builder menu to define values your rules can change and react to: rounds, phases, whose turn it is, bids, scores. Click `Apply` to keep the changes.
 
 - **Name**: what players see and what formulas use, e.g. `[Round]`.
-- **Type**: Number, Yes / No, Choice (an ordered list such as Deal, Bid, Play; drag to reorder), Player, or Player list (e.g. a turn order).
+- **Type**: Number, Yes / No, Choice (an ordered list such as Deal, Bid, Play; drag to reorder), Player, Player list (e.g. a turn order), Cards or Cell.
+    - **Cards**: a list of cards, in order. Each card remembers the cell it was taken from. It starts empty. Player actions fill it with the cards a player picks, and **Set Variable** can keep cards in it for later.
+    - **Cell**: one cell of the board, or none. It can have a starting cell.
+    - Cards and Cell variables are always one for the whole game (no value per player or per team). Players who may see one read only how many cards it holds ("2 cards"), never which.
 - **Belongs to**: one value for the Game, one per player, or one per team. (Variables that belong to each card are made on the `Deck` page.)
 - **Starting value**: every variable goes back to it when the game starts.
 - **Who can see it**: Everyone, its owner (the player, or the team's members), the owner's team, specific players or teams. Pick nothing to hide it (only rules use it).
@@ -300,7 +305,14 @@ New games start with a **Score** variable (a number per player, visible to every
 
 Click the check pill in the top bar (`All good` or `N checks to look at`) to check the game against the engine's rules (no AI involved). It lists:
 
-- **Errors**: things that won't work (a cell outside the board, a player that doesn't exist, a formula with an unknown variable, more than 20 buttons).
+- **Errors**: things that won't work (a cell outside the board, a player that doesn't exist, a formula with an unknown variable, more than 20 player actions):
+    - an action that starts with a click or double click but asks for no cards, or whose first pick is a cell
+    - a pick without a Cards or Cell variable, or two picks of one action with the same variable
+    - a pick whose cells are outside the board, whose At least / At most can't be met, or whose formulas are wrong
+    - a Cards variable given where a cell is needed (the check suggests `from([Played])`)
+    - Set Variable changing a pick of the very action that starts the rule
+    - a Cards or Cell variable that is not one for the whole game
+    - a button's Shown when / Available when reading a pick (it is always empty there)
 - **Warnings**: things that are probably wrong:
     - a player with no cell only they can see, a hand hidden from its own owner, a board that isn't symmetric
     - a button with no rule, or a button that resets or decides the game but anyone can press at any time
@@ -309,8 +321,12 @@ Click the check pill in the top bar (`All good` or `N checks to look at`) to che
     - Game Start or a button inside an inner rule
     - an action missing what it needs (e.g. Move Cards with no target cell), or several cells in a one-cell setting
     - card variable mistakes
+    - Ready when or Always ask to confirm on an action that asks for no cards
+    - a rule that reads a pick but isn't started by that pick's action (the pick is empty there; fine if a rule also stores into that variable)
+    - an action that starts with a click on cards the same player may also move by hand: one click then means two things and the player gets a small menu each time; deny taking from those cells in Move Permissions unless both are wanted
     - rule order mistakes: Game Start setting a variable to the value it already has while a rule waits for a condition on it to *become* true (it never does), an inner rule checking a variable its own rule just changed (inner rules see the values from when their rule fired), several cards dealt into a cell a player plays from, a Player variable set to something that isn't a player
-- **Tips**: tidier ways to write the same thing (values that only repeat a default).
+- **Tips**: tidier ways to write the same thing (values that only repeat a default):
+    - an action whose last pick takes any number of cards and has no Ready when: the player ends it with the confirm button
 
 ### Look & feel
 
@@ -326,33 +342,67 @@ A preview shows your choices. `Theme's choice` leaves a row to the default. Play
 
 `Paper` is the light theme; `Felt Lounge` is the default.
 
-### Adding Manual Triggers
+### Player Actions (Buttons and Card Clicks)
 
-Manual triggers are the buttons players press during the game.
+A player action is something a player does during the game: a button they press, or a click on a card. A plain button is the simplest player action and works as buttons always have. The sample game **Card actions: what clicking cards can do** (Import page, v0.38) shows what the rest can do.
 
-1. **Open Buttons**: Click `Buttons` in the builder menu (under "Make the rules").
-2. **Add a button**: Click `Add Trigger`.
-3. **Configure the button**:
+1. **Open Player actions**: Click `Player actions` in the builder menu (under "Make the rules").
+2. **Add an action**: Click `Add an action`.
+3. **Configure the action**:
 
-- **Name**: Enter a name for the button.
-- **Description**: Provide a brief description of what the button does.
-- **Visible To**: Multi-select which players can see and use the button. You can select multiple players, making the button visible only to those players.
+- **Name**: Enter a name for the action. For a button, it is the button's name.
+- **Description**: Provide a brief description of what the action does.
+- **Visible To**: Multi-select which players can see and use the action. You can select multiple players, making it visible only to those players.
 - **Shown When** (optional): a formula; the button only appears while it is true, e.g. `[Phase] = Bidding` for bid buttons. Without it the button is always shown.
-- **Available When** (optional): a formula that must be true for the button to work, e.g. `[Current] = me` (only on your turn) or `[Phase] = Bid`. A button with an Available When formula also gets an **Otherwise** choice: **Greyed out** (as before, the button stays visible but can't be used) or **Hidden** (the button only appears while it can be used, e.g. "Play again" only at game over). While the formula is false the server refuses the button.
+- **Available When** (optional): a formula that must be true for the action to work, e.g. `[Current] = me` (only on your turn) or `[Phase] = Bid`. An action with an Available When formula also gets an **Otherwise** choice: **Greyed out** (as before, the button stays visible but can't be used) or **Hidden** (the button only appears while it can be used, e.g. "Play again" only at game over). While the formula is false the server refuses the action.
 - **Bots press it**: only for test bots and Simulate; it changes nothing for people. **Any time** (a bot presses the button like anything else it could do) or **Only when stuck** (a bot presses it only when it has no card to move and no other button). Choose Only when stuck for a button players may press but rarely do, such as a `Draw` that is always there: bots play at random and would press it all game long, so their games would hardly ever end.
+- **Starts with**: `A button` (as before), `A click on a card` or `A double click on a card`. Click and double-click actions show no button on the table. Their first pick must be cards (the card that is clicked).
+- **Ask for cards**: adds a **pick**, something the player chooses before the action's rules run. An action can have several picks, in order. Each pick fills a variable, and rules read the pick by that variable's name. A button can ask for cards too: pressing it starts the picking. Each pick has:
+    - **Name**: the variable the pick fills. Choose a Cards variable (the player picks cards) or a Cell variable (the player picks a cell), or choose `New cards pick…` / `New cell pick…` and type a name: that creates the variable, and it then shows on the `Variables` page. The variable's type says what is picked. Two picks of one action need different variables; different actions may share them (both players' Capture fill the same Played and Taken).
+    - **From cells**: the cells to pick from. Type numbers or use the board button. Empty means any cell.
+    - **Which**: a condition checked for each card (or cell). `here` is the one being clicked, e.g. `[Suit:here] = [Suit:Played]`. Empty means any.
+    - **At least / At most** (cards only): how many cards. At most `0` means any number.
+    - **Prompt**: what the player reads while this pick is open. Parts in `{ }` are formulas, e.g. `Pick cards that add up to {[Rank:Played]}`.
+    - **Show what can be picked**: the cards that fit glow. Switch it off when finding the right cards is part of the game.
+    - **Move up**, **Move down** and **Remove** change the order or drop the pick.
+- **Ready when**: a formula over the picks, e.g. `total([Rank], [Taken]) = [Rank:Played]`. The action can only be done while it is true. Empty means ready as soon as every pick has its minimum.
+- **Always ask to confirm**: on, the player always presses the confirm button (named after the action).
 
-4. **Managing buttons**:
+How an action finishes:
 
-- **Duplicate**: Click the copy icon next to any button to create a duplicate with the same settings.
-- **Delete**: Click the delete icon to remove a button.
+- It is done by itself when its last pick is full (and every pick has its minimum), or when **Ready when** is filled in and holds.
+- Otherwise a confirm button (named after the action) shows as soon as every pick has its minimum, and the player presses it.
+- So an action whose last pick takes any number of cards (At most `0`) and has no Ready when never ends by itself: the player confirms.
 
-5. **Limit**: You can add up to 20 buttons.
+While the player is picking, and while the action's rules run (and the rules those set off), the pick's variable reads as the pick. When the action is over it is empty again: nothing is kept. To keep cards for later, use **Set Variable** in a rule.
+
+An action with none of the new settings is a plain button.
+
+4. **Managing actions**:
+
+- **Duplicate**: Click the copy icon next to any action to create a duplicate with the same settings.
+- **Delete**: Click the delete icon to remove an action.
+
+5. **Limit**: You can add up to 20 actions.
 6. **Apply**: Click `Apply` to put the changes into the game.
 
-### Using Manual Triggers in Rules
+The rules of an action run once, when it is done. Picking is private: nothing happens in the game, and other players see nothing, until then.
 
-- Each button you create will appear as a trigger option in your rules, with its name followed by "(Manual)".
-- You can select these buttons when setting up your game rules, allowing assigned players to trigger specific actions by clicking the buttons during gameplay.
+**Example: Capture.** In a game where a card from your hand takes table cards that add up to it:
+
+- Add an action named `Capture` that **Starts with** `A click on a card`.
+- Pick **Played**: one card from your hand (From cells: your hand, At least 1, At most 1).
+- Pick **Taken**: any number of table cards (From cells: the table cells, At most `0`), Which `[Rank:here] <= [Rank:Played] - total([Rank], [Taken])` (a card only fits while the cards taken so far leave room for it), Prompt `Pick cards that add up to {[Rank:Played]}`.
+- **Ready when**: `total([Rank], [Taken]) = [Rank:Played]`.
+- In Rules, add a rule with the trigger "Capture is done" and the action Move Cards from `[Played], [Taken]` to your pile.
+
+### Using Player Actions in Rules
+
+- Each action you create appears as a trigger option in your rules. A plain button shows its name followed by "(Manual)". An action that asks for cards or starts with a click shows "(Player action)" instead.
+- In the rule it reads "... is pressed" for a plain button and "... is done" for an action that asks for cards or starts with a click.
+- You can select these actions when setting up your game rules, allowing assigned players to start specific rules by pressing buttons or clicking cards during gameplay.
+- In the action's rules (and in its Which, Prompt and Ready when), a pick is read by its variable, written like any variable: `cards([Taken])`, `[Rank:Played]`, `from([Played])`. See "Formulas" and "Move Cards" below.
+- A pick is empty in a button's Shown When or Available When, and in rules that this action doesn't start.
 
 ### Importing a Game
 
@@ -426,7 +476,7 @@ Each step shows a sentence, such as "Move all cards from P2 Battle to P1 Won car
 
 - **A value or a formula**: a value chip has a `Σ` switch. Pick from the list (player lists include `me`, the player who acted), or switch to a formula such as `[Score:me] + 2`. Variable pickers list only the variables that step can use.
 - **The board beside the rules**: a small board shows every cell's number and name. Point at a position or at a formula and the cells it names light up (`23,2`, `[Rank:13]`, `cards(8)`). **Board** at the top of the page hides or shows it; on a small window it floats over the corner.
-- **Your names stand out**: wherever a formula or a step is shown (Rules, Buttons, Move permissions, Test, the Deck's values), the names you made are coloured: your variables in one colour, what a card has (Rank, Suit, Color and your own card values) in another. Words that stay plain belong to the engine (`total`, `cards`, `here`, `and`).
+- **Your names stand out**: wherever a formula or a step is shown (Rules, Player actions, Move permissions, Test, the Deck's values), the names you made are coloured: your variables in one colour, what a card has (Rank, Suit, Color and your own card values) in another. Words that stay plain belong to the engine (`total`, `cards`, `here`, `and`).
 
 ### Managing Rules
 
@@ -456,7 +506,7 @@ Within each rule, triggers and actions can also be managed:
     - **Variable**: Triggered when a variable meets a comparison (=, <>, <, >).
     - **Condition**: Triggered when a formula is true, e.g. `max([Score]) >= 21`.
     - **Formula Trigger**: Triggers after every action while a formula is true (old games' `{…}` card chains still work).
-    - **Manual Triggers**: Any buttons you've added will appear here (e.g., "Draw Card (Manual)").
+    - **Player actions**: Any buttons and card actions you've added will appear here (e.g., "Draw Card (Manual)" for a button, "Capture (Player action)" for an action that asks for cards or starts with a click).
 
 ### Adding Actions
 
@@ -464,6 +514,7 @@ Within each rule, triggers and actions can also be managed:
     - **Shuffle Deck**: Shuffle cards in specific positions.
     - **Move Cards**: Move cards from one position to another.
     - **Sort Cards**: Put the cards of one or more cells in order.
+    - **Turn Cards**: Change who sees cards where they lie, without moving them.
     - **Set Variable**: Set a variable to a value or a formula.
     - **Add To Variable**: Add an amount to a number variable (e.g. points to a Score).
     - **Advance Variable**: Move to the next player, the next phase, or +1.
@@ -477,7 +528,7 @@ Within each rule, triggers and actions can also be managed:
 - **Create Complex Logic**: Inner rules allow you to implement "AND" logic within a parent rule, combining multiple conditions.
 - **Checked when the outer rule fires**: inner rules are checked against the game as it is when their outer rule fires, so they work as branches ("if slot 11 is empty, deal there").
 - **Important Note**: Inner rules evaluate based on the initial state of the game when the parent rule is triggered. Actions executed by the parent rule do not affect the inner rules during that execution cycle.
-- **What can start them**: inner rules don't have their own triggers; Game Start and buttons can't start an inner rule.
+- **What can start them**: inner rules don't have their own triggers; Game Start and player actions can't start an inner rule.
 - **Order**: When a button (or Game Start) fires, rules run one by one: a rule's own actions, then the actions of its inner rules that match, then the next rule. So put scoring before collecting cards.
 
 ---
@@ -541,12 +592,18 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 - **Maths and logic**: `+ - * /`, `= <> < > <= >=`, `and`, `or`, `not`, parentheses.
 - **Across players or teams**: `max([Score])`, `min`, `sum`, `avg`, `count`; `abs(x)`; `odd([Round])` and `even([Round])` (yes/no); `mod(a, b)` = what's left after dividing, e.g. `mod([Turn Count], 4)`.
 - `me` is the player who pressed the button or moved the card.
+- **Picks** (in a player action's rules, Which, Prompt and Ready when): a pick is a variable, written like any variable.
+    - A Cards variable stands where a cell number goes: `cards([Taken])` is how many cards it holds, `total([Rank], [Taken])` adds up their ranks.
+    - `[Rank:Played]` is a card variable of the first card of Played (the bare name after the colon).
+    - `from([Played])` is the cell its first card was picked from.
+    - `[Pile]`, a Cell variable, is that cell's number.
 
-### Manual Triggers
+### Player Actions (Manual Triggers)
 
 - **Parameters**:
-    - **Trigger Name**: Select the button you've created (e.g., "Draw Card (Manual)").
-    - **Description**: These triggers activate when the corresponding button is clicked during gameplay by a user assigned to a player that can see the button.
+    - **Trigger Name**: Select the action you've created (e.g., "Draw Card (Manual)" for a plain button, "Capture (Player action)" for an action that asks for cards or starts with a click).
+    - **Description**: A button activates when it is clicked during gameplay by a user assigned to a player that can see it; the rules read "... is pressed". A card action activates when it is done (all picks made and ready); the rules read "... is done".
+- **Picks in the rules**: a pick is read by its variable: `cards([Taken])`, `total([Rank], [Taken])`, `[Rank:Played]`, `from([Played])`, `[Pile]`. See "Formulas" and "Move Cards".
 
 ---
 
@@ -555,7 +612,7 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 ### Shuffle Deck
 
 - **Parameter**:
-    - **At Positions**: Specify positions to shuffle.
+    - **At Positions**: Specify positions to shuffle. In a player action's rules this can be a Cell variable (`[Pile]`) or `from([Played])`.
 
 ### Move Cards
 
@@ -574,13 +631,14 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
     - Leave Visibility out to use **Cell**: the card simply takes the destination cell's visibility.
     - **Which Cards** (optional): a condition; only the cards it holds for are moved, the others stay. `here` is each card in turn: `[Rank:here] = [Asked For]` moves every card of the asked rank (Go Fish), `rank(12, [Rank:here]) = 4` moves every rank the cell holds all four of. With Card Count 0, all matching cards move.
     - **Leave On Top** (optional): how many top cards stay where they are; the cards moved come from under them. `1` with Card Count 0 turns a discard pile back into the draw pile but its top card.
+    - **Picks** (in a player action's rules): From can be `[Taken]` or `[Played], [Taken]`: exactly those cards, all of them, wherever they lie (when several are listed, put them in From Positions). To can be `[Pile]` or `from([Played])`, the cell the first card of Played came from. Swapping two cards is two Move Cards: `[Card]` to `from([Other])`, then `[Other]` to `from([Card])`.
 
 ### Sort Cards
 
 Puts the cards of one or more cells in order, e.g. Hearts sorts every hand by suit, then by rank, after the deal.
 
 - **Parameters**:
-    - **At Positions**: the cells to sort. Each cell is sorted on its own.
+    - **At Positions**: the cells to sort. Each cell is sorted on its own. In a player action's rules this can be a Cell variable or `from([Played])`.
     - **Sort By**: a formula worked out for each card. `[Rank:here]`, `[Suit:here]` and other card variables read that card.
     - **Then By** (optional): orders the cards that Sort By leaves equal, e.g. `[Rank:here]` inside each suit.
     - **Direction**: `Low to high` (the default: the lowest card first, which is the left of a fan and the bottom of a pile, with the highest on top) or `High to low`.
@@ -588,12 +646,27 @@ Puts the cards of one or more cells in order, e.g. Hearts sorts every hand by su
 - Cards that tie keep the order they had.
 - On the table the cards slide to their new places together, and a card passing over others lifts a little. Players cannot drag cards to reorder a hand (yet).
 
+### Turn Cards
+
+Changes who sees cards where they lie. The cards don't move.
+
+- **Parameters**:
+    - **At Positions**: the cells (every card there), or a card variable such as `[Card]`.
+    - **Which Cards** (optional): a condition checked for each card; only cards it holds for are turned.
+    - **Visibility**: `Visible`, `Hidden`, `Cell` (as the cell says), `Only the mover` or `Mover's team`. The default is `Visible`.
+    - **Visible To Players / Teams**: instead of Visibility, name exactly who sees the cards.
+- On the table the card turns over in place (a flip), for the players whose view of it changes.
+- Examples: to flip a card face up, use Turn Cards with `Visible`. A peek is Turn Cards (`Only the mover`), Pause 2 seconds, then Turn Cards (`Cell`).
+
 ### Set Variable
 
 - **Parameters**:
     - **Variable**: The variable to set.
     - **For players / For teams** (optional): Whose value to set (default: everyone's). `Me` is the player who pressed the button. Picking a player for a team variable means their team.
     - **Value**: A value matching the variable's type, or a formula such as `[Round] + 1`.
+    - **Cards variable**: the value is cells (the cards lying there now) and/or other Cards variables: `[Played]`, `[Played], [Taken]`, `12`. Empty clears it.
+    - **Cell variable**: the value is one cell: `7`, `[Pile]`, `from([Played])`. Empty clears it.
+    - Example: a rule of "Play" sets `Led` to `[Played]`, and later rules read `[Suit:Led]`.
 
 ### Add To Variable
 
@@ -706,7 +779,7 @@ Click `Test` in the builder menu. **Simulate** plays your game many times on the
 - **True at the end**: checked when each game ends.
 - **Measure**: not pass or fail; its value at the end of each game is counted, e.g. `[Score:Gold] > [Score:Shadow]` shows how often Gold wins.
 
-Bots play at random, so Simulate finds what *can* go wrong, not how good players would play. The one thing you can tell them: a button's **Bots press it** can be **Only when stuck** (see Buttons).
+Bots play at random, so Simulate finds what *can* go wrong, not how good players would play. The one thing you can tell them: a button's **Bots press it** can be **Only when stuck** (see Player actions).
 
 ### The Debugger
 
@@ -735,7 +808,7 @@ In the `Host` box, `Debugger` opens a panel beside the table to see the rules wo
 The board is drawn on a card table.
 
 - **Banner**: at the top of the board. It says "Your move" with what you can do (e.g. "Pick a card from P1 Deck"), "Waiting for the others", or "Watching" when you have no seat. Cards you can pick up glow softly.
-- **Dock**: buttons (manual triggers) and `Hint` sit in a dock at the bottom right of the table. Only buttons visible to your player are shown; buttons that can't be used right now are greyed out.
+- **Dock**: buttons (player actions) and `Hint` sit in a dock at the bottom right of the table, with `Cancel` while you are picking cards. Only buttons visible to your player are shown; buttons that can't be used right now are greyed out.
 - **Players Panel**: On the right side:
     - Game and team variables you may see (e.g. Round, Phase, Current, team scores) at the top
     - Each assigned player with their user's name, their team badge, and the player variables you may see (e.g. Score, your own Bid)
@@ -772,8 +845,22 @@ Card moves are animated: cards slide from cell to cell one action at a time, shu
 - **Hidden (Red)**: The card will be hidden from all players.
 
 3. **Move the Card**: Click the destination to move the card there with the chosen visibility. When you select a card, it has a shadow showing how it will land.
-4. **Use Buttons**: Click the buttons in the dock (if visible to your player) to perform custom actions you've defined.
+4. **Use Buttons**: Click the buttons in the dock (if visible to your player) to perform custom actions you've defined. Some actions start by clicking a card instead (see "Picking cards for an action").
 5. **Hint**: Click `Hint` in the dock to see one thing you can do now (a move or a button), highlighted for a few seconds.
+
+### Picking cards for an action
+
+Some actions ask you to pick cards first (see "Player Actions" in the builder part).
+
+- **Start**: cards that can start an action glow (unless the action's first pick has "Show what can be picked" off). Click one: it is picked, raised and outlined, with a number showing the order. A button that asks for cards starts the picking when you press it.
+- **Banner**: the banner over the table shows the action's name and the prompt. Click more cards (or a cell) as the action asks.
+- **Take one back**: click a picked card again. When a pick takes exactly one card, clicking another card that fits replaces it.
+- **Refused cards**: a card that doesn't fit is refused with a short note in the banner.
+- **Stop**: **Cancel** in the dock, the `Esc` key, or a click on the empty table stops the picking. Nothing happened in the game: picking is private until the action is done.
+- **Which one?**: when a card can start several things (two actions, or an action and a hand move), a small menu at the card asks which.
+- **Double click**: two quick clicks or taps on the same card start a double-click action. While exactly one card is picked, the double-click actions of that card also show as buttons in the dock.
+- **Done**: the action finishes by itself when its last pick is full (and every pick has its minimum), or when its Ready when holds. Otherwise a confirm button (named after the action) shows as soon as every pick has its minimum, and you press it. If the action always asks to confirm, you always press it.
+- **In the Library**: in Chkobba you click a card of your hand, then the table cards it takes; when they add up the capture happens by itself. Double click a hand card to throw it on the table. In Hearts, to pass, click 3 cards of your hand and press **Pass 3 cards**.
 
 ### Your Own Look
 

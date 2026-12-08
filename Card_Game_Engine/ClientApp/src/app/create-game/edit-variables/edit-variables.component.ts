@@ -1,9 +1,9 @@
 import {Component, inject} from '@angular/core';
 import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
-import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
+import {MAT_DIALOG_DATA, MatDialog, MatDialogRef} from "@angular/material/dialog";
 import {MatButton, MatIconButton} from "@angular/material/button";
 import {MatIcon} from "@angular/material/icon";
-import {MatFormField, MatHint, MatLabel} from "@angular/material/form-field";
+import {MatFormField, MatHint, MatLabel, MatSuffix} from "@angular/material/form-field";
 import {MatInput} from "@angular/material/input";
 import {MatOption, MatSelect} from "@angular/material/select";
 import {MatTooltip} from "@angular/material/tooltip";
@@ -11,13 +11,17 @@ import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/di
 import {
   AudienceEnum,
   audienceOptions,
+  isPickVariableType,
   VariableDefinition,
   VariableScopeEnum,
   variableScopeOptions,
   VariableTypeEnum,
   variableTypeOptions
 } from "../namespace/classes/variable";
-import {validateForm} from "../../shared/functions/global";
+import {CsvToIntSet, validateForm} from "../../shared/functions/global";
+import {
+  PositionsSelectorModalComponent
+} from "../../_reusable-components/parameter/positions-selector-modal/positions-selector-modal.component";
 import {CdkDragDrop, DragDropModule} from "@angular/cdk/drag-drop";
 
 export interface EditVariablesData {
@@ -42,7 +46,7 @@ export interface EditVariablesResult {
   selector: 'app-edit-variables',
   imports: [
     ReactiveFormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatHint, MatLabel, MatInput, MatSelect,
-    MatOption, MatTooltip, DialogHeaderComponent, DragDropModule,
+    MatOption, MatTooltip, MatSuffix, DialogHeaderComponent, DragDropModule,
   ],
   templateUrl: './edit-variables.component.html',
   styleUrl: './edit-variables.component.scss'
@@ -51,6 +55,7 @@ export class EditVariablesComponent {
   data = inject<EditVariablesData>(MAT_DIALOG_DATA);
   private fb = inject(FormBuilder);
   private dialogRef = inject<MatDialogRef<EditVariablesComponent, EditVariablesResult>>(MatDialogRef);
+  private dialog = inject(MatDialog);
 
   readonly typeOptions = variableTypeOptions;
   readonly scopeOptions;
@@ -174,10 +179,34 @@ export class EditVariablesComponent {
     this.variablesArray.removeAt(index);
   }
 
+  /** Cards and Cell variables always hold one value for the whole game: no "Belongs to" choice. */
+  isPickType(variable: AbstractControl): boolean {
+    return isPickVariableType(variable.get('type').value);
+  }
+
+  /** Opens the board to choose a Cell variable's starting cell (the first cell chosen). */
+  openStartingCell(variable: AbstractControl, event: Event) {
+    event.preventDefault();
+    event.stopPropagation();
+    const initial = variable.get('initialValue');
+    this.dialog.open(PositionsSelectorModalComponent, {
+      data: {positions: CsvToIntSet(String(initial.value ?? ''))}
+    }).afterClosed().subscribe((cells?: string) => {
+      if (cells === undefined || cells === null) return;
+      initial.setValue(cells.split(',').map(c => c.trim()).filter(c => c !== '')[0] ?? '');
+    });
+  }
+
   /** Gives a new type a sensible starting value (and choices for a Choice variable). */
   onTypeChange(variable: AbstractControl) {
     const type: VariableTypeEnum = variable.get('type').value;
     const initial = variable.get('initialValue');
+    if (isPickVariableType(type)) {
+      // One value for the whole game, no choices
+      variable.get('scope').setValue(VariableScopeEnum.Game);
+      this.onScopeChange(variable);
+      this.options(variable).clear();
+    }
     switch (type) {
       case VariableTypeEnum.Number:
         initial.setValue('0');
@@ -198,6 +227,11 @@ export class EditVariablesComponent {
       case VariableTypeEnum.PlayerList:
         // Seating order is the usual starting turn order.
         initial.setValue(this.data.players.map(p => p.id).join(','));
+        break;
+      case VariableTypeEnum.Cards:
+      case VariableTypeEnum.Cell:
+        // Cards always start empty; a Cell may start on a cell, or on none
+        initial.setValue('');
         break;
     }
   }

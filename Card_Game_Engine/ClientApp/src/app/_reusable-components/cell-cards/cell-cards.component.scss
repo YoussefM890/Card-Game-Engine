@@ -10,6 +10,8 @@
 .placed, .shown-fully {
   position: absolute;
   transform-origin: 50% 50%;
+  // Two quick taps are a double click (timed by the board): the phone must not zoom in on them.
+  touch-action: manipulation;
 
   app-card {
     width: 100%;
@@ -85,6 +87,35 @@
   ::ng-deep .card {
     box-shadow: 0 0 0 3px var(--pick-glow, var(--accent, #ffc107)), 0 0 14px 4px var(--pick-glow, transparent), 0 10px 22px rgba(0, 0, 0, 0.4);
   }
+}
+
+// Player actions (v0.38): a card picked for an action is raised a little (the component adds the lift to its
+// turn), outlined in the accent colour and carries its order in a round badge at its top corner.
+.placed.chosen, .shown-fully.chosen {
+  ::ng-deep .card {
+    box-shadow: 0 0 0 3px var(--accent, #ffc107), 0 10px 22px rgba(0, 0, 0, 0.4);
+  }
+}
+
+.pick-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 2;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 11px;
+  background: var(--accent, #ffc107);
+  color: var(--accent-contrast, #1a1a1a) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  font-size: 12px !important;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+  text-shadow: none !important;
+  pointer-events: none;
 }
 
 .count {

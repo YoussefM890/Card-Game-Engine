@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.38-card-actions.json",
+    "version": "v0.38",
+    "title": "Card actions: what clicking cards can do",
+    "description": "One player and a small board to try v0.38's player actions (the Player actions page, once Buttons). Click a face-down card of the row: a small menu offers Flip (Turn Cards: it turns over where it lies) or Peek (only you see it for 2 seconds). Click 2 or more cards of one suit in your hand, then an empty pile, to lay them down: an action with two picks, cards and then a cell; a picked card shows its number, and another click takes it back. Double click a hand card to discard it. Swap is a button that asks for a hand card and a row card. Each pick fills a variable (Card, Other, Set, Pile) and the rules read it by that name: Swap is two Move Cards, [Card] to from([Other]) and [Other] to from([Card]). Seat yourself and start. Chkobba and Hearts in the Library are played this way now."
+  },
+  {
     "file": "v0.37-chkobba.json",
     "version": "v0.37",
     "title": "Chkobba: cards that add up",

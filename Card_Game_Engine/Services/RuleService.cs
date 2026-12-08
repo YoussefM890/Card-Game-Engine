@@ -66,6 +66,31 @@ public class RuleService
         Start(run);
     }
 
+    /// <summary>
+    /// A player action is done (v0.38): the rules that start with it run, and for as long as this event runs
+    /// the variables its picks fill read as what the player picked.
+    /// </summary>
+    public void FireAction(Card_Game_Engine.Models.CreateGame.Classes.ManualTrigger action, string? userId,
+        Card_Game_Engine.Engine.Picks.PickSet picks, string? eventText = null)
+    {
+        BeforeEvent(userId);
+        var what = Card_Game_Engine.Engine.Picks.PickEngine.Describe(_room, picks);
+        var run = new RunState(userId, eventText ?? $"{Sentences.Who(_room, userId)}: \"{action.Name}\"" +
+            (what.Length > 0 ? $" with {what}" : "")) { Picks = picks };
+
+        // The picks must be readable while the inner rules are decided, before anything runs
+        Current = run;
+        var live = GameSnapshot.LiveOf(_room);
+        var eventContext = new TriggerContext(_room, live, live) { IsEventCheck = true };
+        foreach (var rule in _room.Rules)
+        {
+            if (rule.Triggers.Any(t => t.Id == action.Id))
+                run.Queue.AddRange(ActionsOf(rule, eventContext, null, run));
+        }
+
+        Start(run);
+    }
+
     /// <summary>Runs actions from outside the rules (a hand move): each one is checked on its own.</summary>
     public void ProcessActions(List<Action> actions, string? userId = null, string? eventText = null)
     {

@@ -38,6 +38,8 @@ import {SoundService} from "../shared/services/sound.service";
 import {GamePicturesService} from "../shared/services/game-pictures.service";
 import {ALL_STEPS, AnimationClockService} from "./namespace/animation-clock.service";
 import {CardMotion, CardMotionKind} from "./namespace/classes/game";
+import {PickingView} from "./namespace/classes/picking";
+import {ActionStartEnum} from "../create-game/namespace/classes/manual-trigger";
 
 @Component({
   selector: 'app-play-game',
@@ -102,6 +104,31 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    */
   hint: { from?: number, to?: number, buttonId?: number, text: string, fromBot?: boolean } | null = null;
   private hintTimer: any = null;
+
+  /** Player actions (v0.38), per cell: the places of the cards that glow (can start an action, or can be picked). */
+  pickGlow: Map<number, Set<number>> | null = null;
+  /** Player actions: cells that can be picked as a cell. */
+  pickCells: Set<number> | null = null;
+  /** Player actions: what is picked so far, per cell: place (-1 = the cell itself) to order. */
+  chosen: Map<number, Map<number, number>> | null = null;
+
+  /**
+   * A card that could start more than one thing (several click actions, or an action and a hand move): the small
+   * menu shown at the card. `move` continues the hand move as a plain click would have.
+   */
+  pickMenu: { x: number, y: number, actions: { actionId: number, name: string }[], move: (() => void) | null,
+    cell: number, index: number, cardId: number | null } | null = null;
+
+  /** Where the last pointer went down on the page: the choice menu opens there. */
+  private lastPoint = {x: 0, y: 0};
+
+  /**
+   * The last card clicked, to tell a double click (the same card again within DOUBLE_CLICK_MS). Timed here, not
+   * with the dblclick event, which phones don't send reliably. `doubleAction` is the double-click action that
+   * card could start when it was clicked (the answer to the first click may not have come back yet).
+   */
+  private lastTap: { cell: number, index: number, at: number, doubleAction: number | null } | null = null;
+  private static readonly DOUBLE_CLICK_MS = 330;
 
   /** Room owner: the bot panel is open. */
   showBots = false;
@@ -252,13 +279,15 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   get turnState(): 'yours' | 'waiting' | 'watching' {
     const seated = this.game?.userAssignments?.some(a => a.userId === this.signalrService.connectionId && a.playerId !== null);
     if (!seated) return 'watching';
-    const canAct = this.movesBySource.size > 0 || this.manualTriggers.some(t => t.available !== false);
+    const canAct = this.movesBySource.size > 0 || this.manualTriggers.some(t => t.available !== false) ||
+      !!this.picking?.starts?.length || this.drafting;
     return canAct ? 'yours' : 'waiting';
   }
 
   get turnTitle(): string {
     if (this.game?.paused) return 'Paused by the host’s debugger';
     if (this.animating) return 'Cards on the move…';
+    if (this.drafting) return this.picking!.actionName ?? 'Pick cards';
     switch (this.turnState) {
       case 'yours':
         return 'Your move';
@@ -272,6 +301,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   get turnDetail(): string {
     if (this.game?.paused) return this.userInfo?.isRoomOwner ? 'Step or continue in the Debugger panel' : '';
     if (this.animating) return '';
+    if (this.drafting) return this.picking!.prompt ?? 'Click the cards, or Cancel';
     if (this.turnState !== 'yours') return '';
     if (this.selectedCellId !== null) return 'Now pick where it goes';
     const sources = [...this.movesBySource.keys()];
@@ -279,8 +309,27 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       const names = [...new Set(sources.map(id => this.cellName(id)))];
       return names.length <= 2 ? `Pick a card from ${names.join(' or ')}` : 'Pick up a glowing card';
     }
-    const buttons = this.manualTriggers.filter(t => t.available !== false).map(t => `“${t.name}”`);
-    return buttons.length ? `Press ${buttons.slice(0, 2).join(' or ')}` : '';
+    const buttons = this.dockTriggers.filter(t => t.available !== false).map(t => `“${t.name}”`);
+    // Cards that start a player action glow (when its maker lets them): say so before the buttons
+    const cards = this.picking?.starts?.some(start => start.glow) ? 'Click a glowing card' : '';
+    if (buttons.length) return `${cards ? cards + ', or press' : 'Press'} ${buttons.slice(0, 2).join(' or ')}`;
+    return cards;
+  }
+
+  /** What this player can pick now (v0.38; null: the game has no action with picks). */
+  get picking(): PickingView | null {
+    return this.game?.picking ?? null;
+  }
+
+  /** A player action is being picked for: every click on the board goes to it. */
+  get drafting(): boolean {
+    return this.picking?.actionId !== null && this.picking?.actionId !== undefined;
+  }
+
+  /** The buttons drawn in the dock: actions started by clicking or double clicking a card have none. */
+  get dockTriggers(): ManualTrigger[] {
+    return (this.manualTriggers ?? []).filter(t =>
+      t.startsWith !== ActionStartEnum.Click && t.startsWith !== ActionStartEnum.DoubleClick);
   }
 
   /** Chooses how the picked-up card is placed (and keeps that choice on for next time). */
@@ -295,8 +344,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    * then click a cell that isn't greyed out to put it there. Clicking another card you may take picks
    * that one up instead.
    */
-  onCellClick(item: GridItem) {
-    if (this.animating) return;
+  private handMoveCell(item: GridItem) {
     this.clearHint();
     if (this.selectedCellId === item.id) {
       this.cycleVisibilityOption();
@@ -317,12 +365,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    * card of the target cell will do); else, in a cell where any card may be taken, it picks that card up (clicking
    * it again changes its visibility, like a pile); else it counts as a click on the cell.
    */
-  onCardClick(cell: GridItem, cardId: number) {
-    if (this.animating) return;
+  private handMoveCard(cell: GridItem, cardId: number) {
     const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id &&
       this.selectedVisibilityOption !== null && this.canDrop(this.selectedCellId, cell.id, this.selectedVisibilityOption);
     if (dropping || !this.cardsBySource.get(cell.id)?.has(cardId)) {
-      this.onCellClick(cell);
+      this.handMoveCell(cell);
       return;
     }
     this.clearHint();
@@ -334,6 +381,175 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       this.selectFirstActiveOption();
     }
     this.updateItemStyles();
+  }
+
+  /**
+   * A click on a cell: an empty cell or the room around a spread-out cell's cards is a click on the cell itself
+   * (index null), a pile's card is its card at place 0.
+   */
+  onCellClick(item: GridItem) {
+    if (this.animating) return;
+    if (item.topCard && !item.cards) {
+      this.boardClick(item, 0, item.topCard.id || null);
+    } else {
+      this.boardClick(item, null, null);
+    }
+  }
+
+  /** A card clicked in a spread-out cell: by its place (0 = the top card); face-down cards have id 0. */
+  onCardClick(cell: GridItem, cardId: number, index: number) {
+    if (this.animating) return;
+    this.boardClick(cell, index, cardId || null);
+  }
+
+  /**
+   * Every click on the board comes here (v0.38). While an action is being picked for, it goes to the server as a
+   * pick: the server alone says what fits (a card that doesn't answers with a hint in the prompt), so nothing is
+   * held back here. Otherwise a card that starts a click action starts it, or offers a choice when it could start
+   * several things; everything else is the hand move as before. A second click on the same card soon after is a
+   * double click; the first one has already done its own thing.
+   */
+  private boardClick(cell: GridItem, index: number | null, cardId: number | null) {
+    this.pickMenu = null;
+    if (index !== null && this.isDoubleClick(cell.id, index)) return;
+    if (this.drafting) {
+      this.signalrService.pickCard(cell.id, index, cardId, null, false);
+      return;
+    }
+    // The hand move as before: a known card of a spread-out cell is the card, anything else the cell.
+    const handMove = () => cardId !== null && cell.cards ? this.handMoveCard(cell, cardId) : this.handMoveCell(cell);
+    // A card already in hand going to this cell: the drop comes first.
+    const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id &&
+      this.selectedVisibilityOption !== null && this.canDrop(this.selectedCellId, cell.id, this.selectedVisibilityOption);
+    const actions = index === null || dropping ? [] : this.startsFor(cell.id, index, ActionStartEnum.Click);
+    if (actions.length === 0) {
+      handMove();
+      return;
+    }
+    const movable = index !== null && this.handMovable(cell, index, cardId);
+    if (actions.length === 1 && !movable) {
+      this.clearHint();
+      this.signalrService.pickCard(cell.id, index, cardId, actions[0].actionId, false);
+      return;
+    }
+    const menuWidth = 220;
+    const menuHeight = 44 * (actions.length + (movable ? 1 : 0)) + 12;
+    this.pickMenu = {
+      x: Math.max(8, Math.min(this.lastPoint.x, window.innerWidth - menuWidth - 8)),
+      y: Math.max(8, Math.min(this.lastPoint.y, window.innerHeight - menuHeight - 8)),
+      actions, move: movable ? handMove : null, cell: cell.id, index, cardId,
+    };
+  }
+
+  /** The choice menu: start this action with the card. */
+  chooseAction(actionId: number) {
+    const menu = this.pickMenu;
+    this.pickMenu = null;
+    if (!menu || this.animating) return;
+    this.clearHint();
+    this.signalrService.pickCard(menu.cell, menu.index, menu.cardId, actionId, false);
+  }
+
+  /** The choice menu: move the card by hand, as a plain click would have. */
+  chooseMove() {
+    const move = this.pickMenu?.move;
+    this.pickMenu = null;
+    if (move && !this.animating) move();
+  }
+
+  /** The actions of this kind (click / double click) the server says this card can start now. */
+  private startsFor(cell: number, index: number, kind: ActionStartEnum): { actionId: number, name: string }[] {
+    return (this.picking?.starts ?? [])
+      .filter(start => start.startsWith === kind && start.cards.some(c => c.cell === cell && c.index === index))
+      .map(start => ({actionId: start.actionId, name: start.name}));
+  }
+
+  /** Whether the hand move would pick this card up (as the click handlers below decide). */
+  private handMovable(cell: GridItem, index: number, cardId: number | null): boolean {
+    if (!this.movesBySource.has(cell.id)) return false;
+    const single = this.cardsBySource.get(cell.id);
+    // A cell where any card may be taken: this very card; else the cell's top card is taken, whichever is clicked.
+    return single ? cardId !== null && single.has(cardId) : true;
+  }
+
+  /**
+   * The second click of a double click on this card starts its double-click action (if it has one) and drops the
+   * card the first click may have picked up by hand. The action: one the card could start before any picking (as
+   * it was at the first click, or now), or, with this card the one picked, one the picking bar offers.
+   */
+  private isDoubleClick(cell: number, index: number): boolean {
+    const now = Date.now();
+    const last = this.lastTap;
+    const second = !!last && last.cell === cell && last.index === index && now - last.at <= PlayGameComponent.DOUBLE_CLICK_MS;
+    if (!second) {
+      const doubleAction = this.drafting ? null : this.startsFor(cell, index, ActionStartEnum.DoubleClick)[0]?.actionId ?? null;
+      this.lastTap = {cell, index, at: now, doubleAction};
+      return false;
+    }
+    this.lastTap = null;
+    const picked = this.picking?.picked ?? [];
+    const onlyThis = picked.length === 1 && picked[0].cell === cell && picked[0].index === index;
+    const actionId = (!this.drafting ? this.startsFor(cell, index, ActionStartEnum.DoubleClick)[0]?.actionId : null)
+      ?? (onlyThis ? this.picking?.quick?.[0]?.actionId : null)
+      ?? last!.doubleAction;
+    if (actionId === null || actionId === undefined) return false;
+    this.selectedCellId = null;
+    this.pickedCardId = null;
+    this.selectedVisibilityOption = null;
+    this.clearHint();
+    this.updateItemStyles();
+    this.signalrService.pickCard(cell, index, this.cardIdAt(cell, index), actionId, true);
+    return true;
+  }
+
+  /** The id of the card at this place of a cell, when the player can see it (null: face down or not there). */
+  private cardIdAt(cell: number, index: number): number | null {
+    const item = this.grid.find(g => g.id === cell);
+    const card = item?.cards ? item.cards[index] : index === 0 ? item?.topCard : null;
+    return card?.id || null;
+  }
+
+  /** Picking bar: another action the one picked card could start (a double-click action), as a button. */
+  quickAction(actionId: number) {
+    const picked = this.picking?.picked?.[0];
+    if (!picked || this.animating) return;
+    this.signalrService.pickCard(picked.cell, picked.index, this.cardIdAt(picked.cell, picked.index), actionId, true);
+  }
+
+  confirmPicks() {
+    if (this.animating) return;
+    this.sound.play('button');
+    this.signalrService.confirmPicks();
+  }
+
+  cancelPicks() {
+    this.pickMenu = null;
+    if (this.drafting) this.signalrService.cancelPicks();
+  }
+
+  /** Esc closes the choice menu, or cancels the picking. */
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    if (this.pickMenu) {
+      this.pickMenu = null;
+      return;
+    }
+    if (this.drafting && !this.animating) this.cancelPicks();
+  }
+
+  /** Remembers where the pointer went down (the choice menu opens there) and closes the menu on a press elsewhere. */
+  @HostListener('document:pointerdown', ['$event'])
+  onPointerDown(event: PointerEvent) {
+    this.lastPoint = {x: event.clientX, y: event.clientY};
+    if (this.pickMenu && !(event.target as HTMLElement)?.closest?.('.pick-menu')) this.pickMenu = null;
+  }
+
+  /** A click on the table itself, outside every cell and control, cancels the picking. */
+  onTableClick(event: MouseEvent) {
+    if (!this.drafting || this.animating) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('.grid-item, .dock, .turn-banner, .win-backdrop, .pick-menu, app-game-messages, button, select')) return;
+    this.cancelPicks();
   }
 
   toggleOption(option: play_game.VisibilityOption) {
@@ -381,7 +597,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   /** Shows one random legal move or available button for a few seconds. */
   showHint() {
     const moves = [...this.movesBySource.entries()];
-    const buttons = this.manualTriggers.filter(t => t.available !== false);
+    const buttons = this.dockTriggers.filter(t => t.available !== false);
     const choices = moves.length + buttons.length;
     if (choices === 0) {
       this.setHint({text: 'Nothing to do right now.'});
@@ -530,6 +746,13 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       this.pickedCardId = null;
       this.selectedVisibilityOption = null;
       this.blockedCells = null;
+      this.pickMenu = null;
+      this.lastTap = null;
+      // The picked cards and glows belong to the state before: the cards are moving now.
+      this.pickGlow = null;
+      this.pickCells = null;
+      this.chosen = null;
+      this.cdr.detectChanges();
       // Remember how the touched piles look now, before the board switches to the new state.
       this.motionPlayer.captureStandIns(motions);
       this.grid = [...gameObject.grid];
@@ -571,6 +794,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.movesBySource = new Map((gameObject.moves ?? []).map((m: MoveSource) => [m.from, m.targets]));
     this.cardsBySource = new Map((gameObject.moves ?? []).filter((m: MoveSource) => m.cardIds)
       .map((m: MoveSource) => [m.from, new Set(m.cardIds!)]));
+    this.applyPicking(gameObject.picking ?? null);
     // Heard: the game ending (for those who saw it running), and this player's move coming up
     if (gameObject.ended) {
       if (sawItRunning) this.sound.play('game.end');
@@ -597,6 +821,36 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
+  /**
+   * Draws what the server says about picking (v0.38): the cards that glow (those that can start an action, when
+   * that action lets them glow, or those that can be picked now), the cells that can be picked, and the picks so
+   * far. While an action is being picked for, the hand move is off: a card in hand is put down.
+   */
+  private applyPicking(picking: PickingView | null) {
+    const glow = new Map<number, Set<number>>();
+    const add = (cell: number, index: number) => {
+      if (!glow.has(cell)) glow.set(cell, new Set());
+      glow.get(cell)!.add(index);
+    };
+    const chosen = new Map<number, Map<number, number>>();
+    if (picking && picking.actionId !== null && picking.actionId !== undefined) {
+      (picking.canPick ?? []).forEach(c => add(c.cell, c.index));
+      for (const p of picking.picked ?? []) {
+        if (!chosen.has(p.cell)) chosen.set(p.cell, new Map());
+        chosen.get(p.cell)!.set(p.index, p.order);
+      }
+      this.selectedCellId = null;
+      this.pickedCardId = null;
+      this.selectedVisibilityOption = null;
+    } else {
+      (picking?.starts ?? []).filter(start => start.glow).forEach(start => start.cards.forEach(c => add(c.cell, c.index)));
+    }
+    if (this.pickMenu && (!picking || this.drafting)) this.pickMenu = null;
+    this.pickGlow = glow.size ? glow : null;
+    this.pickCells = picking?.canPickCells?.length && this.drafting ? new Set(picking.canPickCells) : null;
+    this.chosen = chosen.size ? chosen : null;
+  }
+
   /** Adds the moves to the table log ("Draw pile → Alice's hand · 2 cards"). */
   private logMotions(motions: CardMotion[]) {
     const lines: string[] = [];
@@ -605,6 +859,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       if (motion.kind === CardMotionKind.Pause) continue;
       const text = motion.kind === CardMotionKind.Shuffle
         ? `Shuffled ${this.cellName(motion.from)}`
+        : motion.kind === CardMotionKind.Flip
+        ? `Turned over ${motion.card ? motion.card.name : 'a card'} in ${this.cellName(motion.from)}`
         : `${this.cellName(motion.from)} → ${this.cellName(motion.to!)}` +
         (motion.count > 1 ? ` · ${motion.count} cards` : motion.card ? ` · ${motion.card.name}` : '');
       if (lines[lines.length - 1] !== text) lines.push(text);

@@ -13,6 +13,37 @@ export enum ButtonBotsPressEnum {
 /** Most buttons a game can have (the checker and the AI use the same limit). */
 export const MAX_MANUAL_TRIGGERS = 20;
 
+/** Mirrors the backend ActionStartEnum (v0.38): what starts a player action. */
+export enum ActionStartEnum {
+  /** A button in the dock (every button before v0.38). */
+  Button = 0,
+  /** A click on a card its first pick accepts. */
+  Click = 1,
+  /** A double click on a card its first pick accepts. */
+  DoubleClick = 2,
+}
+
+/**
+ * One thing a player action asks for before its rules run (the backend CardPick): cards or one cell, as its
+ * variable's type says. The rules read the pick by that variable's name, e.g. [Played].
+ */
+export class CardPick {
+  /** The id of the Cards variable (the player picks cards) or Cell variable (the player picks a cell) it fills. */
+  variable?: number | null;
+  /** The cells to pick from; empty = any cell. */
+  from?: number[];
+  /** A condition per card (or cell): `here` is the one being clicked. Empty = any. */
+  which?: string | null;
+  /** Cards only: at least this many (default 1). */
+  min?: number;
+  /** Cards only: at most this many (default 1); 0 = no limit. */
+  max?: number;
+  /** What the player reads while this pick is open; {formulas} are filled in. */
+  prompt?: string | null;
+  /** Show the player which cards (or cells) can be picked (default true). */
+  glow?: boolean;
+}
+
 export class ManualTrigger {
   id: number;
   name: string;
@@ -28,4 +59,12 @@ export class ManualTrigger {
   botsPress?: ButtonBotsPressEnum;
   /** From the server during play: whether the button works for this player right now. */
   available?: boolean | null;
+  /** v0.38: a button (default), or an action started by clicking / double clicking a card. */
+  startsWith?: ActionStartEnum;
+  /** v0.38: what the action asks for before its rules run. Empty = a plain button. */
+  picks?: CardPick[];
+  /** v0.38: a formula over the picks; empty = every pick has its minimum. */
+  readyWhen?: string | null;
+  /** v0.38: never finish by itself; the player confirms with a button. */
+  alwaysConfirm?: boolean;
 }

@@ -7,6 +7,15 @@ export enum VariableTypeEnum {
   Enum = 2,
   Player = 3,
   PlayerList = 4,
+  /** An ordered list of cards, each remembering the cell it was taken from (always one value for the game). */
+  Cards = 5,
+  /** One cell of the board, or none (always one value for the game). */
+  Cell = 6,
+}
+
+/** Cards and Cell variables: one value for the whole game, no choices, Cards has no starting value. */
+export function isPickVariableType(type: VariableTypeEnum | number | null | undefined): boolean {
+  return Number(type) === VariableTypeEnum.Cards || Number(type) === VariableTypeEnum.Cell;
 }
 
 export enum VariableScopeEnum {
@@ -48,7 +57,7 @@ export interface VariableDefinition {
   name: string;
   type: VariableTypeEnum;
   scope: VariableScopeEnum;
-  /** Text: number, true/false, choice id, player id, or player ids comma-separated. */
+  /** Text: number, true/false, choice id, player id, player ids comma-separated, or a cell number (Cell). */
   initialValue?: string | null;
   options: VariableOption[];
   visibility: Visibility;
@@ -79,6 +88,8 @@ export const variableTypeOptions = [
   {value: VariableTypeEnum.Enum, display: 'Choice', description: 'One of an ordered list of names, e.g. game phases'},
   {value: VariableTypeEnum.Player, display: 'Player', description: 'One player, e.g. whose turn it is or the dealer'},
   {value: VariableTypeEnum.PlayerList, display: 'Player list', description: 'An ordered list of players, e.g. turn order'},
+  {value: VariableTypeEnum.Cards, display: 'Cards', description: 'A list of cards, such as the cards a player picked for an action'},
+  {value: VariableTypeEnum.Cell, display: 'Cell', description: 'One cell of the board, such as the pile a player picked'},
 ];
 
 export const variableScopeOptions = [

@@ -184,6 +184,66 @@
   font-size: 14px;
 }
 
+// ---------- player actions (v0.38) ----------
+// The picking buttons (another action for the card, confirm, cancel) stand in the dock like any button: the
+// dock keeps its height, so the table doesn't change size while cards are picked.
+.pick-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+// While picking, the banner says what to pick: a longer text than "Your move", so it may take two lines.
+.turn-banner.picking {
+  max-width: min(calc(100% - 48px), 620px);
+  white-space: normal;
+
+  .turn-title {
+    white-space: nowrap;
+  }
+}
+
+// The choice menu at a card that could start several things (fixed: it opens where the player clicked).
+.pick-menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 160px;
+  max-width: 220px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  animation: pick-menu-in 120ms ease-out;
+}
+
+@keyframes pick-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.pick-menu-item {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: 600 14px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover, &:focus-visible {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+}
+
 .place-as {
   display: flex;
   align-items: center;

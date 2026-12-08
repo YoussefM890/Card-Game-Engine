@@ -123,9 +123,9 @@ export class EditDeckComponent implements OnChanges {
   readonly keys = COLUMN_KEYS;
   readonly help = COLUMN_HELP;
   readonly types = VariableTypeEnum;
-  /** A card holds a number, a yes/no or a choice; players and player lists make no sense for a card. */
+  /** A card holds a number, a yes/no or a choice; players, player lists, cards and cells make no sense for a card. */
   readonly typeOptions = variableTypeOptions.filter(o =>
-    o.value !== VariableTypeEnum.Player && o.value !== VariableTypeEnum.PlayerList);
+    [VariableTypeEnum.Number, VariableTypeEnum.Boolean, VariableTypeEnum.Enum].includes(o.value));
 
   columns: ResolvedColumns = resolveColumns(null);
   cardVariables: VariableDefinition[] = [];

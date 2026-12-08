@@ -5,7 +5,7 @@ namespace Card_Game_Engine.Engine.Variables;
 /// <summary>
 /// Reading, writing, comparing and showing variable values. Values are stored as canonical text:
 /// Number "3", Boolean "true"/"false", Enum the option id, Player the player id, PlayerList "id,id,id"
-/// ("" = no player / empty list). Input is forgiving: names (option names, player roles, yes/no) work too.
+/// ("" = no player / empty list), Cards "cardId@cell,cardId@cell" (see <see cref="CardLists"/>), Cell its number. Input is forgiving: names (option names, player roles, yes/no) work too.
 /// </summary>
 public static class VariableValues
 {
@@ -44,6 +44,17 @@ public static class VariableValues
             case VariableTypeEnum.PlayerList:
                 return string.Join(",", text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Select(p => ParsePlayer(def, p, players)));
+
+            case VariableTypeEnum.Cards:
+                // Rules fill it from cells or other Cards variables (Set Variable); only its own stored text reads back
+                if (text == "" || CardLists.IsStored(text)) return text;
+                throw new ArgumentException($"{def.Name} holds cards: it is filled by a pick or by Set Variable " +
+                                            "with cells or another Cards variable, not by \"" + text + "\".");
+
+            case VariableTypeEnum.Cell:
+                if (text == "") return "";
+                if (int.TryParse(text, out var cell) && cell >= 0) return cell.ToString();
+                throw new ArgumentException($"\"{text}\" is not a cell number (variable {def.Name}).");
 
             default:
                 throw new ArgumentException($"Unknown variable type {def.Type}.");
@@ -98,6 +109,9 @@ public static class VariableValues
             VariableTypeEnum.Enum => def.Options.FirstOrDefault(o => o.Id.ToString() == value)?.Name ?? value,
             VariableTypeEnum.Player => value == "" ? "-" : Role(value),
             VariableTypeEnum.PlayerList => value == "" ? "-" : string.Join(", ", value.Split(',').Select(Role)),
+            // How many, never which: the cards may be face down for whoever reads this
+            VariableTypeEnum.Cards => CardLists.Read(value).Count switch { 0 => "-", 1 => "1 card", var n => $"{n} cards" },
+            VariableTypeEnum.Cell => value == "" ? "-" : $"Cell {value}",
             _ => value,
         };
     }

@@ -47,6 +47,12 @@
   gap: 0 12px;
 }
 
+// A note under a field can be longer than its narrow column ("Hidden from everyone..."): it stays on one line
+// and runs on beside the field, where a second line would stick out under the card.
+.field-row mat-hint {
+  white-space: nowrap;
+}
+
 .choices {
   margin-bottom: 16px;
 

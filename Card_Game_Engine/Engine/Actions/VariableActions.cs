@@ -1,4 +1,5 @@
 using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Picks;
 using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
@@ -100,7 +101,9 @@ public class SetVariableAction : IActionHandler
             {
                 Id = (int)P.Value, Key = "value", Display = "Value", Type = ParameterTypeEnum.VariableValue,
                 DependsOn = (int)P.Variable,
-                Description = "Number, yes/no, a choice name, a player or players - or a formula like [Round] + 1",
+                Description = "Number, yes/no, a choice name, a player or players - or a formula like [Round] + 1. " +
+                              "A Cards variable takes cells (the cards lying there now) or other Cards variables; " +
+                              "a Cell variable takes one cell. Empty clears them.",
             },
         },
     };
@@ -111,6 +114,30 @@ public class SetVariableAction : IActionHandler
         var def = VariableActionParams.GetVariable(action, room, "Set Variable");
         var raw = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Value);
         var formulas = VariableActionParams.Formulas(context);
+
+        if (def.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell)
+        {
+            // Their value is a cells setting, as Move Cards reads it. Cards: the cards lying in those cells now, or
+            // the cards of other Cards variables ([Played], [Taken]). Cell: one cell (7, [Pile], from([Played])).
+            // Empty clears it.
+            var label = $"Set Variable: {def.Name}";
+            string stored;
+            if (def.Type == VariableTypeEnum.Cards)
+            {
+                stored = CardLists.Store(PickCells.Cards(raw, formulas, label));
+            }
+            else
+            {
+                var cells = PickCells.Cells(raw, formulas, label);
+                if (cells.Count > 1) throw new ArgumentException($"{label} holds one cell, and \"{raw}\" gives {cells.Count}.");
+                ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId($"{label}: \"{raw}\" is not a cell on the board.",
+                    room.Grid, cells.ToArray());
+                stored = cells.Count == 0 ? "" : cells[0].ToString();
+            }
+
+            room.VariableValues.Set(def.Id, VariableStore.GameOwner, stored);
+            return;
+        }
 
         // Work out every new value first, so a formula never sees half-updated values.
         var updates = VariableActionParams.Owners(def, action, room, context)

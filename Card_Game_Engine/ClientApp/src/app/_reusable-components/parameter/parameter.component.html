@@ -26,7 +26,9 @@
           </mat-select>
         }
         @case (types.Positions) {
-          <input formControlName="value" matInput placeholder="Positions...">
+          <!-- Kept as typed: cell numbers, Cards or Cell variables ([Taken], [Pile], from([Played])) or a formula -->
+          <input formControlName="value" matInput placeholder="Cells, or a Cards variable like [Taken]"
+                 matTooltip="Cell numbers (8, 9), Cards variables ([Taken] or [Played], [Taken]), a Cell variable ([Pile]) or from([Played])">
           <button (click)="openPositionsSelectorModal($event)" class="suffix-btn" mat-icon-button matSuffix>
             <mat-icon>grid_on</mat-icon>
           </button>
@@ -80,6 +82,14 @@
                   }
                 </mat-select>
               }
+            }
+            @case (variableTypes.Cards) {
+              <input appFormulaInk formControlName="value" matInput placeholder="Cells, or Cards variables like [Taken]"
+                     matTooltip="The cards lying in these cells now (8, 9) and/or other Cards variables ([Played], [Taken]). Empty clears it.">
+            }
+            @case (variableTypes.Cell) {
+              <input appFormulaInk formControlName="value" matInput placeholder="A cell, [Pile] or from([Played])"
+                     matTooltip="One cell: a cell number (7), a Cell variable ([Pile]) or from([Played]). Empty clears it.">
             }
             @case (variableTypes.PlayerList) {
               <mat-select (selectionChange)="onPlayerListChange($event.value)" [value]="playerListValue" multiple

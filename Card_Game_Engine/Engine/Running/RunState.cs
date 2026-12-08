@@ -58,6 +58,12 @@ public sealed class RunState
     /// <summary>Game Start only: the state just before its rules ran.</summary>
     public GameSnapshot? StartBefore { get; init; }
 
+    /// <summary>
+    /// A player action started this event (v0.38): what the player picked. For as long as the event runs, the
+    /// variables its picks fill read as these picks. Never changed after the action is done, so copies share it.
+    /// </summary>
+    public Card_Game_Engine.Engine.Picks.PickSet? Picks { get; init; }
+
     /// <summary>The debugger was told to run the rest of this event without stepping (breakpoints still stop it).</summary>
     public bool RunToEnd { get; set; }
 
@@ -70,6 +76,7 @@ public sealed class RunState
         Executed = Executed,
         Fired = new HashSet<Rule>(Fired, ReferenceEqualityComparer.Instance),
         StartBefore = StartBefore,
+        Picks = Picks,
         RunToEnd = RunToEnd,
     };
 }

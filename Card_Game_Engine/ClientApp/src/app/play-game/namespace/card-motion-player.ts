@@ -12,6 +12,8 @@ const STAGGER_MS = 70;
 /** The longest a step's cards take to set off one after another (a 36-card deal); same as the server. */
 const STAGGER_BUDGET_MS = 1500;
 const SHUFFLE_MS = 520;
+/** A card turning over where it lies (Turn Cards); same as the server's MotionTiming.FlipMs. */
+const FLIP_MS = 420;
 /** How far a shuffled fan closes: 1 would stack every card exactly on the middle. */
 const CLOSE = 0.8;
 /** More cards than this in one move fly as a small stack, not one by one. */
@@ -39,7 +41,10 @@ export function speedFactor(speed: string | null | undefined): number {
  * - in a spread-out cell (fan, row, scatter, ...) every card is its own element: an arriving card stays hidden
  *   until its flight lands exactly on its place (same size and turn), a leaving card flies from where it was,
  *   and the cards that stay slide to their new places by themselves (CSS, cell-cards.component.scss);
- * - Pause steps hold everything still; shuffles wiggle the pile.
+ * - Pause steps hold everything still; shuffles wiggle the pile;
+ * - a card turned over (Turn Cards) is hidden on the board and drawn over it showing its old side until its step,
+ *   then turns round its vertical axis: the old side to the edge, the new side from the edge, and the real card
+ *   takes over.
  * Cards fly face up only when the server says this player could see them there (else as backs).
  * Cells are found by data-cell-id, so a rotated board works too.
  */
@@ -55,6 +60,9 @@ export class CardMotionPlayer {
   private before = new Map<number, OldCard[]>();
   /** Cards of spread-out cells kept hidden until their flight lands. */
   private hidden = new Set<HTMLElement>();
+
+  /** Board cards being turned over in this update, kept hidden until their last turn has played. */
+  private flipHidden = new Set<HTMLElement>();
 
   /** Moves still to take cards from each cell in the update being played. */
   private departures = new Map<number, number>();
@@ -149,6 +157,7 @@ export class CardMotionPlayer {
     for (const id of arrivals.keys()) this.cell(board, id)?.classList.add('arriving');
     const targets = this.hideArrivals(board, moves);
     const ghosts = this.placeGhosts(board, moves, look);
+    const flips = this.prepareFlips(board, motions.filter(isFlip), look);
 
     // Cards resting on a cell (drawn over the board) until a later step moves them on.
     const parked = new Map<number, HTMLElement[]>();
@@ -160,6 +169,8 @@ export class CardMotionPlayer {
       board.querySelectorAll('.arriving').forEach(el => el.classList.remove('arriving'));
       this.hidden.forEach(el => el.classList.remove('in-flight'));
       this.hidden.clear();
+      this.flipHidden.forEach(el => el.style.visibility = '');
+      this.flipHidden.clear();
       this.overlays.forEach(el => el.remove());
       this.overlays.clear();
       this.clearStandIns();
@@ -190,6 +201,8 @@ export class CardMotionPlayer {
         }));
       });
       shuffles.forEach(m => work.push(this.riffle(board, m.from, parked, speed)));
+      // Cards turned over in this step turn together, alongside the step's moves.
+      stepMotions.filter(isFlip).forEach(m => work.push(this.flip(m, flips, look, speed)));
       await Promise.all(work);
       for (const pause of pauses) await this.sleep(pause.seconds * 1000);
       if (!this.skipping) onStep(step);
@@ -350,6 +363,80 @@ export class CardMotionPlayer {
     }
   }
 
+  /**
+   * The board already shows every turned card's new side: hide each one and draw its old side in its place until
+   * its step plays. A card turned more than once in one update is drawn once, turning each time.
+   */
+  private prepareFlips(board: HTMLElement, flips: CardMotion[], look: ResolvedAppearance): Map<CardMotion, FlipCard> {
+    const byMotion = new Map<CardMotion, FlipCard>();
+    const byElement = new Map<HTMLElement, FlipCard>();
+    for (const motion of flips) {
+      const cell = this.cell(board, motion.from);
+      if (!cell) continue;
+      const index = motion.index ?? 0;
+      let real: HTMLElement | null;
+      let spot: Spot | null = null;
+      if (cell.querySelector('app-cell-cards')) {
+        // A spread-out cell draws only some of its cards: a card past those isn't on the board to turn.
+        real = placedCards(cell)[index] ?? null;
+        if (real) spot = spotOf(real);
+      } else {
+        // A pile shows its top card only.
+        real = index === 0 ? cell.querySelector<HTMLElement>('app-card') : null;
+        const face = real?.querySelector<HTMLElement>('.card') ?? real;
+        if (face) spot = spotOfRect(face.getBoundingClientRect());
+      }
+      if (!real || !spot) continue;
+      let entry = byElement.get(real);
+      if (!entry) {
+        // The side seen before the turn: the back when it turns face up, else the face.
+        const shown = this.flipSide(motion.faceUp ? null : motion.card, look, spot);
+        entry = {real, spot, shown, left: 0};
+        byElement.set(real, entry);
+        real.style.visibility = 'hidden';
+        this.flipHidden.add(real);
+      }
+      entry.left++;
+      byMotion.set(motion, entry);
+    }
+    return byMotion;
+  }
+
+  /** One turn: the old side turns to its edge, the new side turns in from the edge; the last turn hands over. */
+  private async flip(motion: CardMotion, flips: Map<CardMotion, FlipCard>, look: ResolvedAppearance, speed: number) {
+    const entry = flips.get(motion);
+    if (!entry || this.skipping) return;
+    const half = FLIP_MS * speed / 2;
+    const turn = (deg: number) => `perspective(800px) rotate(${entry.spot.rotate}deg) rotateY(${deg}deg)`;
+    this.sounds?.play('card.slide');
+    const out = entry.shown.animate([{transform: turn(0)}, {transform: turn(90)}],
+      {duration: half, easing: 'ease-in', fill: 'both'});
+    this.running.add(out);
+    await out.finished.then(() => undefined, () => undefined);
+    this.running.delete(out);
+    // Landed at once (finish()): the cleanup shows the board as it is now.
+    if (this.skipping) return;
+    this.dropOverlay(entry.shown);
+    entry.shown = this.flipSide(motion.faceUp ? motion.card : null, look, entry.spot);
+    const back = entry.shown.animate([{transform: turn(-90)}, {transform: turn(0)}],
+      {duration: half, easing: 'ease-out', fill: 'both'});
+    this.running.add(back);
+    await back.finished.then(() => undefined, () => undefined);
+    this.running.delete(back);
+    if (--entry.left > 0 || this.skipping) return;
+    // Its last turn: the real card (already the new side) takes over.
+    entry.real.style.visibility = '';
+    this.flipHidden.delete(entry.real);
+    this.dropOverlay(entry.shown);
+  }
+
+  /** A card side drawn over the board for a turn: lying on the table, so only a light shadow. */
+  private flipSide(card: Card | null, look: ResolvedAppearance, spot: Spot): HTMLElement {
+    const el = this.cardElement(card, look, spot);
+    el.style.boxShadow = '0 1px 4px rgba(0,0,0,.35)';
+    return el;
+  }
+
   private async riffle(board: HTMLElement, cellId: number, parked: Map<number, HTMLElement[]>, speed: number) {
     const resting = parked.get(cellId) ?? [];
     const cell = this.cell(board, cellId);
@@ -444,6 +531,19 @@ export class CardMotionPlayer {
 
 function isMove(m: CardMotion): boolean {
   return m.kind === CardMotionKind.Move && m.to !== null && m.to !== undefined && m.from !== m.to;
+}
+
+function isFlip(m: CardMotion): boolean {
+  return m.kind === CardMotionKind.Flip;
+}
+
+/** A board card being turned over: the real element (hidden meanwhile), where it lies, the side drawn now. */
+interface FlipCard {
+  real: HTMLElement;
+  spot: Spot;
+  shown: HTMLElement;
+  /** Turns still to play. */
+  left: number;
 }
 
 /** The motions in step order (the server sends them in the order they happened). */

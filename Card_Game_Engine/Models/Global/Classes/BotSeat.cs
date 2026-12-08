@@ -25,7 +25,9 @@ public record BotIntention(
     int To = 0,
     int Visibility = 0,
     int ButtonId = 0,
-    int? CardId = null);
+    int? CardId = null,
+    // A player action that asks for cards: the whole selection the bot will make (never sent to browsers)
+    [property: System.Text.Json.Serialization.JsonIgnore] Card_Game_Engine.Engine.Picks.PickSet? Picks = null);
 
 /// <summary>
 /// A player seat played by a bot (a test tool for the room owner). Bots aren't connections: they don't

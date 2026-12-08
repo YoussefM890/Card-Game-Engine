@@ -1,4 +1,4 @@
-# CGE game guide for AI (v0.36)
+# CGE game guide for AI (v0.38)
 
 You build card games for the Card Game Engine (CGE) as one JSON object. This guide is short on purpose: read all of
 it. The ENGINE CATALOG after it is generated from the engine and is the authority on every trigger, action and
@@ -39,41 +39,44 @@ Check every line before you answer. Each one comes from a real game that broke.
 7. Follow-suit and other "which card may I play" rules = **one take permission per seat** on its hand whose `when`
    reads **the card being taken** with `here`: `[Suit:here] = [Lead Suit]`, `[Rank:here] = 8` (see Recipe A).
 8. An entry with no players and no teams is open to everyone: give every entry its players or teams.
+9. **A move made of several cards, or one where the player chooses which cards, is a player action with picks**
+   (2.6): capture table cards with a hand card, pass 3 cards, swap two cards, look at a card. Don't build it from
+   extra cells and phases. One card from a hand to one place stays a hand move with a permission.
 
 **Variables and formulas**
-9. Use variables for everything the game must remember (phase, turn, bids, trump, scores). Hide internal ones from
+10. Use variables for everything the game must remember (phase, turn, bids, trump, scores). Hide internal ones from
    players (`"visibility": {"audiences": []}`); show only what players need (scores, trump, bid, whose turn).
-10. A "once" flag (e.g. Swapped) must be **set** by some rule, or it does nothing.
-11. Names with spaces may be written without quotes when they are a known player, team or choice option
+11. A "once" flag (e.g. Swapped) must be **set** by some rule, or it does nothing.
+12. Names with spaces may be written without quotes when they are a known player, team or choice option
     (`[Phase] = Round over`), but quoting them is always safe: `[Phase] = "Round over"`.
-12. "Up to N, never below 0": clamp both ends, `max(0, min(2, [Score:Shadow]))`.
+13. "Up to N, never below 0": clamp both ends, `max(0, min(2, [Score:Shadow]))`.
 
 **Rules and timing**
-13. **Conditions are checked after every single action.** If a rule's half-done state could match another rule's
+14. **Conditions are checked after every single action.** If a rule's half-done state could match another rule's
     condition, either order the actions so it can't (reset a counter before setting the value it guards) or turn on
     the rule's `"finishFirst": true` (other rules wait until all its actions are done).
-14. Inner rules' conditions are checked **when the rule fires**, before its actions run. Their actions run after the
+15. Inner rules' conditions are checked **when the rule fires**, before its actions run. Their actions run after the
     rule's own actions, in order.
-15. Multi-step automatic sequences (end of round: bonuses → scoring → winner check → next round) are a **chain of
+16. Multi-step automatic sequences (end of round: bonuses → scoring → winner check → next round) are a **chain of
     phases**: each step is its own rule on `[Phase] = X`, and setting the next phase is its last action.
-16. Turn-order changes inside a trick/phase must not hand the turn back to someone who already played.
+17. Turn-order changes inside a trick/phase must not hand the turn back to someone who already played.
 
 **Ending**
-17. The step other rules wait for (the next phase) goes **last in the branch that changes the values**: if inner
+18. The step other rules wait for (the next phase) goes **last in the branch that changes the values**: if inner
     rules add the scores, each inner rule sets `Phase = Round over` itself as its last action; the parent setting
     it would let the next rule look at the old scores.
-18. The game ends with the **End Game** action (title + message). It shows the win card, stops buttons and moves,
+19. The game ends with the **End Game** action (title + message). It shows the win card, stops buttons and moves,
     and the host gets Play again (which resets everything to the start by itself). Don't add your own "Play again"
     or "Reset scores" buttons.
 
 **Delivery**
-19. Parameter values are strings. Leave out parameters that only repeat their default (Card Count 1, Visibility
+20. Parameter values are strings. Leave out parameters that only repeat their default (Card Count 1, Visibility
     Cell, Behavior On Change, Steps 1, Amount 1).
-20. **Keep the JSON short; long answers get cut off.** Use the short forms everywhere: grid keys that name several
+21. **Keep the JSON short; long answers get cut off.** Use the short forms everywhere: grid keys that name several
     cells (`"43-47"`, `"7,14,21"`) with no `id` and no empty lists; parameters as an object
     (`"parameters": {"12": "4", "9": "Spades"}`); leave out empty `"rules"`, `"actions"` and `"parameters"`.
     Never shrink the game itself (fewer cards, fewer players) to make it shorter.
-21. In message text, `{[Score:Gold]}` shows the value; `[Score:Gold]` without braces is shown as written.
+22. In message text, `{[Score:Gold]}` shows the value; `[Score:Gold]` without braces is shown as written.
 
 ---
 
@@ -139,7 +142,13 @@ a shared Vault whose cards only Gold sees this round.
  "visibility": {"audiences": [0]}}
 ```
 
-- **type**: 0 Number, 1 Yes/No, 2 Choice (options in order), 3 Player, 4 Player list.
+- **type**: 0 Number, 1 Yes/No, 2 Choice (options in order), 3 Player, 4 Player list, 5 Cards, 6 Cell.
+- **Cards (5) and Cell (6)** name cards and a cell of the board: what a player action's pick fills (2.6), or what
+  a rule notes for later (the card that led the trick). Always scope 0, no `initialValue`, usually
+  `"audiences": []`: `{"id": 10, "name": "Played", "type": 5, "scope": 0, "visibility": {"audiences": []}}`. A
+  Cards variable holds cards in order, each with the cell it was taken from; the cards stay where they lie.
+  Set Variable fills one from cells (the cards lying there now) or other Cards variables (`[Played], [Taken]`),
+  a Cell variable from one cell (`7`, `from([Played])`); an empty value clears it.
 - **scope**: 0 one value for the game, 1 one per player, 2 one per team, 3 one per card (card variable).
 - **visibility.audiences**: [0] everyone, [1] the owner (that player / that team), [] nobody (internal).
 - All variables go back to their starting values at Game Start and at Play again.
@@ -167,6 +176,9 @@ Card variables can't change during play; read them in formulas (`[Strength:31]`,
   `total([Points], 9, 10)` a card value added over cells; `adds([Rank], 7, 8)` yes when some cards at cell 8
   add up to exactly 7 (in a take permission: the card being taken is part of such a group); `max min sum avg count` over every player's/team's value;
   `abs(x)`; `odd(x)`, `even(x)`; `mod(a, b)`.
+- A Cards variable stands where a cell number goes: `cards([Taken])`, `total([Rank], [Taken])`,
+  `suit([Taken], Hearts)`, and `[Rank:Played]` (bare name after the colon: the first card of Played). A Cell
+  variable is that cell's number (`[Pile]`). `from([Played])` is the cell Played's first card was taken from.
 - A choice copied into another choice keeps its name: Set Lead Suit to `[Suit:17]` gives "Spades". A choice used as
   a number is its position (a card rank: Ace 1, Jack 11).
 
@@ -178,8 +190,8 @@ Card variables can't change during play; read them in formulas (`[Strength:31]`,
  "actions": [{"id": 6, "parameters": {"12": "7", "9": "15"}}]}
 ```
 
-- A rule fires when **any** of its triggers matches. Event triggers: Game Start (0), buttons (negative ids), Card
-  Moved (1). Condition (8, `{"id": 13, "value": "<formula>"}`) fires when its formula **becomes** true (On Change,
+- A rule fires when **any** of its triggers matches. Event triggers: Game Start (0), buttons and player actions
+  (negative ids; an action with picks fires once, when it is done), Card Moved (1). Condition (8, `{"id": 13, "value": "<formula>"}`) fires when its formula **becomes** true (On Change,
   the default) or after every action while true (Continuous, `{"id": 11, "value": "1"}`; rarely what you want).
 - Card Moved (1): 1 from cell, 2 to cell, 0 how many cards moved at once (default 1; **0 = any number**, e.g. a
   hand-over of several cards).
@@ -193,7 +205,8 @@ Common actions (full list and every parameter in the catalog):
 
 | action | id | key parameters |
 |---|---|---|
-| Move Cards | 2 | 1 from cell / 7 from cells, 2 to cell / 8 to cells (Card Count goes to **each**), 0 count (0 = all; or a formula such as `[To Draw]`, where a result of 0 moves nothing), 23 which cards (a condition on each card: `[Rank:here] = [Asked For]`), 22 leave on top (that many top cards stay), 4 visibility, 11 visible to players, 17 visible to teams |
+| Move Cards | 2 | 1 from cell / 7 from cells (also Cards variables: 1 `[Played]`, 7 `[Played], [Taken]`: those cards wherever they lie, all of them), 2 to cell / 8 to cells (also a Cell variable `[Pile]`, or `from([Played])`) (Card Count goes to **each**), 0 count (0 = all; or a formula such as `[To Draw]`, where a result of 0 moves nothing), 23 which cards (a condition on each card: `[Rank:here] = [Asked For]`), 22 leave on top (that many top cards stay), 4 visibility, 11 visible to players, 17 visible to teams |
+| Turn Cards | 14 | 5 cells or Cards variables (`[Card]`), 23 which cards, 4 visibility (2 visible, 3 hidden, 1 as the cell says, 4 only the mover, 5 the mover's team), 11 visible to players: who sees the cards changes, they don't move (flip a card; a peek = Turn Cards 4, Pause, Turn Cards 1) |
 | Shuffle | 3 | 5 cell |
 | Sort Cards | 13 | 5 cells, 24 sort by (a formula per card: `[Suit:here]`), 25 then by (for ties: `[Strength:here]`), 26 direction (0 low to high: lowest at the left of a fan, highest on top; 1 high to low) |
 | Set Variable | 6 | 12 variable, 9 value or formula, 10 players, 13 teams |
@@ -203,7 +216,7 @@ Common actions (full list and every parameter in the catalog):
 | Pause | 11 | 20 seconds (players see the table before it changes) |
 | End Game | 12 | 18 title, 9 text: the win card |
 
-## 2.6 Buttons
+## 2.6 Buttons and player actions
 
 ```json
 {"id": -1, "name": "Bid 15", "description": "Promise 15 points", "visibleTo": [-1, -2, -3, -4],
@@ -217,6 +230,48 @@ Common actions (full list and every parameter in the catalog):
   random bots press it all game long and test games don't end.
 - Hand moves are for single cards a player chooses; buttons are for choices and bulk work (bid, pass, pick trump,
   deal). Keep to 3-8 buttons, at most 20.
+
+**A player action** is a button that asks for cards before its rules run. The player picks, nothing happens in
+the game meanwhile (nobody else sees the picks), and its rules run once when it is done. **Each pick fills a
+variable** (type 5 Cards, or 6 Cell to pick a cell), and that name is how everything reads the pick:
+
+```json
+"variables": [{"id": 15, "name": "Chosen", "type": 5, "scope": 0, "visibility": {"audiences": []}}]
+
+{"id": -5, "name": "Pass 3 cards", "visibleTo": [-1], "availableWhen": "[Phase] = Passing and [Passed:me] = 0",
+ "startsWith": 1,
+ "picks": [{"variable": 15, "from": [43], "min": 3, "max": 3, "prompt": "Pick 3 cards to pass"}],
+ "alwaysConfirm": true}
+```
+
+Its rule: Move Cards from `[Chosen]` to the pass cell.
+
+- `startsWith`: 0 a button (default; pressing it starts the picking), 1 a click on a card, 2 a double click on a
+  card (1 and 2 show no button; the first pick must be cards).
+- A pick: `variable` (**required**: the id of a Cards variable, or of a Cell variable to pick one cell; every
+  pick of an action its own); `from` cells (leave out = any cell); `which` a condition for each card, where
+  `here` is the card being clicked (`[Suit:here] = [Suit:Played]`); `min` (default 1) and `max` (default 1,
+  **0 = any number**); `prompt` the text the player reads (`{formula}` parts are filled in); `glow` (default
+  true) shows which cards can be picked, `false` leaves finding them to the player.
+- `readyWhen` (optional): a formula over the picks, e.g. `total([Rank], [Taken]) = [Rank:Played]`. The action can
+  only be done while it is true. Without it the action is ready when every pick has its minimum.
+- **When it finishes.** By itself when its last pick is full, or when `readyWhen` is filled in and holds.
+  Otherwise the player presses a confirm button once every pick has its minimum (so a last pick with `max` 0
+  and no `readyWhen` always ends with confirm). `"alwaysConfirm": true`: always the confirm button. Clicking a
+  picked card takes it back.
+- **One action per seat** when the cells differ (each seat picks from its own hand): `visibleTo` that seat only,
+  `from` its hand. The seats' actions share the same variables. `availableWhen` cannot read picks (they are
+  empty there); `which`, `prompt`, `readyWhen` and the action's rules can.
+- Rules: Move Cards from `[Played]` (parameter 1) or `[Played], [Taken]` (parameter 7); a swap is two Move Cards
+  (`[Card]` to `from([Other])`, `[Other]` to `from([Card])`); cards to a picked cell: To `[Pile]`. A pick's
+  variable reads as the pick until the action's rules (and the rules they set off) have finished, then it is
+  empty again. To keep cards for later a rule copies them: Set Variable `Led` (another Cards variable) to
+  `[Played]`. Never Set Variable on a pick's own variable in its action's rules.
+- A click action on cards the player can also move by hand makes every click ask "which?": deny taking from
+  those cells by hand (2.7) unless both are wanted.
+- How strict a game is, is up to `which`: any card that still fits lets players go wrong (they take a card back
+  with another click); `adds()` in `which` lets them pick only cards that lead somewhere (it leaves the cards
+  already picked out).
 
 ## 2.7 Permissions
 
@@ -344,17 +399,15 @@ then Sort Cards and `Phase = Playing`.
 
 ## Recipe B. Capture games (Chkobba, Casino)
 
-A card played takes table cards: one worth the same, or several that add up to it. The engine checks it with
-`adds(value, number, cells)`: yes when some cards at those cells add up to exactly the number. In a move permission
-for taking from one of those cells it asks about the card being taken (is it part of such a group?), so players can
-pick only cards that lead to a full capture.
+A card played takes table cards: one worth the same, or several that add up to it. The player picks them: a
+player action with two picks (the hand card, then the table cards) whose `readyWhen` says the cards add up.
 
 **Board (2 players, 7 × 4, 3-card hands):**
 
 ```
 row 0:  P2pile  .   P2  P2  P2  .   .        P2 hand 2-4 (merged fan, take any, visible to Player 2), P2 won cards 0
-row 1:  Deck    T   T   T   T   T   Card     deck 7-14 (merged), table 8-19 (merged, "layout": "grid", "take": "any"),
-row 2:  Deck    T   T   T   T   T   Card     the card played 13-20 (merged, "layout": "cascade")
+row 1:  Deck    T   T   T   T   T   .        deck 7-14 (merged), table 8-19 (merged, "layout": "grid")
+row 2:  Deck    T   T   T   T   T   .
 row 3:  .   .   P1  P1  P1  .   P1pile       P1 hand 23-25 (visible to Player 1), P1 won cards 27
 ```
 
@@ -372,21 +425,41 @@ What a card counts is Rank's own number in this game (2.8), so every formula rea
 ```
 
 (When several ranks count the same, or a card's worth depends on its suit too, use a card variable instead and
-write its name where this recipe says Rank.) A game variable Card Played (number). Permissions: take from your hand when `[Phase] = Playing and [Turn] = me`; drop on the card-played cell
-(13) when it is your turn (visibilities Cell only); take from the table when
-`[Turn] = me and (([Phase] = Pick One and [Rank:here] = [Card Played]) or ([Phase] = Pick Sum and adds([Rank], 2 * [Card Played] - total([Rank], 13), 8)))`
-(what is still missing = what the card counts less the table cards already on it).
+write its name where this recipe says Rank.)
 
-Rule "a card moves from a hand to 13" (one Card Moved trigger per hand): set Card Played to `[Rank:13]`; inner
-rules, exactly one true: `total([Rank] = [Rank:13], 8) = 1` → Phase = Take One (a single equal card goes before a
-sum); `> 1` → Pick One; none equal and `adds([Rank], [Rank:13], 8)` → Pick Sum; none equal and
-`not adds([Rank], [Rank:13], 8)` → Leave. Rule "a card moves from 8 to 13": Pick One → Phase = Take;
-`[Phase] = Pick Sum and 2 * [Card Played] - total([Rank], 13) = 0` → Take. Condition rules: Take One moves the
-equal card to 13 (Move Cards with Which Cards `[Rank:here] = [Card Played]`), then Take; Take moves all of 13 to
-the pile of the player whose turn it is and remembers who captured last; Leave moves 13 to the table. Every path
-ends in Phase = Next: pass the turn, deal again when the hands are empty, or score the round when the deck is
-empty too. Count points with formulas over the piles: `cards(27) > cards(0)`, `suit(27, Diamonds)`, `rank(27, 7)`
-(yes/no counts as 1/0, so several can be added up in one Set Variable).
+Nobody moves a card by hand (`"permissions": {"denyByDefault": true, "entries": []}`, and no cell for the card
+played): each seat has two player actions (2.6), and both seats' actions fill the same two Cards variables. For
+Player 1 (hand 23, table 8):
+
+```json
+"variables": [..., {"id": 10, "name": "Played", "type": 5, "scope": 0, "visibility": {"audiences": []}},
+                   {"id": 11, "name": "Taken", "type": 5, "scope": 0, "visibility": {"audiences": []}}]
+
+{"id": -1, "name": "Capture", "visibleTo": [-1], "availableWhen": "[Phase] = Playing and [Turn] = me",
+ "startsWith": 1,
+ "picks": [{"variable": 10, "from": [23]},
+           {"variable": 11, "from": [8], "max": 0, "glow": false,
+            "which": "[Rank:here] <= [Rank:Played] - total([Rank], [Taken]) and (total([Rank] = [Rank:Played], 8) = 0 or [Rank:here] = [Rank:Played])",
+            "prompt": "Pick the table cards it takes: they add up to {[Rank:Played] + 0} (so far {total([Rank], [Taken])})"}],
+ "readyWhen": "[Rank:Played] - total([Rank], [Taken]) = 0"},
+{"id": -2, "name": "Throw", "visibleTo": [-1], "availableWhen": "[Phase] = Playing and [Turn] = me",
+ "startsWith": 2, "picks": [{"variable": 10, "from": [23]}], "botsPress": 1}
+```
+
+Capture: a click on a hand card, then on table cards. A table card can be picked while it fits in what is still
+missing, and when a table card is worth the same as the hand card only such a card (an equal card goes before a
+sum). Once they add up the action is done by itself. Throw: a double click on a hand card lays it on the table;
+`"botsPress": 1` makes test bots throw only when they found nothing to take. Players can throw a card that could
+have taken something: that is the game. (For a game that never lets a player go wrong, set `"glow": true` and
+use `adds([Rank], [Rank:Played] - total([Rank], [Taken]), 8)` as `which`.)
+
+Rules. "Capture is done" (trigger -1, one rule per seat): Move Cards from `[Played]` to 8 (everyone sees the card
+played), Pause, Move Cards from `[Played], [Taken]` (parameter 7) to that seat's pile, remember who captured last, Phase = Taken. "Throw"
+(trigger -2): Move Cards from `[Played]` to 8, Phase = Next. Condition rules: Taken with an empty table is a Chkobba
+(not on the round's last card), then Next: pass the turn, deal again when the hands are empty, or score the round
+when the deck is empty too (what is left on the table goes to the player who captured last). Count points with
+formulas over the piles: `cards(27) > cards(0)`, `suit(27, Diamonds)`, `rank(27, 7)` (yes/no counts as 1/0, so
+several can be added up in one Set Variable).
 
 ## Recipe C. Shedding and collecting games (Crazy Eights, Go Fish)
 

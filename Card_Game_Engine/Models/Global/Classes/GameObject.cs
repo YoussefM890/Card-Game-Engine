@@ -31,6 +31,9 @@ public class GameObject
     public int? Width { get; set; }
     public int? Height { get; set; }
     public List<ManualTrigger> ManualTriggers { get; set; }
+
+    /// <summary>Picking for player actions (v0.38), for this viewer only. Null: the game has no such actions.</summary>
+    public Card_Game_Engine.Engine.Picks.PickingView? Picking { get; set; }
     public List<Player> Players { get; set; }
     public List<UserPlayerAssignmentDto> UserAssignments { get; set; }
 

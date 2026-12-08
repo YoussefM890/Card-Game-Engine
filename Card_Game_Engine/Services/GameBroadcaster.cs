@@ -125,6 +125,7 @@ public class GameBroadcaster
             Modules = room.Modules.ToList(),
             Variables = VisibleVariables(room, playerId),
             Moves = room.Grid.Count > 0 ? MovePermissionEngine.LegalMoves(room, playerId) : new(),
+            Picking = room.Grid.Count > 0 ? Card_Game_Engine.Engine.Picks.PickEngine.View(room, playerId) : null,
             BotPlayerIds = room.Bots.Select(b => b.PlayerId).ToList(),
             MyBotIntention = playerId is { } p && BotSeat.PlayerIdOf(userId) == null
                 ? room.GetBot(p)?.Intention

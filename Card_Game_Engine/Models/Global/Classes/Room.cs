@@ -43,6 +43,12 @@ public class Room
     /// <summary>Player seats played by bots (room owner's test tool). Not users: they don't count toward the limit.</summary>
     public List<BotSeat> Bots { get; } = new();
 
+    /// <summary>
+    /// Picks in progress for player actions (v0.38), by player. A draft is not part of the game: it is only what
+    /// its player has clicked so far, kept here so the server judges every click.
+    /// </summary>
+    public Dictionary<int, Card_Game_Engine.Engine.Picks.Draft> Drafts { get; } = new();
+
     /// <summary>Moves Auto bots made since a person last acted (a runaway random game is paused at a cap).</summary>
     public int AutoBotMovesInARow { get; set; }
 
@@ -297,6 +303,7 @@ public class Room
         Modules = EngineModules.Resolve(createGame.Modules, createGame.Rules, EngineModules.UsedBySetup(createGame));
         Teams = Team.Resolve(Modules.Contains(Card_Game_Engine.Engine.Modules.Teams), createGame.Teams, Players);
         Variables = Modules.Contains(Card_Game_Engine.Engine.Modules.Variables) ? createGame.Variables ?? new() : new();
+        ManualTrigger.TypePicks(ManualTriggers, Variables);
         Permissions = Modules.Contains(Card_Game_Engine.Engine.Modules.Permissions)
             ? createGame.Permissions ?? new Card_Game_Engine.Engine.Permissions.MovePermissionSettings()
             : new Card_Game_Engine.Engine.Permissions.MovePermissionSettings();
@@ -490,6 +497,17 @@ public class Room
         var motions = new List<CardMotion>(PendingMotions.Count);
         foreach (var motion in PendingMotions)
         {
+            if (motion.Kind == CardMotionKindEnum.Flip)
+            {
+                // A turned card is news only to those whose view of it changes; they know its face either way
+                var before = playerId is { } b ? motion.SeenBefore.Contains(b) : motion.SeenBeforeBySpectators;
+                var after = playerId is { } a ? motion.SeenBy.Contains(a) : motion.SeenBySpectators;
+                if (before != after)
+                    motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, 1, motion.TopCard,
+                        Index: motion.Index, FaceUp: after));
+                continue;
+            }
+
             // The face only for someone who could see the card when it landed (decided then, by the same rule
             // as the board); everyone else sees a card back fly.
             var saw = playerId is { } p ? motion.SeenBy.Contains(p) : motion.SeenBySpectators;
@@ -558,7 +576,8 @@ public class Room
             {
                 Id = t.Id, Name = t.Name, Description = t.Description, VisibleTo = t.VisibleTo,
                 AvailableWhen = t.AvailableWhen, ShownWhen = t.ShownWhen, WhenUnavailable = t.WhenUnavailable,
-                BotsPress = t.BotsPress,
+                BotsPress = t.BotsPress, StartsWith = t.StartsWith, Picks = t.Picks, ReadyWhen = t.ReadyWhen,
+                AlwaysConfirm = t.AlwaysConfirm,
                 Available = IsManualTriggerAvailable(t, playerId),
             })
             .Where(t => t.Available == true || t.WhenUnavailable != ButtonWhenUnavailableEnum.Hide)

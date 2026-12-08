@@ -6,12 +6,18 @@ import {VariableValue} from "../../../create-game/namespace/classes/variable";
 import {BotIntention, MoveSource} from "./moves";
 import {Appearance} from "../../../shared/services/theme.service";
 import {Card} from "./card";
+import {PickingView} from "./picking";
 
 export enum CardMotionKind {
   Move = 0,
   Shuffle = 1,
   /** A Pause action: the board holds still for `seconds`. */
   Pause = 2,
+  /**
+   * Turn Cards (v0.38): the card at place `index` of cell `from` turns over where it lies. Only sent to viewers
+   * whose view of it changes; `faceUp` is how they see it afterwards, `card` its face.
+   */
+  Flip = 3,
 }
 
 /** Something that just happened to the cards, for the board to animate (card = null: a face-down card). */
@@ -29,6 +35,10 @@ export interface CardMotion {
    * down ones with id 0. Each flies to its own place in the layout.
    */
   cards?: Card[] | null;
+  /** Flip: the card's place in its cell (0 = the top card). */
+  index?: number | null;
+  /** Flip: whether this viewer sees the card's face afterwards. */
+  faceUp?: boolean | null;
 }
 
 export interface UserPlayerAssignment {
@@ -61,6 +71,7 @@ export class Game {
   canUndo?: string | null // What this viewer can undo now ("Seat 1 pressed "Draw""), or null
   appearance?: Appearance | null // The game's default look
   motions?: CardMotion[] // Moves and shuffles since the last update, to animate
+  picking?: PickingView | null // v0.38: what this player can pick now (null: the game has no action with picks)
 
   constructor(grid: GridItem[] = [], players: Player[] = [], width: number = 0, height: number = 0) {
     this.grid = grid;

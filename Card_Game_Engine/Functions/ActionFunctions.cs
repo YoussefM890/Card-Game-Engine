@@ -32,7 +32,22 @@ public class ActionFunctions
         // Get the player ID of the user who invoked this action (for Private visibility)
         int? currentPlayerId = userId != null ? _room.GetPlayerIdForUser(userId) : null;
 
-        if (action.CardId is { } cardId)
+        if (action.CardIds is { } cardIds)
+        {
+            // The cards of a pick: exactly those that still lie in this cell, in the order they were picked.
+            var fromGridItem = _grid[fromPositions[0]];
+            foreach (var id in cardIds)
+            {
+                var card = fromGridItem.Cards.FirstOrDefault(c => c.Id == id);
+                if (card == null) continue;
+                fromGridItem.Cards.Remove(card);
+                origins[card] = fromPositions[0];
+                movedCards.Add(card);
+            }
+
+            fromPositions = new List<int> { fromPositions[0] };
+        }
+        else if (action.CardId is { } cardId)
         {
             // A hand move names its card (cells where any card may be taken): exactly that one moves.
             var fromGridItem = _grid[fromPositions[0]];
@@ -107,56 +122,8 @@ public class ActionFunctions
 
             foreach (var card in cardsToInsert)
             {
-                // Update card visibility based on the action
-                switch (action.CardVisibility)
-                {
-                    case VisibilityOptionEnum.Keep:
-                        // A card that follows its cell takes the new cell's visibility, viewers included
-                        // (copying only the kind left "Specific" cards with nobody allowed to see them).
-                        if (card.Visibility == CardVisibilityEnum.Cell)
-                        {
-                            card.Visibility = (CardVisibilityEnum)toGridItem.Visibility;
-                            card.VisibleTo = new List<int>(toGridItem.VisibleTo);
-                            card.VisibleToTeams = new List<int>(toGridItem.VisibleToTeams);
-                        }
-
-                        break;
-                    case VisibilityOptionEnum.Cell:
-                        card.Visibility = (CardVisibilityEnum)toGridItem.Visibility;
-                        card.VisibleTo = new List<int>(toGridItem.VisibleTo);
-                        card.VisibleToTeams = new List<int>(toGridItem.VisibleToTeams);
-                        break;
-                    case VisibilityOptionEnum.Visible:
-                        card.Visibility = CardVisibilityEnum.Visible;
-                        card.VisibleTo = new();
-                        card.VisibleToTeams = new();
-                        break;
-                    case VisibilityOptionEnum.Hidden:
-                        card.Visibility = CardVisibilityEnum.Hidden;
-                        card.VisibleTo = new();
-                        card.VisibleToTeams = new();
-                        break;
-                    case VisibilityOptionEnum.Private:
-                        card.Visibility = CardVisibilityEnum.Specific;
-                        card.VisibleTo = currentPlayerId.HasValue ? new() { currentPlayerId.Value } : new();
-                        card.VisibleToTeams = new();
-                        break;
-                    case VisibilityOptionEnum.MoversTeam:
-                        card.Visibility = CardVisibilityEnum.Specific;
-                        card.VisibleTo = currentPlayerId.HasValue ? new() { currentPlayerId.Value } : new();
-                        card.VisibleToTeams = currentPlayerId.HasValue && _room.GetTeamOf(currentPlayerId.Value) is { } team
-                            ? new() { team }
-                            : new();
-                        break;
-                }
-
-                // Explicit players/teams win over the visibility option.
-                if (action.VisibleTo != null || action.VisibleToTeams != null)
-                {
-                    card.Visibility = CardVisibilityEnum.Specific;
-                    card.VisibleTo = action.VisibleTo ?? new();
-                    card.VisibleToTeams = action.VisibleToTeams ?? new();
-                }
+                SetVisibility(card, action.CardVisibility, toGridItem, currentPlayerId, action.VisibleTo,
+                    action.VisibleToTeams);
 
                 toGridItem.Cards.Insert(0, card);
             }
@@ -181,6 +148,65 @@ public class ActionFunctions
                         : null,
                 });
             }
+        }
+    }
+
+    /// <summary>
+    /// Sets who sees a card lying (or landing) in a cell: one of the visibility choices, or the listed players
+    /// and teams, which win over the choice. Shared by Move Cards and Turn Cards.
+    /// </summary>
+    public void SetVisibility(Card card, VisibilityOptionEnum option, GridItem cell, int? currentPlayerId,
+        List<int>? visibleTo, List<int>? visibleToTeams)
+    {
+        // Update card visibility based on the action
+        switch (option)
+        {
+            case VisibilityOptionEnum.Keep:
+                // A card that follows its cell takes the new cell's visibility, viewers included
+                // (copying only the kind left "Specific" cards with nobody allowed to see them).
+                if (card.Visibility == CardVisibilityEnum.Cell)
+                {
+                    card.Visibility = (CardVisibilityEnum)cell.Visibility;
+                    card.VisibleTo = new List<int>(cell.VisibleTo);
+                    card.VisibleToTeams = new List<int>(cell.VisibleToTeams);
+                }
+
+                break;
+            case VisibilityOptionEnum.Cell:
+                card.Visibility = (CardVisibilityEnum)cell.Visibility;
+                card.VisibleTo = new List<int>(cell.VisibleTo);
+                card.VisibleToTeams = new List<int>(cell.VisibleToTeams);
+                break;
+            case VisibilityOptionEnum.Visible:
+                card.Visibility = CardVisibilityEnum.Visible;
+                card.VisibleTo = new();
+                card.VisibleToTeams = new();
+                break;
+            case VisibilityOptionEnum.Hidden:
+                card.Visibility = CardVisibilityEnum.Hidden;
+                card.VisibleTo = new();
+                card.VisibleToTeams = new();
+                break;
+            case VisibilityOptionEnum.Private:
+                card.Visibility = CardVisibilityEnum.Specific;
+                card.VisibleTo = currentPlayerId.HasValue ? new() { currentPlayerId.Value } : new();
+                card.VisibleToTeams = new();
+                break;
+            case VisibilityOptionEnum.MoversTeam:
+                card.Visibility = CardVisibilityEnum.Specific;
+                card.VisibleTo = currentPlayerId.HasValue ? new() { currentPlayerId.Value } : new();
+                card.VisibleToTeams = currentPlayerId.HasValue && _room.GetTeamOf(currentPlayerId.Value) is { } team
+                    ? new() { team }
+                    : new();
+                break;
+        }
+
+        // Explicit players/teams win over the visibility option.
+        if (visibleTo != null || visibleToTeams != null)
+        {
+            card.Visibility = CardVisibilityEnum.Specific;
+            card.VisibleTo = visibleTo ?? new();
+            card.VisibleToTeams = visibleToTeams ?? new();
         }
     }
 

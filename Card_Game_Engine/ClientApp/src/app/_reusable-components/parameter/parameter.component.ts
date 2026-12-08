@@ -11,7 +11,7 @@ import {ParameterValueTypeEnum} from "./namespace/enums/parameter-value-type.enu
 import {MatOptionModule} from "@angular/material/core";
 import {MatDialog} from "@angular/material/dialog";
 import {PositionsSelectorModalComponent} from "./positions-selector-modal/positions-selector-modal.component";
-import {CsvToIntSet} from "../../shared/functions/global";
+import {CsvToIntSet, setToCsv} from "../../shared/functions/global";
 import {FilterModalComponent} from "./filter-modal/filter-modal.component";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {VariableDefinition, VariableScopeEnum, VariableTypeEnum} from "../../create-game/namespace/classes/variable";
@@ -241,11 +241,17 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   openPositionsSelectorModal(event: any) {
     event.preventDefault();
     event.stopPropagation();
+    const typed = String(this.valueControl.value ?? '');
+    const shown = setToCsv(CsvToIntSet(typed));
     this.dialog.open(PositionsSelectorModalComponent, {
       data: {
-        positions: CsvToIntSet(this.valueControl.value ?? '')
+        positions: CsvToIntSet(typed)
       }
     }).afterClosed().subscribe((positionsString) => {
+      // The value may name Cards or Cell variables ([Taken], from([Played])) or be a formula: the board shows only its plain cell
+      // numbers, and closing it without changing them keeps the text as typed. Choosing cells replaces it.
+      if (positionsString == null) return;
+      if (positionsString === shown && !/^[\d,\s]*$/.test(typed)) return;
       this.valueControl.setValue(positionsString);
     });
   }

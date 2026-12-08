@@ -201,7 +201,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Pass 3 cards to the left: put them in your pass spot."
+                  "value": "Pass 3 cards to the left: click them in your hand."
                 },
                 {
                   "id": 18,
@@ -262,7 +262,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Pass 3 cards to the right: put them in your pass spot."
+                  "value": "Pass 3 cards to the right: click them in your hand."
                 },
                 {
                   "id": 18,
@@ -323,7 +323,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Pass 3 cards across the table: put them in your pass spot."
+                  "value": "Pass 3 cards across the table: click them in your hand."
                 },
                 {
                   "id": 18,
@@ -383,6 +383,110 @@
           "rules": []
         }
       ]
+    },
+    {
+      "description": "South has chosen: the 3 cards wait in the pass spot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Chosen]"
+            },
+            {
+              "id": 2,
+              "value": "37"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "West has chosen: the 3 cards wait in the pass spot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Chosen]"
+            },
+            {
+              "id": 2,
+              "value": "15"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "North has chosen: the 3 cards wait in the pass spot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Chosen]"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "East has chosen: the 3 cards wait in the pass spot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -4,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Chosen]"
+            },
+            {
+              "id": 2,
+              "value": "19"
+            }
+          ]
+        }
+      ],
+      "rules": []
     },
     {
       "description": "Everyone has chosen 3 cards: they change hands together",
@@ -2628,7 +2732,104 @@
     }
   ],
   "startingPosition": 24,
-  "manualTriggers": [],
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Pass 3 cards",
+      "description": "Click the 3 cards you pass, then press this",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "[Phase] = Passing and cards(37) = 0",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 15,
+          "from": [
+            43
+          ],
+          "min": 3,
+          "max": 3,
+          "prompt": "Click the 3 cards you pass ({[Passing]}), then press Pass 3 cards"
+        }
+      ],
+      "alwaysConfirm": true
+    },
+    {
+      "id": -2,
+      "name": "Pass 3 cards",
+      "description": "Click the 3 cards you pass, then press this",
+      "visibleTo": [
+        -2
+      ],
+      "availableWhen": "[Phase] = Passing and cards(15) = 0",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 15,
+          "from": [
+            7
+          ],
+          "min": 3,
+          "max": 3,
+          "prompt": "Click the 3 cards you pass ({[Passing]}), then press Pass 3 cards"
+        }
+      ],
+      "alwaysConfirm": true
+    },
+    {
+      "id": -3,
+      "name": "Pass 3 cards",
+      "description": "Click the 3 cards you pass, then press this",
+      "visibleTo": [
+        -3
+      ],
+      "availableWhen": "[Phase] = Passing and cards(9) = 0",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 15,
+          "from": [
+            1
+          ],
+          "min": 3,
+          "max": 3,
+          "prompt": "Click the 3 cards you pass ({[Passing]}), then press Pass 3 cards"
+        }
+      ],
+      "alwaysConfirm": true
+    },
+    {
+      "id": -4,
+      "name": "Pass 3 cards",
+      "description": "Click the 3 cards you pass, then press this",
+      "visibleTo": [
+        -4
+      ],
+      "availableWhen": "[Phase] = Passing and cards(19) = 0",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 15,
+          "from": [
+            13
+          ],
+          "min": 3,
+          "max": 3,
+          "prompt": "Click the 3 cards you pass ({[Passing]}), then press Pass 3 cards"
+        }
+      ],
+      "alwaysConfirm": true
+    }
+  ],
   "players": [
     {
       "id": -1,
@@ -2944,6 +3145,19 @@
       ]
     },
     {
+      "id": 15,
+      "name": "Chosen",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
       "id": 14,
       "name": "Two Of Clubs",
       "type": 0,
@@ -2976,9 +3190,9 @@
           43
         ],
         "direction": 0,
-        "when": "([Phase] = Playing and [Turn] = me and cards(31) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(43, [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit(43, Hearts) = cards(43)) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))) or ([Phase] = Passing and cards(37) < 3)",
+        "when": "[Phase] = Playing and [Turn] = me and cards(31) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(43, [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit(43, Hearts) = cards(43)) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))",
         "visibilities": [],
-        "description": "South: play a card that follows suit, or pick a card to pass"
+        "description": "South: play a card that follows suit"
       },
       {
         "effect": 0,
@@ -2999,20 +3213,6 @@
       {
         "effect": 0,
         "playerIds": [
-          -1
-        ],
-        "teamIds": [],
-        "cells": [
-          37
-        ],
-        "direction": 1,
-        "when": "[Phase] = Passing and cards(37) < 3",
-        "visibilities": [],
-        "description": "South: put 3 cards to pass here"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
           -2
         ],
         "teamIds": [],
@@ -3020,9 +3220,9 @@
           7
         ],
         "direction": 0,
-        "when": "([Phase] = Playing and [Turn] = me and cards(23) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(7, [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit(7, Hearts) = cards(7)) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))) or ([Phase] = Passing and cards(15) < 3)",
+        "when": "[Phase] = Playing and [Turn] = me and cards(23) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(7, [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit(7, Hearts) = cards(7)) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))",
         "visibilities": [],
-        "description": "West: play a card that follows suit, or pick a card to pass"
+        "description": "West: play a card that follows suit"
       },
       {
         "effect": 0,
@@ -3043,20 +3243,6 @@
       {
         "effect": 0,
         "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          15
-        ],
-        "direction": 1,
-        "when": "[Phase] = Passing and cards(15) < 3",
-        "visibilities": [],
-        "description": "West: put 3 cards to pass here"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
           -3
         ],
         "teamIds": [],
@@ -3064,9 +3250,9 @@
           1
         ],
         "direction": 0,
-        "when": "([Phase] = Playing and [Turn] = me and cards(17) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(1, [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit(1, Hearts) = cards(1)) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))) or ([Phase] = Passing and cards(9) < 3)",
+        "when": "[Phase] = Playing and [Turn] = me and cards(17) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(1, [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit(1, Hearts) = cards(1)) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))",
         "visibilities": [],
-        "description": "North: play a card that follows suit, or pick a card to pass"
+        "description": "North: play a card that follows suit"
       },
       {
         "effect": 0,
@@ -3087,20 +3273,6 @@
       {
         "effect": 0,
         "playerIds": [
-          -3
-        ],
-        "teamIds": [],
-        "cells": [
-          9
-        ],
-        "direction": 1,
-        "when": "[Phase] = Passing and cards(9) < 3",
-        "visibilities": [],
-        "description": "North: put 3 cards to pass here"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
           -4
         ],
         "teamIds": [],
@@ -3108,9 +3280,9 @@
           13
         ],
         "direction": 0,
-        "when": "([Phase] = Playing and [Turn] = me and cards(25) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(13, [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit(13, Hearts) = cards(13)) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))) or ([Phase] = Passing and cards(19) < 3)",
+        "when": "[Phase] = Playing and [Turn] = me and cards(25) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(13, [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit(13, Hearts) = cards(13)) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))",
         "visibilities": [],
-        "description": "East: play a card that follows suit, or pick a card to pass"
+        "description": "East: play a card that follows suit"
       },
       {
         "effect": 0,
@@ -3127,20 +3299,6 @@
           2
         ],
         "description": "East: play onto your spot"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -4
-        ],
-        "teamIds": [],
-        "cells": [
-          19
-        ],
-        "direction": 1,
-        "when": "[Phase] = Passing and cards(19) < 3",
-        "visibilities": [],
-        "description": "East: put 3 cards to pass here"
       }
     ]
   },

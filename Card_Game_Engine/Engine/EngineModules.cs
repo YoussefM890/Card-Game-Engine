@@ -48,7 +48,8 @@ public static class EngineModules
                           "flags. Each one belongs to the game, to each player or to each team.",
             AiNotes = "Game JSON: a top-level \"variables\" list. Each: {\"id\": 1 (positive, unique), " +
                       "\"name\": \"Round\", \"type\": 0 Number | 1 Boolean | 2 Enum (ordered choices) | " +
-                      "3 Player | 4 PlayerList, \"scope\": 0 Game | 1 Player | 2 Team, \"initialValue\": " +
+                      "3 Player | 4 PlayerList | 5 Cards | 6 Cell (5 and 6: scope 0, no initialValue; what a player " +
+                      "action's pick fills, see player actions), \"scope\": 0 Game | 1 Player | 2 Team, \"initialValue\": " +
                       "\"1\" (text; Enum: a choice name, Player/PlayerList: player ids comma-separated), " +
                       "\"options\": [{\"id\": 1, \"name\": \"Bidding\"}] (Enum only, in order), " +
                       "\"visibility\": {\"audiences\": [0 All | 1 Owner | 2 OwnersTeam | 3 SpecificPlayers | " +

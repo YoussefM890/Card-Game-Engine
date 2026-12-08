@@ -4,6 +4,21 @@ The app's look, version by version (newest first). Each version shows only the s
 Up to v0.28 the screens come in light and dark; from v0.29 the app has themes and screens are shown in Felt Lounge.
 
 <details open>
+<summary><b>v0.38</b>: Card Actions: Click Cards, Named Picks and Turn Cards</summary>
+
+
+## Home (Chkobba and Hearts are played by clicking cards, so their pictures changed)
+![Home](screenshots/v0.38/home.png)
+## Builder: Player actions (was Buttons: an action starts with a button, a click or a double click on a card, and asks for named picks, here Played and Taken)
+![Builder: Player actions](screenshots/v0.38/builder-player-actions.png)
+## Builder: Import / export (the newest sample, "Card actions: what clicking cards can do")
+![Builder: Import / export](screenshots/v0.38/import.png)
+## Play table (Chkobba mid-capture: the banner names the action and tells what to pick, picked cards are raised and numbered)
+![Play table](screenshots/v0.38/play-picking.png)
+
+</details>
+
+<details>
 <summary><b>v0.37</b>: ready-made decks, cell names you can read, sound, and Chkobba</summary>
 
 

@@ -127,7 +127,7 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any) {
   data.players.forEach(player => playersArray.push(createPlayerFormGroup(fb, player), {emitEvent: false}));
   data.rules.forEach(rule => rulesArray.push(createRuleFormGroup(fb, rule), {emitEvent: false}));
   data.startingDeck.forEach(card => startingDeckArray.push(createCardFormGroup(fb, card), {emitEvent: false}));
-  data.manualTriggers.forEach(trigger => manualTriggersArray.push(createManualTriggerFormGroup(fb, trigger), {emitEvent: false}));
+  data.manualTriggers.forEach(trigger => manualTriggersArray.push(createManualTriggerFormGroup(fb, trigger, Array.isArray(data.variables) ? data.variables : []), {emitEvent: false}));
 
   // Set new values for simple form controls
   form.get('width').setValue(data.width);
@@ -202,7 +202,7 @@ function createCardFormGroup(fb: FormBuilder, card: any): FormControl {
   return fb.control(out);
 }
 
-function createManualTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup {
+function createManualTriggerFormGroup(fb: FormBuilder, trigger: any, variables: any[]): FormGroup {
   return fb.group({
     id: trigger.id,
     name: trigger.name,
@@ -212,7 +212,55 @@ function createManualTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup 
     shownWhen: trigger.shownWhen ?? '',
     whenUnavailable: trigger.whenUnavailable ?? 0,
     botsPress: trigger.botsPress ?? 0,
+    // Player-action fields only when the game has them, so a plain button stays as it was
+    ...Object.fromEntries(Object.entries(compactActionFields(trigger, variables)).map(([key, value]) => [key, fb.control(value)])),
   });
+}
+
+/**
+ * The player-action fields of a manual trigger (v0.38), smallest form: a field at its default is left out, so a
+ * plain button saves exactly as before and AI replies stay short. Used when a game is read and when the Player
+ * actions page applies. variables: the game's variables, so a Cell pick drops its counts.
+ */
+export function compactActionFields(trigger: any, variables: any[] = []): any {
+  const out: any = {};
+  const startsWith = Number(trigger?.startsWith) || 0;
+  if (startsWith) out.startsWith = startsWith;
+  const picks = (Array.isArray(trigger?.picks) ? trigger.picks : []).map((p: any) => compactPick(p, variables));
+  if (picks.length) out.picks = picks;
+  const readyWhen = String(trigger?.readyWhen ?? '').trim();
+  if (readyWhen) out.readyWhen = readyWhen;
+  if (trigger?.alwaysConfirm === true) out.alwaysConfirm = true;
+  return out;
+}
+
+/**
+ * One pick without its defaults (any cell, any card, exactly one, no prompt, shown to the player). Its variable is
+ * always kept; a pick from an older game (with "what" and no variable) comes out without one, and the Player
+ * actions page asks for its name.
+ */
+export function compactPick(pick: any, variables: any[] = []): any {
+  const out: any = {};
+  const variable = pick?.variable === null || pick?.variable === undefined || pick?.variable === ''
+    ? NaN : Number(pick.variable);
+  if (Number.isInteger(variable)) out.variable = variable;
+  const isCell = (variables ?? []).some((v: any) => Number(v?.id) === variable && Number(v?.type) === 6);
+  const from = (Array.isArray(pick?.from) ? pick.from : []).map(Number).filter(Number.isInteger);
+  if (from.length) out.from = from;
+  const which = String(pick?.which ?? '').trim();
+  if (which) out.which = which;
+  // How many only matters for cards: a cell pick is always one cell
+  if (!isCell) {
+    const count = (value: any) => value === null || value === undefined || value === '' || isNaN(Number(value))
+      ? 1 : Math.max(0, Math.round(Number(value)));
+    const min = count(pick?.min), max = count(pick?.max);
+    if (min !== 1) out.min = min;
+    if (max !== 1) out.max = max;
+  }
+  const prompt = String(pick?.prompt ?? '').trim();
+  if (prompt) out.prompt = prompt;
+  if (pick?.glow === false) out.glow = false;
+  return out;
 }
 
 function createPlayerFormGroup(fb: FormBuilder, player: any): FormGroup {

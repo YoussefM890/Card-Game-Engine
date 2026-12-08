@@ -1,3 +1,5 @@
+using Card_Game_Engine.Engine.Picks;
+using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Classes.Actions;
@@ -28,7 +30,9 @@ public class ShuffleDeckAction : IActionHandler
         var positionsString = RetrievalUtils.GetStringParameterValue(action.Parameters, P.AtPositions);
         ExceptionHandlingUtils.ThrowExceptionIfAnyNullOrEmpty("Invalid ShuffleDeck action parameters.",
             positionsString);
-        var positions = ParsingUtils.CsvToIntList(positionsString, "Shuffle Deck At Positions");
+        var positions = PickCells.NeedsWorkingOut(positionsString)
+            ? PickCells.Cells(positionsString, VariableActionParams.Formulas(context), "Shuffle Deck: At Positions")
+            : ParsingUtils.CsvToIntList(positionsString, "Shuffle Deck At Positions");
         ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId("Invalid ShuffleDeck action parameters.", grid,
             positions!.ToArray());
         context.Functions.ShuffleDeck(positions!);
@@ -137,6 +141,44 @@ public class MoveCardActionHandler : IActionHandler
     {
         var grid = context.Room.Grid;
         var parameters = action.Parameters;
+
+        // From may name the cards of Cards variables ([Taken]: a player action's pick, or cards a rule noted); From
+        // and To a Cell variable, the cell a card was picked from (from([Played])) or any formula that gives a
+        // cell: worked out now, then moved as usual.
+        List<Card>? picked = null;
+        var cellSettings = new[] { P.FromPosition, P.FromPositions, P.ToPosition, P.ToPositions };
+        if (cellSettings.Any(id => PickCells.NeedsWorkingOut(RetrievalUtils.GetStringParameterValue(parameters, id))))
+        {
+            var formulas = VariableActionParams.Formulas(context);
+            parameters = parameters.Select(p => new Card_Game_Engine.Models.Global.Classes.Parameter { Id = p.Id, Value = p.Value }).ToList();
+            foreach (var id in cellSettings)
+            {
+                var setting = parameters.FirstOrDefault(p => p.Id == (int)id);
+                if (setting == null || !PickCells.NeedsWorkingOut(setting.Value)) continue;
+                var from = id is P.FromPosition or P.FromPositions;
+                var label = from ? "From" : "To";
+                var cells = PickCells.Resolve(setting.Value, formulas, $"Move Cards: {label}");
+                if (!cells.Any(CardLists.IsNumber))
+                {
+                    setting.Value = string.Join(",", cells);
+                }
+                else if (!from)
+                {
+                    throw new ArgumentException($"Move Cards: To \"{setting.Value}\" names cards, not a cell. " +
+                                                PickCells.CellHint(formulas, cells.First(CardLists.IsNumber)));
+                }
+                else if (!cells.All(CardLists.IsNumber))
+                {
+                    throw new ArgumentException($"Move Cards: From \"{setting.Value}\" mixes Cards variables and cells: use one Move Cards for each.");
+                }
+                else
+                {
+                    picked = cells.SelectMany(n => formulas.CardsAt(n, "Move Cards")).Distinct().ToList();
+                    parameters.Remove(setting);
+                }
+            }
+        }
+
         var fromPosition = RetrievalUtils.GetIntParameterValue(parameters, P.FromPosition);
         var fromPositionsString = RetrievalUtils.GetStringParameterValue(parameters, P.FromPositions);
         var toPosition = RetrievalUtils.GetIntParameterValue(parameters, P.ToPosition);
@@ -147,14 +189,18 @@ public class MoveCardActionHandler : IActionHandler
             (int)VisibilityOptionEnum.Cell);
 
         ExceptionHandlingUtils.ThrowExceptionIfAllFalse(OneCellProblem(parameters, P.FromPosition, "From"),
-            fromPosition.HasValue, !string.IsNullOrEmpty(fromPositionsString));
+            fromPosition.HasValue, !string.IsNullOrEmpty(fromPositionsString), picked != null);
         ExceptionHandlingUtils.ThrowExceptionIfAllFalse(OneCellProblem(parameters, P.ToPosition, "To"),
             toPosition.HasValue, !string.IsNullOrEmpty(toPositionsString));
 
         var fromPositions = ParsingUtils.CsvToIntList(fromPositionsString, "FromPositions");
         var toPositions = ParsingUtils.CsvToIntList(toPositionsString, "ToPositions");
 
-        if (fromPosition.HasValue)
+        if (picked != null)
+        {
+            // checked below, card by card
+        }
+        else if (fromPosition.HasValue)
             ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId($"From Position {fromPosition} is not a cell on the board.",
                 grid, fromPosition.Value);
         else
@@ -167,6 +213,33 @@ public class MoveCardActionHandler : IActionHandler
         else
             ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId($"To Positions \"{toPositionsString}\" has a cell that is not on the board.",
                 grid, toPositions!.ToArray());
+
+        if (picked != null)
+        {
+            // The cards of a Cards variable move wherever they lie now, in the variable's order: all of them unless Card
+            // Count names a number, and only those Which Cards holds for.
+            var which = WhichCards(RetrievalUtils.GetStringParameterValue(parameters, P.Which), context);
+            var cards = picked.Select(c => (Card: c, Cell: CardLists.CellOf(c.Id, grid)))
+                .Where(x => x.Cell >= 0 && (which == null || which(x.Card, x.Cell))).ToList();
+            var countGiven = !string.IsNullOrWhiteSpace(RetrievalUtils.GetStringParameterValue(parameters, P.CardCount));
+            if (countGiven && cardCount > 0) cards = cards.Take(cardCount.Value).ToList();
+            for (var i = 0; i < cards.Count;)
+            {
+                var j = i;
+                while (j < cards.Count && cards[j].Cell == cards[i].Cell) j++;
+                context.Functions.MoveCards(new MoveCardAction(cards[i].Cell, null, toPosition, toPositions, 0,
+                    (VisibilityOptionEnum)visibility!)
+                {
+                    VisibleTo = ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo)),
+                    VisibleToTeams =
+                        ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams)),
+                    CardIds = cards.Skip(i).Take(j - i).Select(x => x.Card.Id).ToList(),
+                }, context.UserId);
+                i = j;
+            }
+
+            return;
+        }
 
         var actionParams = new MoveCardAction(fromPosition, fromPositions, toPosition, toPositions,
             cardCount!.Value, (VisibilityOptionEnum)visibility!)
@@ -282,7 +355,9 @@ public class SortCardsAction : IActionHandler
             positionsString, by);
         var thenBy = RetrievalUtils.GetStringParameterValue(parameters, P.ThenBy);
         var highToLow = RetrievalUtils.GetStringParameterValue(parameters, P.Direction)?.Trim() == HighToLow;
-        var positions = ParsingUtils.CsvToIntList(positionsString, "Sort Cards At Positions");
+        var positions = PickCells.NeedsWorkingOut(positionsString)
+            ? PickCells.Cells(positionsString, VariableActionParams.Formulas(context), "Sort Cards: At Positions")
+            : ParsingUtils.CsvToIntList(positionsString, "Sort Cards At Positions");
         ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId(
             $"Sort Cards: At Positions \"{positionsString}\" has a cell that is not on the board.", room.Grid,
             positions!.ToArray());

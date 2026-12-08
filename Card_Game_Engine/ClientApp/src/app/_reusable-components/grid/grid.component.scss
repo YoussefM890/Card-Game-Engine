@@ -15,6 +15,8 @@
 
 .grid-item {
   box-sizing: border-box;
+  // Two quick taps are a double click (timed by the board): the phone must not zoom in on them.
+  touch-action: manipulation;
   width: 100%;
   height: 100%;
   aspect-ratio: 0.75;
@@ -212,6 +214,30 @@
       visibility: hidden;
     }
 
+    // Player actions (v0.38): a cell that can be picked glows like a card that can be picked up.
+    &.pick-cell {
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55), 0 0 12px 3px rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+    }
+
+    // A pile's picked card: raised a little towards the viewer and outlined in the accent colour.
+    &.top-chosen app-card {
+      translate: 0 -8%;
+      scale: 1.06;
+      transition: translate 0.15s ease, scale 0.15s ease;
+
+      ::ng-deep .card {
+        box-shadow: 0 0 0 3px var(--accent, #ffc107), 0 10px 22px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    // A picked cell: an accent outline round the whole cell.
+    &.cell-chosen {
+      outline: 3px solid var(--accent, #ffc107);
+      outline-offset: 2px;
+      border-radius: 10px;
+    }
+
   }
 
   .grid-item.blocked {
@@ -324,5 +350,28 @@
   background: rgba(20, 14, 10, 0.72);
   color: #fff !important;
   text-shadow: none !important;
+  pointer-events: none;
+}
+
+// Play, player actions (v0.38): the order of a picked pile card or a picked cell, in a round badge at its top
+// corner (cards in spread-out cells carry their own, cell-cards).
+.grid-item span.pick-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 3;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 11px;
+  background: var(--accent, #ffc107);
+  color: var(--accent-contrast, #1a1a1a);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+  text-shadow: none;
   pointer-events: none;
 }

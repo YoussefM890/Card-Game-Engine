@@ -1,4 +1,5 @@
 using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Picks;
 using Card_Game_Engine.Engine.Permissions;
 using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.Global.Classes;
@@ -34,12 +35,21 @@ public static class GameChecker
     public static List<GameCheck> Check(CreateGame game)
     {
         var checks = new List<GameCheck>();
+        Models.CreateGame.Classes.ManualTrigger.TypePicks(game.ManualTriggers, game.Variables);
         var context = new Context(game);
 
         CheckLimits(context, checks);
         CheckCardVariables(context, checks);
-        foreach (var (rule, path) in context.AllRules())
+        foreach (var (rule, path, picks) in context.AllRulesWithPicks())
+        {
+            // The picks a rule can read (v0.38): those of the player action that starts it
+            context.Picks = picks;
+            context.InRule = true;
             CheckRule(context, rule, path, checks);
+        }
+
+        context.Picks = new();
+        context.InRule = false;
         CheckInnerEvents(context, checks);
         CheckContinuousLoops(context, checks);
         CheckButtons(context, checks);
@@ -137,6 +147,66 @@ public static class GameChecker
             return Walk(Game.Rules, "");
         }
 
+        /// <summary>
+        /// Every rule with the pick variables it can read: the picks of the player action that starts its outermost
+        /// rule (started by several actions: the picks they all have).
+        /// </summary>
+        public IEnumerable<(Rule Rule, string Path, HashSet<int> Picks)> AllRulesWithPicks()
+        {
+            var picks = new Dictionary<Rule, HashSet<int>>();
+
+            void Mark(Rule rule, HashSet<int> readable)
+            {
+                picks[rule] = readable;
+                foreach (var inner in rule.Rules ?? new()) Mark(inner, readable);
+            }
+
+            foreach (var rule in Game.Rules ?? new())
+            {
+                var starters = (rule.Triggers ?? new())
+                    .Select(t => t.Id < 0 ? Game.ManualTriggers.FirstOrDefault(b => b.Id == t.Id) : null).ToList();
+                var readable = new HashSet<int>();
+                if (starters.Count > 0 && starters.All(b => b != null))
+                {
+                    readable = PickVariablesOf(starters[0]!);
+                    foreach (var other in starters.Skip(1)) readable.IntersectWith(PickVariablesOf(other!));
+                }
+
+                Mark(rule, readable);
+            }
+
+            return AllRules().Select(r => (r.Rule, r.Path, picks.GetValueOrDefault(r.Rule) ?? new()));
+        }
+
+        public static HashSet<int> PickVariablesOf(Models.CreateGame.Classes.ManualTrigger action) =>
+            action.Picks.Where(p => p.Variable != null).Select(p => p.Variable!.Value).ToHashSet();
+
+        /// <summary>The pick variables the formulas being checked can read: ids of variables (empty: none).</summary>
+        public HashSet<int> Picks { get; set; } = new();
+
+        /// <summary>
+        /// A rule is being checked. A pick read where it is empty is a warning there (a rule set off by an action's
+        /// rules still reads its picks), and an error in a button's conditions.
+        /// </summary>
+        public bool InRule { get; set; }
+
+        public bool AnyPicks => Game.ManualTriggers.Any(b => b.Picks.Count > 0);
+
+        /// <summary>A Cards or Cell variable by name (null: no such variable).</summary>
+        public VariableDefinition? CardsOrCell(string name) =>
+            (Game.Variables ?? new()).FirstOrDefault(v => v.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell &&
+                                                          string.Equals(v.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>The player actions that fill a variable with a pick.</summary>
+        public List<Models.CreateGame.Classes.ManualTrigger> FilledBy(int variable) =>
+            Game.ManualTriggers.Where(a => a.Picks.Any(p => p.Variable == variable)).ToList();
+
+        /// <summary>Whether some rule stores into a variable (Set Variable): then it has a value outside any action too.</summary>
+        public bool SetByARule(int variable) =>
+            AllRules().Any(r => (r.Rule.Actions ?? new()).Any(a =>
+                a.Id == (int)Models.Global.Enums.ActionEnum.SetVariable &&
+                a.Parameters.Any(p => p.Id == (int)ActionParameterEnum.Variable && p.Value?.Trim() == variable.ToString())));
+
         public string PlayerName(int id) => Game.Players.FirstOrDefault(p => p.Id == id)?.Role ?? id.ToString();
     }
 
@@ -162,7 +232,7 @@ public static class GameChecker
             if (trigger.Id < 0)
             {
                 if (c.Game.ManualTriggers.All(t => t.Id != trigger.Id))
-                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: button {trigger.Id} does not exist."));
+                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: button (player action) {trigger.Id} does not exist."));
                 continue;
             }
 
@@ -215,6 +285,8 @@ public static class GameChecker
         VariableTypeEnum.Enum => "Choice",
         VariableTypeEnum.Player => "Player",
         VariableTypeEnum.PlayerList => "Player list",
+        VariableTypeEnum.Cards => "Cards",
+        VariableTypeEnum.Cell => "Cell",
         _ => type.ToString(),
     };
 
@@ -371,11 +443,34 @@ public static class GameChecker
             if (def.Default != null && value == def.Default)
                 c.DefaultValues.Add(string.Join(" ", name.Split(' ').Take(2))); // "Rule 3.1"
 
+            // Set Variable on a Cards or Cell variable: its value is a cells setting (cells, [Taken], from([Played]))
+            var cellsValue = definition.Key == "setVariable" && def.Key == "value"
+                ? (c.Game.Variables ?? new()).FirstOrDefault(v =>
+                    v.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell &&
+                    v.Id.ToString() == parameters!.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Variable)?.Value?.Trim())
+                : null;
+            if (cellsValue != null)
+            {
+                CheckPositions(c, name, $"Value of {cellsValue.Name}", value, checks, worksOut: true,
+                    takesCards: cellsValue.Type == VariableTypeEnum.Cards);
+                if (cellsValue.Type == VariableTypeEnum.Cell && PickCells.Parts(value).Count > 1)
+                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: {cellsValue.Name} holds one cell but is set to \"{value}\"."));
+                if (c.Picks.Contains(cellsValue.Id))
+                    checks.Add(new(CheckSeverityEnum.Error,
+                        $"{name}: Set Variable changes {cellsValue.Name}, which is a pick of the action that starts this rule. " +
+                        "While that action's rules run it reads as the pick. Use another variable to keep cards for later."));
+                continue;
+            }
+
             if (def.Key.Contains("position", StringComparison.OrdinalIgnoreCase))
             {
-                CheckPositions(c, name, def.Display, value, checks);
+                // A rule action's cells can be worked out (v0.38): a Cell variable, from([Played]), any formula giving
+                // a cell. Move Cards' From and Turn Cards' At also take Cards variables ([Taken]).
+                var worksOut = definition is ActionDefinition;
+                var takesCards = (definition.Key == "moveCard" && def.Key.StartsWith("from")) || definition.Key == "turnCards";
+                CheckPositions(c, name, def.Display, value, checks, worksOut, takesCards);
                 // "To Position" takes one cell; several go in "To Positions".
-                if (def.Type != ParameterTypeEnum.Positions && value.Contains(','))
+                if (def.Type != ParameterTypeEnum.Positions && PickCells.Parts(value).Count > 1)
                 {
                     var several = definition.Parameters.FirstOrDefault(p =>
                         p.Type == ParameterTypeEnum.Positions && def.CannotBeUsedWith.Contains(p.Id));
@@ -405,12 +500,29 @@ public static class GameChecker
         }
     }
 
-    private static void CheckPositions(Context c, string name, string label, string value, List<GameCheck> checks)
+    /// <param name="worksOut">A rule action's cells: a part that isn't a number is a formula giving a cell.</param>
+    /// <param name="takesCards">The setting also takes Cards variables ([Taken]).</param>
+    private static void CheckPositions(Context c, string name, string label, string value, List<GameCheck> checks,
+        bool worksOut = false, bool takesCards = false)
     {
-        foreach (var part in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in PickCells.Parts(value))
         {
             if (!int.TryParse(part, out var cell))
-                checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" has \"{part}\", which is not a cell number."));
+            {
+                if (!worksOut)
+                {
+                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" has \"{part}\", which is not a cell number."));
+                    continue;
+                }
+
+                CheckFormula(c, name, part, checks);
+                // Cards where only a cell fits (Move Cards' To, Shuffle Deck, Sort Cards, a Cell variable's value)
+                if (!takesCards && part.StartsWith('[') && part.EndsWith(']') &&
+                    c.CardsOrCell(part[1..^1]) is { Type: VariableTypeEnum.Cards } cards)
+                    checks.Add(new(CheckSeverityEnum.Error,
+                        $"{name}: \"{label}\" takes a cell, and {part} names cards. For the cell a card was " +
+                        $"picked from write from([{cards.Name}])."));
+            }
             else if (cell < 0 || cell >= c.CellCount)
                 checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" uses cell {cell}, outside the board."));
             else
@@ -443,6 +555,7 @@ public static class GameChecker
             {
                 if (!c.VariableNames.Contains(variable.ToLowerInvariant()))
                     checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses [{variable}], which is not a variable."));
+                CheckPickRead(c, name, formula, variable, checks);
             }
 
             // [Points:17]: a card variable of the top card at a cell.
@@ -453,9 +566,15 @@ public static class GameChecker
                 if (!c.CardVariables.Contains(variable.ToLowerInvariant())) continue;
                 var owner = m.Groups[2].Value.Trim();
                 if (string.Equals(owner, "here", StringComparison.OrdinalIgnoreCase)) continue;
+                if (c.CardsOrCell(owner) != null)
+                {
+                    CheckPickRead(c, name, formula, owner, checks); // [Rank:Played]: the first card of a Cards variable
+                    continue;
+                }
+
                 if (!int.TryParse(owner, out var cell))
                     checks.Add(new(CheckSeverityEnum.Error,
-                        $"{name}: {m.Value}: a card variable takes a cell number, e.g. [{variable}:17]."));
+                        $"{name}: {m.Value}: a card variable takes a cell number or a Cards variable, e.g. [{variable}:17]."));
                 else if (cell < 0 || cell >= c.CellCount)
                     checks.Add(new(CheckSeverityEnum.Error, $"{name}: {m.Value} uses cell {cell}, outside the board."));
                 else
@@ -471,6 +590,26 @@ public static class GameChecker
         }
     }
 
+    /// <summary>
+    /// A formula reads a variable that only a pick fills, in a place where that pick isn't in play: it is empty
+    /// there. Fine when some rule also stores into it (Set Variable).
+    /// </summary>
+    private static void CheckPickRead(Context c, string name, string formula, string variable, List<GameCheck> checks)
+    {
+        if (c.CardsOrCell(variable) is not { } def || c.Picks.Contains(def.Id)) return;
+        var actions = c.FilledBy(def.Id);
+        if (actions.Count == 0 || c.SetByARule(def.Id)) return;
+        var by = string.Join(" and ", actions.Select(a => $"\"{a.Name}\"").Distinct().Take(3));
+        checks.Add(c.InRule
+            ? new GameCheck(CheckSeverityEnum.Warning,
+                $"{name}: formula \"{formula}\" reads [{def.Name}], a pick of {by}, but this rule isn't started by " +
+                "that action. A pick can be read only while its action's rules run (and the rules they set off); " +
+                "anywhere else it is empty. To keep cards for later, a rule of the action copies them into another variable.")
+            : new GameCheck(CheckSeverityEnum.Error,
+                $"{name}: formula \"{formula}\" reads [{def.Name}], a pick of {by}. A pick has a value only while " +
+                "the player is picking and while the action's rules run, so here it is always empty."));
+    }
+
     /// <summary>A Move Cards visibility that only repeats the target cells' own visibility.</summary>
     private static void CheckMoveVisibility(Context c, string name, Action action, List<GameCheck> checks)
     {
@@ -481,7 +620,7 @@ public static class GameChecker
                        action.Parameters.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.ToPositions)?.Value ?? "")
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(t => int.TryParse(t, out var n) ? n : -1).ToList();
-        if (targets.Count == 0) return;
+        if (targets.Count == 0 || targets.Contains(-1)) return; // a cell that is worked out: not known here
 
         if (targets.All(t => CellVisibility(c, t).ToString() == visibility))
             c.RepeatedVisibility.Add(string.Join(" ", name.Split(' ').Take(2))); // "Rule 2.1"
@@ -492,7 +631,7 @@ public static class GameChecker
         // How many buttons one player has in front of them all the time.
         foreach (var player in c.Game.Players)
         {
-            var alwaysThere = c.Game.ManualTriggers.Count(b => b.VisibleTo.Contains(player.Id) &&
+            var alwaysThere = c.Game.ManualTriggers.Count(b => b.IsButton && b.VisibleTo.Contains(player.Id) &&
                                                                string.IsNullOrWhiteSpace(b.AvailableWhen));
             if (alwaysThere > MaxButtonsSeenAtOnce)
                 checks.Add(new(CheckSeverityEnum.Warning,
@@ -515,7 +654,125 @@ public static class GameChecker
 
             if (c.AllRules().All(r => r.Rule.Triggers?.All(t => t.Id != button.Id) ?? true))
                 checks.Add(new(CheckSeverityEnum.Warning, $"Button \"{button.Name}\" has no rule, so it does nothing."));
+
+            CheckPicks(c, button, checks);
         }
+    }
+
+    /// <summary>A player action's picks (v0.38): its cells, its formulas, and that it can be started at all.</summary>
+    private static void CheckPicks(Context c, Models.CreateGame.Classes.ManualTrigger action, List<GameCheck> checks)
+    {
+        var name = $"Action \"{action.Name}\"";
+        if (!action.IsButton)
+        {
+            var click = action.StartsWith == Models.CreateGame.Classes.ActionStartEnum.DoubleClick ? "double click" : "click";
+            if (action.Picks.Count == 0)
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{name} starts with a {click} on a card but asks for no cards. Give it a pick: the card that is clicked."));
+            else if (action.Picks[0].IsCell)
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{name} starts with a {click} on a card, so its first pick must be cards, not a cell."));
+        }
+
+        if (action.Picks.Count == 0)
+        {
+            if (!string.IsNullOrWhiteSpace(action.ReadyWhen) || action.AlwaysConfirm)
+                checks.Add(new(CheckSeverityEnum.Warning,
+                    $"{name} has \"ready when\" or \"always confirm\" but asks for no cards, so they do nothing."));
+            return;
+        }
+
+        c.Picks = Context.PickVariablesOf(action);
+        for (var i = 0; i < action.Picks.Count; i++)
+        {
+            var pick = action.Picks[i];
+            var variable = (c.Game.Variables ?? new()).FirstOrDefault(v => v.Id == pick.Variable);
+            var pickName = $"{name}, pick {i + 1}" + (variable != null ? $" ({variable.Name})" : "");
+            if (variable is not { Type: VariableTypeEnum.Cards or VariableTypeEnum.Cell })
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{pickName}: " + (variable == null ? "it has no variable" : $"its variable is a {TypeName(variable.Type)} variable") +
+                    ". A pick fills a Cards variable (the player picks cards) or a Cell variable (the player picks a " +
+                    "cell); the action's rules read the pick by that name."));
+            else if (action.Picks.Take(i).Any(p => p.Variable == pick.Variable))
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{pickName}: two picks of this action fill {variable.Name}. Give each pick its own variable."));
+
+            foreach (var cell in pick.From)
+            {
+                if (cell < 0 || cell >= c.CellCount)
+                    checks.Add(new(CheckSeverityEnum.Error, $"{pickName}: \"from\" uses cell {cell}, outside the board."));
+                else
+                    c.ReferencedCells.Add(cell);
+            }
+
+            if (!pick.IsCell && (pick.Min < 0 || pick.Max < 0 || (pick.Max > 0 && pick.Min > pick.Max)))
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{pickName}: asks for at least {pick.Min} and at most {pick.Max} cards, which can't be done " +
+                    "(at most 0 means any number)."));
+            if (!string.IsNullOrWhiteSpace(pick.Which))
+                CheckFormula(c, $"{pickName} (which)", pick.Which, checks, hereAllowed: true);
+            foreach (System.Text.RegularExpressions.Match m in
+                     System.Text.RegularExpressions.Regex.Matches(pick.Prompt ?? "", @"\{([^{}]*)\}"))
+                if (m.Groups[1].Value.Trim().Length > 0)
+                    CheckFormula(c, $"{pickName} (prompt)", m.Groups[1].Value.Trim(), checks);
+        }
+
+        // The finish rule: without Ready when or Always confirm, an action ends by itself only when its last pick is full
+        if (!action.AlwaysConfirm && string.IsNullOrWhiteSpace(action.ReadyWhen) && action.Picks[^1] is { IsCell: false, Max: <= 0 })
+            checks.Add(new(CheckSeverityEnum.Tip,
+                $"{name}: its last pick takes any number of cards, so the player ends it with a confirm button. " +
+                "Fill in \"ready when\" if it should end by itself."));
+
+        CheckClickAgainstHandMoves(c, action, name, checks);
+
+        if (!string.IsNullOrWhiteSpace(action.ReadyWhen))
+            CheckFormula(c, $"{name} (ready when)", action.ReadyWhen, checks);
+        c.Picks = new();
+    }
+
+    /// <summary>
+    /// A click on a card that also means "move this card by hand": the player gets a small menu every time. Reported
+    /// when an action that starts with a click takes its first card from a cell the same player may take cards
+    /// from by hand, unless both are limited by a condition (then they are most likely never open together).
+    /// </summary>
+    private static void CheckClickAgainstHandMoves(Context c, Models.CreateGame.Classes.ManualTrigger action, string name,
+        List<GameCheck> checks)
+    {
+        if (action.IsButton || action.Picks.Count == 0 || action.Picks[0].IsCell) return;
+        var settings = c.Game.Permissions;
+        var permissionsOn = settings is { IsEmpty: false } &&
+                            (c.Game.Modules == null || c.Game.Modules.Count == 0 || c.Game.Modules.Contains(Modules.Permissions));
+        var cells = action.Picks[0].From.Count > 0
+            ? action.Picks[0].From.Where(cell => cell >= 0 && cell < c.CellCount).ToList()
+            : Enumerable.Range(0, c.CellCount).Where(cell => !(c.Game.Grid.GetValueOrDefault(cell)?.Unused ?? false)).ToList();
+        var conditional = !string.IsNullOrWhiteSpace(action.AvailableWhen);
+
+        bool MayTake(Player player, int cell)
+        {
+            if (!permissionsOn) return true;
+            // The lowest entry about this player, taking and this cell decides; a conditional one may or may not count
+            foreach (var entry in Enumerable.Reverse(settings!.Entries))
+            {
+                if (!entry.Covers(PermissionDirectionEnum.TakeFrom) || !entry.IsAbout(player.Id, player.TeamId)) continue;
+                if (entry.Cells.Count > 0 && !entry.Cells.Contains(cell)) continue;
+                var always = string.IsNullOrWhiteSpace(entry.When);
+                if (entry.Effect == PermissionEffectEnum.Allow && (always || !conditional)) return true;
+                if (always) return false;
+            }
+
+            return !settings.DenyByDefault;
+        }
+
+        var clash = c.Game.Players.Where(p => action.VisibleTo.Contains(p.Id))
+            .Select(p => (Player: p, Cells: cells.Where(cell => MayTake(p, cell)).ToList()))
+            .FirstOrDefault(x => x.Cells.Count > 0);
+        if (clash.Player == null) return;
+        var click = action.StartsWith == Models.CreateGame.Classes.ActionStartEnum.DoubleClick ? "double click" : "click";
+        var where = clash.Cells.Count > 6 ? $"{clash.Cells.Count} cells" : $"cell{(clash.Cells.Count == 1 ? "" : "s")} {string.Join(", ", clash.Cells)}";
+        checks.Add(new(CheckSeverityEnum.Warning,
+            $"{name} starts with a {click} on a card in {where}, and {clash.Player.Role} may also move those cards by hand. " +
+            "A click then means two things, and the player is asked which with a small menu each time. In Move " +
+            "Permissions, deny taking from those cells by hand; leave it only if both are wanted."));
     }
 
     /// <summary>
@@ -562,6 +819,12 @@ public static class GameChecker
         }
 
         CheckCardColumns(c, checks);
+
+        foreach (var variable in all.Where(v => v.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell &&
+                                                v.Scope != VariableScopeEnum.Game))
+            checks.Add(new(CheckSeverityEnum.Error,
+                $"Variable \"{variable.Name}\": a {TypeName(variable.Type)} variable is one for the whole game " +
+                "(scope Game), not one per player, team or card."));
 
         var cardVariables = all.Where(v => v.Scope == VariableScopeEnum.Card).ToList();
         foreach (var variable in cardVariables.Where(v => v.Type is VariableTypeEnum.Player or VariableTypeEnum.PlayerList))
@@ -799,10 +1062,11 @@ public static class GameChecker
                 checks.Add(new(CheckSeverityEnum.Error, $"{name}: unknown visibility choice in {string.Join(", ", entry.Visibilities)}."));
         }
 
-        if (settings.DenyByDefault && settings.Entries.All(e => e.Effect == PermissionEffectEnum.Deny))
+        // (A game whose player actions ask for cards is played by picking them: no hand moves is its design.)
+        if (settings.DenyByDefault && settings.Entries.All(e => e.Effect == PermissionEffectEnum.Deny) && !c.AnyPicks)
             checks.Add(new(CheckSeverityEnum.Warning,
                 "Move permissions deny every move and no entry allows any, so nobody can move cards by hand. " +
-                "That's fine if the game is played only with buttons."));
+                "That's fine if the game is played only with buttons and player actions."));
     }
 
     /// <summary>Unused cells are hidden: the starting deck and rules shouldn't put cards there.</summary>

@@ -5,7 +5,7 @@
 
   <div class="play-body">
     <main [class]="'table-area table-' + look.table">
-      <div #tableEl class="play-table">
+      <div #tableEl (click)="onTableClick($event)" class="play-table">
         <!-- Messages rules send to this player (Show Message), over the board -->
         <app-game-messages></app-game-messages>
         @if (game?.ended && !winCardHidden) {
@@ -32,8 +32,8 @@
         }
 
         @if (grid.length > 0 && game?.started) {
-          <div [class.waiting]="animating || turnState === 'waiting'" [class.watching]="turnState === 'watching'" class="turn-banner"
-               role="status">
+          <div [class.waiting]="animating || turnState === 'waiting'" [class.watching]="turnState === 'watching'"
+               [class.picking]="drafting && !animating" class="turn-banner" role="status">
             <span class="turn-title">{{ turnTitle }}</span>
             @if (turnDetail) {
               <span class="turn-divider" aria-hidden="true"></span>
@@ -45,14 +45,17 @@
             <app-grid
               #board
               (cellClick)="onCellClick($event)"
-              (cardClick)="onCardClick($event.cell, $event.cardId)"
-              [pickableCards]="selectedCellId === null || pickedCardId !== null ? cardsBySource : null"
+              (cardClick)="onCardClick($event.cell, $event.cardId, $event.index)"
+              [pickableCards]="drafting ? null : selectedCellId === null || pickedCardId !== null ? cardsBySource : null"
+              [pickGlow]="pickGlow"
+              [pickCells]="pickCells"
+              [chosen]="chosen"
               [pickedCard]="pickedCard"
               [blockedCells]="blockedCells"
               [cols]="cols"
               [grid]="grid"
               [itemStyles]="itemStyles"
-              [movableCells]="selectedCellId === null ? movableCells : null"
+              [movableCells]="selectedCellId === null && !drafting ? movableCells : null"
               [ngStyle]="gridStyles"
               [onTable]="true"
               [rows]="rows"
@@ -90,9 +93,47 @@
           </div>
         }
 
+        @if (pickMenu) {
+          <!-- A card that could start several things: the player chooses -->
+          <div [style.left.px]="pickMenu.x" [style.top.px]="pickMenu.y" aria-label="What to do with this card"
+               class="pick-menu" role="menu">
+            @for (action of pickMenu.actions; track action.actionId) {
+              <button (click)="chooseAction(action.actionId)" class="pick-menu-item" role="menuitem" type="button">
+                {{ action.name }}
+              </button>
+            }
+            @if (pickMenu.move) {
+              <button (click)="chooseMove()" class="pick-menu-item" role="menuitem" type="button">
+                Move this card
+              </button>
+            }
+          </div>
+        }
+
         @if (grid.length > 0 && game?.started) {
           <div class="dock">
-            @if (showVisibilityLayers && selectedCellId !== null) {
+            @if (drafting) {
+              <!-- Player actions (v0.38): how to finish or stop the picking. What is being picked for and what to
+                   do is in the banner over the table, so the table keeps its size while cards are picked. -->
+              <div class="pick-bar" role="group" [attr.aria-label]="picking!.actionName">
+                @for (quick of picking!.quick; track quick.actionId) {
+                  <button (click)="quickAction(quick.actionId)" [disabled]="animating" class="dock-btn" type="button">
+                    {{ quick.name }}
+                  </button>
+                }
+                @if (picking!.canConfirm) {
+                  <button (click)="confirmPicks()" [disabled]="animating" class="dock-btn primary" type="button">
+                    <mat-icon>check</mat-icon>
+                    {{ picking!.actionName }}
+                  </button>
+                }
+                <button (click)="cancelPicks()" [disabled]="animating" class="dock-btn" matTooltip="Stop picking (Esc)"
+                        type="button">
+                  Cancel
+                </button>
+              </div>
+            }
+            @if (showVisibilityLayers && selectedCellId !== null && !drafting) {
               <div aria-label="Place the card as" class="place-as" role="group">
                 <span class="place-label">Place as</span>
                 @for (option of visibilityOptions; track option.value) {
@@ -135,7 +176,7 @@
                 Bot move
               </button>
             }
-            @for (trigger of manualTriggers; track trigger.id) {
+            @for (trigger of dockTriggers; track trigger.id) {
               <button
                 (click)="invokeTrigger(trigger.id)"
                 [class.hinted]="hint?.buttonId === trigger.id"

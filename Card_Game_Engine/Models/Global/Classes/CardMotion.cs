@@ -7,6 +7,13 @@ public enum CardMotionKindEnum
 
     /// <summary>A Pause action: the board holds still for Seconds before the next step plays.</summary>
     Pause = 2,
+
+    /// <summary>
+    /// Turn Cards (v0.38): the card at place Index of cell From turns over where it lies. Sent only to viewers
+    /// whose view of it changes; FaceUp says how they see it afterwards and Card is its face (they see it now, or
+    /// they saw it until now).
+    /// </summary>
+    Flip = 3,
 }
 
 /// <summary>
@@ -19,7 +26,7 @@ public enum CardMotionKindEnum
 /// each one can fly to its own place in the layout.
 /// </summary>
 public record CardMotion(CardMotionKindEnum Kind, int Step, int From, int? To, int Count, CardTransfer? Card,
-    double Seconds = 0, List<CardTransfer>? Cards = null);
+    double Seconds = 0, List<CardTransfer>? Cards = null, int? Index = null, bool? FaceUp = null);
 
 /// <summary>A move, shuffle or pause as the engine did it (server side only).</summary>
 public class RecordedMotion
@@ -30,6 +37,12 @@ public class RecordedMotion
     public int? To { get; init; }
     public int Count { get; init; }
     public double Seconds { get; init; }
+
+    /// <summary>Flip: the card's place in its cell (0 = top), and who saw it face up before it was turned.</summary>
+    public int Index { get; init; }
+
+    public HashSet<int> SeenBefore { get; init; } = new();
+    public bool SeenBeforeBySpectators { get; init; }
 
     /// <summary>The card that ended on top of To with this move (null when it isn't one of the moved cards).</summary>
     public CardTransfer? TopCard { get; init; }
@@ -66,6 +79,7 @@ public static class MotionTiming
     /// <summary>Time between two cards of one step: 70 ms, shorter when there are many so every card still gets its turn.</summary>
     public static double StaggerGap(int cards) => Math.Min(StaggerMs, (double)StaggerBudgetMs / Math.Max(cards, 1));
     public const int ShuffleMs = 520;
+    public const int FlipMs = 420;
 
     /// <summary>"slow" / "normal" / "fast" (the game's animation speed) as a time multiplier.</summary>
     public static double SpeedFactor(string? speed) => speed switch
@@ -84,7 +98,8 @@ public static class MotionTiming
             var moves = step.Count(m => m.Kind == CardMotionKindEnum.Move);
             var shuffles = step.Any(m => m.Kind == CardMotionKindEnum.Shuffle);
             var moving = moves > 0 ? SlideMs + (moves - 1) * StaggerGap(moves) : 0;
-            total += Math.Max(moving, shuffles ? ShuffleMs : 0) * SpeedFactor(speed) + pause;
+            var flips = step.Any(m => m.Kind == CardMotionKindEnum.Flip);
+            total += Math.Max(Math.Max(moving, shuffles ? ShuffleMs : 0), flips ? FlipMs : 0) * SpeedFactor(speed) + pause;
         }
 
         return total;

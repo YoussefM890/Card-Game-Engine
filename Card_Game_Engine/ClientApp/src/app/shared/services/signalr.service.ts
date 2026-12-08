@@ -147,6 +147,22 @@ export class SignalRService {
     this.hubConnection.invoke('InvokeExplicitTrigger', trigger);
   }
 
+  /**
+   * A click on a card (index = its place in the cell, 0 = top) or on a cell (index null) for a player action.
+   * cardId: the card the player saw there (null when face down). actionId: the action chosen from a menu.
+   */
+  public pickCard(cell: number, index: number | null, cardId: number | null, actionId: number | null, doubleClick: boolean) {
+    this.hubConnection.invoke('PickCard', cell, index, cardId, actionId, doubleClick);
+  }
+
+  public confirmPicks() {
+    this.hubConnection.invoke('ConfirmPicks');
+  }
+
+  public cancelPicks() {
+    this.hubConnection.invoke('CancelPicks');
+  }
+
   /** Play again / Restart (host only): the saved game is set up again and started. */
   public restartGame() {
     this.hubConnection.invoke('RestartGame');

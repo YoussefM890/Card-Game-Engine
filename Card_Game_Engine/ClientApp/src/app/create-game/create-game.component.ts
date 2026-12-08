@@ -38,7 +38,10 @@ import {GridItem, isPlainCell, newCell} from "./namespace/classes/grid-item";
 import {VisibilityOption} from "./namespace/classes/visibility-option";
 
 import {ManualTrigger} from "./namespace/classes/manual-trigger";
-import {AddEditManualTriggerComponent} from "./add-edit-manual-trigger/add-edit-manual-trigger.component";
+import {
+  AddEditManualTriggerComponent,
+  ManualTriggersResult
+} from "./add-edit-manual-trigger/add-edit-manual-trigger.component";
 
 import {MatTooltip} from "@angular/material/tooltip";
 import {CssStyle} from "../shared/models/classes/css-style";
@@ -361,7 +364,9 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'buttons':
         this.sectionData = {
           manualTriggers: this.manualTriggersArray.value,
-          players: this.playersArray.value
+          players: this.playersArray.value,
+          // A pick fills a Cards or Cell variable, chosen (or made) on the page
+          variables: this.gameForm.get('variables').value ?? [],
         };
         break;
       case 'features':
@@ -417,9 +422,15 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'permissions':
         this.gameForm.get('permissions').setValue(result as MovePermissionSettings);
         break;
-      case 'buttons':
-        recreateFormArray(this.manualTriggersArray, result);
+      case 'buttons': {
+        const r = result as ManualTriggersResult;
+        // The Cards and Cell variables made for picks join the game's variables (switching Variables on)
+        const variables = (this.gameForm.get('variables').value ?? []) as VariableDefinition[];
+        const added = (r.newVariables ?? []).filter(v => !variables.some(old => String(old.id) === String(v.id)));
+        if (added.length) this.gameForm.get('variables').setValue([...variables, ...added]);
+        recreateFormArray(this.manualTriggersArray, r.manualTriggers);
         break;
+      }
       case 'features':
         this.gameForm.get('modules').setValue((result as EditModulesResult).modules);
         this.gameForm.get('allowUndo').setValue((result as EditModulesResult).allowUndo);
@@ -467,7 +478,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.permissionsEnabled) make.push({id: 'permissions', label: 'Move permissions', icon: 'lock_person'});
     make.push(
       {id: 'rules', label: 'Rules', icon: 'rule', count: String(this.rules.length)},
-      {id: 'buttons', label: 'Buttons', icon: 'touch_app', count: String(this.manualTriggersArray.length)},
+      {id: 'buttons', label: 'Player actions', icon: 'touch_app', count: String(this.manualTriggersArray.length)},
       {id: 'features', label: 'Features', icon: 'extension', count: `${modules} on`},
     );
     return [

@@ -1,7 +1,13 @@
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {Component, OnInit, inject, DestroyRef} from '@angular/core';
-import {ButtonBotsPressEnum, ButtonWhenUnavailableEnum, MAX_MANUAL_TRIGGERS} from "../namespace/classes/manual-trigger";
-import {FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
+import {
+  ActionStartEnum,
+  ButtonBotsPressEnum,
+  ButtonWhenUnavailableEnum,
+  MAX_MANUAL_TRIGGERS
+} from "../namespace/classes/manual-trigger";
+import {VariableDefinition, VariableScopeEnum, VariableTypeEnum} from "../namespace/classes/variable";
+import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {
   MatCell,
   MatCellDef,
@@ -14,25 +20,42 @@ import {
   MatRowDef,
   MatTable
 } from "@angular/material/table";
-import {MatFormField, MatLabel} from "@angular/material/form-field";
+import {MatFormField, MatHint, MatLabel, MatSuffix} from "@angular/material/form-field";
 import {MatButton, MatIconButton} from "@angular/material/button";
 import {MatInput} from "@angular/material/input";
 import {VisibilityEnum} from "../namespace/enums/visibility.enum";
-import {MatOption, MatSelect} from "@angular/material/select";
+import {MatOptgroup, MatOption, MatSelect} from "@angular/material/select";
 import {visibilityOptions} from '../namespace/constants/visibility-options';
 import {MatIcon} from "@angular/material/icon";
-import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
-import {recreateFormArray, validateForm} from "../../shared/functions/global";
+import {MAT_DIALOG_DATA, MatDialog, MatDialogRef} from "@angular/material/dialog";
+import {MatCheckbox} from "@angular/material/checkbox";
+import {CsvToIntSet, validateForm} from "../../shared/functions/global";
 import {ManualTrigger} from "../namespace/classes/manual-trigger";
 import {Player} from "../namespace/classes/player";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/dialog-header.component";
 import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
+import {
+  PositionsSelectorModalComponent
+} from "../../_reusable-components/parameter/positions-selector-modal/positions-selector-modal.component";
+import {compactActionFields} from "../import-rules/game-json";
 
 export interface Data {
   manualTriggers: ManualTrigger[];
   players: Player  [];
+  /** All the game's variables (card ones too, so a new variable gets a free id). */
+  variables?: VariableDefinition[];
 }
+
+/** What the page closes with: the actions, and the Cards and Cell variables made for picks on it. */
+export interface ManualTriggersResult {
+  manualTriggers: ManualTrigger[];
+  newVariables: VariableDefinition[];
+}
+
+/** The two "New..." entries of a pick's Name list. */
+const NEW_CARDS = 'new-cards';
+const NEW_CELL = 'new-cell';
 @Component({
   selector: 'app-add-edit-button',
   imports: [FormulaInkDirective,
@@ -51,11 +74,15 @@ export interface Data {
     MatRow,
     MatInput,
     MatLabel,
+    MatHint,
+    MatSuffix,
     MatSelect,
     MatOption,
+    MatOptgroup,
     MatIcon,
     MatIconButton,
     DialogHeaderComponent,
+    MatCheckbox,
   ],
   templateUrl: './add-edit-manual-trigger.component.html',
   styleUrl: './add-edit-manual-trigger.component.scss'
@@ -67,12 +94,27 @@ export class AddEditManualTriggerComponent implements OnInit {
   private fb = inject(FormBuilder);
   private dialogRef = inject<MatDialogRef<AddEditManualTriggerComponent>>(MatDialogRef);
   private signalrService = inject(SignalRService);
+  private dialog = inject(MatDialog);
 
   form: FormGroup;
   readonly maxTriggers = MAX_MANUAL_TRIGGERS;
   readonly whenUnavailable = ButtonWhenUnavailableEnum;
   readonly botsPress = ButtonBotsPressEnum;
+  readonly startsWith = ActionStartEnum;
+  readonly variableTypes = VariableTypeEnum;
+  readonly newCards = NEW_CARDS;
+  readonly newCell = NEW_CELL;
+  /** The game's variables, with the ones made on this page (they join the game on Apply). */
+  variables: VariableDefinition[] = [];
+  /** The Cards and Cell variables made on this page. */
+  private newVariables: VariableDefinition[] = [];
+  /** A pick whose Name is being typed for a new variable, and which type it gets. */
+  naming: { pick: AbstractControl, type: VariableTypeEnum, error: string | null } | null = null;
+  /** Each pick's variable before its Name list was opened on a "New..." entry, to go back to. */
+  private lastVariable = new WeakMap<AbstractControl, number | null>();
   displayedColumns: string[] = ['name', 'description', 'visibleTo', 'availableWhen', 'actions'];
+  /** The full-width row under each action, with what it asks for. */
+  readonly detailColumns: string[] = ['picks'];
   dataSource = []
   visibilityOptions = visibilityOptions.filter(option => option.value !== VisibilityEnum.None)
   players: Player[] = [];
@@ -82,6 +124,7 @@ export class AddEditManualTriggerComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.variables = [...(this.data.variables ?? [])];
     this.listenToPlayers()
     this.createForm();
   }
@@ -92,35 +135,173 @@ export class AddEditManualTriggerComponent implements OnInit {
     });
   }
   createForm() {
-    console.log("manual triggers data", this.data.manualTriggers)
     this.form = this.fb.group({
       manualTriggers: this.fb.array([]),
     });
-    recreateFormArray(this.manualTriggersArray,
-      this.data.manualTriggers.map((t: any) =>
-        ({...t, availableWhen: t.availableWhen ?? '', shownWhen: t.shownWhen ?? '', whenUnavailable: t.whenUnavailable ?? ButtonWhenUnavailableEnum.GreyOut,
-          botsPress: t.botsPress ?? ButtonBotsPressEnum.AnyTime})))
+    this.data.manualTriggers.forEach(t => this.manualTriggersArray.push(this.createActionGroup(t), {emitEvent: false}));
     if (this.manualTriggersArray.length === 0) {
       this.addManualTrigger();
     }
     this.dataSource = [...this.manualTriggersArray.controls]
-    console.log("datasource value ", this.dataSource[0].value)
+  }
+
+  /**
+   * One action's form. Fields this page doesn't edit (from older or hand-written games) are kept as they are, like
+   * before; the player-action ones get their defaults, and a pick's cells are edited as text ("8, 9").
+   * New and duplicated actions need an id and a name (loaded ones are taken as they come, as before).
+   */
+  private createActionGroup(t: any, required = false): FormGroup {
+    const {startsWith, picks, readyWhen, alwaysConfirm, ...rest} = t ?? {};
+    const group: Record<string, any> = {};
+    Object.keys(rest).forEach(key => group[key] = [rest[key]]);
+    Object.assign(group, {
+      id: [rest.id, required ? Validators.required : []],
+      name: [rest.name ?? null, required ? Validators.required : []],
+      description: [rest.description ?? null],
+      visibleTo: [[...(rest.visibleTo || [])]],
+      availableWhen: [rest.availableWhen ?? ''],
+      shownWhen: [rest.shownWhen ?? ''],
+      whenUnavailable: [rest.whenUnavailable ?? ButtonWhenUnavailableEnum.GreyOut],
+      botsPress: [rest.botsPress ?? ButtonBotsPressEnum.AnyTime],
+      startsWith: [Number(startsWith) || ActionStartEnum.Button],
+      picks: this.fb.array((Array.isArray(picks) ? picks : []).map(p => this.createPickGroup(p))),
+      readyWhen: [readyWhen ?? ''],
+      alwaysConfirm: [alwaysConfirm === true],
+    });
+    return this.fb.group(group);
+  }
+
+  private createPickGroup(p: any = {}): FormGroup {
+    // A pick from an older game (with "what", no variable) has no variable: the page asks for its name.
+    const variable = p.variable === null || p.variable === undefined || p.variable === '' || isNaN(Number(p.variable))
+      ? null : Number(p.variable);
+    const group = this.fb.group({
+      variable: [variable],
+      from: [(Array.isArray(p.from) ? p.from : []).join(', ')],
+      which: [p.which ?? ''],
+      min: [p.min ?? 1],
+      max: [p.max ?? 1],
+      prompt: [p.prompt ?? ''],
+      glow: [p.glow !== false],
+    });
+    this.lastVariable.set(group, variable);
+    return group;
+  }
+
+  /** The Cards variables, then the Cell variables, for a pick's Name list. */
+  get cardsVariables(): VariableDefinition[] {
+    return this.variables.filter(v => Number(v.type) === VariableTypeEnum.Cards);
+  }
+
+  get cellVariables(): VariableDefinition[] {
+    return this.variables.filter(v => Number(v.type) === VariableTypeEnum.Cell);
+  }
+
+  /** The variable a pick fills (undefined: none, or one that no longer exists). */
+  pickVariable(pick: AbstractControl): VariableDefinition | undefined {
+    const id = pick.get('variable').value;
+    if (id === null || id === undefined) return undefined;
+    return this.variables.find(v => String(v.id) === String(id));
+  }
+
+  /** A pick is a cards pick unless its variable is a Cell variable (a pick without a variable shows its counts). */
+  isCellPick(pick: AbstractControl): boolean {
+    return Number(this.pickVariable(pick)?.type) === VariableTypeEnum.Cell;
+  }
+
+  /** What is wrong with a pick's variable, said under the pick (null: nothing). */
+  pickVariableWarning(action: AbstractControl, pick: AbstractControl): string | null {
+    const variable = this.pickVariable(pick);
+    if (!variable) return 'Give this pick a name: the rules read it by that name.';
+    if (Number(variable.type) !== VariableTypeEnum.Cards && Number(variable.type) !== VariableTypeEnum.Cell)
+      return `${variable.name} is not a Cards or Cell variable: choose another name.`;
+    const same = this.pickGroups(action).filter(p => String(p.get('variable').value) === String(variable.id));
+    if (same.length > 1) return `Two picks of this action fill ${variable.name}: give each pick its own name.`;
+    return null;
+  }
+
+  /** The name of the first pick of this type in an action, for hints (else a usual name). */
+  exampleName(action: AbstractControl, type: VariableTypeEnum): string {
+    const found = this.pickGroups(action).map(p => this.pickVariable(p)).find(v => Number(v?.type) === type);
+    return found?.name || (type === VariableTypeEnum.Cell ? 'Pile' : 'Played');
+  }
+
+  /** The Which hint: a condition comparing the card being clicked with the action's first cards pick. */
+  whichTitle(action: AbstractControl): string {
+    const played = this.exampleName(action, VariableTypeEnum.Cards);
+    return `A condition for each card (or cell). here = the one being clicked, e.g. [Suit:here] = [Suit:${played}]`;
+  }
+
+  promptTitle(action: AbstractControl): string {
+    const played = this.exampleName(action, VariableTypeEnum.Cards);
+    return `What the player reads while this pick is open. {formulas} are filled in, e.g. Pick cards that add up to {[Rank:${played}]}`;
+  }
+
+  /** A pick's Name list changed: a "New..." entry asks for the name right there; anything else is kept. */
+  onPickVariableChange(pick: AbstractControl, value: any) {
+    if (value === NEW_CARDS || value === NEW_CELL) {
+      pick.get('variable').setValue(this.lastVariable.get(pick) ?? null);
+      this.naming = {pick, type: value === NEW_CARDS ? VariableTypeEnum.Cards : VariableTypeEnum.Cell, error: null};
+      return;
+    }
+    this.lastVariable.set(pick, value);
+    if (this.naming?.pick === pick) this.naming = null;
+  }
+
+  /**
+   * Makes the variable a pick fills from the name typed: a Cards or Cell variable for the whole game, hidden from
+   * players (it joins the game's variables on Apply). A name the game already has picks that variable when it is a
+   * Cards or Cell variable, and is refused otherwise: never two variables with one name.
+   */
+  createPickVariable(name: string) {
+    const naming = this.naming;
+    if (!naming) return;
+    const trimmed = (name ?? '').trim();
+    if (!trimmed) {
+      naming.error = 'Type a name first.';
+      return;
+    }
+    const existing = this.variables.find(v => (v.name ?? '').trim().toLowerCase() === trimmed.toLowerCase());
+    if (existing) {
+      if (Number(existing.type) !== VariableTypeEnum.Cards && Number(existing.type) !== VariableTypeEnum.Cell) {
+        naming.error = `The game already has a variable called ${existing.name}: choose another name.`;
+        return;
+      }
+      this.selectPickVariable(naming.pick, existing.id);
+      return;
+    }
+    const ids = this.variables.map(v => Number(v.id)).filter(id => Number.isFinite(id));
+    const id = Math.max(0, ...ids) + 1;
+    const variable: VariableDefinition = {
+      id, name: trimmed, type: naming.type, scope: VariableScopeEnum.Game, initialValue: '', options: [],
+      // Nobody sees it: only the rules use it
+      visibility: {audiences: [], playerIds: [], teamIds: []},
+    };
+    this.variables = [...this.variables, variable];
+    this.newVariables.push(variable);
+    this.selectPickVariable(naming.pick, id);
+  }
+
+  /** The new-name state of this pick (null: its Name list shows). */
+  namingFor(pick: AbstractControl) {
+    return this.naming?.pick === pick ? this.naming : null;
+  }
+
+  cancelNaming() {
+    this.naming = null;
+  }
+
+  private selectPickVariable(pick: AbstractControl, id: number) {
+    pick.get('variable').setValue(id);
+    this.lastVariable.set(pick, id);
+    this.naming = null;
   }
 
   addManualTrigger() {
     const length = this.manualTriggersArray.length;
     const firstId = this.players[0]?.id ?? this.data.players?.[0]?.id;
     const defaultVisibleTo = firstId !== undefined && firstId !== null ? [firstId] : [];
-    this.manualTriggersArray.push(this.fb.group({
-      id: [-(length + 1), Validators.required],
-      name: [null, Validators.required],
-      description: [null],
-      visibleTo: [defaultVisibleTo],
-      availableWhen: [''],
-      shownWhen: [''],
-      whenUnavailable: [ButtonWhenUnavailableEnum.GreyOut],
-      botsPress: [ButtonBotsPressEnum.AnyTime],
-    }));
+    this.manualTriggersArray.push(this.createActionGroup({id: -(length + 1), visibleTo: defaultVisibleTo}, true));
     this.dataSource = [...this.manualTriggersArray.controls];
   }
 
@@ -130,26 +311,92 @@ export class AddEditManualTriggerComponent implements OnInit {
   }
 
   duplicateManualTrigger(index: number) {
-    const triggerToDuplicate = this.manualTriggersArray.at(index);
-    const newTrigger = this.fb.group({
-      id: [-(this.manualTriggersArray.length + 1), Validators.required],
-      name: [triggerToDuplicate.value.name, Validators.required],
-      description: [triggerToDuplicate.value.description],
-      visibleTo: [[...(triggerToDuplicate.value.visibleTo || [])]],
-      availableWhen: [triggerToDuplicate.value.availableWhen ?? ''],
-      shownWhen: [triggerToDuplicate.value.shownWhen ?? ''],
-      whenUnavailable: [triggerToDuplicate.value.whenUnavailable ?? ButtonWhenUnavailableEnum.GreyOut],
-      botsPress: [triggerToDuplicate.value.botsPress ?? ButtonBotsPressEnum.AnyTime],
-    });
+    const copy = this.actionValue(this.manualTriggersArray.at(index).value);
+    const newTrigger = this.createActionGroup({...copy, id: -(this.manualTriggersArray.length + 1)}, true);
     this.manualTriggersArray.insert(index + 1, newTrigger);
     this.dataSource = [...this.manualTriggersArray.controls];
+  }
+
+  picksOf(action: AbstractControl): FormArray<any> {
+    return action.get('picks') as FormArray<any>;
+  }
+
+  pickGroups(action: AbstractControl): FormGroup[] {
+    return this.picksOf(action).controls as FormGroup[];
+  }
+
+  /** A click or double click starts by picking a card, so such an action gets its first pick if it has none. */
+  onStartsWithChange(action: AbstractControl, start: ActionStartEnum) {
+    if (start !== ActionStartEnum.Button && this.picksOf(action).length === 0) this.addPick(action);
+  }
+
+  addPick(action: AbstractControl) {
+    this.picksOf(action).push(this.createPickGroup());
+  }
+
+  removePick(action: AbstractControl, index: number) {
+    if (this.naming?.pick === this.picksOf(action).at(index)) this.naming = null;
+    this.picksOf(action).removeAt(index);
+  }
+
+  /** Moves a pick up or down: the player is asked for the picks in this order (formulas read them by name). */
+  movePick(action: AbstractControl, index: number, step: number) {
+    const picks = this.picksOf(action);
+    const to = index + step;
+    if (to < 0 || to >= picks.length) return;
+    const pick = picks.at(index);
+    picks.removeAt(index);
+    picks.insert(to, pick);
+  }
+
+  /** A click or a double click picks a card first, so pick 1 must be a cards pick (the game check says so too). */
+  startNeedsCards(action: AbstractControl): string | null {
+    const start = action.get('startsWith').value;
+    if (start === ActionStartEnum.Button) return null;
+    const how = start === ActionStartEnum.DoubleClick ? 'A double click' : 'A click';
+    const picks = this.picksOf(action);
+    if (picks.length === 0) return `${how} on a card needs pick 1 to be cards.`;
+    if (this.isCellPick(picks.at(0))) return `${how} on a card picks that card first: give pick 1 a Cards name.`;
+    return null;
+  }
+
+  /** Opens the board to choose a pick's cells; choosing replaces the text. */
+  openPickCells(pick: AbstractControl, event: Event) {
+    event.preventDefault();
+    event.stopPropagation();
+    const from = pick.get('from');
+    this.dialog.open(PositionsSelectorModalComponent, {
+      data: {positions: CsvToIntSet(String(from.value ?? ''))}
+    }).afterClosed().subscribe((cells?: string) => {
+      if (cells !== undefined && cells !== null) from.setValue(cells.split(',').filter(c => c !== '').join(', '));
+    });
+  }
+
+  /**
+   * What the page gives back for one action: everything it had, the player-action fields only when they say
+   * something (see compactActionFields), and a pick's cells as numbers.
+   */
+  private actionValue(value: any): any {
+    const {startsWith, picks, readyWhen, alwaysConfirm, ...rest} = value;
+    const action = {
+      startsWith, readyWhen, alwaysConfirm,
+      picks: (picks ?? []).map((p: any) => ({...p, from: [...CsvToIntSet(String(p.from ?? ''))]})),
+    };
+    return {...rest, ...compactActionFields(action, this.variables)};
   }
 
   onSubmit() {
     if (!validateForm(this.form)) {
       return;
     }
-    this.dialogRef.close(this.manualTriggersArray.value);
+    // Only the new variables some pick still uses join the game
+    const used = new Set(this.manualTriggersArray.controls
+      .flatMap(action => this.pickGroups(action).map(p => String(p.get('variable').value))));
+    const result: ManualTriggersResult = {
+      manualTriggers: this.manualTriggersArray.value.map((value: any) => this.actionValue(value)),
+      newVariables: this.newVariables.filter(v => used.has(String(v.id))),
+    };
+    this.dialogRef.close(result);
   }
 
   getPlayer(id: number): Player | undefined {

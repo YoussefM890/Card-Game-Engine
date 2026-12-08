@@ -32,25 +32,32 @@ interface PlacedCard {
     @for (item of drawn(); track item.key) {
       <div class="placed" [attr.data-card-id]="item.card.id || null" [attr.data-top]="item.index === 0 ? '' : null"
            [attr.data-rotate]="item.place.rotate" [class.reordering]="reordering().has(item.card.id ?? 0)"
-           [class.pickable]="isPickable(item.card)" [class.not-pickable]="pickable() !== null && !isPickable(item.card)"
+           [class.pickable]="isPickable(item)" [class.not-pickable]="isNotPickable(item)"
            [class.picked]="picked() !== null && picked() === item.card.id"
+           [class.chosen]="chosenOrder(item) !== null"
            [style.left.px]="item.place.x - item.place.width / 2" [style.top.px]="item.place.y - item.place.height / 2"
            [style.width.px]="item.place.width" [style.height.px]="item.place.height"
-           [style.transform]="'rotate(' + item.place.rotate + 'deg)'"
-           [style.z-index]="item.z + (reordering().has(item.card.id ?? 0) ? LIFTED : 0)"
+           [style.transform]="turn(item)"
+           [style.z-index]="item.z + (reordering().has(item.card.id ?? 0) || chosenOrder(item) !== null ? LIFTED : 0)"
            (pointerenter)="onPoint(item.card, $event)" (pointerleave)="onPointAway(item.card)"
-           (click)="onClick(item.card, $event)">
+           (click)="onClick(item, $event)">
         <app-card class="max" [card]="item.card"></app-card>
+        @if (chosenOrder(item); as order) {
+          <span class="pick-badge" aria-hidden="true">{{ order }}</span>
+        }
       </div>
     }
     @if (shownFully(); as item) {
-      <div class="shown-fully" [class.pickable]="isPickable(item.card)"
-           [class.not-pickable]="pickable() !== null && !isPickable(item.card)"
+      <div class="shown-fully" [class.pickable]="isPickable(item)" [class.not-pickable]="isNotPickable(item)"
            [class.picked]="picked() !== null && picked() === item.card.id"
+           [class.chosen]="chosenOrder(item) !== null"
            [style.left.px]="item.place.x - item.place.width / 2" [style.top.px]="item.place.y - item.place.height / 2"
            [style.width.px]="item.place.width" [style.height.px]="item.place.height"
-           [style.transform]="'rotate(' + item.place.rotate + 'deg)'">
+           [style.transform]="turn(item)">
         <app-card class="max" [card]="item.card"></app-card>
+        @if (chosenOrder(item); as order) {
+          <span class="pick-badge" aria-hidden="true">{{ order }}</span>
+        }
       </div>
     }
     @if (showCount()) {
@@ -74,7 +81,15 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   /** How many squares of the board the cell spans (a merged cell), and which way its cards face. */
   readonly span = input<{ cols: number, rows: number }>({cols: 1, rows: 1});
   readonly facing = input<Facing>('up');
-  readonly cardClick = output<{ cardId: number, event: MouseEvent }>();
+  /**
+   * Player actions (v0.38): the places of the cards that glow because they can be clicked to start an action or
+   * picked for one (they look like cards that can be picked up; the others look as usual, never dimmed).
+   */
+  readonly glow = input<Set<number> | null>(null);
+  /** Player actions: the cards picked so far, by place in the cell, with their order (1, 2, 3...) for the badge. */
+  readonly chosen = input<Map<number, number> | null>(null);
+  /** A card was clicked: its id (0 for a face-down card) and its place in the cell (0 = the top card). */
+  readonly cardClick = output<{ cardId: number, index: number, event: MouseEvent }>();
 
   private size = signal({width: 0, height: 0});
   private observer: ResizeObserver | null = null;
@@ -163,8 +178,27 @@ export class CellCardsComponent implements OnInit, OnDestroy {
     if (this.reorderTimer) clearTimeout(this.reorderTimer);
   }
 
-  isPickable(card: Card): boolean {
-    return !!card.id && !!this.pickable()?.has(card.id);
+  isPickable(item: PlacedCard): boolean {
+    return (!!item.card.id && !!this.pickable()?.has(item.card.id)) || !!this.glow()?.has(item.index);
+  }
+
+  /** Dimmed: a cell where single cards may be taken, and this one may not (and nothing else makes it clickable). */
+  isNotPickable(item: PlacedCard): boolean {
+    return this.pickable() !== null && !this.isPickable(item);
+  }
+
+  /** The card's order among the picked ones (null: not picked). */
+  chosenOrder(item: PlacedCard): number | null {
+    return this.chosen()?.get(item.index) ?? null;
+  }
+
+  /**
+   * The card's turn in the layout; a picked card is also raised a little towards the viewer, along its own turn
+   * (so a tilted card in a fan rises out of the fan, not straight up the screen).
+   */
+  turn(item: PlacedCard): string {
+    const rotate = `rotate(${item.place.rotate}deg)`;
+    return this.chosenOrder(item) !== null ? `${rotate} translateY(-14%) scale(1.06)` : rotate;
   }
 
   /** The mouse is over a card (a finger isn't: a tap picks the card, there is nothing to point with). */
@@ -176,8 +210,9 @@ export class CellCardsComponent implements OnInit, OnDestroy {
     if (this.pointedAt() === card.id) this.pointedAt.set(null);
   }
 
-  onClick(card: Card, event: MouseEvent) {
-    if (card.id) this.cardClick.emit({cardId: card.id, event});
+  /** Every card reports its click, face-down ones too (by their place: they have no id). */
+  onClick(item: PlacedCard, event: MouseEvent) {
+    this.cardClick.emit({cardId: item.card.id ?? 0, index: item.index, event});
   }
 }
 

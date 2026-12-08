@@ -118,386 +118,7 @@
       "rules": []
     },
     {
-      "description": "A card is played from a hand",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "23"
-            },
-            {
-              "id": 2,
-              "value": "13"
-            }
-          ]
-        },
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "2"
-            },
-            {
-              "id": 2,
-              "value": "13"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "4"
-            },
-            {
-              "id": 9,
-              "value": "[Rank:13]"
-            }
-          ]
-        }
-      ],
-      "rules": [
-        {
-          "description": "One table card is worth the same: it is taken",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "total([Rank] = [Rank:13], 8) = 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "11"
-                },
-                {
-                  "id": 9,
-                  "value": "Took one"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Take One"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        },
-        {
-          "description": "Several table cards are worth the same: pick one",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "total([Rank] = [Rank:13], 8) > 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Pick One"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Several table cards are worth the same: put the one you want on your card."
-                },
-                {
-                  "id": 16,
-                  "value": "[Turn]"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        },
-        {
-          "description": "The whole table adds up to it: all of it is taken",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "total([Rank] = [Rank:13], 8) = 0 and total([Rank], 8) = [Rank:13]"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "11"
-                },
-                {
-                  "id": 9,
-                  "value": "Took the table"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Take All"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        },
-        {
-          "description": "Some table cards add up to it: pick them",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "total([Rank] = [Rank:13], 8) = 0 and total([Rank], 8) <> [Rank:13] and adds([Rank], [Rank:13], 8)"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Pick Sum"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Put the table cards that add up to {[Card Played]} on your card. They are taken once they add up."
-                },
-                {
-                  "id": 16,
-                  "value": "[Turn]"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        },
-        {
-          "description": "It takes nothing: it stays on the table",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "total([Rank] = [Rank:13], 8) = 0 and not adds([Rank], [Rank:13], 8)"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "11"
-                },
-                {
-                  "id": 9,
-                  "value": "Left a card"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Leave"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        }
-      ]
-    },
-    {
-      "description": "A table card is put on the card played",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "8"
-            },
-            {
-              "id": 2,
-              "value": "13"
-            }
-          ]
-        }
-      ],
-      "actions": [],
-      "rules": [
-        {
-          "description": "The equal card was picked",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "[Phase] = Pick One"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "11"
-                },
-                {
-                  "id": 9,
-                  "value": "Took one"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Take"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        },
-        {
-          "description": "The cards picked add up to the card played",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "[Phase] = Pick Sum and 2 * [Card Played] - total([Rank], 13) = 0"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "11"
-                },
-                {
-                  "id": 9,
-                  "value": "Took a sum"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Take"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        }
-      ]
-    },
-    {
-      "description": "Put back: the cards picked go back to the table",
+      "description": "Player 1 captures",
       "finishFirst": false,
       "triggers": [
         {
@@ -511,42 +132,20 @@
           "parameters": [
             {
               "id": 1,
-              "value": "13"
+              "value": "[Played]"
             },
             {
               "id": 2,
               "value": "8"
-            },
-            {
-              "id": 0,
-              "value": "cards(13) - 1"
             }
           ]
-        }
-      ],
-      "rules": []
-    },
-    {
-      "description": "Take One: the equal table card goes onto the card played",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "[Phase] = Take One"
-            }
-          ]
-        }
-      ],
-      "actions": [
+        },
         {
           "id": 11,
           "parameters": [
             {
               "id": 20,
-              "value": "0.4"
+              "value": "0.7"
             }
           ]
         },
@@ -554,16 +153,25 @@
           "id": 2,
           "parameters": [
             {
-              "id": 1,
-              "value": "8"
+              "id": 7,
+              "value": "[Played], [Taken]"
             },
             {
               "id": 2,
-              "value": "13"
+              "value": "27"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
             },
             {
-              "id": 23,
-              "value": "[Rank:here] = [Card Played]"
+              "id": 9,
+              "value": "-1"
             }
           ]
         },
@@ -576,7 +184,7 @@
             },
             {
               "id": 9,
-              "value": "Take"
+              "value": "Taken"
             }
           ]
         }
@@ -584,26 +192,34 @@
       "rules": []
     },
     {
-      "description": "Take All: the whole table goes onto the card played",
+      "description": "Player 2 captures",
       "finishFirst": false,
       "triggers": [
         {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "[Phase] = Take All"
-            }
-          ]
+          "id": -3,
+          "parameters": []
         }
       ],
       "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Played]"
+            },
+            {
+              "id": 2,
+              "value": "8"
+            }
+          ]
+        },
         {
           "id": 11,
           "parameters": [
             {
               "id": 20,
-              "value": "0.4"
+              "value": "0.7"
             }
           ]
         },
@@ -611,15 +227,11 @@
           "id": 2,
           "parameters": [
             {
-              "id": 1,
-              "value": "8"
+              "id": 7,
+              "value": "[Played], [Taken]"
             },
             {
               "id": 2,
-              "value": "13"
-            },
-            {
-              "id": 0,
               "value": "0"
             }
           ]
@@ -629,11 +241,24 @@
           "parameters": [
             {
               "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "-2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
               "value": "1"
             },
             {
               "id": 9,
-              "value": "Take"
+              "value": "Taken"
             }
           ]
         }
@@ -641,152 +266,82 @@
       "rules": []
     },
     {
-      "description": "Take: the card played and what it took go to the player's won cards",
+      "description": "Player 1 throws a card",
       "finishFirst": false,
       "triggers": [
         {
-          "id": 8,
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
           "parameters": [
             {
-              "id": 13,
-              "value": "[Phase] = Take"
+              "id": 1,
+              "value": "[Played]"
+            },
+            {
+              "id": 2,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Next"
             }
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "rules": []
+    },
+    {
+      "description": "Player 2 throws a card",
+      "finishFirst": false,
+      "triggers": [
         {
-          "description": "Player 1 takes them",
-          "finishFirst": false,
-          "triggers": [
+          "id": -4,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
             {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "[Turn] = Player 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 11,
-              "parameters": []
+              "id": 1,
+              "value": "[Played]"
             },
             {
               "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "13"
-                },
-                {
-                  "id": 2,
-                  "value": "27"
-                },
-                {
-                  "id": 0,
-                  "value": "0"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "5"
-                },
-                {
-                  "id": 9,
-                  "value": "-1"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Taken"
-                }
-              ]
+              "value": "8"
             }
-          ],
-          "rules": []
+          ]
         },
         {
-          "description": "Player 2 takes them",
-          "finishFirst": false,
-          "triggers": [
+          "id": 6,
+          "parameters": [
             {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "[Turn] = Player 2"
-                }
-              ]
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Next"
             }
-          ],
-          "actions": [
-            {
-              "id": 11,
-              "parameters": []
-            },
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "13"
-                },
-                {
-                  "id": 2,
-                  "value": "0"
-                },
-                {
-                  "id": 0,
-                  "value": "0"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "5"
-                },
-                {
-                  "id": 9,
-                  "value": "-2"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Taken"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          ]
         }
-      ]
+      ],
+      "rules": []
     },
     {
       "description": "After a capture",
@@ -824,7 +379,7 @@
               "parameters": [
                 {
                   "id": 12,
-                  "value": "7"
+                  "value": "6"
                 },
                 {
                   "id": 10,
@@ -881,7 +436,7 @@
               "parameters": [
                 {
                   "id": 12,
-                  "value": "7"
+                  "value": "6"
                 },
                 {
                   "id": 10,
@@ -950,50 +505,6 @@
           "rules": []
         }
       ]
-    },
-    {
-      "description": "Leave: the card played stays on the table",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "[Phase] = Leave"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "13"
-            },
-            {
-              "id": 2,
-              "value": "8"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            },
-            {
-              "id": 9,
-              "value": "Next"
-            }
-          ]
-        }
-      ],
-      "rules": []
     },
     {
       "description": "A turn ends",
@@ -1310,7 +821,7 @@
           "parameters": [
             {
               "id": 12,
-              "value": "10"
+              "value": "9"
             },
             {
               "id": 9,
@@ -1327,7 +838,7 @@
           "parameters": [
             {
               "id": 12,
-              "value": "10"
+              "value": "9"
             },
             {
               "id": 9,
@@ -1344,7 +855,7 @@
           "parameters": [
             {
               "id": 12,
-              "value": "6"
+              "value": "5"
             },
             {
               "id": 9,
@@ -1361,7 +872,7 @@
           "parameters": [
             {
               "id": 12,
-              "value": "6"
+              "value": "5"
             },
             {
               "id": 9,
@@ -1576,7 +1087,7 @@
           "parameters": [
             {
               "id": 12,
-              "value": "7"
+              "value": "6"
             },
             {
               "id": 9,
@@ -1589,24 +1100,11 @@
           ]
         },
         {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "11"
-            },
-            {
-              "id": 9,
-              "value": "None"
-            }
-          ]
-        },
-        {
           "id": 7,
           "parameters": [
             {
               "id": 12,
-              "value": "8"
+              "value": "7"
             }
           ]
         },
@@ -1857,16 +1355,107 @@
   "manualTriggers": [
     {
       "id": -1,
-      "name": "Put back",
-      "description": "Put the table cards you picked back and pick again",
+      "name": "Capture",
+      "description": "Click a card of your hand, then the table cards it takes",
       "visibleTo": [
-        -1,
+        -1
+      ],
+      "availableWhen": "[Phase] = Playing and [Turn] = me",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 10,
+          "from": [
+            23
+          ]
+        },
+        {
+          "variable": 11,
+          "from": [
+            8
+          ],
+          "which": "[Rank:here] <= [Rank:Played] - total([Rank], [Taken]) and (total([Rank] = [Rank:Played], 8) = 0 or [Rank:here] = [Rank:Played])",
+          "max": 0,
+          "prompt": "Pick the table cards it takes: they add up to {[Rank:Played] + 0} (so far {total([Rank], [Taken])})",
+          "glow": false
+        }
+      ],
+      "readyWhen": "[Rank:Played] - total([Rank], [Taken]) = 0"
+    },
+    {
+      "id": -2,
+      "name": "Throw",
+      "description": "Double click a card of your hand to lay it on the table",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "[Phase] = Playing and [Turn] = me",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "botsPress": 1,
+      "startsWith": 2,
+      "picks": [
+        {
+          "variable": 10,
+          "from": [
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "id": -3,
+      "name": "Capture",
+      "description": "Click a card of your hand, then the table cards it takes",
+      "visibleTo": [
         -2
       ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Pick Sum and cards(13) > 1",
-      "whenUnavailable": 1,
-      "botsPress": 1
+      "availableWhen": "[Phase] = Playing and [Turn] = me",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 10,
+          "from": [
+            2
+          ]
+        },
+        {
+          "variable": 11,
+          "from": [
+            8
+          ],
+          "which": "[Rank:here] <= [Rank:Played] - total([Rank], [Taken]) and (total([Rank] = [Rank:Played], 8) = 0 or [Rank:here] = [Rank:Played])",
+          "max": 0,
+          "prompt": "Pick the table cards it takes: they add up to {[Rank:Played] + 0} (so far {total([Rank], [Taken])})",
+          "glow": false
+        }
+      ],
+      "readyWhen": "[Rank:Played] - total([Rank], [Taken]) = 0"
+    },
+    {
+      "id": -4,
+      "name": "Throw",
+      "description": "Double click a card of your hand to lay it on the table",
+      "visibleTo": [
+        -2
+      ],
+      "availableWhen": "[Phase] = Playing and [Turn] = me",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "botsPress": 1,
+      "startsWith": 2,
+      "picks": [
+        {
+          "variable": 10,
+          "from": [
+            2
+          ]
+        }
+      ]
     }
   ],
   "players": [
@@ -1912,54 +1501,30 @@
         },
         {
           "id": 4,
-          "name": "Pick One"
-        },
-        {
-          "id": 5,
-          "name": "Pick Sum"
-        },
-        {
-          "id": 6,
-          "name": "Take One"
-        },
-        {
-          "id": 7,
-          "name": "Take All"
-        },
-        {
-          "id": 8,
-          "name": "Take"
-        },
-        {
-          "id": 9,
           "name": "Taken"
         },
         {
-          "id": 10,
-          "name": "Leave"
-        },
-        {
-          "id": 11,
+          "id": 5,
           "name": "Next"
         },
         {
-          "id": 12,
+          "id": 6,
           "name": "Round End"
         },
         {
-          "id": 13,
+          "id": 7,
           "name": "Scoring"
         },
         {
-          "id": 14,
+          "id": 8,
           "name": "Scored"
         },
         {
-          "id": 15,
+          "id": 9,
           "name": "New Round"
         },
         {
-          "id": 16,
+          "id": 10,
           "name": "Over"
         }
       ],
@@ -2001,19 +1566,6 @@
     },
     {
       "id": 4,
-      "name": "Card Played",
-      "type": 0,
-      "scope": 0,
-      "initialValue": "0",
-      "options": [],
-      "visibility": {
-        "audiences": [],
-        "playerIds": [],
-        "teamIds": []
-      }
-    },
-    {
-      "id": 5,
       "name": "Last Capture",
       "type": 3,
       "scope": 0,
@@ -2026,7 +1578,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 5,
       "name": "Score",
       "type": 0,
       "scope": 1,
@@ -2041,7 +1593,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 6,
       "name": "Chkobbas",
       "type": 0,
       "scope": 1,
@@ -2056,7 +1608,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 7,
       "name": "Round",
       "type": 0,
       "scope": 0,
@@ -2071,7 +1623,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 8,
       "name": "Play To",
       "type": 0,
       "scope": 0,
@@ -2084,7 +1636,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 9,
       "name": "Round Points",
       "type": 0,
       "scope": 1,
@@ -2097,33 +1649,25 @@
       }
     },
     {
-      "id": 11,
-      "name": "Last Move",
-      "type": 2,
+      "id": 10,
+      "name": "Played",
+      "type": 5,
       "scope": 0,
-      "initialValue": "0",
-      "options": [
-        {
-          "id": 1,
-          "name": "None"
-        },
-        {
-          "id": 2,
-          "name": "Took one"
-        },
-        {
-          "id": 3,
-          "name": "Took a sum"
-        },
-        {
-          "id": 4,
-          "name": "Took the table"
-        },
-        {
-          "id": 5,
-          "name": "Left a card"
-        }
-      ],
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 11,
+      "name": "Taken",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
       "visibility": {
         "audiences": [],
         "playerIds": [],
@@ -2133,68 +1677,7 @@
   ],
   "permissions": {
     "denyByDefault": true,
-    "entries": [
-      {
-        "effect": 0,
-        "playerIds": [
-          -1
-        ],
-        "teamIds": [],
-        "cells": [
-          23
-        ],
-        "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me",
-        "visibilities": [],
-        "description": "Player 1: play a card on your turn"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          2
-        ],
-        "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me",
-        "visibilities": [],
-        "description": "Player 2: play a card on your turn"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -1,
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          8
-        ],
-        "direction": 0,
-        "when": "[Turn] = me and (([Phase] = Pick One and [Rank:here] = [Card Played]) or ([Phase] = Pick Sum and adds([Rank], 2 * [Card Played] - total([Rank], 13), 8)))",
-        "visibilities": [],
-        "description": "Take from the table: a card worth the same as yours, or cards that add up to it"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -1,
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          13
-        ],
-        "direction": 1,
-        "when": "[Turn] = me and ([Phase] = Playing or [Phase] = Pick One or [Phase] = Pick Sum)",
-        "visibilities": [
-          1
-        ],
-        "description": "Your card, and the table cards it takes, go here"
-      }
-    ]
+    "entries": []
   },
   "name": "Chkobba",
   "appearance": {
@@ -2214,7 +1697,7 @@
     {
       "name": "Every card is somewhere",
       "kind": 0,
-      "formula": "cards(7,8,13,23,2,27,0) = 40"
+      "formula": "cards(7,8,23,2,27,0) = 40"
     },
     {
       "name": "The winner reached the score to play to and is ahead",
@@ -2222,49 +1705,14 @@
       "formula": "max([Score]) >= [Play To] and [Score:Player 1] <> [Score:Player 2]"
     },
     {
-      "name": "A card that could take an equal card never stays on the table",
+      "name": "Only the player to play has cards picked up or laid down",
       "kind": 1,
-      "formula": "[Last Move] = Left a card and [Phase] = Playing and total([Rank] = [Rank:8], 8) > 1"
+      "formula": "cards(23) - cards(2) > 1 or cards(2) - cards(23) > 1"
     },
     {
-      "name": "A card that could take cards adding up to it never stays on the table",
+      "name": "Won cards come in captures of two or more",
       "kind": 1,
-      "formula": "[Last Move] = Left a card and [Phase] = Playing and adds([Rank] * ([Rank] <> [Rank:8]), [Rank:8], 8)"
-    },
-    {
-      "name": "While cards are picked, the rest can still be reached",
-      "kind": 1,
-      "formula": "[Phase] = Pick Sum and not adds([Rank], 2 * [Card Played] - total([Rank], 13), 8)"
-    },
-    {
-      "name": "Pick one: at least two table cards are worth the same as the card played",
-      "kind": 1,
-      "formula": "[Phase] = Pick One and total([Rank] = [Card Played], 8) < 2"
-    },
-    {
-      "name": "A card takes cards that add up to it",
-      "kind": 2,
-      "formula": "[Last Move] = Took a sum"
-    },
-    {
-      "name": "A card takes an equal card",
-      "kind": 2,
-      "formula": "[Last Move] = Took one"
-    },
-    {
-      "name": "Two equal cards on the table: the player picks one",
-      "kind": 2,
-      "formula": "[Phase] = Pick One"
-    },
-    {
-      "name": "A card takes the whole table",
-      "kind": 2,
-      "formula": "[Last Move] = Took the table"
-    },
-    {
-      "name": "A card stays on the table",
-      "kind": 2,
-      "formula": "[Last Move] = Left a card"
+      "formula": "cards(27) = 1 or cards(0) = 1"
     },
     {
       "name": "A Chkobba happens",
@@ -2307,7 +1755,7 @@
       "unused": false,
       "mergeTo": 4,
       "layout": "fan",
-      "take": "any"
+      "take": null
     },
     "5": {
       "id": 5,
@@ -2343,18 +1791,21 @@
       "unused": false,
       "mergeTo": 19,
       "layout": "grid",
-      "take": "any"
+      "take": null
     },
     "13": {
       "id": 13,
-      "visibility": 2,
+      "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Your card",
-      "unused": false,
-      "mergeTo": 20,
-      "layout": "cascade",
-      "take": null
+      "unused": true
+    },
+    "20": {
+      "id": 20,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
     },
     "21": {
       "id": 21,
@@ -2381,7 +1832,7 @@
       "unused": false,
       "mergeTo": 25,
       "layout": "fan",
-      "take": "any"
+      "take": null
     },
     "26": {
       "id": 26,

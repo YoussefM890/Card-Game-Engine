@@ -16,3 +16,97 @@
   background-color: transparent;
 }
 
+
+// An action's picks sit in a full-width row under it; the row above loses its bottom line so the two read as one.
+tr.action-row td {
+  border-bottom: none;
+}
+
+td.picks-cell {
+  padding: 0 16px 12px;
+}
+
+.picks-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  opacity: 0.8;
+}
+
+.picks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--accent, currentColor);
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+// The line break between a pick's short settings and its two texts
+.pick::after {
+  content: '';
+  order: 1;
+  flex-basis: 100%;
+}
+
+.pick-number {
+  min-width: 52px;
+  font-weight: 600;
+}
+
+.pick-what {
+  width: 170px;
+}
+
+.pick-from {
+  width: 150px;
+}
+
+// The two texts a maker writes (the condition and the prompt) get a line of their own under the short settings,
+// so a long formula can be read.
+.pick-which,
+.pick-prompt {
+  order: 2;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.pick-count {
+  width: 90px;
+}
+
+
+.pick-buttons {
+  display: flex;
+  margin-left: auto;
+}
+
+.pick-warning {
+  color: var(--warn, #c62828);
+  font-size: 0.9em;
+}
+
+// A pick's name warning sits on its own line under the pick's settings
+.pick-name-warning {
+  order: 3;
+  flex-basis: 100%;
+}
+
+.picks-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+}
+
+.ready-when {
+  flex: 1 1 280px;
+}

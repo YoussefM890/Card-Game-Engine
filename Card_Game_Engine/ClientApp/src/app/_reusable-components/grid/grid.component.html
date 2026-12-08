@@ -16,7 +16,10 @@
            [class.blocked]="blockedCells()?.has(gridItem.id)"
            [class.empty]="!gridItem.topCard"
            [class.labeled]="!!gridItem.label"
-           [class.movable]="movableCells()?.has(gridItem.id)"
+           [class.movable]="movableCells()?.has(gridItem.id) || topGlows(gridItem)"
+           [class.pick-cell]="pickCells()?.has(gridItem.id)"
+           [class.top-chosen]="chosenOrder(gridItem)?.cell === false"
+           [class.cell-chosen]="chosenOrder(gridItem)?.cell === true"
            [class.merged]="isMerged(gridItem)"
            [class.spread]="!!gridItem.cards"
            [style.grid-row]="areaRow(gridItem)" [style.grid-column]="areaCol(gridItem)"
@@ -28,11 +31,16 @@
                           [facing]="facing(gridItem)"
                           [pickable]="pickableCards()?.get(gridItem.id) ?? null"
                           [picked]="pickedCard()?.cell === gridItem.id ? pickedCard()!.cardId : null"
-                          (cardClick)="onCardClick(gridItem, $event.cardId, $event.event)"></app-cell-cards>
+                          [glow]="pickGlow()?.get(gridItem.id) ?? null"
+                          [chosen]="chosen()?.get(gridItem.id) ?? null"
+                          (cardClick)="onCardClick(gridItem, $event.cardId, $event.index, $event.event)"></app-cell-cards>
         } @else if (gridItem.topCard) {
           <app-card class="max" [card]="gridItem.topCard"></app-card>
         } @else if (gridItem.label && !onTable()) {
           <span class="cell-label">{{ gridItem.label }}</span>
+        }
+        @if (chosenOrder(gridItem); as mark) {
+          <span class="pick-badge" aria-hidden="true">{{ mark.order }}</span>
         }
       </div>
       }
