@@ -155,6 +155,11 @@ export class SignalRService {
     this.hubConnection.invoke('PickCard', cell, index, cardId, actionId, doubleClick);
   }
 
+  /** v0.39: the player dragged a card of a cell that lets players reorder to another place (0 = the top). */
+  public reorderCard(cell: number, cardId: number, toIndex: number) {
+    this.hubConnection.invoke('ReorderCard', cell, cardId, toIndex);
+  }
+
   public confirmPicks() {
     this.hubConnection.invoke('ConfirmPicks');
   }
@@ -486,6 +491,7 @@ export class SignalRService {
         permissions: [emptyPermissions()],
         name: [''],
         appearance: [{}],
+        board: [null],
         allowUndo: [false],
         tests: [[]],
       });

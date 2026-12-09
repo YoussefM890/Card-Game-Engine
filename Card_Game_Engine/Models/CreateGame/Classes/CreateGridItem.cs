@@ -29,4 +29,10 @@ public class GridItem
 
     /// <summary>Take: which cards a player may take by hand: top (default) or any.</summary>
     public string? Take { get; set; }
+
+    /// <summary>
+    /// Reorder (v0.39): the players who see this cell's cards may drag them into their own order. Saved on the
+    /// server and seen by everyone (as backs, where they can't see the faces). Not a move: no rule sees it.
+    /// </summary>
+    public bool? Reorder { get; set; }
 }

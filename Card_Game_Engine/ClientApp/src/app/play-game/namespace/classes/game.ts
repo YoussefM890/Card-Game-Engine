@@ -1,3 +1,4 @@
+import {BoardSettings} from "../../../shared/functions/board-size";
 import {GridItem} from "./grid-item";
 import {ManualTrigger} from "../../../create-game/namespace/classes/manual-trigger";
 import {Player} from "../../../create-game/namespace/classes/player";
@@ -70,6 +71,7 @@ export class Game {
   allowUndo?: boolean // Game setting: moves and button presses can be taken back
   canUndo?: string | null // What this viewer can undo now ("Seat 1 pressed "Draw""), or null
   appearance?: Appearance | null // The game's default look
+  board?: BoardSettings | null // v0.39: how the table is sized (outer ring, fill the table); null = as before
   motions?: CardMotion[] // Moves and shuffles since the last update, to animate
   picking?: PickingView | null // v0.38: what this player can pick now (null: the game has no action with picks)
 

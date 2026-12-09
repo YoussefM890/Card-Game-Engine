@@ -1,0 +1,1290 @@
+{
+  "rules": [
+    {
+      "description": "Start: 14 cards to every hand",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "57"
+            },
+            {
+              "id": 0,
+              "value": "14"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "15"
+            },
+            {
+              "id": 0,
+              "value": "14"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "1"
+            },
+            {
+              "id": 0,
+              "value": "14"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "8"
+            },
+            {
+              "id": 0,
+              "value": "14"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "57"
+            },
+            {
+              "id": 24,
+              "value": "[Suit:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Rank:here]"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "15"
+            },
+            {
+              "id": 24,
+              "value": "[Suit:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Rank:here]"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "1"
+            },
+            {
+              "id": 24,
+              "value": "[Suit:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Rank:here]"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "8"
+            },
+            {
+              "id": 24,
+              "value": "[Suit:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Rank:here]"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Move cards by hand from your hand to your spots or the discard pile, and press Draw. Try the Board page's Table size settings (outer ring, Fill the table) to compare."
+            },
+            {
+              "id": 18,
+              "value": "Table sizes"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "South draws",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "57"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "57"
+            },
+            {
+              "id": 24,
+              "value": "[Suit:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Rank:here]"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "East draws",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "15"
+            },
+            {
+              "id": 24,
+              "value": "[Suit:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Rank:here]"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "North draws",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "1"
+            },
+            {
+              "id": 24,
+              "value": "[Suit:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Rank:here]"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "West draws",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -4,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "8"
+            },
+            {
+              "id": 24,
+              "value": "[Suit:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Rank:here]"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    }
+  ],
+  "width": 8,
+  "height": 8,
+  "startingDeck": [
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    },
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    },
+    {
+      "value": 14,
+      "suit": 5
+    },
+    {
+      "value": 14,
+      "suit": 5
+    },
+    {
+      "value": 14,
+      "suit": 5
+    },
+    {
+      "value": 14,
+      "suit": 5
+    }
+  ],
+  "startingPosition": 0,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Draw",
+      "description": "Take a card from the stock",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "cards(0) > 0",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -2,
+      "name": "Draw",
+      "description": "Take a card from the stock",
+      "visibleTo": [
+        -2
+      ],
+      "availableWhen": "cards(0) > 0",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -3,
+      "name": "Draw",
+      "description": "Take a card from the stock",
+      "visibleTo": [
+        -3
+      ],
+      "availableWhen": "cards(0) > 0",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    },
+    {
+      "id": -4,
+      "name": "Draw",
+      "description": "Take a card from the stock",
+      "visibleTo": [
+        -4
+      ],
+      "availableWhen": "cards(0) > 0",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "South",
+      "description": "Seat 1",
+      "perspective": 1,
+      "teamId": -1
+    },
+    {
+      "id": -2,
+      "role": "East",
+      "description": "Seat 2",
+      "perspective": 4,
+      "teamId": -2
+    },
+    {
+      "id": -3,
+      "role": "North",
+      "description": "Seat 3",
+      "perspective": 2,
+      "teamId": -3
+    },
+    {
+      "id": -4,
+      "role": "West",
+      "description": "Seat 4",
+      "perspective": 3,
+      "teamId": -4
+    }
+  ],
+  "modules": [
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": [
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          57
+        ],
+        "direction": 0,
+        "when": "",
+        "visibilities": [],
+        "description": "South: take any card of your hand"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          49,
+          51,
+          53,
+          43,
+          27
+        ],
+        "direction": 1,
+        "when": "",
+        "visibilities": [],
+        "description": "South: onto your spots or the discard pile"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          15
+        ],
+        "direction": 0,
+        "when": "",
+        "visibilities": [],
+        "description": "East: take any card of your hand"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          21,
+          22,
+          37,
+          38,
+          27
+        ],
+        "direction": 1,
+        "when": "",
+        "visibilities": [],
+        "description": "East: onto your spots or the discard pile"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          1
+        ],
+        "direction": 0,
+        "when": "",
+        "visibilities": [],
+        "description": "North: take any card of your hand"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          9,
+          11,
+          13,
+          19,
+          27
+        ],
+        "direction": 1,
+        "when": "",
+        "visibilities": [],
+        "description": "North: onto your spots or the discard pile"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          8
+        ],
+        "direction": 0,
+        "when": "",
+        "visibilities": [],
+        "description": "West: take any card of your hand"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          17,
+          18,
+          33,
+          34,
+          27
+        ],
+        "direction": 1,
+        "when": "",
+        "visibilities": [],
+        "description": "West: onto your spots or the discard pile"
+      }
+    ]
+  },
+  "name": "Table sizes",
+  "appearance": {
+    "theme": null,
+    "table": null,
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "allowUndo": false,
+  "tests": [],
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Stock",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "1": {
+      "id": 1,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "North's hand",
+      "unused": false,
+      "mergeTo": 6,
+      "layout": "fan",
+      "take": "any",
+      "reorder": true
+    },
+    "7": {
+      "id": 7,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "8": {
+      "id": 8,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "West's hand",
+      "unused": false,
+      "mergeTo": 48,
+      "layout": "fan",
+      "take": "any",
+      "reorder": true
+    },
+    "9": {
+      "id": 9,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 10,
+      "layout": "fan",
+      "take": null
+    },
+    "11": {
+      "id": 11,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 12,
+      "layout": "fan",
+      "take": null
+    },
+    "13": {
+      "id": 13,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 14,
+      "layout": "fan",
+      "take": null
+    },
+    "15": {
+      "id": 15,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "East's hand",
+      "unused": false,
+      "mergeTo": 55,
+      "layout": "fan",
+      "take": "any",
+      "reorder": true
+    },
+    "17": {
+      "id": 17,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 25,
+      "layout": "fan",
+      "take": null
+    },
+    "18": {
+      "id": 18,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 26,
+      "layout": "fan",
+      "take": null
+    },
+    "19": {
+      "id": 19,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 20,
+      "layout": "fan",
+      "take": null
+    },
+    "21": {
+      "id": 21,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 29,
+      "layout": "fan",
+      "take": null
+    },
+    "22": {
+      "id": 22,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 30,
+      "layout": "fan",
+      "take": null
+    },
+    "27": {
+      "id": 27,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Discard",
+      "unused": false,
+      "mergeTo": 36,
+      "layout": "scatter",
+      "take": null
+    },
+    "33": {
+      "id": 33,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 41,
+      "layout": "fan",
+      "take": null
+    },
+    "34": {
+      "id": 34,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 42,
+      "layout": "fan",
+      "take": null
+    },
+    "37": {
+      "id": 37,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 45,
+      "layout": "fan",
+      "take": null
+    },
+    "38": {
+      "id": 38,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 46,
+      "layout": "fan",
+      "take": null
+    },
+    "43": {
+      "id": 43,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 44,
+      "layout": "fan",
+      "take": null
+    },
+    "49": {
+      "id": 49,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 50,
+      "layout": "fan",
+      "take": null
+    },
+    "51": {
+      "id": 51,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 52,
+      "layout": "fan",
+      "take": null
+    },
+    "53": {
+      "id": 53,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 54,
+      "layout": "fan",
+      "take": null
+    },
+    "56": {
+      "id": 56,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "57": {
+      "id": 57,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "South's hand",
+      "unused": false,
+      "mergeTo": 62,
+      "layout": "fan",
+      "take": "any",
+      "reorder": true
+    },
+    "63": {
+      "id": 63,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    }
+  },
+  "board": {
+    "fill": true,
+    "biggerCards": "mine",
+    "bestHeld": "side"
+  }
+}

@@ -62,7 +62,8 @@ public static class GameChecker
         CheckClutter(context, checks);
         StressTestChecks.Run(game, checks);
         RunningChecks.Run(game, checks);
-        foreach (var problem in Card_Game_Engine.Engine.Appearance.AppearanceCatalog.Problems(game.Appearance))
+        foreach (var problem in Card_Game_Engine.Engine.Appearance.AppearanceCatalog.Problems(game.Appearance)
+                     .Concat(Card_Game_Engine.Engine.Appearance.BoardSettings.Problems(game.Board)))
             checks.Add(new(CheckSeverityEnum.Warning, problem));
         if (context.RepeatedVisibility.Count > 0)
             checks.Add(new(CheckSeverityEnum.Tip,

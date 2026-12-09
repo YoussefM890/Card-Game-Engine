@@ -7,6 +7,7 @@ import {cellAreas} from "../../shared/functions/cell-areas";
 import {CardComponent} from "../card/card.component";
 import {CellCardsComponent} from "../cell-cards/cell-cards.component";
 import {Facing} from "../cell-cards/cell-layouts";
+import {BoardTracks, isAcross} from "../../shared/functions/board-size";
 import {MatGridListModule} from "@angular/material/grid-list";
 import {NgStyle} from "@angular/common";
 
@@ -80,12 +81,35 @@ export class GridComponent implements OnInit {
    * order (1, 2, 3...), shown on a badge.
    */
   readonly chosen = input<Map<number, Map<number, number>> | null>(null);
+  /**
+   * Play grids (v0.39): each row's and column's size in px (board-size.ts), with a gap under each row of its own
+   * (a row that may show cell names under it gets a bigger one). Null: every square the same, as before.
+   */
+  readonly tracks = input<BoardTracks | null>(null);
+
+  /** The grid's columns and rows. With tracks, the rows alternate with their gaps (row r is grid line 2r - 1). */
+  readonly template = computed(() => {
+    const t = this.tracks();
+    if (!t) return {'grid-template-columns': `repeat(${this.cols()}, 1fr)`, 'grid-template-rows': `repeat(${this.rows()}, 1fr)`};
+    const px = (n: number) => `${n.toFixed(2)}px`;
+    const rows = t.rows.flatMap((size, i) => i < t.rowGaps.length ? [px(size), px(t.rowGaps[i])] : [px(size)]);
+    return {
+      'grid-template-columns': t.columns.map(px).join(' '),
+      'grid-template-rows': rows.join(' '),
+      'column-gap': px(t.colGap),
+      '--unit-w': px(t.unitWidth),
+      '--unit-h': px(t.unitHeight),
+      ...(t.cardHeight ? {'--card-h': px(t.cardHeight)} : {}),
+    };
+  });
   readonly cellClick = output<any>();
   /**
    * A card clicked inside a spread-out cell (fan, row...): the board decides whether it's a pick or a drop. A
    * face-down card has cardId 0 and is named by its place in the cell (index, 0 = the top card).
    */
   readonly cardClick = output<{ cell: GridItem, cardId: number, index: number }>();
+  /** v0.39: a card dragged to another place in a cell that lets players reorder (toIndex: 0 = the top). */
+  readonly cardMove = output<{ cell: GridItem, cardId: number, toIndex: number }>();
   mode: GridDisplayMode = GridDisplayMode.DEFAULT;
   previousIndex: number = null;
 
@@ -178,7 +202,35 @@ export class GridComponent implements OnInit {
   }
 
   areaRow(item: GridItem): string | null {
-    return item.area ? `${item.area.row} / span ${item.area.rows}` : null;
+    return item.area ? this.rowLines(item.area.row, item.area.rows) : null;
+  }
+
+  /** The grid lines of rows `row` (1-based) to `row + span - 1`: with tracks, each row has its gap track after it. */
+  rowLines(row: number, span: number): string {
+    return this.tracks() ? `${2 * row - 1} / span ${2 * span - 1}` : `${row} / span ${span}`;
+  }
+
+  /** A cell name's rows ("2 / span 1", cell-names.ts) as grid lines. */
+  nameRow(rows: string): string {
+    const [start, span] = rows.split('/ span').map(n => parseInt(n, 10));
+    return this.rowLines(start, span);
+  }
+
+  /** Whether a cell's cards lie in a row across it or sideways, from the board (the same on every screen). */
+  across(item: GridItem): boolean | null {
+    if (!item.area) return null;
+    return isAcross(item.area.cols, item.area.rows);
+  }
+
+  /** The table's one card size for a cell (your own hand has none: it fits its own space). */
+  maxCard(item: GridItem): number | null {
+    return item.mine ? null : this.tracks()?.cardHeight ?? null;
+  }
+
+  /** One middle square in px, the size a single card keeps (null: the cell's own squares). */
+  unit(): { width: number, height: number } | null {
+    const t = this.tracks();
+    return t ? {width: t.unitWidth, height: t.unitHeight} : null;
   }
 
   areaCol(item: GridItem): string | null {

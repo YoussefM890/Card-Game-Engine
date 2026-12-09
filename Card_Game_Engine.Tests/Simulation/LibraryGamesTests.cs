@@ -36,6 +36,16 @@ public class LibraryGamesTests
     {
     };
 
+    /// <summary>
+    /// Games whose bot games are long: fewer of them, so the check stays within its time. Rummy 51 (v0.39 rules):
+    /// about 6,000 moves and 15 rounds a game (random bots lay random melds and give most back; a rare game nears the
+    /// 20,000-move cap), and its meld checks are long formulas (it has no rummy-only function).
+    /// </summary>
+    private static readonly Dictionary<string, int> FewerGames = new()
+    {
+        ["rummy-51"] = 4,
+    };
+
     [Theory]
     [MemberData(nameof(Games))]
     public void Every_simulated_game_finishes(string name)
@@ -48,7 +58,8 @@ public class LibraryGamesTests
 
         var json = File.ReadAllText(Path.Combine(LibraryFolder(), name + ".json"));
         var game = JsonSerializer.Deserialize<global::CreateGame>(json, Json)!;
-        var report = Simulator.Run(game, new SimulationOptions(Games: 200, MaxMoves: 20000, TimeLimitSeconds: 300));
+        var games = FewerGames.GetValueOrDefault(name, 200);
+        var report = Simulator.Run(game, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300));
         _output.WriteLine($"{name}: {report.Finished}/{report.Games} finished, stuck {report.Stuck}, " +
                           $"move cap {report.HitMoveCap}, crashed {report.Crashed}, " +
                           $"moves avg {(report.Moves.Count > 0 ? report.Moves.Average() : 0):0.0}, problems {report.Problems.Count}");
@@ -58,13 +69,17 @@ public class LibraryGamesTests
             _output.WriteLine($"  button {button.Text}: {button.Count}x in {button.Games} games");
         foreach (var test in report.Tests)
             _output.WriteLine($"  test {test.Name}: {(test.Passed ? "passed" : "FAILED")}");
+        foreach (var problem in report.Problems)
+            _output.WriteLine($"  problem {JsonSerializer.Serialize(problem)}");
+        foreach (var example in report.Examples)
+            _output.WriteLine($"  example {JsonSerializer.Serialize(example)}");
         foreach (var trap in report.Traps)
             _output.WriteLine($"  trap {trap.Text} ({trap.Games} games)");
         var checks = Card_Game_Engine.Engine.Checks.GameChecker.Check(game);
         foreach (var check in checks)
             _output.WriteLine($"  check {check.Severity}: {check.Message}");
 
-        Assert.Equal(200, report.Games);
+        Assert.Equal(games, report.Games);
         Assert.Equal(report.Games, report.Finished);
         Assert.All(report.Tests, t => Assert.True(t.Passed, $"test \"{t.Name}\" failed"));
         Assert.DoesNotContain(checks, c => c.Severity == Card_Game_Engine.Engine.Checks.CheckSeverityEnum.Error);

@@ -27,6 +27,10 @@ export class GridItem {
   layout?: string | null
   /** "any": players may take any card of this cell. */
   take?: string | null
+  /** v0.39: this viewer may drag the cell's cards into their own order (sent by the server). */
+  canReorder?: boolean
+  /** v0.39, Fill the table: this viewer's board draws its cards bigger (the game's board.biggerCards, sent by the server). */
+  mine?: boolean
   /** Where the board draws it (worked out after rotating the board for the viewer). */
   area?: CellArea
 }

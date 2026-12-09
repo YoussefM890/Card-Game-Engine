@@ -375,3 +375,30 @@
   text-shadow: none;
   pointer-events: none;
 }
+
+// v0.39: the board gives each row and column its own size (board-size.ts); the rows alternate with their gaps,
+// so the grid has no row gap of its own. A single square that shows one card (a pile) keeps a card-shaped frame
+// as big as a card on a middle square, centred in its space, however wide or high the square is.
+.grid-container.on-table.sized {
+  row-gap: 0;
+
+  .grid-item:not(.merged):not(.spread):not(.unused) {
+    width: auto;
+    height: min(100%, var(--card-h, var(--unit-h)));
+    max-width: 100%;
+    aspect-ratio: 3 / 4;
+    justify-self: center;
+    align-self: center;
+  }
+}
+
+// v0.39, Fill the table: one card size on the whole table, so a merged cell that shows one card (a pile) draws it
+// at that size too, centred in its space, instead of as big as the cell.
+.grid-container.on-table.sized.one-size .grid-item.merged:not(.spread):not(.unused) {
+  width: auto;
+  height: min(100%, var(--card-h));
+  max-width: 100%;
+  aspect-ratio: 3 / 4;
+  justify-self: center;
+  align-self: center;
+}

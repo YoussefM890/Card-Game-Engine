@@ -35,12 +35,14 @@ interface PlacedCard {
            [class.pickable]="isPickable(item)" [class.not-pickable]="isNotPickable(item)"
            [class.picked]="picked() !== null && picked() === item.card.id"
            [class.chosen]="chosenOrder(item) !== null"
-           [style.left.px]="item.place.x - item.place.width / 2" [style.top.px]="item.place.y - item.place.height / 2"
+           [class.can-drag]="canDrag(item)" [class.dragged]="dragged(item)"
+           [style.left.px]="left(item)" [style.top.px]="top(item)"
            [style.width.px]="item.place.width" [style.height.px]="item.place.height"
            [style.transform]="turn(item)"
-           [style.z-index]="item.z + (reordering().has(item.card.id ?? 0) || chosenOrder(item) !== null ? LIFTED : 0)"
+           [style.z-index]="item.z + (reordering().has(item.card.id ?? 0) || chosenOrder(item) !== null || dragged(item) ? LIFTED : 0)"
            (pointerenter)="onPoint(item.card, $event)" (pointerleave)="onPointAway(item.card)"
-           (click)="onClick(item, $event)">
+           (pointerdown)="onDown(item, $event)" (pointermove)="onMove($event)" (pointerup)="onUp($event)"
+           (pointercancel)="onCancel()" (click)="onClick(item, $event)">
         <app-card class="max" [card]="item.card"></app-card>
         @if (chosenOrder(item); as order) {
           <span class="pick-badge" aria-hidden="true">{{ order }}</span>
@@ -61,7 +63,8 @@ interface PlacedCard {
       </div>
     }
     @if (showCount()) {
-      <span class="count" [attr.title]="count() + ' cards'">{{ count() }}</span>
+      <span class="count" [attr.title]="count() + ' cards'"
+            [style.right.px]="countAt().right" [style.bottom.px]="countAt().bottom">{{ count() }}</span>
     }
   `,
   styleUrl: './cell-cards.component.scss',
@@ -81,6 +84,12 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   /** How many squares of the board the cell spans (a merged cell), and which way its cards face. */
   readonly span = input<{ cols: number, rows: number }>({cols: 1, rows: 1});
   readonly facing = input<Facing>('up');
+  /** v0.39: cards in a row across the cell (true) or sideways (false), decided by the board; null = by the cell's shape. */
+  readonly across = input<boolean | null>(null);
+  /** v0.39: one middle square of the board in px, the size a single card keeps (null = the cell's own squares). */
+  readonly unit = input<{ width: number, height: number } | null>(null);
+  /** v0.39: the table's one card size (height in px), or null for no limit (your own hand, older boards). */
+  readonly maxCard = input<number | null>(null);
   /**
    * Player actions (v0.38): the places of the cards that glow because they can be clicked to start an action or
    * picked for one (they look like cards that can be picked up; the others look as usual, never dimmed).
@@ -90,22 +99,62 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   readonly chosen = input<Map<number, number> | null>(null);
   /** A card was clicked: its id (0 for a face-down card) and its place in the cell (0 = the top card). */
   readonly cardClick = output<{ cardId: number, index: number, event: MouseEvent }>();
+  /** v0.39: the viewer may drag this cell's cards into their own order (the cell lets players reorder). */
+  readonly reorder = input<boolean>(false);
+  /** v0.39: a card was dragged to another place in the cell (toIndex: its new place, 0 = the top). */
+  readonly cardMove = output<{ cardId: number, toIndex: number }>();
 
   private size = signal({width: 0, height: 0});
   private observer: ResizeObserver | null = null;
 
+  /** The cards in the order the viewer sees when nothing is dragged: the cell's, or the order just dropped (until
+   * the server's answer arrives). Every drag counts places in this order. */
+  private shown = computed<Card[]>(() => inOrder(this.cards() ?? [], this.dropped()));
+
+  /** The cards in the order they are drawn: the shown order, or the order being dragged. */
+  private ordered = computed<Card[]>(() => {
+    const cards = this.shown();
+    const drag = this.drag();
+    return drag?.moved && drag.to !== drag.from ? inOrder(cards, moved(ids(cards), drag.from, drag.to)) : cards;
+  });
+
+  /** The places of the shown cards: where a dragged card would go is measured on these. */
+  private basePlaces = computed(() => this.layOut(this.shown()));
+
   readonly placed = computed<PlacedCard[]>(() => {
-    const cards = this.cards() ?? [];
+    const cards = this.ordered();
+    const places = this.layOut(cards);
+    // Face-down cards are counted from the bottom, so a card arriving on top is a new element.
+    return places.length ? cards.map((card, index) => ({
+      card, index, place: places[index], z: cards.length - index, key: card.id || `back-${cards.length - 1 - index}`,
+    })) : [];
+  });
+
+  private layOut(cards: Card[]) {
     const {width, height} = this.size();
     if (!cards.length || !width || !height) return [];
     const {cols, rows} = this.span();
-    const places = placeCards(this.layout(), cards.length, width, height, cards.map(c => c.id ?? 0),
-      {unitWidth: width / Math.max(1, cols), unitHeight: height / Math.max(1, rows), facing: this.facing()});
-    // Face-down cards are counted from the bottom, so a card arriving on top is a new element.
-    return cards.map((card, index) => ({
-      card, index, place: places[index], z: cards.length - index, key: card.id || `back-${cards.length - 1 - index}`,
-    }));
-  });
+    return placeCards(this.layout(), cards.length, width, height, cards.map(c => c.id ?? 0),
+      {
+        unitWidth: this.unit()?.width ?? width / Math.max(1, cols),
+        unitHeight: this.unit()?.height ?? height / Math.max(1, rows),
+        facing: this.facing(),
+        across: this.across() ?? undefined,
+        square: cols === 1 && rows === 1,
+        maxCard: this.maxCard() ?? undefined,
+      });
+  }
+
+  /**
+   * v0.39, dragging a card into another place (cells that let players reorder): the card follows the pointer
+   * and the others make room. It only starts once the pointer has moved a little, so a tap or a click still picks.
+   */
+  readonly drag = signal<{ id: number, from: number, to: number, startX: number, startY: number, x: number, y: number,
+    moved: boolean, pointer: number } | null>(null);
+  /** The order just dropped, kept until the server's answer arrives (then the cell's own order counts again). */
+  private dropped = signal<number[] | null>(null);
+  private droppedTimer: ReturnType<typeof setTimeout> | null = null;
+  private dragJustEnded = false;
 
   /**
    * The cards in the order their elements stand in the page: always the same order (by key), whatever the order
@@ -138,17 +187,47 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   private pointedAt = signal<number | null>(null);
   readonly shownFully = computed<PlacedCard | null>(() => {
     const id = this.pointedAt();
-    if (!id || !this.showHovered() || this.reordering().size || !this.spreadInOrder()) return null;
+    if (!id || !this.showHovered() || this.reordering().size || this.drag()?.moved || !this.spreadInOrder()) return null;
     return this.placed().find(item => item.card.id === id && item.card.isFaceUp) ?? null;
   });
   private spreadInOrder = computed(() => !['pile', 'scatter', null, undefined].includes(this.layout()));
+
+  /**
+   * v0.39: the count stands at the bottom-right corner of the cards themselves, not of the cell: with Fill the
+   * table a card is often much smaller than its cell. Px from the cell's right and bottom edges.
+   */
+  readonly countAt = computed(() => {
+    const {width, height} = this.size();
+    let right = 0, bottom = 0;
+    for (const {place} of this.placed()) {
+      const turn = place.rotate * Math.PI / 180;
+      const cos = Math.abs(Math.cos(turn)), sin = Math.abs(Math.sin(turn));
+      right = Math.max(right, place.x + (place.width * cos + place.height * sin) / 2);
+      bottom = Math.max(bottom, place.y + (place.width * sin + place.height * cos) / 2);
+    }
+    const inside = (edge: number, size: number) => Math.max(2, Math.min(size - edge - 6, size - 24));
+    return {right: inside(right, width), bottom: inside(bottom, height)};
+  });
 
   /** A hand-like layout shows how many cards it holds (most useful for someone else's hand). */
   readonly showCount = computed(() => this.count() > 1 && !['pile', 'scatter', null, undefined].includes(this.layout()));
 
   constructor() {
+    // The server's answer ends a dropped order: the cell in that order, or other cards in it. An older state that
+    // arrives first (bots' moves still showing) keeps it; a refused move shows the cell's order after a while.
     effect(() => {
-      const order = (this.cards() ?? []).map(card => card.id ?? 0);
+      const order = ids(this.cards() ?? []);
+      const dropped = untracked(() => this.dropped());
+      if (dropped) {
+        const same = order.length === dropped.length && order.every((id, i) => id === dropped[i]);
+        const others = order.length !== dropped.length || order.some(id => !dropped.includes(id));
+        if (same || others) untracked(() => this.endDropped());
+        // the viewer's own drop already stands where the server puts it (or still shows): nothing lifts
+        if (!others) {
+          this.lastOrder = order;
+          return;
+        }
+      }
       const last = this.lastOrder;
       this.lastOrder = order;
       const known = order.filter(id => id);
@@ -176,6 +255,7 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.observer?.disconnect();
     if (this.reorderTimer) clearTimeout(this.reorderTimer);
+    if (this.droppedTimer) clearTimeout(this.droppedTimer);
   }
 
   isPickable(item: PlacedCard): boolean {
@@ -212,8 +292,114 @@ export class CellCardsComponent implements OnInit, OnDestroy {
 
   /** Every card reports its click, face-down ones too (by their place: they have no id). */
   onClick(item: PlacedCard, event: MouseEvent) {
+    if (this.dragJustEnded) {
+      this.dragJustEnded = false; // the click that ends a drag is not a pick
+      return;
+    }
     this.cardClick.emit({cardId: item.card.id ?? 0, index: item.index, event});
   }
+
+  canDrag(item: PlacedCard): boolean {
+    return this.reorder() && !!item.card.id && (this.cards()?.length ?? 0) > 1;
+  }
+
+  dragged(item: PlacedCard): boolean {
+    const drag = this.drag();
+    return !!drag?.moved && drag.id === item.card.id;
+  }
+
+  /** A dragged card's corner follows the pointer; the others stand at their places. */
+  left(item: PlacedCard): number {
+    const drag = this.drag();
+    const x = this.dragged(item) ? drag!.x : item.place.x;
+    return x - item.place.width / 2;
+  }
+
+  top(item: PlacedCard): number {
+    const drag = this.drag();
+    const y = this.dragged(item) ? drag!.y : item.place.y;
+    return y - item.place.height / 2;
+  }
+
+  onDown(item: PlacedCard, event: PointerEvent) {
+    if (!this.canDrag(item) || event.button !== 0) return;
+    const at = this.pointAt(event);
+    // the card keeps the pointer from the press on: a quick swipe that leaves it at once still drags it
+    (event.currentTarget as HTMLElement | null)?.setPointerCapture?.(event.pointerId);
+    this.drag.set({id: item.card.id!, from: item.index, to: item.index, startX: at.x, startY: at.y,
+      x: item.place.x, y: item.place.y, moved: false, pointer: event.pointerId});
+  }
+
+  onMove(event: PointerEvent) {
+    const drag = this.drag();
+    if (!drag || drag.pointer !== event.pointerId) return;
+    const at = this.pointAt(event);
+    const far = Math.hypot(at.x - drag.startX, at.y - drag.startY) > (event.pointerType === 'mouse' ? 6 : 10);
+    if (!drag.moved && !far) return;
+    const base = this.basePlaces();
+    const start = base[drag.from];
+    // The card keeps the spot under the pointer where it was grabbed; it goes to the nearest place
+    const x = (start?.x ?? at.x) + at.x - drag.startX, y = (start?.y ?? at.y) + at.y - drag.startY;
+    let to = drag.from, best = Infinity;
+    base.forEach((place, i) => {
+      const d = Math.hypot(place.x - x, place.y - y);
+      if (d < best) [best, to] = [d, i];
+    });
+    this.drag.set({...drag, moved: true, x, y, to});
+  }
+
+  onUp(event: PointerEvent) {
+    const drag = this.drag();
+    if (!drag || drag.pointer !== event.pointerId) return;
+    this.drag.set(null);
+    if (!drag.moved) return;
+    this.dragJustEnded = true;
+    setTimeout(() => this.dragJustEnded = false, 0);
+    if (drag.to === drag.from) return;
+    this.dropped.set(moved(ids(this.shown()), drag.from, drag.to));
+    if (this.droppedTimer) clearTimeout(this.droppedTimer);
+    this.droppedTimer = setTimeout(() => this.endDropped(), DROPPED_MS);
+    this.cardMove.emit({cardId: drag.id, toIndex: drag.to});
+  }
+
+  onCancel() {
+    this.drag.set(null);
+  }
+
+  private endDropped() {
+    if (this.droppedTimer) clearTimeout(this.droppedTimer);
+    this.droppedTimer = null;
+    this.dropped.set(null);
+  }
+
+  /** The pointer in the cell's own px. */
+  private pointAt(event: PointerEvent): { x: number, y: number } {
+    const box = (this.host.nativeElement as HTMLElement).getBoundingClientRect();
+    return {x: event.clientX - box.left, y: event.clientY - box.top};
+  }
+}
+
+/** How long a dropped order waits for the server's answer (bots' moves may show first). */
+const DROPPED_MS = 8000;
+
+function ids(cards: Card[]): number[] {
+  return cards.map(c => c.id ?? 0);
+}
+
+/** The cards in the given order of ids (the cards as they are when the order doesn't fit them). */
+function inOrder(cards: Card[], order: number[] | null): Card[] {
+  if (!order || order.length !== cards.length) return cards;
+  const byId = new Map(cards.map(c => [c.id ?? 0, c]));
+  const result = order.map(id => byId.get(id));
+  return result.every(c => !!c) ? result as Card[] : cards;
+}
+
+/** The ids with the one at `from` taken out and put at `to`. */
+function moved(ids: number[], from: number, to: number): number[] {
+  const result = [...ids];
+  const [id] = result.splice(from, 1);
+  result.splice(to, 0, id);
+  return result;
 }
 
 /**

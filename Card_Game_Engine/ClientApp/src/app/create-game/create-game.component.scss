@@ -803,6 +803,10 @@
   color: var(--text-muted, var(--gray-600));
 }
 
+.tool-hint + .tool-title {
+  margin-top: 14px;
+}
+
 .layout-choices {
   margin-top: 10px;
   display: flex;

@@ -46,6 +46,9 @@ public class GridItem
     /// <summary>Which cards a player may take by hand.</summary>
     public CellTakeEnum Take { get; set; }
 
+    /// <summary>The players who see the cards may drag them into their own order (v0.39).</summary>
+    public bool Reorder { get; set; }
+
     public GridItem DeepCopy()
     {
         var newGridItem = new GridItem(Id, Visibility, new List<int>(VisibleTo), new List<int>(VisibleToTeams))
@@ -57,6 +60,7 @@ public class GridItem
             CoveredBy = CoveredBy,
             Layout = Layout,
             Take = Take,
+            Reorder = Reorder,
         };
         foreach (var card in Cards)
         {

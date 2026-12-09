@@ -1,3 +1,4 @@
+import {BoardSettings, normalizeBoard} from "../shared/functions/board-size";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, inject, DestroyRef} from '@angular/core';
 import {GridComponent} from "../_reusable-components/grid/grid.component";
@@ -149,6 +150,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Layout tool: what clicking a cell gives it. */
   layoutChoice = 'pile';
   takeChoice: 'top' | 'any' = 'top';
+  /** v0.39: players who see the cards may drag them into their own order (a spread layout only). */
+  reorderChoice = false;
   readonly layoutChoices = LAYOUT_CHOICES;
 
   /** What the chosen layout looks like, in words. */
@@ -869,6 +872,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       const parts = [
         cell?.layout ? (LAYOUT_CHOICES.find(l => l.value === cell.layout)?.display ?? cell.layout) : null,
         cell?.take === 'any' ? 'any card' : null,
+        cell?.reorder ? 'reorder' : null,
       ].filter(p => p);
       if (parts.length) badges[Number(key)] = parts.join(' · ');
     }
@@ -916,6 +920,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     const cell = grid[index] ?? newCell(index);
     if (this.layoutChoice === 'pile') delete cell.layout; else cell.layout = this.layoutChoice;
     if (this.takeChoice === 'top') delete cell.take; else cell.take = this.takeChoice;
+    if (this.reorderChoice && this.layoutChoice !== 'pile') cell.reorder = true; else delete cell.reorder;
     if (isPlainCell(cell)) delete grid[index]; else grid[index] = cell;
     this.saveGrid(grid);
   }
@@ -1031,6 +1036,23 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     const rows = this.heightControl.value || 1;
     return `calc((100vh - 230px) * ${(0.75 * cols / rows).toFixed(3)})`;
   }
+
+  /** The table's size settings (v0.39); every field at its default when the game has none. */
+  get board(): BoardSettings {
+    return this.gameForm.get('board')?.value ?? {fill: false, biggerCards: null, bestHeld: null};
+  }
+
+  /** Changes one table size setting; a game with them all at their defaults stores none (as before v0.39). */
+  setBoard(change: Partial<BoardSettings>) {
+    this.gameForm.get('board').setValue(normalizeBoard({...this.board, ...change}));
+  }
+
+  readonly biggerCardsChoices: { value: 'group' | 'none' | null, display: string }[] = [
+    {value: null, display: 'Only you'}, {value: 'group', display: 'You and your group'}, {value: 'none', display: 'None'},
+  ];
+  readonly bestHeldChoices: { value: 'upright' | 'side' | null, display: string }[] = [
+    {value: null, display: 'Any way'}, {value: 'upright', display: 'Upright'}, {value: 'side', display: 'On its side'},
+  ];
 
   get widthControl() {
     return this.gameForm.get('width');

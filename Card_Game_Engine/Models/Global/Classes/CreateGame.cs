@@ -33,6 +33,9 @@ public class CreateGame
     /// <summary>How the game looks by default (cosmetic only; players may pick their own look).</summary>
     public Card_Game_Engine.Engine.Appearance.GameAppearance? Appearance { get; set; }
 
+    /// <summary>How the table is sized on screen (outer ring, fill the table); null = as before v0.39.</summary>
+    public Card_Game_Engine.Engine.Appearance.BoardSettings? Board { get; set; }
+
     /// <summary>The game's own card pictures (a deck card shows one with face "pic:id"). Never part of the rules.</summary>
     public Card_Game_Engine.Engine.Appearance.GamePictures? Pictures { get; set; }
 

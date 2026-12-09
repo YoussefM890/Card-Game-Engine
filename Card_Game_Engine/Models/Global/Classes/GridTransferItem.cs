@@ -3,6 +3,12 @@ namespace Card_Game_Engine.Models.Global.Classes;
 public class GridTransferItem
 {
     public int Id { get; set; }
+
+    /// <summary>
+    /// v0.39, Fill the table: this viewer's board draws the cell's cards bigger than the table's one card size (the
+    /// game's board.biggerCards: by default a cell only this viewer may see, their hand).
+    /// </summary>
+    public bool Mine { get; set; }
     public CardTransfer? TopCard { get; set; } // Holds the top card at this grid position
 
     /// <summary>
@@ -33,4 +39,7 @@ public class GridTransferItem
 
     /// <summary>"any" when a player may take any card (the board lets them pick one); null = top card.</summary>
     public string? Take { get; set; }
+
+    /// <summary>v0.39: this viewer may drag the cell's cards into their own order (the cell's Reorder, and they see it).</summary>
+    public bool CanReorder { get; set; }
 }

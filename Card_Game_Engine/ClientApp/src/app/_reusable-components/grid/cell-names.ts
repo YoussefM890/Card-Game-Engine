@@ -86,12 +86,15 @@ function boxes(grid: GridItem[]): NameBox[] {
   return out;
 }
 
-/** The names to draw on a table of this size, for the cells as they are now. */
-export function tableNames(grid: GridItem[] | null, rows: number, cols: number): TableName[] {
+/**
+ * The names to draw on a table of this size, for the cells as they are now. With `holding`, as if every cell held
+ * cards: where a name may ever be drawn outside its cell (the board keeps room for it, so it doesn't jump).
+ */
+export function tableNames(grid: GridItem[] | null, rows: number, cols: number, holding = false): TableName[] {
   return boxes(grid ?? []).map(box => {
     const row = `${box.row} / span ${box.rows}`, col = `${box.col} / span ${box.cols}`;
     const key = `${box.row}:${box.col}:${box.rows}:${box.cols}`;
-    if (!box.cells.some(holdsCards)) {
+    if (!holding && !box.cells.some(holdsCards)) {
       // As on a card that shows its name: the largest size at which it fits one square, here up to a limit
       const size = Math.min(nameFontSize(box.text), INSIDE_MAX);
       const fits = (size / box.cols).toFixed(2);
@@ -111,4 +114,19 @@ export function tableNames(grid: GridItem[] | null, rows: number, cols: number):
     const fits = (100 / (LETTER * Math.max(box.text.length, 1))).toFixed(2);
     return {key, text: box.text, row, col, place, font: `clamp(${STRIP_MIN}px, ${fits}${unit}, ${STRIP_MAX}px)`};
   });
+}
+
+/**
+ * Which rows (0-based) may show a name on a strip under them, with the player's choice of names (v0.39): only
+ * those rows keep the gap for it. "empty" draws names inside empty cells only, "off" none.
+ */
+export function rowsWithNamesUnder(grid: GridItem[] | null, rows: number, cols: number, choice: string): boolean[] {
+  const under = Array(rows).fill(false);
+  if (choice === 'off' || choice === 'empty') return under;
+  for (const name of tableNames(grid, rows, cols, true)) {
+    if (name.place !== 'below') continue;
+    const [start, span] = name.row.split('/ span').map(n => parseInt(n, 10));
+    under[start + span - 2] = true;
+  }
+  return under;
 }

@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.39-table-sizes.json",
+    "version": "v0.39",
+    "title": "Table sizes: bigger cards, a board that fills the table",
+    "description": "Four seats on an 8x8 board laid out like a rummy table, to see v0.39's table sizes. The game's board settings (Board page, Table size): Fill the table lets the board use the table's whole width; rows and columns get room from what they hold (your own hand more, empty ones less) and every card on the table has one size; Bigger cards on each player's screen: Only you (your own hand; or You and your group, or None); Best on a phone held: on its side. A row keeps the gap for cell names only where a name is drawn under it (here the Discard pile's row). The stock in the corner keeps a middle card's size. Each seat has a fanned hand and 4 meld spots in front of it (tall ones for West and East, which the board turns so they look wide on their screen). Seat yourself (and bots, or more players), start, move cards by hand and press Draw. Switch the settings off on the Board page to compare with the old sizes."
+  },
+  {
     "file": "v0.38-card-actions.json",
     "version": "v0.38",
     "title": "Card actions: what clicking cards can do",

@@ -85,6 +85,9 @@ public class GameObject
     /// <summary>The game's default look; each player may override it on their own browser.</summary>
     public Card_Game_Engine.Engine.Appearance.GameAppearance? Appearance { get; set; }
 
+    /// <summary>How the table is sized on screen (v0.39); null = as before.</summary>
+    public Card_Game_Engine.Engine.Appearance.BoardSettings? Board { get; set; }
+
     /// <summary>
     /// What just happened to the cards (moves and shuffles), in order, for the board to animate before it shows
     /// this state. Only sent with the broadcast that follows the change, never on a resend.

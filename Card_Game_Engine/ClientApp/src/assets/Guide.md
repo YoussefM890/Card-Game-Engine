@@ -11,7 +11,7 @@ Welcome to the **Card Game Engine (CGE)**! This guide will help you navigate the
 - **Your name**: type the name the others will see. It is remembered in this browser.
 - **Create a new game**: opens a room with an empty game in the builder.
 - **Join**: paste a room ID or an invite link and click `Join`.
-- **Ready-made games**: a library of games that are ready to play (War, Blackjack, Hearts, Spades, Crazy Eights, Go Fish and more). Hearts, Spades, Old Maid, Blackjack and Crown & Sabotage hold each hand as a fan where you pick any card, and sort hands after the deal. Hearts starts each round with a pass of 3 cards: put 3 cards in your pass spot, and when everyone has, they all change hands together (left, right, across, no pass, then again). It also has the Queen of Spades (13 points), the 2 of Clubs leading and shooting the moon. Old Maid removes pairs by itself, and you draw an unseen card from the next player's hand. Blackjack shows each hand as a row, with the dealer's first card face down. Search by name, or filter by number of players and kind of game. `Play` opens a room with the game ready to invite friends; `Start from this` opens a copy in the builder to change it your way.
+- **Ready-made games**: a library of games that are ready to play (War, Blackjack, Hearts, Spades, Crazy Eights, Go Fish and more). Hearts, Spades, Old Maid, Blackjack and Crown & Sabotage hold each hand as a fan where you pick any card, and sort hands after the deal. Hearts starts each round with a pass of 3 cards: put 3 cards in your pass spot, and when everyone has, they all change hands together (left, right, across, no pass, then again). It also has the Queen of Spades (13 points), the 2 of Clubs leading and shooting the moon. Old Maid removes pairs by itself, and you draw an unseen card from the next player's hand. Blackjack shows each hand as a row, with the dealer's first card face down. Rummy 51 (four players, two decks and four jokers) gives each seat its own meld spots in front of it, fills the table and lets you drag your hand into your own order; it is made for a phone held on its side. Search by name, or filter by number of players and kind of game. `Play` opens a room with the game ready to invite friends; `Start from this` opens a copy in the builder to change it your way.
 - **My games**: every game you `Save & play` is kept in this browser: the last 20, plus any you pin. Each has `Play` and `Edit`, and the `⋮` menu has `Pin (keep for good)`, `Rename`, `Download` and `Delete`. A downloaded game can be read back with `Import / export`.
 - **Game pictures**: when you play a game from My games, the table is pictured after the first deal, twice more during the game and at the end. The game's card shows these pictures and flips through them when you hover it. A game never played shows a drawing of its board.
 
@@ -171,8 +171,18 @@ A cell can be bigger than one square, show all of its cards, and let players tak
     - **Grid**: neat rows filling the cell (a market)
     - **Cascade**: a column stepping down (solitaire)
 - **Players may take**: `The top card` (the default) or `Any card`. With any card, a player picks the card they want from the cell; move permissions still decide which ones are allowed, and the others are dimmed.
+- **Players may reorder** (spread-out layouts): players drag a card of the cell to another place in it to put their cards in their own order (a hand). The new order is kept by the game and everyone sees it; no rule runs and it is not a move.
 
 A typical hand: merge a row of squares, give it `Fan` and `Any card`, and paint it visible to its player only. The other players see the backs of the cards, so they know how many are left.
+
+#### Table Size
+
+The `Table size` box on the `Board` page decides how big the cards are. A game that leaves it alone looks as before.
+
+- **Fill the table**: the board uses the table's whole width and height instead of card-shaped squares. Rows and columns get room from what they hold (your own hand more, rows of `Not used` squares less) and every card on the table has one size, as big as the tightest cell allows.
+- **Bigger cards on each player's screen** (with Fill the table): `Only you` (the default: a cell only that player sees, such as their hand, gets bigger cards on their own screen), `You and your group` (also cells they see with other named players or their team, never cells everyone sees) or `None`.
+- **Best on a phone held**: `Any way` (the default), `Upright` or `On its side`. A player holding their phone the other way sees a small hint to turn it; the game still plays.
+- A row keeps the gap for cell names under it only where a name is drawn, so boards without names on every row get bigger cards by themselves.
 
 #### The Deck Page
 
@@ -768,6 +778,7 @@ The board is drawn on a card table.
 - **Undo**: in games that allow it, `Undo` in the dock takes back your last move or button press.
 - **When a rule doesn't work**: if a rule's formula, action or condition can't run while playing (e.g. a Move Cards with no target cell), it is skipped and the host sees a message once, saying which rule and why. The game goes on.
 - **Spectator Count**: The number of spectators is displayed in the interface.
+- **On a phone held on its side**: the table takes the whole screen, the banner stands at its left and the buttons at its right.
 
 ### Viewing Decks
 

@@ -195,6 +195,34 @@
               </div>
 
               <div class="tool-group">
+                <div class="tool-title">Table size</div>
+                <div class="visibility-buttons">
+                  <button (click)="setBoard({fill: !board.fill})" [class.selected]="!!board.fill" class="paint-btn">
+                    <mat-icon>{{ board.fill ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> Fill the table
+                  </button>
+                </div>
+                <div class="tool-hint">Fill the table: the board uses the whole table. Every card on the table has one size; rows and columns get room from what they hold.</div>
+                @if (board.fill) {
+                  <div class="tool-title small">Bigger cards on each player's screen</div>
+                  <div class="visibility-buttons">
+                    @for (choice of biggerCardsChoices; track choice.display) {
+                      <button (click)="setBoard({biggerCards: choice.value})" [class.selected]="(board.biggerCards ?? null) === choice.value"
+                              class="paint-btn">{{ choice.display }}</button>
+                    }
+                  </div>
+                  <div class="tool-hint">Only you: cells only that player sees (their hand). You and your group: cells they see with other named players or their team (never cells everyone sees).</div>
+                }
+                <div class="tool-title small">Best on a phone held</div>
+                <div class="visibility-buttons">
+                  @for (choice of bestHeldChoices; track choice.display) {
+                    <button (click)="setBoard({bestHeld: choice.value})" [class.selected]="(board.bestHeld ?? null) === choice.value"
+                            class="paint-btn">{{ choice.display }}</button>
+                  }
+                </div>
+                <div class="tool-hint">Players holding their phone the other way see a hint to turn it.</div>
+              </div>
+
+              <div class="tool-group">
                 <div class="tool-title">Paint who sees a cell</div>
                 <div class="visibility-buttons">
                   @for (visibility of visibilityOptions; track visibility.value) {
@@ -270,6 +298,10 @@
                         <option value="top">The top card</option>
                         <option value="any">Any card</option>
                       </select>
+                    </label>
+                    <label class="check-choice" title="Players who see the cards drag them into their own order (a hand). Everyone sees the new order; no rule sees it.">
+                      <input type="checkbox" [(ngModel)]="reorderChoice" [disabled]="layoutChoice === 'pile'">
+                      Players may reorder
                     </label>
                     <div class="tool-hint">{{ layoutHint }}</div>
                   </div>

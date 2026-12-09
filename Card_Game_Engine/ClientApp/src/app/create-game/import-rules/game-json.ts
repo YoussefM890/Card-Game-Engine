@@ -1,3 +1,4 @@
+import {normalizeBoard} from "../../shared/functions/board-size";
 import {Appearance} from "../../shared/services/theme.service";
 import {normalizeCardColumns} from "../namespace/classes/card-columns";
 import {normalizePictures} from "../namespace/classes/card-pictures";
@@ -146,6 +147,7 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any) {
   form.get('permissions').setValue(normalizePermissions(data.permissions));
   form.get('name').setValue(typeof data.name === 'string' ? data.name : '');
   form.get('appearance').setValue(normalizeAppearance(data.appearance));
+  form.get('board')?.setValue(normalizeBoard(data.board));
   form.get('allowUndo').setValue(data.allowUndo === true);
   form.get('tests').setValue(Array.isArray(data.tests) ? data.tests.filter(t => typeof t?.formula === 'string') : []);
 

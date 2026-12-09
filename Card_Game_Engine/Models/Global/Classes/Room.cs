@@ -271,6 +271,9 @@ public class Room
 
     public Card_Game_Engine.Engine.Appearance.GameAppearance? Appearance { get; set; }
 
+    /// <summary>How the table is sized on screen (v0.39); null = as before.</summary>
+    public Card_Game_Engine.Engine.Appearance.BoardSettings? Board { get; set; }
+
     /// <summary>Who may move cards by hand (permissions module; empty when the module is off).</summary>
     public Card_Game_Engine.Engine.Permissions.MovePermissionSettings Permissions { get; set; } = new();
 
@@ -321,6 +324,7 @@ public class Room
         _reportedProblems.Clear();
         PendingProblems.Clear();
         Appearance = createGame.Appearance;
+        Board = createGame.Board;
         // Kept as cleaned, so a restart or the host's reload gets the same pictures back
         createGame.Pictures = Pictures = Card_Game_Engine.Engine.Appearance.GamePictures.Clean(createGame.Pictures, setupProblems);
         FormulaNames = Expression.MultiWordNames(Players, Teams, Variables.Concat(Columns.All));
@@ -473,6 +477,7 @@ public class Room
             return new GridTransferItem
             {
                 Id = item.Id,
+                Mine = ShowsBigger(item, playerId),
                 TopCard = topCard == null ? null : shown?[0] ?? Seen(topCard),
                 Cards = shown,
                 Count = item.Cards.Count,
@@ -483,8 +488,29 @@ public class Room
                 CoveredBy = item.CoveredBy,
                 Layout = item.Layout == CellLayoutEnum.Pile ? null : CellLayouts.Name(item.Layout),
                 Take = item.Take == CellTakeEnum.Top ? null : CellLayouts.Name(item.Take),
+                CanReorder = CanReorder(item, playerId),
             };
         }).ToList();
+    }
+
+    /// <summary>
+    /// v0.39, Fill the table: whether this viewer's board draws the cell's cards bigger (BoardSettings.BiggerCards):
+    /// a cell only they may see ("mine", the default), or one they may see with other named players or a team
+    /// ("group"). A cell everyone sees never counts.
+    /// </summary>
+    private bool ShowsBigger(GridItem item, int? playerId)
+    {
+        if (Board is not { Fill: true } || playerId is not int me || item.Visibility != GridItemVisibility.Specific)
+            return false;
+        var seers = Players.Where(p => item.VisibleTo.Contains(p.Id) || (GetTeamOf(p.Id) is { } team && item.VisibleToTeams.Contains(team)))
+            .Select(p => p.Id).ToHashSet();
+        if (!seers.Contains(me)) return false;
+        return (Board.BiggerCards ?? "mine") switch
+        {
+            "group" => true,
+            "none" => false,
+            _ => seers.Count == 1,
+        };
     }
 
     /// <summary>
@@ -551,6 +577,36 @@ public class Room
             },
             _ => true,
         };
+    }
+
+    /// <summary>
+    /// v0.39: a player may drag the cards of a cell into their own order when the cell lets players reorder, spreads
+    /// its cards (a pile shows only its top) and the player sees the cell's cards.
+    /// </summary>
+    public bool CanReorder(GridItem cell, int? playerId) =>
+        cell.Reorder && playerId is int p && CellLayouts.ShowsSeveral(cell.Layout) && cell.Visibility switch
+        {
+            GridItemVisibility.Visible => true,
+            GridItemVisibility.Hidden => false,
+            _ => SeesSpecific(cell.VisibleTo, cell.VisibleToTeams, p),
+        };
+
+    /// <summary>
+    /// v0.39: a player drags one card of a cell to another place in it (0 = the top). Not a move: no rule sees
+    /// it and it isn't undone on its own. False (nothing changed) when the player may not, or the card isn't there.
+    /// </summary>
+    public bool ReorderCard(int playerId, int cellId, int cardId, int toIndex)
+    {
+        if (cellId < 0 || cellId >= Grid.Count || !CanReorder(Grid[cellId], playerId)) return false;
+        var cards = Grid[cellId].Cards;
+        var from = cards.FindIndex(c => c.Id == cardId);
+        if (from < 0) return false;
+        var to = Math.Clamp(toIndex, 0, cards.Count - 1);
+        if (to == from) return false;
+        var card = cards[from];
+        cards.RemoveAt(from);
+        cards.Insert(to, card);
+        return true;
     }
 
     private bool SeesSpecific(List<int> players, List<int> teams, int? playerId) =>

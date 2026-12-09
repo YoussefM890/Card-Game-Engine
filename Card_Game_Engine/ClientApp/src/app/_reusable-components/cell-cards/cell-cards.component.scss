@@ -30,6 +30,19 @@
   transition: left 0.26s ease, top 0.26s ease, transform 0.26s ease, translate 0.15s ease, filter 0.15s ease;
 }
 
+// v0.39: cards you may drag into your own order. A finger drags them instead of scrolling the page; the card
+// being dragged follows the pointer at once (no slide) and floats over the others.
+.placed.can-drag {
+  touch-action: none;
+  cursor: grab;
+}
+
+.placed.dragged {
+  transition: none;
+  cursor: grabbing;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45));
+}
+
 // Hovering a card you may pick lifts it a little so you can see which one you'll take; other cards never move.
 .placed.pickable:hover, .shown-fully.pickable {
   translate: 0 -8%;

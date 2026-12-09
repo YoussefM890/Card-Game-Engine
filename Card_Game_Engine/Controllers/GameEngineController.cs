@@ -316,6 +316,30 @@ public class GameEngineController : Hub
         });
     }
 
+    /// <summary>
+    /// v0.39: the player drags a card of a cell that lets players reorder to another place in it (0 = the top).
+    /// The order is kept on the server and everyone gets it; no rule runs.
+    /// </summary>
+    public async Task ReorderCard(int cell, int cardId, int toIndex)
+    {
+        var room = _roomsService.GetRoomByUserId(Me);
+        if (room == null) return;
+
+        await room.Gate.WaitAsync();
+        try
+        {
+            if (await RefusedWhilePaused(room)) return;
+            if (room.GetPlayerIdForUser(Me) is not { } player) return;
+            // the gate is held here: publish directly (BroadcastGameObject takes the gate itself)
+            if (room.ReorderCard(player, cell, cardId, toIndex)) await PublishGame(room);
+            else await _broadcast.GameObjectTo(room, Me); // out of date: the player gets the board again
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+    }
+
     private async Task Picking(Func<Room, int, PickResult> step)
     {
         var room = _roomsService.GetRoomByUserId(Me);

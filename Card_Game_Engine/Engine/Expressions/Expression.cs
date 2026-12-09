@@ -238,13 +238,27 @@ public static class Expression
             System.Text.RegularExpressions.Regex.Replace(text ?? "", "\"[^\"]*\"", ""), @"\badds\s*\(",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-    public static ExprValue Evaluate(string text, ExpressionContext context)
+    public static ExprValue Evaluate(string text, ExpressionContext context) =>
+        Parsed(text, context.Room.FormulaNames).Evaluate(context);
+
+    // Parsed formulas, per list of known names (a game's; a new list when a game is loaded, and the old list's
+    // formulas go with it). A parsed formula keeps no state, so rooms and threads share it. Bots and the board
+    // work out the same formulas over and over (a pick's condition for every card), so each is parsed once.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object,
+        System.Collections.Concurrent.ConcurrentDictionary<string, Node>> ParsedByNames = new();
+
+    private static readonly object NoNames = new();
+
+    private static Node Parsed(string text, IReadOnlyList<string>? names)
     {
-        text = QuoteKnownNames(text, context.Room.FormulaNames);
-        var parser = new Parser(Tokenize(text), text);
-        var node = parser.ParseExpression();
-        parser.ExpectEnd();
-        return node.Evaluate(context);
+        var cache = ParsedByNames.GetValue(names ?? NoNames, _ => new());
+        if (cache.TryGetValue(text, out var node)) return node;
+        var quoted = QuoteKnownNames(text, names);
+        var parser = new Parser(Tokenize(quoted), quoted);
+        node = parser.ParseExpression();
+        parser.ExpectEnd(); // a formula that doesn't parse throws every time and is never kept
+        if (cache.Count < 20000) cache[text] = node;
+        return node;
     }
 
     /// <summary>

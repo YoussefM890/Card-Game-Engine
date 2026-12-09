@@ -22,6 +22,8 @@ import {SignalRService} from "../shared/services/signalr.service";
 import {UserInfo} from "../shared/models/classes/user-info";
 import {NavComponent} from "../_reusable-components/nav/nav.component";
 import {generateGridDimensionsFromHeight} from "../_reusable-components/grid/namespace/functions";
+import {boardTracks, BoardTracks, tableCardHeight, trackContent} from "../shared/functions/board-size";
+import {rowsWithNamesUnder} from "../_reusable-components/grid/cell-names";
 import {Subscription} from "rxjs";
 import {MatDialog} from "@angular/material/dialog";
 import {
@@ -40,6 +42,9 @@ import {ALL_STEPS, AnimationClockService} from "./namespace/animation-clock.serv
 import {CardMotion, CardMotionKind} from "./namespace/classes/game";
 import {PickingView} from "./namespace/classes/picking";
 import {ActionStartEnum} from "../create-game/namespace/classes/manual-trigger";
+
+/** Room over the board-wrap's padding for a top cell's name strip (px). */
+const NAME_STRIP = 22;
 
 @Component({
   selector: 'app-play-game',
@@ -80,6 +85,25 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   manualTriggers: ManualTrigger[] = [];
   userInfo: UserInfo;
   gridStyles = {};
+
+  /**
+   * v0.39: a phone held the other way than the game is best played: a hint to turn it (never blocks play). A
+   * phone: a touch screen whose short side is under 600 px (the device's screen: a page wider than the screen
+   * zooms out, so the window's own size can't tell).
+   */
+  get turnPhoneHint(): string | null {
+    const best = this.game?.board?.bestHeld;
+    if (!best || best === 'any' || typeof window === 'undefined') return null;
+    const phone = window.matchMedia?.('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+    if (!phone) return null;
+    const upright = window.matchMedia('(orientation: portrait)').matches;
+    if (best === 'side' && upright) return 'This game is best with your phone on its side';
+    if (best === 'upright' && !upright) return 'This game is best with your phone upright';
+    return null;
+  }
+
+  /** v0.39: each row's and column's size on this screen (board-size.ts). */
+  tracks: BoardTracks | null = null;
 
   /** Hand moves this user may make now, by the cell the card is taken from. */
   movesBySource = new Map<number, MoveTarget[]>();
@@ -159,7 +183,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   constructor() {
     this.look = this.themeService.current;
-    this.lookSub = this.themeService.appearance$.subscribe(look => this.look = look);
+    this.lookSub = this.themeService.appearance$.subscribe(look => {
+      const names = this.look?.cellNames;
+      this.look = look;
+      if (look.cellNames !== names) this.positionGrid(); // rows keep room for names only where they are drawn
+    });
   }
 
   ngAfterViewInit(): void {
@@ -241,33 +269,42 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.signalrService.invokeExplicitTrigger(TriggerEnum.GameStart);
   }
 
-  /** Sizes the board to fit the table (cells are cards: 3 wide by 4 high), leaving room for banner and dock. */
+  /**
+   * Sizes the board to fit the table, leaving room for banner and dock: each row and column as the game's board
+   * settings say (board-size.ts; without them every square is card-shaped, 3 wide by 4 high, as before v0.39).
+   */
   positionGrid() {
     const table = this.tableEl?.nativeElement;
     if (!table || !this.cols || !this.rows) {
       this.gridStyles = generateGridDimensionsFromHeight(this.cols, this.rows, 0.8, 1.25, 0.8, 0);
       return;
     }
-    // Same gaps as the grid's table style: rows leave room for the cell names under the cards.
-    const colGap = 8;
-    const rowGap = 22;
-    const availableWidth = Math.max(120, table.clientWidth - 120);
-    // 208 px leaves room for the banner, a top cell's name strip and a one-line button row; a row that wraps (many buttons) takes more,
-    // and the board stays centred, so it gives up twice the extra height (it never covers the bottom hand).
+    // The board-wrap's padding keeps room for the banner, a top cell's name strip and a one-line button row (or, on a
+    // phone held on its side, for the banner and buttons at the sides): measured, so the styles decide it alone.
+    const wrap = table.querySelector('.board-wrap') as HTMLElement | null;
+    const pad = wrap ? getComputedStyle(wrap) : null;
+    const px = (v: string | undefined, fallback: number) => (v ? parseFloat(v) : NaN) || fallback;
+    const padX = px(pad?.paddingLeft, 60) + px(pad?.paddingRight, 60);
+    const padY = px(pad?.paddingTop, 90) + px(pad?.paddingBottom, 96) + NAME_STRIP;
+    // A button row that wraps (many buttons) takes more, and the board stays centred, so it gives up twice the extra
+    // height (it never covers the bottom hand). Buttons standing at the side take no height.
     const dock = table.querySelector('.dock') as HTMLElement | null;
     if (dock) this.resizeObserver?.observe(dock);
-    const extraDock = Math.max(0, (dock?.offsetHeight ?? 0) - 42);
-    const availableHeight = Math.max(120, table.clientHeight - 208 - 2 * extraDock);
-    const cellWidth = Math.min(
-      (availableWidth - colGap * (this.cols - 1)) / this.cols,
-      ((availableHeight - rowGap * (this.rows - 1)) / this.rows) * 3 / 4,
-      150,
-    );
-    const cellHeight = cellWidth * 4 / 3;
-    this.gridStyles = {
-      width: `${cellWidth * this.cols + colGap * (this.cols - 1)}px`,
-      height: `${cellHeight * this.rows + rowGap * (this.rows - 1)}px`,
-    };
+    const dockAtSide = !!dock && getComputedStyle(dock).flexDirection === 'column';
+    const extraDock = dockAtSide ? 0 : Math.max(0, (dock?.offsetHeight ?? 0) - 42);
+    const availableWidth = Math.max(120, table.clientWidth - padX);
+    const availableHeight = Math.max(120, table.clientHeight - padY - 2 * extraDock);
+    // Rows keep room for a cell name under them only where one may be drawn (v0.39)
+    const gapUnder = rowsWithNamesUnder(this.grid, this.rows, this.cols, this.look?.cellNames ?? 'always');
+    const board = this.game?.board ?? null;
+    // With Fill the table, rows and columns get room from what they hold, and every cell but the bigger-cards ones
+    // (your own hand, by default) shows the same card size (board-size.ts)
+    const content = board?.fill ? trackContent(this.grid, this.rows, this.cols) : null;
+    const tracks = boardTracks(this.cols, this.rows, board, gapUnder, availableWidth, availableHeight, content);
+    if (board?.fill) tracks.cardHeight = tableCardHeight(tracks, this.grid);
+    if (JSON.stringify(tracks) === JSON.stringify(this.tracks)) return;
+    this.tracks = tracks;
+    this.gridStyles = {width: `${tracks.width}px`, height: `${tracks.height}px`};
   }
 
   /** Cells this player may pick a card up from now. */
@@ -397,6 +434,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   /** A card clicked in a spread-out cell: by its place (0 = the top card); face-down cards have id 0. */
+  /** v0.39: a card of a cell that lets players reorder was dragged to another place (the server keeps the order). */
+  reorderCard(cell: number, cardId: number, toIndex: number) {
+    this.signalrService.reorderCard(cell, cardId, toIndex);
+  }
+
   onCardClick(cell: GridItem, cardId: number, index: number) {
     if (this.animating) return;
     this.boardClick(cell, index, cardId || null);
@@ -817,8 +859,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.cols != gameObject.width || this.rows != gameObject.height) {
       this.cols = gameObject.width;
       this.rows = gameObject.height;
-      this.positionGrid();
     }
+    // Board settings and cell names may differ from the last game (unchanged sizes are kept as they are)
+    this.positionGrid();
   }
 
   /**

@@ -33,8 +33,7 @@
     "pictures": [
       "pictures/crown-sabotage-1.webp",
       "pictures/crown-sabotage-2.webp",
-      "pictures/crown-sabotage-3.webp",
-      "pictures/crown-sabotage-4.webp"
+      "pictures/crown-sabotage-3.webp"
     ],
     "added": "2026-12-03"
   },
@@ -50,8 +49,7 @@
       "solo"
     ],
     "pictures": [
-      "pictures/blackjack-1.webp",
-      "pictures/blackjack-2.webp"
+      "pictures/blackjack-1.webp"
     ],
     "added": "2026-12-03"
   },
@@ -126,8 +124,7 @@
     ],
     "pictures": [
       "pictures/old-maid-1.webp",
-      "pictures/old-maid-2.webp",
-      "pictures/old-maid-3.webp"
+      "pictures/old-maid-2.webp"
     ],
     "added": "2026-12-03"
   },
@@ -225,5 +222,25 @@
       "pictures/chkobba-3.webp"
     ],
     "added": "2026-12-07"
+  },
+  {
+    "id": "rummy-51",
+    "file": "rummy-51.json",
+    "title": "Rummy 51",
+    "description": "The Tunisian rummy for four, with two decks and four jokers. Draw from the stock or the discard pile, lay down sets and runs on your own four spots (a joker stands for any card), add to any meld, take a joker back with the card it stands for (in a set: the cards that complete it), and discard. Nobody lays down in the first lap. Your first melds must reach 51 in one turn, and every later opening of the round must beat the best one so far. You may not discard a card that fits a meld on the table (your last card excepted); with every card laid down, the discard may come off an end of your own meld of four or more. Drag your hand into your own order. Go out to win the round; the others count what is left in their hands (joker 50, never opened 100). At 801 you are out; the last two players win. Settings: Mistakes (Tolerant or Penalty), Winner Points, Lose At, Open With.",
+    "players": 4,
+    "teams": 0,
+    "tags": [
+      "rummy",
+      "sets and runs",
+      "jokers",
+      "hand fans"
+    ],
+    "pictures": [
+      "pictures/rummy-51-1.webp",
+      "pictures/rummy-51-2.webp",
+      "pictures/rummy-51-3.webp"
+    ],
+    "added": "2026-12-09"
   }
 ]

@@ -1,3 +1,4 @@
+import {BoardSettings} from "../../../shared/functions/board-size";
 import {Appearance} from "../../../shared/services/theme.service";
 import {Card} from "./card";
 import {Rule} from "../../../_reusable-components/rule/namespace/classes/rule";
@@ -37,6 +38,7 @@ export class Game {
   name?: string
   /** How the game looks by default: theme, table, card back and face (each player may change it for themselves). */
   appearance?: Appearance
+  board?: BoardSettings | null // v0.39: how the table is sized (outer ring, fill the table); null = as before
   /** Players may undo their last move or button press (the host anyone's). */
   allowUndo?: boolean
   /** The creator's tests, checked when the game is simulated (Test page). */

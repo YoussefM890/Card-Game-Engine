@@ -1,6 +1,8 @@
 <div
   [class.on-table]="onTable()"
-  [ngStyle]="{'grid-template-columns': 'repeat(' + cols() + ', 1fr)', 'grid-template-rows': 'repeat(' + rows() + ', 1fr)'}"
+  [class.sized]="!!tracks()"
+  [class.one-size]="!!tracks()?.cardHeight"
+  [ngStyle]="template()"
   class="grid-container"
 >
   @if (mode === GridDisplayMode.DECK) {
@@ -29,10 +31,15 @@
           <app-cell-cards [cards]="gridItem.cards" [layout]="gridItem.layout ?? null" [count]="gridItem.count ?? 0"
                           [span]="{cols: gridItem.area?.cols ?? 1, rows: gridItem.area?.rows ?? 1}"
                           [facing]="facing(gridItem)"
+                          [across]="across(gridItem)"
+                          [unit]="unit()"
+                          [maxCard]="maxCard(gridItem)"
                           [pickable]="pickableCards()?.get(gridItem.id) ?? null"
                           [picked]="pickedCard()?.cell === gridItem.id ? pickedCard()!.cardId : null"
                           [glow]="pickGlow()?.get(gridItem.id) ?? null"
                           [chosen]="chosen()?.get(gridItem.id) ?? null"
+                          [reorder]="!!gridItem.canReorder"
+                          (cardMove)="cardMove.emit({cell: gridItem, cardId: $event.cardId, toIndex: $event.toIndex})"
                           (cardClick)="onCardClick(gridItem, $event.cardId, $event.index, $event.event)"></app-cell-cards>
         } @else if (gridItem.topCard) {
           <app-card class="max" [card]="gridItem.topCard"></app-card>
@@ -48,7 +55,7 @@
     <!-- The table's cell names: inside an empty cell, on a strip outside a cell that holds cards (cell-names.ts) -->
     @if (onTable()) {
       @for (name of names(); track name.key) {
-        <div [class]="'cell-name ' + name.place" [style.grid-row]="name.row" [style.grid-column]="name.col"
+        <div [class]="'cell-name ' + name.place" [style.grid-row]="nameRow(name.row)" [style.grid-column]="name.col"
              aria-hidden="true">
           <span class="name-box"><span class="name-text" [style.font-size]="name.font">{{ name.text }}</span></span>
         </div>

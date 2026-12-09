@@ -129,6 +129,13 @@ A grid key may name several cells that share the entry: a range `"8-12"`, a list
   `cascade` (a column stepping down, solitaire).
 - `"take": "any"`: players may pick any card of the cell (default `top`: only the top card). Use it for hands and
   markets; the layout should show the cards (fan, row, grid, cascade), not `pile` or `scatter`.
+- `"reorder": true` (optional): the players who see the cell's cards may drag them into their own order (a hand in
+  a rummy). Everyone sees the new order; no rule sees it. Only with a layout that shows the cards.
+
+The game's `"board"` (optional, leave it out for the usual table): `{"fill": true}` makes the board use the whole
+table, with one card size on the table and each player's own hand bigger (`"biggerCards"`: `"mine"` default,
+`"group"` for cells a player sees with their team or named players, `"none"`). `"bestHeld": "upright"` or `"side"`
+shows a "turn your phone" hint to phone players holding it the other way.
 
 Cards take their cell's visibility when they land (Move Cards' default "Cell"). A Move Cards action can give the
 moved cards their own visibility instead: `"visibleTo"` players and/or `"visibleToTeams"` teams (they add up), e.g.

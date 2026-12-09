@@ -262,3 +262,10 @@
     }
   }
 }
+
+// v0.39: a phone held on its side is about 390 px high; the bar takes less of it (the table needs the height).
+@media (max-height: 500px) and (orientation: landscape) {
+  .nav-bar {
+    zoom: 0.7;
+  }
+}

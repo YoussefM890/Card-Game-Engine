@@ -142,6 +142,7 @@ public class GameBroadcaster
                 ? undo.Text
                 : null,
             Appearance = room.Appearance,
+            Board = room.Board,
             Motions = withMotions ? room.GetTransferMotions(userId) : new(),
         };
     }

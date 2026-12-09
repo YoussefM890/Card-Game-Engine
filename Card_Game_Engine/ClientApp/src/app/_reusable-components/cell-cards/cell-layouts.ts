@@ -22,6 +22,18 @@ export interface LayoutContext {
   unitWidth: number;
   unitHeight: number;
   facing: Facing;
+  /**
+   * Whether a row or fan runs across the cell (cards upright) or down it (cards sideways), as the board decides
+   * (v0.39, board-size.ts `isAcross`), so it is the same on every screen. Missing: by the cell's shape on screen.
+   */
+  across?: boolean;
+  /** The cell is a single square (not merged): a pile there keeps the middle squares' card size. */
+  square?: boolean;
+  /**
+   * v0.39, Fill the table: the table's one card size (a card's height in px): no card is drawn bigger, so every
+   * cell's cards are the same size and a bigger cell only gives them more room. Missing: no limit.
+   */
+  maxCard?: number;
 }
 
 /**
@@ -36,13 +48,19 @@ export type CellLayoutFn = (count: number, width: number, height: number, ids: n
 const RATIO = 3 / 4;
 
 /** The biggest upright card that fits a box, a little smaller than the box. */
-function fit(width: number, height: number, margin = 0.92): { w: number, h: number } {
-  const h = Math.min(height, width / RATIO) * margin;
+function fit(width: number, height: number, margin = 0.92, cap = Infinity): { w: number, h: number } {
+  const h = Math.min(Math.min(height, width / RATIO) * margin, cap);
   return {w: h * RATIO, h};
 }
 
-const pile: CellLayoutFn = (count, width, height) => {
-  const {w, h} = fit(width, height, 1);
+/**
+ * A neat pile. On a single square it keeps the size of a card on a middle square, however big that square is (a
+ * corner of the outer ring); a merged cell's pile fills the cell.
+ */
+const pile: CellLayoutFn = (count, width, height, _ids, context) => {
+  const {w, h} = context.square
+    ? fit(Math.min(width, context.unitWidth), Math.min(height, context.unitHeight), 1, context.maxCard)
+    : fit(width, height, 1, context.maxCard);
   return Array.from({length: count}, () => ({x: width / 2, y: height / 2, width: w, height: h, rotate: 0}));
 };
 
@@ -61,7 +79,7 @@ function wobble(id: number, salt: number): number {
  * slides to its own spot when the next card lands on it.
  */
 const scatter: CellLayoutFn = (count, width, height, ids, context) => {
-  const {w, h} = fit(Math.min(width, context.unitWidth), Math.min(height, context.unitHeight), 0.8);
+  const {w, h} = fit(Math.min(width, context.unitWidth), Math.min(height, context.unitHeight), 0.8, context.maxCard);
   const spreadX = (width - w) / 2;
   const spreadY = (height - h) / 2;
   return ids.slice(0, count).map((id, i) => {
@@ -92,10 +110,10 @@ function sideways(places: CardPlace[], W: number, H: number, facing: Facing): Ca
  * the row runs top to bottom and its cards lie sideways, tops towards the middle, as a fan's do.
  */
 const row: CellLayoutFn = (count, width, height, _ids, context) => {
-  const across = width >= height;
+  const across = context.across ?? width >= height;
   const W = across ? width : height;
   const H = across ? height : width;
-  const {w, h} = fit(W, H);
+  const {w, h} = fit(W, H, 0.92, context.maxCard);
   const step = count > 1 ? Math.min(w * 1.06, (W - w) / (count - 1)) : 0;
   const start = (W - (w + step * (count - 1))) / 2 + w / 2;
   const places = Array.from({length: count}, (_, i) =>
@@ -108,10 +126,10 @@ const row: CellLayoutFn = (count, width, height, _ids, context) => {
  * sideways (a player sitting at the side).
  */
 const fan: CellLayoutFn = (count, width, height, _ids, context) => {
-  const across = width >= height;
+  const across = context.across ?? width >= height;
   const W = across ? width : height;
   const H = across ? height : width;
-  const {w, h} = fit(W, H, 0.82);
+  const {w, h} = fit(W, H, 0.82, context.maxCard);
   const spread = Math.min(30, 4 + count * 3); // degrees from the middle to each end
   const step = count > 1 ? Math.min(w * 0.75, (W - w * 1.2) / (count - 1)) : 0;
   const start = W / 2 - (step * (count - 1)) / 2;
@@ -132,12 +150,12 @@ const fan: CellLayoutFn = (count, width, height, _ids, context) => {
 };
 
 /** Neat rows filling the area, oldest first, with the biggest cards that fit. */
-const grid: CellLayoutFn = (count, width, height) => {
+const grid: CellLayoutFn = (count, width, height, _ids, context) => {
   if (count === 0) return [];
   let best = {cols: 1, rows: count, w: 0, h: 0};
   for (let cols = 1; cols <= count; cols++) {
     const rows = Math.ceil(count / cols);
-    const {w, h} = fit(width / cols, height / rows, 0.9);
+    const {w, h} = fit(width / cols, height / rows, 0.9, context.maxCard);
     if (h > best.h) best = {cols, rows, w, h};
   }
   const cellW = width / best.cols;
@@ -153,8 +171,8 @@ const grid: CellLayoutFn = (count, width, height) => {
 };
 
 /** A column stepping down, every card's top edge showing, the newest at the bottom (solitaire). */
-const cascade: CellLayoutFn = (count, width, height) => {
-  const {w, h} = fit(width, height / (count > 1 ? 1.6 : 1));
+const cascade: CellLayoutFn = (count, width, height, _ids, context) => {
+  const {w, h} = fit(width, height / (count > 1 ? 1.6 : 1), 0.92, context.maxCard);
   const step = count > 1 ? Math.min(h * 0.28, (height - h) / (count - 1)) : 0;
   const top = (height - (h + step * (count - 1))) / 2 + h / 2;
   return Array.from({length: count}, (_, i) => ({

@@ -83,6 +83,7 @@ public class CardContainerService
                 else problems.Add($"Cell {cell.Id}: \"{gridItem!.Layout}\" is not a layout (pile, scatter, fan, row, grid, cascade).");
                 if (CellLayouts.TryParseTake(gridItem?.Take, out var take)) cell.Take = take;
                 else problems.Add($"Cell {cell.Id}: take is \"{gridItem!.Take}\"; it can be top or any.");
+                cell.Reorder = gridItem?.Reorder == true;
                 _grid.Add(cell);
             }
         }

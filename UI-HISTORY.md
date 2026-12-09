@@ -4,6 +4,23 @@ The app's look, version by version (newest first). Each version shows only the s
 Up to v0.28 the screens come in light and dark; from v0.29 the app has themes and screens are shown in Felt Lounge.
 
 <details open>
+<summary><b>v0.39</b>: Table Sizing: Bigger Cards, Drag to Reorder and Rummy 51</summary>
+
+
+## Home (Rummy 51 joins the ready-made games; every game's pictures retaken, the boards lost unneeded name gaps)
+![Home](screenshots/v0.39/home.png)
+## Builder: Board (Table size: Fill the table, Bigger cards on each player's screen, Best on a phone held; hands marked "reorder")
+![Builder: Board](screenshots/v0.39/builder-board.png)
+## Builder: Import / export (the newest sample, "Table sizes: bigger cards, a board that fills the table")
+![Builder: Import / export](screenshots/v0.39/import.png)
+## Play table (Rummy 51: the board fills the table, every table card one size, your own hand bigger, melds in front of each seat)
+![Play table](screenshots/v0.39/play-rummy.png)
+## Play table on a phone held on its side (the banner at the left, the buttons at the right)
+![Play table on a phone](screenshots/v0.39/play-phone-side.png)
+
+</details>
+
+<details>
 <summary><b>v0.38</b>: Card Actions: Click Cards, Named Picks and Turn Cards</summary>
 
 
