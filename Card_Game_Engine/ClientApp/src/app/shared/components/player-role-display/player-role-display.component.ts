@@ -19,12 +19,14 @@ import {Game, UserPlayerAssignment} from "../../../play-game/namespace/classes/g
     MatTooltipModule,
   ],
   templateUrl: './player-role-display.component.html',
-  styleUrl: './player-role-display.component.scss'
+  styleUrls: ['./player-role-display.component.scss', './player-role-display-panels.scss']
 })
 export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
   private signalrService = inject(SignalRService);
 
   readonly game = input<Game | null>(null); // Game object as source of truth
+  /** v0.40: the players, the game's shared variables, or both (the table shows them as two panels). */
+  readonly part = input<'all' | 'players' | 'variables'>('all');
   private roomState = toSignal(this.signalrService.roomState$);
   currentUserId: string | null = null;
 

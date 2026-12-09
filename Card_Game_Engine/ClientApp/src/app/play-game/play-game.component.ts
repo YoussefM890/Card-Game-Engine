@@ -42,6 +42,9 @@ import {ALL_STEPS, AnimationClockService} from "./namespace/animation-clock.serv
 import {CardMotion, CardMotionKind} from "./namespace/classes/game";
 import {PickingView} from "./namespace/classes/picking";
 import {ActionStartEnum} from "../create-game/namespace/classes/manual-trigger";
+import {TablePanelDirective, TablePanelsComponent} from "./table-panels/table-panels.component";
+import {TablePanelsService} from "../shared/services/table-panels.service";
+import {VariableScopeEnum} from "../create-game/namespace/classes/variable";
 
 /** Room over the board-wrap's padding for a top cell's name strip (px). */
 const NAME_STRIP = 22;
@@ -58,9 +61,11 @@ const NAME_STRIP = 22;
     PlayerRoleDisplayComponent,
     BotPanelComponent,
     DebugPanelComponent,
+    TablePanelsComponent,
+    TablePanelDirective,
   ],
   templateUrl: './play-game.component.html',
-  styleUrl: './play-game.component.scss'
+  styleUrls: ['./play-game.component.scss', './play-game-panels.scss']
 })
 export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
@@ -72,6 +77,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private cdr = inject(ChangeDetectorRef);
   private clock = inject(AnimationClockService);
   private sound = inject(SoundService);
+  /** v0.40: full screen and where the panels sit (the player's own choice). */
+  readonly panels = inject(TablePanelsService);
 
   private userInfoSubscription: Subscription;
   game: Game;
@@ -100,6 +107,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     if (best === 'side' && upright) return 'This game is best with your phone on its side';
     if (best === 'upright' && !upright) return 'This game is best with your phone upright';
     return null;
+  }
+
+  /** The game has values shared by everyone (game or team): they get a Variables panel of their own (v0.40). */
+  get hasSharedVariables(): boolean {
+    return !!this.game?.variables?.some(v => v.scope !== VariableScopeEnum.Player);
   }
 
   /** v0.39: each row's and column's size on this screen (board-size.ts). */

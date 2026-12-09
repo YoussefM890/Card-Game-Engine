@@ -142,3 +142,8 @@
   font-size: 0.8rem;
   opacity: 0.7;
 }
+
+// v0.40: inside a table panel, the panel's own title bar names it.
+:host-context(app-table-panel) .panel-title {
+  display: none;
+}

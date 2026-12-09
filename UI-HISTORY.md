@@ -4,6 +4,19 @@ The app's look, version by version (newest first). Each version shows only the s
 Up to v0.28 the screens come in light and dark; from v0.29 the app has themes and screens are shown in Felt Lounge.
 
 <details open>
+<summary><b>v0.40</b>: Play Screen: Full Screen, Side Panel Options and Players on the Table</summary>
+
+
+## Play table in full screen (the top bar hidden, the side panel closed, Players and Variables as see-through copies on the table)
+![Play table: full screen](screenshots/v0.40/play-full-screen.png)
+## Play table: the corner menu (side panel docked, a bar on top, slide in from the edge or only with the button; Players and Variables on the table; full screen)
+![Play table: side panel options](screenshots/v0.40/play-panels-menu.png)
+## Play table on a phone held on its side (full screen, the side panel slid in from the corner button)
+![Play table on a phone](screenshots/v0.40/play-phone-panels.png)
+
+</details>
+
+<details>
 <summary><b>v0.39</b>: Table Sizing: Bigger Cards, Drag to Reorder and Rummy 51</summary>
 
 

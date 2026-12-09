@@ -769,16 +769,28 @@ The board is drawn on a card table.
 
 - **Banner**: at the top of the board. It says "Your move" with what you can do (e.g. "Pick a card from P1 Deck"), "Waiting for the others", or "Watching" when you have no seat. Cards you can pick up glow softly.
 - **Dock**: buttons (player actions) and `Hint` sit in a dock at the bottom right of the table, with `Cancel` while you are picking cards. Only buttons visible to your player are shown; buttons that can't be used right now are greyed out.
-- **Players Panel**: On the right side:
-    - Game and team variables you may see (e.g. Round, Phase, Current, team scores) at the top
-    - Each assigned player with their user's name, their team badge, and the player variables you may see (e.g. Score, your own Bid)
+- **Players panel**: each assigned player with their user's name, their team badge, and the player variables you may see (e.g. Score, your own Bid).
+- **Variables panel**: game and team variables you may see (e.g. Round, Phase, Current, team scores), when the game has any.
 - **Cell names**: a cell with a label shows it: inside the cell while it is empty, next to it once it holds cards.
-- **Table log**: Under the players, a list of recent moves.
-- **Host box**: The room creator also sees a `Host` box on the right with `Restart`, `Seats`, `Bots`, `Debugger` and `Play as`. `Restart` starts over: the board and every value go back to the start.
+- **Table log**: a panel with a list of recent moves.
+- **Host box**: The room creator also sees a `Host` panel with `Restart`, `Seats`, `Bots`, `Debugger` and `Play as`. `Restart` starts over: the board and every value go back to the start.
 - **Undo**: in games that allow it, `Undo` in the dock takes back your last move or button press.
 - **When a rule doesn't work**: if a rule's formula, action or condition can't run while playing (e.g. a Move Cards with no target cell), it is skipped and the host sees a message once, saying which rule and why. The game goes on.
 - **Spectator Count**: The number of spectators is displayed in the interface.
 - **On a phone held on its side**: the table takes the whole screen, the banner stands at its left and the buttons at its right.
+
+### Full Screen and Panels
+
+The buttons in the table's top right corner:
+
+- **Full screen** (or the `F` key, or the button in the top bar): the table takes the whole window and the top bar hides. The arrow button next to it brings the top bar back over the table; a click elsewhere hides it again. `F`, `Esc` or the same button leaves full screen. On a computer or an Android phone the browser's own bar goes too. An iPhone's Safari can't hide its bar for a page: there, `Share`, then `Add to Home Screen`, plays without it.
+- **Panels and full screen** menu: where the panels (Players, Variables, Host, Bots, Debugger, Table log) sit:
+    - `Docked beside the table`: a column on the right, as before (under the table on a phone).
+    - `A bar on top`: the panels side by side in a short bar above the table.
+    - `Slide in from the edge`: hidden until the mouse reaches the right edge of the screen, or the panels button in the corner is pressed (on a phone, a tap outside closes them).
+    - `Only with the button`: the same, but only the panels button in the corner opens them (the screen's edge does nothing); the button or a click outside closes them.
+- **On the table**: tick `Players` or `Variables` in the same menu to also show a copy of them on the table itself (the side panel keeps its own). `Move and resize…` lets you drag a copy anywhere and size it from its corner; each copy has a `Background` slider (0% leaves only the text over the table), `Aa` for text only without a title, and `x` to take it off the table. `Snap to edges` lines copies up with the table's edges, its middle and each other. Outside arranging, clicks go through a copy to the cards under it. The arrow in a side panel's title folds it.
+- Your choices are saved on this browser for every game, apart for a computer, a phone held upright and a phone on its side. On a phone the panels slide in until you choose otherwise.
 
 ### Viewing Decks
 

@@ -1,0 +1,294 @@
+// v0.40 play screen layout: the table (projected into .stage) and its panels. Layers over the table: messages 20,
+// panels 25-26, the win card 30, the corner controls 35, the card choice menu 40.
+:host {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden; // the slide-in column waiting off the edge and the hot edge never widen the page
+}
+
+.panels-layout {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.middle {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 18px;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  isolation: isolate;
+}
+
+// A column of panels (docked or sliding in)
+.column {
+  width: 290px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+
+  .wide & {
+    width: 360px;
+  }
+
+  // Panels keep their height (the column scrolls); the log takes what's left, and keeps some when the column is full.
+  app-table-panel {
+    flex: 0 0 auto;
+  }
+
+  app-table-panel.panel-log {
+    flex: 1 0 180px;
+  }
+
+  app-table-panel.panel-debug {
+    flex: 0 0 auto;
+    height: min(70vh, 640px);
+  }
+}
+
+.dock-col {
+  flex-shrink: 0;
+}
+
+// Over the table, the column stays clear of the corner controls above and the action buttons below.
+.slide-col {
+  position: absolute;
+  z-index: 25;
+  top: 52px;
+  right: 10px;
+  bottom: 68px;
+  max-width: calc(100% - 20px);
+  pointer-events: none;
+
+  app-table-panel {
+    pointer-events: auto;
+  }
+
+  // Over the table the log only takes the room it needs.
+  app-table-panel.panel-log {
+    flex: 0 1 auto;
+    min-height: 120px;
+  }
+}
+
+.slide-col {
+  z-index: 26;
+  transform: translateX(calc(100% + 16px));
+  transition: transform 0.15s ease;
+  visibility: hidden;
+
+  &.open {
+    transform: none;
+    visibility: visible;
+  }
+}
+
+// The pointer reaching the right edge slides the panels in (mouse only: touch uses the corner button). It reaches
+// past the table into the page's padding, so the screen's very edge counts.
+.slide-edge {
+  position: absolute;
+  z-index: 24;
+  top: 0;
+  right: -20px;
+  bottom: 0;
+  width: 34px;
+  display: none;
+
+  @media (hover: hover) and (pointer: fine) {
+    display: block;
+  }
+}
+
+// The bar on top of the table: panels side by side, short; each scrolls inside.
+.strip {
+  flex-shrink: 0;
+  display: flex;
+  gap: 10px;
+  max-height: 24vh;
+  overflow-x: auto;
+
+  app-table-panel {
+    flex: 1 1 220px;
+    min-width: 200px;
+    max-width: 420px;
+  }
+
+  app-table-panel.panel-players {
+    flex-grow: 2;
+    max-width: none;
+  }
+
+  app-table-panel.panel-debug {
+    min-width: 320px;
+  }
+}
+
+// Copies of Players and Variables on the table: anywhere over it (left/top and the translate keep them inside it).
+// As big as their text until the player sizes them.
+.widget-layer {
+  position: absolute;
+  z-index: 25;
+  inset: 0;
+  pointer-events: none;
+}
+
+app-table-widget {
+  position: absolute;
+  width: max-content;
+  max-width: min(280px, 100%);
+  max-height: 60%;
+  // Outside arranging, clicks go through to the table under it: a copy never blocks a card.
+  pointer-events: none;
+
+  &.arranging {
+    pointer-events: auto;
+  }
+
+  &.sized {
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  &.live {
+    z-index: 1;
+  }
+}
+
+// ---------- corner controls ----------
+.corner {
+  position: absolute;
+  z-index: 35;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 6px;
+}
+
+.corner-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  opacity: 0.85;
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover, &.on {
+    opacity: 1;
+    border-color: var(--accent);
+  }
+}
+
+.menu-heading {
+  padding: 8px 16px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+
+.arrange-note, .tip {
+  position: absolute;
+  z-index: 36;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 16px;
+  border-radius: 22px;
+  background: var(--surface-1);
+  border: 1px solid var(--accent);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.tip {
+  padding: 8px 16px;
+}
+
+.note-btn {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+  white-space: nowrap;
+
+  &.primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+}
+
+// ---------- narrow screens and phones (as before v0.40: a docked column goes under the table) ----------
+@media (max-width: 1000px), (max-height: 500px) and (orientation: landscape) {
+  .mode-docked .middle {
+    flex-direction: column;
+  }
+
+  .dock-col {
+    width: auto;
+    overflow: visible;
+  }
+
+  .slide-col {
+    width: min(270px, calc(100% - 20px));
+  }
+
+  .strip {
+    max-height: 30vh;
+  }
+}
+
+// A phone on its side: the action buttons are a column on the right (v0.39), so the panels stand left of it.
+@media (max-height: 500px) and (orientation: landscape) {
+  .slide-col {
+    top: 44px;
+    right: 128px;
+    bottom: 6px;
+  }
+
+  .corner {
+    top: 4px;
+    right: 4px;
+    gap: 4px;
+  }
+
+  .corner-btn {
+    width: 32px;
+    height: 32px;
+  }
+}

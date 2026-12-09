@@ -1,0 +1,14 @@
+<section [attr.aria-label]="title()" [class.folded]="folded()" class="table-panel">
+  <header class="panel-bar">
+    <h2>{{ title() }}</h2>
+    <button (click)="toggleFolded()" [attr.aria-expanded]="!folded()" [attr.aria-label]="(folded() ? 'Open ' : 'Fold ') + title()"
+            class="fold-btn" type="button">
+      <mat-icon>{{ folded() ? 'expand_more' : 'expand_less' }}</mat-icon>
+    </button>
+  </header>
+  @if (!folded()) {
+    <div class="panel-body">
+      <ng-content></ng-content>
+    </div>
+  }
+</section>

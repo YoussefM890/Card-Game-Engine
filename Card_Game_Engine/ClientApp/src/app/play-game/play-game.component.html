@@ -1,9 +1,10 @@
-<div class="play">
+<div [class.full-screen]="panels.current().fullScreen" [class.panels-over]="panels.current().mode !== 'docked'"
+     [class.top-bar-shown]="panels.topBarShown()" class="play">
   <app-nav [parentComponent]="'play-game'">
     <span class="game-title">{{ game?.name || (grid.length ? 'Untitled game' : '') }}</span>
   </app-nav>
 
-  <div class="play-body">
+  <app-table-panels class="play-body">
     <main [class]="'table-area table-' + look.table">
       <div #tableEl (click)="onTableClick($event)" class="play-table">
         <!-- Messages rules send to this player (Show Message), over the board -->
@@ -199,71 +200,73 @@
       </div>
     </main>
 
+    <!-- v0.40: the panels beside or over the table; where they sit is the player's choice (table-panels) -->
+    <ng-template tablePanel="players" title="Players">
+      <app-player-role-display [game]="game" part="players"></app-player-role-display>
+    </ng-template>
+
+    @if (hasSharedVariables) {
+      <ng-template tablePanel="variables" title="Variables">
+        <app-player-role-display [game]="game" part="variables"></app-player-role-display>
+      </ng-template>
+    }
+
+    @if (userInfo?.isRoomOwner && grid.length > 0 && game?.started) {
+      <ng-template tablePanel="host" title="Host">
+        <div class="host-actions">
+          <button (click)="restartGame(true)" class="side-btn" matTooltip="Start over: the board and every value go back to the start"
+                  type="button">
+            <mat-icon>replay</mat-icon>
+            Restart
+          </button>
+          <button (click)="openPlayerAssignmentDialog()" class="side-btn" type="button">
+            <mat-icon>people</mat-icon>
+            Seats
+          </button>
+          <button (click)="showBots = !showBots" [class.on]="showBots" class="side-btn" type="button">
+            <mat-icon>smart_toy</mat-icon>
+            Bots
+          </button>
+          <button (click)="showDebug = !showDebug" [class.on]="showDebug" class="side-btn"
+                  matTooltip="Step through the rules, set breakpoints, see every value" type="button">
+            <mat-icon>bug_report</mat-icon>
+            Debugger
+          </button>
+        </div>
+        <label class="play-as">
+          <span>Play as</span>
+          <select (change)="playAs($any($event.target).value)">
+            <option [selected]="mySeat == null" value="">Spectator</option>
+            @for (seat of playAsSeats; track seat.id) {
+              <option [selected]="seat.id === mySeat" [value]="seat.id">{{ seat.role }}{{ seat.bot ? ' (bot)' : '' }}</option>
+            }
+          </select>
+        </label>
+      </ng-template>
+    }
+
     @if (showBots && userInfo?.isRoomOwner) {
-      <div class="bots-side-panel">
+      <ng-template tablePanel="bots" title="Bots">
         <app-bot-panel [game]="game"></app-bot-panel>
-      </div>
+      </ng-template>
     }
 
     @if (showDebug && userInfo?.isRoomOwner) {
-      <div class="debug-side-panel">
+      <ng-template tablePanel="debug" title="Debugger">
         <app-debug-panel></app-debug-panel>
-      </div>
+      </ng-template>
     }
 
-    <aside class="side">
-      <section class="side-card">
-        <h2>Players</h2>
-        <app-player-role-display [game]="game"></app-player-role-display>
-      </section>
-
-      @if (userInfo?.isRoomOwner && grid.length > 0 && game?.started) {
-        <section class="side-card host">
-          <h2>Host</h2>
-          <div class="host-actions">
-            <button (click)="restartGame(true)" class="side-btn" matTooltip="Start over: the board and every value go back to the start"
-                    type="button">
-              <mat-icon>replay</mat-icon>
-              Restart
-            </button>
-            <button (click)="openPlayerAssignmentDialog()" class="side-btn" type="button">
-              <mat-icon>people</mat-icon>
-              Seats
-            </button>
-            <button (click)="showBots = !showBots" [class.on]="showBots" class="side-btn" type="button">
-              <mat-icon>smart_toy</mat-icon>
-              Bots
-            </button>
-            <button (click)="showDebug = !showDebug" [class.on]="showDebug" class="side-btn"
-                    matTooltip="Step through the rules, set breakpoints, see every value" type="button">
-              <mat-icon>bug_report</mat-icon>
-              Debugger
-            </button>
-          </div>
-          <label class="play-as">
-            <span>Play as</span>
-            <select (change)="playAs($any($event.target).value)">
-              <option [selected]="mySeat == null" value="">Spectator</option>
-              @for (seat of playAsSeats; track seat.id) {
-                <option [selected]="seat.id === mySeat" [value]="seat.id">{{ seat.role }}{{ seat.bot ? ' (bot)' : '' }}</option>
-              }
-            </select>
-          </label>
-        </section>
+    <ng-template tablePanel="log" title="Table log">
+      @if (feed.length === 0) {
+        <p class="feed-empty">Moves will show up here.</p>
+      } @else {
+        <ol class="feed-list">
+          @for (entry of feed; track entry.id) {
+            <li>{{ entry.text }}</li>
+          }
+        </ol>
       }
-
-      <section class="side-card feed">
-        <h2>Table log</h2>
-        @if (feed.length === 0) {
-          <p class="feed-empty">Moves will show up here.</p>
-        } @else {
-          <ol class="feed-list">
-            @for (entry of feed; track entry.id) {
-              <li>{{ entry.text }}</li>
-            }
-          </ol>
-        }
-      </section>
-    </aside>
-  </div>
+    </ng-template>
+  </app-table-panels>
 </div>

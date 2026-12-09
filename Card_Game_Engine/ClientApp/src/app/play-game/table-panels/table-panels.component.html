@@ -1,0 +1,128 @@
+<div [class]="'panels-layout mode-' + mode()" [class.wide]="wide()">
+  @if (mode() === 'top' && flow().length) {
+    <div class="strip in-strip">
+      @for (p of flow(); track p.id()) {
+        <ng-container *ngTemplateOutlet="panelTpl; context: {$implicit: p}"></ng-container>
+      }
+    </div>
+  }
+
+  <div class="middle">
+    <div #stage class="stage">
+      <ng-content></ng-content>
+
+      <!-- Slide in: the mouse at the right edge or the corner button opens it; Only with the button: the button only -->
+      @if (sliding() && flow().length) {
+        @if (mode() === 'slide') {
+          <div (pointerenter)="openSlide($event)" (pointerleave)="leaveSlide($event)" aria-hidden="true"
+               class="slide-edge"></div>
+        }
+        <div (pointerenter)="keepSlide()" (pointerleave)="leaveSlide($event)" [class.open]="slideOpen() || panels.arranging()"
+             class="column slide-col">
+          @for (p of flow(); track p.id()) {
+            <ng-container *ngTemplateOutlet="panelTpl; context: {$implicit: p}"></ng-container>
+          }
+        </div>
+      }
+
+      <!-- Copies of Players and Variables on the table, apart from the side panel (which keeps its own) -->
+      <div class="widget-layer">
+        @for (w of widgets(); track w.id) {
+          @let at = place(w.id);
+          @let size = sizeOf(w.id);
+          <app-table-widget (grab)="grab(w.id, $event)" (resize)="resize(w.id, $event)" [attr.data-widget]="w.id"
+                            [class.arranging]="panels.arranging()" [class.live]="live()?.id === w.id" [class.sized]="!!size" [id]="w.id"
+                            [style.height.px]="size?.h" [style.left.%]="at.x * 100" [style.top.%]="at.y * 100"
+                            [style.transform]="'translate(' + (-at.x * 100) + '%, ' + (-at.y * 100) + '%)'"
+                            [style.width.px]="size?.w" [template]="w.template!" [title]="w.title"></app-table-widget>
+        }
+      </div>
+
+      <div class="corner">
+        @if (sliding() && flow().length) {
+          <button (click)="toggleSlide()" [attr.aria-expanded]="!!slideOpen()" [class.on]="!!slideOpen()"
+                  aria-label="Show the panels" class="corner-btn slide-btn" matTooltip="Players, log and more" type="button">
+            <mat-icon>view_sidebar</mat-icon>
+          </button>
+        }
+        @if (panels.current().fullScreen) {
+          <button (click)="panels.topBarShown.set(!panels.topBarShown())" [class.on]="panels.topBarShown()"
+                  aria-label="Show the top bar" class="corner-btn top-bar-btn" matTooltip="Top bar" type="button">
+            <mat-icon>{{ panels.topBarShown() ? 'expand_less' : 'expand_more' }}</mat-icon>
+          </button>
+        }
+        <button [matMenuTriggerFor]="layoutMenu" aria-label="Panels and full screen" class="corner-btn"
+                matTooltip="Panels and full screen" type="button">
+          <mat-icon>dashboard_customize</mat-icon>
+        </button>
+        <button (click)="toggleFullScreen()" [attr.aria-label]="panels.current().fullScreen ? 'Leave full screen' : 'Full screen'"
+                [matTooltip]="(panels.current().fullScreen ? 'Leave full screen' : 'Full screen') + ' (F)'" class="corner-btn"
+                type="button">
+          <mat-icon>{{ panels.current().fullScreen ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+        </button>
+      </div>
+
+      <!-- Two separate things: where the side panel sits, and what is shown on the table itself. The ticks keep the
+           menu open (their clicks stop before the menu). -->
+      <mat-menu #layoutMenu="matMenu" xPosition="before">
+        <div class="menu-heading">Side panel</div>
+        @for (option of modes; track option.id) {
+          <button (click)="setMode(option.id)" mat-menu-item>
+            <mat-icon>{{ option.id === mode() ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+            <span>{{ option.name }}</span>
+          </button>
+        }
+        @if (offered().length) {
+          <div class="menu-heading">On the table</div>
+          @for (w of offered(); track w.id) {
+            <button (click)="toggleWidget($event, w.id)" mat-menu-item>
+              <mat-icon>{{ panels.widget(w.id).shown ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+              <span>{{ w.title }}</span>
+            </button>
+          }
+          @if (widgets().length) {
+            <button (click)="toggleArrange()" mat-menu-item>
+              <mat-icon>open_with</mat-icon>
+              <span>{{ panels.arranging() ? 'Done arranging' : 'Move and resize…' }}</span>
+            </button>
+            <button (click)="toggleSnap($event)" mat-menu-item>
+              <mat-icon>{{ panels.current().snap ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+              <span>Snap to edges</span>
+            </button>
+          }
+        }
+        <div class="menu-heading">Screen</div>
+        <button (click)="toggleFullScreen()" mat-menu-item>
+          <mat-icon>{{ panels.current().fullScreen ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+          <span>Full screen (F)</span>
+        </button>
+      </mat-menu>
+
+      @if (panels.arranging()) {
+        <div class="arrange-note" role="status">
+          <span>Drag to move, the corner to resize. Saved.</span>
+          <button (click)="panels.resetWidgets()" class="note-btn" type="button">Reset</button>
+          <button (click)="panels.arranging.set(false)" class="note-btn primary" type="button">Done</button>
+        </div>
+      }
+
+      @if (panels.tip(); as tip) {
+        <div class="tip" role="note">{{ tip }}</div>
+      }
+    </div>
+
+    @if (mode() === 'docked' && flow().length) {
+      <aside class="column dock-col">
+        @for (p of flow(); track p.id()) {
+          <ng-container *ngTemplateOutlet="panelTpl; context: {$implicit: p}"></ng-container>
+        }
+      </aside>
+    }
+  </div>
+</div>
+
+<ng-template #panelTpl let-p>
+  <app-table-panel [class]="'panel-' + p.id()" [id]="p.id()" [title]="p.title()">
+    <ng-container *ngTemplateOutlet="p.template"></ng-container>
+  </app-table-panel>
+</ng-template>

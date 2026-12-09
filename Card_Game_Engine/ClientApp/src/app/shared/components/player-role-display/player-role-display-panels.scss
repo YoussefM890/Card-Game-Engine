@@ -1,0 +1,111 @@
+// v0.40: Players and Variables in the side panel's bar on top (.in-strip) and as a copy on the table
+// (app-table-widget). Its own file so each stylesheet stays within the build's size budget.
+
+// On the table: plain lines of text, no cards, icons, stripes or moving effects. The copy's own background (or none)
+// is all there is behind them. Your own seat is in bold.
+:host-context(app-table-widget) .player-role-display-compact {
+  .scoreboard {
+    gap: 3px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  .scoreboard .player-card, .scoreboard .player-card:hover, .scoreboard .player-card.current-user {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    transform: none;
+    animation: none;
+
+    &::before {
+      display: none;
+    }
+
+    &, .player-icon, .player-role, .user-name, .score, .player-variable, .team-badge {
+      color: inherit !important;
+      animation: none;
+    }
+
+    .score, .team-badge {
+      padding: 0;
+      background: transparent !important;
+      border: 0;
+    }
+  }
+
+  .scoreboard .player-card.current-user .player-role {
+    font-weight: 800;
+  }
+
+  .player-card .player-header {
+    margin: 0;
+
+    .player-icon {
+      display: none;
+    }
+  }
+
+  .player-card .player-info {
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: 8px;
+  }
+
+  .game-variables {
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+
+  .variable-name {
+    color: inherit;
+    opacity: 0.75;
+  }
+
+  .spectators-badge {
+    display: none;
+  }
+}
+
+:host-context(.in-strip) .player-role-display-compact {
+  .scoreboard {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 6px;
+  }
+
+  .scoreboard .player-card {
+    flex: 1 1 200px;
+    width: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    padding: 3px 8px;
+  }
+
+  .scoreboard .player-card .player-header {
+    margin: 0;
+  }
+
+  .game-variables {
+    flex: 1 1 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: 16px;
+    margin: 0;
+  }
+}

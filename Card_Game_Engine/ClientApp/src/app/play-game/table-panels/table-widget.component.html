@@ -1,0 +1,26 @@
+<section (pointerdown)="onDown($event)" [attr.aria-label]="title()" [class.arranging]="panels.arranging()"
+         [class.minimal]="look().minimal" [class.see-through]="background() < 0.5" [style.--panel-bg]="background()"
+         class="widget">
+  @if (panels.arranging()) {
+    <div class="widget-tools">
+      <input (input)="setBackground($any($event.target).value)" [value]="background() * 100" aria-label="Background"
+             matTooltip="Background: 0% leaves only the text" max="100" min="0" step="5" type="range">
+      <button (click)="toggleMinimal()" [attr.aria-pressed]="!!look().minimal" [class.on]="look().minimal"
+              class="tool-btn" matTooltip="Only the lines, no title" type="button">Aa
+      </button>
+      <button (click)="close()" [attr.aria-label]="'Take ' + title() + ' off the table'" class="tool-btn"
+              matTooltip="Take it off the table" type="button">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  }
+  @if (!look().minimal) {
+    <div class="widget-title">{{ title() }}</div>
+  }
+  <div class="widget-body">
+    <ng-container *ngTemplateOutlet="template()"></ng-container>
+  </div>
+  @if (panels.arranging()) {
+    <div (pointerdown)="onResize($event)" aria-hidden="true" class="resize-handle"></div>
+  }
+</section>
