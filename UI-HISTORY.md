@@ -1,9 +1,27 @@
 # How CGE got here
 
 The app's look, version by version (newest first). Each version shows only the screens it added or changed.
-Up to v0.28 the screens come in light and dark; from v0.29 the app has themes and screens are shown in Felt Lounge.
+Up to v0.28 the screens come in light and dark; from v0.29 the app has themes and screens are shown in Felt Lounge; from v0.41 in Arcade Night with the
+Midnight stage table.
 
 <details open>
+<summary><b>v0.41</b>: Asking Players: Options at the Start, Questions in Play and In Sync</summary>
+
+
+## Home (In Sync joins the ready-made games)
+![Home](screenshots/v0.41/home.png)
+## Lobby (the host chooses the game's options; the others see them)
+![Lobby: options](screenshots/v0.41/lobby-options.png)
+## Builder: Variables (variables asked when the game starts are listed first)
+![Builder: Variables](screenshots/v0.41/builder-variables.png)
+## Builder: Test (the game's options, Vary the options for every Simulate game)
+![Builder: Test](screenshots/v0.41/builder-test.png)
+## Play table: the Ask action (the rules wait while a player answers on a card over the table)
+![Play table: a question](screenshots/v0.41/ask-question.png)
+
+</details>
+
+<details>
 <summary><b>v0.40</b>: Play Screen: Full Screen, Side Panel Options and Players on the Table</summary>
 
 

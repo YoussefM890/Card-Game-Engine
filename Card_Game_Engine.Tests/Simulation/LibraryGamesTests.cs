@@ -6,7 +6,8 @@ namespace Card_Game_Engine.Tests.Simulation;
 
 /// <summary>
 /// Every Library game finishes every Simulate game (the Library rule, 2026-12-03). Guards engine changes against
-/// breaking games people already play: each game runs 200 bot games and must finish all of them.
+/// breaking games people already play: each game runs 200 bot games and must finish all of them, each game with
+/// its own options (v0.41: Vary the options, so every mode of a game is played).
 /// </summary>
 public class LibraryGamesTests
 {
@@ -59,7 +60,8 @@ public class LibraryGamesTests
         var json = File.ReadAllText(Path.Combine(LibraryFolder(), name + ".json"));
         var game = JsonSerializer.Deserialize<global::CreateGame>(json, Json)!;
         var games = FewerGames.GetValueOrDefault(name, 200);
-        var report = Simulator.Run(game, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300));
+        var report = Simulator.Run(game, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300,
+            VaryOptions: true));
         _output.WriteLine($"{name}: {report.Finished}/{report.Games} finished, stuck {report.Stuck}, " +
                           $"move cap {report.HitMoveCap}, crashed {report.Crashed}, " +
                           $"moves avg {(report.Moves.Count > 0 ? report.Moves.Average() : 0):0.0}, problems {report.Problems.Count}");
@@ -73,6 +75,8 @@ public class LibraryGamesTests
             _output.WriteLine($"  problem {JsonSerializer.Serialize(problem)}");
         foreach (var example in report.Examples)
             _output.WriteLine($"  example {JsonSerializer.Serialize(example)}");
+        foreach (var options in report.FailingOptions ?? new())
+            _output.WriteLine($"  went wrong with {options.Text} ({options.Games} games)");
         foreach (var trap in report.Traps)
             _output.WriteLine($"  trap {trap.Text} ({trap.Games} games)");
         var checks = Card_Game_Engine.Engine.Checks.GameChecker.Check(game);

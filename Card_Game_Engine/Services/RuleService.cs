@@ -31,8 +31,14 @@ public class RuleService
     /// <summary>The event whose rules are still running: only set while the debugger has stopped it.</summary>
     public RunState? Current { get; internal set; }
 
-    /// <summary>The debugger stopped the rules partway: nobody may act until the host steps or continues.</summary>
+    /// <summary>
+    /// The rules stopped partway, in the debugger or for a question (Ask): nobody may act until the host steps or
+    /// continues, or the asked players answer.
+    /// </summary>
     public bool IsPaused => Current != null;
+
+    /// <summary>The question the rules wait on (v0.41), or null.</summary>
+    public Question? Asking => Current?.Question;
 
     /// <summary>Most actions one event may set off (its own and every rule they trigger) before the chain is stopped.</summary>
     public const int MaxChainedActions = 1000;
@@ -104,7 +110,7 @@ public class RuleService
     /// <summary>Runs the next waiting action and stops again (debugger). False: nothing was waiting.</summary>
     public bool Step()
     {
-        if (Current is not { } run) return false;
+        if (Current is not { } run || run.Question != null) return false;
         Drive(run, singleStep: true, resuming: true);
         return true;
     }
@@ -112,7 +118,7 @@ public class RuleService
     /// <summary>Carries on until the event is done or the next breakpoint (debugger).</summary>
     public bool Continue()
     {
-        if (Current is not { } run) return false;
+        if (Current is not { } run || run.Question != null) return false;
         run.RunToEnd = true;
         Drive(run, singleStep: false, resuming: true);
         return true;
@@ -180,6 +186,13 @@ public class RuleService
 
             if (!RunNext(run, out var before)) break;
             ran++;
+
+            // An Ask: bots answer at once; the rules wait here for the people.
+            if (run.Question != null)
+            {
+                AnswerBots(run);
+                if (run.Question != null) return;
+            }
 
             if (debugger != null && !singleStep && run.Queue.Count > 0 && debugger.WatchHit(_room, before))
             {
@@ -256,6 +269,13 @@ public class RuleService
         run.Group = null;
         run.GroupBefore = null;
 
+        QueueTriggered(run, before);
+        return true;
+    }
+
+    /// <summary>Queues the rules whose triggers match the change from <paramref name="before"/> to now.</summary>
+    private void QueueTriggered(RunState run, GameSnapshot before)
+    {
         var context = new TriggerContext(_room, before, GameSnapshot.LiveOf(_room));
         foreach (var rule in _room.Rules)
         {
@@ -266,9 +286,114 @@ public class RuleService
                     run.Queue.Add(triggered);
             }
         }
-
-        return true;
     }
+
+    // ------------------------------------------------------------------ questions (v0.41)
+
+    /// <summary>The Ask action stops the rules after it with this question.</summary>
+    public void Ask(Question question)
+    {
+        if (Current is not { } run) throw new InvalidOperationException("Ask: no rules are running.");
+        if (question.Waiting.Count == 0) return;
+        run.Question = question;
+        var def = _room.GetVariable(question.VariableId);
+        _room.Log.Pause($"Waiting for {string.Join(", ", question.Waiting.Select(PlayerName))} to choose " +
+                        $"{def?.Name ?? "a value"}");
+    }
+
+    /// <summary>
+    /// A player answers the question: the value is checked, stored, and once nobody is left to answer the rules carry
+    /// on with the next action. Null on success, else why not (the player is asked again).
+    /// </summary>
+    public string? Answer(int playerId, string? text)
+    {
+        if (Current is not { Question: { } question } run) return "Nobody is being asked anything right now.";
+        if (!question.Waiting.Contains(playerId)) return "You aren't being asked anything right now.";
+        if (_room.GetVariable(question.VariableId) is not { } def)
+        {
+            question.Waiting.Clear();
+        }
+        else
+        {
+            string value;
+            try
+            {
+                value = Card_Game_Engine.Engine.Variables.Asking.Check(def, text, _room.Players);
+            }
+            catch (ArgumentException e)
+            {
+                return e.Message;
+            }
+
+            Store(run, question, def, playerId, value);
+        }
+
+        AnswerBots(run);
+        if (run.Question == null) Drive(run, singleStep: false, resuming: false);
+        return null;
+    }
+
+    /// <summary>
+    /// Bots answer the question now, for every asked seat a bot plays with no person on it (a seat whose player
+    /// left and got a bot too): the default, or a random allowed value in Simulate's Vary the options. Then, if
+    /// nobody is left, the rules carry on.
+    /// </summary>
+    public void AnswerBots()
+    {
+        if (Current is not { Question: not null } run) return;
+        AnswerBots(run);
+        if (run.Question == null) Drive(run, singleStep: false, resuming: false);
+    }
+
+    private void AnswerBots(RunState run)
+    {
+        if (run.Question is not { } question) return;
+        var def = _room.GetVariable(question.VariableId);
+        foreach (var player in question.Waiting.ToList())
+        {
+            if (_room.GetBot(player) == null || _room.GetUserIdForPlayer(player) != null) continue;
+            if (def == null)
+            {
+                question.Waiting.Remove(player);
+                continue;
+            }
+
+            var value = question.Defaults.GetValueOrDefault(player, "");
+            if (_room.BotsAnswerAtRandom &&
+                Card_Game_Engine.Engine.Variables.Asking.RandomValue(def, _room.Players, Random.Shared) is { } random)
+                value = random;
+            if (!Card_Game_Engine.Engine.Variables.Asking.Allowed(def, value, _room.Players))
+                value = Card_Game_Engine.Engine.Variables.Asking.Nearest(def, value, _room.Players);
+            Store(run, question, def, player, value);
+        }
+
+        if (question.Waiting.Count == 0) run.Question = null;
+    }
+
+    /// <summary>Stores one answer and queues the rules it sets off (they run once everyone answered).</summary>
+    private void Store(RunState run, Question question, Card_Game_Engine.Engine.Variables.VariableDefinition def,
+        int playerId, string value)
+    {
+        _room.Debugger?.Save(_room);
+        var before = GameSnapshot.CopyOf(_room);
+        _room.VariableValues.Set(def.Id,
+            question.EachOwn ? playerId : Card_Game_Engine.Engine.Variables.VariableStore.GameOwner, value);
+        question.Waiting.Remove(playerId);
+        // An answer each player gives for themselves may be secret (a bid): the log says only that they answered.
+        _room.Log.Event(question.EachOwn
+            ? $"{PlayerName(playerId)} answered \"{question.Text}\""
+            : $"{PlayerName(playerId)} chose {Card_Game_Engine.Engine.Variables.VariableValues.Display(def, value, _room.Players)} " +
+              $"for {def.Name}");
+        if (question.Waiting.Count == 0) run.Question = null;
+
+        // Inside a "finish first" rule the change is checked with the rest of the rule, at its end.
+        if (run.Group != null && run.Queue.Count > 0 && run.Queue[0].Group == run.Group) return;
+        run.Group = null;
+        run.GroupBefore = null;
+        QueueTriggered(run, before);
+    }
+
+    private string PlayerName(int playerId) => _room.GetPlayer(playerId)?.Role ?? $"Player {playerId}";
 
     /// <summary>
     /// Runs one action. An action that can't run (a setting missing or out of the board) is skipped and reported to

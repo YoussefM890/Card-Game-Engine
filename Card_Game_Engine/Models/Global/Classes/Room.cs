@@ -155,8 +155,17 @@ public class Room
     /// <summary>Watches rules as they run (Simulate); null in live rooms.</summary>
     public IGameObserver? Observer { get; set; }
 
+    /// <summary>Simulate's Vary the options: bots answer Ask with a random allowed value instead of the default.</summary>
+    public bool BotsAnswerAtRandom { get; set; }
+
     /// <summary>The debugger stopped the rules partway: nobody may act until the host steps or continues.</summary>
     public bool IsPaused => RuleService.IsPaused;
+
+    /// <summary>The rules wait for players to answer an Ask (v0.41): nobody plays until they do; Undo still works.</summary>
+    public bool IsAsking => RuleService.Asking != null;
+
+    /// <summary>Stopped in the host's debugger (not for a question).</summary>
+    public bool IsDebugPaused => IsPaused && !IsAsking;
 
     // ---- Undo ----
 
@@ -192,7 +201,7 @@ public class Room
     public string? Undo(string userId)
     {
         if (!AllowUndo) return "Undo is off for this game.";
-        if (IsPaused) return "The rules are paused in the debugger.";
+        if (IsPaused && !IsAsking) return "The rules are paused in the debugger.";
         if (_undo.Last is not { } last) return "There is nothing to undo.";
         var entry = last.Value;
         var isHost = GetUser(userId)?.IsRoomOwner == true;
@@ -283,6 +292,9 @@ public class Room
     /// </summary>
     public List<string> LoadGame(global::CreateGame createGame)
     {
+        // Another game in the room: the options chosen for the last one mean nothing to it.
+        if (SavedGame != null && (createGame.Name ?? "").Trim() != (SavedGame.Name ?? "").Trim()) Options.Clear();
+
         // The grid first, then the starting deck on it
         var setupProblems = CardContainerService.ClearAndCreateEmptyGrid(createGame.Width, createGame.Height,
             createGame.Grid);
@@ -443,11 +455,57 @@ public class Room
     /// <summary>Multi-word names formulas may use without quotes ("Seat 1", "Round over"); set by LoadGame.</summary>
     public IReadOnlyList<string> FormulaNames { get; set; } = Array.Empty<string>();
 
-    /// <summary>Puts every variable back to its starting value (at game creation and at Game Start).</summary>
+    /// <summary>
+    /// Puts every variable back to its starting value (at game creation and at Game Start). An option starts with
+    /// the value chosen in the lobby; a Player option set to Random gets a random seat each time.
+    /// </summary>
     public void ResetVariables()
     {
         VariableValues = VariableStore.Initial(Variables, Players, Teams);
+        foreach (var def in Variables.Where(Asking.IsOption))
+        {
+            var value = ChosenOption(def);
+            if (value == Asking.RandomSeat)
+                value = Players.Count > 0 ? Players[Random.Shared.Next(Players.Count)].Id.ToString() : "";
+            VariableValues.Set(def.Id, VariableStore.GameOwner, value);
+        }
     }
+
+    /// <summary>
+    /// v0.41: the options the host chose in the lobby, by variable id (stored values, or Asking.RandomSeat). Kept
+    /// by Play again, Restart and Save &amp; play of the same game; a value no longer allowed falls back to the default.
+    /// </summary>
+    public Dictionary<int, string> Options { get; } = new();
+
+    /// <summary>The host chooses an option (before the game starts or after it ended). Null, or why not.</summary>
+    public string? SetOption(int variableId, string? text)
+    {
+        if (Started && !Ended) return "Options can only be changed before the game starts.";
+        var def = GetVariable(variableId);
+        if (def == null || !Asking.IsOption(def)) return "That isn't one of this game's options.";
+        try
+        {
+            Options[def.Id] = Asking.Check(def, text, Players, allowRandomSeat: true);
+            // In the lobby the panels show what the game will start with (after it ended, its last values stay)
+            if (!Started) ResetVariables();
+            return null;
+        }
+        catch (ArgumentException e)
+        {
+            return e.Message;
+        }
+    }
+
+    /// <summary>An option's value as chosen: the host's pick while it is allowed, else the starting value.</summary>
+    public string ChosenOption(VariableDefinition def) =>
+        Options.TryGetValue(def.Id, out var chosen) && Asking.Allowed(def, chosen, Players, allowRandomSeat: true)
+            ? Asking.Check(def, chosen, Players, allowRandomSeat: true)
+            : Card_Game_Engine.Engine.Variables.VariableValues.Initial(def, Players);
+
+    /// <summary>The options as the lobby shows them, each with its chosen value.</summary>
+    public List<AskField> OptionFields() => Variables.Where(Asking.IsOption)
+        .Select(def => Asking.Field(def, ChosenOption(def), Players, withRandomSeat: def.Type == VariableTypeEnum.Player))
+        .ToList();
 
     public VariableDefinition? GetVariable(int id) => Variables.FirstOrDefault(v => v.Id == id);
 
@@ -496,16 +554,17 @@ public class Room
     /// <summary>
     /// v0.39, Fill the table: whether this viewer's board draws the cell's cards bigger (BoardSettings.BiggerCards):
     /// a cell only they may see ("mine", the default), or one they may see with other named players or a team
-    /// ("group"). A cell everyone sees never counts.
+    /// ("group"). A cell everyone sees never counts. Sent whether or not the game fills the table (v0.41): each player
+    /// may switch Fill the table on or off on their own screen, and the board uses it only when filling.
     /// </summary>
     private bool ShowsBigger(GridItem item, int? playerId)
     {
-        if (Board is not { Fill: true } || playerId is not int me || item.Visibility != GridItemVisibility.Specific)
+        if (playerId is not int me || item.Visibility != GridItemVisibility.Specific)
             return false;
         var seers = Players.Where(p => item.VisibleTo.Contains(p.Id) || (GetTeamOf(p.Id) is { } team && item.VisibleToTeams.Contains(team)))
             .Select(p => p.Id).ToHashSet();
         if (!seers.Contains(me)) return false;
-        return (Board.BiggerCards ?? "mine") switch
+        return (Board?.BiggerCards ?? "mine") switch
         {
             "group" => true,
             "none" => false,

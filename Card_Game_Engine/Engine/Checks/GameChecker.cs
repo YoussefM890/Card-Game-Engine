@@ -50,6 +50,7 @@ public static class GameChecker
 
         context.Picks = new();
         context.InRule = false;
+        CheckAsking(context, checks);
         CheckInnerEvents(context, checks);
         CheckContinuousLoops(context, checks);
         CheckButtons(context, checks);
@@ -277,6 +278,71 @@ public static class GameChecker
             checks.Add(new(CheckSeverityEnum.Warning,
                 $"{name}: when it becomes true nothing happens (no actions). For a win check, add Show Message " +
                 "(big title) and set a Phase variable to Over."));
+    }
+
+    /// <summary>
+    /// v0.41: options asked at the start and the Ask action. An option must be a game variable players can choose;
+    /// its starting value must be one they could choose; a rule changing it is fine but worth a look.
+    /// </summary>
+    private static void CheckAsking(Context c, List<GameCheck> checks)
+    {
+        var variables = c.Game.Variables ?? new();
+        foreach (var v in variables)
+        {
+            if (v.Min is { } min && v.Max is { } max && min > max)
+                checks.Add(new(CheckSeverityEnum.Error, $"Variable \"{v.Name}\": its lowest value ({min}) is more than its highest ({max})."));
+            if (!v.AskAtStart) continue;
+            if (!Asking.IsOption(v))
+            {
+                checks.Add(new(CheckSeverityEnum.Warning,
+                    $"Variable \"{v.Name}\" is marked \"Ask when the game starts\", but only game variables of type Number, " +
+                    "Yes/No, Choice or Player can be asked; it isn't asked."));
+                continue;
+            }
+
+            var players = c.Game.Players ?? new();
+            string start;
+            try
+            {
+                start = VariableValues.Parse(v, v.InitialValue, players);
+            }
+            catch (ArgumentException)
+            {
+                continue; // reported where starting values are checked
+            }
+
+            if (!(v.Type == VariableTypeEnum.Player && start == "") && !Asking.Allowed(v, start, players))
+                checks.Add(new(CheckSeverityEnum.Warning,
+                    $"Option \"{v.Name}\" starts at {VariableValues.Display(v, start, players)}, which players can't " +
+                    "choose (it isn't in its list or range): make the starting value one of its choices."));
+            if (v.Type == VariableTypeEnum.Number && v.Choices is not { Count: > 0 } && (v.Min == null || v.Max == null))
+                checks.Add(new(CheckSeverityEnum.Tip,
+                    $"Option \"{v.Name}\" takes any number: give it a list (8, 10, 15) or a lowest and highest value, so " +
+                    "the host can't start a game with a number the rules don't expect."));
+        }
+
+        var options = variables.Where(Asking.IsOption).Select(v => v.Id.ToString()).ToHashSet();
+        var changers = new[] { (int)ActionEnum.SetVariable, (int)ActionEnum.ChangeVariable, (int)ActionEnum.AdvanceVariable };
+        foreach (var (rule, path, _) in c.AllRulesWithPicks())
+        foreach (var action in rule.Actions ?? new())
+        {
+            var variableId = action.Parameters?.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Variable)?.Value;
+            var variable = variables.FirstOrDefault(v => v.Id.ToString() == variableId);
+            if (variable == null) continue;
+            if (changers.Contains(action.Id) && options.Contains(variable.Id.ToString()))
+                checks.Add(new(CheckSeverityEnum.Tip,
+                    $"{path}: changes option \"{variable.Name}\" during play, so it no longer is what the host chose. " +
+                    "Fine for a value that only starts there (lives); otherwise keep the choice and count in another variable."));
+            if (action.Id != (int)ActionEnum.Ask) continue;
+            if (variable.Scope is not (VariableScopeEnum.Game or VariableScopeEnum.Player))
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{path}: Ask can't ask \"{variable.Name}\" (a team variable); ask a game or per-player variable."));
+            var every = action.Parameters?.Any(p => p.Id == (int)ActionParameterEnum.AnsweredBy &&
+                                                    p.Value == Card_Game_Engine.Engine.Actions.AskAction.EveryPlayer) == true;
+            if (every && variable.Scope != VariableScopeEnum.Player)
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{path}: every player can answer only a per-player variable; \"{variable.Name}\" has one value for the game."));
+        }
     }
 
     private static string TypeName(VariableTypeEnum type) => type switch

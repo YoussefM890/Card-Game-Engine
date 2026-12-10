@@ -11,6 +11,7 @@ import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/di
 import {
   AudienceEnum,
   audienceOptions,
+  isAskableType,
   isPickVariableType,
   VariableDefinition,
   VariableScopeEnum,
@@ -23,6 +24,7 @@ import {
   PositionsSelectorModalComponent
 } from "../../_reusable-components/parameter/positions-selector-modal/positions-selector-modal.component";
 import {CdkDragDrop, DragDropModule} from "@angular/cdk/drag-drop";
+import {MatCheckbox} from "@angular/material/checkbox";
 
 export interface EditVariablesData {
   /** The game, player and team variables (the ones that belong to each card are edited on the Deck page). */
@@ -46,7 +48,7 @@ export interface EditVariablesResult {
   selector: 'app-edit-variables',
   imports: [
     ReactiveFormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatHint, MatLabel, MatInput, MatSelect,
-    MatOption, MatTooltip, MatSuffix, DialogHeaderComponent, DragDropModule,
+    MatOption, MatTooltip, MatSuffix, DialogHeaderComponent, DragDropModule, MatCheckbox,
   ],
   templateUrl: './edit-variables.component.html',
   styleUrl: './edit-variables.component.scss'
@@ -261,9 +263,67 @@ export class EditVariablesComponent {
     options.insert(event.currentIndex, control);
   }
 
+  /** v0.41: a game variable of a type players can choose may be asked when the game starts (an option). */
+  canAskAtStart(variable: AbstractControl): boolean {
+    return variable.get('scope').value === VariableScopeEnum.Game && isAskableType(variable.get('type').value);
+  }
+
+  isOption(variable: AbstractControl): boolean {
+    return !!variable.get('askAtStart').value && this.canAskAtStart(variable);
+  }
+
+  /** Some variable is an option: the page shows the options in a section of their own, first. */
+  get hasOptions(): boolean {
+    return this.variablesArray.controls.some(v => this.isOption(v));
+  }
+
+  /** Number limits for players (a list, a range) are shown for options, when set, or when asked for. */
+  showsLimits(variable: AbstractControl): boolean {
+    if (variable.get('type').value !== VariableTypeEnum.Number) return false;
+    if (variable.get('scope').value === VariableScopeEnum.Team) return false;
+    const v = variable.value;
+    return this.isOption(variable) || !!String(v.choices ?? '').trim() || v.min !== '' && v.min != null ||
+      v.max !== '' && v.max != null || this.limitsOpen.has(variable);
+  }
+
+  readonly limitsOpen = new WeakSet<AbstractControl>();
+
+  openLimits(variable: AbstractControl) {
+    this.limitsOpen.add(variable);
+  }
+
+  /** Limits a Number variable for players: the list must be whole numbers, the range in order. */
+  limitsProblem(variable: AbstractControl): string | null {
+    const v = variable.value;
+    const parts = String(v.choices ?? '').split(',').map((p: string) => p.trim()).filter((p: string) => p !== '');
+    if (parts.some((p: string) => !/^-?\d+$/.test(p))) return 'The list takes whole numbers, e.g. 8, 10, 15';
+    const min = v.min === '' || v.min == null ? null : Number(v.min);
+    const max = v.max === '' || v.max == null ? null : Number(v.max);
+    if (min != null && max != null && min > max) return 'Lowest is more than highest';
+    return null;
+  }
+
   save() {
     if (!validateForm(this.form)) return;
-    this.dialogRef.close({variables: this.variablesArray.value});
+    if (this.variablesArray.controls.some(v => this.showsLimits(v) && this.limitsProblem(v))) return;
+    const variables = this.variablesArray.controls.map(control => {
+      const v = control.value;
+      const result: VariableDefinition = {...v};
+      delete result.askAtStart;
+      delete result.choices;
+      delete result.min;
+      delete result.max;
+      if (this.isOption(control)) result.askAtStart = true;
+      if (v.type === VariableTypeEnum.Number) {
+        const list = String(v.choices ?? '').split(',').map((p: string) => p.trim()).filter((p: string) => p !== '')
+          .map(Number);
+        if (list.length) result.choices = list;
+        if (v.min !== '' && v.min != null) result.min = Number(v.min);
+        if (v.max !== '' && v.max != null) result.max = Number(v.max);
+      }
+      return result;
+    });
+    this.dialogRef.close({variables});
   }
 
   private variableGroup(v: VariableDefinition): FormGroup {
@@ -273,6 +333,10 @@ export class EditVariablesComponent {
       type: [v.type],
       scope: [v.scope],
       initialValue: [v.initialValue ?? ''],
+      askAtStart: [!!v.askAtStart],
+      choices: [(v.choices ?? []).join(', ')],
+      min: [v.min ?? ''],
+      max: [v.max ?? ''],
       options: this.fb.array((v.options ?? []).map(o =>
         this.fb.group({id: [o.id], name: [o.name, Validators.required]}))),
       visibility: this.fb.group({

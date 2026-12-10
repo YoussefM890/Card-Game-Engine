@@ -67,6 +67,9 @@ public sealed class RunState
     /// <summary>The debugger was told to run the rest of this event without stepping (breakpoints still stop it).</summary>
     public bool RunToEnd { get; set; }
 
+    /// <summary>An Ask action stopped the rules here (v0.41): they carry on once every asked player answered.</summary>
+    public Question? Question { get; set; }
+
     public RunState Copy() => new(UserId, EventText)
     {
         Queue = new List<QueuedAction>(Queue),
@@ -78,6 +81,32 @@ public sealed class RunState
         StartBefore = StartBefore,
         Picks = Picks,
         RunToEnd = RunToEnd,
+        Question = Question?.Copy(),
+    };
+}
+
+/// <summary>
+/// A question the rules wait on (v0.41, the Ask action): which variable, the question players read, the players
+/// who still have to answer and the value shown picked for each of them.
+/// </summary>
+public sealed class Question
+{
+    public required int VariableId { get; init; }
+    public required string Text { get; init; }
+
+    /// <summary>Every player answers their own value (a per-player variable); else one player answers the game's.</summary>
+    public bool EachOwn { get; init; }
+
+    /// <summary>The players still to answer, in seat order.</summary>
+    public List<int> Waiting { get; init; } = new();
+
+    /// <summary>The value shown picked for each asked player (stored form).</summary>
+    public Dictionary<int, string> Defaults { get; init; } = new();
+
+    public Question Copy() => new()
+    {
+        VariableId = VariableId, Text = Text, EachOwn = EachOwn, Waiting = new List<int>(Waiting),
+        Defaults = new Dictionary<int, string>(Defaults),
     };
 }
 

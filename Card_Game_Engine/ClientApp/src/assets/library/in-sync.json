@@ -1,0 +1,3039 @@
+{
+  "rules": [
+    {
+      "description": "Count up or down, then deal level 1",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Deal"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Ebb: from 100 down to 1",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Count] = Ebb"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "9"
+                },
+                {
+                  "id": 9,
+                  "value": "-1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Deal the level: every card back, shuffled, Level cards each",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Deal"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 7,
+              "value": "7,8,10,0"
+            },
+            {
+              "id": 2,
+              "value": "6"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "6"
+            },
+            {
+              "id": 8,
+              "value": "10,0"
+            },
+            {
+              "id": 0,
+              "value": "[Level]"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            },
+            {
+              "id": 9,
+              "value": "-10"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 9,
+              "value": ""
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "13"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "14"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Level {[Level]}"
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Up: each hand's lowest card on top",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Count] = Up"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 13,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "10,0"
+                },
+                {
+                  "id": 24,
+                  "value": "[Rank:here]"
+                },
+                {
+                  "id": 26,
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "No"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Ready"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Ebb: each hand's highest card on top",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Count] = Ebb"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 13,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "10,0"
+                },
+                {
+                  "id": 24,
+                  "value": "[Rank:here]"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "No"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Ready"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Ready",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        },
+        {
+          "id": -5,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": "Yes"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Both ready: 3, 2, 1, play",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Ready and ([Ready:South] or cards(10) = 0) and ([Ready:North] or cards(0) = 0)"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "0.8"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "0.8"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "0.8"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Play"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "South stops: both get ready again",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "South stops: get ready again"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Ready"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "North stops: both get ready again",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "North stops: get ready again"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Ready"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Low tide: each hand's next card turns face up",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -4,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "[Shells] - 1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "14"
+            },
+            {
+              "id": 9,
+              "value": "Yes"
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "0"
+            },
+            {
+              "id": 23,
+              "value": "[Rank:here] = [Rank:0]"
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "10"
+            },
+            {
+              "id": 23,
+              "value": "[Rank:here] = [Rank:10]"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{me} spends a Shell: low tide!"
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Play: the double-clicked card goes on the pile",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -6,
+          "parameters": []
+        },
+        {
+          "id": -7,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Played]"
+            },
+            {
+              "id": 2,
+              "value": "7"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "A card is played",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "7"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "12"
+            },
+            {
+              "id": 9,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Check"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Check the card against the hands and the card before it",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Check"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "A mistake on the last Life: the game is lost",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0 and [Lives] <= 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "10,0"
+                },
+                {
+                  "id": 2,
+                  "value": "8"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 23,
+                  "value": "([Rank:here] - [Rank:7]) * [Dir] < 0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Over"
+                }
+              ]
+            },
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "Out of lives"
+                },
+                {
+                  "id": 9,
+                  "value": "A lower card was still in a hand. The team reached level {[Level]}."
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "A mistake: a Life lost, the lower cards go to Out",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0 and [Lives] > 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "[Lives] - 1"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "13"
+                },
+                {
+                  "id": 9,
+                  "value": "Yes"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "10,0"
+                },
+                {
+                  "id": 2,
+                  "value": "8"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 23,
+                  "value": "([Rank:here] - [Rank:7]) * [Dir] < 0"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Mistake! A lower card was still held: it goes to Out. {[Lives]} Lives left"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "description": "Easy: the level goes on",
+              "finishFirst": false,
+              "triggers": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 13,
+                      "value": "[Mistakes] = Easy and not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) = (cards(0) + cards(10)))"
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "id": 6,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "5"
+                    },
+                    {
+                      "id": 9,
+                      "value": "No"
+                    }
+                  ]
+                },
+                {
+                  "id": 6,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "1"
+                    },
+                    {
+                      "id": 9,
+                      "value": "Ready"
+                    }
+                  ]
+                }
+              ],
+              "rules": []
+            },
+            {
+              "description": "Hard: one level down, dealt again",
+              "finishFirst": false,
+              "triggers": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 13,
+                      "value": "[Mistakes] = Hard"
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "id": 6,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "2"
+                    },
+                    {
+                      "id": 9,
+                      "value": "max(1, [Level] - 1)"
+                    }
+                  ]
+                },
+                {
+                  "id": 6,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "1"
+                    },
+                    {
+                      "id": 9,
+                      "value": "Deal"
+                    }
+                  ]
+                }
+              ],
+              "rules": []
+            },
+            {
+              "description": "Very hard: back to level 1",
+              "finishFirst": false,
+              "triggers": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 13,
+                      "value": "[Mistakes] = Very hard"
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "id": 6,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "2"
+                    },
+                    {
+                      "id": 9,
+                      "value": "1"
+                    }
+                  ]
+                },
+                {
+                  "id": 6,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "1"
+                    },
+                    {
+                      "id": 9,
+                      "value": "Deal"
+                    }
+                  ]
+                }
+              ],
+              "rules": []
+            }
+          ]
+        },
+        {
+          "description": "A Wave: the next number, by the other player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0) and [Rank:7] = [Last Number] + [Dir] and [Last Player] <> [Mover]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                },
+                {
+                  "id": 9,
+                  "value": "min(3, [Shells] + 1)"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Wave! +1 Shell"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "No mistake: play on",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0) and (cards(0) + cards(10)) > 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Play"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Both hands empty: the level is done",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "(not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0) and (cards(0) + cards(10)) = 0) or (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0 and [Lives] > 1 and [Mistakes] = Easy and total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) = (cards(0) + cards(10)))"
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "rules": [
+            {
+              "description": "A clean level: +1 Shell",
+              "finishFirst": false,
+              "triggers": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 13,
+                      "value": "not [Mistake Made] and not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0)"
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "id": 6,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "4"
+                    },
+                    {
+                      "id": 9,
+                      "value": "min(3, [Shells] + 1)"
+                    }
+                  ]
+                },
+                {
+                  "id": 10,
+                  "parameters": [
+                    {
+                      "id": 9,
+                      "value": "A clean level: +1 Shell"
+                    }
+                  ]
+                }
+              ],
+              "rules": []
+            },
+            {
+              "description": "The goal level: the team wins",
+              "finishFirst": false,
+              "triggers": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 13,
+                      "value": "[Level] >= [Goal] + 0"
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "id": 6,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "1"
+                    },
+                    {
+                      "id": 9,
+                      "value": "Over"
+                    }
+                  ]
+                },
+                {
+                  "id": 12,
+                  "parameters": [
+                    {
+                      "id": 18,
+                      "value": "In sync!"
+                    },
+                    {
+                      "id": 9,
+                      "value": "You finished level {[Level]} together."
+                    }
+                  ]
+                }
+              ],
+              "rules": []
+            },
+            {
+              "description": "On to the next level",
+              "finishFirst": false,
+              "triggers": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 13,
+                      "value": "[Level] < [Goal] + 0"
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "id": 7,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "2"
+                    }
+                  ]
+                },
+                {
+                  "id": 6,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "1"
+                    },
+                    {
+                      "id": 9,
+                      "value": "Deal"
+                    }
+                  ]
+                }
+              ],
+              "rules": []
+            }
+          ]
+        },
+        {
+          "description": "Remember the card for the next one",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "cards(7) > 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "10"
+                },
+                {
+                  "id": 9,
+                  "value": "[Rank:7]"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 9,
+                  "value": "[Mover]"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    }
+  ],
+  "width": 5,
+  "height": 3,
+  "startingDeck": [
+    {
+      "value": 101,
+      "suit": 5,
+      "name": "1",
+      "face": "pic:1"
+    },
+    {
+      "value": 102,
+      "suit": 5,
+      "name": "2",
+      "face": "pic:2"
+    },
+    {
+      "value": 103,
+      "suit": 5,
+      "name": "3",
+      "face": "pic:3"
+    },
+    {
+      "value": 104,
+      "suit": 5,
+      "name": "4",
+      "face": "pic:4"
+    },
+    {
+      "value": 105,
+      "suit": 5,
+      "name": "5",
+      "face": "pic:5"
+    },
+    {
+      "value": 106,
+      "suit": 5,
+      "name": "6",
+      "face": "pic:6"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "7",
+      "face": "pic:7"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "8",
+      "face": "pic:8"
+    },
+    {
+      "value": 109,
+      "suit": 5,
+      "name": "9",
+      "face": "pic:9"
+    },
+    {
+      "value": 110,
+      "suit": 5,
+      "name": "10",
+      "face": "pic:10"
+    },
+    {
+      "value": 111,
+      "suit": 5,
+      "name": "11",
+      "face": "pic:11"
+    },
+    {
+      "value": 112,
+      "suit": 5,
+      "name": "12",
+      "face": "pic:12"
+    },
+    {
+      "value": 113,
+      "suit": 5,
+      "name": "13",
+      "face": "pic:13"
+    },
+    {
+      "value": 114,
+      "suit": 5,
+      "name": "14",
+      "face": "pic:14"
+    },
+    {
+      "value": 115,
+      "suit": 5,
+      "name": "15",
+      "face": "pic:15"
+    },
+    {
+      "value": 116,
+      "suit": 5,
+      "name": "16",
+      "face": "pic:16"
+    },
+    {
+      "value": 117,
+      "suit": 5,
+      "name": "17",
+      "face": "pic:17"
+    },
+    {
+      "value": 118,
+      "suit": 5,
+      "name": "18",
+      "face": "pic:18"
+    },
+    {
+      "value": 119,
+      "suit": 5,
+      "name": "19",
+      "face": "pic:19"
+    },
+    {
+      "value": 120,
+      "suit": 5,
+      "name": "20",
+      "face": "pic:20"
+    },
+    {
+      "value": 121,
+      "suit": 5,
+      "name": "21",
+      "face": "pic:21"
+    },
+    {
+      "value": 122,
+      "suit": 5,
+      "name": "22",
+      "face": "pic:22"
+    },
+    {
+      "value": 123,
+      "suit": 5,
+      "name": "23",
+      "face": "pic:23"
+    },
+    {
+      "value": 124,
+      "suit": 5,
+      "name": "24",
+      "face": "pic:24"
+    },
+    {
+      "value": 125,
+      "suit": 5,
+      "name": "25",
+      "face": "pic:25"
+    },
+    {
+      "value": 126,
+      "suit": 5,
+      "name": "26",
+      "face": "pic:26"
+    },
+    {
+      "value": 127,
+      "suit": 5,
+      "name": "27",
+      "face": "pic:27"
+    },
+    {
+      "value": 128,
+      "suit": 5,
+      "name": "28",
+      "face": "pic:28"
+    },
+    {
+      "value": 129,
+      "suit": 5,
+      "name": "29",
+      "face": "pic:29"
+    },
+    {
+      "value": 130,
+      "suit": 5,
+      "name": "30",
+      "face": "pic:30"
+    },
+    {
+      "value": 131,
+      "suit": 5,
+      "name": "31",
+      "face": "pic:31"
+    },
+    {
+      "value": 132,
+      "suit": 5,
+      "name": "32",
+      "face": "pic:32"
+    },
+    {
+      "value": 133,
+      "suit": 5,
+      "name": "33",
+      "face": "pic:33"
+    },
+    {
+      "value": 134,
+      "suit": 5,
+      "name": "34",
+      "face": "pic:34"
+    },
+    {
+      "value": 135,
+      "suit": 5,
+      "name": "35",
+      "face": "pic:35"
+    },
+    {
+      "value": 136,
+      "suit": 5,
+      "name": "36",
+      "face": "pic:36"
+    },
+    {
+      "value": 137,
+      "suit": 5,
+      "name": "37",
+      "face": "pic:37"
+    },
+    {
+      "value": 138,
+      "suit": 5,
+      "name": "38",
+      "face": "pic:38"
+    },
+    {
+      "value": 139,
+      "suit": 5,
+      "name": "39",
+      "face": "pic:39"
+    },
+    {
+      "value": 140,
+      "suit": 5,
+      "name": "40",
+      "face": "pic:40"
+    },
+    {
+      "value": 141,
+      "suit": 5,
+      "name": "41",
+      "face": "pic:41"
+    },
+    {
+      "value": 142,
+      "suit": 5,
+      "name": "42",
+      "face": "pic:42"
+    },
+    {
+      "value": 143,
+      "suit": 5,
+      "name": "43",
+      "face": "pic:43"
+    },
+    {
+      "value": 144,
+      "suit": 5,
+      "name": "44",
+      "face": "pic:44"
+    },
+    {
+      "value": 145,
+      "suit": 5,
+      "name": "45",
+      "face": "pic:45"
+    },
+    {
+      "value": 146,
+      "suit": 5,
+      "name": "46",
+      "face": "pic:46"
+    },
+    {
+      "value": 147,
+      "suit": 5,
+      "name": "47",
+      "face": "pic:47"
+    },
+    {
+      "value": 148,
+      "suit": 5,
+      "name": "48",
+      "face": "pic:48"
+    },
+    {
+      "value": 149,
+      "suit": 5,
+      "name": "49",
+      "face": "pic:49"
+    },
+    {
+      "value": 150,
+      "suit": 5,
+      "name": "50",
+      "face": "pic:50"
+    },
+    {
+      "value": 151,
+      "suit": 5,
+      "name": "51",
+      "face": "pic:51"
+    },
+    {
+      "value": 152,
+      "suit": 5,
+      "name": "52",
+      "face": "pic:52"
+    },
+    {
+      "value": 153,
+      "suit": 5,
+      "name": "53",
+      "face": "pic:53"
+    },
+    {
+      "value": 154,
+      "suit": 5,
+      "name": "54",
+      "face": "pic:54"
+    },
+    {
+      "value": 155,
+      "suit": 5,
+      "name": "55",
+      "face": "pic:55"
+    },
+    {
+      "value": 156,
+      "suit": 5,
+      "name": "56",
+      "face": "pic:56"
+    },
+    {
+      "value": 157,
+      "suit": 5,
+      "name": "57",
+      "face": "pic:57"
+    },
+    {
+      "value": 158,
+      "suit": 5,
+      "name": "58",
+      "face": "pic:58"
+    },
+    {
+      "value": 159,
+      "suit": 5,
+      "name": "59",
+      "face": "pic:59"
+    },
+    {
+      "value": 160,
+      "suit": 5,
+      "name": "60",
+      "face": "pic:60"
+    },
+    {
+      "value": 161,
+      "suit": 5,
+      "name": "61",
+      "face": "pic:61"
+    },
+    {
+      "value": 162,
+      "suit": 5,
+      "name": "62",
+      "face": "pic:62"
+    },
+    {
+      "value": 163,
+      "suit": 5,
+      "name": "63",
+      "face": "pic:63"
+    },
+    {
+      "value": 164,
+      "suit": 5,
+      "name": "64",
+      "face": "pic:64"
+    },
+    {
+      "value": 165,
+      "suit": 5,
+      "name": "65",
+      "face": "pic:65"
+    },
+    {
+      "value": 166,
+      "suit": 5,
+      "name": "66",
+      "face": "pic:66"
+    },
+    {
+      "value": 167,
+      "suit": 5,
+      "name": "67",
+      "face": "pic:67"
+    },
+    {
+      "value": 168,
+      "suit": 5,
+      "name": "68",
+      "face": "pic:68"
+    },
+    {
+      "value": 169,
+      "suit": 5,
+      "name": "69",
+      "face": "pic:69"
+    },
+    {
+      "value": 170,
+      "suit": 5,
+      "name": "70",
+      "face": "pic:70"
+    },
+    {
+      "value": 171,
+      "suit": 5,
+      "name": "71",
+      "face": "pic:71"
+    },
+    {
+      "value": 172,
+      "suit": 5,
+      "name": "72",
+      "face": "pic:72"
+    },
+    {
+      "value": 173,
+      "suit": 5,
+      "name": "73",
+      "face": "pic:73"
+    },
+    {
+      "value": 174,
+      "suit": 5,
+      "name": "74",
+      "face": "pic:74"
+    },
+    {
+      "value": 175,
+      "suit": 5,
+      "name": "75",
+      "face": "pic:75"
+    },
+    {
+      "value": 176,
+      "suit": 5,
+      "name": "76",
+      "face": "pic:76"
+    },
+    {
+      "value": 177,
+      "suit": 5,
+      "name": "77",
+      "face": "pic:77"
+    },
+    {
+      "value": 178,
+      "suit": 5,
+      "name": "78",
+      "face": "pic:78"
+    },
+    {
+      "value": 179,
+      "suit": 5,
+      "name": "79",
+      "face": "pic:79"
+    },
+    {
+      "value": 180,
+      "suit": 5,
+      "name": "80",
+      "face": "pic:80"
+    },
+    {
+      "value": 181,
+      "suit": 5,
+      "name": "81",
+      "face": "pic:81"
+    },
+    {
+      "value": 182,
+      "suit": 5,
+      "name": "82",
+      "face": "pic:82"
+    },
+    {
+      "value": 183,
+      "suit": 5,
+      "name": "83",
+      "face": "pic:83"
+    },
+    {
+      "value": 184,
+      "suit": 5,
+      "name": "84",
+      "face": "pic:84"
+    },
+    {
+      "value": 185,
+      "suit": 5,
+      "name": "85",
+      "face": "pic:85"
+    },
+    {
+      "value": 186,
+      "suit": 5,
+      "name": "86",
+      "face": "pic:86"
+    },
+    {
+      "value": 187,
+      "suit": 5,
+      "name": "87",
+      "face": "pic:87"
+    },
+    {
+      "value": 188,
+      "suit": 5,
+      "name": "88",
+      "face": "pic:88"
+    },
+    {
+      "value": 189,
+      "suit": 5,
+      "name": "89",
+      "face": "pic:89"
+    },
+    {
+      "value": 190,
+      "suit": 5,
+      "name": "90",
+      "face": "pic:90"
+    },
+    {
+      "value": 191,
+      "suit": 5,
+      "name": "91",
+      "face": "pic:91"
+    },
+    {
+      "value": 192,
+      "suit": 5,
+      "name": "92",
+      "face": "pic:92"
+    },
+    {
+      "value": 193,
+      "suit": 5,
+      "name": "93",
+      "face": "pic:93"
+    },
+    {
+      "value": 194,
+      "suit": 5,
+      "name": "94",
+      "face": "pic:94"
+    },
+    {
+      "value": 195,
+      "suit": 5,
+      "name": "95",
+      "face": "pic:95"
+    },
+    {
+      "value": 196,
+      "suit": 5,
+      "name": "96",
+      "face": "pic:96"
+    },
+    {
+      "value": 197,
+      "suit": 5,
+      "name": "97",
+      "face": "pic:97"
+    },
+    {
+      "value": 198,
+      "suit": 5,
+      "name": "98",
+      "face": "pic:98"
+    },
+    {
+      "value": 199,
+      "suit": 5,
+      "name": "99",
+      "face": "pic:99"
+    },
+    {
+      "value": 200,
+      "suit": 5,
+      "name": "100",
+      "face": "pic:100"
+    }
+  ],
+  "startingPosition": 6,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Ready",
+      "description": "Ready for the count: play opens when both are ready",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(10) > 0",
+      "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(10) > 0",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -5,
+      "name": "Ready",
+      "description": "Ready for the count: play opens when both are ready",
+      "visibleTo": [
+        -2
+      ],
+      "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(0) > 0",
+      "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(0) > 0",
+      "whenUnavailable": 1
+    },
+    {
+      "id": -6,
+      "name": "Play",
+      "description": "Double click your next card to play it",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "[Phase] = Play",
+      "shownWhen": "",
+      "whenUnavailable": 1,
+      "startsWith": 2,
+      "picks": [
+        {
+          "variable": 15,
+          "from": [
+            10
+          ],
+          "which": "[Rank:here] = [Rank:10]"
+        }
+      ]
+    },
+    {
+      "id": -7,
+      "name": "Play",
+      "description": "Double click your next card to play it",
+      "visibleTo": [
+        -2
+      ],
+      "availableWhen": "[Phase] = Play",
+      "shownWhen": "",
+      "whenUnavailable": 1,
+      "startsWith": 2,
+      "picks": [
+        {
+          "variable": 15,
+          "from": [
+            0
+          ],
+          "which": "[Rank:here] = [Rank:0]"
+        }
+      ]
+    },
+    {
+      "id": -2,
+      "name": "Stop",
+      "description": "Stop play: both get ready again (it costs nothing)",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "[Phase] = Play and cards(10) > 0",
+      "shownWhen": "[Phase] = Play",
+      "whenUnavailable": 1,
+      "botsPress": 1
+    },
+    {
+      "id": -3,
+      "name": "Stop",
+      "description": "Stop play: both get ready again (it costs nothing)",
+      "visibleTo": [
+        -2
+      ],
+      "availableWhen": "[Phase] = Play and cards(0) > 0",
+      "shownWhen": "[Phase] = Play",
+      "whenUnavailable": 1,
+      "botsPress": 1
+    },
+    {
+      "id": -4,
+      "name": "Low tide",
+      "description": "Spend a Shell: each hand's next card turns face up for the rest of the level",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "[Phase] = Play and [Shells] > 0 and not [Low Tide]",
+      "shownWhen": "[Phase] = Play",
+      "whenUnavailable": 1
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "South",
+      "description": "Bottom player",
+      "perspective": 1
+    },
+    {
+      "id": -2,
+      "role": "North",
+      "description": "Top player",
+      "perspective": 2
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Waiting"
+        },
+        {
+          "id": 2,
+          "name": "Deal"
+        },
+        {
+          "id": 3,
+          "name": "Ready"
+        },
+        {
+          "id": 4,
+          "name": "Play"
+        },
+        {
+          "id": 5,
+          "name": "Check"
+        },
+        {
+          "id": 6,
+          "name": "Over"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Level",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Count",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Up"
+        },
+        {
+          "id": 2,
+          "name": "Ebb"
+        }
+      ],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "askAtStart": true
+    },
+    {
+      "id": 7,
+      "name": "Mistakes",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Easy"
+        },
+        {
+          "id": 2,
+          "name": "Hard"
+        },
+        {
+          "id": 3,
+          "name": "Very hard"
+        }
+      ],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "askAtStart": true
+    },
+    {
+      "id": 8,
+      "name": "Goal",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "2",
+      "options": [
+        {
+          "id": 1,
+          "name": "Level 8",
+          "number": 8
+        },
+        {
+          "id": 2,
+          "name": "Level 10",
+          "number": 10
+        },
+        {
+          "id": 3,
+          "name": "Level 15",
+          "number": 15
+        },
+        {
+          "id": 4,
+          "name": "Full climb",
+          "number": 50
+        }
+      ],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "askAtStart": true
+    },
+    {
+      "id": 3,
+      "name": "Lives",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "3",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "askAtStart": true,
+      "min": 1,
+      "max": 5
+    },
+    {
+      "id": 4,
+      "name": "Shells",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 5,
+      "name": "Ready",
+      "type": 1,
+      "scope": 1,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 9,
+      "name": "Dir",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 10,
+      "name": "Last Number",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "-10",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 11,
+      "name": "Last Player",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 12,
+      "name": "Mover",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 13,
+      "name": "Mistake Made",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 14,
+      "name": "Low Tide",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 15,
+      "name": "Played",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": [
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          10
+        ],
+        "direction": 0,
+        "when": "[Phase] = Play",
+        "visibilities": [],
+        "description": "South plays their next card"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          0
+        ],
+        "direction": 0,
+        "when": "[Phase] = Play",
+        "visibilities": [],
+        "description": "North plays their next card"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1,
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          7
+        ],
+        "direction": 1,
+        "when": "[Phase] = Play",
+        "visibilities": [
+          1
+        ],
+        "description": "Cards are played on the pile"
+      }
+    ]
+  },
+  "name": "In Sync",
+  "appearance": {
+    "theme": null,
+    "table": null,
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "allowUndo": false,
+  "tests": [
+    {
+      "name": "Lives and Shells stay in bounds",
+      "kind": 0,
+      "formula": "[Lives] >= 0 and [Lives] <= 5 and [Shells] >= 0 and [Shells] <= 3"
+    },
+    {
+      "name": "Every card is somewhere",
+      "kind": 0,
+      "formula": "cards(6) + cards(7) + cards(8) + cards(0) + cards(10) = 100"
+    },
+    {
+      "name": "A hand never holds more than the level",
+      "kind": 0,
+      "formula": "cards(0) <= [Level] and cards(10) <= [Level]"
+    },
+    {
+      "name": "Shells reach 3",
+      "kind": 2,
+      "formula": "[Shells] = 3"
+    },
+    {
+      "name": "Level 3 is reached",
+      "kind": 2,
+      "formula": "[Level] >= 3"
+    },
+    {
+      "name": "Level reached",
+      "kind": 4,
+      "formula": "[Level]"
+    }
+  ],
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "North",
+      "unused": false,
+      "mergeTo": 4,
+      "layout": "fan",
+      "take": null
+    },
+    "5": {
+      "id": 5,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "6": {
+      "id": 6,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Deck",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "7": {
+      "id": 7,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Pile",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "8": {
+      "id": 8,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Out",
+      "unused": false,
+      "mergeTo": null,
+      "layout": "scatter",
+      "take": null
+    },
+    "9": {
+      "id": 9,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "10": {
+      "id": 10,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "South",
+      "unused": false,
+      "mergeTo": 14,
+      "layout": "fan",
+      "take": null
+    }
+  },
+  "cardColumns": {
+    "rank": {
+      "name": "Rank",
+      "options": [
+        {
+          "id": 101,
+          "name": "1",
+          "number": 1
+        },
+        {
+          "id": 102,
+          "name": "2",
+          "number": 2
+        },
+        {
+          "id": 103,
+          "name": "3",
+          "number": 3
+        },
+        {
+          "id": 104,
+          "name": "4",
+          "number": 4
+        },
+        {
+          "id": 105,
+          "name": "5",
+          "number": 5
+        },
+        {
+          "id": 106,
+          "name": "6",
+          "number": 6
+        },
+        {
+          "id": 107,
+          "name": "7",
+          "number": 7
+        },
+        {
+          "id": 108,
+          "name": "8",
+          "number": 8
+        },
+        {
+          "id": 109,
+          "name": "9",
+          "number": 9
+        },
+        {
+          "id": 110,
+          "name": "10",
+          "number": 10
+        },
+        {
+          "id": 111,
+          "name": "11",
+          "number": 11
+        },
+        {
+          "id": 112,
+          "name": "12",
+          "number": 12
+        },
+        {
+          "id": 113,
+          "name": "13",
+          "number": 13
+        },
+        {
+          "id": 114,
+          "name": "14",
+          "number": 14
+        },
+        {
+          "id": 115,
+          "name": "15",
+          "number": 15
+        },
+        {
+          "id": 116,
+          "name": "16",
+          "number": 16
+        },
+        {
+          "id": 117,
+          "name": "17",
+          "number": 17
+        },
+        {
+          "id": 118,
+          "name": "18",
+          "number": 18
+        },
+        {
+          "id": 119,
+          "name": "19",
+          "number": 19
+        },
+        {
+          "id": 120,
+          "name": "20",
+          "number": 20
+        },
+        {
+          "id": 121,
+          "name": "21",
+          "number": 21
+        },
+        {
+          "id": 122,
+          "name": "22",
+          "number": 22
+        },
+        {
+          "id": 123,
+          "name": "23",
+          "number": 23
+        },
+        {
+          "id": 124,
+          "name": "24",
+          "number": 24
+        },
+        {
+          "id": 125,
+          "name": "25",
+          "number": 25
+        },
+        {
+          "id": 126,
+          "name": "26",
+          "number": 26
+        },
+        {
+          "id": 127,
+          "name": "27",
+          "number": 27
+        },
+        {
+          "id": 128,
+          "name": "28",
+          "number": 28
+        },
+        {
+          "id": 129,
+          "name": "29",
+          "number": 29
+        },
+        {
+          "id": 130,
+          "name": "30",
+          "number": 30
+        },
+        {
+          "id": 131,
+          "name": "31",
+          "number": 31
+        },
+        {
+          "id": 132,
+          "name": "32",
+          "number": 32
+        },
+        {
+          "id": 133,
+          "name": "33",
+          "number": 33
+        },
+        {
+          "id": 134,
+          "name": "34",
+          "number": 34
+        },
+        {
+          "id": 135,
+          "name": "35",
+          "number": 35
+        },
+        {
+          "id": 136,
+          "name": "36",
+          "number": 36
+        },
+        {
+          "id": 137,
+          "name": "37",
+          "number": 37
+        },
+        {
+          "id": 138,
+          "name": "38",
+          "number": 38
+        },
+        {
+          "id": 139,
+          "name": "39",
+          "number": 39
+        },
+        {
+          "id": 140,
+          "name": "40",
+          "number": 40
+        },
+        {
+          "id": 141,
+          "name": "41",
+          "number": 41
+        },
+        {
+          "id": 142,
+          "name": "42",
+          "number": 42
+        },
+        {
+          "id": 143,
+          "name": "43",
+          "number": 43
+        },
+        {
+          "id": 144,
+          "name": "44",
+          "number": 44
+        },
+        {
+          "id": 145,
+          "name": "45",
+          "number": 45
+        },
+        {
+          "id": 146,
+          "name": "46",
+          "number": 46
+        },
+        {
+          "id": 147,
+          "name": "47",
+          "number": 47
+        },
+        {
+          "id": 148,
+          "name": "48",
+          "number": 48
+        },
+        {
+          "id": 149,
+          "name": "49",
+          "number": 49
+        },
+        {
+          "id": 150,
+          "name": "50",
+          "number": 50
+        },
+        {
+          "id": 151,
+          "name": "51",
+          "number": 51
+        },
+        {
+          "id": 152,
+          "name": "52",
+          "number": 52
+        },
+        {
+          "id": 153,
+          "name": "53",
+          "number": 53
+        },
+        {
+          "id": 154,
+          "name": "54",
+          "number": 54
+        },
+        {
+          "id": 155,
+          "name": "55",
+          "number": 55
+        },
+        {
+          "id": 156,
+          "name": "56",
+          "number": 56
+        },
+        {
+          "id": 157,
+          "name": "57",
+          "number": 57
+        },
+        {
+          "id": 158,
+          "name": "58",
+          "number": 58
+        },
+        {
+          "id": 159,
+          "name": "59",
+          "number": 59
+        },
+        {
+          "id": 160,
+          "name": "60",
+          "number": 60
+        },
+        {
+          "id": 161,
+          "name": "61",
+          "number": 61
+        },
+        {
+          "id": 162,
+          "name": "62",
+          "number": 62
+        },
+        {
+          "id": 163,
+          "name": "63",
+          "number": 63
+        },
+        {
+          "id": 164,
+          "name": "64",
+          "number": 64
+        },
+        {
+          "id": 165,
+          "name": "65",
+          "number": 65
+        },
+        {
+          "id": 166,
+          "name": "66",
+          "number": 66
+        },
+        {
+          "id": 167,
+          "name": "67",
+          "number": 67
+        },
+        {
+          "id": 168,
+          "name": "68",
+          "number": 68
+        },
+        {
+          "id": 169,
+          "name": "69",
+          "number": 69
+        },
+        {
+          "id": 170,
+          "name": "70",
+          "number": 70
+        },
+        {
+          "id": 171,
+          "name": "71",
+          "number": 71
+        },
+        {
+          "id": 172,
+          "name": "72",
+          "number": 72
+        },
+        {
+          "id": 173,
+          "name": "73",
+          "number": 73
+        },
+        {
+          "id": 174,
+          "name": "74",
+          "number": 74
+        },
+        {
+          "id": 175,
+          "name": "75",
+          "number": 75
+        },
+        {
+          "id": 176,
+          "name": "76",
+          "number": 76
+        },
+        {
+          "id": 177,
+          "name": "77",
+          "number": 77
+        },
+        {
+          "id": 178,
+          "name": "78",
+          "number": 78
+        },
+        {
+          "id": 179,
+          "name": "79",
+          "number": 79
+        },
+        {
+          "id": 180,
+          "name": "80",
+          "number": 80
+        },
+        {
+          "id": 181,
+          "name": "81",
+          "number": 81
+        },
+        {
+          "id": 182,
+          "name": "82",
+          "number": 82
+        },
+        {
+          "id": 183,
+          "name": "83",
+          "number": 83
+        },
+        {
+          "id": 184,
+          "name": "84",
+          "number": 84
+        },
+        {
+          "id": 185,
+          "name": "85",
+          "number": 85
+        },
+        {
+          "id": 186,
+          "name": "86",
+          "number": 86
+        },
+        {
+          "id": 187,
+          "name": "87",
+          "number": 87
+        },
+        {
+          "id": 188,
+          "name": "88",
+          "number": 88
+        },
+        {
+          "id": 189,
+          "name": "89",
+          "number": 89
+        },
+        {
+          "id": 190,
+          "name": "90",
+          "number": 90
+        },
+        {
+          "id": 191,
+          "name": "91",
+          "number": 91
+        },
+        {
+          "id": 192,
+          "name": "92",
+          "number": 92
+        },
+        {
+          "id": 193,
+          "name": "93",
+          "number": 93
+        },
+        {
+          "id": 194,
+          "name": "94",
+          "number": 94
+        },
+        {
+          "id": 195,
+          "name": "95",
+          "number": 95
+        },
+        {
+          "id": 196,
+          "name": "96",
+          "number": 96
+        },
+        {
+          "id": 197,
+          "name": "97",
+          "number": 97
+        },
+        {
+          "id": 198,
+          "name": "98",
+          "number": 98
+        },
+        {
+          "id": 199,
+          "name": "99",
+          "number": 99
+        },
+        {
+          "id": 200,
+          "name": "100",
+          "number": 100
+        }
+      ]
+    },
+    "suit": {
+      "off": true
+    },
+    "color": {
+      "off": true
+    }
+  },
+  "pictures": {
+    "fit": "stretch",
+    "back": "back",
+    "items": {
+      "1": "assets/cards/in-sync/1.svg",
+      "2": "assets/cards/in-sync/2.svg",
+      "3": "assets/cards/in-sync/3.svg",
+      "4": "assets/cards/in-sync/4.svg",
+      "5": "assets/cards/in-sync/5.svg",
+      "6": "assets/cards/in-sync/6.svg",
+      "7": "assets/cards/in-sync/7.svg",
+      "8": "assets/cards/in-sync/8.svg",
+      "9": "assets/cards/in-sync/9.svg",
+      "10": "assets/cards/in-sync/10.svg",
+      "11": "assets/cards/in-sync/11.svg",
+      "12": "assets/cards/in-sync/12.svg",
+      "13": "assets/cards/in-sync/13.svg",
+      "14": "assets/cards/in-sync/14.svg",
+      "15": "assets/cards/in-sync/15.svg",
+      "16": "assets/cards/in-sync/16.svg",
+      "17": "assets/cards/in-sync/17.svg",
+      "18": "assets/cards/in-sync/18.svg",
+      "19": "assets/cards/in-sync/19.svg",
+      "20": "assets/cards/in-sync/20.svg",
+      "21": "assets/cards/in-sync/21.svg",
+      "22": "assets/cards/in-sync/22.svg",
+      "23": "assets/cards/in-sync/23.svg",
+      "24": "assets/cards/in-sync/24.svg",
+      "25": "assets/cards/in-sync/25.svg",
+      "26": "assets/cards/in-sync/26.svg",
+      "27": "assets/cards/in-sync/27.svg",
+      "28": "assets/cards/in-sync/28.svg",
+      "29": "assets/cards/in-sync/29.svg",
+      "30": "assets/cards/in-sync/30.svg",
+      "31": "assets/cards/in-sync/31.svg",
+      "32": "assets/cards/in-sync/32.svg",
+      "33": "assets/cards/in-sync/33.svg",
+      "34": "assets/cards/in-sync/34.svg",
+      "35": "assets/cards/in-sync/35.svg",
+      "36": "assets/cards/in-sync/36.svg",
+      "37": "assets/cards/in-sync/37.svg",
+      "38": "assets/cards/in-sync/38.svg",
+      "39": "assets/cards/in-sync/39.svg",
+      "40": "assets/cards/in-sync/40.svg",
+      "41": "assets/cards/in-sync/41.svg",
+      "42": "assets/cards/in-sync/42.svg",
+      "43": "assets/cards/in-sync/43.svg",
+      "44": "assets/cards/in-sync/44.svg",
+      "45": "assets/cards/in-sync/45.svg",
+      "46": "assets/cards/in-sync/46.svg",
+      "47": "assets/cards/in-sync/47.svg",
+      "48": "assets/cards/in-sync/48.svg",
+      "49": "assets/cards/in-sync/49.svg",
+      "50": "assets/cards/in-sync/50.svg",
+      "51": "assets/cards/in-sync/51.svg",
+      "52": "assets/cards/in-sync/52.svg",
+      "53": "assets/cards/in-sync/53.svg",
+      "54": "assets/cards/in-sync/54.svg",
+      "55": "assets/cards/in-sync/55.svg",
+      "56": "assets/cards/in-sync/56.svg",
+      "57": "assets/cards/in-sync/57.svg",
+      "58": "assets/cards/in-sync/58.svg",
+      "59": "assets/cards/in-sync/59.svg",
+      "60": "assets/cards/in-sync/60.svg",
+      "61": "assets/cards/in-sync/61.svg",
+      "62": "assets/cards/in-sync/62.svg",
+      "63": "assets/cards/in-sync/63.svg",
+      "64": "assets/cards/in-sync/64.svg",
+      "65": "assets/cards/in-sync/65.svg",
+      "66": "assets/cards/in-sync/66.svg",
+      "67": "assets/cards/in-sync/67.svg",
+      "68": "assets/cards/in-sync/68.svg",
+      "69": "assets/cards/in-sync/69.svg",
+      "70": "assets/cards/in-sync/70.svg",
+      "71": "assets/cards/in-sync/71.svg",
+      "72": "assets/cards/in-sync/72.svg",
+      "73": "assets/cards/in-sync/73.svg",
+      "74": "assets/cards/in-sync/74.svg",
+      "75": "assets/cards/in-sync/75.svg",
+      "76": "assets/cards/in-sync/76.svg",
+      "77": "assets/cards/in-sync/77.svg",
+      "78": "assets/cards/in-sync/78.svg",
+      "79": "assets/cards/in-sync/79.svg",
+      "80": "assets/cards/in-sync/80.svg",
+      "81": "assets/cards/in-sync/81.svg",
+      "82": "assets/cards/in-sync/82.svg",
+      "83": "assets/cards/in-sync/83.svg",
+      "84": "assets/cards/in-sync/84.svg",
+      "85": "assets/cards/in-sync/85.svg",
+      "86": "assets/cards/in-sync/86.svg",
+      "87": "assets/cards/in-sync/87.svg",
+      "88": "assets/cards/in-sync/88.svg",
+      "89": "assets/cards/in-sync/89.svg",
+      "90": "assets/cards/in-sync/90.svg",
+      "91": "assets/cards/in-sync/91.svg",
+      "92": "assets/cards/in-sync/92.svg",
+      "93": "assets/cards/in-sync/93.svg",
+      "94": "assets/cards/in-sync/94.svg",
+      "95": "assets/cards/in-sync/95.svg",
+      "96": "assets/cards/in-sync/96.svg",
+      "97": "assets/cards/in-sync/97.svg",
+      "98": "assets/cards/in-sync/98.svg",
+      "99": "assets/cards/in-sync/99.svg",
+      "100": "assets/cards/in-sync/100.svg",
+      "back": "assets/cards/in-sync/back.svg"
+    }
+  },
+  "board": {
+    "fill": true,
+    "biggerCards": "mine"
+  }
+}

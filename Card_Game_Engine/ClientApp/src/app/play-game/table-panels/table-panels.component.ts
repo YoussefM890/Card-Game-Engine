@@ -145,6 +145,11 @@ export class TablePanelsComponent implements OnDestroy {
     this.panels.setFullScreen(!this.panels.current().fullScreen);
   }
 
+  toggleFill(event: Event) {
+    event.stopPropagation();
+    this.panels.setFillTable(!this.panels.fillTable());
+  }
+
   // ---------- slide in ----------
   /** The mouse reached the right edge. */
   openSlide(event: PointerEvent) {

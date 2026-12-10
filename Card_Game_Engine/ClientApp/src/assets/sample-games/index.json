@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.41-in-sync.json",
+    "version": "v0.41",
+    "title": "Asking players: options at the start and In Sync",
+    "description": "In Sync, the Library's new game for two, to see v0.41's options. Four of its variables are marked Ask when the game starts (Variables page): Count, Mistakes, Goal and Lives. Seat yourself and a bot: in the lobby the host chooses them (the others see the choice), and the game starts with them; on the win card, Change options goes back to the lobby. Lives may be 1 to 5 (Lowest and Highest), Goal is a list. On the Test page, Vary the options lets Simulate play every game with options picked at random and lists the options of the games that went wrong. The other half of v0.41, a question asked during play (the Ask action), is in Mau: a Wild asks its player for the colour."
+  },
+  {
     "file": "v0.39-table-sizes.json",
     "version": "v0.39",
     "title": "Table sizes: bigger cards, a board that fills the table",

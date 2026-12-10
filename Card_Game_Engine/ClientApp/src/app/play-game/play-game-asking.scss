@@ -1,0 +1,96 @@
+/* v0.41: options in the lobby and questions the rules ask (Ask), over the table */
+
+// v0.41: with options the lobby can be taller than the table (a phone on its side has about 300 px): it scrolls
+// inside the table, and a short screen gives up the fanned cards and some padding first.
+.lobby {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .lobby {
+    padding: 14px 20px;
+  }
+
+  .lobby .lobby-cards {
+    display: none;
+  }
+
+  .lobby h2 {
+    margin-top: 0;
+  }
+
+  .lobby-options {
+    margin-top: 8px;
+    padding: 10px 14px;
+  }
+}
+
+// v0.41: the game's options under the lobby buttons
+.lobby-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-1) 70%, transparent);
+  color: var(--text);
+  text-align: left;
+
+  h3 {
+    margin: 0 0 4px;
+    font: 600 16px var(--font-display, inherit);
+  }
+}
+
+.lobby-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 18px;
+  min-height: 40px;
+}
+
+.lobby-option-name {
+  font-weight: 500;
+}
+
+// v0.41: the question the rules wait on, over the table
+.question-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 25;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 32px);
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+
+  .question-text {
+    margin-bottom: 12px;
+    font: 600 18px var(--font-display, inherit);
+  }
+
+  .question-wait {
+    opacity: 0.85;
+  }
+}
+
+.question-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}

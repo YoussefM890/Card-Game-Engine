@@ -22,9 +22,65 @@
 }
 
 .variable-card {
+  order: 3;
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px 12px 0;
+
+  // v0.41: options are listed first, under their own title
+  &.is-option {
+    order: 1;
+    border-color: var(--accent, var(--border));
+  }
+}
+
+.section-title {
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.section-intro {
+  margin: -6px 0 0;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.options-title {
+  order: 0;
+}
+
+.options-intro {
+  order: 0;
+}
+
+.others-title {
+  order: 2;
+}
+
+.ask-start {
+  display: block;
+  margin: 0 0 8px;
+}
+
+.limits {
+  .limit-list {
+    flex: 2 1 220px;
+  }
+
+  .limit-num {
+    flex: 1 1 90px;
+  }
+}
+
+.limits-open {
+  margin: -4px 0 8px;
+}
+
+.limits-problem {
+  margin: 0 0 10px;
+  color: var(--warn, #c62828);
+  font-size: 13px;
 }
 
 .variable-head {

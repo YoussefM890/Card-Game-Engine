@@ -18,6 +18,9 @@ import {
   VariableStat
 } from "../../shared/services/simulate.service";
 import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
+import {AskFieldComponent} from "../../play-game/ask-field/ask-field.component";
+import {AskField} from "../../play-game/namespace/classes/game";
+import {askFieldOf, isOptionVariable, VariableDefinition} from "../namespace/classes/variable";
 
 export interface TestGameData {
   /** The game as it is being built (sent to Simulate with the tests below). */
@@ -37,7 +40,7 @@ interface Bin {
 
 /** What a run asked for, kept with the page while you edit (the report goes when the page closes). */
 let lastReport: SimulationReport | null = null;
-let lastSettings = {games: 200, maxMoves: 2000};
+let lastSettings = {games: 200, maxMoves: 2000, vary: false};
 
 /**
  * The builder's Test page (v0.31): the creator's tests (formulas checked during Simulate) and Simulate itself,
@@ -47,7 +50,7 @@ let lastSettings = {games: 200, maxMoves: 2000};
 @Component({
   selector: 'app-test-game',
   imports: [FormulaInkDirective, DialogHeaderComponent, FormsModule, MatIcon, MatTooltip, MatButton, MatIconButton, MatProgressSpinner,
-  DecimalPipe, NgTemplateOutlet],
+  DecimalPipe, NgTemplateOutlet, AskFieldComponent],
   templateUrl: './test-game.component.html',
   styleUrl: './test-game.component.scss'
 })
@@ -70,6 +73,10 @@ export class TestGameComponent implements OnDestroy {
 
   games = lastSettings.games;
   maxMoves = lastSettings.maxMoves;
+  /** v0.41: each simulated game draws its own options (and bots answer questions at random). */
+  vary = lastSettings.vary;
+  /** The game's options as they are picked for this run (they start at the defaults). */
+  options: AskField[] = this.optionFields();
   running = false;
   error: string | null = null;
   report: SimulationReport | null = lastReport;
@@ -115,14 +122,29 @@ export class TestGameComponent implements OnDestroy {
 
   // ---- Simulate ----
 
+  /** The game's options, each at its default (its starting value). */
+  private optionFields(): AskField[] {
+    const players = (this.data.game?.players ?? []) as { id: number, role: string }[];
+    return ((this.data.game?.variables ?? []) as VariableDefinition[]).filter(isOptionVariable)
+      .map(def => askFieldOf(def, String(def.initialValue ?? ''), players));
+  }
+
+  pickOption(field: AskField, value: string) {
+    this.options = this.options.map(f => f === field ? {...f, value} : f);
+  }
+
   async run() {
     this.running = true;
     this.error = null;
-    lastSettings = {games: this.games, maxMoves: this.maxMoves};
+    lastSettings = {games: this.games, maxMoves: this.maxMoves, vary: this.vary};
     const tests = this.tests.filter(t => t.formula.trim());
+    // The options picked here go to Simulate as their starting values
+    const picked = new Map(this.options.map(f => [f.variableId, f.value]));
+    const variables = ((this.data.game?.variables ?? []) as VariableDefinition[]).map(v =>
+      picked.has(v.id) ? {...v, initialValue: picked.get(v.id)} : v);
     try {
-      this.report = lastReport = await this.simulate.run({...this.data.game, tests},
-        {games: this.games, maxMoves: this.maxMoves});
+      this.report = lastReport = await this.simulate.run({...this.data.game, variables, tests},
+        {games: this.games, maxMoves: this.maxMoves, vary: this.vary});
       this.open.clear();
     } catch (e) {
       this.error = (e as Error).message;

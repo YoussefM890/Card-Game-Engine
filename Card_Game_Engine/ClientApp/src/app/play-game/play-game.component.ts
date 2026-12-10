@@ -1,6 +1,6 @@
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {picturesFrom} from "../_reusable-components/card/card-visuals";
-import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, DOCUMENT, inject, DestroyRef} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, DOCUMENT, inject, DestroyRef, effect, untracked} from '@angular/core';
 import {GameMessagesComponent} from "./game-messages/game-messages.component";
 import {GridComponent} from "../_reusable-components/grid/grid.component";
 
@@ -45,6 +45,8 @@ import {ActionStartEnum} from "../create-game/namespace/classes/manual-trigger";
 import {TablePanelDirective, TablePanelsComponent} from "./table-panels/table-panels.component";
 import {TablePanelsService} from "../shared/services/table-panels.service";
 import {VariableScopeEnum} from "../create-game/namespace/classes/variable";
+import {AskFieldComponent} from "./ask-field/ask-field.component";
+import {AskField, QuestionView} from "./namespace/classes/game";
 
 /** Room over the board-wrap's padding for a top cell's name strip (px). */
 const NAME_STRIP = 22;
@@ -63,9 +65,10 @@ const NAME_STRIP = 22;
     DebugPanelComponent,
     TablePanelsComponent,
     TablePanelDirective,
+    AskFieldComponent,
   ],
   templateUrl: './play-game.component.html',
-  styleUrls: ['./play-game.component.scss', './play-game-panels.scss']
+  styleUrls: ['./play-game.component.scss', './play-game-panels.scss', './play-game-asking.scss']
 })
 export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
@@ -127,8 +130,10 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   pickedCardId: number | null = null;
 
   get pickedCard(): { cell: number, cardId: number } | null {
-    return this.selectedCellId !== null && this.pickedCardId !== null
-      ? {cell: this.selectedCellId, cardId: this.pickedCardId} : null;
+    if (this.selectedCellId === null) return null;
+    // A spread-out cell that only gives its top card (a hand dealt in order): that card is lifted, not the cell.
+    const cardId = this.pickedCardId ?? this.grid.find(g => g.id === this.selectedCellId)?.cards?.[0]?.id ?? null;
+    return cardId !== null ? {cell: this.selectedCellId, cardId} : null;
   }
 
   /** Cells greyed out while a card is picked up: the places it can't go with the chosen visibility. */
@@ -194,6 +199,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private static readonly MAX_QUEUED = 3;
 
   constructor() {
+    // Fill the table switched on this screen (v0.41): the board is sized again
+    effect(() => {
+      this.panels.fillTable();
+      untracked(() => this.positionGrid());
+    });
     this.look = this.themeService.current;
     this.lookSub = this.themeService.appearance$.subscribe(look => {
       const names = this.look?.cellNames;
@@ -276,6 +286,38 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.signalrService.undo();
   }
 
+  /** The host chooses an option in the lobby (v0.41). */
+  setOption(variableId: number, value: string) {
+    this.signalrService.setOption(variableId, value);
+  }
+
+  /** After the game ended: back to the lobby to change the options (host). */
+  changeOptions() {
+    this.winCardHidden = true;
+    this.signalrService.backToLobby();
+  }
+
+  /** The question being answered, with what this player has picked so far (v0.41, Ask). */
+  answerField: AskField | null = null;
+  private answerFrom = '';
+
+  /** Keeps the player's pick while the same question stays open; a new question starts from its default. */
+  private applyQuestion(question: QuestionView | null) {
+    const key = question?.field ? JSON.stringify(question.field) + question.text : '';
+    if (key === this.answerFrom) return;
+    this.answerFrom = key;
+    this.answerField = question?.field ? {...question.field} : null;
+  }
+
+  pickAnswer(value: string) {
+    if (this.answerField) this.answerField = {...this.answerField, value};
+  }
+
+  sendAnswer() {
+    if (!this.answerField) return;
+    this.signalrService.answer(this.answerField.value);
+  }
+
   startGame() {
     console.log('Starting game');
     this.signalrService.invokeExplicitTrigger(TriggerEnum.GameStart);
@@ -308,12 +350,13 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const availableHeight = Math.max(120, table.clientHeight - padY - 2 * extraDock);
     // Rows keep room for a cell name under them only where one may be drawn (v0.39)
     const gapUnder = rowsWithNamesUnder(this.grid, this.rows, this.cols, this.look?.cellNames ?? 'always');
-    const board = this.game?.board ?? null;
+    // The game's settings, with Fill the table as this player has it now (it starts at the game's own)
+    const board = {...(this.game?.board ?? {}), fill: this.panels.fillTable()};
     // With Fill the table, rows and columns get room from what they hold, and every cell but the bigger-cards ones
     // (your own hand, by default) shows the same card size (board-size.ts)
-    const content = board?.fill ? trackContent(this.grid, this.rows, this.cols) : null;
+    const content = board.fill ? trackContent(this.grid, this.rows, this.cols) : null;
     const tracks = boardTracks(this.cols, this.rows, board, gapUnder, availableWidth, availableHeight, content);
-    if (board?.fill) tracks.cardHeight = tableCardHeight(tracks, this.grid);
+    if (board.fill) tracks.cardHeight = tableCardHeight(tracks, this.grid);
     if (JSON.stringify(tracks) === JSON.stringify(this.tracks)) return;
     this.tracks = tracks;
     this.gridStyles = {width: `${tracks.width}px`, height: `${tracks.height}px`};
@@ -335,6 +378,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   get turnTitle(): string {
     if (this.game?.paused) return 'Paused by the host’s debugger';
+    if (this.game?.question) return this.game.question.field ? 'Your answer' : 'Waiting for an answer';
     if (this.animating) return 'Cards on the move…';
     if (this.drafting) return this.picking!.actionName ?? 'Pick cards';
     switch (this.turnState) {
@@ -349,6 +393,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   get turnDetail(): string {
     if (this.game?.paused) return this.userInfo?.isRoomOwner ? 'Step or continue in the Debugger panel' : '';
+    if (this.game?.question) return this.game.question.field ? this.game.question.text : this.game.question.waiting;
     if (this.animating) return '';
     if (this.drafting) return this.picking!.prompt ?? 'Click the cards, or Cancel';
     if (this.turnState !== 'yours') return '';
@@ -842,6 +887,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const couldAct = this.turnState === 'yours';
     const sawItRunning = !!this.game && !this.game.ended;
     this.game = gameObject;
+    this.panels.playing.set(gameObject.name ?? '');
+    this.panels.gameFills.set(!!gameObject.board?.fill);
     if (!gameObject.ended) this.winCardHidden = false;
     this.grid = [...gameObject.grid];
     this.manualTriggers = gameObject.manualTriggers;
@@ -849,6 +896,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.cardsBySource = new Map((gameObject.moves ?? []).filter((m: MoveSource) => m.cardIds)
       .map((m: MoveSource) => [m.from, new Set(m.cardIds!)]));
     this.applyPicking(gameObject.picking ?? null);
+    this.applyQuestion(gameObject.question ?? null);
     // Heard: the game ending (for those who saw it running), and this player's move coming up
     if (gameObject.ended) {
       if (sawItRunning) this.sound.play('game.end');
@@ -929,8 +977,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.itemStyles = {};
     this.blockedCells = null;
     if (this.selectedCellId !== null && this.selectedVisibilityOption !== null) {
-      // A card picked from a spread-out cell glows on its own (in the visibility colour), not the whole cell.
-      this.itemStyles[this.selectedCellId] = this.pickedCardId !== null
+      // A card picked from a spread-out cell glows on its own (in the visibility colour), not the whole cell; a pile
+      // glows as a whole.
+      this.itemStyles[this.selectedCellId] = this.pickedCard !== null
         ? [new CssStyle(CssStyleEnum.PickGlow, this.selectedVisibilityOption.background)]
         : [new CssStyle(CssStyleEnum.BoxShadow, `0 0 10px 5px ${this.selectedVisibilityOption.background}`)];
       const option = this.selectedVisibilityOption;

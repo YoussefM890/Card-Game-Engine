@@ -166,6 +166,19 @@ public class CellLayoutTests
     }
 
     [Fact]
+    public void Your_own_hand_is_marked_bigger_even_when_the_game_does_not_fill_the_table()
+    {
+        // v0.41: each player may switch Fill the table on for their own screen, so the mark is always sent
+        var game = Started();
+        Assert.Null(game.Room.Board);
+        game.Room.Bots.Add(new BotSeat(-1));
+        game.Room.Bots.Add(new BotSeat(-2));
+        Assert.True(game.Room.GetTransferGrid(BotSeat.UserIdFor(-1))[0].Mine);
+        Assert.False(game.Room.GetTransferGrid(BotSeat.UserIdFor(-2))[0].Mine);
+        Assert.False(game.Room.GetTransferGrid("nobody")[0].Mine);
+    }
+
+    [Fact]
     public void A_pile_sends_only_its_top_card()
     {
         var game = Started();

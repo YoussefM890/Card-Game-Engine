@@ -124,6 +124,25 @@ public class VariableDefinition
 
     public Visibility Visibility { get; set; } = new();
 
+    /// <summary>
+    /// v0.41: an option, chosen by the host in the lobby before the game starts (easy or hard, how many lives).
+    /// Game variables of type Number, Yes/No, Choice or Player only (see <see cref="Asking"/>). Its starting value
+    /// is the default; rules read it like any variable.
+    /// </summary>
+    public bool AskAtStart { get; set; }
+
+    /// <summary>
+    /// Number variables that players choose (an option, or the Ask action): the values allowed, shown as a list.
+    /// Null: any whole number (inside <see cref="Min"/> and <see cref="Max"/> when they are set).
+    /// </summary>
+    public List<int>? Choices { get; set; }
+
+    /// <summary>Number variables that players choose: the smallest value allowed (null: no limit).</summary>
+    public int? Min { get; set; }
+
+    /// <summary>Number variables that players choose: the largest value allowed (null: no limit).</summary>
+    public int? Max { get; set; }
+
     /// <summary>Card variables only: the first exception that matches a card gives its value, else InitialValue.</summary>
     public List<CardValueException> Exceptions { get; set; } = new();
 }

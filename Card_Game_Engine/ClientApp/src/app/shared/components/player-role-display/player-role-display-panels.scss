@@ -4,12 +4,15 @@
 // On the table: plain lines of text, no cards, icons, stripes or moving effects. The copy's own background (or none)
 // is all there is behind them. Your own seat is in bold.
 :host-context(app-table-widget) .player-role-display-compact {
+  // Plain text has no corners: the cards' rounded clipping would shave the letters at the edges (and their shadow)
   .scoreboard {
     gap: 3px;
     padding: 0;
     background: transparent;
     box-shadow: none;
     border: 0;
+    border-radius: 0;
+    overflow: visible;
 
     &::before {
       display: none;
@@ -24,6 +27,8 @@
     padding: 0;
     background: transparent;
     border: 0;
+    border-radius: 0;
+    overflow: visible;
     box-shadow: none;
     transform: none;
     animation: none;
@@ -68,6 +73,7 @@
     padding: 0;
     background: transparent;
     border: 0;
+    border-radius: 0;
   }
 
   .variable-name {
@@ -75,7 +81,9 @@
     opacity: 0.75;
   }
 
-  .spectators-badge {
+  // On the table it shows the game (scores, variables), not who is watching. As specific as the main stylesheet's
+  // rule, or that one wins.
+  .scoreboard .spectators-badge {
     display: none;
   }
 }

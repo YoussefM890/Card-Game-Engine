@@ -1,4 +1,4 @@
-# CGE game guide for AI (v0.38)
+# CGE game guide for AI (v0.41)
 
 You build card games for the Card Game Engine (CGE) as one JSON object. This guide is short on purpose: read all of
 it. The ENGINE CATALOG after it is generated from the engine and is the authority on every trigger, action and
@@ -159,6 +159,12 @@ a shared Vault whose cards only Gold sees this round.
 - **scope**: 0 one value for the game, 1 one per player, 2 one per team, 3 one per card (card variable).
 - **visibility.audiences**: [0] everyone, [1] the owner (that player / that team), [] nobody (internal).
 - All variables go back to their starting values at Game Start and at Play again.
+- **Options** (`"askAtStart": true`, game variables of type 0, 1, 2 or 3): settings the host chooses in the lobby
+  before the game starts (difficulty, length, a rule variant, who deals first). The starting value is the default.
+  Give a number option a list or a range: `"choices": [8, 10, 15]`, or `"min": 1, "max": 5`. Rules read an option
+  like any variable; don't change it in rules unless it only sets where something starts (lives):
+  `{"id": 9, "name": "Mistakes", "type": 2, "scope": 0, "initialValue": "Easy", "askAtStart": true,
+  "options": [{"id": 1, "name": "Easy"}, {"id": 2, "name": "Hard"}], "visibility": {"audiences": [0]}}`
 
 **Card variables** (scope 3) are a card's fixed values: `"initialValue"` is a value or formula about the card,
 `"exceptions"` override it:
@@ -237,6 +243,20 @@ Common actions (full list and every parameter in the catalog):
   random bots press it all game long and test games don't end.
 - Hand moves are for single cards a player chooses; buttons are for choices and bulk work (bid, pass, pick trump,
   deal). Keep to 3-8 buttons, at most 20.
+
+**Asking a player during play: the Ask action (15).** For a choice in the middle of a turn (a colour after a
+wild card, a trump, a bid), one Ask replaces a row of buttons. The rules stop at Ask until the answer comes, then
+carry on with the next action, so the rule reads in order:
+
+```json
+{"id": 15, "parameters": [{"id": 12, "value": "6"}, {"id": 16, "value": "[Turn]"},
+                          {"id": 27, "value": "Choose the new colour"}]}
+```
+
+Parameters: 12 the variable (Number, Yes/No, Choice or Player; a number's `choices` or `min`/`max` limit the
+answer), 16 who answers (a player formula; empty = the player who pressed or moved), or 29 `"every"` instead of
+16 for a per-player variable (each answers their own: a secret bid, a vote), 27 the question, 28 the default
+(what is shown picked and what bots answer). Nobody plays while the rules wait.
 
 **A player action** is a button that asks for cards before its rules run. The player picks, nothing happens in
 the game meanwhile (nobody else sees the picks), and its rules run once when it is done. **Each pick fills a
@@ -486,8 +506,8 @@ the discard, Current Suit = `[Suit:16]`, Phase = Playing. One take entry per sea
 ```
 
 and one drop entry on the discard for everyone (`[Phase] = Playing and [Turn] = me`). Card Moved to the discard,
-inner rules: an 8 → Phase = Calling (suit buttons shown while Calling set Current Suit, then Advance Turn); any other
-card → Current Suit = `[Suit:16]`, Advance Turn. A Draw button (once per turn, a per-player Yes/No) moves 1 card from
+inner rules: an 8 → Ask `[Turn]` to choose Current Suit (a Choice variable with the four suits), then Advance Turn;
+any other card → Current Suit = `[Suit:16]`, Advance Turn. A Draw button (once per turn, a per-player Yes/No) moves 1 card from
 the draw pile to the hand of the player whose turn it is (one inner rule per seat); Pass after drawing. When the draw
 pile runs out (Condition `cards(0) = 0 and cards(16) > 1`): Move Cards from the discard to the draw pile, Card
 Count 0, **leave on top 1**, then shuffle it. Win: Condition `cards(HAND) = 0` → End Game. (Don't name a variable

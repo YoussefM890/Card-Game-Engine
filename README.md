@@ -11,8 +11,8 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 # Current UI
 ## Themes: Felt Lounge, Arcade Night, Paper (from v0.29)
 ![Themes](screenshots/v0.29/themes.png)
-## Home: ready-made games (from v0.39)
-![Home](screenshots/v0.39/home.png)
+## Home: ready-made games (from v0.41)
+![Home](screenshots/v0.41/home.png)
 ## Home: My games (from v0.34)
 ![My games](screenshots/v0.34/my-games.png)
 ## Invite link (from v0.34)
@@ -33,10 +33,14 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 ![Builder: Import / export](screenshots/v0.39/import.png)
 ## Ask AI: Use your own AI (from v0.34)
 ![Ask AI: Use your own AI](screenshots/v0.34/ask-ai-own.png)
-## Builder: Test and Simulate (from v0.31)
-![Builder: Test](screenshots/v0.31/builder-test.png)
-## Lobby (from v0.30)
-![Lobby](screenshots/v0.30/lobby.png)
+## Builder: Variables, options asked at the start (from v0.41)
+![Builder: Variables](screenshots/v0.41/builder-variables.png)
+## Builder: Test and Simulate, Vary the options (from v0.41)
+![Builder: Test](screenshots/v0.41/builder-test.png)
+## Lobby: the host chooses the options (from v0.41)
+![Lobby](screenshots/v0.41/lobby-options.png)
+## Play table: a question for a player (from v0.41)
+![Play table: a question](screenshots/v0.41/ask-question.png)
 ## Play table: full screen, Players and Variables on the table (from v0.40)
 ![Play table: full screen](screenshots/v0.40/play-full-screen.png)
 ## Play table: where the side panel goes (from v0.40)
@@ -235,7 +239,7 @@ A typical hand: merge a row of squares, give it `Fan` and `Any card`, and paint 
 
 The `Table size` box on the `Board` page decides how big the cards are. A game that leaves it alone looks as before.
 
-- **Fill the table**: the board uses the table's whole width and height instead of card-shaped squares. Rows and columns get room from what they hold (your own hand more, rows of `Not used` squares less) and every card on the table has one size, as big as the tightest cell allows.
+- **Fill the table**: the board uses the table's whole width and height instead of card-shaped squares. It is where every player starts: each may switch it for their own screen while playing. Rows and columns get room from what they hold (your own hand more, rows of `Not used` squares less) and every card on the table has one size, as big as the tightest cell allows.
 - **Bigger cards on each player's screen** (with Fill the table): `Only you` (the default: a cell only that player sees, such as their hand, gets bigger cards on their own screen), `You and your group` (also cells they see with other named players or their team, never cells everyone sees) or `None`.
 - **Best on a phone held**: `Any way` (the default), `Upright` or `On its side`. A player holding their phone the other way sees a small hint to turn it; the game still plays.
 - A row keeps the gap for cell names under it only where a name is drawn, so boards without names on every row get bigger cards by themselves.
@@ -314,6 +318,9 @@ Turn on **Variables** on the `Features` page, then click `Variables` in the buil
 - **Belongs to**: one value for the Game, one per player, or one per team. (Variables that belong to each card are made on the `Deck` page.)
 - **Starting value**: every variable goes back to it when the game starts.
 - **Who can see it**: Everyone, its owner (the player, or the team's members), the owner's team, specific players or teams. Pick nothing to hide it (only rules use it).
+- **Ask when the game starts** (a game variable that is a Number, Yes / No, Choice or Player): it becomes an **option** the host chooses in the lobby before the game starts, e.g. how many lives, which goal, an easy or hard mode. Its starting value is the default. Options are listed first, under "Asked when the game starts".
+    - A number can be limited: **Players choose from** a list (e.g. 8, 10, 15), or a **Lowest** and **Highest** (e.g. 1 to 5). A Player option may also be "a random seat".
+    - Rules may still change an option's variable during play (lives that go down), but then it no longer shows what the host chose: keep a choice that must stay (a goal) and count in another variable.
 
 New games start with a **Score** variable (a number per player, visible to everyone). Rename it, change it or delete it like any other variable.
 
@@ -720,6 +727,18 @@ Changes who sees cards where they lie. The cards don't move.
 - Holds the board still for that long so players can see what just happened (e.g. both battle cards) before the next step plays. Only the animation waits: the rules carry on at once, so a Pause never changes the game.
 - **Tip**: one pause right after cards are revealed, before they are collected. Don't pause after every action.
 
+### Ask
+
+- **Parameters**:
+    - **Variable**: what the answer fills: a Number, Yes / No, Choice or Player variable of the game or of each player (not of a team).
+    - **Player**: who is asked, as a formula (e.g. `[Turn]`); empty: the player who moved or pressed the button.
+    - **Answered by**: that player, or **every player** (only for a variable of each player: each one answers for themselves).
+    - **Question**: the text they see, with `{formulas}` like Show Message (e.g. `Choose the colour to play next`).
+    - **Default**: the value bots answer and the field starts at (the variable's own value when empty).
+- The rules stop here until the answer comes: the asked player gets the question on the table and clicks `OK`, the others see "Waiting for North: ...", and nobody can move or press buttons. Then the rest of the rule runs, with the answer in the variable. A value that isn't allowed is refused (a number keeps its limits from the Variables page).
+- Bots answer at once with the default. A seat nobody plays waits until the host puts a bot in it.
+- **Example**: a wild card asks its player for the next colour: `Ask [Turn] to choose Colour: "Choose the colour to play next"`.
+
 ---
 
 ## Tips for Creating Rules
@@ -795,6 +814,8 @@ Click `Test` in the builder menu. **Simulate** plays your game many times on the
 - **True at the end**: checked when each game ends.
 - **Measure**: not pass or fail; its value at the end of each game is counted, e.g. `[Score:Gold] > [Score:Shadow]` shows how often Gold wins.
 
+**Options**: a game with options shows them above the report with their defaults; a run plays with what you pick there. Tick **Vary the options** and every game is played with options picked at random (and questions answered at random); the report then lists the options of the games that went wrong.
+
 Bots play at random, so Simulate finds what *can* go wrong, not how good players would play. The one thing you can tell them: a button's **Bots press it** can be **Only when stuck** (see Player actions).
 
 ### The Debugger
@@ -812,6 +833,7 @@ In the `Host` box, `Debugger` opens a panel beside the table to see the rules wo
 ## Starting the Game
 
 1. **Start Game**: The game waits in a lobby until it starts: no buttons and no moves yet. The host sees `Seat players`, `Bots` and `Start game` in the middle of the table. Click `Start game` (once; afterwards the `Host` box has `Restart`).
+    - **Options**: a game with options shows them in the lobby. The host chooses them; the other players see the choice. The game starts with what was chosen, and Play again and Restart keep it.
 2. **No Assignment Required**: The game can start even if not all players are assigned to users. Unassigned players simply won't have anyone controlling them until someone is assigned.
 3. **Player Perspectives**: Each assigned user will see the grid rotated according to their player's perspective setting.
 
@@ -834,6 +856,7 @@ The board is drawn on a card table.
 - **When a rule doesn't work**: if a rule's formula, action or condition can't run while playing (e.g. a Move Cards with no target cell), it is skipped and the host sees a message once, saying which rule and why. The game goes on.
 - **Spectator Count**: The number of spectators is displayed in the interface.
 - **On a phone held on its side**: the table takes the whole screen, the banner stands at its left and the buttons at its right.
+- **A question**: when a rule asks you something (an **Ask** action), a card on the table shows the question and a field: pick or type your answer and click `OK`. The game waits for it; the other players see who it waits for.
 
 ### Full Screen and Panels
 
@@ -847,6 +870,7 @@ The buttons in the table's top right corner:
     - `Only with the button`: the same, but only the panels button in the corner opens them (the screen's edge does nothing); the button or a click outside closes them.
 - **On the table**: tick `Players` or `Variables` in the same menu to also show a copy of them on the table itself (the side panel keeps its own). `Move and resize…` lets you drag a copy anywhere and size it from its corner; each copy has a `Background` slider (0% leaves only the text over the table), `Aa` for text only without a title, and `x` to take it off the table. `Snap to edges` lines copies up with the table's edges, its middle and each other. Outside arranging, clicks go through a copy to the cards under it. The arrow in a side panel's title folds it.
 - Your choices are saved on this browser for every game, apart for a computer, a phone held upright and a phone on its side. On a phone the panels slide in until you choose otherwise.
+- **Fill the table** (under `Screen` in the same menu): the board uses the table's whole width and height, with your own hand bigger (see Table Size). Every player starts with the game's own setting and may switch it for their own screen. It is not saved: the next game starts from the game's setting again.
 
 ### Viewing Decks
 
@@ -907,6 +931,7 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 
 - **Usual ending**: a Condition rule (e.g. a player has no cards left) runs **End Game** with a win card ("Player 1 wins!"). Buttons and moves stop, and the host gets `Play again` on the win card, which starts over from the saved game: the win card closes, every card flies back to the starting pile (only a picture: no rule sees it), then Game Start runs. Restart in the Host box does the same.
 - **Restart**: the host can start over at any time from the `Host` box.
+- **Change options**: in a game with options the host also gets `Change options` on the win card: it goes back to the lobby to choose them again before the next game.
 - **Leave Room**: Use the `Leave Room` button to exit when finished.
 - **Unassignment**: When you leave, you'll be unassigned from your player automatically.
 

@@ -23,6 +23,12 @@
                     <mat-icon>replay</mat-icon>
                     Play again
                   </button>
+                  @if (game.options?.length) {
+                    <button (click)="changeOptions()" class="dock-btn" type="button">
+                      <mat-icon>tune</mat-icon>
+                      Change options
+                    </button>
+                  }
                 } @else {
                   <p class="win-wait">The host can start a new game.</p>
                 }
@@ -41,6 +47,24 @@
               <span class="turn-detail">{{ turnDetail }}</span>
             }
           </div>
+
+          @if (game?.question; as question) {
+            <!-- v0.41: the rules wait on a question (Ask): the asked player answers, the others wait -->
+            <div [attr.aria-label]="question.text" class="question-card" role="dialog">
+              @if (answerField) {
+                <p class="question-text">{{ question.text }}</p>
+                <div class="question-answer">
+                  <app-ask-field (changed)="pickAnswer($event)" [field]="answerField"></app-ask-field>
+                  <button (click)="sendAnswer()" [disabled]="animating" class="dock-btn primary" type="button">
+                    <mat-icon>check</mat-icon>
+                    OK
+                  </button>
+                </div>
+              } @else {
+                <p class="question-wait">{{ question.waiting }}</p>
+              }
+            </div>
+          }
 
           @if (turnPhoneHint; as hint) {
             <div class="hold-hint" role="note"><mat-icon>screen_rotation</mat-icon>{{ hint }}</div>
@@ -96,6 +120,19 @@
             } @else {
               <h2>Waiting for the host</h2>
               <p>The game starts when the room owner deals.</p>
+            }
+            @if (game?.options?.length) {
+              <!-- v0.41: the game's options; the host chooses, everyone else sees them change -->
+              <div aria-label="Options" class="lobby-options" role="group">
+                <h3>{{ userInfo?.isRoomOwner ? 'Choose the options' : 'Options' }}</h3>
+                @for (option of game!.options!; track option.variableId) {
+                  <div class="lobby-option">
+                    <span class="lobby-option-name">{{ option.name }}</span>
+                    <app-ask-field (changed)="setOption(option.variableId, $event)" [field]="option"
+                                   [readonly]="!userInfo?.isRoomOwner"></app-ask-field>
+                  </div>
+                }
+              </div>
             }
           </div>
         }

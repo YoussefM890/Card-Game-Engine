@@ -76,6 +76,15 @@ public class GameObject
     /// <summary>The host's debugger has stopped the rules partway: nobody can act until it steps or continues.</summary>
     public bool Paused { get; set; }
 
+    /// <summary>
+    /// v0.41: the game's options (variables asked at the start) with their chosen values: shown in the lobby,
+    /// editable by the host only. Empty: the game has none.
+    /// </summary>
+    public List<Card_Game_Engine.Engine.Variables.AskField> Options { get; set; } = new();
+
+    /// <summary>v0.41: the question the rules wait on (Ask), as this viewer sees it; null when there is none.</summary>
+    public QuestionView? Question { get; set; }
+
     /// <summary>The game allows undo (game setting).</summary>
     public bool AllowUndo { get; set; }
 
@@ -102,3 +111,9 @@ public record VariableValueDto(
     Card_Game_Engine.Engine.Variables.VariableScopeEnum Scope,
     int OwnerId,
     string Display);
+
+/// <summary>
+/// A question the rules wait on, for one viewer (v0.41): the question, the widget when this viewer is asked and
+/// hasn't answered yet (null otherwise), and who the table is waiting for.
+/// </summary>
+public sealed record QuestionView(string Text, Card_Game_Engine.Engine.Variables.AskField? Field, string Waiting);

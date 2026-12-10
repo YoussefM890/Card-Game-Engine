@@ -135,9 +135,11 @@ public class GameBroadcaster
             Ended = room.Ended,
             EndTitle = room.EndTitle,
             EndText = room.EndText,
-            Paused = room.IsPaused,
+            Paused = room.IsDebugPaused,
+            Options = room.OptionFields(),
+            Question = QuestionFor(room, playerId),
             AllowUndo = room.AllowUndo,
-            CanUndo = room.AllowUndo && room.LastUndo is { } undo && !room.IsPaused
+            CanUndo = room.AllowUndo && room.LastUndo is { } undo && !room.IsDebugPaused
                       && (undo.UserId == userId || room.GetUser(userId)?.IsRoomOwner == true)
                 ? undo.Text
                 : null,
@@ -145,6 +147,19 @@ public class GameBroadcaster
             Board = room.Board,
             Motions = withMotions ? room.GetTransferMotions(userId) : new(),
         };
+    }
+
+    /// <summary>The question the rules wait on as a viewer sees it: the widget only for an asked player.</summary>
+    private static QuestionView? QuestionFor(Room room, int? viewer)
+    {
+        if (room.RuleService.Asking is not { } question) return null;
+        var def = room.GetVariable(question.VariableId);
+        var names = question.Waiting.Select(p => room.GetPlayer(p)?.Role ?? $"Player {p}").ToList();
+        var waiting = $"Waiting for {string.Join(", ", names)}: {question.Text}";
+        var field = def != null && viewer is { } me && question.Waiting.Contains(me)
+            ? Card_Game_Engine.Engine.Variables.Asking.Field(def, question.Defaults.GetValueOrDefault(me, ""), room.Players)
+            : null;
+        return new QuestionView(question.Text, field, waiting);
     }
 
     /// <summary>The variable values a viewer may see, ready to show.</summary>

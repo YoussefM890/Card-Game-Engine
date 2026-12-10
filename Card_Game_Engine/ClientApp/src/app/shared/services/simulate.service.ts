@@ -69,12 +69,18 @@ export interface SimulationReport {
   cardProblemExample?: string | null;
   tests: TestResult[];
   examples: GameExample[];
+  /** v0.41, Vary the options: the options of the games that went wrong (null: options weren't varied). */
+  failingOptions?: CountItem[] | null;
+  /** Vary the options: how many games each option value was played in ("Mode = Hard"). */
+  optionValues?: CountItem[] | null;
 }
 
 export interface SimulateOptions {
   games: number;
   maxMoves: number;
   timeLimit?: number;
+  /** v0.41: each game draws its own options, and bots answer questions at random. */
+  vary?: boolean;
 }
 
 /** Plays a game many times on the server with random bots (builder Test page). No AI involved. */
@@ -92,6 +98,7 @@ export class SimulateService {
       games: String(options.games),
       maxMoves: String(options.maxMoves),
       timeLimit: String(options.timeLimit ?? 60),
+      vary: String(!!options.vary),
     });
     let response: Response;
     try {

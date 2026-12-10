@@ -54,4 +54,7 @@ public enum ActionParameterEnum
     By = 24,
     ThenBy = 25,
     Direction = 26,
+    Question = 27,
+    Default = 28,
+    AnsweredBy = 29,
 }

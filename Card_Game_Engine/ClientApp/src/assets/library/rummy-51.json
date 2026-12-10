@@ -3648,7 +3648,8 @@
         ],
         "playerIds": [],
         "teamIds": []
-      }
+      },
+      "askAtStart": true
     },
     {
       "id": 17,
@@ -3661,7 +3662,12 @@
         "audiences": [],
         "playerIds": [],
         "teamIds": []
-      }
+      },
+      "askAtStart": true,
+      "choices": [
+        -10,
+        0
+      ]
     },
     {
       "id": 18,
@@ -3676,7 +3682,14 @@
         ],
         "playerIds": [],
         "teamIds": []
-      }
+      },
+      "askAtStart": true,
+      "choices": [
+        301,
+        501,
+        801,
+        1001
+      ]
     },
     {
       "id": 19,
@@ -3691,7 +3704,14 @@
         ],
         "playerIds": [],
         "teamIds": []
-      }
+      },
+      "askAtStart": true,
+      "choices": [
+        41,
+        51,
+        61,
+        71
+      ]
     },
     {
       "id": 20,

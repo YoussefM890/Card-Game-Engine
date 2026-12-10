@@ -227,7 +227,7 @@
     "id": "rummy-51",
     "file": "rummy-51.json",
     "title": "Rummy 51",
-    "description": "The Tunisian rummy for four, with two decks and four jokers. Draw from the stock or the discard pile, lay down sets and runs on your own four spots (a joker stands for any card), add to any meld, take a joker back with the card it stands for (in a set: the cards that complete it), and discard. Nobody lays down in the first lap. Your first melds must reach 51 in one turn, and every later opening of the round must beat the best one so far. You may not discard a card that fits a meld on the table (your last card excepted); with every card laid down, the discard may come off an end of your own meld of four or more. Drag your hand into your own order. Go out to win the round; the others count what is left in their hands (joker 50, never opened 100). At 801 you are out; the last two players win. Settings: Mistakes (Tolerant or Penalty), Winner Points, Lose At, Open With.",
+    "description": "The Tunisian rummy for four, with two decks and four jokers. Draw from the stock or the discard pile, lay down sets and runs on your own four spots (a joker stands for any card), add to any meld, take a joker back with the card it stands for (in a set: the cards that complete it), and discard. Nobody lays down in the first lap. Your first melds must reach 51 in one turn, and every later opening of the round must beat the best one so far. You may not discard a card that fits a meld on the table (your last card excepted); with every card laid down, the discard may come off an end of your own meld of four or more. Drag your hand into your own order. Go out to win the round; the others count what is left in their hands (joker 50, never opened 100). At 801 you are out; the last two players win. The host chooses at the start: Mistakes (Tolerant or Penalty), Winner Points, Lose At, Open With.",
     "players": 4,
     "teams": 0,
     "tags": [
@@ -242,5 +242,24 @@
       "pictures/rummy-51-3.webp"
     ],
     "added": "2026-12-09"
+  },
+  {
+    "id": "in-sync",
+    "file": "in-sync.json",
+    "title": "In Sync",
+    "description": "A silent team game for two, with its own 100 cards numbered 1 to 100. Level 1 deals one card each, level 2 two, and so on. Without turns and without talking, lay all your cards on one pile in rising order: you may only play your own lowest card (double click it, or drag it to the pile), whenever it feels like the moment. Both press Ready before play opens (an empty hand is ready by itself); Stop brings you back to Ready at no cost. A card played while a lower one is still held costs a Life, and the cards skipped go out. Two numbers in a row played by different players make a Wave and earn a Shell, and so does a level without a mistake; spend a Shell on Low tide to show each hand's next card. Win together at the goal level. The host chooses at the start: Count (up, or Ebb from 100 down), Mistakes (Easy, Hard: a level down, Very hard: back to level 1), Goal (level 8, 10, 15 or the full climb) and Lives.",
+    "players": 2,
+    "teams": 0,
+    "tags": [
+      "cooperative",
+      "own cards",
+      "options at the start"
+    ],
+    "pictures": [
+      "pictures/in-sync-1.webp",
+      "pictures/in-sync-2.webp",
+      "pictures/in-sync-3.webp"
+    ],
+    "added": "2026-12-10"
   }
 ]

@@ -96,6 +96,12 @@
           <mat-icon>{{ panels.current().fullScreen ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
           <span>Full screen (F)</span>
         </button>
+        <button (click)="toggleFill($event)" mat-menu-item
+                matTooltip="The board uses the whole table and every card has one size, your own hand bigger. The game sets where you start; this changes only your screen."
+                matTooltipPosition="left">
+          <mat-icon>{{ panels.fillTable() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+          <span>Fill the table</span>
+        </button>
       </mat-menu>
 
       @if (panels.arranging()) {

@@ -63,6 +63,19 @@ export interface VariableDefinition {
   visibility: Visibility;
   /** Card variables only: the first matching exception gives a card its value, else initialValue. */
   exceptions?: CardValueException[];
+  /** v0.41: an option, chosen by the host in the lobby (game variables: Number, Yes/No, Choice, Player). */
+  askAtStart?: boolean;
+  /** Numbers players choose (an option or the Ask action): the values allowed; null = any whole number. */
+  choices?: number[] | null;
+  min?: number | null;
+  max?: number | null;
+}
+
+/** The types players can choose a value of (options and the Ask action). */
+export function isAskableType(type: VariableTypeEnum | number | null | undefined): boolean {
+  const t = Number(type);
+  return t === VariableTypeEnum.Number || t === VariableTypeEnum.Boolean || t === VariableTypeEnum.Enum ||
+    t === VariableTypeEnum.Player;
 }
 
 /** A variable value the server lets this user see (ownerId 0 = the game). */
@@ -109,3 +122,38 @@ export const audienceOptions = [
   {value: AudienceEnum.SpecificPlayers, display: 'Specific players', description: 'The players picked below'},
   {value: AudienceEnum.SpecificTeams, display: 'Specific teams', description: 'The teams picked below'},
 ];
+
+/**
+ * v0.41: the widget a player gets to choose a variable's value, built in the builder as the server builds it
+ * (Engine/Variables/Asking.cs): the Test page shows the options with it.
+ */
+export function askFieldOf(def: VariableDefinition, value: string, players: { id: number, role: string }[],
+                           withRandomSeat = false): import('../../../play-game/namespace/classes/game').AskField {
+  const choices: { value: string, label: string }[] = [];
+  let kind: 'choice' | 'number' | 'yesno' = 'choice';
+  switch (Number(def.type)) {
+    case VariableTypeEnum.Boolean:
+      kind = 'yesno';
+      choices.push({value: 'true', label: 'Yes'}, {value: 'false', label: 'No'});
+      break;
+    case VariableTypeEnum.Enum:
+      choices.push(...(def.options ?? []).map(o => ({value: String(o.id), label: o.name})));
+      break;
+    case VariableTypeEnum.Player:
+      choices.push(...players.map(p => ({value: String(p.id), label: p.role})));
+      if (withRandomSeat) choices.push({value: 'random', label: 'Random'});
+      break;
+    default:
+      if (def.choices?.length) choices.push(...[...new Set(def.choices)].map(n => ({value: String(n), label: String(n)})));
+      else kind = 'number';
+  }
+  return {
+    variableId: def.id, name: def.name, kind, choices, value,
+    min: kind === 'number' ? def.min ?? null : null, max: kind === 'number' ? def.max ?? null : null,
+  };
+}
+
+/** A game variable asked when the game starts (an option). */
+export function isOptionVariable(def: VariableDefinition): boolean {
+  return !!def.askAtStart && Number(def.scope) === VariableScopeEnum.Game && isAskableType(def.type);
+}

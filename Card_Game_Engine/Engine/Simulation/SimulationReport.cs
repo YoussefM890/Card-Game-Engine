@@ -37,6 +37,15 @@ public class SimulationReport
     /// <summary>The first few games that got stuck, hit the move cap or crashed.</summary>
     public List<GameExample> Examples { get; init; } = new();
 
+    /// <summary>
+    /// v0.41, Vary the options: the options of the games that got stuck, hit the move cap, crashed or failed a
+    /// test, with how many games each set went wrong in. Null when the options weren't varied.
+    /// </summary>
+    public List<CountItem>? FailingOptions { get; init; }
+
+    /// <summary>Vary the options: how many games were played with each option value ("Mode = Hard").</summary>
+    public List<CountItem>? OptionValues { get; init; }
+
     internal static SimulationReport Build(global::CreateGame game, List<GameTest> tests, List<GameResult> results,
         int asked, double seconds, bool timedOut)
     {
@@ -74,6 +83,13 @@ public class SimulationReport
                 : null,
             Tests = tests.Select((t, i) => TestResult.Of(t, i, played)).ToList(),
             Examples = played.Where(r => r.Example != null).Take(3).Select(r => r.Example!).ToList(),
+            FailingOptions = played.Any(r => r.Options != null)
+                ? Counts(played.Where(r => r.Options != null && r.WentWrong).Select(r => r.Options!))
+                : null,
+            OptionValues = played.Any(r => r.Options != null)
+                ? Counts(played.Where(r => r.Options != null).SelectMany(r => r.Options!.Split(", ")))
+                    .OrderBy(c => c.Text).ToList()
+                : null,
         };
     }
 

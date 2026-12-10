@@ -8,8 +8,15 @@
   </p>
 
   <div formArrayName="variables" class="variables-list">
+    @if (hasOptions) {
+      <!-- v0.41: options sit first, in a section of their own (the list is ordered by CSS, not moved) -->
+      <h3 class="section-title options-title">Asked when the game starts</h3>
+      <p class="section-intro options-intro">The host chooses these in the lobby before the game starts; the
+        starting value is what is picked at first.</p>
+      <h3 class="section-title others-title">Other variables</h3>
+    }
     @for (variable of variablesArray.controls; track variable; let i = $index) {
-      <div class="variable-card" [formGroupName]="i">
+      <div [class.is-option]="isOption(variable)" class="variable-card" [formGroupName]="i">
         <!-- Header: name and delete -->
         <div class="variable-head">
           <mat-form-field appearance="fill" class="name">
@@ -106,6 +113,35 @@
             }
           }
         </div>
+
+        <!-- v0.41: options asked when the game starts, and what players may choose for a number -->
+        @if (canAskAtStart(variable)) {
+          <mat-checkbox class="ask-start" formControlName="askAtStart">Ask when the game starts</mat-checkbox>
+        }
+        @if (showsLimits(variable)) {
+          <div class="field-row limits">
+            <mat-form-field appearance="fill" class="limit-list">
+              <mat-label>Players choose from</mat-label>
+              <input formControlName="choices" matInput placeholder="Any number">
+              <mat-hint>A list like 8, 10, 15, or leave it empty</mat-hint>
+            </mat-form-field>
+            <mat-form-field appearance="fill" class="limit-num">
+              <mat-label>Lowest</mat-label>
+              <input formControlName="min" matInput type="number">
+            </mat-form-field>
+            <mat-form-field appearance="fill" class="limit-num">
+              <mat-label>Highest</mat-label>
+              <input formControlName="max" matInput type="number">
+            </mat-form-field>
+          </div>
+          @if (limitsProblem(variable); as problem) {
+            <p class="limits-problem" role="alert">{{ problem }}</p>
+          }
+        } @else if (variable.value.type === types.Number && variable.value.scope !== scopes.Team) {
+          <button (click)="openLimits(variable)" class="limits-open" mat-button type="button">
+            Limit what players can choose
+          </button>
+        }
 
         <!-- Choices: a vertical list you reorder by dragging -->
         @if (variable.value.type === types.Enum) {

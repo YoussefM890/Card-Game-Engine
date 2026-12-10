@@ -14,4 +14,5 @@ public enum ActionEnum
     EndGame = 12,
     SortCards = 13,
     TurnCards = 14,
+    Ask = 15,
 }

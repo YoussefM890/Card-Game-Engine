@@ -49,6 +49,30 @@ export interface UserPlayerAssignment {
   isRoomOwner: boolean;
 }
 
+/** One value a player can choose (v0.41): stored value and what players read. */
+export interface AskChoice {
+  value: string;
+  label: string;
+}
+
+/** What a player is shown to choose a variable's value: a list, a number box or Yes / No (v0.41). */
+export interface AskField {
+  variableId: number;
+  name: string;
+  kind: 'choice' | 'number' | 'yesno';
+  choices: AskChoice[];
+  min?: number | null;
+  max?: number | null;
+  value: string;
+}
+
+/** The question the rules wait on (Ask): the widget only for an asked player who hasn't answered yet. */
+export interface QuestionView {
+  text: string;
+  field: AskField | null;
+  waiting: string;
+}
+
 export class Game {
   grid: GridItem[];
   width?: number
@@ -74,6 +98,8 @@ export class Game {
   board?: BoardSettings | null // v0.39: how the table is sized (outer ring, fill the table); null = as before
   motions?: CardMotion[] // Moves and shuffles since the last update, to animate
   picking?: PickingView | null // v0.38: what this player can pick now (null: the game has no action with picks)
+  options?: AskField[] // v0.41: the game's options (asked at the start) with their chosen values
+  question?: QuestionView | null // v0.41: the question the rules wait on (Ask), as this viewer sees it
 
   constructor(grid: GridItem[] = [], players: Player[] = [], width: number = 0, height: number = 0) {
     this.grid = grid;

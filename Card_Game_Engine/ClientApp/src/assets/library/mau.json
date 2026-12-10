@@ -1160,20 +1160,109 @@
               ]
             },
             {
-              "id": 6,
+              "id": 15,
               "parameters": [
                 {
                   "id": 12,
-                  "value": "1"
+                  "value": "3"
                 },
                 {
+                  "id": 16,
+                  "value": "[Turn]"
+                },
+                {
+                  "id": 27,
+                  "value": "Choose the colour to play next"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
                   "id": 9,
-                  "value": "Choosing"
+                  "value": "{[Turn]} picks {[Current Colour]}"
                 }
               ]
             }
           ],
-          "rules": []
+          "rules": [
+            {
+              "description": "After a Wild: next player",
+              "finishFirst": false,
+              "triggers": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 13,
+                      "value": "[Number:14] = Wild"
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "id": 6,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "1"
+                    },
+                    {
+                      "id": 9,
+                      "value": "Next"
+                    }
+                  ]
+                }
+              ],
+              "rules": []
+            },
+            {
+              "description": "After a Wild Draw Four: the next player draws 4",
+              "finishFirst": false,
+              "triggers": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 13,
+                      "value": "[Number:14] = Wild Draw Four"
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "id": 8,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "2"
+                    },
+                    {
+                      "id": 9,
+                      "value": "[Step]"
+                    }
+                  ]
+                },
+                {
+                  "id": 6,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "1"
+                    },
+                    {
+                      "id": 9,
+                      "value": "Draw Four"
+                    }
+                  ]
+                }
+              ],
+              "rules": []
+            }
+          ]
         }
       ]
     },
@@ -1228,450 +1317,6 @@
         }
       ],
       "rules": []
-    },
-    {
-      "description": "Pick Crimson",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -3,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "3"
-            },
-            {
-              "id": 9,
-              "value": "Crimson"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "{[Turn]} picks Crimson"
-            }
-          ]
-        }
-      ],
-      "rules": [
-        {
-          "description": "After a Wild: next player",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "[Number:14] = Wild"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        },
-        {
-          "description": "After a Wild Draw Four: the next player draws 4",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "[Number:14] = Wild Draw Four"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "2"
-                },
-                {
-                  "id": 9,
-                  "value": "[Step]"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Draw Four"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        }
-      ]
-    },
-    {
-      "description": "Pick Gold",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -4,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "3"
-            },
-            {
-              "id": 9,
-              "value": "Gold"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "{[Turn]} picks Gold"
-            }
-          ]
-        }
-      ],
-      "rules": [
-        {
-          "description": "After a Wild: next player",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "[Number:14] = Wild"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        },
-        {
-          "description": "After a Wild Draw Four: the next player draws 4",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "[Number:14] = Wild Draw Four"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "2"
-                },
-                {
-                  "id": 9,
-                  "value": "[Step]"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Draw Four"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        }
-      ]
-    },
-    {
-      "description": "Pick Green",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -5,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "3"
-            },
-            {
-              "id": 9,
-              "value": "Green"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "{[Turn]} picks Green"
-            }
-          ]
-        }
-      ],
-      "rules": [
-        {
-          "description": "After a Wild: next player",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "[Number:14] = Wild"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        },
-        {
-          "description": "After a Wild Draw Four: the next player draws 4",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "[Number:14] = Wild Draw Four"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "2"
-                },
-                {
-                  "id": 9,
-                  "value": "[Step]"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Draw Four"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        }
-      ]
-    },
-    {
-      "description": "Pick Blue",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -6,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "3"
-            },
-            {
-              "id": 9,
-              "value": "Blue"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "{[Turn]} picks Blue"
-            }
-          ]
-        }
-      ],
-      "rules": [
-        {
-          "description": "After a Wild: next player",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "[Number:14] = Wild"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        },
-        {
-          "description": "After a Wild Draw Four: the next player draws 4",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "[Number:14] = Wild Draw Four"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "2"
-                },
-                {
-                  "id": 9,
-                  "value": "[Step]"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Draw Four"
-                }
-              ]
-            }
-          ],
-          "rules": []
-        }
-      ]
     },
     {
       "description": "Draw Two: the player whose turn it would be draws 2 instead",
@@ -3854,62 +3499,6 @@
       "whenUnavailable": 0
     },
     {
-      "id": -3,
-      "name": "Crimson",
-      "description": "The colour to play next is Crimson",
-      "visibleTo": [
-        -1,
-        -2,
-        -3,
-        -4
-      ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Choosing",
-      "whenUnavailable": 1
-    },
-    {
-      "id": -4,
-      "name": "Gold",
-      "description": "The colour to play next is Gold",
-      "visibleTo": [
-        -1,
-        -2,
-        -3,
-        -4
-      ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Choosing",
-      "whenUnavailable": 1
-    },
-    {
-      "id": -5,
-      "name": "Green",
-      "description": "The colour to play next is Green",
-      "visibleTo": [
-        -1,
-        -2,
-        -3,
-        -4
-      ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Choosing",
-      "whenUnavailable": 1
-    },
-    {
-      "id": -6,
-      "name": "Blue",
-      "description": "The colour to play next is Blue",
-      "visibleTo": [
-        -1,
-        -2,
-        -3,
-        -4
-      ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Choosing",
-      "whenUnavailable": 1
-    },
-    {
       "id": -7,
       "name": "Mau!",
       "description": "Call your last card before someone catches you",
@@ -4071,22 +3660,18 @@
         },
         {
           "id": 6,
-          "name": "Choosing"
-        },
-        {
-          "id": 7,
           "name": "Draw Two"
         },
         {
-          "id": 8,
+          "id": 7,
           "name": "Draw Four"
         },
         {
-          "id": 9,
+          "id": 8,
           "name": "Next"
         },
         {
-          "id": 10,
+          "id": 9,
           "name": "Over"
         }
       ],

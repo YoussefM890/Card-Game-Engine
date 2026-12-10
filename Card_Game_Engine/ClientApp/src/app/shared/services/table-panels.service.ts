@@ -97,6 +97,23 @@ export class TablePanelsService {
   /** The settings for the screen in use. */
   readonly current = computed(() => this.all()[this.shape()]);
 
+  /**
+   * v0.41, Fill the table on this screen: every player starts with the game's own setting (its board.fill) and may
+   * switch it for themselves while they play that game. Not saved: the next game, or the next visit, starts from the
+   * game's setting again.
+   */
+  readonly playing = signal('');
+  readonly gameFills = signal(false);
+  private readonly fillChoice = signal<{game: string, on: boolean} | null>(null);
+  readonly fillTable = computed(() => {
+    const choice = this.fillChoice();
+    return choice && choice.game === this.playing() ? choice.on : this.gameFills();
+  });
+
+  setFillTable(on: boolean): void {
+    this.fillChoice.set({game: this.playing(), on});
+  }
+
   /** Arrange mode: the copies on the table can be moved, sized and styled (not saved). */
   readonly arranging = signal(false);
 

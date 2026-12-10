@@ -6,7 +6,8 @@ namespace Card_Game_Engine.Controllers;
 
 /// <summary>
 /// Simulate (builder Test page): plays the game many times with random bots on the server and returns the report.
-/// Body: the game, as Save &amp; play sends it (its <c>tests</c> included). Query: games, maxMoves, timeLimit.
+/// Body: the game, as Save &amp; play sends it (its <c>tests</c> included). Query: games, maxMoves, timeLimit, vary
+/// (v0.41: Vary the options). The options picked on the Test page come as the options' starting values.
 /// </summary>
 [Route("api/[controller]")]
 public class SimulateController : ControllerBase
@@ -18,7 +19,7 @@ public class SimulateController : ControllerBase
 
     [HttpPost]
     public async Task<IActionResult> Post([FromQuery] int games = 200, [FromQuery] int maxMoves = 2000,
-        [FromQuery] int timeLimit = 60)
+        [FromQuery] int timeLimit = 60, [FromQuery] bool vary = false)
     {
         CreateGame? game;
         try
@@ -37,7 +38,7 @@ public class SimulateController : ControllerBase
             return Conflict(new { error = "Another simulation is running. Try again when it's done." });
         try
         {
-            var options = new SimulationOptions(games, maxMoves, timeLimit);
+            var options = new SimulationOptions(games, maxMoves, timeLimit, vary);
             var report = await Task.Run(() => Simulator.Run(game, options, HttpContext.RequestAborted));
             return Ok(report);
         }

@@ -168,6 +168,21 @@ export class SignalRService {
     this.hubConnection.invoke('CancelPicks');
   }
 
+  /** The host chooses one of the game's options in the lobby (v0.41). */
+  public setOption(variableId: number, value: string) {
+    this.hubConnection.invoke('SetOption', variableId, value);
+  }
+
+  /** After a game ended: back to the lobby to change the options (host only). */
+  public backToLobby() {
+    this.hubConnection.invoke('BackToLobby');
+  }
+
+  /** Answers the question the rules wait on (Ask). */
+  public answer(value: string) {
+    this.hubConnection.invoke('Answer', value);
+  }
+
   /** Play again / Restart (host only): the saved game is set up again and started. */
   public restartGame() {
     this.hubConnection.invoke('RestartGame');

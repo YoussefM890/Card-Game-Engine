@@ -43,6 +43,8 @@ public class BotService
     /// </summary>
     public async Task Publish(Room room)
     {
+        // A question asked of a seat only a bot plays (a bot added while the rules wait): it answers now.
+        room.RuleService.AnswerBots();
         foreach (var bot in room.Bots)
             bot.Intention = Pick(room, bot);
 
@@ -71,7 +73,7 @@ public class BotService
     /// </summary>
     public static string? Perform(Room room, int playerId, BotIntention intention)
     {
-        if (room.IsPaused) return "The rules are paused in the debugger.";
+        if (room.IsPaused) return room.IsAsking ? "The game waits for an answer." : "The rules are paused in the debugger.";
         var userId = BotSeat.UserIdFor(playerId);
         if (intention.Kind == BotIntentionKindEnum.Move)
         {

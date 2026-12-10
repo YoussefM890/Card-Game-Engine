@@ -54,6 +54,14 @@ public class GameEngineController : Hub
             await _broadcast.PicturesTo(room, Me);
             await BroadcastGameObjectToUser(room, Me);
         }
+
+        // The host's own panels, which are otherwise sent only after a change: without them a reloaded page shows
+        // no bots (they still play) and no debugger until something happens.
+        if (user.IsRoomOwner)
+        {
+            await _broadcast.BotPanel(room, _bots.Panel(room));
+            await _broadcast.Debug(room);
+        }
     }
 
     /// <summary>The caller's user id, as the room knows them (kept name for the client).</summary>
@@ -388,6 +396,56 @@ public class GameEngineController : Hub
         });
     }
 
+    // ---- Options and questions (v0.41) ----
+
+    /// <summary>The host chooses one of the game's options in the lobby (or after the game ended).</summary>
+    public async Task SetOption(int variableId, string? value)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            var problem = room.SetOption(variableId, value);
+            await PublishGame(room);
+            return problem;
+        });
+    }
+
+    /// <summary>Back to the lobby after a game ended (Change options): the game set up again, not started.</summary>
+    public async Task BackToLobby()
+    {
+        await WithOwnerRoom(async room =>
+        {
+            if (room.SavedGame == null) return "There is no game yet.";
+            if (room.Started && !room.Ended) return "The game is still being played.";
+            room.Debugger?.ClearHistory();
+            room.LoadGame(room.SavedGame);
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    /// <summary>A player answers the question the rules wait on (the Ask action).</summary>
+    public async Task Answer(string? value)
+    {
+        var room = _roomsService.GetRoomByUserId(Me);
+        if (room == null) return;
+        string? problem;
+        await room.Gate.WaitAsync();
+        try
+        {
+            var playerId = room.GetPlayerIdForUser(Me);
+            problem = playerId == null ? "Only a player can answer." : room.RuleService.Answer(playerId.Value, value);
+            if (problem == null) BotService.PersonActed(room);
+            await PublishGame(room);
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+
+        if (problem != null)
+            await Clients.Caller.SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
+    }
+
     // ---- Bots (the room owner's test tool) ----
 
     /// <summary>Puts a bot in an empty player seat.</summary>
@@ -477,8 +535,9 @@ public class GameEngineController : Hub
     private async Task<bool> RefusedWhilePaused(Room room)
     {
         if (!room.IsPaused) return false;
-        await Clients.Caller.SendAsync("ReceiveAlert",
-            new Alert("The game is paused in the host's debugger.", AlertTypeEnum.Warning));
+        await Clients.Caller.SendAsync("ReceiveAlert", new Alert(room.IsAsking
+            ? "The game waits for an answer first."
+            : "The game is paused in the host's debugger.", AlertTypeEnum.Warning));
         return true;
     }
 
@@ -588,6 +647,7 @@ public class GameEngineController : Hub
     {
         await WithOwnerRoom(async room =>
         {
+            if (room.IsAsking) return "The rules wait for an answer: the players answer first.";
             if (!room.RuleService.Step()) return "Nothing is waiting to run.";
             await PublishGame(room);
             return null;
@@ -599,6 +659,7 @@ public class GameEngineController : Hub
     {
         await WithOwnerRoom(async room =>
         {
+            if (room.IsAsking) return "The rules wait for an answer: the players answer first.";
             if (!room.RuleService.Continue()) return "Nothing is waiting to run.";
             await PublishGame(room);
             return null;

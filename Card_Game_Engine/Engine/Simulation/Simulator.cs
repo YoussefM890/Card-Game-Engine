@@ -13,7 +13,11 @@ using Action = Card_Game_Engine.Models.Global.Classes.Action;
 
 namespace Card_Game_Engine.Engine.Simulation;
 
-public record SimulationOptions(int Games = 200, int MaxMoves = 2000, int TimeLimitSeconds = 60);
+/// <param name="VaryOptions">
+/// v0.41: each game draws its own allowed value for every option (a free number field keeps its default) and bots
+/// answer Ask at random, so a run covers every mode; the report names the options of the games that went wrong.
+/// </param>
+public record SimulationOptions(int Games = 200, int MaxMoves = 2000, int TimeLimitSeconds = 60, bool VaryOptions = false);
 
 /// <summary>
 /// Simulate: plays a game many times on the server only, with a random bot in every seat, no animations, pauses or
@@ -52,7 +56,7 @@ public static class Simulator
             }, i =>
             {
                 var copy = JsonSerializer.Deserialize<global::CreateGame>(json, Json)!;
-                results.Add(PlayOne(i + 1, copy, tests, maxMoves, timeout.Token));
+                results.Add(PlayOne(i + 1, copy, tests, maxMoves, options.VaryOptions, timeout.Token));
             });
         }
         catch (OperationCanceledException)
@@ -65,13 +69,14 @@ public static class Simulator
     }
 
     private static GameResult PlayOne(int number, global::CreateGame game, List<GameTest> tests, int maxMoves,
-        CancellationToken cancel)
+        bool varyOptions, CancellationToken cancel)
     {
         var result = new GameResult(number, tests.Count);
         var room = new Room($"sim-{number}") { Log = new GameLog(LogLinesPerGame), Observer = result };
         try
         {
             room.LoadGame(game);
+            if (varyOptions) VaryOptions(room, result);
             room.AllowUndo = false;
             foreach (var (rule, path) in room.AllRules()) result.Paths[rule] = path;
             foreach (var player in room.Players) room.Bots.Add(new BotSeat(player.Id));
@@ -143,6 +148,21 @@ public static class Simulator
         if (result.Outcome is GameOutcomeEnum.Stuck or GameOutcomeEnum.MoveCap or GameOutcomeEnum.Crashed)
             result.Example = Example(room, result);
         return result;
+    }
+
+    /// <summary>Simulate's Vary the options: a random allowed value per option, and bots answering Ask at random.</summary>
+    private static void VaryOptions(Room room, GameResult result)
+    {
+        var random = new Random(HashCode.Combine(result.Number, Environment.TickCount));
+        room.BotsAnswerAtRandom = true;
+        var shown = new List<string>();
+        foreach (var def in room.Variables.Where(Asking.IsOption))
+        {
+            if (Asking.RandomValue(def, room.Players, random) is { } value) room.Options[def.Id] = value;
+            shown.Add($"{def.Name} = {Asking.Display(def, room.ChosenOption(def), room.Players)}");
+        }
+
+        result.Options = shown.Count > 0 ? string.Join(", ", shown) : null;
     }
 
     private static (int Seat, BotIntention? Intention) NextSeat(Room room, int last)
@@ -259,7 +279,7 @@ public static class Simulator
     private static GameExample Example(Room room, GameResult result) => new(
         result.Number,
         result.Moves,
-        room.Log.Entries.Select(e => $"{e.Step,5}  {e.Text(room)}").ToList(),
+        result.WithOptions(room.Log.Entries.Select(e => $"{e.Step,5}  {e.Text(room)}")),
         Snapshot(room));
 
     /// <summary>Every game, player and team variable as players would read it ("Phase = Playing").</summary>
@@ -342,7 +362,18 @@ internal sealed class GameResult : IGameObserver
 
     public void Fail(int test, int move, Room room) =>
         FailedAt[test] ??= new GameExample(Number, move,
-            room.Log.Entries.Select(e => $"{e.Step,5}  {e.Text(room)}").ToList(), Simulator.Snapshot(room));
+            WithOptions(room.Log.Entries.Select(e => $"{e.Step,5}  {e.Text(room)}")), Simulator.Snapshot(room));
+
+    /// <summary>Vary the options: the options this game was played with ("Mode = Hard, Lives = 2"); else null.</summary>
+    public string? Options { get; set; }
+
+    /// <summary>A game's log lines, after a first line naming its options when they were varied.</summary>
+    public List<string> WithOptions(IEnumerable<string> log) =>
+        (Options == null ? log : log.Prepend($"Options: {Options}")).ToList();
+
+    /// <summary>The game went wrong: stuck, out of moves, crashed, or a test failed in it.</summary>
+    public bool WentWrong => Outcome is GameOutcomeEnum.Stuck or GameOutcomeEnum.MoveCap or GameOutcomeEnum.Crashed ||
+                             FailedAt.Any(f => f != null);
 
     public void TrackVariables(Room room)
     {

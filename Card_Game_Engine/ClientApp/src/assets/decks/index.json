@@ -18,5 +18,9 @@
   {
     "id": "colour",
     "file": "colour.json"
+  },
+  {
+    "id": "numbers-100",
+    "file": "numbers-100.json"
   }
 ]
