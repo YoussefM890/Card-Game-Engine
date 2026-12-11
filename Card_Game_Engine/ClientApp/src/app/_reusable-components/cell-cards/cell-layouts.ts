@@ -34,6 +34,11 @@ export interface LayoutContext {
    * cell's cards are the same size and a bigger cell only gives them more room. Missing: no limit.
    */
   maxCard?: number;
+  /**
+   * v0.42: the viewer picks cards from this cell (their own hand): a crowded fan or row may wrap into two rows, so
+   * a finger can tell the cards apart.
+   */
+  wrap?: boolean;
 }
 
 /**
@@ -46,6 +51,41 @@ export type CellLayoutFn = (count: number, width: number, height: number, ids: n
 
 /** Card shape: 3 wide, 4 high. */
 const RATIO = 3 / 4;
+
+/** In a fan or row that overlaps: the least of a card's width that stays visible (room for the corner index). */
+const STRIP = 0.24;
+
+/** In two rows: how far down a card the front row starts (the back row's cards show their top half). */
+const LAP = 0.5;
+
+/**
+ * v0.42, a crowded hand the viewer picks from, laid in two rows instead of one: the older half behind (the tops
+ * of its cards show, with their corner index), the newer half in front. Only when one row is crowded (each card
+ * shows less than 0.3 of its width), and two rows show clearly more of each card without much smaller cards;
+ * else null. `one`: the one-row card width and step; `maxStep`: the widest step, in card widths.
+ */
+function twoRows(count: number, W: number, H: number, one: { w: number, step: number }, maxStep: number,
+                 maxCard?: number): CardPlace[] | null {
+  if (count < 6 || one.step >= one.w * 0.3) return null;
+  const back = Math.ceil(count / 2), front = count - back;
+  let h = Math.min(H * 0.94 / (1 + LAP), maxCard ?? Infinity);
+  let w = h * RATIO;
+  if (w > W / (1 + STRIP * (back - 1))) {
+    w = W / (1 + STRIP * (back - 1));
+    h = w / RATIO;
+  }
+  const step = Math.min(w * maxStep, (W - w) / (back - 1));
+  // Strips a finger cannot pick (under 26 px) are worth smaller cards: two rows then win down to 60% of the width.
+  if (w < one.w * (one.step < 26 ? 0.6 : 0.85) || step < one.step * 1.4) return null;
+  const top = (H - h * (1 + LAP)) / 2 + h / 2;
+  const startBack = W / 2 - (step * (back - 1)) / 2, startFront = W / 2 - (step * (front - 1)) / 2;
+  return Array.from({length: count}, (_, i) => {
+    const k = count - 1 - i; // 0 = the oldest: the back row's left end
+    return k < back
+      ? {x: startBack + step * k, y: top, width: w, height: h, rotate: 0}
+      : {x: startFront + step * (k - back), y: top + h * LAP, width: w, height: h, rotate: 0};
+  });
+}
 
 /** The biggest upright card that fits a box, a little smaller than the box. */
 function fit(width: number, height: number, margin = 0.92, cap = Infinity): { w: number, h: number } {
@@ -113,11 +153,17 @@ const row: CellLayoutFn = (count, width, height, _ids, context) => {
   const across = context.across ?? width >= height;
   const W = across ? width : height;
   const H = across ? height : width;
-  const {w, h} = fit(W, H, 0.92, context.maxCard);
+  let {w, h} = fit(W, H, 0.92, context.maxCard);
+  // Never so wide that a card's visible strip is narrower than its corner index (v0.42)
+  if (count > 1 && w > W / (1 + STRIP * (count - 1))) {
+    w = W / (1 + STRIP * (count - 1));
+    h = w / RATIO;
+  }
   const step = count > 1 ? Math.min(w * 1.06, (W - w) / (count - 1)) : 0;
   const start = (W - (w + step * (count - 1))) / 2 + w / 2;
-  const places = Array.from({length: count}, (_, i) =>
-    ({x: start + step * (count - 1 - i), y: H / 2, width: w, height: h, rotate: 0})); // index 0 (the newest) is last
+  const places = (context.wrap ? twoRows(count, W, H, {w, step}, 1.06, context.maxCard) : null)
+    ?? Array.from({length: count}, (_, i) =>
+      ({x: start + step * (count - 1 - i), y: H / 2, width: w, height: h, rotate: 0})); // index 0 (the newest) is last
   return across ? places : sideways(places, W, H, context.facing);
 };
 
@@ -129,17 +175,37 @@ const fan: CellLayoutFn = (count, width, height, _ids, context) => {
   const across = context.across ?? width >= height;
   const W = across ? width : height;
   const H = across ? height : width;
-  const {w, h} = fit(W, H, 0.82, context.maxCard);
+  let {w, h} = fit(W, H, 0.82, context.maxCard);
   const spread = Math.min(30, 4 + count * 3); // degrees from the middle to each end
-  const step = count > 1 ? Math.min(w * 0.75, (W - w * 1.2) / (count - 1)) : 0;
+  const turn = spread * Math.PI / 180;
+  // The width an end card takes up once tilted, beside the cards' own: the whole fan stays inside its cell. Never
+  // less than 1.2 cards (as before, so a roomy cell looks as it did).
+  const reach = Math.max(1.2, Math.cos(turn) + Math.sin(turn) / RATIO);
+  // v0.42: the card is also as wide as the cell allows so that each card's visible strip is at least STRIP of its
+  // width (the corner index shows): a long hand in a short cell gets smaller cards, not a pile of overlap.
+  if (count > 1 && w * (reach + STRIP * (count - 1)) > W) {
+    w = W / (reach + STRIP * (count - 1));
+    h = w / RATIO;
+  }
+  const step = count > 1 ? Math.min(w * 0.75, (W - w * reach) / (count - 1)) : 0;
   const start = W / 2 - (step * (count - 1)) / 2;
-  const places = Array.from({length: count}, (_, i) => {
-    const k = count - 1 - i; // 0 = leftmost (the oldest)
-    const t = count > 1 ? (k / (count - 1)) * 2 - 1 : 0; // -1 … 1
-    const x = start + step * k;
-    const y = H / 2 + (t * t) * h * 0.12 + h * 0.04;
-    return {x, y, width: w, height: h, rotate: t * spread};
-  });
+  // The arc and the tilt lessen when the cell is flat, so the fan's ends don't hang far out under it. A fifth of a
+  // card may hang out, as a fan always did where its cell was a little flat (the look of a desktop table stays).
+  let calm = 1;
+  const hangs = (c: number) => {
+    const t = turn * c;
+    const bottom = H / 2 + h * 0.04 + h * 0.12 * c + (h / 2) * Math.cos(t) + (w / 2) * Math.sin(t);
+    return bottom - H;
+  };
+  while (calm > 0 && hangs(calm) > h * 0.2) calm = Math.max(0, calm - 0.1);
+  const places = (context.wrap ? twoRows(count, W, H, {w, step}, 0.75, context.maxCard) : null)
+    ?? Array.from({length: count}, (_, i) => {
+      const k = count - 1 - i; // 0 = leftmost (the oldest)
+      const t = count > 1 ? (k / (count - 1)) * 2 - 1 : 0; // -1 … 1
+      const x = start + step * k;
+      const y = H / 2 + (t * t) * h * 0.12 * calm + h * 0.04;
+      return {x, y, width: w, height: h, rotate: t * spread * calm};
+    });
   if (across) {
     // Seen from across the table: the whole hand turned half round.
     return context.facing === 'down'

@@ -1,6 +1,11 @@
 @if (connectionState() === 'reconnecting') {
   <div class="connection-bar" role="status">
-    <span class="dot"></span> Connection lost. Reconnecting… your seat is kept for 2 minutes.
+    <span class="dot"></span>
+    @if (inRoom()) {
+      Connection lost. Reconnecting… your seat is kept for 2 minutes.
+    } @else {
+      No connection to the server. Trying again…
+    }
   </div>
 }
 <router-outlet></router-outlet>

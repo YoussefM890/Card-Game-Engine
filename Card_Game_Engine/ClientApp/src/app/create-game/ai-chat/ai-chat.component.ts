@@ -7,7 +7,7 @@ import {MatIcon} from "@angular/material/icon";
 import {MatTooltip} from "@angular/material/tooltip";
 import {MatFormField, MatLabel} from "@angular/material/form-field";
 import {MatInput} from "@angular/material/input";
-import {MatOptgroup, MatOption, MatSelect} from "@angular/material/select";
+import {MatMenu, MatMenuItem, MatMenuTrigger} from "@angular/material/menu";
 import {MarkdownModule} from "ngx-markdown";
 import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/dialog-header.component";
 import {SignalRService} from "../../shared/services/signalr.service";
@@ -42,9 +42,9 @@ interface GameSummary {
     MatFormField,
     MatLabel,
     MatInput,
-    MatSelect,
-    MatOption,
-    MatOptgroup,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
     MarkdownModule,
     DialogHeaderComponent,
   ],
@@ -103,9 +103,40 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   }
 
+  readonly askOptions: {value: 'build' | 'light' | 'thorough', label: string}[] = [
+    {value: 'build', label: 'Just build it'},
+    {value: 'light', label: 'Ask a little'},
+    {value: 'thorough', label: 'Ask about every choice'},
+  ];
+
+  /** The chosen AI as shown on its chip. */
+  choiceLabel(): string {
+    return this.chat.providers.flatMap(p => this.chat.choicesOf(p)).find(c => c.key === this.chat.choice)?.label ?? 'AI';
+  }
+
+  askLabel(): string {
+    return this.askOptions.find(o => o.value === this.chat.askMode)?.label ?? 'Questions';
+  }
+
+  pickChoice(key: string) {
+    this.chat.choice = key;
+    this.onChoiceChange();
+  }
+
+  /** The box is one line high and grows with the text, up to about five lines (then it scrolls). */
+  autoGrow() {
+    const el = this.input?.nativeElement;
+    if (!el) return;
+    el.style.height = 'auto';
+    const max = parseFloat(getComputedStyle(el).lineHeight || '22') * 5 + 16;
+    el.style.height = Math.min(el.scrollHeight, max) + 'px';
+    el.style.overflowY = el.scrollHeight > max ? 'auto' : 'hidden';
+  }
+
   send(text = this.draft, phase: 'gathering' | 'generating' = 'gathering') {
     if (!text.trim() || this.chat.busy) return;
     this.draft = '';
+    setTimeout(() => this.autoGrow());
     this.followBottom = true;
     this.chat.send(text, () => this.refresh(), phase);
   }

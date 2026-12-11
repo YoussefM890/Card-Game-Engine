@@ -108,6 +108,39 @@
 html, body {
   height: 100%;
   scroll-behavior: smooth;
+  // No pull-to-refresh or rubber band when a drag starts on the table
+  overscroll-behavior: none;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+// Phone shapes: the screen's safe margins (notch, rounded corners, home bar) and the real visible height.
+// Other styles use var(--safe-top) ... and var(--vh100) instead of env(...) and 100vh.
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --vh100: 100vh;
+}
+@supports (height: 100dvh) {
+  :root { --vh100: 100dvh; }
+}
+
+// A phone zooms the page in when a text field under 16 px gets focus. !important so a component's own
+// smaller size cannot win by accident.
+@media (pointer: coarse) {
+  input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='button']):not([type='submit']):not([type='color']):not([type='file']),
+  select,
+  textarea,
+  .mat-mdc-input-element,
+  .mat-mdc-select,
+  .mat-mdc-select-value,
+  .mat-mdc-select-min-line {
+    font-size: 16px !important;
+  }
 }
 
 body {
@@ -226,36 +259,53 @@ body, app-root {
 // ============================================
 // SNACKBAR STYLES
 // ============================================
-.success-snackbar {
+// The gradient goes on the surface (the inner box that has the background); without a panelClass the surface
+// keeps the theme's snack colour (--surface-3, themes/_material.scss), so a plain notice is readable too.
+.mat-mdc-snack-bar-container {
+  // Clear of the home bar and the notch, never wider than the screen
+  margin: 0 12px calc(12px + var(--safe-bottom, 0px));
+  max-width: calc(100vw - 24px);
+
+  .mdc-snackbar__surface {
+    min-height: 48px;
+    background: var(--surface-3) !important;
+  }
+  .mdc-snackbar__label {
+    font-size: 14px;
+    color: var(--text);
+  }
+}
+.success-snackbar .mdc-snackbar__surface {
   background: linear-gradient(135deg, var(--success) 0%, var(--success-light) 100%) !important;
-  color: white;
+  --mat-snackbar-supporting-text-color: white;
   box-shadow: var(--shadow-lg);
   border-radius: var(--radius-md) !important;
 }
 
-.info-snackbar {
+.info-snackbar .mdc-snackbar__surface {
   background: linear-gradient(135deg, var(--info) 0%, var(--info-light) 100%) !important;
-  color: white;
+  --mat-snackbar-supporting-text-color: white;
   box-shadow: var(--shadow-lg);
   border-radius: var(--radius-md) !important;
 }
 
-.warning-snackbar {
+.warning-snackbar .mdc-snackbar__surface {
   background: linear-gradient(135deg, var(--warning) 0%, var(--warning-light) 100%) !important;
-  color: white;
+  --mat-snackbar-supporting-text-color: white;
   box-shadow: var(--shadow-lg);
   border-radius: var(--radius-md) !important;
 }
 
-.error-snackbar {
+.error-snackbar .mdc-snackbar__surface {
   background: linear-gradient(135deg, var(--error) 0%, var(--error-light) 100%) !important;
-  color: white;
+  --mat-snackbar-supporting-text-color: white;
   box-shadow: var(--shadow-lg);
   border-radius: var(--radius-md) !important;
 }
 
-.mat-mdc-snack-bar-container .mdc-snackbar__surface {
-  background: rgba(0, 0, 0, 0) !important;
+// The coloured notices keep white text (the rule above sets the label colour for the plain one)
+.success-snackbar, .info-snackbar, .warning-snackbar, .error-snackbar {
+  .mdc-snackbar__label { color: white; }
 }
 
 // ============================================
@@ -287,9 +337,9 @@ body, app-root {
 }
 
 // Accent buttons use the theme's text color for the accent (dark text on gold or teal)
-.mat-mdc-raised-button.mat-accent,
-.mat-mdc-unelevated-button.mat-accent,
-.mat-mdc-flat-button.mat-accent {
+.mat-mdc-raised-button.mat-accent:not(:disabled),
+.mat-mdc-unelevated-button.mat-accent:not(:disabled),
+.mat-mdc-flat-button.mat-accent:not(:disabled) {
   color: var(--accent-contrast) !important;
 }
 
@@ -471,4 +521,16 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   font-size: 11px;
   font-style: italic;
   color: var(--warning);
+}
+
+// A dialog that takes the whole window (the Guide): no rounded corners at the screen's edges
+.full-screen-dialog .mat-mdc-dialog-container {
+  --mat-dialog-container-shape: 0;
+  border-radius: 0 !important;
+}
+
+// On the play table, highlights (cards that can be played, target cells, the acting seat) mix the theme's accent
+// with the table's ink, so they show on any table: a dark green accent vanished on the paper theme's green felt.
+.play-table {
+  --table-accent: color-mix(in srgb, var(--accent) 55%, var(--table-ink, #fff));
 }

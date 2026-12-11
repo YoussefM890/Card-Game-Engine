@@ -1,12 +1,10 @@
 :host {
-  display: flex;
-  flex-direction: column;
-  max-height: 85vh;
+  display: block;
 }
 
+// A page now: the page itself scrolls (one scroller), the Apply bar sticks under it.
 .variables-body {
   padding: 12px 20px 0;
-  overflow-y: auto;
 }
 
 .intro {
@@ -359,4 +357,76 @@
   display: flex;
   justify-content: space-between;
   padding: 16px 20px;
+}
+
+// One line per variable; the picked one opens into its editor.
+.variable-filter {
+  width: 100%;
+  height: 40px;
+  margin: 0 0 12px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-0);
+  color: var(--text);
+  font: 14px var(--font-body);
+}
+
+.variable-summary {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 6px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 600 15px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+
+  .vs-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .vs-facts {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-muted);
+    font-weight: 400;
+    font-size: 13px;
+  }
+
+  .vs-bad {
+    color: var(--danger);
+  }
+
+  &.invalid .vs-name {
+    color: var(--danger);
+  }
+}
+
+.variable-card.shut {
+  padding-bottom: 0;
+
+  .variable-summary {
+    margin-bottom: 0;
+  }
+
+  .variable-detail {
+    display: none;
+  }
+}
+
+.variable-card.filtered-out {
+  display: none;
 }

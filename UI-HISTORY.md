@@ -5,6 +5,39 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.42</b>: Phones and Polish: Play on a Phone, Game Messages and Seats</summary>
+
+
+## On a phone, upright: the Library in slim rows, the lobby's seats, the play table (the top bar behind a grip, seat plates, a hand in two rows) and Ask AI
+<p>
+  <img src="screenshots/v0.42/phone-home.png" width="24%" alt="Home on a phone">
+  <img src="screenshots/v0.42/phone-lobby.png" width="24%" alt="Lobby on a phone">
+  <img src="screenshots/v0.42/phone-play.png" width="24%" alt="Play table on a phone">
+  <img src="screenshots/v0.42/phone-ask-ai.png" width="24%" alt="Ask AI on a phone">
+</p>
+## On a phone on its side: the turn banner at the left, the buttons at the right; the panels open as one sheet on the edge
+<p>
+  <img src="screenshots/v0.42/phone-side-play.png" width="49%" alt="Play table on a phone on its side">
+  <img src="screenshots/v0.42/phone-side-panel.png" width="49%" alt="The panels on a phone on its side">
+</p>
+## Home (the Library's tags in one row; In Sync in its own look)
+![Home](screenshots/v0.42/home.png)
+## Lobby (one card per seat: sit, add or remove a bot; Fill with bots or Start anyway)
+![Lobby](screenshots/v0.42/lobby.png)
+## Play table (seat plates with names and scores, the cards you can play rise, quiet card slots, the top bar in three groups)
+![Play table](screenshots/v0.42/play-table.png)
+## Play table: a speech bubble (a message shown at a player's seat, as if that player said it)
+![Play table: a speech bubble](screenshots/v0.42/play-speech-bubble.png)
+## Play table: a round's scores (a card with one button; the next round is dealt when every player pressed Continue)
+![Play table: round scores](screenshots/v0.42/play-round-scores.png)
+## Play table: the corner menu (side panel docked or only with the button, text size, Players and Variables on the table, full screen, Fill the table)
+![Play table: the corner menu](screenshots/v0.42/play-options-menu.png)
+## Builder: Variables (one-line rows that open one at a time, a filter, the shared Apply / Discard bar)
+![Builder: Variables](screenshots/v0.42/builder-variables.png)
+
+</details>
+
+<details>
 <summary><b>v0.41</b>: Asking Players: Options at the Start, Questions in Play and In Sync</summary>
 
 

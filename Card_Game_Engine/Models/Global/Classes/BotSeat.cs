@@ -43,7 +43,11 @@ public class BotSeat
     }
 
     public int PlayerId { get; }
-    public BotModeEnum Mode { get; set; } = BotModeEnum.Manual;
+    /// <summary>
+    /// A new bot plays by itself (v0.42: "Play against bots" and the lobby's seats are for players; before, a bot
+    /// waited for the host's approval). The host switches a bot to Manual or Paused in the Bots panel.
+    /// </summary>
+    public BotModeEnum Mode { get; set; } = BotModeEnum.Auto;
 
     /// <summary>Seconds an Auto bot waits before acting.</summary>
     public double DelaySeconds { get; set; } = 1.5;

@@ -1,5 +1,5 @@
 import {ApplicationConfig, provideZoneChangeDetection} from "@angular/core";
-import {provideRouter} from '@angular/router';
+import {provideRouter, withInMemoryScrolling} from '@angular/router';
 
 import {routes} from './app.routes';
 import {provideAnimationsAsync} from '@angular/platform-browser/animations/async';
@@ -22,7 +22,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     // Still on zone.js (Angular 21 apps are zoneless by default); going zoneless is a later step.
     provideZoneChangeDetection(),
-    {provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: tooltipDefaults},    provideRouter(routes),
+    {provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: tooltipDefaults},    provideRouter(routes, withInMemoryScrolling({scrollPositionRestoration: 'top'})),
     provideAnimationsAsync(),
     provideHttpClient(),
     provideMarkdown(),

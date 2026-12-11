@@ -1,0 +1,3673 @@
+{
+  "rules": [
+    {
+      "description": "Game start: first deal",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Dealing"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Deal 13 each and sort the hands",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealing"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "3"
+            },
+            {
+              "id": 9,
+              "value": "None"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "7"
+            },
+            {
+              "id": 9,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 10,
+              "value": "-1,-2,-3,-4"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "24"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "24"
+            },
+            {
+              "id": 8,
+              "value": "43,7,1,13"
+            },
+            {
+              "id": 0,
+              "value": "13"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "43,7,1,13"
+            },
+            {
+              "id": 24,
+              "value": "[Suit Order:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Strength:here]"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Round 1: pass left",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "mod([Round], 4) = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "12"
+                },
+                {
+                  "id": 9,
+                  "value": "Left"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Passing"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Pass 3 cards to the left: pick them in your hand."
+                },
+                {
+                  "id": 18,
+                  "value": "Passing"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Round 2: pass right",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "mod([Round], 4) = 2"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "12"
+                },
+                {
+                  "id": 9,
+                  "value": "Right"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Passing"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Pass 3 cards to the right: pick them in your hand."
+                },
+                {
+                  "id": 18,
+                  "value": "Passing"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Round 3: pass across",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "mod([Round], 4) = 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "12"
+                },
+                {
+                  "id": 9,
+                  "value": "Across"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Passing"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Pass 3 cards across the table: pick them in your hand."
+                },
+                {
+                  "id": 18,
+                  "value": "Passing"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Every 4th round: nobody passes",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "mod([Round], 4) = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "12"
+                },
+                {
+                  "id": 9,
+                  "value": "Nobody"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Leading"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "South has chosen: the 3 cards wait in the pass spot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Chosen]"
+            },
+            {
+              "id": 2,
+              "value": "37"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "West has chosen: the 3 cards wait in the pass spot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Chosen]"
+            },
+            {
+              "id": 2,
+              "value": "15"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "North has chosen: the 3 cards wait in the pass spot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Chosen]"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "East has chosen: the 3 cards wait in the pass spot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -4,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Chosen]"
+            },
+            {
+              "id": 2,
+              "value": "19"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Everyone has chosen 3 cards: they change hands together",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Passing and cards(37) = 3 and cards(15) = 3 and cards(9) = 3 and cards(19) = 3"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 11,
+          "parameters": []
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": ""
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Pass left",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Passing] = Left"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "37"
+                },
+                {
+                  "id": 2,
+                  "value": "7"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "15"
+                },
+                {
+                  "id": 2,
+                  "value": "1"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "9"
+                },
+                {
+                  "id": 2,
+                  "value": "13"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "19"
+                },
+                {
+                  "id": 2,
+                  "value": "43"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Leading"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Pass right",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Passing] = Right"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "37"
+                },
+                {
+                  "id": 2,
+                  "value": "13"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "15"
+                },
+                {
+                  "id": 2,
+                  "value": "43"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "9"
+                },
+                {
+                  "id": 2,
+                  "value": "7"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "19"
+                },
+                {
+                  "id": 2,
+                  "value": "1"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Leading"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Pass across",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Passing] = Across"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "37"
+                },
+                {
+                  "id": 2,
+                  "value": "1"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "15"
+                },
+                {
+                  "id": 2,
+                  "value": "13"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "9"
+                },
+                {
+                  "id": 2,
+                  "value": "43"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "19"
+                },
+                {
+                  "id": 2,
+                  "value": "7"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Leading"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Sort the hands; the 2 of Clubs leads",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Leading"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "43,7,1,13"
+            },
+            {
+              "id": 24,
+              "value": "[Suit Order:here]"
+            },
+            {
+              "id": 25,
+              "value": "[Strength:here]"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Playing"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "South holds the 2 of Clubs",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "total([Two Of Clubs], 43) > 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                },
+                {
+                  "id": 9,
+                  "value": "-1"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "West holds the 2 of Clubs",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "total([Two Of Clubs], 7) > 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                },
+                {
+                  "id": 9,
+                  "value": "-2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "North holds the 2 of Clubs",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "total([Two Of Clubs], 1) > 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                },
+                {
+                  "id": 9,
+                  "value": "-3"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "East holds the 2 of Clubs",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "total([Two Of Clubs], 13) > 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                },
+                {
+                  "id": 9,
+                  "value": "-4"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "South plays a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "31"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "First card of the trick sets the suit to follow",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "[Suit:31]"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "A heart breaks hearts",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Suit:31] = Hearts and [Hearts Broken] = No"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "Yes"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Lead hearts from now on"
+                },
+                {
+                  "id": 18,
+                  "value": "Hearts are broken"
+                },
+                {
+                  "id": 19,
+                  "value": "3"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Next player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] < 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Count the card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Playing"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "West plays a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "23"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "First card of the trick sets the suit to follow",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "[Suit:23]"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "A heart breaks hearts",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Suit:23] = Hearts and [Hearts Broken] = No"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "Yes"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Lead hearts from now on"
+                },
+                {
+                  "id": 18,
+                  "value": "Hearts are broken"
+                },
+                {
+                  "id": 19,
+                  "value": "3"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Next player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] < 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Count the card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Playing"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "North plays a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "17"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "First card of the trick sets the suit to follow",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "[Suit:17]"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "A heart breaks hearts",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Suit:17] = Hearts and [Hearts Broken] = No"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "Yes"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Lead hearts from now on"
+                },
+                {
+                  "id": 18,
+                  "value": "Hearts are broken"
+                },
+                {
+                  "id": 19,
+                  "value": "3"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Next player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] < 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Count the card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Playing"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "East plays a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "25"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "First card of the trick sets the suit to follow",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "[Suit:25]"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "A heart breaks hearts",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Suit:25] = Hearts and [Hearts Broken] = No"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "Yes"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Lead hearts from now on"
+                },
+                {
+                  "id": 18,
+                  "value": "Hearts are broken"
+                },
+                {
+                  "id": 19,
+                  "value": "3"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Next player",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Cards Played] < 3"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Count the card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Playing"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Four cards played: the highest card of the suit led takes the trick",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Playing and [Cards Played] = 4"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "South takes the trick",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Strength:31] * ([Suit:31] = [Lead Suit]) > [Strength:23] * ([Suit:23] = [Lead Suit]) and [Strength:31] * ([Suit:31] = [Lead Suit]) > [Strength:17] * ([Suit:17] = [Lead Suit]) and [Strength:31] * ([Suit:31] = [Lead Suit]) > [Strength:25] * ([Suit:25] = [Lead Suit])"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 9,
+                  "value": "total([Points], 31,23,17,25)"
+                },
+                {
+                  "id": 10,
+                  "value": "-1"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "31,23,17,25"
+                },
+                {
+                  "id": 2,
+                  "value": "42"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "None"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                },
+                {
+                  "id": 9,
+                  "value": "-1"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "7"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "West takes the trick",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Strength:23] * ([Suit:23] = [Lead Suit]) > [Strength:31] * ([Suit:31] = [Lead Suit]) and [Strength:23] * ([Suit:23] = [Lead Suit]) > [Strength:17] * ([Suit:17] = [Lead Suit]) and [Strength:23] * ([Suit:23] = [Lead Suit]) > [Strength:25] * ([Suit:25] = [Lead Suit])"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 9,
+                  "value": "total([Points], 31,23,17,25)"
+                },
+                {
+                  "id": 10,
+                  "value": "-2"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "31,23,17,25"
+                },
+                {
+                  "id": 2,
+                  "value": "0"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "None"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                },
+                {
+                  "id": 9,
+                  "value": "-2"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "7"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "North takes the trick",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Strength:17] * ([Suit:17] = [Lead Suit]) > [Strength:31] * ([Suit:31] = [Lead Suit]) and [Strength:17] * ([Suit:17] = [Lead Suit]) > [Strength:23] * ([Suit:23] = [Lead Suit]) and [Strength:17] * ([Suit:17] = [Lead Suit]) > [Strength:25] * ([Suit:25] = [Lead Suit])"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 9,
+                  "value": "total([Points], 31,23,17,25)"
+                },
+                {
+                  "id": 10,
+                  "value": "-3"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "31,23,17,25"
+                },
+                {
+                  "id": 2,
+                  "value": "6"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "None"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                },
+                {
+                  "id": 9,
+                  "value": "-3"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "7"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "East takes the trick",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Strength:25] * ([Suit:25] = [Lead Suit]) > [Strength:31] * ([Suit:31] = [Lead Suit]) and [Strength:25] * ([Suit:25] = [Lead Suit]) > [Strength:23] * ([Suit:23] = [Lead Suit]) and [Strength:25] * ([Suit:25] = [Lead Suit]) > [Strength:17] * ([Suit:17] = [Lead Suit])"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 9,
+                  "value": "total([Points], 31,23,17,25)"
+                },
+                {
+                  "id": 10,
+                  "value": "-4"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "31,23,17,25"
+                },
+                {
+                  "id": 2,
+                  "value": "48"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "None"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                },
+                {
+                  "id": 9,
+                  "value": "-4"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "7"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "13 tricks played: count the round",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Playing and [Trick] = 14"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Scoring"
+            }
+          ]
+        }
+      ],
+      "rules": []
+    },
+    {
+      "description": "Scoring: points taken are added, unless someone shot the moon",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Scoring"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "South shot the moon: 26 to everyone else",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Taken:South] = 26"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                },
+                {
+                  "id": 9,
+                  "value": "26"
+                },
+                {
+                  "id": 10,
+                  "value": "-2,-3,-4"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "South took every point: 26 to everyone else!"
+                },
+                {
+                  "id": 18,
+                  "value": "Shot the moon"
+                },
+                {
+                  "id": 19,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Round over"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "West shot the moon: 26 to everyone else",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Taken:West] = 26"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                },
+                {
+                  "id": 9,
+                  "value": "26"
+                },
+                {
+                  "id": 10,
+                  "value": "-1,-3,-4"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "West took every point: 26 to everyone else!"
+                },
+                {
+                  "id": 18,
+                  "value": "Shot the moon"
+                },
+                {
+                  "id": 19,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Round over"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "North shot the moon: 26 to everyone else",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Taken:North] = 26"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                },
+                {
+                  "id": 9,
+                  "value": "26"
+                },
+                {
+                  "id": 10,
+                  "value": "-1,-2,-4"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "North took every point: 26 to everyone else!"
+                },
+                {
+                  "id": 18,
+                  "value": "Shot the moon"
+                },
+                {
+                  "id": 19,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Round over"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "East shot the moon: 26 to everyone else",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Taken:East] = 26"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                },
+                {
+                  "id": 9,
+                  "value": "26"
+                },
+                {
+                  "id": 10,
+                  "value": "-1,-2,-3"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "East took every point: 26 to everyone else!"
+                },
+                {
+                  "id": 18,
+                  "value": "Shot the moon"
+                },
+                {
+                  "id": 19,
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Round over"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Nobody shot the moon",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "max([Taken]) < 26"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                },
+                {
+                  "id": 9,
+                  "value": "[Taken:South]"
+                },
+                {
+                  "id": 10,
+                  "value": "-1"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                },
+                {
+                  "id": 9,
+                  "value": "[Taken:West]"
+                },
+                {
+                  "id": 10,
+                  "value": "-2"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                },
+                {
+                  "id": 9,
+                  "value": "[Taken:North]"
+                },
+                {
+                  "id": 10,
+                  "value": "-3"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                },
+                {
+                  "id": 9,
+                  "value": "[Taken:East]"
+                },
+                {
+                  "id": 10,
+                  "value": "-4"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Round over"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    },
+    {
+      "description": "Round over: someone at 100 ends the game, else the next round",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Round over"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 11,
+          "parameters": []
+        }
+      ],
+      "rules": [
+        {
+          "description": "Game over and South has the lowest score",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "max([Score]) >= 100 and [Score:South] = min([Score])"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "South wins!"
+                },
+                {
+                  "id": 9,
+                  "value": "Lowest score wins. South {[Score:South]} | West {[Score:West]} | North {[Score:North]} | East {[Score:East]}"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Game over and West has the lowest score",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "max([Score]) >= 100 and [Score:West] = min([Score])"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "West wins!"
+                },
+                {
+                  "id": 9,
+                  "value": "Lowest score wins. South {[Score:South]} | West {[Score:West]} | North {[Score:North]} | East {[Score:East]}"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Game over and North has the lowest score",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "max([Score]) >= 100 and [Score:North] = min([Score])"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "North wins!"
+                },
+                {
+                  "id": 9,
+                  "value": "Lowest score wins. South {[Score:South]} | West {[Score:West]} | North {[Score:North]} | East {[Score:East]}"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Game over and East has the lowest score",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "max([Score]) >= 100 and [Score:East] = min([Score])"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "East wins!"
+                },
+                {
+                  "id": 9,
+                  "value": "Lowest score wins. South {[Score:South]} | West {[Score:West]} | North {[Score:North]} | East {[Score:East]}"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        },
+        {
+          "description": "Next round",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "max([Score]) < 100"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "42,0,6,48,43,7,1,13,31,23,17,25,37,15,9,19"
+                },
+                {
+                  "id": 2,
+                  "value": "24"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "10"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Dealing"
+                }
+              ]
+            }
+          ],
+          "rules": []
+        }
+      ]
+    }
+  ],
+  "width": 7,
+  "height": 7,
+  "startingDeck": [
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    }
+  ],
+  "startingPosition": 24,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Pass 3 cards",
+      "description": "Pick the 3 cards you pass, then press this",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "[Phase] = Passing and cards(37) = 0",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 15,
+          "from": [
+            43
+          ],
+          "min": 3,
+          "max": 3,
+          "prompt": "Pick 3 cards to pass ({[Passing]})"
+        }
+      ],
+      "alwaysConfirm": true
+    },
+    {
+      "id": -2,
+      "name": "Pass 3 cards",
+      "description": "Pick the 3 cards you pass, then press this",
+      "visibleTo": [
+        -2
+      ],
+      "availableWhen": "[Phase] = Passing and cards(15) = 0",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 15,
+          "from": [
+            7
+          ],
+          "min": 3,
+          "max": 3,
+          "prompt": "Pick 3 cards to pass ({[Passing]})"
+        }
+      ],
+      "alwaysConfirm": true
+    },
+    {
+      "id": -3,
+      "name": "Pass 3 cards",
+      "description": "Pick the 3 cards you pass, then press this",
+      "visibleTo": [
+        -3
+      ],
+      "availableWhen": "[Phase] = Passing and cards(9) = 0",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 15,
+          "from": [
+            1
+          ],
+          "min": 3,
+          "max": 3,
+          "prompt": "Pick 3 cards to pass ({[Passing]})"
+        }
+      ],
+      "alwaysConfirm": true
+    },
+    {
+      "id": -4,
+      "name": "Pass 3 cards",
+      "description": "Pick the 3 cards you pass, then press this",
+      "visibleTo": [
+        -4
+      ],
+      "availableWhen": "[Phase] = Passing and cards(19) = 0",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 15,
+          "from": [
+            13
+          ],
+          "min": 3,
+          "max": 3,
+          "prompt": "Pick 3 cards to pass ({[Passing]})"
+        }
+      ],
+      "alwaysConfirm": true
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "South",
+      "description": "Seat 1",
+      "perspective": 1,
+      "teamId": -1
+    },
+    {
+      "id": -2,
+      "role": "West",
+      "description": "Seat 2",
+      "perspective": 3,
+      "teamId": -2
+    },
+    {
+      "id": -3,
+      "role": "North",
+      "description": "Seat 3",
+      "perspective": 2,
+      "teamId": -3
+    },
+    {
+      "id": -4,
+      "role": "East",
+      "description": "Seat 4",
+      "perspective": 4,
+      "teamId": -4
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [
+        {
+          "id": 1,
+          "name": "Waiting"
+        },
+        {
+          "id": 2,
+          "name": "Dealing"
+        },
+        {
+          "id": 3,
+          "name": "Passing"
+        },
+        {
+          "id": 4,
+          "name": "Leading"
+        },
+        {
+          "id": 5,
+          "name": "Playing"
+        },
+        {
+          "id": 6,
+          "name": "Scoring"
+        },
+        {
+          "id": 7,
+          "name": "Round over"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Turn",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Lead Suit",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "None"
+        },
+        {
+          "id": 2,
+          "name": "Hearts"
+        },
+        {
+          "id": 3,
+          "name": "Diamonds"
+        },
+        {
+          "id": 4,
+          "name": "Clubs"
+        },
+        {
+          "id": 5,
+          "name": "Spades"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "Cards Played",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 5,
+      "name": "Hearts Broken",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Score",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 7,
+      "name": "Trick",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 8,
+      "name": "Strength",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "[Rank]",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "exceptions": [
+        {
+          "when": "[Rank] = Ace",
+          "value": "14"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Points",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "exceptions": [
+        {
+          "when": "[Suit] = Hearts",
+          "value": "1"
+        },
+        {
+          "when": "[Rank] = Queen and [Suit] = Spades",
+          "value": "13"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Round",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 11,
+      "name": "Taken",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 12,
+      "name": "Passing",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Left"
+        },
+        {
+          "id": 2,
+          "name": "Right"
+        },
+        {
+          "id": 3,
+          "name": "Across"
+        },
+        {
+          "id": 4,
+          "name": "Nobody"
+        }
+      ],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 13,
+      "name": "Suit Order",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "exceptions": [
+        {
+          "when": "[Suit] = Hearts",
+          "value": "2"
+        },
+        {
+          "when": "[Suit] = Clubs",
+          "value": "3"
+        },
+        {
+          "when": "[Suit] = Diamonds",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Chosen",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 14,
+      "name": "Two Of Clubs",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "exceptions": [
+        {
+          "when": "[Rank] = 2 and [Suit] = Clubs",
+          "value": "1"
+        }
+      ]
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": [
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          43
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(31) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(43, [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit(43, Hearts) = cards(43)) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))",
+        "visibilities": [],
+        "description": "South: play a card that follows suit"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -1
+        ],
+        "teamIds": [],
+        "cells": [
+          31
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me and cards(31) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "South: play onto your spot"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          7
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(23) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(7, [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit(7, Hearts) = cards(7)) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))",
+        "visibilities": [],
+        "description": "West: play a card that follows suit"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -2
+        ],
+        "teamIds": [],
+        "cells": [
+          23
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me and cards(23) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "West: play onto your spot"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          1
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(17) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(1, [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit(1, Hearts) = cards(1)) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))",
+        "visibilities": [],
+        "description": "North: play a card that follows suit"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -3
+        ],
+        "teamIds": [],
+        "cells": [
+          17
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me and cards(17) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "North: play onto your spot"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          13
+        ],
+        "direction": 0,
+        "when": "[Phase] = Playing and [Turn] = me and cards(25) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(13, [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit(13, Hearts) = cards(13)) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))",
+        "visibilities": [],
+        "description": "East: play a card that follows suit"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          -4
+        ],
+        "teamIds": [],
+        "cells": [
+          25
+        ],
+        "direction": 1,
+        "when": "[Phase] = Playing and [Turn] = me and cards(25) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "East: play onto your spot"
+      }
+    ]
+  },
+  "name": "Hearts",
+  "appearance": {
+    "theme": null,
+    "table": null,
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "allowUndo": false,
+  "tests": [
+    {
+      "name": "Someone reaches 100",
+      "kind": 3,
+      "formula": "max([Score]) >= 100"
+    },
+    {
+      "name": "Every card is somewhere",
+      "kind": 0,
+      "formula": "cards(24,43,7,1,13,31,23,17,25,37,15,9,19,42,0,6,48) = 52"
+    },
+    {
+      "name": "A round is worth 26 points or a moon",
+      "kind": 0,
+      "formula": "sum([Taken]) <= 26"
+    }
+  ],
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "West tricks",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "1": {
+      "id": 1,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "North hand",
+      "unused": false,
+      "mergeTo": 5,
+      "layout": "fan",
+      "take": "any"
+    },
+    "6": {
+      "id": 6,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "North tricks",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "7": {
+      "id": 7,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "West hand",
+      "unused": false,
+      "mergeTo": 35,
+      "layout": "fan",
+      "take": "any"
+    },
+    "8": {
+      "id": 8,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "9": {
+      "id": 9,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "North pass",
+      "unused": false,
+      "mergeTo": 11,
+      "layout": "row",
+      "take": null
+    },
+    "12": {
+      "id": 12,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "13": {
+      "id": 13,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "East hand",
+      "unused": false,
+      "mergeTo": 41,
+      "layout": "fan",
+      "take": "any"
+    },
+    "15": {
+      "id": 15,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "West pass",
+      "unused": false,
+      "mergeTo": 29,
+      "layout": "row",
+      "take": null
+    },
+    "16": {
+      "id": 16,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "17": {
+      "id": 17,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "North card",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "18": {
+      "id": 18,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "19": {
+      "id": 19,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "East pass",
+      "unused": false,
+      "mergeTo": 33,
+      "layout": "row",
+      "take": null
+    },
+    "23": {
+      "id": 23,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "West card",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "24": {
+      "id": 24,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Deck",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "25": {
+      "id": 25,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "East card",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "30": {
+      "id": 30,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "31": {
+      "id": 31,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "South card",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "32": {
+      "id": 32,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "36": {
+      "id": 36,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "37": {
+      "id": 37,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "South pass",
+      "unused": false,
+      "mergeTo": 39,
+      "layout": "row",
+      "take": null
+    },
+    "40": {
+      "id": 40,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "42": {
+      "id": 42,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "South tricks",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "43": {
+      "id": 43,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "South hand",
+      "unused": false,
+      "mergeTo": 47,
+      "layout": "fan",
+      "take": "any"
+    },
+    "48": {
+      "id": 48,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "East tricks",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    }
+  }
+}

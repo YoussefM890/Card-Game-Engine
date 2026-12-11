@@ -77,6 +77,11 @@
     width: 32px;
     height: 32px;
     padding: 4px;
+
+    @media (pointer: coarse) {
+      width: 40px;
+      height: 40px;
+    }
   }
 }
 

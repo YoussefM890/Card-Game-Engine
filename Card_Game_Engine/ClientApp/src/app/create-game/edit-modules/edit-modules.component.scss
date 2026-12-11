@@ -22,9 +22,24 @@
   transition: border-color 0.15s ease, background-color 0.15s ease;
 
   &.on {
-    border-color: rgba(33, 150, 243, 0.6);
-    background-color: rgba(33, 150, 243, 0.06);
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
   }
+}
+
+// On = the theme's accent (as every other button of the builder); the locked one keeps it, a little paler.
+.module-row .mat-mdc-slide-toggle.mat-mdc-slide-toggle {
+  --mat-slide-toggle-selected-track-color: var(--accent);
+  --mat-slide-toggle-selected-hover-track-color: var(--accent);
+  --mat-slide-toggle-selected-focus-track-color: var(--accent);
+  --mat-slide-toggle-selected-pressed-track-color: var(--accent);
+  --mat-slide-toggle-selected-handle-color: var(--accent-contrast);
+  --mat-slide-toggle-selected-hover-handle-color: var(--accent-contrast);
+  --mat-slide-toggle-selected-focus-handle-color: var(--accent-contrast);
+  --mat-slide-toggle-selected-pressed-handle-color: var(--accent-contrast);
+  --mat-slide-toggle-disabled-selected-track-color: var(--accent);
+  --mat-slide-toggle-disabled-selected-handle-color: var(--accent-contrast);
+  --mat-slide-toggle-disabled-selected-icon-color: var(--accent-contrast);
 }
 
 .group-title {

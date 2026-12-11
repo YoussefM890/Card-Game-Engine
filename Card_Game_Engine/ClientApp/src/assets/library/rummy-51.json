@@ -1743,11 +1743,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Round Winner]} wins the round. South +{[Round Points:South]}, East +{[Round Points:East]}, North +{[Round Points:North]}, West +{[Round Points:West]}. Scores: South {[Score:South]}, East {[Score:East]}, North {[Score:North]}, West {[Score:West]}"
+              "value": "**{[Round Winner]}** wins the round\n**South** +{[Round Points:South]}, total {[Score:South]}\n**East** +{[Round Points:East]}, total {[Score:East]}\n**North** +{[Round Points:North]}, total {[Score:North]}\n**West** +{[Round Points:West]}, total {[Score:West]}"
             },
             {
               "id": 18,
               "value": "Round {[Round]}"
+            },
+            {
+              "id": 19,
+              "value": "2"
             }
           ]
         },
@@ -1804,11 +1808,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Round Winner]} laid down under {[Target]}: +100. Scores: South {[Score:South]}, East {[Score:East]}, North {[Score:North]}, West {[Score:West]}"
+              "value": "**{[Round Winner]}** laid down under {[Target]}: +100\n**South** {[Score:South]}\n**East** {[Score:East]}\n**North** {[Score:North]}\n**West** {[Score:West]}"
             },
             {
               "id": 18,
               "value": "Round {[Round]}"
+            },
+            {
+              "id": 19,
+              "value": "2"
             }
           ]
         },
@@ -3016,7 +3024,7 @@
     {
       "id": -1,
       "name": "Draw",
-      "description": "Click the stock to take its top card",
+      "description": "Pick the stock to take its top card",
       "visibleTo": [
         -1,
         -2,
@@ -3040,7 +3048,7 @@
     {
       "id": -2,
       "name": "Take",
-      "description": "Click the discard pile to take its top card (not in the first lap)",
+      "description": "Pick the discard pile to take its top card (not in the first lap)",
       "visibleTo": [
         -1,
         -2,
@@ -3064,7 +3072,7 @@
     {
       "id": -3,
       "name": "Lay down",
-      "description": "Click the cards of a set, or of a run from its lowest card up (a joker in its place), then an empty meld spot",
+      "description": "Pick the cards of a set, or of a run from its lowest card up (a joker in its place), then an empty meld spot",
       "visibleTo": [
         -1,
         -2,
@@ -3110,7 +3118,7 @@
             34
           ],
           "which": "cards(here) = 0 and (([Hand:me] = 57 and (here = 49 or here = 51 or here = 53 or here = 43)) or ([Hand:me] = 15 and (here = 21 or here = 22 or here = 37 or here = 38)) or ([Hand:me] = 1 and (here = 9 or here = 11 or here = 13 or here = 19)) or ([Hand:me] = 8 and (here = 17 or here = 18 or here = 33 or here = 34)))",
-          "prompt": "Now click one of your empty meld spots"
+          "prompt": "Now pick one of your empty meld spots"
         }
       ],
       "readyWhen": "cards([Hand:me]) - cards([Meld]) >= 1 or (cards([Hand:me]) = cards([Meld]) and (cards([Meld]) >= 4 or ([Hand:me] = 57 and (cards(49) >= 4 or cards(51) >= 4 or cards(53) >= 4 or cards(43) >= 4)) or ([Hand:me] = 15 and (cards(21) >= 4 or cards(22) >= 4 or cards(37) >= 4 or cards(38) >= 4)) or ([Hand:me] = 1 and (cards(9) >= 4 or cards(11) >= 4 or cards(13) >= 4 or cards(19) >= 4)) or ([Hand:me] = 8 and (cards(17) >= 4 or cards(18) >= 4 or cards(33) >= 4 or cards(34) >= 4))))"
@@ -3161,7 +3169,7 @@
             34
           ],
           "which": "cards(here) > 0 and ((cards(here, [Card]) <= 4 and total(([Rank] <> Joker) * (rank(here, [Card], [Rank]) = (cards(here, [Card]) - rank(here, [Card], Joker))), here, [Card]) = (cards(here, [Card]) - rank(here, [Card], Joker)) and total(([Rank] <> Joker) * (suit(here, [Card], [Suit]) = 1), here, [Card]) = (cards(here, [Card]) - rank(here, [Card], Joker))) or (cards(here, [Card]) <= 14 and total(([Rank] <> Joker) * (suit(here, [Card], [Suit]) = (cards(here, [Card]) - rank(here, [Card], Joker))), here, [Card]) = (cards(here, [Card]) - rank(here, [Card], Joker)) and total(([Rank] <> Joker) * (rank(here, [Card], [Rank]) = 1), here, [Card]) = (cards(here, [Card]) - rank(here, [Card], Joker)) and (total(([Rank] <> Joker) * (rank(here, [Card], [Rank]) * ([Rank] <= 13) + (cards(here, [Card]) > 1) * rank(here, [Card], [Rank] + 1) * ([Rank] + 1 <= 13) + (cards(here, [Card]) > 2) * rank(here, [Card], [Rank] + 2) * ([Rank] + 2 <= 13) + (cards(here, [Card]) > 3) * rank(here, [Card], [Rank] + 3) * ([Rank] + 3 <= 13) + (cards(here, [Card]) > 4) * rank(here, [Card], [Rank] + 4) * ([Rank] + 4 <= 13) + (cards(here, [Card]) > 5) * rank(here, [Card], [Rank] + 5) * ([Rank] + 5 <= 13) + (cards(here, [Card]) > 6) * rank(here, [Card], [Rank] + 6) * ([Rank] + 6 <= 13) + (cards(here, [Card]) > 7) * rank(here, [Card], [Rank] + 7) * ([Rank] + 7 <= 13) + (cards(here, [Card]) > 8) * rank(here, [Card], [Rank] + 8) * ([Rank] + 8 <= 13) + (cards(here, [Card]) > 9) * rank(here, [Card], [Rank] + 9) * ([Rank] + 9 <= 13) + (cards(here, [Card]) > 10) * rank(here, [Card], [Rank] + 10) * ([Rank] + 10 <= 13) + (cards(here, [Card]) > 11) * rank(here, [Card], [Rank] + 11) * ([Rank] + 11 <= 13) + (cards(here, [Card]) > 12) * rank(here, [Card], [Rank] + 12) * ([Rank] + 12 <= 13) + (cards(here, [Card]) > 13) * rank(here, [Card], [Rank] + 13) * ([Rank] + 13 <= 13) = (cards(here, [Card]) - rank(here, [Card], Joker))), here, [Card]) > 0 or total(([Rank] <> Joker) * ((rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace))) * (([Rank] + 13 * ([Rank] = Ace)) >= 2) * (([Rank] + 13 * ([Rank] = Ace)) <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) = 14)) + (cards(here, [Card]) > 1) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 1) * (([Rank] + 13 * ([Rank] = Ace)) + 1 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 1 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 1 = 14)) + (cards(here, [Card]) > 2) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 2) * (([Rank] + 13 * ([Rank] = Ace)) + 2 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 2 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 2 = 14)) + (cards(here, [Card]) > 3) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 3) * (([Rank] + 13 * ([Rank] = Ace)) + 3 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 3 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 3 = 14)) + (cards(here, [Card]) > 4) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 4) * (([Rank] + 13 * ([Rank] = Ace)) + 4 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 4 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 4 = 14)) + (cards(here, [Card]) > 5) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 5) * (([Rank] + 13 * ([Rank] = Ace)) + 5 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 5 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 5 = 14)) + (cards(here, [Card]) > 6) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 6) * (([Rank] + 13 * ([Rank] = Ace)) + 6 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 6 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 6 = 14)) + (cards(here, [Card]) > 7) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 7) * (([Rank] + 13 * ([Rank] = Ace)) + 7 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 7 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 7 = 14)) + (cards(here, [Card]) > 8) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 8) * (([Rank] + 13 * ([Rank] = Ace)) + 8 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 8 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 8 = 14)) + (cards(here, [Card]) > 9) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 9) * (([Rank] + 13 * ([Rank] = Ace)) + 9 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 9 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 9 = 14)) + (cards(here, [Card]) > 10) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 10) * (([Rank] + 13 * ([Rank] = Ace)) + 10 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 10 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 10 = 14)) + (cards(here, [Card]) > 11) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 11) * (([Rank] + 13 * ([Rank] = Ace)) + 11 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 11 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 11 = 14)) + (cards(here, [Card]) > 12) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 12) * (([Rank] + 13 * ([Rank] = Ace)) + 12 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 12 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 12 = 14)) + (cards(here, [Card]) > 13) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 13) * (([Rank] + 13 * ([Rank] = Ace)) + 13 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 13 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 13 = 14)) = (cards(here, [Card]) - rank(here, [Card], Joker))), here, [Card]) > 0)))",
-          "prompt": "Now click the meld it goes to"
+          "prompt": "Now pick the meld it goes to"
         }
       ],
       "readyWhen": "cards([Hand:me]) >= 2 or [Phase] = Last Joker or (([Hand:me] = 57 and (cards(49) >= 4 or cards(51) >= 4 or cards(53) >= 4 or cards(43) >= 4)) or ([Hand:me] = 15 and (cards(21) >= 4 or cards(22) >= 4 or cards(37) >= 4 or cards(38) >= 4)) or ([Hand:me] = 1 and (cards(9) >= 4 or cards(11) >= 4 or cards(13) >= 4 or cards(19) >= 4)) or ([Hand:me] = 8 and (cards(17) >= 4 or cards(18) >= 4 or cards(33) >= 4 or cards(34) >= 4))) or (cards([Spot]) >= 3 and (([Hand:me] = 57 and ([Spot] = 49 or [Spot] = 51 or [Spot] = 53 or [Spot] = 43)) or ([Hand:me] = 15 and ([Spot] = 21 or [Spot] = 22 or [Spot] = 37 or [Spot] = 38)) or ([Hand:me] = 1 and ([Spot] = 9 or [Spot] = 11 or [Spot] = 13 or [Spot] = 19)) or ([Hand:me] = 8 and ([Spot] = 17 or [Spot] = 18 or [Spot] = 33 or [Spot] = 34))))"
@@ -3214,14 +3222,14 @@
             34
           ],
           "which": "[Rank:here] = Joker and (((total(([Rank] <> Joker) * (rank(here, [Rank]) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker))) and cards(here) < 4 and rank(here, Joker) = 1 and (cards(here) - rank(here, Joker)) + cards([Card]) = 4 and (4 <= 4 and total(([Rank] <> Joker) * (rank(here, [Card], [Rank]) = (cards(here, [Card]) - rank(here, [Card], Joker))), here, [Card]) = (cards(here, [Card]) - rank(here, [Card], Joker)) and total(([Rank] <> Joker) * (suit(here, [Card], [Suit]) = 1), here, [Card]) = (cards(here, [Card]) - rank(here, [Card], Joker)))) or (not (total(([Rank] <> Joker) * (rank(here, [Rank]) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker))) and cards([Card]) = 1 and (cards(here) <= 14 and total(([Rank] <> Joker) * (suit(here, [Card], [Suit]) = (cards(here, [Card]) - rank(here, [Card], Joker))), here, [Card]) = (cards(here, [Card]) - rank(here, [Card], Joker)) and total(([Rank] <> Joker) * (rank(here, [Card], [Rank]) = 1), here, [Card]) = (cards(here, [Card]) - rank(here, [Card], Joker)) and (total(([Rank] <> Joker) * (rank(here, [Card], [Rank]) * ([Rank] <= 13) + (cards(here) > 1) * rank(here, [Card], [Rank] + 1) * ([Rank] + 1 <= 13) + (cards(here) > 2) * rank(here, [Card], [Rank] + 2) * ([Rank] + 2 <= 13) + (cards(here) > 3) * rank(here, [Card], [Rank] + 3) * ([Rank] + 3 <= 13) + (cards(here) > 4) * rank(here, [Card], [Rank] + 4) * ([Rank] + 4 <= 13) + (cards(here) > 5) * rank(here, [Card], [Rank] + 5) * ([Rank] + 5 <= 13) + (cards(here) > 6) * rank(here, [Card], [Rank] + 6) * ([Rank] + 6 <= 13) + (cards(here) > 7) * rank(here, [Card], [Rank] + 7) * ([Rank] + 7 <= 13) + (cards(here) > 8) * rank(here, [Card], [Rank] + 8) * ([Rank] + 8 <= 13) + (cards(here) > 9) * rank(here, [Card], [Rank] + 9) * ([Rank] + 9 <= 13) + (cards(here) > 10) * rank(here, [Card], [Rank] + 10) * ([Rank] + 10 <= 13) + (cards(here) > 11) * rank(here, [Card], [Rank] + 11) * ([Rank] + 11 <= 13) + (cards(here) > 12) * rank(here, [Card], [Rank] + 12) * ([Rank] + 12 <= 13) + (cards(here) > 13) * rank(here, [Card], [Rank] + 13) * ([Rank] + 13 <= 13) = (cards(here, [Card]) - rank(here, [Card], Joker))), here, [Card]) > 0 or total(([Rank] <> Joker) * ((rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace))) * (([Rank] + 13 * ([Rank] = Ace)) >= 2) * (([Rank] + 13 * ([Rank] = Ace)) <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) = 14)) + (cards(here) > 1) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 1) * (([Rank] + 13 * ([Rank] = Ace)) + 1 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 1 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 1 = 14)) + (cards(here) > 2) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 2) * (([Rank] + 13 * ([Rank] = Ace)) + 2 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 2 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 2 = 14)) + (cards(here) > 3) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 3) * (([Rank] + 13 * ([Rank] = Ace)) + 3 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 3 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 3 = 14)) + (cards(here) > 4) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 4) * (([Rank] + 13 * ([Rank] = Ace)) + 4 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 4 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 4 = 14)) + (cards(here) > 5) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 5) * (([Rank] + 13 * ([Rank] = Ace)) + 5 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 5 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 5 = 14)) + (cards(here) > 6) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 6) * (([Rank] + 13 * ([Rank] = Ace)) + 6 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 6 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 6 = 14)) + (cards(here) > 7) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 7) * (([Rank] + 13 * ([Rank] = Ace)) + 7 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 7 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 7 = 14)) + (cards(here) > 8) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 8) * (([Rank] + 13 * ([Rank] = Ace)) + 8 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 8 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 8 = 14)) + (cards(here) > 9) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 9) * (([Rank] + 13 * ([Rank] = Ace)) + 9 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 9 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 9 = 14)) + (cards(here) > 10) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 10) * (([Rank] + 13 * ([Rank] = Ace)) + 10 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 10 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 10 = 14)) + (cards(here) > 11) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 11) * (([Rank] + 13 * ([Rank] = Ace)) + 11 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 11 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 11 = 14)) + (cards(here) > 12) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 12) * (([Rank] + 13 * ([Rank] = Ace)) + 12 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 12 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 12 = 14)) + (cards(here) > 13) * (rank(here, [Card], ([Rank] + 13 * ([Rank] = Ace)) + 13) * (([Rank] + 13 * ([Rank] = Ace)) + 13 >= 2) * (([Rank] + 13 * ([Rank] = Ace)) + 13 <= 13) + rank(here, [Card], Ace) * (([Rank] + 13 * ([Rank] = Ace)) + 13 = 14)) = (cards(here, [Card]) - rank(here, [Card], Joker))), here, [Card]) > 0))))",
-          "prompt": "Now click the joker it replaces"
+          "prompt": "Now pick the joker it replaces"
         }
       ]
     },
     {
       "id": -6,
       "name": "Discard",
-      "description": "Double click a card of your hand to end your turn",
+      "description": "Double tap or double click a card of your hand to end your turn",
       "visibleTo": [
         -1,
         -2,

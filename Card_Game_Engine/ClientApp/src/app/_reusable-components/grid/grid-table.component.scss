@@ -1,0 +1,231 @@
+// ---- Play: the board drawn on the table ----
+.grid-container.on-table {
+  column-gap: 8px;
+  row-gap: 22px;
+  padding: 0;
+  // The table never zooms by accident: no double-tap zoom and no pinch on cells or the gaps between them. A
+  // card that may be dragged asks for none itself (cell-cards), so the page doesn't scroll under a drag.
+  touch-action: pan-x pan-y;
+  -webkit-tap-highlight-color: transparent;
+
+  .grid-item {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    overflow: visible;
+    color: var(--table-ink);
+    // A long press on a phone is for a card's info, not for selecting or saving: no callout, no selection.
+    -webkit-touch-callout: none;
+    user-select: none;
+
+    // v0.42, quiet card slots: an empty cell is a faint card-shaped slot (the cell is the card's size, 3:4; a wide
+    // cell holding a row or a fan is one long rounded slot). A cell that holds cards shows no box.
+    &.empty {
+      border: 1px solid color-mix(in srgb, var(--table-ink) 16%, transparent);
+      background: color-mix(in srgb, var(--table-ink) 4%, transparent);
+      border-radius: 8% / 6%;
+
+      &.merged, &.spread {
+        border-radius: 10px;
+      }
+    }
+
+    @media (hover: hover) {
+      &.empty:hover {
+        box-shadow: none;
+        border-color: color-mix(in srgb, var(--table-ink) 30%, transparent);
+      }
+    }
+
+    // v0.42, your hand is the star: a card you may pick up rises a little and is outlined in the accent colour; the
+    // cards you may not pick keep their colours (at most 6% darker).
+    &.movable:not(.empty) app-card {
+      translate: 0 -8%;
+      transition: translate 0.15s ease;
+
+      ::ng-deep .card {
+        outline: 2px solid var(--table-accent, var(--accent));
+        box-shadow: 0 0 10px 2px color-mix(in srgb, var(--table-accent, var(--accent)) 45%, transparent), 0 6px 14px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    @media (hover: hover) {
+      &.movable:not(.empty):not(.top-chosen):hover app-card {
+        translate: 0 -12%;
+      }
+    }
+
+    &.arriving app-card {
+      visibility: hidden;
+    }
+
+    // Player actions (v0.38): a cell that can be picked glows like a card that can be picked up.
+    &.pick-cell {
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55), 0 0 12px 3px rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+    }
+
+    // A pile's picked card: raised more and outlined in solid accent.
+    &.top-chosen app-card {
+      translate: 0 -18%;
+      transition: translate 0.15s ease;
+
+      ::ng-deep .card {
+        outline: 3px solid var(--table-accent, var(--accent));
+        box-shadow: 0 0 14px 3px color-mix(in srgb, var(--table-accent, var(--accent)) 55%, transparent), 0 10px 22px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    // A picked cell: an accent outline round the whole cell.
+    &.cell-chosen {
+      outline: 3px solid var(--accent, #ffc107);
+      outline-offset: 2px;
+      border-radius: 10px;
+    }
+
+  }
+
+  // A place the picked-up card can't go: no grey wash, at most 6% darker.
+  .grid-item.blocked {
+    opacity: 1;
+    filter: brightness(0.94);
+  }
+
+  // A place the picked-up card may go: an accent outline that breathes slowly.
+  .grid-item.target {
+    outline: 2px solid var(--table-accent, var(--accent));
+    outline-offset: 3px;
+    border-radius: 8% / 6%;
+    animation: target-breathe 2.4s ease-in-out infinite alternate;
+
+    &.merged, &.spread {
+      border-radius: 10px;
+    }
+  }
+
+  // ---- Cell names (cell-names.ts): one element per cell or group, laid over it. The text sits inside an empty
+  // cell, or on a strip just outside a cell that holds cards. Its sizes are in units of the cell (a container).
+  .cell-name {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    container-type: size;
+    pointer-events: none;
+    color: var(--table-ink-muted);
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .name-box {
+    position: absolute;
+    display: flex;
+    justify-content: center;
+  }
+
+  .name-text {
+    min-width: 0;
+    max-width: 100%;
+    // Lines break between words only: a word is never cut in two
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  .cell-name.inside .name-box {
+    inset: 5%;
+    align-items: center;
+  }
+
+  // The text never goes below its smallest size (cell-names.ts): a name that no longer fits is cut with "..."
+  .cell-name.inside .name-text {
+    max-height: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  // A name is whole or not shown (never a line cut across): as many lines as the cell's height holds (a line is at
+  // most 17 px * 1.15 high and the box is 90% of the cell), one line with "..." when two do not fit.
+  @container (max-height: 66px) {
+    .cell-name.inside .name-text {
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
+  }
+
+  @container (max-height: 44px) {
+    .cell-name.inside .name-text {
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+      // Smaller letters before "...": the size at which the whole name fits the one line (over the size set inline)
+      font-size: var(--one-line) !important;
+    }
+  }
+
+  // A cell too small for readable text (a big board on a phone) shows no name; its strip, outside it, stays
+  @container (max-width: 31px), (max-height: 21px) {
+    .cell-name.inside .name-box {
+      display: none;
+    }
+  }
+
+  // Under the cell (also every cell in the middle of the table)
+  .cell-name.below .name-box {
+    top: 100%;
+    left: -4px;
+    right: -4px;
+    margin-top: 5px;
+    align-items: flex-start;
+  }
+
+  // Over a cell on the table's top edge
+  .cell-name.above .name-box {
+    bottom: 100%;
+    left: -4px;
+    right: -4px;
+    margin-bottom: 5px;
+    align-items: flex-end;
+  }
+
+  // Beside a cell on the table's left or right edge, turned like that seat's cards
+  .cell-name.left .name-box, .cell-name.right .name-box {
+    top: 0;
+    bottom: 0;
+    writing-mode: vertical-rl;
+    align-items: flex-start;
+  }
+
+  .cell-name.left .name-box {
+    right: 100%;
+    // A fan's tilted cards reach a little past their cell
+    margin-right: 10px;
+    transform: rotate(180deg);
+  }
+
+  .cell-name.right .name-box {
+    left: 100%;
+    margin-left: 10px;
+  }
+}
+
+@keyframes target-breathe {
+  from {
+    outline-color: color-mix(in srgb, var(--table-accent, var(--accent)) 40%, transparent);
+  }
+
+  to {
+    outline-color: var(--table-accent, var(--accent));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-container.on-table .grid-item.target {
+    animation: none;
+  }
+}
+
+:host-context(body.reduce-motion) .grid-container.on-table .grid-item.target {
+  animation: none;
+}

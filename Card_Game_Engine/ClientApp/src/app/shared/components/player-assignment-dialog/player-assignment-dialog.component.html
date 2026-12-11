@@ -2,17 +2,43 @@
   <app-dialog-header icon="people" title="Assign Players"></app-dialog-header>
 
   <mat-dialog-content>
+    <!-- Seats: who plays each player, and which seats a bot plays -->
+    @if (allPlayers.length > 0) {
+      <div class="section available-players-section">
+        <h3>Seats ({{ allPlayers.length }})</h3>
+        <p class="seats-help">Switch Bot on to let a bot play the seat. A person can still take it.</p>
+        <div class="available-players-grid">
+          @for (player of allPlayers; track player.id) {
+            <div [title]="player.description || player.role" class="available-player-card seat-card"
+                 [class.has-bot]="botSeats.has(player.id)"
+                 (click)="toggleBot(player.id, !botSeats.has(player.id))">
+              <mat-icon>{{ botSeats.has(player.id) ? 'smart_toy' : 'sports_esports' }}</mat-icon>
+              <div class="player-info">
+                <span class="player-role">{{ player.role }}</span>
+                <span class="player-desc">{{ seatHolder(player.id) }}</span>
+              </div>
+              <mat-slide-toggle (change)="toggleBot(player.id, $event.checked)" [checked]="botSeats.has(player.id)"
+                                (click)="$event.stopPropagation()"
+                                class="bot-toggle">
+                Bot
+              </mat-slide-toggle>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
     <!-- Participants List -->
     <div class="section">
       <h3>Room Participants</h3>
-      <mat-list>
+      <div class="participant-list">
         @for (participant of participants; track participant.userId) {
-          <mat-list-item class="participant-item">
+          <div class="participant-item">
             <div class="participant-row">
               <!-- User Info -->
               <div class="user-info">
-                <mat-icon matListItemIcon>person</mat-icon>
-                <div matListItemTitle class="user-details">
+                <mat-icon>person</mat-icon>
+                <div class="user-details">
                   <span [title]="participant.userName" class="user-name">
                     {{ participant.userName }}
                   </span>
@@ -45,10 +71,10 @@
                 </mat-form-field>
               </div>
             </div>
-          </mat-list-item>
+          </div>
           <mat-divider></mat-divider>
         }
-      </mat-list>
+      </div>
 
       @if (participants.length === 0) {
         <div class="empty-state">
@@ -57,32 +83,6 @@
         </div>
       }
     </div>
-
-    <!-- Seats: who plays each player, and which seats a bot plays -->
-    @if (allPlayers.length > 0) {
-      <div class="section available-players-section">
-        <h3>Seats ({{ allPlayers.length }})</h3>
-        <div class="available-players-grid">
-          @for (player of allPlayers; track player.id) {
-            <div [title]="player.description || player.role" class="available-player-card seat-card"
-                 [class.has-bot]="botSeats.has(player.id)"
-                 (click)="toggleBot(player.id, !botSeats.has(player.id))">
-              <mat-icon>{{ botSeats.has(player.id) ? 'smart_toy' : 'sports_esports' }}</mat-icon>
-              <div class="player-info">
-                <span class="player-role">{{ player.role }}</span>
-                <span class="player-desc">{{ seatHolder(player.id) }}</span>
-              </div>
-              <mat-slide-toggle (change)="toggleBot(player.id, $event.checked)" [checked]="botSeats.has(player.id)"
-                                (click)="$event.stopPropagation()"
-                                class="bot-toggle"
-                                matTooltip="A bot plays this seat. With a person too, they see the seat and can play or let the bot play.">
-                Bot
-              </mat-slide-toggle>
-            </div>
-          }
-        </div>
-      </div>
-    }
 
     <!-- Assignment Summary -->
     <div class="section summary-section">

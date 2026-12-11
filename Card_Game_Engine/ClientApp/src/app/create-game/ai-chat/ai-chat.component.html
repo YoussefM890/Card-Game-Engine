@@ -156,9 +156,10 @@
 
 <mat-dialog-actions class="composer">
   <div class="composer-row">
-    <textarea #input (keydown)="onKeydown($event)" [(ngModel)]="draft" [disabled]="chat.busy"
-              class="composer-input" placeholder="Describe your game, or answer the AI's questions… (Enter to send, Shift+Enter for a new line)"
-              rows="2"></textarea>
+    <textarea #input (input)="autoGrow()" (keydown)="onKeydown($event)" [(ngModel)]="draft" [disabled]="chat.busy"
+              aria-label="Describe your game, or answer the AI's questions. Enter sends, Shift+Enter starts a new line."
+              class="composer-input" placeholder="Describe your game…"
+              rows="1" title="Enter sends, Shift+Enter starts a new line"></textarea>
     @if (chat.busy) {
       <button (click)="chat.stop()" class="send-btn" color="warn" mat-mini-fab matTooltip="Stop">
         <mat-icon>stop</mat-icon>
@@ -170,36 +171,38 @@
     }
   </div>
   <div class="composer-tools">
-    <mat-form-field appearance="outline" class="provider compact-field" subscriptSizing="dynamic">
-      <mat-label>AI</mat-label>
-      <mat-select (selectionChange)="onChoiceChange()" [(ngModel)]="chat.choice" [disabled]="chat.busy" panelWidth="">
-        @for (p of chat.providers; track p.id) {
-          @if (p.models?.length) {
-            <mat-optgroup [label]="p.label + (chat.usable(p) ? '' : ' (add your key)')">
-              @for (c of chat.choicesOf(p); track c.key) {
-                <mat-option [value]="c.key">{{ c.label }}</mat-option>
-              }
-            </mat-optgroup>
-          } @else {
-            <mat-option [value]="p.id">{{ p.label }}{{ chat.usable(p) ? '' : ' (add your key)' }}</mat-option>
+    <button [matMenuTriggerFor]="aiMenu" [disabled]="chat.busy" aria-label="Which AI answers" class="chip" type="button">
+      <span class="chip-text">{{ choiceLabel() }}</span>
+      <mat-icon>arrow_drop_down</mat-icon>
+    </button>
+    <mat-menu #aiMenu="matMenu">
+      @for (p of chat.providers; track p.id) {
+        @if (p.models?.length) {
+          <div class="menu-group">{{ p.label + (chat.usable(p) ? '' : ' (add your key)') }}</div>
+          @for (c of chat.choicesOf(p); track c.key) {
+            <button (click)="pickChoice(c.key)" [class.picked]="chat.choice === c.key" mat-menu-item type="button">{{ c.label }}</button>
           }
+        } @else {
+          <button (click)="pickChoice(p.id)" [class.picked]="chat.choice === p.id" mat-menu-item type="button">{{ p.label }}{{ chat.usable(p) ? '' : ' (add your key)' }}</button>
         }
-      </mat-select>
-    </mat-form-field>
-    <button (click)="toggleSettings()" [class.active]="showSettings" mat-icon-button
-            matTooltip="AI settings: use your own API key">
+      }
+    </mat-menu>
+    <button [matMenuTriggerFor]="askMenu" [disabled]="chat.busy" class="chip" type="button"
+            aria-label="How much the AI asks before building" title="How much the AI asks before building. You can change it any time.">
+      <span class="chip-text">{{ askLabel() }}</span>
+      <mat-icon>arrow_drop_down</mat-icon>
+    </button>
+    <mat-menu #askMenu="matMenu">
+      @for (o of askOptions; track o.value) {
+        <button (click)="chat.askMode = o.value" [class.picked]="chat.askMode === o.value" mat-menu-item type="button">{{ o.label }}</button>
+      }
+    </mat-menu>
+    <button (click)="toggleSettings()" [class.active]="showSettings" class="gear" mat-icon-button
+            aria-label="AI settings" matTooltip="AI settings: use your own API key">
       <mat-icon>settings</mat-icon>
     </button>
-    <mat-form-field appearance="outline" class="provider compact-field" subscriptSizing="dynamic"
-                    matTooltip="How much the AI asks before building. You can change it any time.">
-      <mat-label>Questions</mat-label>
-      <mat-select [(ngModel)]="chat.askMode" [disabled]="chat.busy" panelWidth="">
-        <mat-option value="build">Just build it</mat-option>
-        <mat-option value="light">Ask a little</mat-option>
-        <mat-option value="thorough">Ask about every choice</mat-option>
-      </mat-select>
-    </mat-form-field>
     <span class="flex-spacer"></span>
+    <span class="key-hint">Enter sends · Shift+Enter new line</span>
     @if (chat.messages.length > 0) {
       <button (click)="generateNow()" [disabled]="chat.busy" mat-button>
         <mat-icon>bolt</mat-icon>

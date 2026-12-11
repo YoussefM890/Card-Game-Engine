@@ -2,10 +2,13 @@
 
 <div [formGroup]="form" class="variables-body">
   <p class="intro">
-    Values the rules can change and react to: rounds, phases, whose turn it is, bids. Each one starts at its
-    starting value when the game starts. Values that belong to <strong>each card</strong> (Blackjack points, Hearts
-    penalties) are on the Deck page.
+    Values the rules can change and react to: rounds, phases, whose turn it is, bids. Values that belong to
+    <strong>each card</strong> are on the Deck page.
   </p>
+  @if (variablesArray.length > 8) {
+    <input (input)="filter = $any($event.target).value" [value]="filter" aria-label="Find a variable" autocomplete="off"
+           class="variable-filter" placeholder="Find a variable by name…" type="search">
+  }
 
   <div formArrayName="variables" class="variables-list">
     @if (hasOptions) {
@@ -16,12 +19,25 @@
       <h3 class="section-title others-title">Other variables</h3>
     }
     @for (variable of variablesArray.controls; track variable; let i = $index) {
-      <div [class.is-option]="isOption(variable)" class="variable-card" [formGroupName]="i">
+      <div [class.is-option]="isOption(variable)" [class.shut]="opened !== variable" [class.filtered-out]="!matches(variable)"
+           class="variable-card" [formGroupName]="i">
+        <!-- One line per variable; the one picked opens into its full editor -->
+        <button (click)="opened = opened === variable ? null : variable" [attr.aria-expanded]="opened === variable"
+                [class.invalid]="variable.invalid" class="variable-summary" type="button">
+          <mat-icon>{{ opened === variable ? 'expand_more' : 'chevron_right' }}</mat-icon>
+          <span class="vs-name">{{ variable.value.name || 'Unnamed' }}</span>
+          <span class="vs-facts">{{ summary(variable) }}</span>
+          @if (variable.invalid) {
+            <mat-icon aria-label="Needs a fix" class="vs-bad">error</mat-icon>
+          }
+        </button>
+        <div class="variable-detail">
         <!-- Header: name and delete -->
         <div class="variable-head">
           <mat-form-field appearance="fill" class="name">
             <mat-label>Name</mat-label>
             <input formControlName="name" matInput>
+            <mat-error>Give the variable a name before you apply.</mat-error>
           </mat-form-field>
           <button (click)="removeVariable(i)" class="delete-btn" color="warn" mat-icon-button
                   [matTooltip]="'Delete ' + variable.value.name" [attr.aria-label]="'Delete ' + variable.value.name">
@@ -203,6 +219,7 @@
             </mat-form-field>
           }
         </div>
+        </div>
       </div>
     } @empty {
       <p class="intro">No variables yet.</p>
@@ -215,5 +232,5 @@
     <mat-icon>add</mat-icon>
     Add Variable
   </button>
-  <button (click)="save()" color="accent" mat-raised-button>Apply</button>
+  <button (click)="save()" class="apply-btn" color="accent" mat-raised-button>Apply</button>
 </div>

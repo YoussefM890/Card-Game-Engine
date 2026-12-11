@@ -84,6 +84,7 @@ export class Game {
   modules?: string[] // Feature modules the game has on
   variables?: VariableValue[] // Variable values this user may see
   moves?: MoveSource[] // Hand moves this user may make now (everything else is greyed out)
+  actingPlayerIds?: number[] // v0.42: the players who can act now (a move, a button or a question); the same for every viewer
   botPlayerIds?: number[] // Players whose seat a bot plays
   myBotIntention?: BotIntention | null // What the bot on my own seat would do next
   name?: string | null // The game's name

@@ -88,6 +88,11 @@ h3 {
 }
 
 .sample-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
   font-size: 13px;
   line-height: 1.45;
   color: var(--text-muted);
@@ -160,7 +165,8 @@ h3 {
 
 .json {
   width: 100%;
-  min-height: 340px;
+  height: clamp(220px, calc(var(--vh100, 100vh) - 420px), 520px);
+  min-height: 160px;
   resize: vertical;
   padding: 14px 16px;
   border-radius: 14px;
@@ -238,5 +244,21 @@ h3 {
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+}
+
+// The warning sits by the Import button, where the decision is made.
+.replace-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--warning, var(--text));
+  font-size: 13px;
+  font-weight: 600;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
   }
 }

@@ -2,7 +2,7 @@ import {ChangeDetectorRef, Component, Input, OnInit, computed, input, output, in
 import {toSignal} from "@angular/core/rxjs-interop";
 import {map} from "rxjs";
 import {CellNames, ThemeService} from "../../shared/services/theme.service";
-import {TableName, tableNames} from "./cell-names";
+import {TableName, plateNames, tableNames} from "./cell-names";
 import {cellAreas} from "../../shared/functions/cell-areas";
 import {CardComponent} from "../card/card.component";
 import {CellCardsComponent} from "../cell-cards/cell-cards.component";
@@ -26,7 +26,7 @@ import {CssStyle} from "../../shared/models/classes/css-style";
     NgStyle,
   ],
   templateUrl: './grid.component.html',
-  styleUrl: './grid.component.scss'
+  styleUrls: ['./grid.component.scss', './grid-table.component.scss']
 })
 export class GridComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
@@ -61,10 +61,14 @@ export class GridComponent implements OnInit {
   });
   /** Play grids: cells greyed out because the selected card can't go there. */
   readonly blockedCells = input<Set<number> | null>(null);
+  /** The cell the picked-up card comes from: it is never drawn as a place to put the card (v0.42). */
+  readonly sourceCell = input<number | null>(null);
   /** Play grids: cells you may pick a card up from right now (they glow softly). */
   readonly movableCells = input<Set<number> | null>(null);
   /** Play grids: drawn on the table (felt) instead of as plain boxes. */
   readonly onTable = input(false);
+  /** v0.42: the table draws a plate for each player beside their hand, in place of the hand's name. */
+  readonly plates = input(false);
   /** Play grids: per cell where any card may be taken, the cards the viewer may pick now. */
   readonly pickableCards = input<Map<number, Set<number>> | null>(null);
   /** Play grids: the single card picked up from a cell where any card may be taken. */
@@ -125,7 +129,10 @@ export class GridComponent implements OnInit {
   names(): TableName[] {
     const choice = this.cellNames();
     const all = choice === 'off' ? [] : tableNames(this.grid(), this.rows(), this.cols());
-    const next = choice === 'empty' ? all.filter(name => name.place === 'inside') : all;
+    // With plates, the hands' names are the plates' (the pass and card slots keep theirs)
+    const plated = this.plates() ? new Set(plateNames(this.grid(), this.rows(), this.cols()).map(n => n.key)) : null;
+    const named = plated ? all.filter(name => !plated.has(name.key)) : all;
+    const next = choice === 'empty' ? named.filter(name => name.place === 'inside') : named;
     if (JSON.stringify(next) !== JSON.stringify(this.lastNames)) this.lastNames = next;
     return this.lastNames;
   }
@@ -239,6 +246,12 @@ export class GridComponent implements OnInit {
 
   range(n: number): number[] {
     return [...Array(n).keys()];
+  }
+
+  /** Play: a card is picked up and this cell is a place it may go (the cell it came from is not marked). */
+  isTarget(item: GridItem): boolean {
+    const blocked = this.blockedCells();
+    return !!blocked && !blocked.has(item.id) && this.sourceCell() !== item.id && this.pickedCard()?.cell !== item.id;
   }
 
   getItemStyle(itemId: number): string {

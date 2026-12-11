@@ -177,7 +177,7 @@
             },
             {
               "id": 19,
-              "value": "1"
+              "value": "3"
             }
           ]
         }
@@ -597,7 +597,7 @@
       "rules": []
     },
     {
-      "description": "Play: the double-clicked card goes on the pile",
+      "description": "Play: the card played goes on the pile",
       "finishFirst": false,
       "triggers": [
         {
@@ -1866,7 +1866,7 @@
     {
       "id": -6,
       "name": "Play",
-      "description": "Double click your next card to play it",
+      "description": "Double tap or double click your next card to play it",
       "visibleTo": [
         -1
       ],
@@ -1887,7 +1887,7 @@
     {
       "id": -7,
       "name": "Play",
-      "description": "Double click your next card to play it",
+      "description": "Double tap or double click your next card to play it",
       "visibleTo": [
         -2
       ],
@@ -2298,8 +2298,8 @@
   },
   "name": "In Sync",
   "appearance": {
-    "theme": null,
-    "table": null,
+    "theme": "arcade",
+    "table": "midnight",
     "cardBack": null,
     "cardFace": null,
     "animationSpeed": null

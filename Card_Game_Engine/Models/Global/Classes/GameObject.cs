@@ -52,6 +52,12 @@ public class GameObject
     /// </summary>
     public List<Card_Game_Engine.Engine.Permissions.MoveSource> Moves { get; set; } = new();
 
+    /// <summary>
+    /// v0.42: the players who can act now (a legal move, an available button, or a question to answer); the same
+    /// for every viewer. Empty before the start, after the end and while paused. The table glows their plates.
+    /// </summary>
+    public List<int> ActingPlayerIds { get; set; } = new();
+
     /// <summary>Players whose seat is played by a bot.</summary>
     public List<int> BotPlayerIds { get; set; } = new();
 

@@ -5,6 +5,15 @@
   color: var(--text);
 }
 
+// 16 px a side on a phone, roomy from 700 px.
+.guide-body {
+  padding: 8px 16px 24px;
+
+  @media (min-width: 700px) {
+    padding: 32px 48px;
+  }
+}
+
 .segoeUI {
   font-family: var(--font-body);
 }
@@ -20,6 +29,7 @@
   font-weight: 700;
 
   .close-button {
+    flex-shrink: 0;
     color: var(--text);
 
     &:hover {
@@ -35,6 +45,7 @@
   margin: 0 auto;
   line-height: 1.65;
   font-size: 15px;
+  overflow-wrap: anywhere;
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
@@ -44,6 +55,11 @@
 
   h1 {
     font-size: 34px;
+    margin-top: 0.4em;
+
+    @media (max-width: 600px) {
+      font-size: 28px;
+    }
   }
 
   h2 {
@@ -81,6 +97,7 @@
     border-radius: 12px;
     background: var(--surface-1);
     border: 1px solid var(--border);
+    overflow-x: auto;
 
     code {
       padding: 0;
@@ -90,6 +107,8 @@
   }
 
   table {
+    display: block;
+    overflow-x: auto;
     width: 100%;
     margin: 1em 0;
     border-collapse: collapse;

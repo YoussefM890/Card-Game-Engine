@@ -460,11 +460,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Bidder]} bids 15"
+              "value": "Bid 15"
             },
             {
               "id": 19,
-              "value": "0"
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "[Bidder]"
             }
           ]
         },
@@ -534,11 +538,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Bidder]} bids 18"
+              "value": "Bid 18"
             },
             {
               "id": 19,
-              "value": "0"
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "[Bidder]"
             }
           ]
         },
@@ -608,11 +616,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Bidder]} bids 21"
+              "value": "Bid 21"
             },
             {
               "id": 19,
-              "value": "0"
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "[Bidder]"
             }
           ]
         },
@@ -682,11 +694,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Bidder]} bids 24"
+              "value": "Bid 24"
             },
             {
               "id": 19,
-              "value": "0"
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "[Bidder]"
             }
           ]
         },
@@ -730,11 +746,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Turn]} passes"
+              "value": "Pass"
             },
             {
               "id": 19,
-              "value": "0"
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "[Turn]"
             }
           ]
         },
@@ -4528,11 +4548,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "Round {[Round]} done. Gold {[Score:Gold]}, Shadow {[Score:Shadow]}"
+              "value": "**Gold** {[Score:Gold]}\n**Shadow** {[Score:Shadow]}"
+            },
+            {
+              "id": 18,
+              "value": "Round {[Round]} done"
             },
             {
               "id": 19,
-              "value": "1"
+              "value": "2"
             }
           ]
         },

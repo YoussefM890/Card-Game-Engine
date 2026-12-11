@@ -18,6 +18,7 @@
         }
       </div>
       <mat-slide-toggle
+        hideIcon
         [checked]="isOn(module)"
         [disabled]="isUsed(module)"
         (change)="toggle(module, $event.checked)"
@@ -35,11 +36,11 @@
       <div class="module-description">An Undo button takes back your last move or button press, with everything the
         rules did because of it. The host can take back anyone's.</div>
     </div>
-    <mat-slide-toggle [checked]="allowUndo" (change)="allowUndo = $event.checked"
+    <mat-slide-toggle hideIcon [checked]="allowUndo" (change)="allowUndo = $event.checked"
                       aria-label="Players can undo"></mat-slide-toggle>
   </div>
 </div>
 
 <div class="modules-actions">
-  <button (click)="save()" color="accent" mat-raised-button>Apply</button>
+  <button (click)="save()" class="apply-btn" color="accent" mat-raised-button>Apply</button>
 </div>

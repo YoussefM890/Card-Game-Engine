@@ -453,7 +453,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Turn]} calls Hearts"
+              "value": "Hearts!"
+            },
+            {
+              "id": 19,
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "[Turn]"
             }
           ]
         },
@@ -527,7 +535,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Turn]} calls Diamonds"
+              "value": "Diamonds!"
+            },
+            {
+              "id": 19,
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "[Turn]"
             }
           ]
         },
@@ -601,7 +617,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Turn]} calls Clubs"
+              "value": "Clubs!"
+            },
+            {
+              "id": 19,
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "[Turn]"
             }
           ]
         },
@@ -675,7 +699,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Turn]} calls Spades"
+              "value": "Spades!"
+            },
+            {
+              "id": 19,
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "[Turn]"
             }
           ]
         },

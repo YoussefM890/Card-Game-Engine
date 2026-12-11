@@ -11,8 +11,20 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 # Current UI
 ## Themes: Felt Lounge, Arcade Night, Paper (from v0.29)
 ![Themes](screenshots/v0.29/themes.png)
-## Home: ready-made games (from v0.41)
-![Home](screenshots/v0.41/home.png)
+## Home: ready-made games (from v0.42)
+![Home](screenshots/v0.42/home.png)
+## On a phone: home, lobby, play table and Ask AI (from v0.42)
+<p>
+  <img src="screenshots/v0.42/phone-home.png" width="24%" alt="Home on a phone">
+  <img src="screenshots/v0.42/phone-lobby.png" width="24%" alt="Lobby on a phone">
+  <img src="screenshots/v0.42/phone-play.png" width="24%" alt="Play table on a phone">
+  <img src="screenshots/v0.42/phone-ask-ai.png" width="24%" alt="Ask AI on a phone">
+</p>
+## On a phone on its side: the play table and its panels (from v0.42)
+<p>
+  <img src="screenshots/v0.42/phone-side-play.png" width="49%" alt="Play table on a phone on its side">
+  <img src="screenshots/v0.42/phone-side-panel.png" width="49%" alt="The panels on a phone on its side">
+</p>
 ## Home: My games (from v0.34)
 ![My games](screenshots/v0.34/my-games.png)
 ## Invite link (from v0.34)
@@ -33,20 +45,26 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 ![Builder: Import / export](screenshots/v0.39/import.png)
 ## Ask AI: Use your own AI (from v0.34)
 ![Ask AI: Use your own AI](screenshots/v0.34/ask-ai-own.png)
-## Builder: Variables, options asked at the start (from v0.41)
-![Builder: Variables](screenshots/v0.41/builder-variables.png)
+## Builder: Variables, one row each, options asked at the start first (from v0.42)
+![Builder: Variables](screenshots/v0.42/builder-variables.png)
 ## Builder: Test and Simulate, Vary the options (from v0.41)
 ![Builder: Test](screenshots/v0.41/builder-test.png)
+## Lobby: the seats (from v0.42)
+![Lobby](screenshots/v0.42/lobby.png)
 ## Lobby: the host chooses the options (from v0.41)
-![Lobby](screenshots/v0.41/lobby-options.png)
+![Lobby: options](screenshots/v0.41/lobby-options.png)
+## Play table: seat plates, cards you can play rise (from v0.42)
+![Play table](screenshots/v0.42/play-table.png)
+## Play table: a speech bubble at a player's seat (from v0.42)
+![Play table: a speech bubble](screenshots/v0.42/play-speech-bubble.png)
+## Play table: a round's scores wait for everyone (from v0.42)
+![Play table: round scores](screenshots/v0.42/play-round-scores.png)
 ## Play table: a question for a player (from v0.41)
 ![Play table: a question](screenshots/v0.41/ask-question.png)
 ## Play table: full screen, Players and Variables on the table (from v0.40)
 ![Play table: full screen](screenshots/v0.40/play-full-screen.png)
-## Play table: where the side panel goes (from v0.40)
-![Play table: side panel options](screenshots/v0.40/play-panels-menu.png)
-## Play table on a phone held on its side, the side panel slid in (from v0.40)
-![Play table on a phone](screenshots/v0.40/play-phone-panels.png)
+## Play table: side panel, text size and screen choices (from v0.42)
+![Play table: the corner menu](screenshots/v0.42/play-options-menu.png)
 ## Play table: picking cards for a capture (from v0.38)
 ![Play table: picking](screenshots/v0.38/play-picking.png)
 ## Your own look: cards, table, motion & sound (from v0.37)
@@ -74,6 +92,7 @@ Welcome to the **Card Game Engine (CGE)**! This guide will help you navigate the
 - **Ready-made games**: a library of games that are ready to play (War, Blackjack, Hearts, Spades, Crazy Eights, Go Fish and more). Hearts, Spades, Old Maid, Blackjack and Crown & Sabotage hold each hand as a fan where you pick any card, and sort hands after the deal. Hearts starts each round with a pass of 3 cards: put 3 cards in your pass spot, and when everyone has, they all change hands together (left, right, across, no pass, then again). It also has the Queen of Spades (13 points), the 2 of Clubs leading and shooting the moon. Old Maid removes pairs by itself, and you draw an unseen card from the next player's hand. Blackjack shows each hand as a row, with the dealer's first card face down. Rummy 51 (four players, two decks and four jokers) gives each seat its own meld spots in front of it, fills the table and lets you drag your hand into your own order; it is made for a phone held on its side. Search by name, or filter by number of players and kind of game. `Play` opens a room with the game ready to invite friends; `Start from this` opens a copy in the builder to change it your way.
 - **My games**: every game you `Save & play` is kept in this browser: the last 20, plus any you pin. Each has `Play` and `Edit`, and the `⋮` menu has `Pin (keep for good)`, `Rename`, `Download` and `Delete`. A downloaded game can be read back with `Import / export`.
 - **Game pictures**: when you play a game from My games, the table is pictured after the first deal, twice more during the game and at the end. The game's card shows these pictures and flips through them when you hover it. A game never played shows a drawing of its board.
+- **Install app**: on a phone or computer whose browser offers it (Chrome, Edge), an `Install app` button shows at the top. It puts CGE on the device with its own icon and opens it without the browser's bars. On an iPhone use Safari's `Share`, then `Add to Home Screen`. The app still needs the internet: games are played on the server.
 
 ### Inviting Friends
 
@@ -239,7 +258,7 @@ A typical hand: merge a row of squares, give it `Fan` and `Any card`, and paint 
 
 The `Table size` box on the `Board` page decides how big the cards are. A game that leaves it alone looks as before.
 
-- **Fill the table**: the board uses the table's whole width and height instead of card-shaped squares. It is where every player starts: each may switch it for their own screen while playing. Rows and columns get room from what they hold (your own hand more, rows of `Not used` squares less) and every card on the table has one size, as big as the tightest cell allows.
+- **Fill the table** (on for a new game): the board uses the table's whole width and height instead of card-shaped squares. Switch it off for a board of equal, card-shaped squares. It is where every player starts: each may switch it for their own screen while playing. Rows and columns get room from what they hold (your own hand more, rows of `Not used` squares less) and every card on the table has one size, as big as the tightest cell allows.
 - **Bigger cards on each player's screen** (with Fill the table): `Only you` (the default: a cell only that player sees, such as their hand, gets bigger cards on their own screen), `You and your group` (also cells they see with other named players or their team, never cells everyone sees) or `None`.
 - **Best on a phone held**: `Any way` (the default), `Upright` or `On its side`. A player holding their phone the other way sees a small hint to turn it; the game still plays.
 - A row keeps the gap for cell names under it only where a name is drawn, so boards without names on every row get bigger cards by themselves.
@@ -357,7 +376,7 @@ Click `Look & feel` at the bottom of the builder menu to choose how the game loo
 
 - **Theme**: `Felt Lounge`, `Arcade Night` or `Paper`.
 - **Table**: `Green felt`, `Blue felt`, `Walnut` or `Midnight stage`.
-- **Card back**: `Burgundy`, `Felt gold`, `Sunburst` or `Minimal`.
+- **Card back**: `Burgundy`, `Felt gold`, `Sunburst`, `Slash` or `Minimal`.
 - **Card face**: `Classic`, `Big index` or `Four-colour`.
 - **Card speed**: `Slow`, `Normal` or `Fast`.
 
@@ -717,7 +736,9 @@ Changes who sees cards where they lie. The cards don't move.
 - **Parameters**:
     - **Message text**: what players see. Parts in {braces} are formulas, e.g. `{Current} wins with {[Score:Current]} points`.
     - **Title** (optional): a heading above the message.
-    - **Style**: **Toast** (small, fades away), **Banner** (stays at the top of the board), or **Big title** (centred, stays until closed).
+    - **Style**: **Toast** (small, fades away), **Banner** (a slim ribbon at the top of the board until the next banner or until closed; a banner with no text clears it), **Big title** (centred, stays until closed), **Big, in the middle** (very big text in the middle of the table for a moment, then it goes away: new round, your turn, well done), or **Speech bubble** (a small bubble at a player's seat for a moment, as if that player said it: "Mau!", "Blue!"). Toasts take turns: two show at a time and the rest wait.
+    - **Said by** (Speech bubble only): the player who says it: a name, `me`, or a formula like `[Current]`. Empty: the player who pressed or moved. With no seat on the table it shows as a toast "Name: text".
+    - **Formatting** (every style): a new line in the text starts a new line on screen (so does typing `\n`), and `**words**` between two pairs of stars are shown bold. Nothing else.
     - **To players / To teams / To player (formula)** (optional): who sees the message: players (or `me`), teams, or a player from a formula like `[Current]`. Nobody chosen = everyone.
 
 ### Pause
@@ -737,6 +758,7 @@ Changes who sees cards where they lie. The cards don't move.
     - **Default**: the value bots answer and the field starts at (the variable's own value when empty).
 - The rules stop here until the answer comes: the asked player gets the question on the table and clicks `OK`, the others see "Waiting for North: ...", and nobody can move or press buttons. Then the rest of the rule runs, with the answer in the variable. A value that isn't allowed is refused (a number keeps its limits from the Variables page).
 - Bots answer at once with the default. A seat nobody plays waits until the host puts a bot in it.
+- **A round's scores that wait for everyone**: ask **every player** a Choice variable (one of each player) that has a single choice, e.g. `Continue`, and write the scores as the question. A question with one choice shows no field, only a button with the choice's name; the question may have several lines and `**bold**` words like a message (its first line is the heading). The game goes on when every player pressed it (Chkobba does this at the end of a round).
 - **Example**: a wild card asks its player for the next colour: `Ask [Turn] to choose Colour: "Choose the colour to play next"`.
 
 ---
@@ -784,13 +806,13 @@ Changes who sees cards where they lie. The cards don't move.
 
 ### Testing with Bots
 
-The room creator can let bots play seats to test a game alone (bots don't count toward the room's 10 people):
+The room creator can let bots play seats, to play alone or to test a game (bots don't count toward the room's 10 people). In the lobby, `Play against bots` seats you and fills the other seats in one tap, and every seat card has `Add a bot`. A new bot plays by itself (Auto):
 
 1. Click `Bots` in the middle of the table before the deal, or in the `Host` box afterwards; pick a seat and click `Add bot` (or switch on `Bot` for a seat in `Seats`).
 2. Each bot picks a **random** legal move or one of its player's available buttons, and the panel shows it as **Next**.
 3. Choose how it acts:
-    - **Manual**: it acts only when you click `Approve`.
-    - **Auto**: it acts by itself after its delay (in seconds) Scroll over the delay box (or use the arrow keys) to change it in steps that fit the value: 0.1 s under 1 s, up to 5 s above 15 s.
+    - **Auto** (how a bot starts): it acts by itself after its delay (in seconds). Scroll over the delay box (or use the arrow keys) to change it in steps that fit the value: 0.1 s under 1 s, up to 5 s above 15 s.
+    - **Manual**: it acts only when you click `Approve` (to test a game step by step).
     - **Paused**: it does nothing.
 4. `New picks` makes every bot choose again. A bot with nothing to do (e.g. not its turn) waits.
 5. Auto bots pause by themselves after 200 moves in a row without a person playing.
@@ -863,13 +885,14 @@ The board is drawn on a card table.
 The buttons in the table's top right corner:
 
 - **Full screen** (or the `F` key, or the button in the top bar): the table takes the whole window and the top bar hides. The arrow button next to it brings the top bar back over the table; a click elsewhere hides it again. `F`, `Esc` or the same button leaves full screen. On a computer or an Android phone the browser's own bar goes too. An iPhone's Safari can't hide its bar for a page: there, `Share`, then `Add to Home Screen`, plays without it.
-- **Panels and full screen** menu: where the panels (Players, Variables, Host, Bots, Debugger, Table log) sit:
-    - `Docked beside the table`: a column on the right, as before (under the table on a phone).
-    - `A bar on top`: the panels side by side in a short bar above the table.
-    - `Slide in from the edge`: hidden until the mouse reaches the right edge of the screen, or the panels button in the corner is pressed (on a phone, a tap outside closes them).
-    - `Only with the button`: the same, but only the panels button in the corner opens them (the screen's edge does nothing); the button or a click outside closes them.
+- **Panels and full screen** menu: where the panels (Players, Variables, Host, Bots, Debugger, Table log) sit, on a computer:
+    - `Docked beside the table`: a column on the right.
+    - `Only with the button`: hidden until the panels button in the corner is pressed; the button or a click outside closes them.
+- **On a phone** there is no such choice: the panels are closed until you press the panels button or pull the small grip on the right edge to the left. Close them with the button, a tap on the table, or a drag to the right.
+- **Text size** (same menu): `Small`, `Normal`, `Large` or `Larger`. It changes how big the writing is in the panels, on the copies of Players and Variables on the table, and in the game's messages. A phone starts at `Small`.
+- **The top bar on a phone**: while a game is played the app's top bar is hidden, so the table has the whole screen. Pull it down with the grip at the top (a tap or a drag down); it lies over the table and goes away on a tap on the table, a drag up, or after you used one of its buttons. In the lobby it is always there.
 - **On the table**: tick `Players` or `Variables` in the same menu to also show a copy of them on the table itself (the side panel keeps its own). `Move and resize…` lets you drag a copy anywhere and size it from its corner; each copy has a `Background` slider (0% leaves only the text over the table), `Aa` for text only without a title, and `x` to take it off the table. `Snap to edges` lines copies up with the table's edges, its middle and each other. Outside arranging, clicks go through a copy to the cards under it. The arrow in a side panel's title folds it.
-- Your choices are saved on this browser for every game, apart for a computer, a phone held upright and a phone on its side. On a phone the panels slide in until you choose otherwise.
+- Your choices are saved on this browser for every game, apart for a computer, a phone held upright and a phone on its side.
 - **Fill the table** (under `Screen` in the same menu): the board uses the table's whole width and height, with your own hand bigger (see Table Size). Every player starts with the game's own setting and may switch it for their own screen. It is not saved: the next game starts from the game's setting again.
 
 ### Viewing Decks
@@ -919,6 +942,7 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 
 - The palette button in the top bar switches the theme: `Felt Lounge`, `Arcade Night` or `Paper`.
 - `Cards, table, motion & sound…` in the same menu opens your own choices: theme, table, card back, card face, card speed, `Reduce motion`, and `Show the card I point at fully`: in a hand, row or column of overlapping cards, the card under your mouse is drawn over its neighbours so you see all of it (off unless you switch it on; the cards still react where they always did).
+- **Card back**: `Game's choice` shows the back the game was made with, which for a deck with its own design (Mau, Chkobba, In Sync) is that deck's own back. Pick one of the five backs and every face-down card at your table shows it instead, in every game. Only you see your pick.
 - **Cell names on the table**: `Always` (inside an empty cell, next to a cell that holds cards), `Empty cells only` or `Off`. Pointing at a cell shows its name in every mode.
 - **Sounds**: cards sliding, landing and being shuffled, your turn, buttons, messages, a move that isn't allowed and the end of a game. A switch and a volume.
 - **Music**: one quiet tune that plays while you are at a table. Off until you switch it on; it has its own volume.

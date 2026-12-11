@@ -536,6 +536,7 @@ public class Room
             {
                 Id = item.Id,
                 Mine = ShowsBigger(item, playerId),
+                OwnerId = OwnerOf(item),
                 TopCard = topCard == null ? null : shown?[0] ?? Seen(topCard),
                 Cards = shown,
                 Count = item.Cards.Count,
@@ -549,6 +550,15 @@ public class Room
                 CanReorder = CanReorder(item, playerId),
             };
         }).ToList();
+    }
+
+    /// <summary>The one player who sees a cell's cards when no one else does (a hand), or null.</summary>
+    private int? OwnerOf(GridItem item)
+    {
+        if (item.Visibility != GridItemVisibility.Specific) return null;
+        var seers = Players.Where(p => item.VisibleTo.Contains(p.Id) || (GetTeamOf(p.Id) is { } team && item.VisibleToTeams.Contains(team)))
+            .Select(p => p.Id).ToList();
+        return seers.Count == 1 ? seers[0] : null;
     }
 
     /// <summary>

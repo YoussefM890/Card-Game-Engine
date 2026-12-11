@@ -3,7 +3,7 @@ import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule,
 import {MAT_DIALOG_DATA, MatDialog, MatDialogRef} from "@angular/material/dialog";
 import {MatButton, MatIconButton} from "@angular/material/button";
 import {MatIcon} from "@angular/material/icon";
-import {MatFormField, MatHint, MatLabel, MatSuffix} from "@angular/material/form-field";
+import {MatError, MatFormField, MatHint, MatLabel, MatSuffix} from "@angular/material/form-field";
 import {MatInput} from "@angular/material/input";
 import {MatOption, MatSelect} from "@angular/material/select";
 import {MatTooltip} from "@angular/material/tooltip";
@@ -47,7 +47,7 @@ export interface EditVariablesResult {
 @Component({
   selector: 'app-edit-variables',
   imports: [
-    ReactiveFormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatHint, MatLabel, MatInput, MatSelect,
+    ReactiveFormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatError, MatHint, MatLabel, MatInput, MatSelect,
     MatOption, MatTooltip, MatSuffix, DialogHeaderComponent, DragDropModule, MatCheckbox,
   ],
   templateUrl: './edit-variables.component.html',
@@ -79,10 +79,34 @@ export class EditVariablesComponent {
 
     this.form = this.fb.group({variables: this.fb.array([])});
     for (const variable of this.data.variables) this.variablesArray.push(this.variableGroup(variable));
+    // A short list opens its first variable; a long one starts as an overview.
+    if (this.variablesArray.length && this.variablesArray.length <= 8) this.opened = this.variablesArray.at(0);
     for (const variable of this.variablesArray.controls) {
       const audiences = variable.get('visibility.audiences');
       this.lastAudiences.set(audiences, audiences.value ?? []);
     }
+  }
+
+  /** The variable open in its full editor (the others show one line). */
+  opened: AbstractControl | null = null;
+  /** Narrows a long list to the names that contain this. */
+  filter = '';
+
+  /** The one-line facts of a variable: its type, whom it belongs to, its starting value. */
+  summary(variable: AbstractControl): string {
+    const v = variable.value;
+    const type = this.typeOptions.find(o => o.value === v.type)?.display ?? '';
+    const scope = this.isPickType(variable) ? '' : this.scopeOptions.find(o => o.value === v.scope)?.display ?? '';
+    let start = '';
+    if (v.type === VariableTypeEnum.Boolean) start = v.initialValue === 'true' ? 'Yes' : 'No';
+    else if (v.type === VariableTypeEnum.Enum) start = v.options?.find((o: {id: unknown, name: string}) => '' + o.id === '' + v.initialValue)?.name ?? '';
+    else if (v.type === VariableTypeEnum.Number || v.type === VariableTypeEnum.Cell) start = '' + (v.initialValue ?? '');
+    return [type, scope, start ? 'starts ' + start : ''].filter(x => x).join(' · ');
+  }
+
+  matches(variable: AbstractControl): boolean {
+    const text = this.filter.trim().toLowerCase();
+    return !text || ('' + variable.value.name).toLowerCase().includes(text);
   }
 
   get variablesArray(): FormArray {
@@ -175,9 +199,12 @@ export class EditVariablesComponent {
     });
     this.lastAudiences.set(group.get('visibility.audiences'), [AudienceEnum.All]);
     this.variablesArray.push(group);
+    this.opened = group;
+    this.filter = '';
   }
 
   removeVariable(index: number) {
+    if (this.opened === this.variablesArray.at(index)) this.opened = null;
     this.variablesArray.removeAt(index);
   }
 

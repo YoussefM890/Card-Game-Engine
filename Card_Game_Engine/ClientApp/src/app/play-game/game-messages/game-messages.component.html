@@ -1,39 +1,55 @@
 @if (banner) {
-  <div class="banner" role="status">
-    <mat-icon class="banner-icon">campaign</mat-icon>
-    <div class="banner-text">
+  <div #ribbon (click)="tapBanner()" class="banner" role="status">
+    <p class="banner-text">
       @if (banner.title) {
-        <strong>{{ banner.title }}</strong>
+        <strong><app-message-text [text]="banner.title"></app-message-text></strong>
       }
-      <span>{{ banner.text }}</span>
-    </div>
-    <button (click)="closeBanner()" mat-icon-button aria-label="Close message">
-      <mat-icon>close</mat-icon>
-    </button>
+      <app-message-text [text]="banner.text"></app-message-text>
+    </p>
+    <button (click)="closeBanner(); $event.stopPropagation()" aria-label="Close message" class="banner-close"
+            type="button">&times;</button>
   </div>
 }
 
 <div class="toasts" aria-live="polite">
   @for (toast of toasts; track toast) {
-    <div class="msg-toast" role="status">
+    <div (click)="closeToast(toast)" class="msg-toast" role="status">
       @if (toast.title) {
-        <strong>{{ toast.title }}</strong>
+        <strong><app-message-text [text]="toast.title"></app-message-text></strong>
       }
-      <span>{{ toast.text }}</span>
+      <span><app-message-text [text]="toast.text"></app-message-text></span>
     </div>
   }
 </div>
+
+@for (bubble of bubbles; track bubble.id) {
+  <div (click)="closeBubble(bubble)" [attr.data-id]="bubble.id" [class.leaving]="bubble.leaving"
+       [class]="'bubble tail-' + bubble.tail" role="status" style="visibility: hidden">
+    <div class="bubble-text"><app-message-text [text]="bubble.text"></app-message-text></div>
+  </div>
+}
+
+@if (splash) {
+  <div [class.leaving]="splashLeaving" class="splash" role="status">
+    <div class="splash-band">
+      <div class="splash-main">{{ splash.title || splash.text }}</div>
+      @if (splash.title && splash.text) {
+        <div class="splash-sub"><app-message-text [text]="splash.text"></app-message-text></div>
+      }
+    </div>
+  </div>
+}
 
 @if (title) {
   <div class="title-backdrop" (click)="closeTitle()">
     <div class="title-card" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
       @if (title.title) {
-        <h2 class="title-heading">{{ title.title }}</h2>
+        <h2 class="title-heading"><app-message-text [text]="title.title"></app-message-text></h2>
       }
       @if (title.text) {
-        <p class="title-text">{{ title.text }}</p>
+        <div [class.multi]="multiLine(title.text)" class="title-text"><app-message-text [text]="title.text"></app-message-text></div>
       }
-      <button (click)="closeTitle()" color="primary" mat-raised-button>OK</button>
+      <button (click)="closeTitle()" class="title-button" type="button">OK</button>
     </div>
   </div>
 }

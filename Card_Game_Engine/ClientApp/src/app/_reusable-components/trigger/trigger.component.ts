@@ -14,13 +14,13 @@ import {clearFormArray, ListToObject} from "../../shared/functions/global";
 import {TriggerService} from "./namespace/trigger.service";
 import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
 import {SignalRService} from "../../shared/services/signalr.service";
-import {FormulaTextComponent} from "../../shared/components/formula-text/formula-text.component";
+import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
 
 @Component({
   selector: 'app-trigger',
   imports: [
     ParameterComponent,
-    FormulaTextComponent,
+    ClampedSentenceComponent,
     ReactiveFormsModule,
     MatIcon,
     MatFormFieldModule,

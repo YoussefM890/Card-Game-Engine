@@ -28,20 +28,25 @@ export class LibraryService {
 
   readonly games = signal<LibraryGame[]>([]);
   readonly loadError = signal<string | null>(null);
+  /** True until the list has been read (or failed to be). */
+  readonly loading = signal(true);
   /** Whether this server can add games to the library (the development server only). */
   readonly canAdd = signal(false);
   private loaded?: Promise<void>;
 
   load(): Promise<void> {
+    if (!this.loaded) this.loading.set(true);
     this.loaded ??= fetch(BASE + 'index.json', {cache: 'no-cache'})
       .then(r => r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${r.statusText}`)))
       .then((list: LibraryGame[]) => {
         this.games.set([...list].sort((a, b) => a.title.localeCompare(b.title)));
         this.loadError.set(null);
+        this.loading.set(false);
       })
       .catch(e => {
         this.loaded = undefined;
         this.loadError.set(`The library could not be read (${e?.message ?? e}).`);
+        this.loading.set(false);
       });
     fetch(`${this.config.baseUrl}/api/library/can-add`)
       .then(r => r.ok ? r.json() : {canAdd: false})

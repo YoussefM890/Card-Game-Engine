@@ -10,7 +10,7 @@
           <code>cards(60) + cards(72) &lt;= 40</code>. A Measure counts a value at the end of each game, e.g. which team
           won.</p>
       </div>
-      <button (click)="addTest()" mat-stroked-button type="button">
+      <button (click)="addTest()" class="add-pill" type="button">
         <mat-icon>add</mat-icon>
         Add test
       </button>
@@ -30,7 +30,7 @@
                    class="name" placeholder="Name (optional)" type="text">
             <input appFormulaInk (focus)="editing = i" (ngModelChange)="test.formula = $event; changed()" [ngModel]="test.formula"
                    aria-label="Formula" class="formula" placeholder="Formula" spellcheck="false" type="text">
-            <button (click)="removeTest(i)" aria-label="Remove test" mat-icon-button matTooltip="Remove" type="button">
+            <button (click)="removeTest(i)" aria-label="Remove test" class="row-icon-btn remove" mat-icon-button matTooltip="Remove" type="button">
               <mat-icon>delete_outline</mat-icon>
             </button>
           </li>

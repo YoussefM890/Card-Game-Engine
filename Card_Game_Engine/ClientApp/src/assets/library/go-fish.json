@@ -935,7 +935,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Asked]}: Go fish!"
+              "value": "Go fish!"
+            },
+            {
+              "id": 19,
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "[Asked]"
             }
           ]
         },

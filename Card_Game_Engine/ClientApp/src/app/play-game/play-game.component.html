@@ -1,18 +1,19 @@
-<div [class.full-screen]="panels.current().fullScreen" [class.panels-over]="panels.current().mode !== 'docked'"
-     [class.top-bar-shown]="panels.topBarShown()" class="play">
+<div [class.full-screen]="panels.current().fullScreen" [class.panels-over]="panels.mode() !== 'docked'"
+     [class.bar-hidden]="panels.barHidden()" [class.top-bar-shown]="panels.topBarShown()" class="play">
   <app-nav [parentComponent]="'play-game'">
-    <span class="game-title">{{ game?.name || (grid.length ? 'Untitled game' : '') }}</span>
+    <span [attr.title]="game?.name || null" class="game-title">{{ game?.name || (grid.length ? 'Untitled game' : '') }}</span>
   </app-nav>
 
-  <app-table-panels class="play-body">
+  <!-- The table's colours (--table-ink...) also reach the grips and the copies around the table -->
+  <app-table-panels [class]="'play-body table-' + look.table">
     <main [class]="'table-area table-' + look.table">
       <div #tableEl (click)="onTableClick($event)" class="play-table">
         <!-- Messages rules send to this player (Show Message), over the board -->
-        <app-game-messages></app-game-messages>
+        <app-game-messages (ribbon)="onRibbon($event)"></app-game-messages>
         @if (game?.ended && !winCardHidden) {
           <!-- End Game: the win card; the host starts the next game from here -->
-          <div class="win-backdrop">
-            <div aria-modal="true" class="win-card" role="alertdialog">
+          <div (click)="winCardHidden = true" class="win-backdrop">
+            <div (click)="$event.stopPropagation()" aria-modal="true" class="win-card" role="alertdialog">
               <h2 class="win-title">{{ game.endTitle || 'Game over' }}</h2>
               @if (game.endText) {
                 <p class="win-text">{{ game.endText }}</p>
@@ -38,9 +39,19 @@
           </div>
         }
 
+        @if (game?.ended && winCardHidden) {
+          <!-- The result can be opened again after "See the table" -->
+          <button (click)="winCardHidden = false" class="win-chip" type="button">
+            <mat-icon>emoji_events</mat-icon>
+            Game over: show result
+          </button>
+        }
+
         @if (grid.length > 0 && game?.started) {
+          <!-- v0.42: after the end the last table stays behind the win card (never the lobby) -->
+          @if (!(game?.ended && !winCardHidden)) {
           <div [class.waiting]="animating || turnState === 'waiting'" [class.watching]="turnState === 'watching'"
-               [class.picking]="drafting && !animating" class="turn-banner" role="status">
+               [class.picking]="drafting && !animating" #turnBanner class="turn-banner" role="status">
             <span class="turn-title">{{ turnTitle }}</span>
             @if (turnDetail) {
               <span class="turn-divider" aria-hidden="true"></span>
@@ -52,12 +63,17 @@
             <!-- v0.41: the rules wait on a question (Ask): the asked player answers, the others wait -->
             <div [attr.aria-label]="question.text" class="question-card" role="dialog">
               @if (answerField) {
-                <p class="question-text">{{ question.text }}</p>
+                <div [class.list]="question.text.includes('\n')" class="question-text">
+                  <app-message-text [text]="question.text"></app-message-text>
+                </div>
                 <div class="question-answer">
-                  <app-ask-field (changed)="pickAnswer($event)" [field]="answerField"></app-ask-field>
+                  <!-- One thing to choose is no choice: the button carries its name (a score list with "Continue") -->
+                  @if (!onlyAnswer) {
+                    <app-ask-field (changed)="pickAnswer($event)" [field]="answerField"></app-ask-field>
+                  }
                   <button (click)="sendAnswer()" [disabled]="animating" class="dock-btn primary" type="button">
                     <mat-icon>check</mat-icon>
-                    OK
+                    {{ onlyAnswer ?? 'OK' }}
                   </button>
                 </div>
               } @else {
@@ -68,6 +84,7 @@
 
           @if (turnPhoneHint; as hint) {
             <div class="hold-hint" role="note"><mat-icon>screen_rotation</mat-icon>{{ hint }}</div>
+          }
           }
 
           <div class="board-wrap">
@@ -82,6 +99,7 @@
               [chosen]="chosen"
               [pickedCard]="pickedCard"
               [blockedCells]="blockedCells"
+              [sourceCell]="selectedCellId"
               [cols]="cols"
               [grid]="grid"
               [itemStyles]="itemStyles"
@@ -89,9 +107,13 @@
               [ngStyle]="gridStyles"
               [tracks]="tracks"
               [onTable]="true"
+              [plates]="showPlates"
               [rows]="rows"
               class="game-grid"
             ></app-grid>
+            @if (showPlates) {
+              <app-seat-plates [cols]="cols" [game]="game" [grid]="grid" [layoutKey]="gridStyles" [mySeat]="mySeat" [rows]="rows"></app-seat-plates>
+            }
           </div>
         } @else {
           <div class="lobby">
@@ -100,38 +122,114 @@
               <span [class]="'lobby-card back-' + look.cardBack"></span>
               <span [class]="'lobby-card back-' + look.cardBack"></span>
             </div>
+            <div class="lobby-main">
+              @if (userInfo?.isRoomOwner) {
+                <h2>Ready when you are</h2>
+                <p>{{ nobodySeated ? 'Nobody is seated yet. Play against bots, or invite friends.' : 'Seat the players (or add bots), then start the game.' }}</p>
+              } @else {
+                <h2>Waiting for the host</h2>
+                <p>{{ mySeatName ? 'You are ' + mySeatName + '. ' : '' }}The game starts when the host starts it.</p>
+              }
+              @if (seatCards.length > 0) {
+                <!-- v0.42: the seats themselves: who sits where, with the actions to take or fill one -->
+                <ul [class.compass]="seatsAsCompass" aria-label="Seats" class="lobby-seats">
+                  @for (seat of seatCards; track seat.id) {
+                    <li [class]="'seat seat-' + seat.who + (seatsAsCompass ? ' at-' + seat.compass : '')">
+                      <span class="seat-role">{{ seat.role }}</span>
+                      <span class="seat-who">
+                        @if (seat.who === 'bot') {
+                          <mat-icon>smart_toy</mat-icon>
+                        }
+                        {{ seat.who === 'empty' ? 'Empty' : seat.name }}
+                      </span>
+                      @if (userInfo?.isRoomOwner) {
+                        <span class="seat-actions">
+                          @if (seat.who === 'me') {
+                            <button (click)="leaveSeat()" class="seat-btn" type="button">Leave seat</button>
+                          } @else {
+                            @if (seat.who !== 'person') {
+                              <button (click)="sitAt(seat.id)" class="seat-btn" type="button">Sit here</button>
+                            }
+                            @if (seat.who === 'empty') {
+                              <button (click)="botAt(seat.id)" class="seat-btn" type="button">Add a bot</button>
+                            } @else if (seat.who === 'bot') {
+                              <button (click)="removeBotAt(seat.id)" class="seat-btn" type="button">Remove bot</button>
+                            }
+                          }
+                        </span>
+                      }
+                    </li>
+                  }
+                </ul>
+                @if (!userInfo?.isRoomOwner && emptySeats > 0) {
+                  <p class="lobby-note">The host seats the players.</p>
+                }
+                @if (watchers.length > 0) {
+                  <ul aria-label="Watching" class="lobby-people">
+                    @for (person of watchers; track person.id) {
+                      <li>
+                        <mat-icon>visibility</mat-icon>
+                        <span class="lobby-person-name">{{ person.name }}</span>
+                        <span class="lobby-person-seat">watching</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              }
+              @if (game?.options?.length) {
+                <!-- v0.41: the game's options; the host chooses, everyone else sees them change -->
+                <div aria-label="Options" class="lobby-options" role="group">
+                  <h3>{{ userInfo?.isRoomOwner ? 'Choose the options' : 'Options' }}</h3>
+                  @for (option of game!.options!; track option.variableId) {
+                    <div class="lobby-option">
+                      <span class="lobby-option-name">{{ option.name }}</span>
+                      <app-ask-field (changed)="setOption(option.variableId, $event)" [field]="option"
+                                     [readonly]="!userInfo?.isRoomOwner"></app-ask-field>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
             @if (userInfo?.isRoomOwner) {
-              <h2>Ready when you are</h2>
-              <p>Seat the players (or add bots), then start the game.</p>
-              <div class="lobby-actions">
-                <button (click)="openPlayerAssignmentDialog()" class="dock-btn" type="button">
-                  <mat-icon>people</mat-icon>
-                  Seat players
-                </button>
-                <button (click)="showBots = !showBots" [class.on]="showBots" class="dock-btn" type="button">
-                  <mat-icon>smart_toy</mat-icon>
-                  Bots
-                </button>
-                <button (click)="startGame()" class="dock-btn primary" type="button">
-                  <mat-icon>play_arrow</mat-icon>
-                  Start game
-                </button>
-              </div>
-            } @else {
-              <h2>Waiting for the host</h2>
-              <p>The game starts when the room owner deals.</p>
-            }
-            @if (game?.options?.length) {
-              <!-- v0.41: the game's options; the host chooses, everyone else sees them change -->
-              <div aria-label="Options" class="lobby-options" role="group">
-                <h3>{{ userInfo?.isRoomOwner ? 'Choose the options' : 'Options' }}</h3>
-                @for (option of game!.options!; track option.variableId) {
-                  <div class="lobby-option">
-                    <span class="lobby-option-name">{{ option.name }}</span>
-                    <app-ask-field (changed)="setOption(option.variableId, $event)" [field]="option"
-                                   [readonly]="!userInfo?.isRoomOwner"></app-ask-field>
+              <!-- The buttons stay in view while the options above scroll -->
+              <div class="lobby-footer">
+                @if (emptySeats > 0 && !nobodySeated) {
+                  <div class="lobby-empty" role="status">
+                    <span>{{ emptySeats }} of {{ game.players.length }} seats {{ emptySeats === 1 ? 'is' : 'are' }} empty</span>
+                    <div class="lobby-empty-buttons">
+                      <button (click)="fillWithBots()" class="dock-btn" type="button">
+                        <mat-icon>smart_toy</mat-icon>
+                        Fill with bots
+                      </button>
+                      <button (click)="startGame()" class="dock-btn primary" type="button">Start anyway</button>
+                    </div>
                   </div>
                 }
+                <div class="lobby-actions">
+                  @if (nobodySeated) {
+                    <button (click)="playAgainstBots()" class="dock-btn primary" type="button">
+                      <mat-icon>smart_toy</mat-icon>
+                      Play against bots
+                    </button>
+                  } @else if (emptySeats === 0) {
+                    <button (click)="startGame()" class="dock-btn primary" type="button">
+                      <mat-icon>play_arrow</mat-icon>
+                      Start game
+                    </button>
+                  }
+                  <button (click)="inviteFriends()" class="dock-btn" type="button">
+                    <mat-icon>person_add</mat-icon>
+                    Invite friends
+                  </button>
+                  <button (click)="openPlayerAssignmentDialog()" class="dock-btn" type="button">
+                    <mat-icon>people</mat-icon>
+                    Seat players
+                  </button>
+                  <button (click)="showBots = !showBots" [class.on]="showBots" class="dock-btn lobby-bots-btn" type="button">
+                    <mat-icon>smart_toy</mat-icon>
+                    Bots
+                  </button>
+                </div>
               </div>
             }
           </div>
@@ -171,7 +269,7 @@
                     {{ picking!.actionName }}
                   </button>
                 }
-                <button (click)="cancelPicks()" [disabled]="animating" class="dock-btn" matTooltip="Stop picking (Esc)"
+                <button (click)="cancelPicks()" [disabled]="animating" class="dock-btn" matTooltip="Stop picking"
                         type="button">
                   Cancel
                 </button>
@@ -203,29 +301,34 @@
             }
             <span class="flex-spacer"></span>
             @if (game?.allowUndo) {
-              <button (click)="undo()" [disabled]="!game.canUndo || animating" class="dock-btn"
+              <button (click)="undo()" [disabled]="!game.canUndo || animating" aria-label="Undo" class="dock-btn tool"
                       [matTooltip]="game.canUndo ? 'Undo: ' + game.canUndo : 'Nothing you can undo'" type="button">
                 <mat-icon>undo</mat-icon>
-                Undo
+                <span class="dock-label">Undo</span>
               </button>
             }
-            <button (click)="showHint()" [disabled]="animating" class="dock-btn" matTooltip="Show something you can do now" type="button">
+            <!-- Undo, Hint and Bot move are the same in every game: on a phone they are icons, so the game's own
+                 buttons get the row -->
+            <button (click)="showHint()" [disabled]="animating" aria-label="Hint" class="dock-btn tool"
+                    matTooltip="Show something you can do now" type="button">
               <mat-icon>tips_and_updates</mat-icon>
-              Hint
+              <span class="dock-label">Hint</span>
             </button>
             @if (myBotSeat !== null) {
-              <button (click)="showBotMove()" class="dock-btn" matTooltip="Show what the bot on your seat would do"
-                      type="button">
+              <button (click)="showBotMove()" aria-label="Bot move" class="dock-btn tool"
+                      matTooltip="Show what the bot on your seat would do" type="button">
                 <mat-icon>smart_toy</mat-icon>
-                Bot move
+                <span class="dock-label">Bot move</span>
               </button>
             }
             @for (trigger of dockTriggers; track trigger.id) {
               <button
-                (click)="invokeTrigger(trigger.id)"
+                (click)="pressTrigger(trigger)"
+                [attr.aria-disabled]="trigger.available === false ? 'true' : null"
                 [class.hinted]="hint?.buttonId === trigger.id"
                 [class.primary]="trigger.available !== false"
-                [disabled]="trigger.available === false || animating"
+                [class.unavailable]="trigger.available === false"
+                [disabled]="animating"
                 [matTooltip]="trigger.available === false ? 'Not available right now' : trigger.description"
                 class="dock-btn"
                 type="button"

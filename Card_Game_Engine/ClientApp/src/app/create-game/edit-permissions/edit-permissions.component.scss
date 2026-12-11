@@ -1,12 +1,10 @@
 :host {
-  display: flex;
-  flex-direction: column;
-  max-height: 85vh;
+  display: block;
 }
 
+// A page now: the page itself scrolls, the Apply bar sticks under it.
 .permissions-body {
   padding: 12px 20px 0;
-  overflow-y: auto;
 }
 
 .intro {

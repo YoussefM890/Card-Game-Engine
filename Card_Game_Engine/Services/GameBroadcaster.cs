@@ -30,7 +30,9 @@ public class GameBroadcaster
     public async Task GameObject(Room room)
     {
         // Each user gets the moves since the last broadcast, then they are spent.
-        var objects = room.Users.Select(user => (user.Id, Game: Build(room, user.Id, withMotions: true))).ToList();
+        // Who can act is the same for every viewer: worked out once, not once per viewer
+        var acting = ActingPlayers(room);
+        var objects = room.Users.Select(user => (user.Id, Game: Build(room, user.Id, withMotions: true, acting))).ToList();
         // People watch these moves play out; bots wait until they have (see BotService).
         var watchMs = MotionTiming.EstimateMs(room.PendingMotions, room.Appearance?.AnimationSpeed);
         var start = room.AnimationBusyUntil > DateTime.UtcNow ? room.AnimationBusyUntil : DateTime.UtcNow;
@@ -67,7 +69,11 @@ public class GameBroadcaster
                     (room.GetPlayerIdForUser(user.Id) is not { } playerId || !message.PlayerIds.Contains(playerId)))
                     continue;
                 await _hub.Clients.User(user.Id).SendAsync("ReceiveGameMessage",
-                    new { title = message.Title, text = message.Text, style = (int)message.Style, step = message.Step });
+                    new
+                    {
+                        title = message.Title, text = message.Text, style = (int)message.Style, step = message.Step,
+                        speakerId = message.SpeakerId,
+                    });
             }
         }
     }
@@ -110,7 +116,8 @@ public class GameBroadcaster
 
     /// <summary>The game state one user may see: their view of the grid, their buttons and their moves.</summary>
     /// <param name="withMotions">Include the pending card moves (only the broadcast right after them does).</param>
-    public static GameObject Build(Room room, string userId, bool withMotions = false)
+    /// <param name="acting">Who can act now (ActingPlayers); worked out here when the caller has no list yet.</param>
+    public static GameObject Build(Room room, string userId, bool withMotions = false, List<int>? acting = null)
     {
         var playerId = room.GetPlayerIdForUser(userId);
         return new GameObject(
@@ -126,6 +133,7 @@ public class GameBroadcaster
             Variables = VisibleVariables(room, playerId),
             Moves = room.Grid.Count > 0 ? MovePermissionEngine.LegalMoves(room, playerId) : new(),
             Picking = room.Grid.Count > 0 ? Card_Game_Engine.Engine.Picks.PickEngine.View(room, playerId) : null,
+            ActingPlayerIds = acting ?? ActingPlayers(room),
             BotPlayerIds = room.Bots.Select(b => b.PlayerId).ToList(),
             MyBotIntention = playerId is { } p && BotSeat.PlayerIdOf(userId) == null
                 ? room.GetBot(p)?.Intention
@@ -147,6 +155,21 @@ public class GameBroadcaster
             Board = room.Board,
             Motions = withMotions ? room.GetTransferMotions(userId) : new(),
         };
+    }
+
+    /// <summary>
+    /// v0.42: the players who can do something right now: a legal move, an available button, or a question waiting
+    /// for their answer. Empty before the start, after the end and while the debugger has the game paused.
+    /// </summary>
+    public static List<int> ActingPlayers(Room room)
+    {
+        if (!room.Started || room.Ended || room.IsDebugPaused || room.Grid.Count == 0) return new();
+        var waiting = room.RuleService.Asking?.Waiting ?? new List<int>();
+        return room.Players.Where(p =>
+                waiting.Contains(p.Id)
+                || MovePermissionEngine.LegalMoves(room, p.Id).Count > 0
+                || room.GetManualTriggersByPlayer(p.Id).Any(t => t.Available == true))
+            .Select(p => p.Id).ToList();
     }
 
     /// <summary>The question the rules wait on as a viewer sees it: the widget only for an asked player.</summary>

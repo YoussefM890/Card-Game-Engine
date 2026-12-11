@@ -1,4 +1,4 @@
-import {Injectable, inject} from '@angular/core';
+import {Injectable, inject, signal} from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import {BehaviorSubject, startWith, Subject, Subscription} from 'rxjs';
 import {GameMessage} from "../models/classes/game-message";
@@ -69,6 +69,9 @@ export class SignalRService {
   private snackbar = inject(MatSnackBar);
   private sound = inject(SoundService);
   private myGames = inject(MyGamesService);
+  /** Set while an invite page's room could not be joined (closed or full): the server's own sentence. */
+  readonly roomNotFound = signal<string | null>(null);
+  private lastAlertMessage = '';
   /** The game waiting for the room being created (see createRoomWith). */
   private pendingGame: RoomGame | null = null;
   /** Whether Save & play keeps this game in My games (off while playing a library game as it is). */
@@ -241,7 +244,13 @@ export class SignalRService {
       this.resetRoom();
     });
     this.hubConnection.on('ReceiveRoomNotFound', () => {
-      if (this.router.url.startsWith('/join')) this.router.navigate(['/home']);
+      // An invite page says it itself (the alert that came just before is shown there, not as a snack bar); the
+      // home page's own Join field keeps the snack bar.
+      if (this.router.url.startsWith('/join')) {
+        this.snackbar.dismiss();
+        this.roomNotFound.set(this.lastAlertMessage || "This room doesn't exist any more.");
+        this.lastAlertMessage = '';
+      }
     });
 
     this.hubConnection.onreconnecting(() => this.connectionStateSubject.next('reconnecting'));
@@ -324,6 +333,8 @@ export class SignalRService {
 
   public joinRoom = async (roomId: string) => {
     await this.whenConnected();
+    // Only an alert that answers this join may be shown as its reason (see ReceiveRoomNotFound)
+    this.lastAlertMessage = '';
     await this.hubConnection.invoke('JoinRoom', roomId.trim(), this.playerName);
   }
 
@@ -535,8 +546,9 @@ export class SignalRService {
       console.log('Received alert:', alert);
       console.log('Alert type:', AlertTypeEnumClass[alert.type])
       if (alert.type === AlertTypeEnum.Error || alert.type === AlertTypeEnum.Warning) this.sound.play('refused');
+      this.lastAlertMessage = alert.message;
       this.snackbar.open(alert.message, '', {
-        duration: 3000,
+        duration: alert.type === AlertTypeEnum.Error || alert.type === AlertTypeEnum.Warning ? 6000 : 3000,
         panelClass: AlertTypeEnumClass[alert.type],
       });
     });

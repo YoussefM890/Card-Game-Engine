@@ -1,0 +1,132 @@
+// v0.42: the play screen on an upright phone (a window up to 600 px wide; a phone on its side has its own layout in
+// play-game.component.scss). The board is limited by the width here, so the table gives the width to the cards: a
+// thin rim, almost no padding at the sides, the banner as wide as the table. positionGrid() measures the padding.
+@media (max-width: 600px) and (min-height: 501px) {
+  .play-body, .play.full-screen .play-body {
+    padding: 4px;
+  }
+
+  .play-table {
+    border-radius: 26px;
+    box-shadow: inset 0 0 0 6px var(--table-rim), inset 0 0 0 7px var(--table-rim-light),
+    inset 0 0 40px 16px rgba(0, 0, 0, 0.4);
+  }
+
+  // Top: the corner controls, then the banner (two lines at most). Bottom: one row of buttons, clear of the
+  // phone's home bar.
+  .board-wrap {
+    padding: calc(100px + var(--strip-top, 0px)) calc(10px + var(--strip-right, 0px)) calc(66px + var(--strip-bottom, 0px) + var(--dock-extra, 0px) + var(--safe-bottom, 0px)) calc(10px + var(--strip-left, 0px));
+  }
+
+  .turn-banner {
+    top: 50px;
+    max-width: calc(100% - 20px);
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 18px;
+    white-space: normal;
+  }
+
+  .turn-title {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .turn-detail {
+    font-size: 13px;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  // What to pick is never cut
+  .turn-banner.picking {
+    max-width: calc(100% - 20px);
+
+    .turn-detail {
+      display: block;
+    }
+  }
+
+  // The notice to turn the phone: a small quiet pill in the corner row, clear of the banner under it, gone after
+  // ten seconds (it never asks to be closed; the lobby says the same).
+  .hold-hint {
+    top: 10px;
+    left: 10px;
+    right: auto;
+    margin: 0;
+    max-width: calc(100% - 150px);
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    line-height: 1.2;
+    opacity: 0.9;
+    animation: hold-hint-away 0.6s ease 10s forwards;
+
+    mat-icon {
+      display: none;
+    }
+  }
+
+  @keyframes hold-hint-away {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  .dock {
+    left: 12px;
+    right: 12px;
+    bottom: calc(14px + var(--safe-bottom, 0px));
+    gap: 6px;
+  }
+
+  .dock-btn {
+    padding: 0 13px;
+
+    &.tool {
+      width: 42px;
+      padding: 0;
+      justify-content: center;
+
+      .dock-label {
+        display: none;
+      }
+    }
+  }
+
+  .hint-text {
+    flex: 1 1 100%;
+    font-size: 13px;
+  }
+}
+
+// Every screen: on the table a double tap or a pinch never zooms the page (taps come at once), and a drag that
+// starts between the cells scrolls the page as anywhere else.
+.play-table {
+  touch-action: pan-x pan-y;
+}
+
+// v0.42: on a phone, while a game is played, the app's top bar stays away (as in full screen) until the grip at the top
+// pulls it down over the table; the table takes its room. The lobby keeps it.
+.play.bar-hidden {
+  app-nav {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    transform: translateY(-100%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+  }
+
+  &.top-bar-shown app-nav {
+    transform: none;
+    visibility: visible;
+    box-shadow: var(--shadow-lg);
+    transition: transform 0.2s ease;
+    touch-action: none; // a drag up on it puts it back (the page has nothing to scroll here)
+  }
+}

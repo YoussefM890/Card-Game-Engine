@@ -31,6 +31,8 @@ export class GridItem {
   canReorder?: boolean
   /** v0.39, Fill the table: this viewer's board draws its cards bigger (the game's board.biggerCards, sent by the server). */
   mine?: boolean
+  /** v0.42: the one player who sees this cell's cards while the others don't (a hand); the table puts their plate beside it. */
+  ownerId?: number | null
   /** Where the board draws it (worked out after rotating the board for the viewer). */
   area?: CellArea
 }

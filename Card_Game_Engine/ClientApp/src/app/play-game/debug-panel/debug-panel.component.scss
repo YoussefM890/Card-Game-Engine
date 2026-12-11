@@ -269,6 +269,14 @@
   background: transparent;
   padding: 0;
   cursor: pointer;
+  position: relative;
+
+  // A finger-sized area around the 12 px dot
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
 
   &.set {
     background: var(--error);

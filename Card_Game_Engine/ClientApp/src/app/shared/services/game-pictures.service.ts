@@ -93,9 +93,11 @@ export class GamePicturesService {
       pixelRatio: Math.min(1, WIDTH / rect.width),
       cacheBust: false,
       skipFonts: true,
-      // The end-of-game card would hide the final table; tooltips and menus would look odd
+      // The end-of-game card would hide the final table; tooltips and menus would look odd; a message (toast,
+      // banner, speech bubble) is of one moment and not part of how the game looks
       filter: node => !(node instanceof HTMLElement &&
-        (node.classList?.contains('cdk-overlay-container') || node.classList?.contains('win-backdrop'))),
+        (node.classList?.contains('cdk-overlay-container') || node.classList?.contains('win-backdrop')
+          || node.tagName === 'APP-GAME-MESSAGES')),
     });
     return new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.8));
   }

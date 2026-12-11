@@ -16,6 +16,7 @@
       <div class="grid-item disable-text-selection" (click)="onCellClick(gridItem)"
            [attr.data-cell-id]="gridItem.id"
            [class.blocked]="blockedCells()?.has(gridItem.id)"
+           [class.target]="isTarget(gridItem)"
            [class.empty]="!gridItem.topCard"
            [class.labeled]="!!gridItem.label"
            [class.movable]="movableCells()?.has(gridItem.id) || topGlows(gridItem)"
@@ -34,6 +35,7 @@
                           [across]="across(gridItem)"
                           [unit]="unit()"
                           [maxCard]="maxCard(gridItem)"
+                          [wrap]="!!gridItem.mine"
                           [pickable]="pickableCards()?.get(gridItem.id) ?? null"
                           [picked]="pickedCard()?.cell === gridItem.id ? pickedCard()!.cardId : null"
                           [glow]="pickGlow()?.get(gridItem.id) ?? null"
@@ -57,7 +59,7 @@
       @for (name of names(); track name.key) {
         <div [class]="'cell-name ' + name.place" [style.grid-row]="nameRow(name.row)" [style.grid-column]="name.col"
              aria-hidden="true">
-          <span class="name-box"><span class="name-text" [style.font-size]="name.font">{{ name.text }}</span></span>
+          <span class="name-box"><span class="name-text" [style.--one-line]="name.oneLine" [style.font-size]="name.font">{{ name.text }}</span></span>
         </div>
       }
     }

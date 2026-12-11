@@ -1,5 +1,5 @@
 import {
-  Component, computed, contentChildren, Directive, ElementRef, HostListener, inject, input, OnDestroy, signal,
+  Component, computed, contentChildren, Directive, effect, ElementRef, HostListener, inject, input, OnDestroy, signal,
   TemplateRef, viewChild
 } from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
@@ -7,7 +7,7 @@ import {MatIcon} from '@angular/material/icon';
 import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu';
 import {MatTooltip} from '@angular/material/tooltip';
 import {TablePanelComponent} from './table-panel.component';
-import {PANEL_MODES, PANEL_ORDER, PanelId, TablePanelsService, WidgetId, WIDGETS} from '../../shared/services/table-panels.service';
+import {PANEL_MODES, PANEL_ORDER, PanelId, TablePanelsService, TEXT_SIZES, WidgetId, WIDGETS} from '../../shared/services/table-panels.service';
 import {TableWidgetComponent} from './table-widget.component';
 
 /** One panel's content, written where the play screen has its data: `<ng-template tablePanel="log" title="...">`. */
@@ -22,8 +22,8 @@ export class TablePanelDirective {
 const MIN_W = 130;
 const MIN_H = 48;
 const SNAP = 10;
-/** How long the slide-in panel waits after the mouse leaves it before closing. */
-const SLIDE_CLOSE_MS = 150;
+/** A finger dragged this far (px) on a grip opens it; on the open panel or bar, closes it. */
+const DRAG = 24;
 
 const share = (value: number, room: number) => room <= 0 ? 0 : Math.min(1, Math.max(0, value / room));
 
@@ -57,10 +57,10 @@ function snapTo(start: number, length: number, room: number, others: [number, nu
 }
 
 /**
- * v0.40: lays out the table (projected), the side panel where its mode says (docked beside the table, a bar on top,
- * or sliding in from the right edge) and, apart from it, the copies of Players and Variables
+ * v0.40: lays out the table (projected), the side panel where its mode says (docked beside the table, or opened from
+ * the corner button; on a phone also from a grip on the right edge) and, apart from it, the copies of Players and Variables
  * the player put on the table (moved, sized, snapped). Also the corner controls: the menu, full screen and, in full
- * screen, the top bar.
+ * screen, the top bar. On a phone in a game the app's top bar is pulled down from a grip at the top centre.
  */
 @Component({
   selector: 'app-table-panels',
@@ -71,6 +71,7 @@ function snapTo(start: number, length: number, room: number, others: [number, nu
 export class TablePanelsComponent implements OnDestroy {
   readonly panels = inject(TablePanelsService);
   readonly modes = PANEL_MODES;
+  readonly sizes = TEXT_SIZES;
 
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private readonly written = contentChildren(TablePanelDirective);
@@ -90,22 +91,28 @@ export class TablePanelsComponent implements OnDestroy {
     return this.offered().filter(w => this.panels.widget(w.id).shown);
   });
 
-  readonly mode = computed(() => this.panels.current().mode);
-  /** The side panel is hidden until opened (Slide in, or Only with the button). */
-  readonly sliding = computed(() => this.mode() === 'slide' || this.mode() === 'button');
+  readonly mode = this.panels.mode;
+  /** The side panel is hidden until opened (Only with the button, and always on a phone). */
+  readonly sliding = computed(() => this.mode() === 'button');
   /** The debugger needs a wider column. */
   readonly wide = computed(() => this.flow().some(p => p.id() === 'debug'));
 
   /** A copy being moved or sized: where and how big it is now (saved when it is let go). */
   readonly live = signal<{ id: WidgetId, at: { x: number, y: number }, size: { w: number, h: number } | null } | null>(null);
 
-  /** Slide in: open, and how (the pointer reached the edge, or the button was pressed). */
-  readonly slideOpen = signal<'hover' | 'tap' | null>(null);
-  private slideTimer: any = null;
+  /** The side panel (when it is hidden until asked for) is open. */
+  readonly open = signal(false);
   private stopDrag: (() => void) | null = null;
+  /** A drag that started on a grip, the open panel or the shown top bar (see onPointerDown). */
+  private swipe: { kind: 'panel-grip' | 'panel' | 'bar-grip' | 'bar', x: number, y: number } | null = null;
+
+  constructor() {
+    // The text size reaches the panels, the copies and the game's messages through one variable on the page.
+    effect(() => document.documentElement.style.setProperty('--text-scale', String(this.panels.textScale())));
+  }
 
   ngOnDestroy(): void {
-    clearTimeout(this.slideTimer);
+    document.documentElement.style.removeProperty('--text-scale');
     this.stopDrag?.();
     this.panels.arranging.set(false);
   }
@@ -122,11 +129,19 @@ export class TablePanelsComponent implements OnDestroy {
   }
 
   setMode(mode: typeof PANEL_MODES[number]['id']) {
-    this.slideOpen.set(null);
+    this.open.set(false);
     this.panels.setMode(mode);
   }
 
+  /** A text size from the menu (the menu stays open to see it work). */
+  setSize(event: Event, scale: number) {
+    event.stopPropagation();
+    this.panels.setTextScale(scale);
+  }
+
   toggleArrange() {
+    // On a phone the side panel would hide the copies being arranged: it closes (the desktop keeps it open to see).
+    if (!this.panels.arranging() && this.panels.phone()) this.open.set(false);
     this.panels.arranging.set(!this.panels.arranging());
   }
 
@@ -150,31 +165,26 @@ export class TablePanelsComponent implements OnDestroy {
     this.panels.setFillTable(!this.panels.fillTable());
   }
 
-  // ---------- slide in ----------
-  /** The mouse reached the right edge. */
-  openSlide(event: PointerEvent) {
-    if (event.pointerType !== 'mouse') return;
-    clearTimeout(this.slideTimer);
-    if (!this.slideOpen()) this.slideOpen.set('hover');
+  // ---------- the side panel and the top bar, opened from the corner or by a finger ----------
+  toggleOpen() {
+    this.open.set(!this.open());
   }
 
-  toggleSlide() {
-    this.slideOpen.set(this.slideOpen() ? null : 'tap');
+  /** The backdrop under an open panel or the shown top bar: closes it and takes the tap, so nothing under it is hit. */
+  closeOverlays() {
+    this.open.set(false);
+    this.panels.topBarShown.set(false);
   }
 
-  /**
-   * The mouse left the edge or the panel: it closes soon after, however it was opened (the short wait lets the mouse
-   * cross from the edge into the panel). A finger's tap-opened panel closes on a tap outside instead, and so does
-   * Only with the button's (or the button again).
-   */
-  leaveSlide(event: PointerEvent) {
-    if (this.mode() !== 'slide' || event.pointerType !== 'mouse' || !this.slideOpen() || this.panels.arranging()) return;
-    clearTimeout(this.slideTimer);
-    this.slideTimer = setTimeout(() => this.slideOpen.set(null), SLIDE_CLOSE_MS);
+  /** A grip: a tap opens it (a drag is told apart in onPointerUp). */
+  gripDown(event: PointerEvent, kind: 'panel-grip' | 'bar-grip') {
+    event.stopPropagation();
+    this.swipe = {kind, x: event.clientX, y: event.clientY};
   }
 
-  keepSlide() {
-    clearTimeout(this.slideTimer);
+  gripClick(kind: 'panel-grip' | 'bar-grip') {
+    if (kind === 'panel-grip') this.open.set(true);
+    else this.panels.topBarShown.set(true);
   }
 
   // ---------- moving and sizing a copy (arrange mode) ----------
@@ -262,13 +272,44 @@ export class TablePanelsComponent implements OnDestroy {
     this.panels.refreshShape();
   }
 
-  /** A press outside the slid-in panels closes them; outside the top bar (full screen) hides it. */
+  /**
+   * A press outside the table closes the open panel, and outside the top bar (full screen) hides it. It also notes
+   * where a drag starts: on a grip (pulls it out), on the open panel (to the right closes it) or on the shown top bar
+   * (upward closes it).
+   */
   @HostListener('document:pointerdown', ['$event'])
   onPointerDown(event: PointerEvent) {
     const target = event.target as HTMLElement;
     if (target?.closest?.('.cdk-overlay-container')) return; // a menu or dialog of the panels or the top bar
-    if (this.slideOpen() === 'tap' && !target?.closest?.('.slide-col, .slide-btn')) this.slideOpen.set(null);
+    this.swipe = null;
+    if (this.open() && target?.closest?.('.slide-col')) this.swipe = {kind: 'panel', x: event.clientX, y: event.clientY};
+    else if (this.panels.topBarShown() && target?.closest?.('app-nav')) this.swipe = {kind: 'bar', x: event.clientX, y: event.clientY};
+    // Inside the table a backdrop takes the tap (closeOverlays); only a press elsewhere (e.g. the action buttons) closes here.
+    if (target?.closest?.('.stage')) return;
+    if (this.open()) this.open.set(false);
     if (this.panels.topBarShown() && !target?.closest?.('app-nav, .top-bar-btn')) this.panels.topBarShown.set(false);
+  }
+
+  @HostListener('document:pointerup', ['$event'])
+  onPointerUp(event: PointerEvent) {
+    const swipe = this.swipe;
+    this.swipe = null;
+    if (!swipe) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    if (swipe.kind === 'panel-grip' && dx < -DRAG) this.open.set(true);
+    else if (swipe.kind === 'panel' && dx > DRAG) this.open.set(false);
+    else if (swipe.kind === 'bar-grip' && dy > DRAG) this.panels.topBarShown.set(true);
+    else if (swipe.kind === 'bar' && dy < -DRAG) this.panels.topBarShown.set(false);
+  }
+
+  /** A button of the pulled-down top bar was used (one that opens a menu keeps it): the bar goes back up. */
+  @HostListener('document:click', ['$event'])
+  onClick(event: MouseEvent) {
+    if (!this.panels.topBarShown() || !this.panels.barHidden()) return;
+    const target = event.target as HTMLElement;
+    const used = target?.closest?.('app-nav a, app-nav button:not([aria-haspopup]), .mat-mdc-menu-panel:not(.layout-menu) .mat-mdc-menu-item');
+    if (used) setTimeout(() => this.panels.topBarShown.set(false));
   }
 
   /** F: full screen on or off. Esc: stop arranging, or leave full screen (not while picking cards: Esc cancels that). */

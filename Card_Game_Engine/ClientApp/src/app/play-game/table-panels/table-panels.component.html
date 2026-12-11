@@ -1,28 +1,28 @@
 <div [class]="'panels-layout mode-' + mode()" [class.wide]="wide()">
-  @if (mode() === 'top' && flow().length) {
-    <div class="strip in-strip">
-      @for (p of flow(); track p.id()) {
-        <ng-container *ngTemplateOutlet="panelTpl; context: {$implicit: p}"></ng-container>
-      }
-    </div>
-  }
-
   <div class="middle">
     <div #stage class="stage">
       <ng-content></ng-content>
 
-      <!-- Slide in: the mouse at the right edge or the corner button opens it; Only with the button: the button only -->
+      <!-- Hidden until opened: the corner button (a phone also has a grip on the right edge) opens it -->
       @if (sliding() && flow().length) {
-        @if (mode() === 'slide') {
-          <div (pointerenter)="openSlide($event)" (pointerleave)="leaveSlide($event)" aria-hidden="true"
-               class="slide-edge"></div>
-        }
-        <div (pointerenter)="keepSlide()" (pointerleave)="leaveSlide($event)" [class.open]="slideOpen() || panels.arranging()"
-             class="column slide-col">
+        <div [class.open]="open() || (panels.arranging() && !panels.phone())" class="column slide-col">
           @for (p of flow(); track p.id()) {
             <ng-container *ngTemplateOutlet="panelTpl; context: {$implicit: p}"></ng-container>
           }
         </div>
+        @if (panels.phone() && !open()) {
+          <button (click)="gripClick('panel-grip')" (pointerdown)="gripDown($event, 'panel-grip')" aria-label="Show the panels"
+                  class="grip grip-side" type="button"><span></span></button>
+        }
+      }
+
+      @if (open() || panels.topBarShown()) {
+        <div (click)="closeOverlays()" aria-hidden="true" class="backdrop"></div>
+      }
+
+      @if (panels.barHidden() && !panels.topBarShown()) {
+        <button (click)="gripClick('bar-grip')" (pointerdown)="gripDown($event, 'bar-grip')" aria-label="Show the top bar"
+                class="grip grip-top" type="button"><span></span></button>
       }
 
       <!-- Copies of Players and Variables on the table, apart from the side panel (which keeps its own) -->
@@ -40,12 +40,12 @@
 
       <div class="corner">
         @if (sliding() && flow().length) {
-          <button (click)="toggleSlide()" [attr.aria-expanded]="!!slideOpen()" [class.on]="!!slideOpen()"
+          <button (click)="toggleOpen()" [attr.aria-expanded]="open()" [class.on]="open()"
                   aria-label="Show the panels" class="corner-btn slide-btn" matTooltip="Players, log and more" type="button">
             <mat-icon>view_sidebar</mat-icon>
           </button>
         }
-        @if (panels.current().fullScreen) {
+        @if (panels.current().fullScreen && !panels.barHidden()) {
           <button (click)="panels.topBarShown.set(!panels.topBarShown())" [class.on]="panels.topBarShown()"
                   aria-label="Show the top bar" class="corner-btn top-bar-btn" matTooltip="Top bar" type="button">
             <mat-icon>{{ panels.topBarShown() ? 'expand_less' : 'expand_more' }}</mat-icon>
@@ -64,14 +64,23 @@
 
       <!-- Two separate things: where the side panel sits, and what is shown on the table itself. The ticks keep the
            menu open (their clicks stop before the menu). -->
-      <mat-menu #layoutMenu="matMenu" xPosition="before">
-        <div class="menu-heading">Side panel</div>
-        @for (option of modes; track option.id) {
-          <button (click)="setMode(option.id)" mat-menu-item>
-            <mat-icon>{{ option.id === mode() ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
-            <span>{{ option.name }}</span>
-          </button>
+      <mat-menu #layoutMenu="matMenu" class="layout-menu" xPosition="before">
+        @if (!panels.phone()) {
+          <div class="menu-heading">Side panel</div>
+          @for (option of modes; track option.id) {
+            <button (click)="setMode(option.id)" mat-menu-item>
+              <mat-icon>{{ option.id === mode() ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+              <span>{{ option.name }}</span>
+            </button>
+          }
         }
+        <div class="menu-heading">Text size</div>
+        <div class="size-row" role="radiogroup" aria-label="Text size">
+          @for (size of sizes; track size.scale) {
+            <button (click)="setSize($event, size.scale)" [attr.aria-checked]="panels.textScale() === size.scale"
+                    [class.on]="panels.textScale() === size.scale" class="size-btn" role="radio" type="button">{{ size.name }}</button>
+          }
+        </div>
         @if (offered().length) {
           <div class="menu-heading">On the table</div>
           @for (w of offered(); track w.id) {

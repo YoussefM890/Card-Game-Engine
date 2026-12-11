@@ -6,6 +6,8 @@
 body {
   -webkit-user-select: none;
   user-select: none;
+  // iOS: a long press on a card or button must not open the copy / save-image sheet
+  -webkit-touch-callout: none;
 }
 
 input,
@@ -23,6 +25,7 @@ app-game-messages, // what the game tells the players
 .mat-mdc-snack-bar-label { // notices
   -webkit-user-select: text;
   user-select: text;
+  -webkit-touch-callout: default;
 }
 
 // Controls and icons never, even inside such text (an icon would be selected as its name: "check_circle")

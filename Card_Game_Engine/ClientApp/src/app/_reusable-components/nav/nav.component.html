@@ -1,14 +1,16 @@
-<header class="nav-bar">
+<header [class.wraps]="parentComponent() === 'create-game'" class="nav-bar">
   <div class="nav-left">
     <div aria-hidden="true" class="logo">C</div>
-    <div aria-label="Switch screen" class="mode-switch" role="group">
+    <div [class.single]="!userInfo?.isRoomOwner" aria-label="Switch screen" class="mode-switch" role="group">
       @if (userInfo?.isRoomOwner) {
-        <a [class.active]="parentComponent() === 'create-game'" [routerLink]="['/create']" class="mode-link">
+        <a [class.active]="parentComponent() === 'create-game'" [routerLink]="['/create']" aria-label="Build" class="mode-link">
           <mat-icon>edit</mat-icon>
           <span class="hide-mobile">Build</span>
         </a>
       }
-      <a [class.active]="parentComponent() !== 'create-game'" [routerLink]="['/play']" class="mode-link">
+      <a (click)="guardedGo($event, '/play')" (keydown.enter)="guardedGo($event, '/play')" [attr.role]="guard() ? 'link' : null"
+         [attr.tabindex]="guard() ? 0 : null" [class.active]="parentComponent() !== 'create-game'"
+         [routerLink]="guard() ? null : ['/play']" aria-label="Play" class="mode-link">
         <mat-icon>play_arrow</mat-icon>
         <span class="hide-mobile">Play</span>
       </a>
@@ -20,54 +22,77 @@
   </div>
 
   <div class="nav-right">
-    @if (userInfo?.roomId) {
-      <button #nameTrigger="matMenuTrigger" (menuOpened)="newName = userInfo.name ?? ''" [matMenuTriggerFor]="nameMenu"
-              aria-label="Your name" class="name-chip" matTooltip="Your name: click to change it">
-        <mat-icon>badge</mat-icon>
-        <span class="name-text">{{ userInfo.name }}</span>
-      </button>
-      <mat-menu #nameMenu="matMenu" xPosition="before">
-        <form (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()"
-              (ngSubmit)="rename(); nameTrigger.closeMenu()" class="name-form">
-          <label class="menu-heading" for="nav-name">Your name</label>
-          <input [(ngModel)]="newName" autocomplete="nickname" class="name-input" id="nav-name" maxlength="24"
-                 name="name" placeholder="The name others see">
-          <button [disabled]="!newName.trim() || newName.trim() === userInfo.name" class="name-save" type="submit">
-            Save
+    <!-- Three quiet groups: the room, the table, the app. A thin divider sits between them. -->
+    <div class="nav-group group-room">
+      @if (userInfo?.roomId) {
+        <button #nameTrigger="matMenuTrigger" (menuOpened)="newName = userInfo.name ?? ''" [matMenuTriggerFor]="nameMenu"
+                [matTooltip]="'Your name: ' + userInfo.name + '. Click to change it'"
+                aria-label="Your name" class="name-chip bar-extra">
+          <mat-icon>badge</mat-icon>
+          <span class="name-text">{{ userInfo.name }}</span>
+        </button>
+        <mat-menu #nameMenu="matMenu" xPosition="before">
+          <form (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()"
+                (ngSubmit)="rename(); nameTrigger.closeMenu()" class="name-form">
+            <label class="menu-heading" for="nav-name">Your name</label>
+            <input [(ngModel)]="newName" autocomplete="nickname" class="name-input" id="nav-name" maxlength="24"
+                   name="name" placeholder="The name others see">
+            <button [disabled]="!newName.trim() || newName.trim() === userInfo.name" class="name-save" type="submit">
+              Save
+            </button>
+          </form>
+        </mat-menu>
+        <div class="invite-split bar-extra">
+          <button (click)="copyRoomId()" aria-label="Copy invite link" class="invite-btn"
+                  matTooltip="Copy an invite link: friends who open it join this room">
+            <mat-icon>person_add</mat-icon>
+            <span class="invite-label">Invite</span>
           </button>
-        </form>
-      </mat-menu>
-      <button (click)="copyRoomId()" [matTooltip]="(showRoomId ? userInfo.roomId + ': ' : '') + 'Copy an invite link: friends who open it join this room'"
-              aria-label="Copy invite link" class="room-chip">
-        <span class="room-label">Invite</span>
-        <span class="room-id">{{ showRoomId ? userInfo.roomId : shortHiddenRoomId() }}</span>
-        <mat-icon>content_copy</mat-icon>
+          <button [matMenuTriggerFor]="inviteMenu" aria-label="More ways to invite" class="invite-caret"
+                  matTooltip="More: room ID">
+            <mat-icon>arrow_drop_down</mat-icon>
+          </button>
+        </div>
+        <mat-menu #inviteMenu="matMenu" xPosition="before">
+          <button (click)="copyRoomId()" mat-menu-item>
+            <mat-icon>link</mat-icon>
+            <span>Copy invite link</span>
+          </button>
+          <button (click)="copyRoomCode()" mat-menu-item>
+            <mat-icon>content_copy</mat-icon>
+            <span>Copy room ID ({{ showRoomId ? userInfo.roomId : shortHiddenRoomId() }})</span>
+          </button>
+          <button (click)="$event.stopPropagation(); showRoomId = !showRoomId" mat-menu-item>
+            <mat-icon>{{ showRoomId ? 'visibility_off' : 'visibility' }}</mat-icon>
+            <span>{{ showRoomId ? 'Hide room ID' : 'Show room ID' }}</span>
+          </button>
+        </mat-menu>
+      }
+    </div>
+    <div class="nav-group group-table">
+      @if (sound.hasSounds() || sound.hasMusic()) {
+        <button (click)="sound.change({muted: !sound.settings().muted})" [attr.aria-pressed]="sound.settings().muted"
+                [matTooltip]="sound.settings().muted ? 'Sound is off: click to hear the table again' : 'Mute sounds and music'"
+                aria-label="Mute sounds and music" class="icon-btn">
+          <mat-icon>{{ sound.settings().muted ? 'volume_off' : 'volume_up' }}</mat-icon>
+        </button>
+      }
+      @if (parentComponent() === 'play-game') {
+        <button (click)="tablePanels.setFullScreen(!tablePanels.current().fullScreen)"
+                [attr.aria-label]="tablePanels.current().fullScreen ? 'Leave full screen' : 'Full screen'" class="icon-btn"
+                [matTooltip]="(tablePanels.current().fullScreen ? 'Leave full screen' : 'Full screen: the table takes the whole screen') + ' (F)'">
+          <mat-icon>{{ tablePanels.current().fullScreen ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+        </button>
+      }
+    </div>
+    <div class="nav-group group-app bar-extra">
+      <button (click)="openGuide()" aria-label="Open the guide" class="icon-btn" matTooltip="Guide">
+        <mat-icon>help_outline</mat-icon>
       </button>
-      <button (click)="showRoomId = !showRoomId" [attr.aria-label]="showRoomId ? 'Hide room ID' : 'Show room ID'"
-              [matTooltip]="showRoomId ? 'Hide room ID' : 'Show room ID'" class="icon-btn hide-mobile">
-        <mat-icon>{{ showRoomId ? 'visibility_off' : 'visibility' }}</mat-icon>
+      <button [matMenuTriggerFor]="lookMenu" aria-label="Look and feel" class="icon-btn" matTooltip="Look &amp; feel">
+        <mat-icon>palette</mat-icon>
       </button>
-    }
-    @if (sound.hasSounds() || sound.hasMusic()) {
-      <button (click)="sound.change({muted: !sound.settings().muted})" [attr.aria-pressed]="sound.settings().muted"
-              [matTooltip]="sound.settings().muted ? 'Sound is off: click to hear the table again' : 'Mute sounds and music'"
-              aria-label="Mute sounds and music" class="icon-btn">
-        <mat-icon>{{ sound.settings().muted ? 'volume_off' : 'volume_up' }}</mat-icon>
-      </button>
-    }
-    @if (parentComponent() === 'play-game') {
-      <button (click)="tablePanels.setFullScreen(!tablePanels.current().fullScreen)"
-              [attr.aria-label]="tablePanels.current().fullScreen ? 'Leave full screen' : 'Full screen'" class="icon-btn"
-              [matTooltip]="(tablePanels.current().fullScreen ? 'Leave full screen' : 'Full screen: the table takes the whole screen') + ' (F)'">
-        <mat-icon>{{ tablePanels.current().fullScreen ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
-      </button>
-    }
-    <button (click)="openGuide()" aria-label="Open the guide" class="icon-btn" matTooltip="Guide">
-      <mat-icon>help_outline</mat-icon>
-    </button>
-    <button [matMenuTriggerFor]="lookMenu" aria-label="Look and feel" class="icon-btn" matTooltip="Look &amp; feel">
-      <mat-icon>palette</mat-icon>
-    </button>
+    </div>
     <mat-menu #lookMenu="matMenu" xPosition="before">
       <div class="menu-heading">Theme</div>
       @for (theme of themes; track theme.id) {
@@ -78,12 +103,72 @@
       }
       <button (click)="openAppearanceSettings()" mat-menu-item>
         <mat-icon>style</mat-icon>
-        <span>Cards, table, motion &amp; sound…</span>
+        <span>Cards, table &amp; sound…</span>
       </button>
     </mat-menu>
-    <button (click)="leaveRoom()" class="leave-btn">
+    <button (click)="leaveRoom()" class="leave-btn bar-extra" matTooltip="Leave the room" aria-label="Leave the room">
       <mat-icon>logout</mat-icon>
-      <span class="hide-mobile">Leave</span>
+      <span class="leave-label">Leave</span>
     </button>
+
+    <!-- A phone (narrow, or on its side): the buttons above that are hidden live in this one menu -->
+    <button (menuOpened)="renaming = false" [matMenuTriggerFor]="moreMenu" aria-label="More: name, invite, look, guide, leave"
+            class="icon-btn more-btn">
+      <mat-icon>more_vert</mat-icon>
+    </button>
+    <mat-menu #moreMenu="matMenu" class="more-menu" xPosition="before">
+      @if (userInfo?.roomId) {
+        <button (click)="$event.stopPropagation(); renaming = !renaming; newName = userInfo.name ?? ''" mat-menu-item>
+          <mat-icon>badge</mat-icon>
+          <span>{{ userInfo.name }} (change name)</span>
+        </button>
+        @if (renaming) {
+          <form (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()"
+                (ngSubmit)="rename(); renaming = false" class="name-form">
+            <label class="menu-heading" for="nav-name-phone">Your name</label>
+            <input [(ngModel)]="newName" autocomplete="nickname" class="name-input" id="nav-name-phone" maxlength="24"
+                   name="name" placeholder="The name others see">
+            <button [disabled]="!newName.trim() || newName.trim() === userInfo.name" class="name-save" type="submit">
+              Save
+            </button>
+          </form>
+        }
+        <button (click)="copyRoomId()" mat-menu-item>
+          <mat-icon>content_copy</mat-icon>
+          <span>Copy invite link@if (showRoomId) {
+            ({{ userInfo.roomId }})
+          }</span>
+        </button>
+        <button (click)="$event.stopPropagation(); showRoomId = !showRoomId" mat-menu-item>
+          <mat-icon>{{ showRoomId ? 'visibility_off' : 'visibility' }}</mat-icon>
+          <span>{{ showRoomId ? 'Hide room ID' : 'Show room ID' }}</span>
+        </button>
+      }
+      <button [matMenuTriggerFor]="lookSubMenu" mat-menu-item>
+        <mat-icon>palette</mat-icon>
+        <span>Look &amp; feel</span>
+      </button>
+      <button (click)="openGuide()" mat-menu-item>
+        <mat-icon>help_outline</mat-icon>
+        <span>Guide</span>
+      </button>
+      <button (click)="leaveRoom()" class="leave-item" mat-menu-item>
+        <mat-icon>logout</mat-icon>
+        <span>Leave</span>
+      </button>
+    </mat-menu>
+    <mat-menu #lookSubMenu="matMenu" xPosition="before">
+      <div class="menu-heading">Theme</div>
+      @for (theme of themes; track theme.id) {
+        <button (click)="setTheme(theme.id)" mat-menu-item>
+          <mat-icon>{{ theme.id === themeService.current.theme.id ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+          <span>{{ theme.name }}</span>
+        </button>
+      }
+      <button (click)="openAppearanceSettings()" mat-menu-item>
+        <mat-icon>style</mat-icon>
+        <span>Cards, table &amp; sound…</span>
+      </button>
+    </mat-menu>
   </div>
 </header>

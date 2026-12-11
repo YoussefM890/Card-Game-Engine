@@ -1,7 +1,8 @@
 import {VariableScopeEnum, VariableValue} from "../../../create-game/namespace/classes/variable";
-import {Component, OnDestroy, OnInit, input, inject} from '@angular/core';
+import {Component, OnDestroy, OnInit, effect, input, inject} from '@angular/core';
 import {toSignal} from "@angular/core/rxjs-interop";
 import {SignalRService} from "../../services/signalr.service";
+import {TablePanelsService} from "../../services/table-panels.service";
 import {Subscription} from "rxjs";
 
 import {MatCardModule} from "@angular/material/card";
@@ -27,7 +28,16 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
   readonly game = input<Game | null>(null); // Game object as source of truth
   /** v0.40: the players, the game's shared variables, or both (the table shows them as two panels). */
   readonly part = input<'all' | 'players' | 'variables'>('all');
+  private panels = inject(TablePanelsService);
   private roomState = toSignal(this.signalrService.roomState$);
+
+  constructor() {
+    // v0.42: the Players panel tells the table whether the game has player variables (scores) shown to the players.
+    effect(() => {
+      if (this.part() !== 'players') return;
+      this.panels.scoresShown.set((this.game()?.variables ?? []).some(v => v.scope === VariableScopeEnum.Player));
+    });
+  }
   currentUserId: string | null = null;
 
   private gameSubscription?: Subscription;

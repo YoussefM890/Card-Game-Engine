@@ -16,11 +16,20 @@ public enum MessageStyleEnum
     /// <summary>Small, fades away by itself ("Your turn").</summary>
     Toast = 0,
 
-    /// <summary>Stays at the top of the board until the next banner or until dismissed ("Hearts are broken").</summary>
+    /// <summary>Stays at the top of the board until the next banner or until dismissed ("Pass 3 cards"). An empty banner clears it.</summary>
     Banner = 1,
 
     /// <summary>Big and centred, stays until dismissed ("You won!", "Game over").</summary>
     Title = 2,
+
+    /// <summary>Very big text in the middle of the table for a moment, then it goes away ("Round 2", "Level 3").</summary>
+    Splash = 3,
+
+    /// <summary>
+    /// A speech bubble at a player's seat for a moment, as if that player said it ("Chkobba!", "Last card").
+    /// Without a speaker (nobody acted and none was given) it is sent as a toast.
+    /// </summary>
+    Bubble = 4,
 }
 
 /// <summary>
@@ -28,7 +37,9 @@ public enum MessageStyleEnum
 /// Messages wait on the room until the next game update is sent, so they arrive with the board they talk about.
 /// </summary>
 /// Step is the action that sent it: the board shows it once its animation reaches that step.
-public record GameMessage(string? Title, string Text, MessageStyleEnum Style, List<int>? PlayerIds, int Step = 0);
+/// SpeakerId is the player a speech bubble belongs to (only set for <see cref="MessageStyleEnum.Bubble"/>).
+public record GameMessage(string? Title, string Text, MessageStyleEnum Style, List<int>? PlayerIds, int Step = 0,
+    int? SpeakerId = null);
 
 /// <summary>
 /// Shows a message to players: "Your turn", "War!", "{Current} wins with {[Score:Current]} points".
@@ -38,8 +49,9 @@ public class ShowMessageAction : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.ShowMessage, Key = "showMessage", Display = "Show Message", Sentence = "Show[ “{title}”:] “{text}”[ to {players}][ to {teams}][ to {player}]",
-        Description = "Shows a message to players: a small toast, a banner, or a big title (game over). " +
+        Id = (int)ActionEnum.ShowMessage, Key = "showMessage", Display = "Show Message", Sentence = "Show[ “{title}”:] “{text}”[ to {players}][ to {teams}][ to {player}][ said by {speaker}]",
+        Description = "Shows a message to players: a small toast, a banner, a big title (game over), a splash in the middle of the table " +
+                      "or a speech bubble at a player's seat. " +
                       "Text in {braces} is a formula, e.g. {Current} wins with {[Score:Current]} points.",
         Parameters = new()
         {
@@ -60,9 +72,17 @@ public class ShowMessageAction : IActionHandler
                 Options = new()
                 {
                     new("0", "Toast", "Small, fades away by itself"),
-                    new("1", "Banner", "Stays at the top until the next banner or until closed"),
+                    new("1", "Banner", "Stays at the top until the next banner or until closed; an empty banner clears it"),
                     new("2", "Big title", "Centred and large, stays until closed (game over, you won)"),
+                    new("3", "Big, in the middle", "Big text in the middle of the table for a moment, then it goes away (new round, your turn, well done)"),
+                    new("4", "Speech bubble", "A bubble at a player's seat for a moment, as if that player said it (Last card!, I pass)"),
                 },
+            },
+            new()
+            {
+                Id = (int)P.Speaker, Key = "speaker", Display = "Said by (speech bubble)",
+                Description = "The player the bubble belongs to: a name, me, or a formula like [Current]. " +
+                              "Empty = the player who pressed or moved.",
             },
             new()
             {
@@ -91,16 +111,37 @@ public class ShowMessageAction : IActionHandler
         var title = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Title) is { Length: > 0 } t
             ? Fill(t, formulas)
             : null;
-        if (string.IsNullOrWhiteSpace(text) && string.IsNullOrWhiteSpace(title))
-            throw new ArgumentException("Show Message: the message is empty.");
 
         var style = RetrievalUtils.GetIntParameterValue(action.Parameters, P.Style) is { } s &&
                     Enum.IsDefined(typeof(MessageStyleEnum), s)
             ? (MessageStyleEnum)s
             : MessageStyleEnum.Toast;
+        // An empty banner is allowed: it clears the banner on the players' screens
+        if (string.IsNullOrWhiteSpace(text) && string.IsNullOrWhiteSpace(title) && style != MessageStyleEnum.Banner)
+            throw new ArgumentException("Show Message: the message is empty.");
+
+        int? speaker = null;
+        if (style == MessageStyleEnum.Bubble)
+        {
+            speaker = Speaker(action, room, context, formulas);
+            // Nobody to say it (a rule that runs by itself, no speaker given): everyone still reads it, as a toast
+            if (speaker == null) style = MessageStyleEnum.Toast;
+        }
 
         room.PendingMessages.Add(new GameMessage(title, text, style, Recipients(action, room, context, formulas),
-            room.MotionStep));
+            room.MotionStep, speaker));
+    }
+
+    /// <summary>The player a speech bubble belongs to: the one given (name, me or formula), else the one who acted.</summary>
+    private static int? Speaker(Action action, Room room, ActionContext context, ExpressionContext formulas)
+    {
+        var me = context.UserId != null ? room.GetPlayerIdForUser(context.UserId) : null;
+        var given = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Speaker)?.Trim();
+        if (string.IsNullOrEmpty(given)) return me;
+        if (string.Equals(given, "me", StringComparison.OrdinalIgnoreCase)) return me;
+
+        var playerDef = new VariableDefinition { Name = "Said by", Type = VariableTypeEnum.Player };
+        return Expression.ValueFor(playerDef, given, formulas) is { Length: > 0 } id ? int.Parse(id) : null;
     }
 
     /// <summary>The players picked (by list, team or formula), or null for everyone.</summary>

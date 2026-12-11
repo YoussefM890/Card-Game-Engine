@@ -10,7 +10,7 @@
           <span class="sample-title">{{ sample.title }}</span>
           <span class="version">{{ sample.version }}</span>
         </span>
-        <span class="sample-text">{{ sample.description }}</span>
+        <span [title]="sample.description" class="sample-text">{{ sample.description }}</span>
         @if (loadedSample === sample.file) {
           <span class="in-box"><mat-icon>check</mat-icon> In the box, press Import</span>
         }
@@ -48,11 +48,14 @@
         Remove values that only repeat a default
       </mat-checkbox>
       <span class="flex-spacer"></span>
+      <span class="replace-note" title="Importing replaces the game in the builder. Copy the current one first if you want to keep it.">
+        <mat-icon>warning_amber</mat-icon>
+        Replaces the game in the builder
+      </span>
       <button (click)="onSubmit()" [disabled]="!summary.ok" class="import-btn" type="button">
         <mat-icon>download</mat-icon>
         Import
       </button>
     </div>
-    <p class="muted small">Importing replaces the game in the builder. Copy the current one first if you want to keep it.</p>
   </section>
 </div>

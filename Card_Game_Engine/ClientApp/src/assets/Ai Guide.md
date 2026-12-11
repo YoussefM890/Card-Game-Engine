@@ -132,8 +132,8 @@ A grid key may name several cells that share the entry: a range `"8-12"`, a list
 - `"reorder": true` (optional): the players who see the cell's cards may drag them into their own order (a hand in
   a rummy). Everyone sees the new order; no rule sees it. Only with a layout that shows the cards.
 
-The game's `"board"` (optional, leave it out for the usual table): `{"fill": true}` makes the board use the whole
-table, with one card size on the table and each player's own hand bigger (`"biggerCards"`: `"mine"` default,
+The game's `"board"` (optional, leave it out for the usual table): the board uses the whole table (Fill the table
+is on by default; `{"fill": false}` gives card-shaped squares of one size instead), with one card size on the table and each player's own hand bigger (`"biggerCards"`: `"mine"` default,
 `"group"` for cells a player sees with their team or named players, `"none"`). `"bestHeld": "upright"` or `"side"`
 shows a "turn your phone" hint to phone players holding it the other way.
 
@@ -225,7 +225,7 @@ Common actions (full list and every parameter in the catalog):
 | Set Variable | 6 | 12 variable, 9 value or formula, 10 players, 13 teams |
 | Add To Variable | 7 | 12 variable, 9 amount (formula ok), 10 players, 13 teams |
 | Advance Variable | 8 | 12 variable (next turn / next phase / +1), 9 steps, 14 order (a Player list) |
-| Show Message | 10 | 9 text (`{formula}` parts), 18 title, 19 style (0 toast, 1 banner, 2 big) |
+| Show Message | 10 | 9 text (`{formula}` parts), 18 title, 19 style (0 toast, 1 banner (empty text clears it), 2 big title, 3 splash: big text in the middle for a moment, 4 speech bubble at a player's seat), 30 said by (speech bubble only: a player's name, `me` or a formula like `[Current]`; empty = the player who pressed or moved; with nobody it is shown as a toast) |
 | Pause | 11 | 20 seconds (players see the table before it changes) |
 | End Game | 12 | 18 title, 9 text: the win card |
 
@@ -257,6 +257,17 @@ Parameters: 12 the variable (Number, Yes/No, Choice or Player; a number's `choic
 answer), 16 who answers (a player formula; empty = the player who pressed or moved), or 29 `"every"` instead of
 16 for a per-player variable (each answers their own: a secret bid, a vote), 27 the question, 28 the default
 (what is shown picked and what bots answer). Nobody plays while the rules wait.
+
+**A round's scores the table waits on.** To show a result and go on only when every player has read it, Ask every
+player (29 `"every"`) a per-player Choice variable with ONE option, e.g. `Continue` (`"type": 2, "scope": 1,
+"initialValue": "1", "options": [{"id": 1, "name": "Continue"}]`, not shown to players), with the scores as the
+question: a one-option question shows only a button named after the option. Message and question texts may have
+several lines (`\n`; the first line of a question is its heading) and `**bold**` words; nothing else is formatted:
+
+```json
+{"id": 15, "parameters": [{"id": 12, "value": "12"}, {"id": 29, "value": "every"},
+  {"id": 27, "value": "**Round {[Round]}**\n**North**: +{[Round Points:North]}\n**South**: +{[Round Points:South]}"}]}
+```
 
 **A player action** is a button that asks for cards before its rules run. The player picks, nothing happens in
 the game meanwhile (nobody else sees the picks), and its rules run once when it is done. **Each pick fills a

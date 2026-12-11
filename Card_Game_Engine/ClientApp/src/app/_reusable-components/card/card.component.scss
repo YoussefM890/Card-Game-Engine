@@ -21,10 +21,17 @@
   background: #fdfaf2;
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18), 0 6px 14px rgba(0, 0, 0, 0.3);
   transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  // A long press on a card shows its info: no save-image callout, no text selection, no grey tap flash.
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 
-  &:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18), 0 10px 20px rgba(0, 0, 0, 0.35);
+  // A phone has no hover: a tapped card must not stay lifted.
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18), 0 10px 20px rgba(0, 0, 0, 0.35);
+    }
   }
 
   .card-image {
@@ -34,6 +41,7 @@
     display: block;
     user-select: none;
     -webkit-user-drag: none;
+    -webkit-touch-callout: none;
   }
 
   &.back {

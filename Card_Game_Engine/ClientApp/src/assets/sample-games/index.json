@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.42-hearts.json",
+    "version": "v0.42",
+    "title": "Phones and polish: messages, seats and Hearts",
+    "description": "Hearts, to see what v0.42 changed on the play screen. In the lobby the four seats stand around the table: Play against bots seats you and starts in one tap. On the table a plate beside each hand shows the player and the score, and the plate of whoever can act glows. The messages are in the game's look: the Passing banner is a slim ribbon that the rules clear when the passing is over (a Show Message with the Banner style and no text), and Hearts are broken uses the new style Big, in the middle. Your 13 cards wrap into two rows on a phone, and the cards you may play rise. Fill the table is on without a board setting. Try it on a phone, upright and on its side."
+  },
+  {
     "file": "v0.41-in-sync.json",
     "version": "v0.41",
     "title": "Asking players: options at the start and In Sync",

@@ -7,65 +7,119 @@
         <p class="app-subtitle">Play ready-made card games with friends, or make your own</p>
       </div>
     </div>
-    <button (click)="toggleTheme()" [matTooltip]="'Theme: ' + themeService.current.theme.name + ' (click to change)'"
-            aria-label="Toggle theme" class="theme-toggle-btn" mat-mini-fab>
+    @if (installer.canInstall()) {
+      <button (click)="installer.install()" class="install-btn" type="button"
+              title="Put CGE on this device: its own icon, no browser bars">
+        <mat-icon>install_mobile</mat-icon>
+        <span>Install app</span>
+      </button>
+    }
+    <button [matMenuTriggerFor]="looks" aria-label="Choose the look" class="theme-toggle-btn" mat-mini-fab>
       <mat-icon>palette</mat-icon>
     </button>
+    <mat-menu #looks="matMenu" xPosition="before">
+      @for (theme of themes; track theme.id) {
+        <button (click)="themeService.setPlayerChoice({theme: theme.id})" mat-menu-item>
+          <span [style.background]="'linear-gradient(135deg, ' + swatch[theme.id][0] + ' 50%, ' + swatch[theme.id][1] + ' 50%)'"
+                class="swatch"></span>
+          <span class="look-name">{{ theme.name }}</span>
+          @if (themeService.current.theme.id === theme.id) {
+            <span aria-label="Current look" class="look-check">✓</span>
+          }
+        </button>
+      }
+    </mat-menu>
   </header>
 
   <section class="start-row">
     <mat-form-field appearance="outline" class="name-field" subscriptSizing="dynamic">
       <mat-label>Your name</mat-label>
       <mat-icon matPrefix>badge</mat-icon>
-      <input (blur)="saveName()" [(ngModel)]="name" matInput maxlength="24" placeholder="What friends will see">
+      <input (blur)="saveName()" [(ngModel)]="name" autocomplete="nickname" enterkeyhint="done" matInput maxlength="24"
+             placeholder="What friends will see">
     </mat-form-field>
 
-    <button (click)="createRoom()" class="action-btn" color="accent" mat-raised-button>
-      <mat-icon>add_circle</mat-icon>
-      Create a new game
+    <button (click)="createRoom()" [disabled]="opening() !== null" class="action-btn create-top" color="accent"
+            mat-raised-button>
+      @if (opening() === 'new') {
+        <mat-spinner diameter="18"></mat-spinner>
+      }
+      <mat-icon [style.display]="opening() === 'new' ? 'none' : null">add_circle</mat-icon>
+      {{ opening() === 'new' ? 'Opening…' : 'Create a new game' }}
     </button>
 
     <div class="join">
       <mat-form-field appearance="outline" class="room-field" subscriptSizing="dynamic">
         <mat-label>Room ID or invite link</mat-label>
         <mat-icon matPrefix>meeting_room</mat-icon>
-        <input (keydown.enter)="joinRoom()" [(ngModel)]="roomId" matInput>
+        <input (keydown.enter)="joinRoom()" [(ngModel)]="roomId" autocapitalize="off" autocomplete="off"
+               autocorrect="off" enterkeyhint="go" matInput spellcheck="false">
       </mat-form-field>
-      <button (click)="joinRoom()" [disabled]="!roomId.trim()" class="action-btn" color="primary" mat-raised-button>
-        <mat-icon>login</mat-icon>
-        Join
+      <button (click)="joinRoom()" [disabled]="!roomId.trim() || opening() !== null" class="action-btn" color="primary"
+              mat-raised-button>
+        @if (opening() === 'join') {
+        <mat-spinner diameter="18"></mat-spinner>
+      }
+      <mat-icon [style.display]="opening() === 'join' ? 'none' : null">login</mat-icon>
+      {{ opening() === 'join' ? 'Opening…' : 'Join' }}
       </button>
     </div>
   </section>
+
+  @if (myGames.games().length > 0) {
+    <ng-container [ngTemplateOutlet]="myGamesSection"></ng-container>
+  }
 
   <!-- Library -->
   <section class="section">
     <div class="section-head">
       <h2>Ready-made games</h2>
-      <span class="count">{{ library.games().length }}</span>
+      @if (!library.loading()) {
+        <span class="count">{{ countText() }}</span>
+      }
     </div>
 
     @if (library.games().length > 0) {
       <div class="filters">
         <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
           <mat-icon matPrefix>search</mat-icon>
-          <input (ngModelChange)="search.set($event)" [ngModel]="search()" matInput placeholder="Search games">
+          <input (ngModelChange)="search.set($event)" [ngModel]="search()" enterkeyhint="search" matInput
+                 placeholder="Search games" type="search">
+          @if (search()) {
+            <button (click)="search.set('')" aria-label="Clear the search" matSuffix mat-icon-button type="button">
+              <mat-icon>close</mat-icon>
+            </button>
+          }
         </mat-form-field>
-        <div class="chips">
-          @for (n of playerCounts(); track n) {
-            <button (click)="playerFilter.set(playerFilter() === n ? null : n)" [class.on]="playerFilter() === n"
-                    class="chip" type="button">{{ n }} {{ n === 1 ? 'player' : 'players' }}</button>
-          }
-          @for (tag of tags(); track tag) {
-            <button (click)="tagFilter.set(tagFilter() === tag ? null : tag)" [class.on]="tagFilter() === tag"
-                    class="chip" type="button">{{ tag }}</button>
-          }
+        <div class="chips-wrap">
+          <div class="chips">
+            @for (n of playerCounts(); track n) {
+              <button (click)="playerFilter.set(playerFilter() === n ? null : n)" [attr.aria-pressed]="playerFilter() === n"
+                      [class.on]="playerFilter() === n" class="chip" type="button">{{ n }} {{ n === 1 ? 'player' : 'players' }}</button>
+            }
+            @for (tag of tags(); track tag) {
+              <button (click)="tagFilter.set(tagFilter() === tag ? null : tag)" [attr.aria-pressed]="tagFilter() === tag"
+                      [class.on]="tagFilter() === tag" class="chip" type="button">{{ tag }}</button>
+            }
+          </div>
         </div>
       </div>
     }
 
-    @if (library.loadError(); as error) {
-      <p class="empty">{{ error }}</p>
+    @if (library.loading()) {
+      <div class="cards">
+        @for (n of [1, 2, 3, 4]; track n) {
+          <div aria-hidden="true" class="game-card skeleton">
+            <div class="sk-thumb"></div>
+            <div class="sk-body"><span></span><span></span></div>
+          </div>
+        }
+      </div>
+    } @else if (library.loadError()) {
+      <p class="empty">
+        The library could not be read.
+        <button (click)="library.reload()" class="link" type="button">Try again</button>
+      </p>
     } @else if (library.games().length === 0) {
       <p class="empty">No ready-made games yet.</p>
     } @else if (shownGames().length === 0) {
@@ -74,7 +128,7 @@
 
     <div class="cards">
       @for (game of shownGames(); track game.id) {
-        <article class="game-card">
+        <article class="game-card lib">
           <app-game-thumb [pictures]="libraryPictures(game)" class="thumb"></app-game-thumb>
           <div class="card-body">
             <h3 [title]="game.title">{{ game.title }}</h3>
@@ -84,18 +138,26 @@
                 <span class="tag">{{ tag }}</span>
               }
             </div>
-            <p class="description">{{ game.description }}</p>
+            <p [class.open]="isOpen(game.id)" class="description">{{ game.description }}</p>
+            @if (game.description.length > 110) {
+              <button (click)="toggleOpen(game.id)" [attr.aria-expanded]="isOpen(game.id)" class="link more" type="button">
+                {{ isOpen(game.id) ? 'Less' : 'More' }}
+              </button>
+            }
           </div>
           <div class="card-actions">
-            <button (click)="playLibraryGame(game, true)" [disabled]="opening() !== null" color="accent"
+            <button (click)="playLibraryGame(game, true)" [disabled]="opening() !== null" aria-label="Play" class="play-btn" color="accent"
                     mat-raised-button matTooltip="Open a room with this game, ready to invite friends">
-              <mat-icon>play_arrow</mat-icon>
-              Play
+              @if (opening() === game.id) {
+        <mat-spinner diameter="18"></mat-spinner>
+      }
+      <mat-icon [style.display]="opening() === game.id ? 'none' : null">play_arrow</mat-icon>
+      {{ opening() === game.id ? 'Opening…' : 'Play' }}
             </button>
-            <button (click)="playLibraryGame(game, false)" [disabled]="opening() !== null" mat-button
-                    matTooltip="Open a copy in the builder and change it your way">
+            <button (click)="playLibraryGame(game, false)" [disabled]="opening() !== null" aria-label="Start from this"
+                    class="from-this" mat-button matTooltip="Open a copy in the builder and change it your way">
               <mat-icon>edit</mat-icon>
-              Start from this
+              <span class="lbl">Start from this</span>
             </button>
           </div>
         </article>
@@ -103,19 +165,37 @@
     </div>
   </section>
 
-  <!-- My games -->
+  @if (myGames.games().length === 0) {
+    <ng-container [ngTemplateOutlet]="myGamesSection"></ng-container>
+  }
+
+  <section class="phone-create">
+    <button (click)="createRoom()" [disabled]="opening() !== null" class="action-btn" mat-stroked-button>
+      @if (opening() === 'new') {
+        <mat-spinner diameter="18"></mat-spinner>
+      }
+      <mat-icon [style.display]="opening() === 'new' ? 'none' : null">add_circle</mat-icon>
+      {{ opening() === 'new' ? 'Opening…' : 'Create a new game' }}
+    </button>
+    <p>Building works best on a bigger screen</p>
+  </section>
+</div>
+
+<!-- My games -->
+<ng-template #myGamesSection>
   <section class="section">
     <div class="section-head">
       <h2>My games</h2>
       <span class="count">{{ myGames.games().length }}</span>
-      <span class="section-hint"
-            matTooltip="Kept in this browser only. Download a game to keep it elsewhere; Import reads it back.">
-        Saved in this browser each time you press Save &amp; play. The last {{ kept }} are kept; pin a game to keep it for good.
-      </span>
+      @if (myGames.games().length > 0) {
+        <span class="section-hint">
+          Kept in this browser only. The last {{ kept }} are kept; pin a game to keep it for good. Download a game to keep it elsewhere.
+        </span>
+      }
     </div>
 
     @if (myGames.games().length === 0) {
-      <p class="empty">Games you make or change show up here after Save &amp; play.</p>
+      <p class="empty">Games you make or change are saved in this browser each time you press Save &amp; play.</p>
     }
 
     <div class="cards">
@@ -123,7 +203,7 @@
         <article [class.pinned]="entry.pinned" class="game-card">
           <app-game-thumb [game]="entry.game" [pictures]="entry.pictures" class="thumb"></app-game-thumb>
           @if (entry.pinned) {
-            <mat-icon class="pin-badge" matTooltip="Pinned: never removed">push_pin</mat-icon>
+            <mat-icon aria-label="Pinned: never removed" class="pin-badge">push_pin</mat-icon>
           }
           <div class="card-body">
             <h3 [title]="entry.name">{{ entry.name }}</h3>
@@ -135,8 +215,11 @@
           </div>
           <div class="card-actions">
             <button (click)="openMyGame(entry, true)" [disabled]="opening() !== null" color="accent" mat-raised-button>
-              <mat-icon>play_arrow</mat-icon>
-              Play
+              @if (opening() === entry.id) {
+        <mat-spinner diameter="18"></mat-spinner>
+      }
+      <mat-icon [style.display]="opening() === entry.id ? 'none' : null">play_arrow</mat-icon>
+      {{ opening() === entry.id ? 'Opening…' : 'Play' }}
             </button>
             <button (click)="openMyGame(entry, false)" [disabled]="opening() !== null" mat-button>
               <mat-icon>edit</mat-icon>
@@ -169,4 +252,4 @@
       }
     </div>
   </section>
-</div>
+</ng-template>

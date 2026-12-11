@@ -198,8 +198,22 @@
     }
   }
 
-  &:hover .remove-mark, .remove-mark:focus-visible {
+  // Shown on the picked card too, and always where there is no hover (a touch screen): else nothing says a card can go.
+  &:hover .remove-mark, &.selected .remove-mark, .remove-mark:focus-visible {
     opacity: 1;
+  }
+
+  @media (hover: none) {
+    .remove-mark {
+      opacity: 1;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .remove-mark {
+      width: 28px;
+      height: 28px;
+    }
   }
 }
 
@@ -236,112 +250,6 @@
     flex-wrap: wrap;
     gap: 8px;
     margin: 12px 0 8px;
-  }
-}
-
-// The card's picture: every picture it can show, drawn on the card, to pick by eye.
-.picture-picker {
-  .picker-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 8px;
-
-    .tool-title {
-      margin: 0;
-    }
-  }
-
-  .picker-space {
-    flex: 1;
-  }
-
-  // Shows or hides the standard cards' pictures among the tiles
-  .picker-toggle {
-    padding: 3px 10px;
-    border: 1px solid var(--border-strong);
-    border-radius: 999px;
-    background: none;
-    color: var(--text-muted);
-    font: 12px var(--font-body);
-    cursor: pointer;
-
-    &:hover {
-      color: var(--text);
-    }
-
-    &.on {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: color-mix(in srgb, var(--accent) 14%, transparent);
-    }
-  }
-
-  .picker-filter {
-    width: 170px;
-    padding: 5px 9px;
-    border: 1px solid var(--border-strong);
-    border-radius: 6px;
-    background: var(--surface-1);
-    color: inherit;
-    font: inherit;
-    font-size: 13px;
-  }
-
-  .picker-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
-    gap: 10px 8px;
-    max-height: 236px;
-    padding: 4px;
-    overflow-y: auto;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface-1);
-  }
-
-  .picker-tile {
-    min-width: 0;
-    padding: 3px;
-    border: 2px solid transparent;
-    border-radius: 8px;
-    background: none;
-    color: inherit;
-    cursor: pointer;
-
-    &:hover {
-      border-color: var(--border-strong);
-    }
-
-    &.chosen {
-      border-color: var(--accent);
-      background: color-mix(in srgb, var(--accent) 14%, transparent);
-    }
-
-    .tile-card {
-      display: block;
-      aspect-ratio: 3 / 4;
-      pointer-events: none;
-
-      app-card {
-        display: block;
-        height: 100%;
-      }
-    }
-
-    .tile-name {
-      display: block;
-      margin-top: 3px;
-      font-size: 11px;
-      text-align: center;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-  }
-
-  .picker-hint {
-    margin-top: 8px;
   }
 }
 
@@ -704,116 +612,4 @@
 
 .cdk-drop-list-dragging .choice:not(.cdk-drag-placeholder) {
   transition: transform 200ms ease;
-}
-
-// ---------- the game's own pictures ----------
-.picture-note {
-  margin: 0 0 10px;
-}
-
-.fit-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px 28px;
-  align-items: flex-start;
-  margin: 8px 0 18px;
-  padding: 16px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-}
-
-.fit-preview {
-  display: flex;
-  gap: 12px;
-
-  .preview-card {
-    width: 120px;
-    height: 160px;
-
-    app-card {
-      height: 100%;
-    }
-  }
-}
-
-.fit-options {
-  flex: 1 1 280px;
-  min-width: 0;
-}
-
-.fit-buttons {
-  display: inline-flex;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-
-.fit-btn {
-  height: 36px;
-  padding: 0 18px;
-  border: 0;
-  border-right: 1px solid var(--border-strong);
-  background: var(--surface-1);
-  color: var(--text);
-  font: 600 14px var(--font-body);
-  cursor: pointer;
-
-  &:last-child {
-    border-right: 0;
-  }
-
-  &.active {
-    background: var(--accent);
-    color: var(--on-accent, #fff);
-  }
-}
-
-.colour-pick {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  font-size: 14px;
-
-  input[type=color] {
-    width: 40px;
-    height: 30px;
-    padding: 0;
-    border: 1px solid var(--border-strong);
-    border-radius: 6px;
-    background: none;
-    cursor: pointer;
-  }
-}
-
-.picture-list {
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-}
-
-.picture-item {
-  min-width: 0;
-
-  .deck-card app-card {
-    display: block;
-    height: 100%;
-  }
-
-  .picture-name, .picture-use {
-    margin-top: 4px;
-    font-size: 12px;
-    text-align: center;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .picture-use {
-    margin-top: 0;
-    color: var(--text-muted);
-
-    .link-btn {
-      font-size: 12px;
-    }
-  }
 }

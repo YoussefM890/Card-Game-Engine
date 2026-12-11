@@ -9,6 +9,12 @@ public class GridTransferItem
     /// game's board.biggerCards: by default a cell only this viewer may see, their hand).
     /// </summary>
     public bool Mine { get; set; }
+
+    /// <summary>
+    /// v0.42: the player this cell belongs to: the one player (or the one member of a team) who may see its cards
+    /// while the others may not (a hand). Null for every other cell. The table puts that player's plate beside it.
+    /// </summary>
+    public int? OwnerId { get; set; }
     public CardTransfer? TopCard { get; set; } // Holds the top card at this grid position
 
     /// <summary>

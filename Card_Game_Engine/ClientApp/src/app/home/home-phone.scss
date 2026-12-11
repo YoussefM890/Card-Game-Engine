@@ -1,0 +1,123 @@
+// The Library on a phone (up to 559 px wide): one slim row per game. Picture left; title, players and one line of
+// description in the middle; Play and Start from this stacked at the right as finger-sized buttons.
+@media (max-width: 559px) {
+  .home-header {
+    margin-bottom: var(--space-3);
+  }
+  .app-subtitle {
+    display: none;
+  }
+  .start-row {
+    gap: var(--space-2);
+    padding: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+  .section {
+    margin-bottom: var(--space-6);
+  }
+  .section-head {
+    margin-bottom: var(--space-2);
+  }
+  .filters {
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+  .cards {
+    gap: var(--space-2);
+  }
+
+  .game-card.lib:not(.skeleton) {
+    grid-template-columns: 84px minmax(0, 1fr) 44px;
+    grid-template-areas: "thumb body actions";
+    align-items: center;
+    column-gap: var(--space-2);
+    padding: var(--space-2);
+
+    .thumb {
+      margin: 0;
+    }
+    .card-body {
+      padding: 0;
+
+      h3 {
+        font-size: 0.95rem;
+        margin: 0 0 2px;
+        -webkit-line-clamp: 1;
+      }
+    }
+    .meta {
+      flex-wrap: nowrap;
+      overflow: hidden;
+      white-space: nowrap;
+      gap: 0 var(--space-2);
+
+      .tag:nth-of-type(n + 3) {
+        display: none;
+      }
+    }
+    .description:not(.open) {
+      -webkit-line-clamp: 1;
+      margin-top: 2px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .more {
+      display: none;
+    }
+    .card-actions {
+      flex-direction: column;
+      gap: var(--space-1);
+      padding: 0;
+
+      button {
+        flex: none;
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        padding: 0;
+      }
+      .play-btn {
+        font-size: 0;
+
+        mat-icon {
+          margin: 0;
+          font-size: 24px;
+        }
+      }
+    }
+  }
+}
+
+// Install app (every screen size; here because home.component.scss is near its size limit): shown only while the
+// browser offers to install CGE.
+.install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: var(--accent);
+  }
+
+  @media (max-width: 420px) {
+    padding: 0 10px;
+
+    span {
+      display: none;
+    }
+  }
+}

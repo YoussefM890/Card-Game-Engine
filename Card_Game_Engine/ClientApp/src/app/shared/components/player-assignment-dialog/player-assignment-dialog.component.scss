@@ -1,10 +1,23 @@
+// The dialog never grows past the screen: the content scrolls and the buttons stay in view
+:host {
+  display: flex;
+  flex-direction: column;
+  max-height: 100dvh;
+}
+
 .player-assignment-dialog {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100dvh;
   min-width: 600px;
   max-width: 800px;
 
   mat-dialog-content {
     padding: var(--space-6);
-    max-height: 70vh;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
     overflow-y: auto;
 
     .section {
@@ -380,5 +393,70 @@
 
   &.has-bot mat-icon {
     color: var(--accent);
+  }
+}
+
+.seats-help {
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.player-assignment-dialog {
+  mat-dialog-actions {
+    flex-shrink: 0;
+  }
+
+  // A seat takes one tap on the whole card, and the switch inside is only a sign
+  .seat-card {
+    min-height: 48px;
+  }
+
+  // The participant rows lose the list item's own height
+  .participant-item {
+    ::ng-deep .mdc-list-item__content {
+      padding: 0;
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  .player-assignment-dialog .seat-card {
+    min-height: 56px;
+  }
+
+  .player-assignment-dialog mat-dialog-actions button {
+    min-height: 44px;
+  }
+}
+
+// A phone on its side: header and buttons take less, the summary goes, the seats get the room
+@media (max-height: 500px) {
+  .player-assignment-dialog {
+    min-width: 0;
+
+    mat-dialog-content {
+      padding: var(--space-3) var(--space-4);
+
+      .section {
+        margin-bottom: var(--space-3);
+      }
+
+      .summary-section {
+        display: none;
+      }
+
+      .available-players-grid {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important;
+      }
+    }
+
+    mat-dialog-actions {
+      padding: var(--space-2) var(--space-4);
+
+      button {
+        width: auto;
+      }
+    }
   }
 }

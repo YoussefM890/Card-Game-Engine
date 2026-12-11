@@ -29,6 +29,8 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               "src/favicon.ico",
+              "src/favicon.svg",
+              "src/manifest.webmanifest",
               "src/assets"
             ],
             "styles": [

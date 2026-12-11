@@ -494,8 +494,8 @@ export class CardMotionPlayer {
    */
   private cardElement(card: Card | null, look: ResolvedAppearance, at: Spot, copy: HTMLElement | null = null): HTMLElement {
     const el = document.createElement('div');
-    // A back: the game's own when it has one, else the player's choice
-    const ownBack = card || copy ? null : buildOwnBackElement();
+    // A back: the player's own pick, else the game's own when it has one, else the game's or the default one
+    const ownBack = card || copy ? null : buildOwnBackElement(look.cardBackPicked);
     el.className = 'flying-card' + (card || copy || ownBack ? '' : ` back back-${look.cardBack}`);
     Object.assign(el.style, {
       position: 'fixed', left: `${at.x - at.width / 2}px`, top: `${at.y - at.height / 2}px`, width: `${at.width}px`,

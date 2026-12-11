@@ -90,11 +90,11 @@
       <th *matHeaderCellDef mat-header-cell> Actions</th>
       <!-- dataIndex: with a detail row under each action, index would count the detail rows too -->
       <td *matCellDef="let element; let i = dataIndex" mat-cell>
-        <button (click)="duplicateManualTrigger(i)" color="primary"
+        <button (click)="duplicateManualTrigger(i)" aria-label="Duplicate" class="row-icon-btn"
                 mat-icon-button title="Duplicate">
           <mat-icon>content_copy</mat-icon>
         </button>
-        <button (click)="removeManualTrigger(i)" color="warn"
+        <button (click)="removeManualTrigger(i)" aria-label="Delete" class="row-icon-btn remove"
                 mat-icon-button title="Delete">
           <mat-icon>delete</mat-icon>
         </button>
@@ -207,7 +207,7 @@
                           type="button">
                     <mat-icon>arrow_downward</mat-icon>
                   </button>
-                  <button (click)="removePick(element, p)" color="warn" mat-icon-button title="Remove this pick"
+                  <button (click)="removePick(element, p)" class="row-icon-btn remove" mat-icon-button title="Remove this pick"
                           type="button">
                     <mat-icon>delete</mat-icon>
                   </button>
@@ -250,6 +250,6 @@
             mat-raised-button>
       Add an action
     </button>
-    <button (click)="onSubmit()" class="m-3" color="accent" mat-raised-button>Apply</button>
+    <button (click)="onSubmit()" class="m-3 apply-btn" color="accent" mat-raised-button>Apply</button>
   </div>
 </div>

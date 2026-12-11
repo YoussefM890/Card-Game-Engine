@@ -104,7 +104,7 @@ const COLUMN_HELP: Record<ColumnKey, string> = {
     MatInput, MatSelect, MatOption, MatTooltip, CardComponent, NgTemplateOutlet,
   ],
   templateUrl: './edit-deck.component.html',
-  styleUrl: './edit-deck.component.scss'
+  styleUrls: ['./edit-deck.component.scss', './edit-deck-pictures.component.scss']
 })
 export class EditDeckComponent implements OnChanges {
   private checker = inject(GameCheckService);

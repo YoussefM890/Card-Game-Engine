@@ -37,6 +37,7 @@
 }
 
 .widget-title {
+  zoom: var(--text-scale, 1);
   margin-bottom: 4px;
   font-size: 11px;
   font-weight: 700;
@@ -46,6 +47,7 @@
 }
 
 .widget-body {
+  zoom: var(--text-scale, 1); // v0.42 text size
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -95,17 +97,30 @@
     background: var(--accent);
     color: var(--accent-contrast);
   }
+
+  @media (pointer: coarse) {
+    height: 36px;
+    min-width: 36px;
+    border-radius: 18px;
+  }
 }
 
 // Drag the corner to size the copy
 .resize-handle {
   position: absolute;
-  right: -6px;
-  bottom: -6px;
-  width: 18px;
-  height: 18px;
+  right: 2px;
+  bottom: 2px;
+  width: 22px;
+  height: 22px;
   border-radius: 4px;
   background: var(--accent);
   cursor: nwse-resize;
   touch-action: none;
+
+  // A finger-sized area around the visible square (44 px)
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -11px;
+  }
 }

@@ -12,6 +12,10 @@
   transform-origin: 50% 50%;
   // Two quick taps are a double click (timed by the board): the phone must not zoom in on them.
   touch-action: manipulation;
+  // A long press shows the card (see the component), it never selects or opens a save-image callout.
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 
   app-card {
     width: 100%;
@@ -43,9 +47,17 @@
   filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45));
 }
 
-// Hovering a card you may pick lifts it a little so you can see which one you'll take; other cards never move.
-.placed.pickable:hover, .shown-fully.pickable {
-  translate: 0 -8%;
+// v0.42, your hand is the star. The lift is --lift, applied by the component along the card's own turn (turn()), so a
+// card in a fan rises out of the fan. A card you may play rises a little and is outlined in the accent colour; the
+// card under the pointer rises a bit more (only where there is a hover); a picked card rises most.
+.placed.pickable, .shown-fully.pickable {
+  --lift: -8%;
+}
+
+@media (hover: hover) {
+  .placed.pickable:not(.picked):not(.chosen):hover, .shown-fully.pickable:not(.picked):not(.chosen) {
+    --lift: -12%;
+  }
 }
 
 // "Show the card I point at fully" (a player's own choice): a copy of that card over all the others. It lets the
@@ -67,7 +79,8 @@
 }
 
 .placed.pickable ::ng-deep .card, .shown-fully.pickable ::ng-deep .card {
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), 0 6px 14px rgba(0, 0, 0, 0.3);
+  outline: 2px solid var(--table-accent, var(--accent, #ffc107));
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--table-accent, var(--accent, #ffc107)) 45%, transparent), 0 6px 14px rgba(0, 0, 0, 0.3);
 }
 
 // A card arriving by a flight (card-motion-player) shows when it lands.
@@ -89,24 +102,19 @@
   }
 }
 
+// A card you may not play keeps its colours: at most 6% darker.
 .placed.not-pickable, .shown-fully.not-pickable {
-  filter: brightness(0.62) saturate(0.6);
+  filter: brightness(0.94);
   cursor: not-allowed;
 }
 
-.placed.picked, .shown-fully.picked {
-  translate: 0 -16%;
+// A picked-up card or a card picked for an action (its order is in the badge): raised most, solid accent outline.
+.placed.picked, .shown-fully.picked, .placed.chosen, .shown-fully.chosen {
+  --lift: -18%;
 
   ::ng-deep .card {
-    box-shadow: 0 0 0 3px var(--pick-glow, var(--accent, #ffc107)), 0 0 14px 4px var(--pick-glow, transparent), 0 10px 22px rgba(0, 0, 0, 0.4);
-  }
-}
-
-// Player actions (v0.38): a card picked for an action is raised a little (the component adds the lift to its
-// turn), outlined in the accent colour and carries its order in a round badge at its top corner.
-.placed.chosen, .shown-fully.chosen {
-  ::ng-deep .card {
-    box-shadow: 0 0 0 3px var(--accent, #ffc107), 0 10px 22px rgba(0, 0, 0, 0.4);
+    outline: 3px solid var(--table-accent, var(--accent, #ffc107));
+    box-shadow: 0 0 14px 4px var(--pick-glow, color-mix(in srgb, var(--table-accent, var(--accent, #ffc107)) 55%, transparent)), 0 10px 22px rgba(0, 0, 0, 0.4);
   }
 }
 
@@ -120,7 +128,7 @@
   padding: 0 5px;
   box-sizing: border-box;
   border-radius: 11px;
-  background: var(--accent, #ffc107);
+  background: var(--table-accent, var(--accent, #ffc107));
   color: var(--accent-contrast, #1a1a1a) !important;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
   font-size: 12px !important;

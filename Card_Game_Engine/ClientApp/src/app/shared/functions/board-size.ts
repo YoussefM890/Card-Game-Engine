@@ -10,7 +10,10 @@
  *   `biggerCards` names (the viewer's own hand, by default) fit their own, bigger space instead.
  */
 
-/** The game's board settings, as in its JSON (`board`). Null or missing fields = as before v0.39. */
+/**
+ * The game's board settings, as in its JSON (`board`). Fill the table is on unless the game says `fill: false`
+ * (v0.42; before, it was off unless the game said true); the other fields missing = the defaults.
+ */
 export interface BoardSettings {
   fill?: boolean | null;
   /** With fill: whose cells show bigger cards on each screen: only yours (default), your group's, or none. */
@@ -21,10 +24,10 @@ export interface BoardSettings {
 /** Keeps only the fields CGE knows, with known values; null when everything is as before. */
 export function normalizeBoard(value: any): BoardSettings | null {
   if (!value || typeof value !== 'object') return null;
-  const fill = value.fill === true;
+  const fill = value.fill !== false;
   const biggerCards = ['group', 'none'].includes(value.biggerCards) ? value.biggerCards : null;
   const bestHeld = ['upright', 'side'].includes(value.bestHeld) ? value.bestHeld : null;
-  if (!fill && !biggerCards && !bestHeld) return null;
+  if (fill && !biggerCards && !bestHeld) return null;
   return {fill, biggerCards, bestHeld};
 }
 
@@ -32,11 +35,21 @@ export function normalizeBoard(value: any): BoardSettings | null {
 export const COL_GAP = 8;
 export const ROW_GAP = 8;
 export const NAME_GAP = 22;
+/** A gap that holds a name keeps at least a line of the largest name text (12.5 px * 1.15) and its 5 px margin, however small the board. */
+export const NAME_MIN_GAP = 20;
 /** The largest square, in px of width (as before v0.39). */
 const MAX_SQUARE = 150;
-/** With fill: a square is at least card-shaped and at most twice as wide as it is high. */
-const MIN_ASPECT = 3 / 4;
+/**
+ * With fill: a square is at most twice as wide as it is high, and at most twice as high as wide (v0.42; before, at
+ * least card-shaped, which left an upright phone's height unused and its hands tiny).
+ */
+const MIN_ASPECT = 1 / 2;
 const MAX_ASPECT = 2;
+/**
+ * Low squares (a phone on its side, where the height is what is short) may be up to three times as wide as high:
+ * the width is spare there and the hands lying across need it. From SMALL_SQUARE down to half of it.
+ */
+const MAX_ASPECT_LOW = 3;
 /** Below this square height (px), the gaps shrink with it (a phone). */
 const SMALL_SQUARE = 60;
 /** With fill, the room of a row or column compared with a plain one: across bigger cards, and with nothing in it. */
@@ -129,7 +142,7 @@ function sizeTracks(cols: number, rows: number, board: BoardSettings | null | un
   const fill = board?.fill === true;
   const colGap = COL_GAP * gapScale;
   const rowGaps = Array.from({length: Math.max(0, rows - 1)},
-    (_, i) => gapUnder[i] ? Math.max(14, NAME_GAP * gapScale) : ROW_GAP * gapScale);
+    (_, i) => gapUnder[i] ? Math.max(NAME_MIN_GAP, NAME_GAP * gapScale) : ROW_GAP * gapScale);
   const freeW = Math.max(1, width - colGap * Math.max(0, cols - 1));
   const freeH = Math.max(1, height - rowGaps.reduce((a, b) => a + b, 0));
   const room = (bigger: boolean[] | undefined, empty: boolean[] | undefined) => (i: number) =>
@@ -147,8 +160,10 @@ function sizeTracks(cols: number, rows: number, board: BoardSettings | null | un
   } else {
     unitH = freeH / sumH;
     unitW = freeW / sumW;
-    // A square: at least card-shaped, at most twice as wide as high (the rest stays empty table)
-    if (unitW > unitH * MAX_ASPECT) unitW = unitH * MAX_ASPECT;
+    // A square: between twice as high as wide and twice as wide as high (the rest stays empty table)
+    const low = Math.min(1, Math.max(0, (SMALL_SQUARE - unitH) / (SMALL_SQUARE / 2)));
+    const maxAspect = MAX_ASPECT + (MAX_ASPECT_LOW - MAX_ASPECT) * low;
+    if (unitW > unitH * maxAspect) unitW = unitH * maxAspect;
     if (unitW < unitH * MIN_ASPECT) unitH = unitW / MIN_ASPECT;
   }
   const columns = colWeights.map(w => unitW * w);

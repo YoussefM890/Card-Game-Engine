@@ -1,6 +1,6 @@
 import {BoardSettings, normalizeBoard} from "../shared/functions/board-size";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
-import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, inject, DestroyRef} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, inject, DestroyRef, viewChild} from '@angular/core';
 import {GridComponent} from "../_reusable-components/grid/grid.component";
 import {MatIconButton} from "@angular/material/button";
 import {
@@ -77,6 +77,7 @@ import {MatSnackBar} from "@angular/material/snack-bar";
 import {LAYOUT_CHOICES} from "../_reusable-components/cell-cards/cell-layouts";
 import {cellAreas, corners} from "../shared/functions/cell-areas";
 import {RulesBoardComponent} from "./rules-board/rules-board.component";
+import {UnappliedDialogComponent} from "./unapplied-dialog.component";
 import {builderPictures, picturesFrom} from "../_reusable-components/card/card-visuals";
 import {toGamePictures} from "./namespace/classes/card-pictures";
 
@@ -110,7 +111,7 @@ interface SectionLink {
     RulesBoardComponent,
   ],
   templateUrl: './create-game.component.html',
-  styleUrl: './create-game.component.scss'
+  styleUrls: ['./create-game.component.scss', './create-game-pages.component.scss', './create-game-narrow.component.scss']
 })
 export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
@@ -233,9 +234,51 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  /** The pages with an Apply and Discard bar (the ones that keep edits until Apply). */
+  readonly applyPages: BuilderSection[] = ['players', 'variables', 'permissions', 'buttons', 'features'];
+  /** The current page has edits that were not applied. */
+  sectionDirty = false;
+  private readonly sectionHost = viewChild<SectionHostComponent>('sectionHost');
+
+  get hasApplyBar(): boolean {
+    return this.applyPages.includes(this.section) && !!this.sectionComponents[this.section] && !!this.sectionData;
+  }
+
+  /** A page link of the menu: asks first when the page has edits that were not applied. */
+  chooseSection(section: BuilderSection) {
+    this.afterUnapplied('leave this page', () => this.openSection(section));
+  }
+
+  /** Given to the top bar: its Play switch and Leave ask about unapplied edits first, like the menu does. */
+  readonly guardLeaving = (action: string, next: () => void) => this.afterUnapplied(action, next);
+
+  /** Runs `next` at once, or after the person decided about edits that were not applied (apply, drop, or stay). */
+  private afterUnapplied(action: string, next: () => void) {
+    if (!this.sectionDirty) {
+      next();
+      return;
+    }
+    this.dialog.open(UnappliedDialogComponent, {data: {page: this.sectionTitle, action}, autoFocus: 'first-tabbable'})
+      .afterClosed().subscribe(choice => {
+      if (choice === 'apply') {
+        this.pressApply();
+        if (!this.sectionDirty) next();
+      } else if (choice === 'drop') {
+        this.sectionDirty = false;
+        next();
+      }
+    });
+  }
+
+  /** Presses the page's own Apply (a page with a mistake in it stays, and shows it). */
+  pressApply() {
+    this.sectionHost()?.apply();
+  }
+
   /** Opens a builder page; dialog-based pages get their data now. */
   openSection(section: BuilderSection) {
     this.section = section;
+    this.sectionDirty = false;
     this.signalrService.rememberBuilderPage(section);
     this.sectionData = null;
     this.buildSectionData(section);
@@ -263,6 +306,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Discards the changes made on the current page. */
   discardSection() {
+    this.sectionDirty = false;
     this.buildSectionData(this.section);
   }
 
@@ -310,6 +354,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private buildSectionData(section: BuilderSection) {
+    this.sectionDirty = false;
     switch (section) {
       case 'players':
         this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
@@ -782,8 +827,10 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onSubmit() {
-    this.signalrService.markGameEdited(); // saved from the builder: it's the player's game now
-    this.signalrService.saveAndPlay();
+    this.afterUnapplied('save and play', () => {
+      this.signalrService.markGameEdited(); // saved from the builder: it's the player's game now
+      this.signalrService.saveAndPlay();
+    });
   }
 
   /** The small board beside the rules: which cell a position is. The creator can fold it away (kept on this device). */
@@ -1034,12 +1081,12 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   get previewMaxWidth(): string {
     const cols = this.widthControl.value || 1;
     const rows = this.heightControl.value || 1;
-    return `calc((100vh - 230px) * ${(0.75 * cols / rows).toFixed(3)})`;
+    return `calc((var(--vh100, 100vh) - 230px) * ${(0.75 * cols / rows).toFixed(3)})`;
   }
 
   /** The table's size settings (v0.39); every field at its default when the game has none. */
   get board(): BoardSettings {
-    return this.gameForm.get('board')?.value ?? {fill: false, biggerCards: null, bestHeld: null};
+    return this.gameForm.get('board')?.value ?? {fill: true, biggerCards: null, bestHeld: null};
   }
 
   /** Changes one table size setting; a game with them all at their defaults stores none (as before v0.39). */

@@ -19,7 +19,8 @@ interface Slot {
 @Component({
   selector: 'app-game-thumb',
   template: `
-    <div class="thumb" [class]="'table-' + table()" [class.has-pictures]="urls().length > 0" (mouseenter)="startFlipping()" (mouseleave)="stopFlipping()">
+    <div class="thumb" [class]="'table-' + table()" [class.has-pictures]="urls().length > 0" [class.flippable]="urls().length > 1"
+         (pointerenter)="onPointerEnter($event)" (pointerleave)="onPointerLeave($event)" (click)="next()">
       @if (urls().length) {
         @for (url of urls(); track url; let i = $index) {
           <img [src]="url" [class.shown]="i === shown()" alt="" draggable="false">
@@ -50,12 +51,13 @@ interface Slot {
     :host { display: block; }
     .thumb {
       position: relative;
-      aspect-ratio: 16 / 10;
+      aspect-ratio: 7 / 5;
       overflow: hidden;
       background: var(--table-surface, #1d5a3b);
       border-radius: inherit;
     }
-    .thumb.has-pictures { background: #161616; }
+    .thumb.has-pictures { background: var(--surface-2, #161616); }
+    .thumb.flippable { cursor: pointer; }
     img {
       position: absolute;
       inset: 0;
@@ -169,6 +171,22 @@ export class GameThumbComponent implements OnDestroy {
     }
     return slots;
   });
+
+  onPointerEnter(event: PointerEvent) {
+    if (event.pointerType === 'mouse') this.startFlipping();
+  }
+
+  onPointerLeave(event: PointerEvent) {
+    if (event.pointerType === 'mouse') this.stopFlipping();
+  }
+
+  /** One step to the next picture (a tap or click). */
+  next() {
+    if (this.urls().length < 2) return;
+    clearInterval(this.timer);
+    this.timer = undefined;
+    this.shown.set((this.shown() + 1) % this.urls().length);
+  }
 
   startFlipping() {
     if (this.urls().length < 2) return;

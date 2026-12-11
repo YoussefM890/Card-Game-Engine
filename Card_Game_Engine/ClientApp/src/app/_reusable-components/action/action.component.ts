@@ -14,7 +14,7 @@ import {getAvailableParameters} from "../_namespace/functions";
 import {ActionService} from "./namespace/action.service";
 import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
 import {SignalRService} from "../../shared/services/signalr.service";
-import {FormulaTextComponent} from "../../shared/components/formula-text/formula-text.component";
+import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
 
 @Component({
   selector: 'app-action',
@@ -23,7 +23,7 @@ import {FormulaTextComponent} from "../../shared/components/formula-text/formula
     MatFormFieldModule,
     MatSelectModule,
     ParameterComponent,
-    FormulaTextComponent,
+    ClampedSentenceComponent,
     MatIcon,
   ],
   templateUrl: './action.component.html',

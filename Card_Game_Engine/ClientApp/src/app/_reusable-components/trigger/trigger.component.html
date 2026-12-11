@@ -1,5 +1,5 @@
 <div [formGroup]="triggerForm()" class="trigger step-body">
-  <div class="sentence"><app-formula-text [text]="sentence || 'Choose when…'"></app-formula-text></div>
+  <div class="sentence"><app-clamped-sentence [text]="sentence || 'Choose when…'"></app-clamped-sentence></div>
   <div class="controls">
   <mat-form-field appearance="outline" class="compact-field trigger-select">
     <mat-select (selectionChange)="onTriggerChange()" formControlName="id" placeholder="Select trigger...">

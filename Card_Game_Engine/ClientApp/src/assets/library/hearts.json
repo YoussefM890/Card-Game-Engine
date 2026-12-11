@@ -201,7 +201,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Pass 3 cards to the left: click them in your hand."
+                  "value": "Pass 3 cards to the left: pick them in your hand."
                 },
                 {
                   "id": 18,
@@ -262,7 +262,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Pass 3 cards to the right: click them in your hand."
+                  "value": "Pass 3 cards to the right: pick them in your hand."
                 },
                 {
                   "id": 18,
@@ -323,7 +323,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Pass 3 cards across the table: click them in your hand."
+                  "value": "Pass 3 cards across the table: pick them in your hand."
                 },
                 {
                   "id": 18,
@@ -506,6 +506,19 @@
         {
           "id": 11,
           "parameters": []
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": ""
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
         }
       ],
       "rules": [
@@ -1037,7 +1050,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Suit:31] = Hearts"
+                  "value": "[Suit:31] = Hearts and [Hearts Broken] = No"
                 }
               ]
             }
@@ -1053,6 +1066,23 @@
                 {
                   "id": 9,
                   "value": "Yes"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Lead hearts from now on"
+                },
+                {
+                  "id": 18,
+                  "value": "Hearts are broken"
+                },
+                {
+                  "id": 19,
+                  "value": "3"
                 }
               ]
             }
@@ -1171,7 +1201,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Suit:23] = Hearts"
+                  "value": "[Suit:23] = Hearts and [Hearts Broken] = No"
                 }
               ]
             }
@@ -1187,6 +1217,23 @@
                 {
                   "id": 9,
                   "value": "Yes"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Lead hearts from now on"
+                },
+                {
+                  "id": 18,
+                  "value": "Hearts are broken"
+                },
+                {
+                  "id": 19,
+                  "value": "3"
                 }
               ]
             }
@@ -1305,7 +1352,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Suit:17] = Hearts"
+                  "value": "[Suit:17] = Hearts and [Hearts Broken] = No"
                 }
               ]
             }
@@ -1321,6 +1368,23 @@
                 {
                   "id": 9,
                   "value": "Yes"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Lead hearts from now on"
+                },
+                {
+                  "id": 18,
+                  "value": "Hearts are broken"
+                },
+                {
+                  "id": 19,
+                  "value": "3"
                 }
               ]
             }
@@ -1439,7 +1503,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Suit:25] = Hearts"
+                  "value": "[Suit:25] = Hearts and [Hearts Broken] = No"
                 }
               ]
             }
@@ -1455,6 +1519,23 @@
                 {
                   "id": 9,
                   "value": "Yes"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "Lead hearts from now on"
+                },
+                {
+                  "id": 18,
+                  "value": "Hearts are broken"
+                },
+                {
+                  "id": 19,
+                  "value": "3"
                 }
               ]
             }
@@ -2736,7 +2817,7 @@
     {
       "id": -1,
       "name": "Pass 3 cards",
-      "description": "Click the 3 cards you pass, then press this",
+      "description": "Pick the 3 cards you pass, then press this",
       "visibleTo": [
         -1
       ],
@@ -2752,7 +2833,7 @@
           ],
           "min": 3,
           "max": 3,
-          "prompt": "Click the 3 cards you pass ({[Passing]}), then press Pass 3 cards"
+          "prompt": "Pick 3 cards to pass ({[Passing]})"
         }
       ],
       "alwaysConfirm": true
@@ -2760,7 +2841,7 @@
     {
       "id": -2,
       "name": "Pass 3 cards",
-      "description": "Click the 3 cards you pass, then press this",
+      "description": "Pick the 3 cards you pass, then press this",
       "visibleTo": [
         -2
       ],
@@ -2776,7 +2857,7 @@
           ],
           "min": 3,
           "max": 3,
-          "prompt": "Click the 3 cards you pass ({[Passing]}), then press Pass 3 cards"
+          "prompt": "Pick 3 cards to pass ({[Passing]})"
         }
       ],
       "alwaysConfirm": true
@@ -2784,7 +2865,7 @@
     {
       "id": -3,
       "name": "Pass 3 cards",
-      "description": "Click the 3 cards you pass, then press this",
+      "description": "Pick the 3 cards you pass, then press this",
       "visibleTo": [
         -3
       ],
@@ -2800,7 +2881,7 @@
           ],
           "min": 3,
           "max": 3,
-          "prompt": "Click the 3 cards you pass ({[Passing]}), then press Pass 3 cards"
+          "prompt": "Pick 3 cards to pass ({[Passing]})"
         }
       ],
       "alwaysConfirm": true
@@ -2808,7 +2889,7 @@
     {
       "id": -4,
       "name": "Pass 3 cards",
-      "description": "Click the 3 cards you pass, then press this",
+      "description": "Pick the 3 cards you pass, then press this",
       "visibleTo": [
         -4
       ],
@@ -2824,7 +2905,7 @@
           ],
           "min": 3,
           "max": 3,
-          "prompt": "Click the 3 cards you pass ({[Passing]}), then press Pass 3 cards"
+          "prompt": "Pick 3 cards to pass ({[Passing]})"
         }
       ],
       "alwaysConfirm": true

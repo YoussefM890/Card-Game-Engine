@@ -4,7 +4,7 @@
 }
 
 .rule {
-  padding: 14px 92px 16px 16px;
+  padding: 14px 104px 16px 16px;
   border-radius: var(--radius-lg);
   background: var(--surface-1);
   border: 1px solid var(--border);
@@ -16,7 +16,7 @@
   }
 
   &.inner {
-    padding: 10px 70px 12px 12px;
+    padding: 10px 82px 12px 12px;
     background: transparent;
     border: 0;
   }
@@ -175,7 +175,7 @@
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  padding: 8px 64px 8px 4px;
+  padding: 8px 78px 8px 4px;
   border-radius: var(--radius-sm);
 
   &:hover {
@@ -204,15 +204,19 @@
 }
 
 .drag-handle {
-  padding-top: 4px;
+  padding-top: 3px;
   color: var(--cat-block-text);
-  opacity: 0.45;
+  opacity: 0.8;
   cursor: grab;
 
+  &:hover {
+    opacity: 1;
+  }
+
   mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
   }
 }
 
@@ -227,13 +231,13 @@
   right: 6px;
   display: flex;
   gap: 2px;
-  opacity: 0.55;
+  opacity: 0.85;
   transition: opacity var(--transition-fast);
 }
 
 .mini-btn {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -244,9 +248,9 @@
   cursor: pointer;
 
   mat-icon {
-    font-size: 16px;
-    width: 16px;
-    height: 16px;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
   }
 
   &:hover {
@@ -368,5 +372,44 @@
   &.on {
     border-color: var(--accent);
     color: var(--accent);
+  }
+}
+
+// A phone (upright): the rule's copy and delete buttons take the top right corner of the head, and a step's sit under
+// its text, so the texts keep the whole width.
+@media (max-width: 600px) {
+  .rule {
+    padding: 12px 10px 14px;
+
+    &.inner {
+      padding: 8px 8px 10px;
+    }
+  }
+
+  .rule:not(.inner) > .rule-head {
+    flex-wrap: wrap;
+    padding-right: 72px;
+
+    .rule-description {
+      flex: 1 1 140px;
+    }
+  }
+
+  .step-group {
+    gap: 8px;
+    padding: 8px 8px 8px 10px;
+  }
+
+  .keyword {
+    width: 36px;
+  }
+
+  .step, .inner-rule {
+    padding: 8px 4px 42px;
+  }
+
+  .step-buttons {
+    top: auto;
+    bottom: 4px;
   }
 }

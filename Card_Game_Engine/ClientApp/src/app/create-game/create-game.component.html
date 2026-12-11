@@ -1,19 +1,25 @@
 <div class="builder">
-  <app-nav [parentComponent]="'create-game'">
+  <app-nav [guard]="guardLeaving" [parentComponent]="'create-game'">
     <div class="builder-bar">
       <label class="visually-hidden" for="game-name">Game name</label>
       <input [formControl]="nameControl" class="game-name" id="game-name" maxlength="60" placeholder="Untitled game">
       <button (click)="openSection('checks')" [class.bad]="hasCheckErrors" [class.ok]="checks && checkProblems === 0"
-              [class.warn]="checkProblems > 0 && !hasCheckErrors" class="check-pill hide-mobile">
+              [class.warn]="checkProblems > 0 && !hasCheckErrors" [attr.aria-label]="checkProblems > 0 ? checkProblems + (checkProblems === 1 ? ' check' : ' checks') + ' to look at' : 'Game checks'"
+              class="check-pill hide-mobile">
         <mat-icon>{{ checking ? 'hourglass_empty' : checkProblems === 0 ? 'check_circle' : hasCheckErrors ? 'error' : 'warning' }}</mat-icon>
-        @if (checking && !checks) {
-          Checking…
-        } @else if (!checks) {
-          Check
-        } @else if (checkProblems === 0) {
-          All good
-        } @else {
-          {{ checkProblems }} {{ checkProblems === 1 ? 'check' : 'checks' }} to look at
+        <span class="pill-text">
+          @if (checking && !checks) {
+            Checking…
+          } @else if (!checks) {
+            Check
+          } @else if (checkProblems === 0) {
+            All good
+          } @else {
+            {{ checkProblems }} {{ checkProblems === 1 ? 'check' : 'checks' }} to look at
+          }
+        </span>
+        @if (checkProblems > 0) {
+          <span class="pill-count">{{ checkProblems }}</span>
         }
       </button>
       <span class="flex-spacer"></span>
@@ -26,7 +32,7 @@
         <span class="hide-mobile">Library</span>
       </button>
       @if (library.canAdd()) {
-        <button (click)="addToLibrary()" class="bar-btn" matTooltip="Add this game to the library (development server only)">
+        <button (click)="addToLibrary()" aria-label="Add this game to the library" class="bar-btn dev-only" matTooltip="Add this game to the library (development server only)">
           <mat-icon>library_add</mat-icon>
         </button>
       }
@@ -42,10 +48,13 @@
       @for (group of sectionGroups; track group.title) {
         <div class="group-title">{{ group.title }}</div>
         @for (link of group.links; track link.id) {
-          <button (click)="openSection(link.id)" [attr.aria-current]="section === link.id ? 'page' : null"
+          <button (click)="chooseSection(link.id)" [attr.aria-current]="section === link.id ? 'page' : null" [attr.aria-label]="link.label" [title]="link.label"
                   [class.active]="section === link.id" class="section-link">
             <mat-icon>{{ link.icon }}</mat-icon>
             <span class="label">{{ link.label }}</span>
+            @if (sectionDirty && section === link.id) {
+              <span aria-label="Changes not applied yet" class="dirty-dot" title="Changes not applied yet"></span>
+            }
             @if (link.count) {
               <span class="count">{{ link.count }}</span>
             }
@@ -54,11 +63,14 @@
       }
       <span class="flex-spacer"></span>
       @for (link of bottomLinks; track link.id) {
-        <button (click)="openSection(link.id)" [attr.aria-current]="section === link.id ? 'page' : null"
+        <button (click)="chooseSection(link.id)" [attr.aria-current]="section === link.id ? 'page' : null" [attr.aria-label]="link.label" [title]="link.label"
                 [class.active]="section === link.id" [class.warn-link]="link.id === 'checks' && checkProblems > 0"
                 class="section-link">
           <mat-icon>{{ link.icon }}</mat-icon>
           <span class="label">{{ link.label }}</span>
+          @if (sectionDirty && section === link.id) {
+            <span aria-label="Changes not applied yet" class="dirty-dot" title="Changes not applied yet"></span>
+          }
           @if (link.id === 'checks' && checkProblems > 0) {
             <span class="count">{{ checkProblems }}</span>
           } @else if (link.count) {
@@ -68,7 +80,7 @@
       }
     </nav>
 
-    <main class="page">
+    <main [class.with-ai]="aiOpen" class="page">
       <header class="page-header">
         <h1>{{ sectionTitle }}</h1>
         @switch (section) {
@@ -76,8 +88,8 @@
             <p>Each rule runs when its trigger happens, top to bottom. Drag a rule to reorder it.</p>
             <button (click)="toggleRulesBoard()" [attr.aria-pressed]="showRulesBoard" [class.on]="showRulesBoard"
                     class="ghost-btn" matTooltip="A small board beside the rules: point at a position or a formula and its cells light up">
-              <mat-icon>grid_on</mat-icon>
-              Board
+              <mat-icon>{{ showRulesBoard ? 'grid_on' : 'grid_off' }}</mat-icon>
+              Board: {{ showRulesBoard ? 'open' : 'closed' }}
             </button>
           }
           @case ('board') {
@@ -95,12 +107,6 @@
           @case ('import') {
             <p>Load a game from JSON, or copy this one to share it.</p>
           }
-        }
-        @if (sectionComponents[section] && section !== 'checks' && section !== 'import') {
-          <button (click)="discardSection()" class="ghost-btn" matTooltip="Undo the changes on this page since the last Apply">
-            <mat-icon>undo</mat-icon>
-            Discard changes
-          </button>
         }
       </header>
 
@@ -124,11 +130,11 @@
                   <div class="rule-content">
                     <app-rule [ruleForm]="convertToFormGroup(ruleCtrl)"></app-rule>
                     <div class="rule-action-buttons">
-                      <button (click)="duplicateRule(i)" aria-label="Duplicate rule" mat-icon-button
+                      <button (click)="duplicateRule(i)" aria-label="Duplicate rule" class="row-icon-btn" mat-icon-button
                               matTooltip="Duplicate rule">
                         <mat-icon>content_copy</mat-icon>
                       </button>
-                      <button (click)="removeRule(i)" aria-label="Delete rule" class="remove-btn" mat-icon-button
+                      <button (click)="removeRule(i)" aria-label="Delete rule" class="remove-btn row-icon-btn remove" mat-icon-button
                               matTooltip="Delete rule">
                         <mat-icon>delete_outline</mat-icon>
                       </button>
@@ -144,7 +150,7 @@
                 </div>
               }
             </div>
-            <button (click)="addRule()" class="add-rule-btn" type="button">
+            <button (click)="addRule()" class="add-rule-btn add-pill" type="button">
               <mat-icon>add</mat-icon>
               New rule
             </button>
@@ -379,8 +385,9 @@
         @default {
           @if (sectionComponents[section] && sectionData) {
             <div class="section-page">
-              <app-section-host (closed)="onSectionClosed($event)" [component]="sectionComponents[section]"
-                                [data]="sectionData"></app-section-host>
+              <app-section-host #sectionHost (closed)="onSectionClosed($event)" (dirty)="sectionDirty = $event"
+                                [component]="sectionComponents[section]" [data]="sectionData"
+                                [track]="applyPages.includes(section)"></app-section-host>
             </div>
           } @else {
             <div class="empty-hint">
@@ -390,10 +397,31 @@
           }
         }
       }
+
+      @if (hasApplyBar) {
+        <div class="apply-bar" role="group" aria-label="Apply or discard this page's changes">
+          <span [class.shown]="sectionDirty" aria-live="polite" class="apply-note">
+            @if (sectionDirty) {
+              <span class="dirty-dot"></span> Not applied yet
+            } @else {
+              Nothing to apply
+            }
+          </span>
+          <button (click)="discardSection()" [disabled]="!sectionDirty" class="ghost-btn"
+                  matTooltip="Undo the changes you made on this page and not applied yet">
+            <mat-icon>undo</mat-icon>
+            Discard changes
+          </button>
+          <button (click)="pressApply()" [disabled]="!sectionDirty" class="bar-btn primary apply-main">
+            <mat-icon>check</mat-icon>
+            <span>Apply</span>
+          </button>
+        </div>
+      }
     </main>
 
     @if (aiOpen) {
-      <aside aria-label="Ask AI" class="ai-panel">
+      <aside (keydown.escape)="toggleAi()" aria-label="Ask AI" class="ai-panel">
         <div class="ai-panel-header">
           <mat-icon>auto_awesome</mat-icon>
           <h2>Ask AI</h2>

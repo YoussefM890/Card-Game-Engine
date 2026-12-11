@@ -1,5 +1,6 @@
-import {Component, EventEmitter, HostBinding, inject, Input, Output} from '@angular/core';
+import {Component, EventEmitter, HostBinding, inject, Input, Output, signal} from '@angular/core';
 import {MatIcon} from "@angular/material/icon";
+import {MatTooltip} from "@angular/material/tooltip";
 import {GridComponent} from "../../_reusable-components/grid/grid.component";
 import {GridItem} from "../namespace/classes/grid-item";
 import {CssStyle} from "../../shared/models/classes/css-style";
@@ -13,7 +14,7 @@ import {BoardHighlightService} from "../../shared/services/board-highlight.servi
  */
 @Component({
   selector: 'app-rules-board',
-  imports: [GridComponent, MatIcon],
+  imports: [GridComponent, MatIcon, MatTooltip],
   templateUrl: './rules-board.component.html',
   styleUrl: './rules-board.component.scss'
 })
@@ -32,6 +33,13 @@ export class RulesBoardComponent {
   /** The AI panel is open beside the rules: the board floats, left of the panel. */
   @HostBinding('class.beside-ai') @Input() besideAi = false;
   @Output() closed = new EventEmitter<void>();
+
+  /** Open (true) or folded into a small tab (false). Only matters while the board floats over the page. */
+  readonly open = signal(false);
+
+  @HostBinding('class.folded') get folded(): boolean {
+    return !this.open();
+  }
 
   /** A value with cells is being pointed at: the other cells fade. */
   @HostBinding('class.pointing') get pointing(): boolean {

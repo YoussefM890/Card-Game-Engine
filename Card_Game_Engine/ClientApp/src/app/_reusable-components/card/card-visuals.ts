@@ -184,9 +184,19 @@ export function buildFaceElement(look: CardLook, face: string): HTMLElement {
   return el;
 }
 
+/**
+ * The game's own card back, or null without one. A player who picked a back for themselves (Look & feel) sees
+ * that one at a table instead: "Game's choice" there is what shows the deck's own back. The builder's pages and
+ * the Decks gallery always show the deck's own, since they show the game as it was made.
+ */
+export function ownBackOf(pictures: GamePictures, playerPickedBack: boolean): string | null {
+  if (playerPickedBack && pictures === roomPictures()) return null;
+  return pictures.back ? pictures.items[pictures.back] ?? null : null;
+}
+
 /** The game's own card back as an element (for a card drawn outside the card component), or null without one. */
-export function buildOwnBackElement(pictures: GamePictures = gamePictures()): HTMLElement | null {
-  const source = pictures.back ? pictures.items[pictures.back] : null;
+export function buildOwnBackElement(playerPickedBack: boolean, pictures: GamePictures = gamePictures()): HTMLElement | null {
+  const source = ownBackOf(pictures, playerPickedBack);
   if (!source) return null;
   const img = document.createElement('img');
   img.src = source;

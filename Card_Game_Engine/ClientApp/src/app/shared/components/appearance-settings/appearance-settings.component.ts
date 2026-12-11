@@ -21,20 +21,21 @@ import {SoundService} from '../../services/sound.service';
         <mat-slide-toggle (change)="setReduceMotion($event.checked)" [checked]="!!choice.reduceMotion">
           Reduce motion (no card animations)
         </mat-slide-toggle>
-        <mat-slide-toggle (change)="setShowHoveredCard($event.checked)" [checked]="!!choice.showHoveredCard"
-                          title="In a hand, row or column of overlapping cards, the card under your mouse is drawn over its neighbours so you see all of it.">
+        <mat-slide-toggle (change)="setShowHoveredCard($event.checked)" [checked]="!!choice.showHoveredCard">
           Show the card I point at fully
         </mat-slide-toggle>
+        <small class="help">In a hand, row or column of overlapping cards, the card under your pointer is drawn over its neighbours so you see all of it.</small>
       </div>
       <div class="names">
         <span class="names-title">Cell names on the table</span>
         <div aria-label="Cell names on the table" class="names-buttons" role="radiogroup">
           @for (option of cellNames; track option.id) {
             <button (click)="setCellNames(option.id)" [attr.aria-checked]="(choice.cellNames ?? 'always') === option.id"
-                    [class.active]="(choice.cellNames ?? 'always') === option.id" [title]="option.help" role="radio"
+                    [class.active]="(choice.cellNames ?? 'always') === option.id" [attr.aria-label]="option.name + ': ' + option.help" role="radio"
                     type="button">{{ option.name }}</button>
           }
         </div>
+        <small class="help names-help">{{ cellNamesHelp() }}</small>
       </div>
       <div class="sound">
         <span class="section-title">Sound</span>
@@ -44,24 +45,26 @@ import {SoundService} from '../../services/sound.service';
         @if (sound.hasSounds() !== false) {
         <div class="sound-row">
           <mat-slide-toggle (change)="sound.change({sounds: $event.checked})" [checked]="sound.settings().sounds"
-                            title="Cards sliding, landing and being shuffled, your move coming up, messages.">
+                            >
             Sounds
           </mat-slide-toggle>
           <input (input)="setVolume('volume', $event)" [disabled]="!sound.settings().sounds"
                  [value]="sound.settings().volume * 100" aria-label="Sounds volume" max="100" min="0" step="5"
                  type="range">
         </div>
+        <small class="help">Cards sliding, landing and being shuffled, your move coming up, messages.</small>
         }
         @if (sound.hasMusic() !== false) {
         <div class="sound-row">
           <mat-slide-toggle (change)="sound.change({music: $event.checked})" [checked]="sound.settings().music"
-                            title="One quiet tune at the table. It stops when you leave the table or the page.">
+                            >
             Music
           </mat-slide-toggle>
           <input (input)="setVolume('musicVolume', $event)" [disabled]="!sound.settings().music"
                  [value]="sound.settings().musicVolume * 100" aria-label="Music volume" max="100" min="0" step="5"
                  type="range">
         </div>
+        <small class="help">One quiet tune at the table. It stops when you leave the table or the page.</small>
         }
         @if (sound.settings().muted && (sound.hasSounds() || sound.hasMusic())) {
           <p class="hint">Sound is muted (the speaker button at the top). Switching one on here unmutes it.</p>
@@ -161,10 +164,30 @@ import {SoundService} from '../../services/sound.service';
       opacity: 0.4;
     }
 
+    .help {
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    // Done stays in view while the choices scroll.
     .actions {
+      position: sticky;
+      bottom: -20px;
+      z-index: 1;
       display: flex;
       justify-content: flex-end;
       gap: 8px;
+      padding: 10px 0 12px;
+      margin-bottom: -8px;
+      background: var(--surface-1);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (pointer: coarse) {
+      .actions button {
+        min-height: 44px;
+      }
     }
   `]
 })
@@ -179,6 +202,12 @@ export class AppearanceSettingsComponent {
     this.choice = this.themeService.playerChoice;
     // Finds out whether this build has sounds at all
     void this.sound.prepare();
+  }
+
+  /** What the picked "Cell names" choice does (shown as text: a finger can't hover). */
+  cellNamesHelp(): string {
+    const id = this.choice.cellNames ?? 'always';
+    return this.cellNames.find(o => o.id === id)?.help ?? '';
   }
 
   setVolume(which: 'volume' | 'musicVolume', event: Event) {

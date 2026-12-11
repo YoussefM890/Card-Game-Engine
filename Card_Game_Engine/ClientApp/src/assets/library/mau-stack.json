@@ -1256,7 +1256,15 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} picks {[Current Colour]}"
+                  "value": "{[Current Colour]}!"
+                },
+                {
+                  "id": 19,
+                  "value": "4"
+                },
+                {
+                  "id": 30,
+                  "value": "[Turn]"
                 }
               ]
             }
@@ -1859,11 +1867,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "Seat 1: Mau!"
+              "value": "Mau!"
             },
             {
               "id": 19,
-              "value": "1"
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "Seat 1"
             }
           ]
         }
@@ -1902,11 +1914,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "Seat 2: Mau!"
+              "value": "Mau!"
             },
             {
               "id": 19,
-              "value": "1"
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "Seat 2"
             }
           ]
         }
@@ -1945,11 +1961,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "Seat 3: Mau!"
+              "value": "Mau!"
             },
             {
               "id": 19,
-              "value": "1"
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "Seat 3"
             }
           ]
         }
@@ -1988,11 +2008,15 @@
           "parameters": [
             {
               "id": 9,
-              "value": "Seat 4: Mau!"
+              "value": "Mau!"
             },
             {
               "id": 19,
-              "value": "1"
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "Seat 4"
             }
           ]
         }

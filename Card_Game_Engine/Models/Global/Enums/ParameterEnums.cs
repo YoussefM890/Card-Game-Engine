@@ -57,4 +57,5 @@ public enum ActionParameterEnum
     Question = 27,
     Default = 28,
     AnsweredBy = 29,
+    Speaker = 30,
 }

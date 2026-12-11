@@ -86,6 +86,8 @@ export interface ResolvedAppearance {
   theme: ThemeOption;
   table: string;
   cardBack: string;
+  /** The player picked a card back for themselves: at a table it also replaces a deck's own back (v0.42). */
+  cardBackPicked: boolean;
   cardFace: string;
   animationSpeed: string;
   reduceMotion: boolean;
@@ -170,6 +172,7 @@ export class ThemeService {
       theme,
       table: pick(TABLES, player.table, game?.table) ?? theme.table,
       cardBack: pick(CARD_BACKS, player.cardBack, game?.cardBack) ?? DEFAULT_CARD_BACK,
+      cardBackPicked: !!pick(CARD_BACKS, player.cardBack),
       cardFace: pick(CARD_FACES, player.cardFace, game?.cardFace) ?? DEFAULT_CARD_FACE,
       animationSpeed: pick(ANIMATION_SPEEDS, player.animationSpeed, game?.animationSpeed) ?? 'normal',
       reduceMotion: !!player.reduceMotion,

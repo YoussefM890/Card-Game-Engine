@@ -1,6 +1,14 @@
+<!-- Floating (a laptop, or the AI panel open): the board folds into this small tab, and opens when it is pressed -->
+<button (click)="open.set(true)" aria-label="Open the board" class="tab" type="button">
+  <mat-icon>grid_on</mat-icon>
+  <span>Board</span>
+</button>
 <div class="head">
   <span class="title">Board</span>
   <span class="hint">Point at a position to see its cells</span>
+  <button (click)="open.set(false)" aria-label="Fold the board into a tab" class="fold" matTooltip="Fold into a tab" type="button">
+    <mat-icon>expand_more</mat-icon>
+  </button>
   <button (click)="closed.emit()" aria-label="Hide the board" class="close" type="button">
     <mat-icon>close</mat-icon>
   </button>

@@ -34,10 +34,13 @@
   color: var(--gray-700);
   overflow: hidden;
 
-  &:hover {
-    border-color: var(--primary-300);
-    box-shadow: var(--shadow-md);
-    z-index: 1;
+  // Hover styles only where there is a real hover: a tapped cell must not stay lit on a phone.
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--primary-300);
+      box-shadow: var(--shadow-md);
+      z-index: 1;
+    }
   }
 
   span {
@@ -151,9 +154,11 @@
   filter: grayscale(0.8);
   cursor: not-allowed;
 
-  &:hover {
-    border-color: var(--gray-200);
-    box-shadow: var(--shadow-sm);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--gray-200);
+      box-shadow: var(--shadow-sm);
+    }
   }
 }
 
@@ -176,150 +181,8 @@
   text-shadow: none !important;
 }
 
-// ---- Play: the board drawn on the table ----
-.grid-container.on-table {
-  column-gap: 8px;
-  row-gap: 22px;
-  padding: 0;
+// The table's look (.on-table: slots, lifted cards, cell names) is in grid-table.component.scss.
 
-  .grid-item {
-    border: 0;
-    box-shadow: none;
-    background: transparent;
-    overflow: visible;
-    color: var(--table-ink);
-
-    &.empty {
-      border: 1.5px dashed var(--table-slot-border);
-      background: var(--table-slot);
-      border-radius: 10px;
-
-      // A cell with no name and no card is just space on the table.
-      &:not(.labeled) {
-        border-color: transparent;
-        background: rgba(255, 255, 255, 0.025);
-      }
-    }
-
-    &:hover {
-      box-shadow: none;
-      border-color: var(--table-ink-muted);
-    }
-
-    &.movable:not(.empty) app-card {
-      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
-    }
-
-    &.arriving app-card {
-      visibility: hidden;
-    }
-
-    // Player actions (v0.38): a cell that can be picked glows like a card that can be picked up.
-    &.pick-cell {
-      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55), 0 0 12px 3px rgba(255, 255, 255, 0.22);
-      border-radius: 10px;
-    }
-
-    // A pile's picked card: raised a little towards the viewer and outlined in the accent colour.
-    &.top-chosen app-card {
-      translate: 0 -8%;
-      scale: 1.06;
-      transition: translate 0.15s ease, scale 0.15s ease;
-
-      ::ng-deep .card {
-        box-shadow: 0 0 0 3px var(--accent, #ffc107), 0 10px 22px rgba(0, 0, 0, 0.4);
-      }
-    }
-
-    // A picked cell: an accent outline round the whole cell.
-    &.cell-chosen {
-      outline: 3px solid var(--accent, #ffc107);
-      outline-offset: 2px;
-      border-radius: 10px;
-    }
-
-  }
-
-  .grid-item.blocked {
-    opacity: 0.25;
-  }
-
-  // ---- Cell names (cell-names.ts): one element per cell or group, laid over it. The text sits inside an empty
-  // cell, or on a strip just outside a cell that holds cards. Its sizes are in units of the cell (a container).
-  .cell-name {
-    position: relative;
-    min-width: 0;
-    min-height: 0;
-    container-type: size;
-    pointer-events: none;
-    color: var(--table-ink-muted);
-    font-weight: 600;
-    line-height: 1.15;
-    text-align: center;
-  }
-
-  .name-box {
-    position: absolute;
-    display: flex;
-    justify-content: center;
-  }
-
-  .name-text {
-    min-width: 0;
-    // Lines break between words only: a word is never cut in two
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  }
-
-  .cell-name.inside .name-box {
-    inset: 5%;
-    align-items: center;
-  }
-
-  // A cell too small for readable text (a big board on a phone) shows no name; its strip, outside it, stays
-  @container (max-width: 31px) {
-    .cell-name.inside .name-box {
-      display: none;
-    }
-  }
-
-  // Under the cell (also every cell in the middle of the table)
-  .cell-name.below .name-box {
-    top: 100%;
-    left: -4px;
-    right: -4px;
-    margin-top: 5px;
-    align-items: flex-start;
-  }
-
-  // Over a cell on the table's top edge
-  .cell-name.above .name-box {
-    bottom: 100%;
-    left: -4px;
-    right: -4px;
-    margin-bottom: 5px;
-    align-items: flex-end;
-  }
-
-  // Beside a cell on the table's left or right edge, turned like that seat's cards
-  .cell-name.left .name-box, .cell-name.right .name-box {
-    top: 0;
-    bottom: 0;
-    writing-mode: vertical-rl;
-    align-items: flex-start;
-  }
-
-  .cell-name.left .name-box {
-    right: 100%;
-    // A fan's tilted cards reach a little past their cell
-    margin-right: 10px;
-    transform: rotate(180deg);
-  }
-
-  .cell-name.right .name-box {
-    left: 100%;
-    margin-left: 10px;
-  }
-}
 
 // Merged cells span several squares: no fixed card shape, the cell fills its rectangle.
 .grid-item.merged {

@@ -23,9 +23,11 @@ import {UserInfo} from "../shared/models/classes/user-info";
 import {NavComponent} from "../_reusable-components/nav/nav.component";
 import {generateGridDimensionsFromHeight} from "../_reusable-components/grid/namespace/functions";
 import {boardTracks, BoardTracks, tableCardHeight, trackContent} from "../shared/functions/board-size";
-import {rowsWithNamesUnder} from "../_reusable-components/grid/cell-names";
+import {namesOutside, rowsWithNamesUnder} from "../_reusable-components/grid/cell-names";
 import {Subscription} from "rxjs";
 import {MatDialog} from "@angular/material/dialog";
+import {MatSnackBar} from "@angular/material/snack-bar";
+import {copyToClipboard} from "../shared/functions/global";
 import {
   PlayerAssignmentDialogComponent
 } from "../shared/components/player-assignment-dialog/player-assignment-dialog.component";
@@ -46,15 +48,22 @@ import {TablePanelDirective, TablePanelsComponent} from "./table-panels/table-pa
 import {TablePanelsService} from "../shared/services/table-panels.service";
 import {VariableScopeEnum} from "../create-game/namespace/classes/variable";
 import {AskFieldComponent} from "./ask-field/ask-field.component";
+import {MessageTextComponent} from "./game-messages/message-text.component";
+import {SeatPlatesComponent} from "./seat-plates/seat-plates.component";
 import {AskField, QuestionView} from "./namespace/classes/game";
 
-/** Room over the board-wrap's padding for a top cell's name strip (px). */
+/** Room beside the board for a name drawn outside it: over or under a row, and beside a side seat's cells (px). */
 const NAME_STRIP = 22;
+/** A strip that holds a seat plate (a little taller than a name) */
+const PLATE_STRIP = 26;
+const NAME_STRIP_SIDE = 26;
+const NAME_STRIP_EDGE = 16;
 
 @Component({
   selector: 'app-play-game',
   imports: [
     GameMessagesComponent,
+    SeatPlatesComponent,
     GridComponent,
     NgStyle,
     MatTooltip,
@@ -66,9 +75,10 @@ const NAME_STRIP = 22;
     TablePanelsComponent,
     TablePanelDirective,
     AskFieldComponent,
+    MessageTextComponent,
   ],
   templateUrl: './play-game.component.html',
-  styleUrls: ['./play-game.component.scss', './play-game-panels.scss', './play-game-asking.scss']
+  styleUrls: ['./play-game.component.scss', './play-game-panels.scss', './play-game-asking.scss', './play-game-phone.scss', './play-game-lobby.scss']
 })
 export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
@@ -80,6 +90,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private cdr = inject(ChangeDetectorRef);
   private clock = inject(AnimationClockService);
   private sound = inject(SoundService);
+  private snackbar = inject(MatSnackBar);
   /** v0.40: full screen and where the panels sit (the player's own choice). */
   readonly panels = inject(TablePanelsService);
 
@@ -115,6 +126,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   /** The game has values shared by everyone (game or team): they get a Variables panel of their own (v0.40). */
   get hasSharedVariables(): boolean {
     return !!this.game?.variables?.some(v => v.scope !== VariableScopeEnum.Player);
+  }
+
+  /** v0.42: the game has hands that belong to one player: the table draws a plate for each (seat-plates). */
+  get showPlates(): boolean {
+    return !!this.game?.started && this.grid.some(cell => cell.ownerId != null);
   }
 
   /** v0.39: each row's and column's size on this screen (board-size.ts). */
@@ -185,6 +201,33 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private feedId = 0;
 
   @ViewChild('tableEl') tableEl: ElementRef<HTMLElement>;
+
+  /**
+   * The turn banner's bottom edge, given to the table as --turn-bottom (v0.42): the game's messages are laid
+   * under the banner, however many lines it takes, so neither hides the other.
+   */
+  private bannerObserver: ResizeObserver | null = null;
+  /** The message ribbon's bottom edge in px from the table's top, 0 without one: the board starts under it. */
+  private ribbonBottom = 0;
+
+  onRibbon(bottom: number) {
+    if (bottom === this.ribbonBottom) return;
+    this.ribbonBottom = bottom;
+    this.positionGrid();
+  }
+
+  @ViewChild('turnBanner') set turnBanner(banner: ElementRef<HTMLElement> | undefined) {
+    this.bannerObserver?.disconnect();
+    this.bannerObserver = null;
+    if (!banner || typeof ResizeObserver === 'undefined') {
+      this.tableEl?.nativeElement.style.removeProperty('--turn-bottom');
+      return;
+    }
+    const el = banner.nativeElement;
+    this.bannerObserver = new ResizeObserver(() =>
+      this.tableEl?.nativeElement.style.setProperty('--turn-bottom', `${el.offsetTop + el.offsetHeight}px`));
+    this.bannerObserver.observe(el);
+  }
   private resizeObserver: ResizeObserver | null = null;
   private readonly motionPlayer = new CardMotionPlayer(() => this.tableEl?.nativeElement ?? null, this.sound);
   private readonly pictures = inject(GamePicturesService);
@@ -203,6 +246,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     effect(() => {
       this.panels.fillTable();
       untracked(() => this.positionGrid());
+    });
+    // The app's top bar hides or shows on a phone (the game starts, or is left): the table is measured again
+    effect(() => {
+      this.panels.barHidden();
+      untracked(() => setTimeout(() => this.positionGrid()));
     });
     this.look = this.themeService.current;
     this.lookSub = this.themeService.appearance$.subscribe(look => {
@@ -230,6 +278,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.sound.table(true);
     this.listenToGameObject();
     this.listenToUserInfo();
+    this.signalrService.roomState$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(room => {
+      this.people = (room?.participants ?? []).map(p => ({
+        id: p.userId, name: p.userName, seat: p.assignedPlayer?.role ?? null, host: p.isRoomOwner
+      }));
+    });
   }
 
   ngOnDestroy(): void {
@@ -237,6 +290,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.motionPlayer.finish();
     this.sound.table(false);
     this.resizeObserver?.disconnect();
+    this.bannerObserver?.disconnect();
+    this.panels.gameOn.set(false);
     this.lookSub?.unsubscribe();
     // Outside a game the game's own look no longer applies.
     this.themeService.setGameAppearance(null);
@@ -307,7 +362,14 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     if (key === this.answerFrom) return;
     this.answerFrom = key;
     this.answerField = question?.field ? {...question.field} : null;
+    // A choice with one thing to pick is already answered: only its button is shown
+    const only = this.answerField?.kind === 'choice' && this.answerField.choices.length === 1 ? this.answerField.choices[0] : null;
+    this.onlyAnswer = only?.label ?? null;
+    if (only && this.answerField) this.answerField.value = only.value;
   }
+
+  /** The asked value has a single choice ("Continue" under a round's scores): its name, shown on the button. */
+  onlyAnswer: string | null = null;
 
   pickAnswer(value: string) {
     if (this.answerField) this.answerField = {...this.answerField, value};
@@ -323,6 +385,104 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.signalrService.invokeExplicitTrigger(TriggerEnum.GameStart);
   }
 
+  /** Who is in the room, for the lobby (names, and the seat each one plays). */
+  people: { id: string, name: string, seat: string | null, host: boolean }[] = [];
+
+  /** Seats nobody plays and no bot plays (the lobby asks before starting with them). */
+  get emptySeats(): number {
+    const held = new Set<number>(this.game?.botPlayerIds ?? []);
+    for (const a of this.game?.userAssignments ?? []) if (a.playerId !== null) held.add(a.playerId);
+    return (this.game?.players ?? []).filter(p => !held.has(p.id)).length;
+  }
+
+  /** Nobody and no bot has a seat: the lobby offers a game against bots in one press. */
+  get nobodySeated(): boolean {
+    const seats = this.game?.players?.length ?? 0;
+    return seats > 0 && this.emptySeats === seats;
+  }
+
+  /** U4 (v0.42): one card per seat for the lobby: who sits there (a person, a bot or nobody). */
+  get seatCards(): { id: number, role: string, who: 'me' | 'person' | 'bot' | 'empty', name: string, compass: string | null }[] {
+    const bots = new Set(this.game?.botPlayerIds ?? []);
+    const me = this.mySeat;
+    const names = new Map(this.people.map(p => [p.id, p.name]));
+    const holders = new Map<number, string>();
+    for (const a of this.game?.userAssignments ?? []) if (a.playerId !== null) holders.set(a.playerId, names.get(a.userId) ?? 'Player');
+    return (this.game?.players ?? []).map(p => {
+      const role = p.role ?? '';
+      const compass = ['north', 'south', 'east', 'west'].find(c => c === role.toLowerCase()) ?? null;
+      if (p.id === me) return {id: p.id, role, who: 'me' as const, name: 'You', compass};
+      if (holders.has(p.id)) return {id: p.id, role, who: 'person' as const, name: holders.get(p.id)!, compass};
+      if (bots.has(p.id)) return {id: p.id, role, who: 'bot' as const, name: 'Bot', compass};
+      return {id: p.id, role, who: 'empty' as const, name: '', compass};
+    });
+  }
+
+  /** The seats can stand around the table (North on top ...) when the game has exactly those four. */
+  get seatsAsCompass(): boolean {
+    const cards = this.seatCards;
+    return cards.length === 4 && new Set(cards.map(c => c.compass)).size === 4 && cards.every(c => c.compass);
+  }
+
+  /** People in the room without a seat. */
+  get watchers(): { id: string, name: string }[] {
+    return this.people.filter(p => !p.seat);
+  }
+
+  sitAt(playerId: number) {
+    this.signalrService.playAs(playerId);
+  }
+
+  leaveSeat() {
+    this.signalrService.playAs(null);
+  }
+
+  botAt(playerId: number) {
+    this.signalrService.addBot(playerId);
+  }
+
+  removeBotAt(playerId: number) {
+    this.signalrService.removeBot(playerId);
+  }
+
+  /** Puts a bot on every seat nobody plays. */
+  fillWithBots() {
+    const held = new Set<number>(this.game?.botPlayerIds ?? []);
+    for (const a of this.game?.userAssignments ?? []) if (a.playerId !== null) held.add(a.playerId);
+    for (const p of this.game?.players ?? []) if (!held.has(p.id)) this.signalrService.addBot(p.id);
+  }
+
+  /** The host takes the first seat, bots take the others, and the game starts. */
+  playAgainstBots() {
+    const seats = this.game?.players ?? [];
+    if (seats.length === 0) return;
+    this.signalrService.playAs(seats[0].id);
+    for (const p of seats.slice(1)) this.signalrService.addBot(p.id);
+    // The server handles one call after the other, so the seats are set when the game starts.
+    this.signalrService.invokeExplicitTrigger(TriggerEnum.GameStart);
+  }
+
+  /** Copies the room's invite link (a phone offers its share sheet first). */
+  async inviteFriends() {
+    const url = `${location.origin}/join/${this.userInfo?.roomId}`;
+    const phone = window.matchMedia?.('(pointer: coarse)').matches;
+    if (phone && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({title: this.game?.name || 'Card game', url});
+        return;
+      } catch (e) {
+        if ((e as Error)?.name === 'AbortError') return;
+      }
+    }
+    copyToClipboard(url);
+    this.snackbar.open('Invite link copied. Send it to your friends.', '', {duration: 2500});
+  }
+
+  /** The seat this user holds, by name (for the guest's lobby). */
+  get mySeatName(): string | null {
+    return this.game?.players?.find(p => p.id === this.mySeat)?.role ?? null;
+  }
+
   /**
    * Sizes the board to fit the table, leaving room for banner and dock: each row and column as the game's board
    * settings say (board-size.ts; without them every square is card-shaped, 3 wide by 4 high, as before v0.39).
@@ -333,23 +493,46 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       this.gridStyles = generateGridDimensionsFromHeight(this.cols, this.rows, 0.8, 1.25, 0.8, 0);
       return;
     }
-    // The board-wrap's padding keeps room for the banner, a top cell's name strip and a one-line button row (or, on a
-    // phone held on its side, for the banner and buttons at the sides): measured, so the styles decide it alone.
-    const wrap = table.querySelector('.board-wrap') as HTMLElement | null;
-    const pad = wrap ? getComputedStyle(wrap) : null;
-    const px = (v: string | undefined, fallback: number) => (v ? parseFloat(v) : NaN) || fallback;
-    const padX = px(pad?.paddingLeft, 60) + px(pad?.paddingRight, 60);
-    const padY = px(pad?.paddingTop, 90) + px(pad?.paddingBottom, 96) + NAME_STRIP;
-    // A button row that wraps (many buttons) takes more, and the board stays centred, so it gives up twice the extra
-    // height (it never covers the bottom hand). Buttons standing at the side take no height.
+    // Rows keep room for a cell name under them only where one may be drawn (v0.39)
+    const names = this.look?.cellNames ?? 'always';
+    const gapUnder = rowsWithNamesUnder(this.grid, this.rows, this.cols, names);
+    // A button row that wraps (many buttons) takes more height. Buttons standing at the side take none.
     const dock = table.querySelector('.dock') as HTMLElement | null;
     if (dock) this.resizeObserver?.observe(dock);
     const dockAtSide = !!dock && getComputedStyle(dock).flexDirection === 'column';
     const extraDock = dockAtSide ? 0 : Math.max(0, (dock?.offsetHeight ?? 0) - 42);
+    // The board-wrap's padding keeps room for the banner and a one-line button row (or, on a phone held on its side,
+    // for the banner and buttons at the sides), and for what this board draws outside itself (v0.42: a name over the
+    // top row, under the bottom row or beside a side seat, and a second row of buttons): the styles add those to
+    // their own padding, and the padding is measured, so the styles decide it alone.
+    const wrap = table.querySelector('.board-wrap') as HTMLElement | null;
+    if (wrap) {
+      // Seat plates take the strips of the hands' names (and keep them whatever the choice of names is)
+      const strip = this.showPlates ? PLATE_STRIP : NAME_STRIP;
+      const outside = namesOutside(this.grid, this.rows, this.cols, names, this.showPlates);
+      const room = (on: boolean, size: number) => on ? `${size}px` : '0px';
+      wrap.style.setProperty('--strip-top', room(outside.top, strip));
+      if (this.ribbonBottom > 0) {
+        // A message ribbon is up: the board (and a name or plate over its top row) starts under it
+        const top = outside.top ? strip : 0;
+        const free = parseFloat(getComputedStyle(wrap).paddingTop) - top;
+        const more = Math.max(0, this.ribbonBottom + 10 - free);
+        if (more > 0) wrap.style.setProperty('--strip-top', `${top + more}px`);
+      }
+      wrap.style.setProperty('--strip-bottom', room(outside.bottom, strip));
+      // Both sides the same, so the board stands in the table's middle: a side seat's name on one side, or a name
+      // hanging out of an edge cell, keeps its room on both
+      const side = outside.left || outside.right ? NAME_STRIP_SIDE : outside.edge ? NAME_STRIP_EDGE : 0;
+      wrap.style.setProperty('--strip-left', `${side}px`);
+      wrap.style.setProperty('--strip-right', `${side}px`);
+      wrap.style.setProperty('--dock-extra', `${extraDock}px`);
+    }
+    const pad = wrap ? getComputedStyle(wrap) : null;
+    const px = (v: string | undefined, fallback: number) => (v ? parseFloat(v) : NaN) || fallback;
+    const padX = px(pad?.paddingLeft, 60) + px(pad?.paddingRight, 60);
+    const padY = px(pad?.paddingTop, 112) + px(pad?.paddingBottom, 96);
     const availableWidth = Math.max(120, table.clientWidth - padX);
-    const availableHeight = Math.max(120, table.clientHeight - padY - 2 * extraDock);
-    // Rows keep room for a cell name under them only where one may be drawn (v0.39)
-    const gapUnder = rowsWithNamesUnder(this.grid, this.rows, this.cols, this.look?.cellNames ?? 'always');
+    const availableHeight = Math.max(120, table.clientHeight - padY);
     // The game's settings, with Fill the table as this player has it now (it starts at the game's own)
     const board = {...(this.game?.board ?? {}), fill: this.panels.fillTable()};
     // With Fill the table, rows and columns get room from what they hold, and every cell but the bigger-cards ones
@@ -393,9 +576,10 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   get turnDetail(): string {
     if (this.game?.paused) return this.userInfo?.isRoomOwner ? 'Step or continue in the Debugger panel' : '';
-    if (this.game?.question) return this.game.question.field ? this.game.question.text : this.game.question.waiting;
+    if (this.game?.question) // The question itself is on the question card; saying it twice only covers the board
+    return this.game.question.field ? '' : this.game.question.waiting;
     if (this.animating) return '';
-    if (this.drafting) return this.picking!.prompt ?? 'Click the cards, or Cancel';
+    if (this.drafting) return this.picking!.prompt ?? 'Pick the cards, or Cancel';
     if (this.turnState !== 'yours') return '';
     if (this.selectedCellId !== null) return 'Now pick where it goes';
     const sources = [...this.movesBySource.keys()];
@@ -405,7 +589,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     }
     const buttons = this.dockTriggers.filter(t => t.available !== false).map(t => `“${t.name}”`);
     // Cards that start a player action glow (when its maker lets them): say so before the buttons
-    const cards = this.picking?.starts?.some(start => start.glow) ? 'Click a glowing card' : '';
+    const cards = this.picking?.starts?.some(start => start.glow) ? 'Pick a glowing card' : '';
     if (buttons.length) return `${cards ? cards + ', or press' : 'Press'} ${buttons.slice(0, 2).join(' or ')}`;
     return cards;
   }
@@ -762,6 +946,15 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     return label ? label : `cell ${id}`;
   }
 
+  /** A game button: a dimmed one still takes the tap and says why it does nothing (a phone has no tooltip). */
+  pressTrigger(trigger: ManualTrigger) {
+    if (trigger.available === false) {
+      this.setHint({text: `${trigger.name} is not available right now.${trigger.description ? ' ' + trigger.description : ''}`});
+      return;
+    }
+    this.invokeTrigger(trigger.id);
+  }
+
   invokeTrigger(triggerId: number) {
     if (this.animating) return;
     this.sound.play('button');
@@ -888,7 +1081,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const sawItRunning = !!this.game && !this.game.ended;
     this.game = gameObject;
     this.panels.playing.set(gameObject.name ?? '');
-    this.panels.gameFills.set(!!gameObject.board?.fill);
+    this.panels.gameFills.set(gameObject.board?.fill !== false);
+    this.panels.gameOn.set(!!gameObject.started);
     if (!gameObject.ended) this.winCardHidden = false;
     this.grid = [...gameObject.grid];
     this.manualTriggers = gameObject.manualTriggers;
@@ -1013,7 +1207,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   openPlayerAssignmentDialog(): void {
     const dialogRef = this.dialog.open(PlayerAssignmentDialogComponent, {
       width: '700px',
-      maxWidth: '90vw',
+      maxWidth: '96vw',
+      maxHeight: '100dvh',
       disableClose: false
     });
 

@@ -7,6 +7,7 @@
 
 .nav-bar {
   height: 64px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -82,7 +83,7 @@
   }
 }
 
-.room-chip, .name-chip {
+.name-chip {
   height: 40px;
   display: flex;
   align-items: center;
@@ -94,18 +95,6 @@
   color: var(--text);
   font: 500 14px var(--font-body);
   cursor: pointer;
-  max-width: 340px;
-
-  .room-label {
-    color: var(--text-muted);
-  }
-
-  .room-id {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
 
   mat-icon {
     font-size: 16px;
@@ -117,16 +106,84 @@
   &:hover {
     border-color: var(--accent);
   }
-}
 
-.name-chip {
-  max-width: 200px;
-
+  // About 14 characters; the full name is in the tooltip.
   .name-text {
+    max-width: 14ch;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+// Three quiet groups (room, table, app) with a thin divider between them.
+.nav-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  &:empty {
+    display: none;
+  }
+
+  & + &:not(:empty)::before {
+    content: '';
+    width: 1px;
+    height: 20px;
+    background: var(--border);
+  }
+}
+
+// One worded button and a caret for the other ways to invite.
+.invite-split {
+  display: flex;
+  align-items: stretch;
+  height: 40px;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-contrast);
+
+  button {
+    display: flex;
+    align-items: center;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: 600 14px var(--font-body);
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+  }
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  .invite-btn {
+    gap: 6px;
+    padding: 0 12px 0 14px;
+    border-radius: var(--radius-control) 0 0 var(--radius-control);
+  }
+
+  .invite-caret {
+    padding: 0 4px;
+    border-left: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
+
+    mat-icon {
+      font-size: 24px;
+      width: 24px;
+      height: 24px;
+    }
+  }
+}
+
+.leave-btn {
+  margin-left: 4px;
 }
 
 // The rename box inside the name menu.
@@ -148,7 +205,7 @@
     border: 1px solid var(--border-strong);
     background: var(--surface-1);
     color: var(--text);
-    font: 400 14px var(--font-body);
+    font: 400 16px var(--font-body);
 
     &:focus {
       outline: none;
@@ -232,40 +289,186 @@
   text-transform: uppercase;
 }
 
+.more-btn {
+  display: none;
+}
+
+.menu-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border);
+}
+
+.leave-item {
+  color: var(--danger) !important;
+
+  mat-icon {
+    color: var(--danger) !important;
+  }
+}
+
 @media (max-width: 768px) {
   .nav-bar {
     gap: 8px;
     padding: 0 10px;
   }
+}
 
-  .room-chip {
-    max-width: 140px;
+// Between 601 and 900 px the worded buttons drop to icons so the bar never wraps or is cut.
+@media (max-width: 900px) {
+  .mode-link span, .invite-label, .leave-label {
+    display: none;
   }
 
-  .name-chip {
-    max-width: 120px;
+  .mode-link {
+    padding: 0 10px;
+  }
+
+  .invite-btn {
+    padding: 0 8px 0 10px !important;
+  }
+
+  .leave-btn {
+    padding: 0 10px;
+  }
+
+  .nav-right, .nav-group {
+    gap: 8px;
   }
 }
 
-// Builders put a lot in the header: on smaller screens the room chip shrinks to its icon.
+// Builders put a lot in the header: on smaller screens the name chip loses its icon.
 @media (max-width: 1280px) {
   .name-chip {
-    max-width: 140px;
-    padding: 0 12px;
-  }
+    padding: 0 10px;
 
-  .room-chip {
-    padding: 0 12px;
-
-    .room-label, .room-id {
+    mat-icon {
       display: none;
     }
   }
 }
 
-// v0.39: a phone held on its side is about 390 px high; the bar takes less of it (the table needs the height).
+// Finger-sized targets on a touch screen.
+@media (pointer: coarse) {
+  .icon-btn, .leave-btn, .invite-split, .name-chip {
+    min-height: 44px;
+  }
+
+  .icon-btn {
+    min-width: 44px;
+  }
+}
+
+// v0.42: a phone, upright (600 px or less) or on its side. The bar keeps the mode switch, the game title, mute and
+// full screen; the rest (name, invite, look, guide, leave) is in the one "more" menu. No zoom: real sizes.
+@mixin phone {
+  @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+    @content;
+  }
+}
+
+@include phone {
+  .nav-bar {
+    height: 56px;
+    gap: 6px;
+    padding: 0 8px;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .logo, .bar-extra, .mode-link span {
+    display: none !important;
+  }
+
+  // The groups only serve the wide bar: on a phone their buttons sit straight in the bar.
+  .nav-group {
+    display: contents;
+
+    &::before {
+      display: none !important;
+    }
+  }
+
+  .more-btn {
+    display: flex;
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+  }
+
+  .nav-left, .nav-right {
+    gap: 6px;
+  }
+
+  .mode-link {
+    height: 40px;
+    min-width: 40px;
+    padding: 0 12px;
+    justify-content: center;
+  }
+
+  // A one-entry switch (a guest only has Play) is no switch.
+  .mode-switch.single {
+    display: none;
+  }
+
+  .nav-center {
+    gap: 6px;
+  }
+
+  .nav-center ::ng-deep .game-title {
+    font-size: 16px;
+    min-width: 0;
+  }
+
+  // The builder puts its own buttons in the middle: they go under the first row, scrolling inside themselves.
+  .nav-bar.wraps {
+    height: auto;
+    min-height: 56px;
+    flex-wrap: wrap;
+    padding-bottom: 6px;
+
+    .nav-left, .nav-right {
+      order: 1;
+    }
+
+    .nav-left {
+      flex: 1 1 auto;
+    }
+
+    .nav-center {
+      order: 2;
+      flex: 1 0 100%;
+      overflow-x: auto;
+
+      ::ng-deep > * {
+        flex: 0 0 auto;
+        min-width: max-content;
+      }
+    }
+  }
+}
+
+// A phone on its side is about 390 px high: a bar of 45 px (44 and the line under it); the table needs the height.
 @media (max-height: 500px) and (orientation: landscape) {
   .nav-bar {
-    zoom: 0.7;
+    height: 45px;
+  }
+
+  .nav-bar.wraps {
+    height: auto;
+    min-height: 45px;
+    padding-bottom: 0;
+  }
+
+  .mode-switch {
+    padding: 1px;
+  }
+
+  .mode-link {
+    height: 40px;
   }
 }

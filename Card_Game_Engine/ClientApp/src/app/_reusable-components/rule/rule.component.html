@@ -39,15 +39,15 @@
            formArrayName="triggers">
         @for (triggerCtrl of triggers.controls; let i = $index; track i) {
           <div [cdkDragData]="triggerCtrl" cdkDrag class="step">
-            <div cdkDragHandle class="drag-handle" matTooltip="Drag">
+            <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">
               <mat-icon>drag_indicator</mat-icon>
             </div>
             <app-trigger [triggerForm]="convertToFormGroup(triggerCtrl)" class="step-main"></app-trigger>
             <div class="step-buttons">
-              <button (click)="duplicateTrigger(i)" aria-label="Duplicate" class="mini-btn" type="button">
+              <button (click)="duplicateTrigger(i)" aria-label="Duplicate" class="mini-btn" matTooltip="Duplicate" type="button">
                 <mat-icon>content_copy</mat-icon>
               </button>
-              <button (click)="removeTrigger(i)" aria-label="Remove" class="mini-btn remove" type="button">
+              <button (click)="removeTrigger(i)" aria-label="Remove" class="mini-btn remove" matTooltip="Remove" type="button">
                 <mat-icon>close</mat-icon>
               </button>
             </div>
@@ -75,15 +75,15 @@
            formArrayName="actions">
         @for (actionCtrl of actions.controls; let j = $index; track j) {
           <div [cdkDragData]="actionCtrl" cdkDrag class="step">
-            <div cdkDragHandle class="drag-handle" matTooltip="Drag">
+            <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">
               <mat-icon>drag_indicator</mat-icon>
             </div>
             <app-action [actionForm]="convertToFormGroup(actionCtrl)" class="step-main"></app-action>
             <div class="step-buttons">
-              <button (click)="duplicateAction(j)" aria-label="Duplicate" class="mini-btn" type="button">
+              <button (click)="duplicateAction(j)" aria-label="Duplicate" class="mini-btn" matTooltip="Duplicate" type="button">
                 <mat-icon>content_copy</mat-icon>
               </button>
-              <button (click)="removeAction(j)" aria-label="Remove" class="mini-btn remove" type="button">
+              <button (click)="removeAction(j)" aria-label="Remove" class="mini-btn remove" matTooltip="Remove" type="button">
                 <mat-icon>close</mat-icon>
               </button>
             </div>
@@ -108,15 +108,15 @@
            formArrayName="rules">
         @for (ruleCtrl of rules.controls; let i = $index; track i) {
           <div [cdkDragData]="ruleCtrl" cdkDrag class="inner-rule">
-            <div cdkDragHandle class="drag-handle" matTooltip="Drag">
+            <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">
               <mat-icon>drag_indicator</mat-icon>
             </div>
             <app-rule [inner]="true" [ruleForm]="convertToFormGroup(ruleCtrl)" class="step-main"></app-rule>
             <div class="step-buttons">
-              <button (click)="duplicateInnerRule(i)" aria-label="Duplicate inner rule" class="mini-btn" type="button">
+              <button (click)="duplicateInnerRule(i)" aria-label="Duplicate inner rule" class="mini-btn" matTooltip="Duplicate inner rule" type="button">
                 <mat-icon>content_copy</mat-icon>
               </button>
-              <button (click)="removeInnerRule(i)" aria-label="Remove inner rule" class="mini-btn remove" type="button">
+              <button (click)="removeInnerRule(i)" aria-label="Remove inner rule" class="mini-btn remove" matTooltip="Remove inner rule" type="button">
                 <mat-icon>close</mat-icon>
               </button>
             </div>

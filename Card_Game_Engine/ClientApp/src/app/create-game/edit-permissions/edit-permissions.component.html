@@ -27,10 +27,10 @@
           <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>
           <span class="index">{{ i + 1 }}</span>
           <span class="sentence">{{ sentence(entry) }}</span>
-          <button (click)="duplicateEntry(i)" mat-icon-button matTooltip="Duplicate line" aria-label="Duplicate line">
+          <button (click)="duplicateEntry(i)" class="row-icon-btn" mat-icon-button matTooltip="Duplicate line" aria-label="Duplicate line">
             <mat-icon>content_copy</mat-icon>
           </button>
-          <button (click)="removeEntry(i)" color="warn" mat-icon-button matTooltip="Delete line" aria-label="Delete line">
+          <button (click)="removeEntry(i)" class="row-icon-btn remove" mat-icon-button matTooltip="Delete line" aria-label="Delete line">
             <mat-icon>delete</mat-icon>
           </button>
         </div>
@@ -140,5 +140,5 @@
     <mat-icon>add</mat-icon>
     Add Line
   </button>
-  <button (click)="save()" color="accent" mat-raised-button>Apply</button>
+  <button (click)="save()" class="apply-btn" color="accent" mat-raised-button>Apply</button>
 </div>

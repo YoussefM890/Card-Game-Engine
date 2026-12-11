@@ -1,7 +1,8 @@
 :host {
   display: block;
-  height: 100%;
-  overflow-y: auto;
+  // The page itself scrolls (not a box inside it), so a phone browser's address bar can slide away
+  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--surface-0);
   color: var(--text);
 }
@@ -10,12 +11,14 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: var(--space-6) var(--space-6) var(--space-12);
+  overflow-x: clip;
 }
 
 .home-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
   margin-bottom: var(--space-6);
 }
 
@@ -23,9 +26,15 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  min-width: 0;
+
+  > div {
+    min-width: 0;
+  }
 }
 
 .logo-icon {
+  flex: none;
   font-size: 44px !important;
   width: 44px !important;
   height: 44px !important;
@@ -35,7 +44,7 @@
 .app-title {
   margin: 0;
   font-family: var(--font-display, inherit);
-  font-size: 1.75rem;
+  font-size: clamp(1.35rem, 6.2vw, 1.75rem);
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -46,8 +55,27 @@
 }
 
 .theme-toggle-btn {
+  flex: none;
   background: var(--surface-2) !important;
   color: var(--text) !important;
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: var(--space-3);
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  vertical-align: middle;
+}
+
+.look-check {
+  margin-left: auto;
+  padding-left: var(--space-4);
+  font-weight: 700;
+  color: var(--accent);
 }
 
 // ---- Name, create, join ----
@@ -64,18 +92,25 @@
 }
 
 .name-field {
-  width: 220px;
+  flex: 1 1 150px;
+  max-width: 220px;
+  width: auto;
 }
 
 .join {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-left: auto;
+  flex: 1 1 300px;
+  min-width: 0;
+  justify-content: flex-end;
 }
 
 .room-field {
-  width: 260px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 260px;
+  width: auto;
 }
 
 .action-btn {
@@ -83,7 +118,28 @@
   border-radius: var(--radius-lg) !important;
 
   mat-icon {
-    margin-right: var(--space-1);
+    margin: 0 var(--space-1) 0 0;
+  }
+
+  mat-spinner {
+    display: inline-block;
+    margin-right: var(--space-2);
+  }
+}
+
+.phone-create {
+  display: none;
+  margin-bottom: var(--space-6);
+  text-align: center;
+
+  .action-btn {
+    width: 100%;
+  }
+
+  p {
+    margin: var(--space-2) 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
   }
 }
 
@@ -131,6 +187,10 @@
   width: 260px;
 }
 
+.chips-wrap {
+  display: contents;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -146,10 +206,15 @@
   font: inherit;
   font-size: 13px;
   cursor: pointer;
-  text-transform: capitalize;
 
-  &:hover {
-    background: var(--surface-2);
+  &::first-letter {
+    text-transform: uppercase;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--surface-2);
+    }
   }
 
   &.on {
@@ -190,9 +255,11 @@
   overflow: hidden;
   transition: transform var(--transition-fast), box-shadow var(--transition-fast);
 
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lg);
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
   }
 
   &.pinned {
@@ -219,9 +286,11 @@
   h3 {
     margin: 0 0 4px;
     font-size: 1.05rem;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -234,7 +303,25 @@
 }
 
 .tag {
-  text-transform: capitalize;
+  display: inline-block;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+// Icon and label of a button sit on one middle line.
+.action-btn, .card-actions button, .phone-create button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  mat-icon {
+    flex: none;
+    margin-top: 0;
+    margin-bottom: 0;
+    vertical-align: middle;
+  }
 }
 
 .description {
@@ -246,6 +333,17 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+
+  &.open {
+    display: block;
+    -webkit-line-clamp: unset;
+  }
+}
+
+.more {
+  line-height: 1.3;
+  margin-top: 2px;
+  font-size: 13px;
 }
 
 .card-actions {
@@ -259,14 +357,217 @@
   flex: 1;
 }
 
+// ---- Waiting for the library ----
+.skeleton {
+  pointer-events: none;
+
+  .sk-thumb {
+    aspect-ratio: 7 / 5;
+    background: var(--surface-2);
+  }
+
+  .sk-body {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+
+    span {
+      display: block;
+      height: 12px;
+      margin-top: var(--space-2);
+      border-radius: var(--radius-full);
+      background: var(--surface-2);
+
+      &:last-child {
+        width: 60%;
+      }
+    }
+  }
+}
+
+// A laptop screen: two lines of description, so the first row of cards shows its Play buttons.
+@media (min-width: 721px) and (max-height: 799px) {
+  .description:not(.open) {
+    -webkit-line-clamp: 2;
+  }
+
+  .home {
+    padding-top: var(--space-3);
+  }
+
+  .home-header {
+    margin-bottom: var(--space-4);
+  }
+
+  .more {
+    margin-top: 0;
+  }
+}
+
+// ---- Fingers ----
+@media (pointer: coarse) {
+  .chip {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+  .card-actions button:not([mat-icon-button]) {
+    height: 44px;
+  }
+  .link {
+    padding: 10px 8px;
+    margin: -10px -8px;
+  }
+  .link.more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -6px;
+  }
+  .theme-toggle-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+// ---- Phones ----
 @media (max-width: 720px) {
   .home {
     padding: var(--space-4);
   }
   .join {
+    flex-basis: 100%;
     margin-left: 0;
+    justify-content: stretch;
   }
-  .name-field, .room-field, .search-field {
+  .room-field {
+    max-width: none;
+  }
+  .name-field {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .search-field {
     width: 100%;
+  }
+  // Building is for bigger screens: Create moves under the games
+  .create-top {
+    display: none;
+  }
+  .phone-create {
+    display: block;
+  }
+  .from-this .lbl {
+    display: none;
+  }
+  .from-this {
+    min-width: 44px;
+    padding: 0 12px;
+
+    mat-icon {
+      margin: 0 !important;
+    }
+  }
+}
+
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
+  // The filter chips are one row that scrolls sideways, with a fade at the right edge
+  .chips-wrap {
+    display: block;
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: var(--space-4);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  .chips {
+    flex-wrap: nowrap;
+    width: max-content;
+    padding-right: 40px;
+  }
+  .chip {
+    flex: none;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  // On its side the search and the chips share a line where they fit
+  .filters {
+    gap: var(--space-2) var(--space-3);
+  }
+  .search-field {
+    flex: 0 0 220px;
+  }
+  .chips-wrap {
+    flex: 1 1 0;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .logo-icon {
+    font-size: 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+  }
+  .brand {
+    gap: var(--space-3);
+  }
+  .start-row > .action-btn {
+    width: 100%;
+  }
+}
+
+// A game card is a row on phones: picture left, words right, buttons under
+@media (max-width: 559px) {
+  .cards {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+  .game-card:not(.skeleton) {
+    display: grid;
+    grid-template-columns: 132px 1fr;
+    grid-template-areas: "thumb body" "actions actions";
+    align-items: start;
+
+    .thumb {
+      grid-area: thumb;
+      margin: var(--space-3) 0 0 var(--space-3);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .card-body {
+      grid-area: body;
+      min-width: 0;
+      padding: var(--space-3) var(--space-3) 0;
+
+      h3 {
+        font-size: 1rem;
+      }
+    }
+    .description:not(.open) {
+      -webkit-line-clamp: 2;
+    }
+    .card-actions {
+      grid-area: actions;
+      padding: var(--space-2) var(--space-3) var(--space-3);
+
+      button[mat-raised-button] {
+        flex: 1;
+      }
+    }
+    .pin-badge {
+      top: 12px;
+      right: auto;
+      left: 12px;
+    }
+  }
+  .skeleton {
+    display: block;
   }
 }

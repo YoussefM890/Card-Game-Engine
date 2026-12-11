@@ -1,0 +1,12 @@
+@for (plate of plates(); track plate.playerId) {
+  @if (spot(plate); as at) {
+    <div [attr.data-player-id]="plate.playerId" [attr.title]="plate.title" [class.acting]="plate.acting" [class.mine]="plate.mine"
+         [class]="'plate ' + plate.side" [style.left.px]="at.x" [style.top.px]="at.y"
+         [style.--span.px]="at.span">
+      <span class="plate-name">{{ plate.text }}</span>
+      @if (plate.score !== null) {
+        <span class="plate-score">{{ plate.score }}</span>
+      }
+    </div>
+  }
+}

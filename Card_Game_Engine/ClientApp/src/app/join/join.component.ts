@@ -9,7 +9,7 @@ import {SignalRService} from "../shared/services/signalr.service";
 
 /**
  * An invite link (/join/<room id>). Someone whose name is already saved joins straight away; someone new types
- * their name first. A room that's gone sends them home with a message (see SignalRService).
+ * their name first. A room that's gone (or full) is said on this page (SignalRService.roomNotFound).
  */
 @Component({
   selector: 'app-join',
@@ -18,6 +18,15 @@ import {SignalRService} from "../shared/services/signalr.service";
     <div class="join-page">
       <div class="join-card">
         <mat-icon class="logo">style</mat-icon>
+        @if (service.roomNotFound(); as problem) {
+          <h1>{{ closed(problem) ? 'This room has closed' : "Could not join this room" }}</h1>
+          <p class="muted">{{ closed(problem) ? 'Ask the host for a new invite link.' : problem }}</p>
+          <button (click)="home()" class="wide" color="accent" mat-raised-button>
+            <mat-icon>home</mat-icon>
+            See the games
+          </button>
+          <button (click)="join()" class="wide" mat-stroked-button>Try again</button>
+        } @else {
         <h1>You're invited to a card game</h1>
         @if (joining()) {
           <p class="muted">Joining the room…</p>
@@ -26,12 +35,13 @@ import {SignalRService} from "../shared/services/signalr.service";
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="name">
             <mat-label>Your name</mat-label>
             <mat-icon matPrefix>badge</mat-icon>
-            <input (keydown.enter)="join()" [(ngModel)]="name" matInput maxlength="24" autofocus>
+            <input (keydown.enter)="join()" [(ngModel)]="name" matInput maxlength="24" autofocus autocomplete="nickname" enterkeyhint="go">
           </mat-form-field>
-          <button (click)="join()" [disabled]="!name.trim()" color="accent" mat-raised-button>
+          <button (click)="join()" [disabled]="!name.trim()" class="wide" color="accent" mat-raised-button>
             <mat-icon>login</mat-icon>
             Join the game
           </button>
+        }
         }
       </div>
     </div>
@@ -48,12 +58,13 @@ import {SignalRService} from "../shared/services/signalr.service";
     h1 { margin: 0; font-size: 1.35rem; font-family: var(--font-display, inherit); }
     .muted { margin: 0; color: var(--text-muted); }
     .name { width: 100%; }
+    .wide { width: 100%; height: 48px; }
   `]
 })
 export class JoinComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private service = inject(SignalRService);
+  readonly service = inject(SignalRService);
 
   name = this.service.playerName;
   joining = signal(false);
@@ -69,12 +80,23 @@ export class JoinComponent implements OnInit {
       this.router.navigate([this.service.userInfo.isRoomOwner ? '/create' : '/play']);
       return;
     }
+    this.service.roomNotFound.set(null);
     if (this.name.trim()) this.join();
+  }
+
+  /** The room is gone (as opposed to full). */
+  closed(message: string): boolean {
+    return /exist/i.test(message);
+  }
+
+  home() {
+    this.router.navigate(['/home']);
   }
 
   join() {
     if (!this.name.trim()) return;
     this.service.playerName = this.name;
+    this.service.roomNotFound.set(null);
     this.joining.set(true);
     this.service.joinRoom(this.roomId).catch(() => this.joining.set(false));
   }

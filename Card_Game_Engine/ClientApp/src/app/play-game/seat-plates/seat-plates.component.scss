@@ -1,0 +1,108 @@
+// The seat plates (v0.42): a small pill per player on the strip beside their hand. Table colours, never over cards.
+:host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.plate {
+  --plate-ink: var(--table-ink, var(--text));
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--table-chip, rgba(0, 0, 0, 0.45));
+  border: 1px solid color-mix(in srgb, var(--plate-ink) 22%, transparent);
+  color: var(--plate-ink);
+  font: 600 13px/1.2 var(--font-display, inherit);
+  white-space: nowrap;
+  pointer-events: auto;
+  // The longest a plate gets (96 px on a phone, below)
+  max-inline-size: 240px;
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.plate-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plate-score {
+  flex: none;
+  padding-left: 6px;
+  border-left: 1px solid color-mix(in srgb, var(--plate-ink) 28%, transparent);
+  color: var(--table-accent, var(--accent));
+  font-weight: 700;
+}
+
+.plate.mine {
+  border-color: color-mix(in srgb, var(--plate-ink) 45%, transparent);
+}
+
+// The player can act now: an accent glow
+.plate.acting {
+  border-color: var(--table-accent, var(--accent));
+  box-shadow: 0 0 0 1px var(--table-accent, var(--accent)), 0 0 14px color-mix(in srgb, var(--table-accent, var(--accent)) 70%, transparent);
+}
+
+.plate.above {
+  transform: translate(-50%, -100%);
+}
+
+.plate.below {
+  transform: translate(-50%, 0);
+}
+
+// Beside a hand on the left or right edge, turned like that seat's cards (as the cell names beside them are)
+.plate.left, .plate.right {
+  writing-mode: vertical-rl;
+  padding: 10px 3px;
+}
+
+.plate.left {
+  transform: translate(-100%, -50%) rotate(180deg);
+}
+
+.plate.right {
+  transform: translate(0, -50%);
+}
+
+.plate.left .plate-score, .plate.right .plate-score {
+  padding-left: 0;
+  padding-top: 6px;
+  border-left: 0;
+  border-top: 1px solid color-mix(in srgb, var(--plate-ink) 28%, transparent);
+}
+
+// A phone: one short line, small, at most 96 px
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+  .plate {
+    max-inline-size: 96px;
+    font-size: 11.5px;
+    gap: 4px;
+    padding: 2px 7px;
+  }
+
+  .plate.left, .plate.right {
+    padding: 7px 2px;
+  }
+
+  .plate-score {
+    padding-left: 4px;
+  }
+
+  .plate.left .plate-score, .plate.right .plate-score {
+    padding-left: 0;
+    padding-top: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plate {
+    transition: none;
+  }
+}

@@ -392,11 +392,15 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Player 1: Chkobba!"
+                  "value": "Chkobba!"
                 },
                 {
                   "id": 19,
-                  "value": "1"
+                  "value": "4"
+                },
+                {
+                  "id": 30,
+                  "value": "Player 1"
                 }
               ]
             },
@@ -449,11 +453,15 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Player 2: Chkobba!"
+                  "value": "Chkobba!"
                 },
                 {
                   "id": 19,
-                  "value": "1"
+                  "value": "4"
+                },
+                {
+                  "id": 30,
+                  "value": "Player 2"
                 }
               ]
             },
@@ -885,15 +893,19 @@
           ]
         },
         {
-          "id": 10,
+          "id": 15,
           "parameters": [
             {
-              "id": 9,
-              "value": "Player 1: {cards(27)} cards, {suit(27, Diamonds)} diamonds, {rank(27, 7)} sevens, {[Chkobbas:Player 1]} Chkobba: +{[Round Points:Player 1]}\nPlayer 2: {cards(0)} cards, {suit(0, Diamonds)} diamonds, {rank(0, 7)} sevens, {[Chkobbas:Player 2]} Chkobba: +{[Round Points:Player 2]}"
+              "id": 12,
+              "value": "12"
             },
             {
-              "id": 18,
-              "value": "Round {[Round]}"
+              "id": 27,
+              "value": "**Round {[Round]}**\n**Player 1**: {cards(27)} cards, {suit(27, Diamonds)} diamonds, {rank(27, 7)} sevens, {[Chkobbas:Player 1]} Chkobba: +{[Round Points:Player 1]}\n**Player 2**: {cards(0)} cards, {suit(0, Diamonds)} diamonds, {rank(0, 7)} sevens, {[Chkobbas:Player 2]} Chkobba: +{[Round Points:Player 2]}"
+            },
+            {
+              "id": 29,
+              "value": "every"
             }
           ]
         },
@@ -1356,7 +1368,7 @@
     {
       "id": -1,
       "name": "Capture",
-      "description": "Click a card of your hand, then the table cards it takes",
+      "description": "Pick a card of your hand, then the table cards it takes",
       "visibleTo": [
         -1
       ],
@@ -1387,7 +1399,7 @@
     {
       "id": -2,
       "name": "Throw",
-      "description": "Double click a card of your hand to lay it on the table",
+      "description": "Double tap or double click a card of your hand to lay it on the table",
       "visibleTo": [
         -1
       ],
@@ -1408,7 +1420,7 @@
     {
       "id": -3,
       "name": "Capture",
-      "description": "Click a card of your hand, then the table cards it takes",
+      "description": "Pick a card of your hand, then the table cards it takes",
       "visibleTo": [
         -2
       ],
@@ -1439,7 +1451,7 @@
     {
       "id": -4,
       "name": "Throw",
-      "description": "Double click a card of your hand to lay it on the table",
+      "description": "Double tap or double click a card of your hand to lay it on the table",
       "visibleTo": [
         -2
       ],
@@ -1668,6 +1680,24 @@
       "scope": 0,
       "initialValue": "",
       "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 12,
+      "name": "Next round",
+      "type": 2,
+      "scope": 1,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Continue"
+        }
+      ],
       "visibility": {
         "audiences": [],
         "playerIds": [],

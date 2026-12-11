@@ -1,10 +1,11 @@
-// v0.40 play screen layout: the table (projected into .stage) and its panels. Layers over the table: messages 20,
+// v0.40 play screen layout: the table (projected into .stage) and its panels (docked, or hidden until the button). Layers over the table: messages 20,
 // panels 25-26, the win card 30, the corner controls 35, the card choice menu 40.
 :host {
   display: flex;
   min-height: 0;
   min-width: 0;
   overflow: hidden; // the slide-in column waiting off the edge and the hot edge never widen the page
+  overflow: clip; // and nothing (a tap's scroll-into-view, a focus) can scroll this box sideways to show them
 }
 
 .panels-layout {
@@ -31,7 +32,7 @@
   isolation: isolate;
 }
 
-// A column of panels (docked or sliding in)
+// A column of panels (docked or opened over the table)
 .column {
   width: 290px;
   display: flex;
@@ -55,7 +56,8 @@
 
   app-table-panel.panel-debug {
     flex: 0 0 auto;
-    height: min(70vh, 640px);
+    max-height: min(70vh, 640px);
+    max-height: min(70 * var(--vh100, 100vh) / 100, 640px);
   }
 }
 
@@ -63,18 +65,28 @@
   flex-shrink: 0;
 }
 
-// Over the table, the column stays clear of the corner controls above and the action buttons below.
+// Over the table, the column stays clear of the corner controls above and the action buttons below. One solid sheet:
+// the table never shows between the panels.
 .slide-col {
   position: absolute;
-  z-index: 25;
+  z-index: 26;
   top: 52px;
   right: 10px;
   bottom: 68px;
   max-width: calc(100% - 20px);
-  pointer-events: none;
+  padding: 10px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-0);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  transform: translateX(calc(100% + 16px));
+  transition: transform 0.15s ease;
+  visibility: hidden;
+  touch-action: pan-y;
 
-  app-table-panel {
-    pointer-events: auto;
+  &.open {
+    transform: none;
+    visibility: visible;
   }
 
   // Over the table the log only takes the room it needs.
@@ -84,55 +96,63 @@
   }
 }
 
-.slide-col {
-  z-index: 26;
-  transform: translateX(calc(100% + 16px));
-  transition: transform 0.15s ease;
-  visibility: hidden;
-
-  &.open {
-    transform: none;
-    visibility: visible;
-  }
-}
-
-// The pointer reaching the right edge slides the panels in (mouse only: touch uses the corner button). It reaches
-// past the table into the page's padding, so the screen's very edge counts.
-.slide-edge {
+// Under an open panel or the shown top bar: absorbs the tap that closes it, so no card or cell under it is hit.
+.backdrop {
   position: absolute;
   z-index: 24;
-  top: 0;
-  right: -20px;
-  bottom: 0;
-  width: 34px;
-  display: none;
+  inset: 0;
+}
 
-  @media (hover: hover) and (pointer: fine) {
+// A phone's grips: a slim half-transparent tab on the right edge opens the side panel (a tap or a drag to the left), a
+// flat one at the top centre pulls the app's top bar down (a tap or a drag down). Drawn small, 28 px or more to hit.
+.grip {
+  position: absolute;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+
+  span {
     display: block;
+    border-radius: 3px;
+    background: var(--table-ink);
+    opacity: 0.6;
   }
 }
 
-// The bar on top of the table: panels side by side, short; each scrolls inside.
-.strip {
-  flex-shrink: 0;
-  display: flex;
-  gap: 10px;
-  max-height: 24vh;
-  overflow-x: auto;
+.grip-side {
+  top: 50%;
+  right: 0;
+  width: 28px;
+  height: 64px;
+  margin-top: -32px;
+  justify-content: flex-end;
 
-  app-table-panel {
-    flex: 1 1 220px;
-    min-width: 200px;
-    max-width: 420px;
+  span {
+    width: 6px;
+    height: 44px;
+    border-radius: 3px 0 0 3px;
   }
+}
 
-  app-table-panel.panel-players {
-    flex-grow: 2;
-    max-width: none;
-  }
+.grip-top {
+  top: var(--safe-top, 0px);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: 64px;
+  height: 24px;
+  align-items: flex-start;
 
-  app-table-panel.panel-debug {
-    min-width: 320px;
+  span {
+    width: 44px;
+    height: 6px;
+    margin-top: 3px;
+    border-radius: 0 0 3px 3px;
   }
 }
 
@@ -216,8 +236,11 @@ app-table-widget {
   position: absolute;
   z-index: 36;
   bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  // Centred without `left: 50%` (that would cap its shrink-to-fit width to the room right of the middle, one word a line)
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
   max-width: calc(100% - 24px);
   display: flex;
   align-items: center;
@@ -246,6 +269,11 @@ app-table-widget {
   cursor: pointer;
   white-space: nowrap;
 
+  @media (pointer: coarse) {
+    height: 40px;
+    border-radius: 20px;
+  }
+
   &.primary {
     border-color: var(--accent);
     background: var(--accent);
@@ -267,18 +295,36 @@ app-table-widget {
   .slide-col {
     width: min(270px, calc(100% - 20px));
   }
+}
 
-  .strip {
-    max-height: 30vh;
+// A phone: the open side panel is one sheet on the screen's right edge, full height (the page's padding and the table's
+// rim lie under it). Fixed, so the table's own padding does not keep it away from the edge; the corner controls stand
+// over its top. (Before v0.42 a phone on its side kept it 128 px from the edge, left of the action buttons.)
+@media (max-width: 600px) and (orientation: portrait), (pointer: coarse), (max-height: 500px) and (orientation: landscape) {
+  .slide-col {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(340px, 86%);
+    max-width: none;
+    padding: calc(var(--safe-top, 0px) + 52px) calc(var(--safe-right, 0px) + 8px) calc(var(--safe-bottom, 0px) + 8px) 10px;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
   }
 }
 
-// A phone on its side: the action buttons are a column on the right (v0.39), so the panels stand left of it.
+@media (max-width: 600px) and (orientation: portrait) {
+  app-table-widget {
+    max-width: min(280px, 45%);
+  }
+}
+
+// A phone on its side: the corner controls stand two by two at the top right, so the sheet starts under them.
 @media (max-height: 500px) and (orientation: landscape) {
   .slide-col {
-    top: 44px;
-    right: 128px;
-    bottom: 6px;
+    width: min(340px, 60%);
+    padding-top: calc(var(--safe-top, 0px) + 88px);
   }
 
   .corner {
@@ -290,5 +336,122 @@ app-table-widget {
   .corner-btn {
     width: 32px;
     height: 32px;
+  }
+
+  app-table-widget {
+    max-width: min(280px, 45%);
+  }
+}
+
+// A finger: corner buttons 40 px, 6 px apart.
+@media (pointer: coarse) {
+  .corner {
+    gap: 6px;
+  }
+
+  .corner-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+// A phone on its side: the corner controls stand two by two over the buttons' column (10 + 96 px wide), so the
+// board keeps the width a row of four would take from it. After the finger sizes above, so the 40 px stay.
+@media (max-height: 500px) and (orientation: landscape) {
+  .corner {
+    top: 8px;
+    right: 10px;
+    width: 96px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px 10px;
+  }
+}
+
+// v0.42: on a phone the corner buttons are drawn small and quiet (30 px, the icon 18) but still hit from 40 px.
+@media (pointer: coarse), (max-height: 500px) and (orientation: landscape) {
+  .corner {
+    gap: 10px;
+  }
+
+  .corner-btn {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    opacity: 0.7;
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -5px;
+    }
+
+    &:active, &.on {
+      opacity: 1;
+    }
+  }
+}
+
+// The text size choice in the corner menu: four short buttons in a row.
+.size-row {
+  display: flex;
+  gap: 4px;
+  padding: 2px 12px 8px;
+}
+
+.size-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 12px var(--font-body);
+  cursor: pointer;
+
+  &.on {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  @media (pointer: coarse) {
+    height: 40px;
+  }
+}
+
+// The corner menu on a phone on its side: two columns, so it fits the screen's height (a global rule: the menu sits in
+// the page's overlay).
+@media (max-height: 500px) and (orientation: landscape) {
+  ::ng-deep .layout-menu.mat-mdc-menu-panel {
+    max-width: min(520px, calc(100vw - 16px));
+    max-height: calc(var(--vh100, 100vh) - 16px);
+
+    .mat-mdc-menu-content {
+      width: min(500px, calc(100vw - 32px));
+      column-count: 2;
+      column-gap: 0;
+      padding: 4px 0;
+    }
+
+    .mat-mdc-menu-item, .menu-heading {
+      break-inside: avoid;
+    }
+
+    .menu-heading {
+      break-after: avoid;
+    }
+
+    .mat-mdc-menu-item {
+      min-height: 40px;
+    }
   }
 }

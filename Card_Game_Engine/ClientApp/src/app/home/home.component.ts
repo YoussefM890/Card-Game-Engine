@@ -1,16 +1,21 @@
-import {Component, computed, inject, OnInit, signal} from '@angular/core';
+import {InstallService} from '../shared/services/install.service';
+import {Component, computed, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {NgTemplateOutlet} from "@angular/common";
+import {MatDialog} from "@angular/material/dialog";
+import {MatProgressSpinner} from "@angular/material/progress-spinner";
 import {MatButton, MatIconButton, MatMiniFabButton} from "@angular/material/button";
-import {MatFormField, MatLabel, MatPrefix} from "@angular/material/form-field";
+import {MatFormField, MatLabel, MatPrefix, MatSuffix} from "@angular/material/form-field";
 import {MatInput} from "@angular/material/input";
 import {FormsModule} from "@angular/forms";
 import {SignalRService} from "../shared/services/signalr.service";
 import {MatIcon} from "@angular/material/icon";
-import {ThemeService} from "../shared/services/theme.service";
+import {THEMES, ThemeService} from "../shared/services/theme.service";
 import {MatTooltip} from "@angular/material/tooltip";
 import {MatMenu, MatMenuItem, MatMenuTrigger} from "@angular/material/menu";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {LibraryGame, LibraryService} from "../shared/services/library.service";
 import {MY_GAMES_KEPT, MyGameEntry, MyGamesService} from "../shared/services/my-games.service";
+import {EntryDialogComponent} from "./entry-dialog.component";
 import {GameThumbComponent} from "../shared/components/game-thumb/game-thumb.component";
 
 /**
@@ -33,23 +38,37 @@ import {GameThumbComponent} from "../shared/components/game-thumb/game-thumb.com
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MatSuffix,
+    MatProgressSpinner,
+    NgTemplateOutlet,
     GameThumbComponent,
   ],
   templateUrl: './home.component.html',
-  styleUrl: './home.component.scss'
+  styleUrls: ['./home.component.scss', './home-phone.scss']
 })
 export class HomeComponent implements OnInit {
   private service = inject(SignalRService);
   private snackbar = inject(MatSnackBar);
+  private dialog = inject(MatDialog);
+  private openingTimer?: ReturnType<typeof setTimeout>;
   themeService = inject(ThemeService);
   library = inject(LibraryService);
+  /** The browser's offer to install CGE as an app (the button shows only while it stands). */
+  installer = inject(InstallService);
   myGames = inject(MyGamesService);
 
   readonly kept = MY_GAMES_KEPT;
   roomId = '';
   name = this.service.playerName;
-  /** Which game is being opened (its buttons wait). */
+  /** What is being opened: a game's id, 'new' (Create) or 'join'. Its button shows "Opening…", all wait. */
   opening = signal<string | null>(null);
+  readonly themes = THEMES;
+  /** Surface and accent of each look, for the dots in the look menu. */
+  readonly swatch: Record<string, [string, string]> = {
+    felt: ['#140e0a', '#e9c46a'], arcade: ['#140f33', '#2ad4c0'], paper: ['#f4f0e8', '#1f7442'],
+  };
+  /** Games whose description is shown in full. */
+  private openIds = signal<ReadonlySet<string>>(new Set());
 
   // Library search and filters
   search = signal('');
@@ -70,15 +89,49 @@ export class HomeComponent implements OnInit {
       words.every(w => `${g.title} ${g.description} ${(g.tags ?? []).join(' ')}`.toLowerCase().includes(w)));
   });
 
+  readonly countText = computed(() => {
+    const all = this.library.games().length;
+    const filtered = this.search().trim() !== '' || this.playerFilter() !== null || this.tagFilter() !== null;
+    return filtered ? `${this.shownGames().length} of ${all}` : `${all}`;
+  });
+
   readonly pinnedCount = computed(() => this.myGames.games().filter(g => g.pinned).length);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.openingTimer));
+  }
 
   ngOnInit() {
     this.library.load();
     this.myGames.refresh();
+    // The table's code is only downloaded when it is first opened: fetch it while the home page is idle.
+    setTimeout(() => import('../play-game/play-game.component').catch(() => {}), 1500);
   }
 
-  toggleTheme() {
-    this.themeService.toggleTheme();
+  isOpen(id: string): boolean {
+    return this.openIds().has(id);
+  }
+
+  toggleOpen(id: string) {
+    const next = new Set(this.openIds());
+    if (!next.delete(id)) next.add(id);
+    this.openIds.set(next);
+  }
+
+  /**
+   * Marks what is opening. It stays set when the call succeeds (this page is gone a moment later, so a second
+   * tap can't swap the room); it comes back after a while in case no room could be made (the server only sent an
+   * alert).
+   */
+  private startOpening(what: string) {
+    this.opening.set(what);
+    clearTimeout(this.openingTimer);
+    this.openingTimer = setTimeout(() => this.opening.set(null), 8000);
+  }
+
+  private stopOpening() {
+    clearTimeout(this.openingTimer);
+    this.opening.set(null);
   }
 
   saveName() {
@@ -91,9 +144,14 @@ export class HomeComponent implements OnInit {
     this.tagFilter.set(null);
   }
 
-  createRoom() {
+  async createRoom() {
     this.saveName();
-    this.service.createRoom();
+    this.startOpening('new');
+    try {
+      await this.service.createRoom();
+    } catch {
+      this.stopOpening();
+    }
   }
 
   joinRoom() {
@@ -101,7 +159,11 @@ export class HomeComponent implements OnInit {
     const id = this.roomId.trim().split('/').filter(Boolean).pop() ?? '';
     if (!id) return;
     this.saveName();
-    this.service.joinRoom(id);
+    this.startOpening('join');
+    this.service.joinRoom(id).then(() => {
+      // A room that isn't there answers with an alert and stays on this page: the button comes back.
+      setTimeout(() => { if (this.opening() === 'join') this.stopOpening(); }, 1500);
+    }, () => this.stopOpening());
   }
 
   // ---- Library ----
@@ -111,15 +173,14 @@ export class HomeComponent implements OnInit {
   }
 
   async playLibraryGame(game: LibraryGame, play: boolean) {
-    this.opening.set(game.id);
+    this.startOpening(game.id);
     try {
       const json = await this.library.gameJson(game);
       this.saveName();
       await this.service.createRoomWith({game: json, play, source: 'library', remember: !play});
     } catch (e: any) {
+      this.stopOpening();
       this.snackbar.open(`Could not open ${game.title}: ${e?.message ?? e}`, '', {duration: 4000});
-    } finally {
-      this.opening.set(null);
     }
   }
 
@@ -130,12 +191,13 @@ export class HomeComponent implements OnInit {
   // ---- My games ----
 
   async openMyGame(entry: MyGameEntry, play: boolean) {
-    this.opening.set(entry.id);
+    this.startOpening(entry.id);
     try {
       this.saveName();
       await this.service.createRoomWith({game: entry.game, play, entryId: entry.id});
-    } finally {
-      this.opening.set(null);
+    } catch (e: any) {
+      this.stopOpening();
+      this.snackbar.open(`Could not open ${entry.name}: ${e?.message ?? e}`, '', {duration: 4000});
     }
   }
 
@@ -157,8 +219,10 @@ export class HomeComponent implements OnInit {
   }
 
   rename(entry: MyGameEntry) {
-    const name = prompt('New name for this game', entry.name);
-    if (name) this.myGames.rename(entry.id, name);
+    this.dialog.open(EntryDialogComponent, {data: {mode: 'rename', name: entry.name}, width: '460px', maxWidth: '92vw'})
+      .afterClosed().subscribe((name: string | undefined) => {
+        if (name) this.myGames.rename(entry.id, name);
+      });
   }
 
   download(entry: MyGameEntry) {
@@ -166,8 +230,9 @@ export class HomeComponent implements OnInit {
   }
 
   remove(entry: MyGameEntry) {
-    if (confirm(`Delete "${entry.name}" from My games? This can't be undone (download it first to keep a copy).`)) {
-      this.myGames.remove(entry.id);
-    }
+    this.dialog.open(EntryDialogComponent, {data: {mode: 'delete', name: entry.name}, width: '460px', maxWidth: '92vw'})
+      .afterClosed().subscribe((yes: boolean | undefined) => {
+        if (yes) this.myGames.remove(entry.id);
+      });
   }
 }

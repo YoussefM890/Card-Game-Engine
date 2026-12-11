@@ -11,17 +11,23 @@ export type PanelId = 'players' | 'variables' | 'host' | 'bots' | 'debug' | 'log
 export const PANEL_ORDER: PanelId[] = ['players', 'variables', 'host', 'bots', 'debug', 'log'];
 
 /**
- * Where the side panel sits: a column beside the table (docked), a bar along the top of the table (top), or hidden
- * until the pointer reaches the right edge or the corner button is pressed (slide), or
- * the same but only from the corner button, never the edge (button, PO). (A column floating over the
- * table was dropped by the PO; a stored 'floating' loads as the default.)
+ * Where the side panel sits: a column beside the table (docked) or hidden until the corner button is pressed
+ * (button). (A column floating over the table, a bar on top and sliding in from the edge were dropped by the PO; a
+ * stored 'floating' or 'top' loads as the default, a stored 'slide' as 'button'.) A phone has no choice: its panel
+ * opens from its button or its grip only.
  */
-export type PanelMode = 'docked' | 'top' | 'slide' | 'button';
+export type PanelMode = 'docked' | 'button';
 export const PANEL_MODES: { id: PanelMode, name: string, icon: string }[] = [
   {id: 'docked', name: 'Docked beside the table', icon: 'view_sidebar'},
-  {id: 'top', name: 'A bar on top', icon: 'view_day'},
-  {id: 'slide', name: 'Slide in from the edge', icon: 'last_page'},
   {id: 'button', name: 'Only with the button', icon: 'view_sidebar'},
+];
+
+/** v0.42: the size of the text in the side panel and on the copies (the CSS variable --text-scale). */
+export const TEXT_SIZES: { scale: number, name: string }[] = [
+  {scale: 0.85, name: 'Small'},
+  {scale: 1, name: 'Normal'},
+  {scale: 1.15, name: 'Large'},
+  {scale: 1.3, name: 'Larger'},
 ];
 
 /** desktop: anything but a phone; upright / side: a phone held upright or on its side. */
@@ -58,9 +64,20 @@ export interface WidgetLook {
 /** Where a copy first appears: Players at the top left, Variables under the corner buttons on the right. */
 const WIDGET_START: Record<WidgetId, { x: number, y: number }> = {players: {x: 0, y: 0}, variables: {x: 1, y: 0.1}};
 
+/**
+ * v0.42: on a phone a copy first appears where it covers neither the turn banner (top centre), the corner buttons (top
+ * right) nor the action buttons (the bottom row upright, the right column on its side): low at the edges.
+ */
+const PHONE_WIDGET_START: Record<'upright' | 'side', Record<WidgetId, { x: number, y: number }>> = {
+  upright: {players: {x: 0, y: 1}, variables: {x: 1, y: 1}},
+  side: {players: {x: 0, y: 0.45}, variables: {x: 0, y: 1}},
+};
+
 export interface ShapeSettings {
   fullScreen: boolean;
   mode: PanelMode;
+  /** v0.42: text size in the panels and on the copies (0.85 to 1.3). */
+  textScale: number;
   panels: Partial<Record<PanelId, PanelLook>>;
   widgets: Partial<Record<WidgetId, WidgetLook>>;
   /** Copies on the table snap to the table's edges and middle, and to each other, while they are moved. */
@@ -69,11 +86,14 @@ export interface ShapeSettings {
 
 export type TablePanelsSettings = Record<ScreenShape, ShapeSettings>;
 
-/** Today's play screen on a desktop; phones keep the panels out of the way until asked for (v0.40 plan C). */
+/**
+ * Today's play screen on a desktop; phones keep the panels out of the way until asked for (v0.40 plan C). A phone on
+ * its side starts in full screen (v0.42): the top bar would take an eighth of its height from the cards.
+ */
 const DEFAULTS: TablePanelsSettings = {
-  desktop: {fullScreen: false, mode: 'docked', panels: {}, widgets: {}, snap: true},
-  upright: {fullScreen: false, mode: 'slide', panels: {}, widgets: {}, snap: true},
-  side: {fullScreen: false, mode: 'slide', panels: {}, widgets: {}, snap: true},
+  desktop: {fullScreen: false, mode: 'docked', textScale: 1, panels: {}, widgets: {}, snap: true},
+  upright: {fullScreen: false, mode: 'button', textScale: 0.85, panels: {}, widgets: {}, snap: true},
+  side: {fullScreen: true, mode: 'button', textScale: 0.85, panels: {}, widgets: {}, snap: true},
 };
 
 /** The screen shape now. A phone: a touch screen whose short side is under 600 px (as the v0.39 turn hint). */
@@ -97,22 +117,39 @@ export class TablePanelsService {
   /** The settings for the screen in use. */
   readonly current = computed(() => this.all()[this.shape()]);
 
+  /** A phone, upright or on its side: no choice of where the side panel sits; it opens from its button or grip. */
+  readonly phone = computed(() => this.shape() !== 'desktop');
+  /** Where the side panel sits now (a phone always has it hidden until opened). */
+  readonly mode = computed<PanelMode>(() => this.phone() ? 'button' : this.current().mode);
+  readonly textScale = computed(() => this.current().textScale);
+
+  /**
+   * v0.42: a game is being played (set by the play screen): on a phone the app's top bar then stays away until it is
+   * pulled down, and the table takes its room.
+   */
+  readonly gameOn = signal(false);
+  readonly barHidden = computed(() => this.phone() && this.gameOn());
+
   /**
    * v0.41, Fill the table on this screen: every player starts with the game's own setting (its board.fill) and may
    * switch it for themselves while they play that game. Not saved: the next game, or the next visit, starts from the
-   * game's setting again.
+   * game's setting again. On a phone every game starts with it on (v0.42): the screen is too small to leave table
+   * unused, and a hand a finger can pick from matters more than card-shaped squares.
    */
   readonly playing = signal('');
   readonly gameFills = signal(false);
   private readonly fillChoice = signal<{game: string, on: boolean} | null>(null);
   readonly fillTable = computed(() => {
     const choice = this.fillChoice();
-    return choice && choice.game === this.playing() ? choice.on : this.gameFills();
+    return choice && choice.game === this.playing() ? choice.on : this.gameFills() || this.shape() !== 'desktop';
   });
 
   setFillTable(on: boolean): void {
     this.fillChoice.set({game: this.playing(), on});
   }
+
+  /** v0.42: the game has player variables shown to players (set by the Players panel); phones then show scores first. */
+  readonly scoresShown = signal(false);
 
   /** Arrange mode: the copies on the table can be moved, sized and styled (not saved). */
   readonly arranging = signal(false);
@@ -176,6 +213,10 @@ export class TablePanelsService {
     this.change({mode});
   }
 
+  setTextScale(scale: number): void {
+    this.change({textScale: scale});
+  }
+
   look(id: PanelId): PanelLook {
     return this.current().panels[id] ?? {};
   }
@@ -190,7 +231,8 @@ export class TablePanelsService {
   }
 
   widgetAt(id: WidgetId): { x: number, y: number } {
-    return this.widget(id).at ?? WIDGET_START[id];
+    const shape = this.shape();
+    return this.widget(id).at ?? (shape === 'desktop' ? WIDGET_START[id] : PHONE_WIDGET_START[shape][id]);
   }
 
   widgetBackground(id: WidgetId): number {
@@ -233,7 +275,10 @@ export class TablePanelsService {
         const s = stored?.[shape];
         if (!s || typeof s !== 'object') continue;
         if (typeof s.fullScreen === 'boolean') settings[shape].fullScreen = s.fullScreen;
-        if (PANEL_MODES.some(m => m.id === s.mode)) settings[shape].mode = s.mode;
+        if (s.mode === 'top') settings[shape].mode = 'docked';
+        else if (s.mode === 'slide') settings[shape].mode = 'button';
+        else if (PANEL_MODES.some(m => m.id === s.mode)) settings[shape].mode = s.mode;
+        if (TEXT_SIZES.some(t => t.scale === s.textScale)) settings[shape].textScale = s.textScale;
         if (s.panels && typeof s.panels === 'object') settings[shape].panels = s.panels;
         if (s.widgets && typeof s.widgets === 'object') settings[shape].widgets = s.widgets;
         if (typeof s.snap === 'boolean') settings[shape].snap = s.snap;

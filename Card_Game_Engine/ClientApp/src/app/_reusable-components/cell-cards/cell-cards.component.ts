@@ -6,6 +6,9 @@ import {toSignal} from "@angular/core/rxjs-interop";
 import {map} from "rxjs";
 import {ThemeService} from "../../shared/services/theme.service";
 
+/** How long a finger rests on a card before it is shown fully (as long as a card's info tooltip waits). */
+const LONG_PRESS_MS = 450;
+
 /** How long cards take to slide to new places when a cell is put in order (the scss uses the same time). */
 const REORDER_MS = 420;
 
@@ -42,7 +45,7 @@ interface PlacedCard {
            [style.z-index]="item.z + (reordering().has(item.card.id ?? 0) || chosenOrder(item) !== null || dragged(item) ? LIFTED : 0)"
            (pointerenter)="onPoint(item.card, $event)" (pointerleave)="onPointAway(item.card)"
            (pointerdown)="onDown(item, $event)" (pointermove)="onMove($event)" (pointerup)="onUp($event)"
-           (pointercancel)="onCancel()" (click)="onClick(item, $event)">
+           (pointercancel)="onCancel()" (click)="onClick(item, $event)" (contextmenu)="onContext($event)">
         <app-card class="max" [card]="item.card"></app-card>
         @if (chosenOrder(item); as order) {
           <span class="pick-badge" aria-hidden="true">{{ order }}</span>
@@ -90,6 +93,8 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   readonly unit = input<{ width: number, height: number } | null>(null);
   /** v0.39: the table's one card size (height in px), or null for no limit (your own hand, older boards). */
   readonly maxCard = input<number | null>(null);
+  /** v0.42: the viewer picks from this cell (their own hand): a crowded fan or row may wrap into two rows. */
+  readonly wrap = input<boolean>(false);
   /**
    * Player actions (v0.38): the places of the cards that glow because they can be clicked to start an action or
    * picked for one (they look like cards that can be picked up; the others look as usual, never dimmed).
@@ -142,6 +147,7 @@ export class CellCardsComponent implements OnInit, OnDestroy {
         across: this.across() ?? undefined,
         square: cols === 1 && rows === 1,
         maxCard: this.maxCard() ?? undefined,
+        wrap: this.wrap(),
       });
   }
 
@@ -187,7 +193,7 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   private pointedAt = signal<number | null>(null);
   readonly shownFully = computed<PlacedCard | null>(() => {
     const id = this.pointedAt();
-    if (!id || !this.showHovered() || this.reordering().size || this.drag()?.moved || !this.spreadInOrder()) return null;
+    if (!id || !(this.showHovered() || this.touchPoint) || this.reordering().size || this.drag()?.moved || !this.spreadInOrder()) return null;
     return this.placed().find(item => item.card.id === id && item.card.isFaceUp) ?? null;
   });
   private spreadInOrder = computed(() => !['pile', 'scatter', null, undefined].includes(this.layout()));
@@ -256,6 +262,8 @@ export class CellCardsComponent implements OnInit, OnDestroy {
     this.observer?.disconnect();
     if (this.reorderTimer) clearTimeout(this.reorderTimer);
     if (this.droppedTimer) clearTimeout(this.droppedTimer);
+    this.cancelPress();
+    this.endTouchPoint();
   }
 
   isPickable(item: PlacedCard): boolean {
@@ -273,25 +281,71 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * The card's turn in the layout; a picked card is also raised a little towards the viewer, along its own turn
-   * (so a tilted card in a fan rises out of the fan, not straight up the screen).
+   * The card's turn in the layout, then its lift (--lift, set by the stylesheet: a card that may be played rises
+   * a little, a picked one more) along its own turn, so a tilted card in a fan rises out of the fan, not straight up
+   * the screen.
    */
   turn(item: PlacedCard): string {
-    const rotate = `rotate(${item.place.rotate}deg)`;
-    return this.chosenOrder(item) !== null ? `${rotate} translateY(-14%) scale(1.06)` : rotate;
+    return `rotate(${item.place.rotate}deg) translateY(var(--lift, 0%))`;
   }
 
-  /** The mouse is over a card (a finger isn't: a tap picks the card, there is nothing to point with). */
+  /**
+   * The mouse is over a card. A finger has nothing to point with: a tap picks the card, and a long press shows
+   * it fully (v0.42, whatever the Look & feel choice: it can't be done by accident), until the next press.
+   */
   onPoint(card: Card, event: PointerEvent) {
     if (event.pointerType === 'mouse' && card.id) this.pointedAt.set(card.id);
   }
 
   onPointAway(card: Card) {
-    if (this.pointedAt() === card.id) this.pointedAt.set(null);
+    if (this.pointedAt() === card.id && !this.touchPoint) this.pointedAt.set(null);
+  }
+
+  /** The card shown fully was brought up by a finger (so it stays until the next press). */
+  private touchPoint = false;
+  private pressTimer: ReturnType<typeof setTimeout> | null = null;
+  private pressFrom: { x: number, y: number } | null = null;
+  private longPressed = false;
+  private clearOnPress: (() => void) | null = null;
+
+  private startPress(item: PlacedCard, event: PointerEvent) {
+    if (event.pointerType === 'mouse' || !item.card.id || !item.card.isFaceUp || !this.spreadInOrder()) return;
+    this.cancelPress();
+    this.pressFrom = {x: event.clientX, y: event.clientY};
+    this.pressTimer = setTimeout(() => {
+      this.pressTimer = null;
+      this.longPressed = true;
+      this.touchPoint = true;
+      this.pointedAt.set(item.card.id!);
+      this.clearOnPress = () => this.endTouchPoint();
+      // armed on the next turn so this very press does not end it
+      setTimeout(() => this.clearOnPress && document.addEventListener('pointerdown', this.clearOnPress, true), 0);
+    }, LONG_PRESS_MS);
+  }
+
+  private cancelPress() {
+    if (this.pressTimer) clearTimeout(this.pressTimer);
+    this.pressTimer = null;
+  }
+
+  private endTouchPoint() {
+    if (this.clearOnPress) document.removeEventListener('pointerdown', this.clearOnPress, true);
+    this.clearOnPress = null;
+    if (this.touchPoint) this.pointedAt.set(null);
+    this.touchPoint = false;
+  }
+
+  /** No save/copy menu from a long press on a phone. */
+  onContext(event: Event) {
+    if (this.longPressed || this.pressTimer) event.preventDefault();
   }
 
   /** Every card reports its click, face-down ones too (by their place: they have no id). */
   onClick(item: PlacedCard, event: MouseEvent) {
+    if (this.longPressed) {
+      this.longPressed = false; // the release of a long press is not a pick
+      return;
+    }
     if (this.dragJustEnded) {
       this.dragJustEnded = false; // the click that ends a drag is not a pick
       return;
@@ -322,6 +376,7 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   onDown(item: PlacedCard, event: PointerEvent) {
+    this.startPress(item, event);
     if (!this.canDrag(item) || event.button !== 0) return;
     const at = this.pointAt(event);
     // the card keeps the pointer from the press on: a quick swipe that leaves it at once still drags it
@@ -331,6 +386,7 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   onMove(event: PointerEvent) {
+    if (this.pressTimer && this.pressFrom && Math.hypot(event.clientX - this.pressFrom.x, event.clientY - this.pressFrom.y) > 10) this.cancelPress();
     const drag = this.drag();
     if (!drag || drag.pointer !== event.pointerId) return;
     const at = this.pointAt(event);
@@ -349,6 +405,8 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   onUp(event: PointerEvent) {
+    this.cancelPress();
+    if (this.longPressed) setTimeout(() => this.longPressed = false, 400); // no click came: stop waiting for it
     const drag = this.drag();
     if (!drag || drag.pointer !== event.pointerId) return;
     this.drag.set(null);
@@ -363,6 +421,7 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   onCancel() {
+    this.cancelPress();
     this.drag.set(null);
   }
 
