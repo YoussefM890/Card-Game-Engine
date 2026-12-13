@@ -88,6 +88,17 @@ public class GameObject
     /// </summary>
     public List<Card_Game_Engine.Engine.Variables.AskField> Options { get; set; } = new();
 
+    /// <summary>
+    /// v0.43: the ways to play this game (the game itself first), for the lobby; empty: the game has no variants.
+    /// </summary>
+    public List<Card_Game_Engine.Engine.Variants.VariantChoice> Variants { get; set; } = new();
+
+    /// <summary>The variant the room plays ("" = the game itself).</summary>
+    public string VariantId { get; set; } = "";
+
+    /// <summary>What the choice between variants is called ("Players").</summary>
+    public string? VariantsLabel { get; set; }
+
     /// <summary>v0.41: the question the rules wait on (Ask), as this viewer sees it; null when there is none.</summary>
     public QuestionView? Question { get; set; }
 

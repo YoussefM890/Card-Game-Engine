@@ -74,6 +74,7 @@ export function normalizePermissions(data: any): MovePermissionSettings {
   return {
     denyByDefault: !!data.denyByDefault,
     entries: (Array.isArray(data.entries) ? data.entries : []).map((e: any) => ({
+      ...(Number.isInteger(e?.id) ? {id: e.id} : {}),
       effect: e?.effect === PermissionEffectEnum.Allow ? PermissionEffectEnum.Allow : PermissionEffectEnum.Deny,
       playerIds: list(e?.playerIds),
       teamIds: list(e?.teamIds),

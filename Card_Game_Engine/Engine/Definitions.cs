@@ -49,9 +49,29 @@ public static class Modules
 /// <summary>One choice of a Select or MultiSelect parameter. Value keeps its JSON type (number or string).</summary>
 public record OptionDefinition(object Value, string Display, string? Description = null);
 
+/// <summary>
+/// What a parameter's text is, for code that reads or rewrites every game (see Engine/Cells/CellMoves): a plain
+/// value or formula, one or more board cells, or a message whose {...} parts are formulas. A Positions parameter
+/// always holds cells; a Text one that does says so here.
+/// </summary>
+public enum ParameterHoldsEnum
+{
+    Value = 0,
+    Cells = 1,
+    Message = 2,
+}
+
 /// <summary>Describes one parameter of a trigger or action, for the builder, the AI catalog and validation.</summary>
 public record ParameterDefinition
 {
+    /// <summary>What the text is (see <see cref="ParameterHoldsEnum"/>). Not part of the catalog the browser gets.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ParameterHoldsEnum Holds { get; init; }
+
+    /// <summary>The text names board cells: a list of numbers, or a formula that gives a cell.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool NamesCells => Type == ParameterTypeEnum.Positions || Holds == ParameterHoldsEnum.Cells;
+
     public required int Id { get; init; }
     public required string Key { get; init; }
     public required string Display { get; init; }

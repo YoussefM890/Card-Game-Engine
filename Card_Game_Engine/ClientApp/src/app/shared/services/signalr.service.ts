@@ -1,4 +1,6 @@
+import {GameVariantsService} from "./game-variants.service";
 import {Injectable, inject, signal} from '@angular/core';
+import {GameNote} from "../models/classes/game-note";
 import * as signalR from '@microsoft/signalr';
 import {BehaviorSubject, startWith, Subject, Subscription} from 'rxjs';
 import {GameMessage} from "../models/classes/game-message";
@@ -69,6 +71,7 @@ export class SignalRService {
   private snackbar = inject(MatSnackBar);
   private sound = inject(SoundService);
   private myGames = inject(MyGamesService);
+  private variants = inject(GameVariantsService);
   /** Set while an invite page's room could not be joined (closed or full): the server's own sentence. */
   readonly roomNotFound = signal<string | null>(null);
   private lastAlertMessage = '';
@@ -128,6 +131,11 @@ export class SignalRService {
   /** The bot panel (room owner only). */
   private botPanelSubject = new BehaviorSubject<BotPanel | null>(null);
   public botPanel$ = this.botPanelSubject.asObservable();
+  /**
+   * v0.43: what the game told its host while it was played (steps that broke, rules that miss new values). Kept
+   * behind the play screen's notes button; the server sends the whole list whenever it changes.
+   */
+  readonly gameNotes = signal<GameNote[]>([]);
   /** The debugger panel (room owner only, while the debugger is on). */
   private debugSubject = new BehaviorSubject<DebugView | null>(null);
   public debug$ = this.debugSubject.asObservable();
@@ -169,6 +177,11 @@ export class SignalRService {
 
   public cancelPicks() {
     this.hubConnection.invoke('CancelPicks');
+  }
+
+  /** The host picks one of the game's variants in the lobby (v0.43). */
+  public setVariant(variantId: string) {
+    this.hubConnection.invoke('SetVariant', variantId);
   }
 
   /** The host chooses one of the game's options in the lobby (v0.41). */
@@ -221,6 +234,7 @@ export class SignalRService {
     this.receiveUsersListener();
     this.receiveRoomStateListener();
     this.hubConnection.on('ReceiveBotPanel', (panel: BotPanel) => this.botPanelSubject.next(panel));
+    this.hubConnection.on('ReceiveGameNotes', (notes: GameNote[]) => this.gameNotes.set(notes ?? []));
     this.hubConnection.on('ReceiveDebug', (view: DebugView) =>
       this.debugSubject.next(view.mode === DebugModeEnum.Off ? null : view));
     this.hubConnection.on('ReceiveGameMessage', (message: GameMessage) => this.gameMessageSubject.next(message));
@@ -228,6 +242,8 @@ export class SignalRService {
       // Only right after a reload: otherwise the builder may hold changes the host hasn't saved yet.
       if (!this.freshPage || !game) return;
       applyGameToForm(this.createGameForm, this.fb, parseGameJson(JSON.stringify(game)));
+      // The builder opens on the variant the room plays
+      this.variants.roomPlays(this.gameSubject.value?.variantId ?? '', true);
     });
     // The loaded game's own card pictures: once per game and per join, never with a move
     this.hubConnection.on('ReceivePictures', (pictures: any) =>
@@ -373,13 +389,20 @@ export class SignalRService {
    * Save & play: sends the builder's game to the room and opens the lobby. The game is kept in My games
    * (unless it's a library game played as it is).
    */
-  public saveAndPlay() {
-    const form = this.createGameForm.value as CreateGame;
+  public async saveAndPlay() {
+    // v0.43: the whole file goes to the room (the game with its variants as differences). A game sent to a room
+    // starts at the game itself; when a variant was being edited, the room is then set to that one
+    const form = await this.variants.file(this.createGameForm) as CreateGame;
+    if (!form) {
+      this.snackbar.open('The open variant could not be saved: ' + this.variants.problems().join(' '), 'OK', {duration: 8000});
+      return;
+    }
     form.grid = filterDictBySize<number, GridItem>(form.grid, form.width * form.height);
     if (this.rememberGame) {
       this.myGames.saveFromBuilder(form).catch(e => console.warn('Could not save to My games', e));
     }
     this.createGame(form);
+    if (this.variants.editing()) this.setVariant(this.variants.editing());
     this.router.navigate(['/play']);
   }
 
@@ -464,6 +487,7 @@ export class SignalRService {
     this.userInfoSubject.next(null);
     this.gameSubject.next(new PlayGame());
     this.botPanelSubject.next(null);
+    this.gameNotes.set([]);
   }
 
 
@@ -520,6 +544,9 @@ export class SignalRService {
         board: [null],
         allowUndo: [false],
         tests: [[]],
+        variants: [[]],
+        variantsLabel: [''],
+        baseName: [''],
       });
     // this.createGameForm = JsonToForm(defaultGameObject);
     this.listenToPlayers();
@@ -582,6 +609,7 @@ export class SignalRService {
         }
       }
       placeCells(gameObject.grid ?? [], gameObject.height, gameObject.width);
+      this.variants.roomPlays(gameObject.variantId ?? '');
       this.gameSubject.next(gameObject);
     });
   }

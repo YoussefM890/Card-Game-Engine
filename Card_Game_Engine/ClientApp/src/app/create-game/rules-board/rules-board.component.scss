@@ -181,6 +181,11 @@
   :host(.folded) {
     @include folded;
   }
+
+  // A panel of the variants bar is open: the folded tab would lie over its buttons on a small screen
+  :host(.folded.tucked) {
+    display: none;
+  }
 }
 
 :host(.beside-ai) {
@@ -190,6 +195,10 @@
 
 :host(.beside-ai.folded) {
   @include folded;
+}
+
+:host(.beside-ai.folded.tucked) {
+  display: none;
 }
 
 @media (max-width: 900px) {

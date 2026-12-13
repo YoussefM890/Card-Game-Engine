@@ -276,37 +276,39 @@ body, app-root {
   }
 }
 .success-snackbar .mdc-snackbar__surface {
-  background: linear-gradient(135deg, var(--success) 0%, var(--success-light) 100%) !important;
-  --mat-snackbar-supporting-text-color: white;
+  background: linear-gradient(135deg, var(--notice-success, var(--success)) 0%, var(--success-light) 100%) !important;
+  --mat-snackbar-supporting-text-color: var(--on-success, white);
   box-shadow: var(--shadow-lg);
   border-radius: var(--radius-md) !important;
 }
 
 .info-snackbar .mdc-snackbar__surface {
-  background: linear-gradient(135deg, var(--info) 0%, var(--info-light) 100%) !important;
-  --mat-snackbar-supporting-text-color: white;
+  background: linear-gradient(135deg, var(--notice-info, var(--info)) 0%, var(--info-light) 100%) !important;
+  --mat-snackbar-supporting-text-color: var(--on-info, white);
   box-shadow: var(--shadow-lg);
   border-radius: var(--radius-md) !important;
 }
 
 .warning-snackbar .mdc-snackbar__surface {
-  background: linear-gradient(135deg, var(--warning) 0%, var(--warning-light) 100%) !important;
-  --mat-snackbar-supporting-text-color: white;
+  background: linear-gradient(135deg, var(--notice-warning, var(--warning)) 0%, var(--warning-light) 100%) !important;
+  --mat-snackbar-supporting-text-color: var(--on-warning, white);
   box-shadow: var(--shadow-lg);
   border-radius: var(--radius-md) !important;
 }
 
 .error-snackbar .mdc-snackbar__surface {
-  background: linear-gradient(135deg, var(--error) 0%, var(--error-light) 100%) !important;
-  --mat-snackbar-supporting-text-color: white;
+  background: linear-gradient(135deg, var(--notice-error, var(--error)) 0%, var(--error-light) 100%) !important;
+  --mat-snackbar-supporting-text-color: var(--on-error, white);
   box-shadow: var(--shadow-lg);
   border-radius: var(--radius-md) !important;
 }
 
-// The coloured notices keep white text (the rule above sets the label colour for the plain one)
-.success-snackbar, .info-snackbar, .warning-snackbar, .error-snackbar {
-  .mdc-snackbar__label { color: white; }
-}
+// The coloured notices: each theme names the text colour that reads on its own notice colours (--on-success,
+// --on-info, --on-warning, --on-error; white when it names none). The rule above sets the plain notice's colour.
+.success-snackbar .mdc-snackbar__label { color: var(--on-success, white); }
+.info-snackbar .mdc-snackbar__label { color: var(--on-info, white); }
+.warning-snackbar .mdc-snackbar__label { color: var(--on-warning, white); }
+.error-snackbar .mdc-snackbar__label { color: var(--on-error, white); }
 
 // ============================================
 // BUTTON ENHANCEMENTS

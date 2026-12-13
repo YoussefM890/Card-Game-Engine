@@ -107,6 +107,12 @@ export function screenShape(): ScreenShape {
   return sideLayout ? 'side' : 'desktop';
 }
 
+/** A touch phone whose browser may hold the screen upright or on its side (needs its own full screen). */
+function canLockScreen(): boolean {
+  return typeof window !== 'undefined' && typeof document !== 'undefined' && !!document.fullscreenEnabled
+    && typeof (screen?.orientation as any)?.lock === 'function' && !!window.matchMedia?.('(pointer: coarse)').matches;
+}
+
 @Injectable({providedIn: 'root'})
 export class TablePanelsService {
   private readonly KEY = 'cge-table-panels';
@@ -199,14 +205,51 @@ export class TablePanelsService {
     }
   }
 
+  /**
+   * v0.43: the screen can be turned from a button, for players who keep their phone's auto-rotate off. Only where the
+   * browser may hold the screen one way (Android's Chrome and the installed app, while in the browser's own full
+   * screen); an iPhone's Safari gives a page no way, so the button is not shown there.
+   */
+  private readonly turnFailed = signal(false);
+  readonly canTurn = computed(() => this.phone() && !this.turnFailed() && canLockScreen());
+
+  /** Turns the screen the other way, or the way asked for. Must come from a tap (it enters full screen first). */
+  async turnScreen(to?: 'upright' | 'side'): Promise<void> {
+    if (!canLockScreen()) return;
+    const target = to ?? (window.matchMedia('(orientation: portrait)').matches ? 'side' : 'upright');
+    const entered = !document.fullscreenElement;
+    try {
+      if (entered) {
+        this.browserFullScreen = true;
+        await document.documentElement.requestFullscreen({navigationUI: 'hide'});
+      }
+      await (screen.orientation as any).lock(target === 'side' ? 'landscape' : 'portrait');
+      this.topBarShown.set(false);
+      // The turned screen is another shape with its own settings: it is in full screen too (the browser lets go of
+      // the screen when full screen is left, and the fullscreenchange listener above then switches this off again).
+      this.change({fullScreen: true}, target);
+    } catch {
+      if (entered) {
+        this.browserFullScreen = false;
+        if (document.fullscreenElement) document.exitFullscreen?.().catch(() => undefined);
+      }
+      this.turnFailed.set(true);
+      this.say('This browser cannot turn the screen. Switch on auto-rotate and turn the phone.');
+    }
+  }
+
+  private say(text: string): void {
+    this.tip.set(text);
+    setTimeout(() => { if (this.tip() === text) this.tip.set(null); }, 8000);
+  }
+
   private showTipOnce(): void {
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const standalone = (navigator as any).standalone === true;
     if (!ios || standalone || localStorage.getItem(this.TIP_KEY)) return;
     localStorage.setItem(this.TIP_KEY, 'shown');
-    this.tip.set('Tip: Share, then Add to Home Screen, plays without Safari\'s bar.');
-    setTimeout(() => this.tip.set(null), 8000);
+    this.say('Tip: Share, then Add to Home Screen, plays without Safari\'s bar.');
   }
 
   setMode(mode: PanelMode): void {
@@ -256,8 +299,7 @@ export class TablePanelsService {
     this.change({snap: on});
   }
 
-  private change(change: Partial<ShapeSettings>): void {
-    const shape = this.shape();
+  private change(change: Partial<ShapeSettings>, shape: ScreenShape = this.shape()): void {
     const next = {...this.all(), [shape]: {...this.all()[shape], ...change}};
     this.all.set(next);
     try {

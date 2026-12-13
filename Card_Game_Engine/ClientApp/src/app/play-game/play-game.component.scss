@@ -294,6 +294,18 @@
     width: 18px;
     height: 18px;
   }
+
+  // v0.43: where the browser can turn the screen, the hint is a button that does it.
+  &.turn {
+    border: 0;
+    cursor: pointer;
+    pointer-events: auto;
+
+    b {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  }
 }
 
 // ---------- a phone held on its side (v0.39) ----------

@@ -76,6 +76,21 @@ public class Room
     /// <summary>Broken formulas found while playing, waiting to be shown to the host (each one once per game).</summary>
     public List<string> PendingProblems { get; } = new();
 
+    /// <summary>
+    /// Everything this game told its host so far (v0.43): what broke and was skipped, and rules that probably
+    /// don't do what was meant. Shown behind the play screen's notes button, never over the table.
+    /// </summary>
+    public List<GameNote> Notes { get; } = new();
+
+    /// <summary>The notes changed since the host last got them (see GameBroadcaster.Notes).</summary>
+    public bool NotesChanged { get; set; }
+
+    private void AddNote(string text, bool check)
+    {
+        Notes.Add(new GameNote(text, check));
+        NotesChanged = true;
+    }
+
     private readonly HashSet<string> _reportedProblems = new();
 
     /// <summary>Problems found while only looking (see <see cref="Quietly"/>); null while playing.</summary>
@@ -119,6 +134,7 @@ public class Room
         if (KeptQuiet(problem) || !_reportedProblems.Add(where + "|" + formula)) return;
         if (Observer == null) Console.WriteLine($"Room {Id}: {text}");
         PendingProblems.Add(text);
+        AddNote(text, check: false);
         Log.Problem(text);
         Observer?.Problem(text);
     }
@@ -133,6 +149,7 @@ public class Room
         if (KeptQuiet(problem) || !_reportedProblems.Add(where + "|" + problem)) return;
         if (Observer == null) Console.WriteLine($"Room {Id}: {text}");
         PendingProblems.Add(text);
+        AddNote(text, check: false);
         Log.Problem(text);
         Observer?.Problem(text);
     }
@@ -142,6 +159,7 @@ public class Room
     {
         if (KeptQuiet(text) || !_reportedProblems.Add("trap|" + text)) return;
         PendingProblems.Add("Check: " + text);
+        AddNote(text, check: true);
         Log.Trap(text);
         Observer?.Trap(text);
     }
@@ -290,7 +308,52 @@ public class Room
     /// Sets the room up for a game (Save &amp; play): board and starting deck, players, buttons, rules, modules,
     /// teams, variables, permissions, look; not started yet. Returns the card value problems to report.
     /// </summary>
-    public List<string> LoadGame(global::CreateGame createGame)
+    /// <param name="keepVariant">The file is the room's own, set up for the variant just picked (SetVariant).
+    /// Otherwise a game sent to the room starts at the game itself, whatever was played before.</param>
+    public List<string> LoadGame(global::CreateGame createGame, bool keepVariant = false)
+    {
+        // A game with variants (v0.43): the room keeps the whole file and plays the chosen variant of it
+        if (createGame.Variants is { Count: > 0 })
+        {
+            GameFile = createGame;
+            if (!keepVariant || createGame.Variants.All(v => v.Id != VariantId)) VariantId = null;
+            var (game, problems, warnings) = Card_Game_Engine.Engine.Variants.VariantGames.Of(createGame, VariantId);
+            if (game == null) (game, VariantId) = (Card_Game_Engine.Engine.Variants.VariantGames.Of(createGame, null).Game ?? createGame, null);
+            var found = LoadPlain(game);
+            found.AddRange(problems);
+            found.AddRange(warnings);
+            return found;
+        }
+
+        // The saved game of a variant set up again (restart, back to the lobby) keeps its file
+        if (!ReferenceEquals(createGame, SavedGame)) (GameFile, VariantId) = (null, null);
+        return LoadPlain(createGame);
+    }
+
+    /// <summary>The game as sent, variants included, when it has any (null: a game with no variants).</summary>
+    public global::CreateGame? GameFile { get; private set; }
+
+    /// <summary>The variant the room plays (null: the game itself).</summary>
+    public string? VariantId { get; private set; }
+
+    /// <summary>The host picks a variant in the lobby (or after the game ended): the room is set up for it.</summary>
+    /// <param name="found">What loading the variant found for the host to look at (as LoadGame gives).</param>
+    public string? SetVariant(string? variantId, out List<string> found)
+    {
+        found = new();
+        if (Started && !Ended) return "The variant can only be changed before the game starts.";
+        if (GameFile == null) return "This game has no variants.";
+        variantId = string.IsNullOrWhiteSpace(variantId) ? null : variantId;
+        if (variantId != null && GameFile.Variants!.All(v => v.Id != variantId)) return "This game has no such variant.";
+        VariantId = variantId;
+        found = LoadGame(GameFile, keepVariant: true);
+        // Seats the variant does not have lose their player and their bot
+        UserPlayerAssociations.RemoveAll(a => GetPlayer(a.PlayerId) == null);
+        Bots.RemoveAll(b => GetPlayer(b.PlayerId) == null);
+        return null;
+    }
+
+    private List<string> LoadPlain(global::CreateGame createGame)
     {
         // Another game in the room: the options chosen for the last one mean nothing to it.
         if (SavedGame != null && (createGame.Name ?? "").Trim() != (SavedGame.Name ?? "").Trim()) Options.Clear();
@@ -335,6 +398,8 @@ public class Room
         SavedGame = createGame;
         _reportedProblems.Clear();
         PendingProblems.Clear();
+        Notes.Clear();
+        NotesChanged = true;
         Appearance = createGame.Appearance;
         Board = createGame.Board;
         // Kept as cleaned, so a restart or the host's reload gets the same pictures back

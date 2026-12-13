@@ -152,6 +152,12 @@
         <mat-icon>help_outline</mat-icon>
         <span>Guide</span>
       </button>
+      @if (installer.canOffer()) {
+        <button (click)="installer.install()" mat-menu-item>
+          <mat-icon>install_mobile</mat-icon>
+          <span>Install app</span>
+        </button>
+      }
       <button (click)="leaveRoom()" class="leave-item" mat-menu-item>
         <mat-icon>logout</mat-icon>
         <span>Leave</span>

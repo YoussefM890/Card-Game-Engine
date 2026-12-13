@@ -39,6 +39,13 @@
       </div>
 
       <div class="corner">
+        @if (notes().length; as count) {
+          <button [attr.aria-label]="'Notes about this game: ' + count" [class.broken]="broken()" [matMenuTriggerFor]="notesMenu"
+                  class="corner-btn notes-btn" matTooltip="Notes about this game (only the host sees them)" type="button">
+            <mat-icon>{{ broken() ? 'error_outline' : 'warning_amber' }}</mat-icon>
+            <span class="notes-count">{{ count }}</span>
+          </button>
+        }
         @if (sliding() && flow().length) {
           <button (click)="toggleOpen()" [attr.aria-expanded]="open()" [class.on]="open()"
                   aria-label="Show the panels" class="corner-btn slide-btn" matTooltip="Players, log and more" type="button">
@@ -61,6 +68,20 @@
           <mat-icon>{{ panels.current().fullScreen ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
         </button>
       </div>
+
+      <!-- v0.43: what the game told its host while it was played. It waits here; nothing pops up over the table. -->
+      <mat-menu #notesMenu="matMenu" class="notes-menu" xPosition="before">
+        <div (click)="$event.stopPropagation()" class="notes selectable">
+          <div class="notes-title">Notes about this game</div>
+          <div class="notes-hint">For the game's maker. The game went on; only you, the host, see these.</div>
+          @for (note of notes(); track note.text) {
+            <div [class.check]="note.check" class="note">
+              <mat-icon>{{ note.check ? 'warning_amber' : 'error_outline' }}</mat-icon>
+              <div><b>{{ note.check ? 'Worth a look' : 'Did not work' }}</b>{{ note.text }}</div>
+            </div>
+          }
+        </div>
+      </mat-menu>
 
       <!-- Two separate things: where the side panel sits, and what is shown on the table itself. The ticks keep the
            menu open (their clicks stop before the menu). -->
@@ -105,6 +126,12 @@
           <mat-icon>{{ panels.current().fullScreen ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
           <span>Full screen (F)</span>
         </button>
+        @if (panels.canTurn()) {
+          <button (click)="panels.turnScreen()" mat-menu-item>
+            <mat-icon>screen_rotation</mat-icon>
+            <span>Turn screen</span>
+          </button>
+        }
         <button (click)="toggleFill($event)" mat-menu-item
                 matTooltip="The board uses the whole table and every card has one size, your own hand bigger. The game sets where you start; this changes only your screen."
                 matTooltipPosition="left">

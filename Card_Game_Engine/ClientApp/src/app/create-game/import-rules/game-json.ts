@@ -4,6 +4,7 @@ import {normalizeCardColumns} from "../namespace/classes/card-columns";
 import {normalizePictures} from "../namespace/classes/card-pictures";
 import {normalizePermissions} from "../namespace/classes/move-permission";
 import {FormArray, FormBuilder, FormControl, FormGroup} from "@angular/forms";
+import {Subject} from "rxjs";
 
 /**
  * Shared by the Import dialog and the AI chat: turns game-setup JSON text into the
@@ -112,7 +113,14 @@ export function extractJsonBlock(message: string): string | null {
 }
 
 /** Replaces the contents of the create-game form with the given game data. */
-export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any) {
+/** Tells whoever follows the builder's game (the variants service) that another game was put in the builder. */
+export const gameLoaded = new Subject<void>();
+
+/**
+ * @param sameGame The game in the builder, changed (by the AI, by moving cells): its variants stay as they are
+ *                 and nobody is told that another game was loaded.
+ */
+export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sameGame = false) {
   // Clear existing form arrays without emitting events
   const playersArray = form.get('players') as FormArray;
   const rulesArray = form.get('rules') as FormArray;
@@ -150,12 +158,19 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any) {
   form.get('board')?.setValue(normalizeBoard(data.board));
   form.get('allowUndo').setValue(data.allowUndo === true);
   form.get('tests').setValue(Array.isArray(data.tests) ? data.tests.filter(t => typeof t?.formula === 'string') : []);
+  // v0.43: the game's variants travel with it (each holds only what differs from the game)
+  if (!sameGame) {
+    form.get('variants')?.setValue(Array.isArray(data.variants) ? data.variants.filter(v => v && typeof v.id === 'string' && v.id) : []);
+    form.get('variantsLabel')?.setValue(typeof data.variantsLabel === 'string' ? data.variantsLabel : '');
+    form.get('baseName')?.setValue(typeof data.baseName === 'string' ? data.baseName : '');
+  }
 
   // Emit a single event after all updates are complete
   playersArray.updateValueAndValidity({emitEvent: true});
   rulesArray.updateValueAndValidity({emitEvent: true});
   startingDeckArray.updateValueAndValidity({emitEvent: true});
   manualTriggersArray.updateValueAndValidity({emitEvent: true});
+  if (!sameGame) gameLoaded.next();
 }
 
 function createParameterFormGroup(fb: FormBuilder, parameter: any): FormGroup {
@@ -181,6 +196,8 @@ function createTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup {
 
 function createRuleFormGroup(fb: FormBuilder, rule: any): FormGroup {
   return fb.group({
+    // v0.43: a rule keeps its id (a variant names the rule it changes by it); a rule made here gets one when needed
+    ...(Number.isInteger(rule.id) ? {id: rule.id} : {}),
     description: rule.description ?? '',
     finishFirst: !!rule.finishFirst,
     triggers: fb.array((rule.triggers ?? []).map(trigger => createTriggerFormGroup(fb, trigger))),

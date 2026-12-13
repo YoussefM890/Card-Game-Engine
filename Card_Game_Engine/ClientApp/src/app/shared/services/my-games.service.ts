@@ -1,3 +1,4 @@
+import {playerRange} from "../functions/player-range";
 import {Injectable, signal} from '@angular/core';
 
 /** Where a saved game came from. */
@@ -13,6 +14,8 @@ export interface MyGameEntry {
   pinned: boolean;
   source: MyGameSource;
   players: number;
+  /** The most players, when the game's variants seat more than the game itself. */
+  playersMax?: number;
   teams: number;
   /** Screenshots of the table taken while playing (first deal, mid-game, end), newest set only. */
   pictures: Blob[];
@@ -76,7 +79,8 @@ export class MyGamesService {
       savedAt: Date.now(),
       pinned: existing?.pinned ?? false,
       source: existing?.source ?? this.currentSource,
-      players: game?.players?.length ?? 0,
+      players: playerRange(game).min,
+      playersMax: playerRange(game).max > playerRange(game).min ? playerRange(game).max : undefined,
       teams: game?.teams?.length ?? 0,
       pictures: existing?.pictures ?? [],
     };

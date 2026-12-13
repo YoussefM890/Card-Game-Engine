@@ -81,6 +81,11 @@ body.theme-felt {
   --success-light: #b9e3c3;
   --info: #7aa6d6;
   --info-light: #a9c6e6;
+  // Text on the coloured notices (they are all light here): the theme's dark brown
+  --on-success: #2a1a0c;
+  --on-info: #2a1a0c;
+  --on-warning: #2a1a0c;
+  --on-error: #2a1a0c;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 4px 10px rgba(0, 0, 0, 0.4);

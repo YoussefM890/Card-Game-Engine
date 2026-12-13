@@ -81,6 +81,8 @@
     </nav>
 
     <main [class.with-ai]="aiOpen" class="page">
+      <!-- v0.43: which game is being edited: the game itself or one of its variants -->
+      <app-variants-bar #variantsBar (followed)="onVariantShown(false)" (shown)="onVariantShown()" [form]="gameForm"></app-variants-bar>
       <header class="page-header">
         <h1>{{ sectionTitle }}</h1>
         @switch (section) {
@@ -159,6 +161,7 @@
             <app-rules-board
               (closed)="toggleRulesBoard()"
               [besideAi]="aiOpen"
+              [class.tucked]="variantsBar.panelOpen"
               [cols]="widthControl.value"
               [deckCell]="gameForm.get('startingPosition').value ?? 0"
               [grid]="gameForm.get('grid').value"
@@ -272,6 +275,45 @@
               </div>
 
               <div class="tool-group">
+                <div class="tool-title">Move cells</div>
+                <div class="visibility-buttons">
+                  <button (click)="setTool('move')" [class.selected]="tool === 'move'" class="paint-btn"
+                          matTooltip="Tap a cell, then where it goes. Every rule, button, permission and test that names it follows.">
+                    <mat-icon>open_with</mat-icon>
+                    Move cells
+                  </button>
+                </div>
+                @if (tool === 'move') {
+                  <div class="tool-hint" role="status">{{ moveHint }}</div>
+                  @if (moveAsk; as ask) {
+                    <div class="move-ask">
+                      <div>{{ cellName(ask.to) }} is already there.</div>
+                      <div class="visibility-buttons">
+                        <button (click)="finishMove('swap')" class="paint-btn"><mat-icon>swap_horiz</mat-icon> Swap them</button>
+                        <button (click)="finishMove('replace')" class="paint-btn"><mat-icon>call_merge</mat-icon> Use {{ cellName(ask.from) }} instead</button>
+                        <button (click)="finishMove('cancel')" class="paint-btn">Cancel</button>
+                      </div>
+                      <div class="tool-hint">Use instead: {{ cellName(ask.to) }}'s settings go, and what named it now means {{ cellName(ask.from) }}.</div>
+                    </div>
+                  }
+                }
+                @if (moveNote; as note) {
+                  <div [class.bad]="note.problems.length > 0" class="move-note" role="status">
+                    <div>{{ note.text }}</div>
+                    @for (line of note.problems; track line) {
+                      <div class="move-line">{{ line }}</div>
+                    }
+                    @if (note.unsure.length > 0) {
+                      <div>Check these yourself:</div>
+                      @for (line of note.unsure; track line) {
+                        <div class="move-line">{{ line }}</div>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="tool-group">
                 <div class="tool-title">Hands and piles</div>
                 <div class="visibility-buttons">
                   <button (click)="setTool('merge')" [class.selected]="tool === 'merge'" class="paint-btn"
@@ -324,7 +366,7 @@
                 [itemStyles]="itemStyles"
                 [labels]="cellLabels"
                 [merges]="cellMerges"
-                [mergeStart]="mergeStart"
+                [mergeStart]="tool === 'move' ? moveFrom : mergeStart"
                 [cellBadges]="cellBadges"
                 [rows]="heightControl.value"
                 [style.max-width]="previewMaxWidth"

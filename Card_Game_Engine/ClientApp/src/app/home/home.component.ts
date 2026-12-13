@@ -84,7 +84,7 @@ export class HomeComponent implements OnInit {
   readonly shownGames = computed(() => {
     const words = this.search().toLowerCase().split(/\s+/).filter(Boolean);
     return this.library.games().filter(g =>
-      (this.playerFilter() === null || g.players === this.playerFilter()) &&
+      (this.playerFilter() === null || (g.players <= this.playerFilter()! && this.playerFilter()! <= (g.playersMax ?? g.players))) &&
       (this.tagFilter() === null || g.tags?.includes(this.tagFilter()!)) &&
       words.every(w => `${g.title} ${g.description} ${(g.tags ?? []).join(' ')}`.toLowerCase().includes(w)));
   });
@@ -184,8 +184,9 @@ export class HomeComponent implements OnInit {
     }
   }
 
-  playersText(players: number, teams: number): string {
-    return `${players} player${players === 1 ? '' : 's'}${teams > 0 ? ` · ${teams} teams` : ''}`;
+  playersText(players: number, teams: number, most?: number): string {
+    const count = most && most > players ? `${players} to ${most} players` : `${players} player${players === 1 ? '' : 's'}`;
+    return `${count}${teams > 0 ? ` · ${teams} teams` : ''}`;
   }
 
   // ---- My games ----

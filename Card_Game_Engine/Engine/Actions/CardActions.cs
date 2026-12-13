@@ -60,7 +60,7 @@ public class MoveCardActionHandler : IActionHandler
         {
             new()
             {
-                Id = (int)P.FromPosition, Key = "fromPosition", Display = "From Position",
+                Id = (int)P.FromPosition, Key = "fromPosition", Holds = ParameterHoldsEnum.Cells, Display = "From Position",
                 CannotBeUsedWith = new() { (int)P.FromPositions },
             },
             new()
@@ -71,7 +71,7 @@ public class MoveCardActionHandler : IActionHandler
             },
             new()
             {
-                Id = (int)P.ToPosition, Key = "toPosition", Display = "To Position",
+                Id = (int)P.ToPosition, Key = "toPosition", Holds = ParameterHoldsEnum.Cells, Display = "To Position",
                 CannotBeUsedWith = new() { (int)P.ToPositions },
             },
             new()

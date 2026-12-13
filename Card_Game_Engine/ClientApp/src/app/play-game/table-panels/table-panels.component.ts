@@ -9,6 +9,7 @@ import {MatTooltip} from '@angular/material/tooltip';
 import {TablePanelComponent} from './table-panel.component';
 import {PANEL_MODES, PANEL_ORDER, PanelId, TablePanelsService, TEXT_SIZES, WidgetId, WIDGETS} from '../../shared/services/table-panels.service';
 import {TableWidgetComponent} from './table-widget.component';
+import {SignalRService} from '../../shared/services/signalr.service';
 
 /** One panel's content, written where the play screen has its data: `<ng-template tablePanel="log" title="...">`. */
 @Directive({selector: 'ng-template[tablePanel]'})
@@ -66,10 +67,14 @@ function snapTo(start: number, length: number, room: number, others: [number, nu
   selector: 'app-table-panels',
   imports: [NgTemplateOutlet, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, MatTooltip, TablePanelComponent, TableWidgetComponent],
   templateUrl: './table-panels.component.html',
-  styleUrl: './table-panels.component.scss',
+  styleUrls: ['./table-panels.component.scss', './table-panels-notes.scss'],
 })
 export class TablePanelsComponent implements OnDestroy {
   readonly panels = inject(TablePanelsService);
+  /** What the game told its host (empty for everyone else): the corner's notes button shows while there are any. */
+  readonly notes = inject(SignalRService).gameNotes;
+  /** Some step broke and was skipped (the button turns red); otherwise the notes are only things to check. */
+  readonly broken = computed(() => this.notes().some(n => !n.check));
   readonly modes = PANEL_MODES;
   readonly sizes = TEXT_SIZES;
 

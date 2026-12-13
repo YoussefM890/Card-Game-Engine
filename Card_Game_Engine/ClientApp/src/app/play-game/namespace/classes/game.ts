@@ -100,6 +100,9 @@ export class Game {
   motions?: CardMotion[] // Moves and shuffles since the last update, to animate
   picking?: PickingView | null // v0.38: what this player can pick now (null: the game has no action with picks)
   options?: AskField[] // v0.41: the game's options (asked at the start) with their chosen values
+  variants?: { id: string; name: string; description?: string | null }[] // v0.43: the ways to play (the game itself first, id ""); empty: none
+  variantId?: string // the variant the room plays ("" = the game itself)
+  variantsLabel?: string | null // what the choice is called ("Players")
   question?: QuestionView | null // v0.41: the question the rules wait on (Ask), as this viewer sees it
 
   constructor(grid: GridItem[] = [], players: Player[] = [], width: number = 0, height: number = 0) {

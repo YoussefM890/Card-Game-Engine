@@ -290,6 +290,38 @@ public class RunningTests
         Assert.DoesNotContain(game.Room.PendingProblems, p => p.Contains("would run"));
     }
 
+    // Blackjack's dealer (2026-12-12): "under 17: draw" and "17 or more: stand" under one rule. The draw takes the
+    // total past 17, so "stand" would run now, but "draw" no longer would: the two swapped, nothing was missed.
+    private const string SwappedBranches = """
+        {
+          "width": 2, "height": 1, "startingPosition": 0,
+          "modules": ["variables"],
+          "players": [{"id": -1, "role": "Seat 1"}],
+          "startingDeck": [{"value": 1, "suit": 1}],
+          "variables": [{"id": 1, "name": "Total", "type": 0, "scope": 0, "initialValue": "16"},
+                        {"id": 2, "name": "Stood", "type": 0, "scope": 0, "initialValue": "0"}],
+          "manualTriggers": [{"id": -1, "name": "Dealer", "visibleTo": [-1]}],
+          "rules": [
+            {"description": "Dealer", "triggers": [{"id": -1, "parameters": []}], "actions": [], "rules": [
+              {"description": "Draw", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Total] < 17"}]}],
+               "actions": [{"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "9"}]}], "rules": []},
+              {"description": "Stand", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Total] >= 17"}]}],
+               "actions": [{"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "1"}]}], "rules": []}
+            ]}
+          ]
+        }
+        """;
+
+    [Fact]
+    public void Either_or_branches_that_swapped_on_a_variable_are_not_reported()
+    {
+        var game = Started(SwappedBranches);
+        game.Room.RuleService.FireTriggerIfFound(-1, "user-1");
+        Assert.Equal("25", game.Shown("Total"));
+        Assert.Equal("0", game.Shown("Stood")); // Stand saw 16, as documented
+        Assert.DoesNotContain(game.Room.PendingProblems, p => p.Contains("would run"));
+    }
+
     // ---- Log ----
 
     [Fact]

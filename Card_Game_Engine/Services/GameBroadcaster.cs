@@ -44,15 +44,18 @@ public class GameBroadcaster
         await Problems(room);
     }
 
-    /// <summary>Tells the host about formulas that broke while playing (see Room.ReportFormulaProblem).</summary>
+    /// <summary>
+    /// The game's notes for its host (what broke while playing, rules that miss new values: Room.Notes), sent whole
+    /// whenever they changed. They wait behind a button on the play screen; nothing pops up over the table.
+    /// </summary>
     private async Task Problems(Room room)
     {
-        if (room.PendingProblems.Count == 0) return;
-        var problems = room.PendingProblems.ToList();
         room.PendingProblems.Clear();
+        if (!room.NotesChanged) return;
+        room.NotesChanged = false;
+        var notes = room.Notes.ToList();
         foreach (var owner in room.Users.Where(u => u.IsRoomOwner))
-        foreach (var problem in problems)
-            await _hub.Clients.User(owner.Id).SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
+            await _hub.Clients.User(owner.Id).SendAsync("ReceiveGameNotes", notes);
     }
 
     /// <summary>Sends the messages rules queued (Show Message) to the users they are for, then clears them.</summary>
@@ -92,8 +95,13 @@ public class GameBroadcaster
     public Task PicturesTo(Room room, string userId) =>
         _hub.Clients.User(userId).SendAsync("ReceivePictures", room.Pictures);
 
-    public Task GameObjectTo(Room room, string userId) =>
-        _hub.Clients.User(userId).SendAsync("ReceiveGameObject", Build(room, userId));
+    /// <summary>The table for one user who joined or came back; a host also gets the game's notes again.</summary>
+    public async Task GameObjectTo(Room room, string userId)
+    {
+        await _hub.Clients.User(userId).SendAsync("ReceiveGameObject", Build(room, userId));
+        if (room.GetUser(userId)?.IsRoomOwner == true)
+            await _hub.Clients.User(userId).SendAsync("ReceiveGameNotes", room.Notes.ToList());
+    }
 
     public Task Alert(string userId, Alert alert) =>
         _hub.Clients.User(userId).SendAsync("ReceiveAlert", alert);
@@ -145,6 +153,9 @@ public class GameBroadcaster
             EndText = room.EndText,
             Paused = room.IsDebugPaused,
             Options = room.OptionFields(),
+            Variants = room.GameFile == null ? new() : Card_Game_Engine.Engine.Variants.VariantGames.Choices(room.GameFile),
+            VariantId = room.VariantId ?? "",
+            VariantsLabel = room.GameFile?.VariantsLabel,
             Question = QuestionFor(room, playerId),
             AllowUndo = room.AllowUndo,
             CanUndo = room.AllowUndo && room.LastUndo is { } undo && !room.IsDebugPaused

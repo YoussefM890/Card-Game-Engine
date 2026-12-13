@@ -57,12 +57,12 @@ public class ShowMessageAction : IActionHandler
         {
             new()
             {
-                Id = (int)P.Value, Key = "text", Display = "Message",
+                Id = (int)P.Value, Key = "text", Holds = ParameterHoldsEnum.Message, Display = "Message",
                 Description = "What players read. {formula} parts are worked out, e.g. {[Score:me]} or {Current}.",
             },
             new()
             {
-                Id = (int)P.Title, Key = "title", Display = "Title (optional)",
+                Id = (int)P.Title, Key = "title", Holds = ParameterHoldsEnum.Message, Display = "Title (optional)",
                 Description = "A heading above the message, e.g. You won! (formulas in braces work too).",
             },
             new()

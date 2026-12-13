@@ -67,6 +67,14 @@
     mat-icon {
       display: none;
     }
+
+    // The button that turns the screen: big enough for a finger, and it stays twice as long.
+    &.turn {
+      padding: 8px 12px;
+      font-size: 12px;
+      opacity: 1;
+      animation-delay: 20s;
+    }
   }
 
   @keyframes hold-hint-away {

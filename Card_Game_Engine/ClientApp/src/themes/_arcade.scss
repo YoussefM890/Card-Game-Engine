@@ -89,6 +89,11 @@ body.theme-arcade {
   --success-light: #7ff0e2;
   --info: #7b5cff;
   --info-light: #c7b8ff;
+  // Text on the coloured notices (bright here): the stage's night colour
+  --on-success: #140f33;
+  --on-info: #140f33;
+  --on-warning: #140f33;
+  --on-error: #140f33;
 
   --shadow-sm: 0 2px 0 rgba(5, 2, 25, 0.5);
   --shadow-md: 0 4px 0 rgba(5, 2, 25, 0.45), 0 8px 18px rgba(5, 2, 25, 0.4);

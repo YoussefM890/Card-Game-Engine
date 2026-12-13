@@ -20,12 +20,12 @@ public class EndGameAction : IActionHandler
         {
             new()
             {
-                Id = (int)P.Value, Key = "text", Display = "Message",
+                Id = (int)P.Value, Key = "text", Holds = ParameterHoldsEnum.Message, Display = "Message",
                 Description = "What everyone reads, e.g. Team Gold wins {[Score:Gold]} to {[Score:Shadow]}.",
             },
             new()
             {
-                Id = (int)P.Title, Key = "title", Display = "Title (optional)",
+                Id = (int)P.Title, Key = "title", Holds = ParameterHoldsEnum.Message, Display = "Title (optional)",
                 Description = "A heading, e.g. Victory! (formulas in braces work too).",
             },
         },

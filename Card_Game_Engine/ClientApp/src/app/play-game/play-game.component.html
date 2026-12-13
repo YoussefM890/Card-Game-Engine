@@ -35,6 +35,7 @@
                 }
                 <button (click)="winCardHidden = true" class="dock-btn" type="button">See the table</button>
               </div>
+              <app-install-offer></app-install-offer>
             </div>
           </div>
         }
@@ -82,8 +83,14 @@
             </div>
           }
 
-          @if (turnPhoneHint; as hint) {
-            <div class="hold-hint" role="note"><mat-icon>screen_rotation</mat-icon>{{ hint }}</div>
+          @if (turnPhoneTo; as to) {
+            @if (panels.canTurn()) {
+              <button (click)="panels.turnScreen(to)" class="hold-hint turn" type="button">
+                <mat-icon>screen_rotation</mat-icon>{{ to === 'side' ? 'Best on its side:' : 'Best upright:' }} <b>Turn screen</b>
+              </button>
+            } @else {
+              <div class="hold-hint" role="note"><mat-icon>screen_rotation</mat-icon>This game is best with your phone {{ to === 'side' ? 'on its side' : 'upright' }}</div>
+            }
           }
           }
 
@@ -129,6 +136,19 @@
               } @else {
                 <h2>Waiting for the host</h2>
                 <p>{{ mySeatName ? 'You are ' + mySeatName + '. ' : '' }}The game starts when the host starts it.</p>
+              }
+              @if (game?.variants?.length) {
+                <!-- v0.43: the ways to play this game; the host picks, the seats and options below follow -->
+                <div [attr.aria-label]="game!.variantsLabel || 'Variant'" class="lobby-variants" role="radiogroup">
+                  <span class="lobby-variants-name">{{ game!.variantsLabel || 'Variant' }}</span>
+                  <div class="lobby-variant-chips">
+                    @for (variant of game!.variants!; track variant.id) {
+                      <button (click)="setVariant(variant.id)" [attr.aria-checked]="variant.id === (game!.variantId ?? '')"
+                              [class.on]="variant.id === (game!.variantId ?? '')" [disabled]="!userInfo?.isRoomOwner"
+                              [title]="variant.description || ''" class="variant-chip" role="radio" type="button">{{ variant.name }}</button>
+                    }
+                  </div>
+                </div>
               }
               @if (seatCards.length > 0) {
                 <!-- v0.42: the seats themselves: who sits where, with the actions to take or fill one -->

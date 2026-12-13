@@ -54,9 +54,11 @@
               ]
             }
           ],
-          "rules": []
+          "rules": [],
+          "id": 2
         }
-      ]
+      ],
+      "id": 1
     },
     {
       "description": "Deal the level: every card back, shuffled, Level cards each",
@@ -242,7 +244,8 @@
               ]
             }
           ],
-          "rules": []
+          "rules": [],
+          "id": 4
         },
         {
           "description": "Ebb: each hand's highest card on top",
@@ -299,9 +302,11 @@
               ]
             }
           ],
-          "rules": []
+          "rules": [],
+          "id": 5
         }
-      ]
+      ],
+      "id": 3
     },
     {
       "description": "Ready",
@@ -335,7 +340,8 @@
           ]
         }
       ],
-      "rules": []
+      "rules": [],
+      "id": 6
     },
     {
       "description": "Both ready: 3, 2, 1, play",
@@ -420,7 +426,8 @@
           ]
         }
       ],
-      "rules": []
+      "rules": [],
+      "id": 7
     },
     {
       "description": "South stops: both get ready again",
@@ -468,7 +475,8 @@
           ]
         }
       ],
-      "rules": []
+      "rules": [],
+      "id": 8
     },
     {
       "description": "North stops: both get ready again",
@@ -516,7 +524,8 @@
           ]
         }
       ],
-      "rules": []
+      "rules": [],
+      "id": 9
     },
     {
       "description": "Low tide: each hand's next card turns face up",
@@ -594,7 +603,8 @@
           ]
         }
       ],
-      "rules": []
+      "rules": [],
+      "id": 10
     },
     {
       "description": "Play: the card played goes on the pile",
@@ -624,7 +634,8 @@
           ]
         }
       ],
-      "rules": []
+      "rules": [],
+      "id": 11
     },
     {
       "description": "A card is played",
@@ -668,7 +679,8 @@
           ]
         }
       ],
-      "rules": []
+      "rules": [],
+      "id": 12
     },
     {
       "description": "Check the card against the hands and the card before it",
@@ -762,7 +774,8 @@
               ]
             }
           ],
-          "rules": []
+          "rules": [],
+          "id": 14
         },
         {
           "description": "A mistake: a Life lost, the lower cards go to Out",
@@ -883,7 +896,8 @@
                   ]
                 }
               ],
-              "rules": []
+              "rules": [],
+              "id": 16
             },
             {
               "description": "Hard: one level down, dealt again",
@@ -927,7 +941,8 @@
                   ]
                 }
               ],
-              "rules": []
+              "rules": [],
+              "id": 17
             },
             {
               "description": "Very hard: back to level 1",
@@ -971,9 +986,11 @@
                   ]
                 }
               ],
-              "rules": []
+              "rules": [],
+              "id": 18
             }
-          ]
+          ],
+          "id": 15
         },
         {
           "description": "A Wave: the next number, by the other player",
@@ -1013,7 +1030,8 @@
               ]
             }
           ],
-          "rules": []
+          "rules": [],
+          "id": 19
         },
         {
           "description": "No mistake: play on",
@@ -1044,7 +1062,8 @@
               ]
             }
           ],
-          "rules": []
+          "rules": [],
+          "id": 20
         },
         {
           "description": "Both hands empty: the level is done",
@@ -1100,7 +1119,8 @@
                   ]
                 }
               ],
-              "rules": []
+              "rules": [],
+              "id": 22
             },
             {
               "description": "The goal level: the team wins",
@@ -1144,7 +1164,8 @@
                   ]
                 }
               ],
-              "rules": []
+              "rules": [],
+              "id": 23
             },
             {
               "description": "On to the next level",
@@ -1184,9 +1205,11 @@
                   ]
                 }
               ],
-              "rules": []
+              "rules": [],
+              "id": 24
             }
-          ]
+          ],
+          "id": 21
         },
         {
           "description": "Remember the card for the next one",
@@ -1230,9 +1253,11 @@
               ]
             }
           ],
-          "rules": []
+          "rules": [],
+          "id": 25
         }
-      ]
+      ],
+      "id": 13
     }
   ],
   "width": 5,
@@ -2261,7 +2286,8 @@
         "direction": 0,
         "when": "[Phase] = Play",
         "visibilities": [],
-        "description": "South plays their next card"
+        "description": "South plays their next card",
+        "id": 1
       },
       {
         "effect": 0,
@@ -2275,7 +2301,8 @@
         "direction": 0,
         "when": "[Phase] = Play",
         "visibilities": [],
-        "description": "North plays their next card"
+        "description": "North plays their next card",
+        "id": 2
       },
       {
         "effect": 0,
@@ -2292,7 +2319,8 @@
         "visibilities": [
           1
         ],
-        "description": "Cards are played on the pile"
+        "description": "Cards are played on the pile",
+        "id": 3
       }
     ]
   },
@@ -2309,32 +2337,38 @@
     {
       "name": "Lives and Shells stay in bounds",
       "kind": 0,
-      "formula": "[Lives] >= 0 and [Lives] <= 5 and [Shells] >= 0 and [Shells] <= 3"
+      "formula": "[Lives] >= 0 and [Lives] <= 5 and [Shells] >= 0 and [Shells] <= 3",
+      "id": 1
     },
     {
       "name": "Every card is somewhere",
       "kind": 0,
-      "formula": "cards(6) + cards(7) + cards(8) + cards(0) + cards(10) = 100"
+      "formula": "cards(6) + cards(7) + cards(8) + cards(0) + cards(10) = 100",
+      "id": 2
     },
     {
       "name": "A hand never holds more than the level",
       "kind": 0,
-      "formula": "cards(0) <= [Level] and cards(10) <= [Level]"
+      "formula": "cards(0) <= [Level] and cards(10) <= [Level]",
+      "id": 3
     },
     {
       "name": "Shells reach 3",
       "kind": 2,
-      "formula": "[Shells] = 3"
+      "formula": "[Shells] = 3",
+      "id": 4
     },
     {
       "name": "Level 3 is reached",
       "kind": 2,
-      "formula": "[Level] >= 3"
+      "formula": "[Level] >= 3",
+      "id": 5
     },
     {
       "name": "Level reached",
       "kind": 4,
-      "formula": "[Level]"
+      "formula": "[Level]",
+      "id": 6
     }
   ],
   "grid": {
@@ -3035,5 +3069,1971 @@
   "board": {
     "fill": true,
     "biggerCards": "mine"
-  }
+  },
+  "variantsLabel": "Players",
+  "baseName": "2 players",
+  "variants": [
+    {
+      "id": "3-players",
+      "name": "3 players",
+      "description": "Three hands: South, West and East",
+      "changes": {
+        "cells": {
+          "10": 15
+        },
+        "height": 4,
+        "rules": [
+          {
+            "id": 3,
+            "was": "6a27741b",
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 7,
+                    "value": "7,8,15,0,4"
+                  },
+                  {
+                    "id": 2,
+                    "value": "6"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 3,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "6"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "6"
+                  },
+                  {
+                    "id": 8,
+                    "value": "15,0,4"
+                  },
+                  {
+                    "id": 0,
+                    "value": "[Level]"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "-10"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "11"
+                  },
+                  {
+                    "id": 9,
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "13"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "14"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Level {[Level]}"
+                  },
+                  {
+                    "id": 19,
+                    "value": "3"
+                  }
+                ]
+              }
+            ],
+            "rules": [
+              {
+                "id": 4,
+                "was": "75c959e2",
+                "actions": [
+                  {
+                    "id": 13,
+                    "parameters": [
+                      {
+                        "id": 5,
+                        "value": "15,0,4"
+                      },
+                      {
+                        "id": 24,
+                        "value": "[Rank:here]"
+                      },
+                      {
+                        "id": 26,
+                        "value": "1"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "5"
+                      },
+                      {
+                        "id": 9,
+                        "value": "No"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "1"
+                      },
+                      {
+                        "id": 9,
+                        "value": "Ready"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 5,
+                "was": "ae007dce",
+                "actions": [
+                  {
+                    "id": 13,
+                    "parameters": [
+                      {
+                        "id": 5,
+                        "value": "15,0,4"
+                      },
+                      {
+                        "id": 24,
+                        "value": "[Rank:here]"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "5"
+                      },
+                      {
+                        "id": 9,
+                        "value": "No"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "1"
+                      },
+                      {
+                        "id": 9,
+                        "value": "Ready"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "was": "eb64a2aa",
+            "triggers": [
+              {
+                "id": -1,
+                "parameters": []
+              },
+              {
+                "id": -5,
+                "parameters": []
+              },
+              {
+                "id": -8,
+                "parameters": []
+              }
+            ]
+          },
+          {
+            "id": 7,
+            "was": "80bf9180",
+            "description": "Everyone ready: 3, 2, 1, play",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "[Phase] = Ready and ([Ready:South] or cards(15) = 0) and ([Ready:West] or cards(0) = 0) and ([Ready:East] or cards(4) = 0)"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": 8,
+            "was": "074f630c",
+            "description": "South stops: everyone gets ready again"
+          },
+          {
+            "id": 9,
+            "was": "530ea496",
+            "description": "West stops: everyone gets ready again",
+            "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "West stops: get ready again"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Ready"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "East stops: everyone gets ready again",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": -10,
+                "parameters": []
+              }
+            ],
+            "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "East stops: get ready again"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Ready"
+                  }
+                ]
+              }
+            ],
+            "rules": [],
+            "id": 26,
+            "was": "new",
+            "after": 9
+          },
+          {
+            "id": 10,
+            "was": "703a0902",
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "4"
+                  },
+                  {
+                    "id": 9,
+                    "value": "[Shells] - 1"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "14"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  }
+                ]
+              },
+              {
+                "id": 14,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "0"
+                  },
+                  {
+                    "id": 23,
+                    "value": "[Rank:here] = [Rank:0]"
+                  }
+                ]
+              },
+              {
+                "id": 14,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "4"
+                  },
+                  {
+                    "id": 23,
+                    "value": "[Rank:here] = [Rank:4]"
+                  }
+                ]
+              },
+              {
+                "id": 14,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "15"
+                  },
+                  {
+                    "id": 23,
+                    "value": "[Rank:here] = [Rank:15]"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{me} spends a Shell: low tide!"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": 11,
+            "was": "b039a567",
+            "triggers": [
+              {
+                "id": -6,
+                "parameters": []
+              },
+              {
+                "id": -7,
+                "parameters": []
+              },
+              {
+                "id": -9,
+                "parameters": []
+              }
+            ]
+          },
+          {
+            "id": 13,
+            "was": "edff6107",
+            "rules": [
+              {
+                "id": 14,
+                "was": "d873902a",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0 and [Lives] <= 1"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "3"
+                      },
+                      {
+                        "id": 9,
+                        "value": "0"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 7,
+                        "value": "15,0,4"
+                      },
+                      {
+                        "id": 2,
+                        "value": "8"
+                      },
+                      {
+                        "id": 0,
+                        "value": "0"
+                      },
+                      {
+                        "id": 23,
+                        "value": "([Rank:here] - [Rank:7]) * [Dir] < 0"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "1"
+                      },
+                      {
+                        "id": 9,
+                        "value": "Over"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 12,
+                    "parameters": [
+                      {
+                        "id": 18,
+                        "value": "Out of lives"
+                      },
+                      {
+                        "id": 9,
+                        "value": "A lower card was still in a hand. The team reached level {[Level]}."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 15,
+                "was": "6118cc2f",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0 and [Lives] > 1"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "3"
+                      },
+                      {
+                        "id": 9,
+                        "value": "[Lives] - 1"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "13"
+                      },
+                      {
+                        "id": 9,
+                        "value": "Yes"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 7,
+                        "value": "15,0,4"
+                      },
+                      {
+                        "id": 2,
+                        "value": "8"
+                      },
+                      {
+                        "id": 0,
+                        "value": "0"
+                      },
+                      {
+                        "id": 23,
+                        "value": "([Rank:here] - [Rank:7]) * [Dir] < 0"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 10,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "Mistake! A lower card was still held: it goes to Out. {[Lives]} Lives left"
+                      },
+                      {
+                        "id": 19,
+                        "value": "1"
+                      }
+                    ]
+                  }
+                ],
+                "rules": [
+                  {
+                    "id": 16,
+                    "was": "a21f921f",
+                    "triggers": [
+                      {
+                        "id": 8,
+                        "parameters": [
+                          {
+                            "id": 13,
+                            "value": "[Mistakes] = Easy and not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) = (cards(0) + cards(15) + cards(4)))"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 19,
+                "was": "05bbb9ed",
+                "description": "A Wave: the next number, by another player",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0) and [Rank:7] = [Last Number] + [Dir] and [Last Player] <> [Mover]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 20,
+                "was": "a0c73b12",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0) and (cards(0) + cards(15) + cards(4)) > 0"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 21,
+                "was": "7df3f112",
+                "description": "Every hand empty: the level is done",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "(not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0) and (cards(0) + cards(15) + cards(4)) = 0) or (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0 and [Lives] > 1 and [Mistakes] = Easy and total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) = (cards(0) + cards(15) + cards(4)))"
+                      }
+                    ]
+                  }
+                ],
+                "rules": [
+                  {
+                    "id": 22,
+                    "was": "88783d88",
+                    "triggers": [
+                      {
+                        "id": 8,
+                        "parameters": [
+                          {
+                            "id": 13,
+                            "value": "not [Mistake Made] and not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0)"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "manualTriggers": [
+          {
+            "id": -1,
+            "was": "b3fb2b7f",
+            "description": "Ready for the count: play opens when everyone is ready"
+          },
+          {
+            "id": -5,
+            "was": "793bd761",
+            "description": "Ready for the count: play opens when everyone is ready"
+          },
+          {
+            "id": -8,
+            "name": "Ready",
+            "description": "Ready for the count: play opens when everyone is ready",
+            "visibleTo": [
+              -3
+            ],
+            "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(4) > 0",
+            "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(4) > 0",
+            "whenUnavailable": 1,
+            "was": "new",
+            "after": -5
+          },
+          {
+            "id": -9,
+            "name": "Play",
+            "description": "Double tap or double click your next card to play it",
+            "visibleTo": [
+              -3
+            ],
+            "availableWhen": "[Phase] = Play",
+            "shownWhen": "",
+            "whenUnavailable": 1,
+            "startsWith": 2,
+            "picks": [
+              {
+                "variable": 15,
+                "from": [
+                  4
+                ],
+                "which": "[Rank:here] = [Rank:4]"
+              }
+            ],
+            "was": "new",
+            "after": -7
+          },
+          {
+            "id": -2,
+            "was": "2ac28806",
+            "description": "Stop play: everyone gets ready again (it costs nothing)"
+          },
+          {
+            "id": -3,
+            "was": "c627b80d",
+            "description": "Stop play: everyone gets ready again (it costs nothing)"
+          },
+          {
+            "id": -10,
+            "name": "Stop",
+            "description": "Stop play: everyone gets ready again (it costs nothing)",
+            "visibleTo": [
+              -3
+            ],
+            "availableWhen": "[Phase] = Play and cards(4) > 0",
+            "shownWhen": "[Phase] = Play",
+            "whenUnavailable": 1,
+            "botsPress": 1,
+            "was": "new",
+            "after": -3
+          },
+          {
+            "id": -4,
+            "was": "95046869",
+            "visibleTo": [
+              -1,
+              -2,
+              -3
+            ]
+          }
+        ],
+        "players": [
+          {
+            "id": -2,
+            "was": "2be9dc9e",
+            "role": "West",
+            "description": "Left player",
+            "perspective": 3
+          },
+          {
+            "id": -3,
+            "role": "East",
+            "description": "Right player",
+            "perspective": 4,
+            "was": "new"
+          }
+        ],
+        "variables": [
+          {
+            "id": 8,
+            "was": "8a581d14",
+            "options": [
+              {
+                "id": 1,
+                "name": "Level 8",
+                "number": 8
+              },
+              {
+                "id": 2,
+                "name": "Level 10",
+                "number": 10
+              },
+              {
+                "id": 3,
+                "name": "Level 15",
+                "number": 15
+              },
+              {
+                "id": 4,
+                "name": "Full climb",
+                "number": 33
+              }
+            ]
+          }
+        ],
+        "permissions": {
+          "entries": [
+            {
+              "id": 2,
+              "was": "17cd8ed5",
+              "description": "West plays their next card"
+            },
+            {
+              "effect": 0,
+              "playerIds": [
+                -3
+              ],
+              "teamIds": [],
+              "cells": [
+                4
+              ],
+              "direction": 0,
+              "when": "[Phase] = Play",
+              "visibilities": [],
+              "description": "East plays their next card",
+              "id": 4,
+              "was": "new",
+              "after": 2
+            },
+            {
+              "id": 3,
+              "was": "6c77bf5b",
+              "playerIds": [
+                -1,
+                -2,
+                -3
+              ]
+            }
+          ]
+        },
+        "tests": [
+          {
+            "id": 2,
+            "was": "466a1359",
+            "formula": "cards(6) + cards(7) + cards(8) + cards(0) + cards(15) + cards(4) = 100"
+          },
+          {
+            "id": 3,
+            "was": "2f83787e",
+            "formula": "cards(0) <= [Level] and cards(15) <= [Level] and cards(4) <= [Level]"
+          },
+          {
+            "id": 4,
+            "was": "ca5cc683",
+            "name": "Shells reach 2",
+            "formula": "[Shells] >= 2"
+          }
+        ],
+        "grid": {
+          "5": null,
+          "9": null,
+          "10": null,
+          "0": {
+            "label": "West",
+            "mergeTo": 10
+          },
+          "4": {
+            "id": 4,
+            "visibility": 4,
+            "visibleTo": [
+              -3
+            ],
+            "visibleToTeams": [],
+            "label": "East",
+            "unused": false,
+            "mergeTo": 14,
+            "layout": "fan",
+            "take": null
+          },
+          "1": {
+            "id": 1,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          },
+          "2": {
+            "id": 2,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          },
+          "3": {
+            "id": 3,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          },
+          "11": {
+            "id": 11,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          },
+          "12": {
+            "id": 12,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          },
+          "13": {
+            "id": 13,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          }
+        }
+      }
+    },
+    {
+      "id": "4-players",
+      "name": "4 players",
+      "description": "Four hands around the table",
+      "changes": {
+        "cells": {
+          "6": 11,
+          "7": 12,
+          "8": 13,
+          "10": 20
+        },
+        "height": 5,
+        "rules": [
+          {
+            "id": 3,
+            "was": "9a794933",
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 7,
+                    "value": "12,13,20,0,5,9"
+                  },
+                  {
+                    "id": 2,
+                    "value": "11"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 3,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "11"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "11"
+                  },
+                  {
+                    "id": 8,
+                    "value": "20,0,5,9"
+                  },
+                  {
+                    "id": 0,
+                    "value": "[Level]"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "-10"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "11"
+                  },
+                  {
+                    "id": 9,
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "13"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "14"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Level {[Level]}"
+                  },
+                  {
+                    "id": 19,
+                    "value": "3"
+                  }
+                ]
+              }
+            ],
+            "rules": [
+              {
+                "id": 4,
+                "was": "2ccf228f",
+                "actions": [
+                  {
+                    "id": 13,
+                    "parameters": [
+                      {
+                        "id": 5,
+                        "value": "20,0,5,9"
+                      },
+                      {
+                        "id": 24,
+                        "value": "[Rank:here]"
+                      },
+                      {
+                        "id": 26,
+                        "value": "1"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "5"
+                      },
+                      {
+                        "id": 9,
+                        "value": "No"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "1"
+                      },
+                      {
+                        "id": 9,
+                        "value": "Ready"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 5,
+                "was": "0988533a",
+                "actions": [
+                  {
+                    "id": 13,
+                    "parameters": [
+                      {
+                        "id": 5,
+                        "value": "20,0,5,9"
+                      },
+                      {
+                        "id": 24,
+                        "value": "[Rank:here]"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "5"
+                      },
+                      {
+                        "id": 9,
+                        "value": "No"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "1"
+                      },
+                      {
+                        "id": 9,
+                        "value": "Ready"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "was": "eb64a2aa",
+            "triggers": [
+              {
+                "id": -1,
+                "parameters": []
+              },
+              {
+                "id": -5,
+                "parameters": []
+              },
+              {
+                "id": -8,
+                "parameters": []
+              },
+              {
+                "id": -11,
+                "parameters": []
+              }
+            ]
+          },
+          {
+            "id": 7,
+            "was": "7e816750",
+            "description": "Everyone ready: 3, 2, 1, play",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "[Phase] = Ready and ([Ready:South] or cards(20) = 0) and ([Ready:North] or cards(0) = 0) and ([Ready:West] or cards(5) = 0) and ([Ready:East] or cards(9) = 0)"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": 8,
+            "was": "074f630c",
+            "description": "South stops: everyone gets ready again"
+          },
+          {
+            "id": 9,
+            "was": "530ea496",
+            "description": "North stops: everyone gets ready again"
+          },
+          {
+            "description": "West stops: everyone gets ready again",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": -10,
+                "parameters": []
+              }
+            ],
+            "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "West stops: get ready again"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Ready"
+                  }
+                ]
+              }
+            ],
+            "rules": [],
+            "id": 26,
+            "was": "new",
+            "after": 9
+          },
+          {
+            "description": "East stops: everyone gets ready again",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": -13,
+                "parameters": []
+              }
+            ],
+            "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "East stops: get ready again"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Ready"
+                  }
+                ]
+              }
+            ],
+            "rules": [],
+            "id": 27,
+            "was": "new",
+            "after": 26
+          },
+          {
+            "id": 10,
+            "was": "d0a4c5ae",
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "4"
+                  },
+                  {
+                    "id": 9,
+                    "value": "[Shells] - 1"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "14"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  }
+                ]
+              },
+              {
+                "id": 14,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "0"
+                  },
+                  {
+                    "id": 23,
+                    "value": "[Rank:here] = [Rank:0]"
+                  }
+                ]
+              },
+              {
+                "id": 14,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "5"
+                  },
+                  {
+                    "id": 23,
+                    "value": "[Rank:here] = [Rank:5]"
+                  }
+                ]
+              },
+              {
+                "id": 14,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "9"
+                  },
+                  {
+                    "id": 23,
+                    "value": "[Rank:here] = [Rank:9]"
+                  }
+                ]
+              },
+              {
+                "id": 14,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "20"
+                  },
+                  {
+                    "id": 23,
+                    "value": "[Rank:here] = [Rank:20]"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{me} spends a Shell: low tide!"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": 11,
+            "was": "f2059ffa",
+            "triggers": [
+              {
+                "id": -6,
+                "parameters": []
+              },
+              {
+                "id": -7,
+                "parameters": []
+              },
+              {
+                "id": -9,
+                "parameters": []
+              },
+              {
+                "id": -12,
+                "parameters": []
+              }
+            ]
+          },
+          {
+            "id": 13,
+            "was": "edff6107",
+            "rules": [
+              {
+                "id": 14,
+                "was": "b83f23d1",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0 and [Lives] <= 1"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "3"
+                      },
+                      {
+                        "id": 9,
+                        "value": "0"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 7,
+                        "value": "20,0,5,9"
+                      },
+                      {
+                        "id": 2,
+                        "value": "13"
+                      },
+                      {
+                        "id": 0,
+                        "value": "0"
+                      },
+                      {
+                        "id": 23,
+                        "value": "([Rank:here] - [Rank:12]) * [Dir] < 0"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "1"
+                      },
+                      {
+                        "id": 9,
+                        "value": "Over"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 12,
+                    "parameters": [
+                      {
+                        "id": 18,
+                        "value": "Out of lives"
+                      },
+                      {
+                        "id": 9,
+                        "value": "A lower card was still in a hand. The team reached level {[Level]}."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 15,
+                "was": "8402cf3f",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0 and [Lives] > 1"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "3"
+                      },
+                      {
+                        "id": 9,
+                        "value": "[Lives] - 1"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "13"
+                      },
+                      {
+                        "id": 9,
+                        "value": "Yes"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 7,
+                        "value": "20,0,5,9"
+                      },
+                      {
+                        "id": 2,
+                        "value": "13"
+                      },
+                      {
+                        "id": 0,
+                        "value": "0"
+                      },
+                      {
+                        "id": 23,
+                        "value": "([Rank:here] - [Rank:12]) * [Dir] < 0"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 10,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "Mistake! A lower card was still held: it goes to Out. {[Lives]} Lives left"
+                      },
+                      {
+                        "id": 19,
+                        "value": "1"
+                      }
+                    ]
+                  }
+                ],
+                "rules": [
+                  {
+                    "id": 16,
+                    "was": "5bdea94d",
+                    "triggers": [
+                      {
+                        "id": 8,
+                        "parameters": [
+                          {
+                            "id": 13,
+                            "value": "[Mistakes] = Easy and not (total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) = (cards(0) + cards(20) + cards(5) + cards(9)))"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 19,
+                "was": "45b425d9",
+                "description": "A Wave: the next number, by another player",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "not (total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0) and [Rank:12] = [Last Number] + [Dir] and [Last Player] <> [Mover]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 20,
+                "was": "798ba3bd",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "not (total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0) and (cards(0) + cards(20) + cards(5) + cards(9)) > 0"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 21,
+                "was": "e5eef3de",
+                "description": "Every hand empty: the level is done",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "(not (total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0) and (cards(0) + cards(20) + cards(5) + cards(9)) = 0) or (total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0 and [Lives] > 1 and [Mistakes] = Easy and total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) = (cards(0) + cards(20) + cards(5) + cards(9)))"
+                      }
+                    ]
+                  }
+                ],
+                "rules": [
+                  {
+                    "id": 22,
+                    "was": "163435eb",
+                    "triggers": [
+                      {
+                        "id": 8,
+                        "parameters": [
+                          {
+                            "id": 13,
+                            "value": "not [Mistake Made] and not (total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0)"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "manualTriggers": [
+          {
+            "id": -1,
+            "was": "e407e101",
+            "description": "Ready for the count: play opens when everyone is ready"
+          },
+          {
+            "id": -5,
+            "was": "793bd761",
+            "description": "Ready for the count: play opens when everyone is ready"
+          },
+          {
+            "id": -8,
+            "name": "Ready",
+            "description": "Ready for the count: play opens when everyone is ready",
+            "visibleTo": [
+              -3
+            ],
+            "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(5) > 0",
+            "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(5) > 0",
+            "whenUnavailable": 1,
+            "was": "new",
+            "after": -5
+          },
+          {
+            "id": -11,
+            "name": "Ready",
+            "description": "Ready for the count: play opens when everyone is ready",
+            "visibleTo": [
+              -4
+            ],
+            "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(9) > 0",
+            "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(9) > 0",
+            "whenUnavailable": 1,
+            "was": "new",
+            "after": -8
+          },
+          {
+            "id": -9,
+            "name": "Play",
+            "description": "Double tap or double click your next card to play it",
+            "visibleTo": [
+              -3
+            ],
+            "availableWhen": "[Phase] = Play",
+            "shownWhen": "",
+            "whenUnavailable": 1,
+            "startsWith": 2,
+            "picks": [
+              {
+                "variable": 15,
+                "from": [
+                  5
+                ],
+                "which": "[Rank:here] = [Rank:5]"
+              }
+            ],
+            "was": "new",
+            "after": -7
+          },
+          {
+            "id": -12,
+            "name": "Play",
+            "description": "Double tap or double click your next card to play it",
+            "visibleTo": [
+              -4
+            ],
+            "availableWhen": "[Phase] = Play",
+            "shownWhen": "",
+            "whenUnavailable": 1,
+            "startsWith": 2,
+            "picks": [
+              {
+                "variable": 15,
+                "from": [
+                  9
+                ],
+                "which": "[Rank:here] = [Rank:9]"
+              }
+            ],
+            "was": "new",
+            "after": -9
+          },
+          {
+            "id": -2,
+            "was": "5e3e1099",
+            "description": "Stop play: everyone gets ready again (it costs nothing)"
+          },
+          {
+            "id": -3,
+            "was": "c627b80d",
+            "description": "Stop play: everyone gets ready again (it costs nothing)"
+          },
+          {
+            "id": -10,
+            "name": "Stop",
+            "description": "Stop play: everyone gets ready again (it costs nothing)",
+            "visibleTo": [
+              -3
+            ],
+            "availableWhen": "[Phase] = Play and cards(5) > 0",
+            "shownWhen": "[Phase] = Play",
+            "whenUnavailable": 1,
+            "botsPress": 1,
+            "was": "new",
+            "after": -3
+          },
+          {
+            "id": -13,
+            "name": "Stop",
+            "description": "Stop play: everyone gets ready again (it costs nothing)",
+            "visibleTo": [
+              -4
+            ],
+            "availableWhen": "[Phase] = Play and cards(9) > 0",
+            "shownWhen": "[Phase] = Play",
+            "whenUnavailable": 1,
+            "botsPress": 1,
+            "was": "new",
+            "after": -10
+          },
+          {
+            "id": -4,
+            "was": "95046869",
+            "visibleTo": [
+              -1,
+              -2,
+              -3,
+              -4
+            ]
+          }
+        ],
+        "players": [
+          {
+            "id": -3,
+            "role": "West",
+            "description": "Left player",
+            "perspective": 3,
+            "was": "new"
+          },
+          {
+            "id": -4,
+            "role": "East",
+            "description": "Right player",
+            "perspective": 4,
+            "was": "new"
+          }
+        ],
+        "variables": [
+          {
+            "id": 8,
+            "was": "8a581d14",
+            "options": [
+              {
+                "id": 1,
+                "name": "Level 8",
+                "number": 8
+              },
+              {
+                "id": 2,
+                "name": "Level 10",
+                "number": 10
+              },
+              {
+                "id": 3,
+                "name": "Level 15",
+                "number": 15
+              },
+              {
+                "id": 4,
+                "name": "Full climb",
+                "number": 25
+              }
+            ]
+          }
+        ],
+        "permissions": {
+          "entries": [
+            {
+              "effect": 0,
+              "playerIds": [
+                -3
+              ],
+              "teamIds": [],
+              "cells": [
+                5
+              ],
+              "direction": 0,
+              "when": "[Phase] = Play",
+              "visibilities": [],
+              "description": "West plays their next card",
+              "id": 4,
+              "was": "new",
+              "after": 2
+            },
+            {
+              "effect": 0,
+              "playerIds": [
+                -4
+              ],
+              "teamIds": [],
+              "cells": [
+                9
+              ],
+              "direction": 0,
+              "when": "[Phase] = Play",
+              "visibilities": [],
+              "description": "East plays their next card",
+              "id": 5,
+              "was": "new",
+              "after": 4
+            },
+            {
+              "id": 3,
+              "was": "99d80b58",
+              "playerIds": [
+                -1,
+                -2,
+                -3,
+                -4
+              ]
+            }
+          ]
+        },
+        "tests": [
+          {
+            "id": 2,
+            "was": "1f678434",
+            "formula": "cards(11) + cards(12) + cards(13) + cards(0) + cards(20) + cards(5) + cards(9) = 100"
+          },
+          {
+            "id": 3,
+            "was": "27c26881",
+            "formula": "cards(0) <= [Level] and cards(20) <= [Level] and cards(5) <= [Level] and cards(9) <= [Level]"
+          },
+          {
+            "id": 4,
+            "was": "ca5cc683",
+            "name": "Shells reach 2",
+            "formula": "[Shells] >= 2"
+          }
+        ],
+        "grid": {
+          "10": null,
+          "5": {
+            "visibility": 4,
+            "visibleTo": [
+              -3
+            ],
+            "label": "West",
+            "unused": false,
+            "mergeTo": 15,
+            "layout": "fan"
+          },
+          "9": {
+            "visibility": 4,
+            "visibleTo": [
+              -4
+            ],
+            "label": "East",
+            "unused": false,
+            "mergeTo": 19,
+            "layout": "fan"
+          },
+          "16": {
+            "id": 16,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          },
+          "17": {
+            "id": 17,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          },
+          "18": {
+            "id": 18,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          }
+        }
+      }
+    }
+  ]
 }

@@ -7,7 +7,7 @@
         <p class="app-subtitle">Play ready-made card games with friends, or make your own</p>
       </div>
     </div>
-    @if (installer.canInstall()) {
+    @if (installer.canOffer()) {
       <button (click)="installer.install()" class="install-btn" type="button"
               title="Put CGE on this device: its own icon, no browser bars">
         <mat-icon>install_mobile</mat-icon>
@@ -133,7 +133,7 @@
           <div class="card-body">
             <h3 [title]="game.title">{{ game.title }}</h3>
             <div class="meta">
-              <span>{{ playersText(game.players, game.teams) }}</span>
+              <span>{{ playersText(game.players, game.teams, game.playersMax) }}</span>
               @for (tag of game.tags; track tag) {
                 <span class="tag">{{ tag }}</span>
               }
@@ -208,7 +208,7 @@
           <div class="card-body">
             <h3 [title]="entry.name">{{ entry.name }}</h3>
             <div class="meta">
-              <span>{{ playersText(entry.players, entry.teams) }}</span>
+              <span>{{ playersText(entry.players, entry.teams, entry.playersMax) }}</span>
               <span>{{ sourceText(entry) }}</span>
             </div>
             <p class="description">{{ savedText(entry) }}</p>

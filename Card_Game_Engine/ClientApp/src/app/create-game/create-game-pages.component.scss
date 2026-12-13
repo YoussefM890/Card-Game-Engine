@@ -315,3 +315,27 @@
     font: inherit;
   }
 }
+
+// v0.43: moving cells (the choice on a taken square, and what a move did)
+.move-ask,
+.move-note {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2, rgba(0, 0, 0, 0.05));
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.move-note.bad {
+  border: 1px solid var(--error, #c0392b);
+}
+
+.move-line {
+  padding-left: 10px;
+  border-left: 2px solid var(--border, rgba(0, 0, 0, 0.2));
+  color: var(--text-muted, var(--gray-600));
+  overflow-wrap: anywhere;
+}

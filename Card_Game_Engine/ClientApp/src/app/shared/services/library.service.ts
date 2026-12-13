@@ -8,6 +8,8 @@ export interface LibraryGame {
   title: string;
   description: string;
   players: number;
+  /** The most players, when the game's variants seat more than the game itself ("2 to 4 players"). */
+  playersMax?: number;
   teams: number;
   /** Kinds of game: trick-taking, shedding, capture, matching, banking, ... */
   tags: string[];

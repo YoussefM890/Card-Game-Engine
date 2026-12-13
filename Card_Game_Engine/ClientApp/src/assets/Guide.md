@@ -14,7 +14,7 @@ Welcome to the **Card Game Engine (CGE)**! This guide will help you navigate the
 - **Ready-made games**: a library of games that are ready to play (War, Blackjack, Hearts, Spades, Crazy Eights, Go Fish and more). Hearts, Spades, Old Maid, Blackjack and Crown & Sabotage hold each hand as a fan where you pick any card, and sort hands after the deal. Hearts starts each round with a pass of 3 cards: put 3 cards in your pass spot, and when everyone has, they all change hands together (left, right, across, no pass, then again). It also has the Queen of Spades (13 points), the 2 of Clubs leading and shooting the moon. Old Maid removes pairs by itself, and you draw an unseen card from the next player's hand. Blackjack shows each hand as a row, with the dealer's first card face down. Rummy 51 (four players, two decks and four jokers) gives each seat its own meld spots in front of it, fills the table and lets you drag your hand into your own order; it is made for a phone held on its side. Search by name, or filter by number of players and kind of game. `Play` opens a room with the game ready to invite friends; `Start from this` opens a copy in the builder to change it your way.
 - **My games**: every game you `Save & play` is kept in this browser: the last 20, plus any you pin. Each has `Play` and `Edit`, and the `⋮` menu has `Pin (keep for good)`, `Rename`, `Download` and `Delete`. A downloaded game can be read back with `Import / export`.
 - **Game pictures**: when you play a game from My games, the table is pictured after the first deal, twice more during the game and at the end. The game's card shows these pictures and flips through them when you hover it. A game never played shows a drawing of its board.
-- **Install app**: on a phone or computer whose browser offers it (Chrome, Edge), an `Install app` button shows at the top. It puts CGE on the device with its own icon and opens it without the browser's bars. On an iPhone use Safari's `Share`, then `Add to Home Screen`. The app still needs the internet: games are played on the server.
+- **Install app**: an `Install app` button shows at the top of this page and, in a room on a phone, in the `⋮` menu, wherever the browser can install (Chrome, Edge) and on an iPhone or iPad. It puts CGE on the device with its own icon and opens it without the browser's bars. On an iPhone the button shows the steps: `Share`, then `Add to Home Screen`. Now and then the card at the end of a game offers it too; `Not now` puts that away. The app still needs the internet: games are played on the server.
 
 ### Inviting Friends
 
@@ -107,7 +107,7 @@ Under **While playing**:
 - **Set the board size**: On the `Board` page, use the − / + buttons next to `Width` and `Height` to set the grid size (e.g. 9x5). The preview fits the screen.
 - **Grid Reference**: Each cell in the grid is numbered, making it easier to reference in your game rules.
 - **Paint who sees a cell**: choose `All Players`, `No Players`, one player or one team, then click cells to paint them (see below).
-- **Other tools**: `Label cells`, `Deck starts here` and `Not used` (see below).
+- **Other tools**: `Label cells`, `Deck starts here`, `Not used` and `Move cells` (see below).
 
 #### Paint Who Sees a Cell
 
@@ -158,6 +158,17 @@ Click `Deck starts here`, then click the cell where the starting deck is placed 
 
 Click `Not used`, then click the cells your game doesn't need (click again to use a cell again). They are crossed out in the preview, left blank on the board during play, and cards can never be moved there by hand.
 
+#### Move Cells
+
+A cell's number is its place on the board, and rules, buttons, permissions and tests name cells by number. `Move cells` moves a cell and gives every place that names it the new number, so nothing has to be fixed by hand.
+
+- Click `Move cells`, tap the cell to move (the hint says in how many places it is used), then tap where it goes.
+- **An empty or unused square**: the cell moves there. The square it left becomes Not used.
+- **A square that holds a cell**: choose `Swap them` (the two change places), `Use ... instead` (the first cell takes the place and the name of the second: what named the second now means the first, and the second's settings go) or `Cancel`.
+- **Width and Height** work the same way: every cell keeps its row and column, and what names it follows. A size that would drop a cell a rule still names is refused, with the places that name it.
+- Now and then a formula works a cell number out (`10 + [Seat]`) or compares cells by order (`here < 12`). Those are listed under "Check these yourself" after the move.
+- **In a game with variants**: a move made in `The game` is also made in every variant that uses the game's own board. A variant with a board of its own (another size, cells in other places) keeps its board exactly as it was. Either way no variant is left naming an old cell number.
+
 #### Hands and Piles: Merge Cells and Card Layouts
 
 A cell can be bigger than one square, show all of its cards, and let players take any of them. These are three separate settings; a cell you don't touch works as before (one square, a neat pile, only the top card can be taken).
@@ -182,7 +193,7 @@ The `Table size` box on the `Board` page decides how big the cards are. A game t
 
 - **Fill the table** (on for a new game): the board uses the table's whole width and height instead of card-shaped squares. Switch it off for a board of equal, card-shaped squares. It is where every player starts: each may switch it for their own screen while playing. Rows and columns get room from what they hold (your own hand more, rows of `Not used` squares less) and every card on the table has one size, as big as the tightest cell allows.
 - **Bigger cards on each player's screen** (with Fill the table): `Only you` (the default: a cell only that player sees, such as their hand, gets bigger cards on their own screen), `You and your group` (also cells they see with other named players or their team, never cells everyone sees) or `None`.
-- **Best on a phone held**: `Any way` (the default), `Upright` or `On its side`. A player holding their phone the other way sees a small hint to turn it; the game still plays.
+- **Best on a phone held**: `Any way` (the default), `Upright` or `On its side`. A player holding their phone the other way sees a small hint to turn it; the game still plays. On an Android phone the hint is a button that turns the screen for them (see `Turn screen` under Full Screen and Panels).
 - A row keeps the gap for cell names under it only where a name is drawn, so boards without names on every row get bigger cards by themselves.
 
 #### The Deck Page
@@ -367,6 +378,23 @@ The rules of an action run once, when it is done. Picking is private: nothing ha
 - You can select these actions when setting up your game rules, allowing assigned players to start specific rules by pressing buttons or clicking cards during gameplay.
 - In the action's rules (and in its Which, Prompt and Ready when), a pick is read by its variable, written like any variable: `cards([Taken])`, `[Rank:Played]`, `from([Played])`. See "Formulas" and "Move Cards" below.
 - A pick is empty in a button's Shown When or Available When, and in rules that this action doesn't start.
+
+### Variants of a Game
+
+A variant is another way to play the same game: for 3 or 4 players, with teams, with a house rule. The bar at the top of the builder shows which one you are editing: `The game` or one of its variants.
+
+- **Add one**: click `+ Variant`, name it ("3 players") and `Add`. It starts as a copy of what is on screen and opens at once.
+- **Edit it like any game**: add a player, make the board bigger (`Move cells` and Width / Height keep the rules right), change a rule, take a button out. Only what differs from the game is saved, so a variant stays small.
+- **The game still leads**: change a rule in `The game` and every variant gets the change, unless the variant changed that same rule itself. Then the variant keeps its own version and the Checks page tells you to look at it ("The game's rule ... was changed after a variant changed it too").
+- **`This variant`** opens its names (what the choice is called, e.g. "Players"; what the game itself is called among them, e.g. "2 players"; the variant's name and a few words about it) and:
+  - `What differs`: what the variant changes, part by part, each with `Back to the game's` to drop that part's changes.
+  - `Back to the game's`: drops everything the variant changes.
+  - `Make independent`: the variant becomes a game of its own, with no tie to the game it came from. Use it when the two have grown too far apart.
+  - `Delete variant`.
+- **Checks, Test and Simulate** look at the game on screen; on `The game` the checks also read every variant and start their lines with `Variant "name":`.
+- **Playing**: in the lobby the host picks the variant above the seats (see Starting the Game). `Save & play` from an open variant opens the lobby on that variant.
+
+The sample game **In Sync** (Import page, v0.43) has variants for 3 and 4 players.
 
 ### Importing a Game
 
@@ -702,6 +730,7 @@ Changes who sees cards where they lie. The cards don't move.
 ### Before Starting the Game
 
 1. **Go to Play**: Once your game setup is complete, click `Save & play` (or use the Build / Play switch in the top bar).
+   A game with variants shows them above the seats ("Players: 2 players, 3 players, 4 players"): the host picks one before the game starts and the seats change with it. Everyone sees the choice.
 2. **Open the Seats**: Before the deal, click `Seat players` in the middle of the table; afterwards, click `Seats` in the `Host` box on the right.
 3. **View Connected Users**: You'll see a list of all users connected to the room (shown as User 1, User 2, etc.).
 4. **Assign Users to Players**:
@@ -815,6 +844,7 @@ The buttons in the table's top right corner:
 - **The top bar on a phone**: while a game is played the app's top bar is hidden, so the table has the whole screen. Pull it down with the grip at the top (a tap or a drag down); it lies over the table and goes away on a tap on the table, a drag up, or after you used one of its buttons. In the lobby it is always there.
 - **On the table**: tick `Players` or `Variables` in the same menu to also show a copy of them on the table itself (the side panel keeps its own). `Move and resize…` lets you drag a copy anywhere and size it from its corner; each copy has a `Background` slider (0% leaves only the text over the table), `Aa` for text only without a title, and `x` to take it off the table. `Snap to edges` lines copies up with the table's edges, its middle and each other. Outside arranging, clicks go through a copy to the cards under it. The arrow in a side panel's title folds it.
 - Your choices are saved on this browser for every game, apart for a computer, a phone held upright and a phone on its side.
+- **Turn screen** (under `Screen` in the same menu, on an Android phone): turns the table upright or on its side without turning the phone, also when the phone's auto-rotate is off. The table goes to full screen for it; leaving full screen gives the screen back to the phone. An iPhone's Safari gives a page no way to turn the screen: switch on auto-rotate and turn the phone.
 - **Fill the table** (under `Screen` in the same menu): the board uses the table's whole width and height, with your own hand bigger (see Table Size). Every player starts with the game's own setting and may switch it for their own screen. It is not saved: the next game starts from the game's setting again.
 
 ### Viewing Decks

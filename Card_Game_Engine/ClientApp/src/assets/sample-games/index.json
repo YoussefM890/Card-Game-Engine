@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.43-in-sync-variants.json",
+    "version": "v0.43",
+    "title": "Variants and cells that move: In Sync for 2, 3 and 4",
+    "description": "In Sync with its two variants, to see what v0.43 adds. The bar on top of the builder shows which game you are editing: the game itself (2 players) or the variant for 3 or for 4 players. Open a variant and edit it like any game: only what differs from the game is saved (here another board, one or two more hands and the rules that list the hands), and This variant, What differs lists it. Change a rule of the 2 player game and the variants follow, as long as they did not change that same rule; the checks say so when they did. On the Board page, Move cells moves a cell (tap it, then where it goes), swaps two or uses one instead of another, and Width and Height keep every cell in its row and column: every rule, button, permission and test that names a moved cell follows. Save & play: in the lobby the host picks 2, 3 or 4 players above the seats."
+  },
+  {
     "file": "v0.42-hearts.json",
     "version": "v0.42",
     "title": "Phones and polish: messages, seats and Hearts",

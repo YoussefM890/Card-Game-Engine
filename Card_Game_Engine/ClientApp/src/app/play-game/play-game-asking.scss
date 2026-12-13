@@ -1,5 +1,58 @@
 /* v0.41: options in the lobby and questions the rules ask (Ask), over the table */
 
+// v0.43: the ways to play the game (variants), above the seats; the host picks one
+.lobby-variants {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  margin: 4px 0 10px;
+  color: var(--text);
+}
+
+.lobby-variants-name {
+  font: 600 15px var(--font-display, inherit);
+}
+
+.lobby-variant-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.variant-chip {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-1) 70%, transparent);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+
+  &.on {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-contrast);
+    font-weight: 600;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:disabled:not(.on) {
+    opacity: 0.55;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
 // v0.41: the game's options in the lobby (the lobby itself: play-game-lobby.scss)
 .lobby-options {
   display: flex;

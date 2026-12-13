@@ -89,6 +89,26 @@
   }
 }
 
+// ---------- 1240 px and under (a tablet on its side, a small window): the game's name gives way first ----------
+@media (max-width: 1240px) {
+  .game-name {
+    flex: 1 1 80px;
+    width: 80px;
+    min-width: 60px;
+  }
+}
+
+// From 1000 px down to the phone layout (where the bar gets a row of its own) Save & play keeps only its icon.
+@media (min-width: 601px) and (max-width: 1000px) and (min-height: 501px) {
+  .bar-btn.primary span {
+    display: none;
+  }
+
+  .builder-bar {
+    gap: 6px;
+  }
+}
+
 // ---------- narrow (900 px and under): the menu is one strip across the top ----------
 @media (max-width: 900px) {
   .builder-body {

@@ -1,0 +1,317 @@
+using System.Text.Json.Nodes;
+using Card_Game_Engine.Engine.Cells;
+using Card_Game_Engine.Engine.Variants;
+using Xunit.Abstractions;
+
+namespace Card_Game_Engine.Tests.Variants;
+
+/// <summary>
+/// Game variants (v0.43): a variant holds only what differs from its game. Laying it over the game and working
+/// it out from two games are each other's opposite, on small cases and on every Library game.
+/// </summary>
+public class VariantMergeTests
+{
+    private readonly ITestOutputHelper _output;
+
+    public VariantMergeTests(ITestOutputHelper output) => _output = output;
+
+    private const string Game = """
+    {
+      "name": "Pairs", "width": 3, "height": 1, "startingPosition": 0, "allowUndo": true,
+      "board": { "fill": true, "bestHeld": "upright" },
+      "grid": { "0": { "id": 0, "label": "Deck", "visibility": 3 }, "1": { "id": 1, "label": "Pile", "visibility": 2 } },
+      "players": [{ "id": -1, "role": "Seat 1" }, { "id": -2, "role": "Seat 2" }],
+      "variables": [{ "id": 1, "name": "Round", "type": 0, "scope": 0, "initialValue": "1" }],
+      "rules": [
+        { "id": 1, "description": "Deal", "triggers": [{ "id": 0, "parameters": [] }],
+          "actions": [{ "id": 2, "parameters": [{ "id": 1, "value": "0" }, { "id": 2, "value": "1" }] }],
+          "rules": [{ "id": 2, "description": "First round", "triggers": [], "actions": [], "rules": [] }] },
+        { "id": 3, "description": "Win", "triggers": [{ "id": 8, "parameters": [{ "id": 13, "value": "cards(0) = 0" }] }], "actions": [], "rules": [] }
+      ],
+      "variants": [{ "id": "3p", "name": "3 players", "changes": {
+        "name": null,
+        "board": { "bestHeld": "side" },
+        "players": [{ "id": -3, "role": "Seat 3" }],
+        "variables": [{ "id": 1, "initialValue": "2" }],
+        "rules": [
+          { "id": 1, "rules": [{ "id": 2, "remove": true }, { "id": 5, "description": "Third seat", "triggers": [], "actions": [], "rules": [] }] },
+          { "id": 4, "after": "start", "description": "Shuffle", "triggers": [], "actions": [], "rules": [] }
+        ]
+      } }]
+    }
+    """;
+
+    private static JsonObject Parsed(string json = Game) => (JsonObject)JsonNode.Parse(json)!;
+
+    [Fact]
+    public void A_game_without_a_variant_chosen_is_the_game_itself()
+    {
+        var result = VariantMerge.Resolve(Parsed(), null);
+
+        Assert.Empty(result.Problems);
+        Assert.Null(result.Game!["variants"]);
+        Assert.Equal(2, result.Game["players"]!.AsArray().Count);
+    }
+
+    [Fact]
+    public void A_variant_changes_only_what_it_names()
+    {
+        var result = VariantMerge.Resolve(Parsed(), "3p");
+        var game = result.Game!;
+
+        Assert.Empty(result.Problems);
+        Assert.Empty(result.Warnings);
+        Assert.Null(game["name"]); // null removes a field
+        Assert.Equal("side", game["board"]!["bestHeld"]!.ToString()); // an object is merged field by field
+        Assert.True((bool)game["board"]!["fill"]!);
+        Assert.Equal(new[] { "Seat 1", "Seat 2", "Seat 3" }, game["players"]!.AsArray().Select(p => p!["role"]!.ToString()));
+        Assert.Equal("2", game["variables"]![0]!["initialValue"]!.ToString());
+        Assert.Equal("Round", game["variables"]![0]!["name"]!.ToString());
+
+        var rules = game["rules"]!.AsArray();
+        Assert.Equal(new[] { "Shuffle", "Deal", "Win" }, rules.Select(r => r!["description"]!.ToString()));
+        Assert.Single(rules[1]!["actions"]!.AsArray()); // the Deal rule keeps its actions
+        Assert.Equal(new[] { "Third seat" }, rules[1]!["rules"]!.AsArray().Select(r => r!["description"]!.ToString()));
+        Assert.Null(rules[0]!["after"]);
+    }
+
+    [Fact]
+    public void An_unknown_variant_is_a_problem()
+    {
+        Assert.Contains("no variant \"5p\"", VariantMerge.Resolve(Parsed(), "5p").Problems[0]);
+    }
+
+    [Fact]
+    public void A_variant_on_another_board_moves_the_cells_and_the_rules_follow()
+    {
+        var changes = Parsed("""{ "cells": { "0": 4 }, "width": 4, "height": 2 }""");
+        var game = VariantMerge.Apply(VariantMerge.Resolve(Parsed(), null).Game!, changes).Game!;
+
+        Assert.Equal(4, (int)game["width"]!);
+        Assert.Equal("Deck", game["grid"]!["4"]!["label"]!.ToString());
+        Assert.Equal("4", game["rules"]![0]!["actions"]![0]!["parameters"]![0]!["value"]!.ToString());
+        Assert.Equal("cards(4) = 0", game["rules"]![1]!["triggers"]![0]!["parameters"]![0]!["value"]!.ToString());
+    }
+
+    [Fact]
+    public void Working_out_the_differences_gives_only_what_differs()
+    {
+        var game = VariantMerge.Resolve(Parsed(), null).Game!;
+        var other = VariantMerge.Resolve(Parsed(), "3p").Game!;
+        other["rules"]![2]!["description"] = "Win the round";
+
+        var diff = VariantMerge.Diff(game, other);
+        _output.WriteLine(diff.Changes!.ToJsonString());
+
+        Assert.Empty(diff.Problems);
+        Assert.True(VariantMerge.Same(other, VariantMerge.Apply(diff.Game, diff.Changes).Game));
+        Assert.Null(diff.Changes["grid"]);
+        Assert.Null(diff.Changes["startingPosition"]);
+        var win = diff.Changes["rules"]!.AsArray().First(r => (int)r!["id"]! == 3)!.AsObject();
+        Assert.Equal(new[] { "id", "was", "description" }, win.Select(f => f.Key)); // not its triggers or actions
+    }
+
+    [Fact]
+    public void A_new_order_is_kept()
+    {
+        var game = VariantMerge.Resolve(Parsed(), null).Game!;
+        var other = (JsonObject)game.DeepClone();
+        var rules = other["rules"]!.AsArray();
+        var first = rules[0]!;
+        rules.RemoveAt(0);
+        rules.Add(first);
+
+        var diff = VariantMerge.Diff(game, other);
+
+        Assert.Equal("[3,1]", diff.Changes!["rulesOrder"]!.ToJsonString());
+        Assert.True(VariantMerge.Same(other, VariantMerge.Apply(diff.Game, diff.Changes).Game));
+    }
+
+    [Fact]
+    public void A_part_the_game_gets_under_the_number_of_one_a_variant_added_is_reported()
+    {
+        var game = VariantMerge.Resolve(Parsed(), null).Game!;
+        var other = (JsonObject)game.DeepClone();
+        other["rules"]!.AsArray().Add(Parsed("""{ "id": 9, "description": "Bonus", "triggers": [], "actions": [], "rules": [] }"""));
+        var changes = VariantMerge.Diff(game, other).Changes!;
+        Assert.Equal("new", changes["rules"]![0]!["was"]!.ToString()); // a part the variant adds says so
+        Assert.Empty(VariantMerge.Apply(game, changes).Warnings);
+        Assert.Null(VariantMerge.Apply(game, changes).Game!["rules"]![2]!["was"]);
+
+        // Later the game itself gets a rule 9
+        game["rules"]!.AsArray().Add(Parsed("""{ "id": 9, "description": "Reshuffle", "triggers": [], "actions": [], "rules": [] }"""));
+        var result = VariantMerge.Apply(game, changes);
+
+        Assert.Contains(result.Warnings, w => w.Contains("rule \"Reshuffle\"") && w.Contains("one this variant added"));
+    }
+
+    [Fact]
+    public void Moving_a_cell_of_the_game_keeps_every_variant_right()
+    {
+        var file = Parsed();
+        file["variants"]!.AsArray().Add(Parsed("""{ "id": "wide", "name": "Wide", "changes": { "cells": { "1": 3 }, "width": 4 } }"""));
+        var wideBefore = VariantMerge.Resolve(file, "wide").Game!;
+        Assert.Equal("Pile", wideBefore["grid"]!["3"]!["label"]!.ToString());
+
+        // The Deck goes from square 0 to the free square 2, in the game itself
+        var moved = VariantMerge.MoveCells(file, new Dictionary<int, int> { [0] = 2 });
+        _output.WriteLine(moved.Game!["variants"]!.ToJsonString());
+
+        Assert.Empty(moved.Problems);
+        Assert.Equal(2, (int)moved.Game["startingPosition"]!);
+        // A variant on the game's own board gets the same move, and what it changes still lands on the right rules
+        var same = VariantMerge.Resolve(moved.Game, "3p");
+        Assert.Empty(same.Warnings);
+        Assert.Equal("Deck", same.Game!["grid"]!["2"]!["label"]!.ToString());
+        Assert.Equal(new[] { "Shuffle", "Deal", "Win" }, same.Game["rules"]!.AsArray().Select(r => r!["description"]!.ToString()));
+        Assert.Equal("cards(2) = 0", same.Game["rules"]![2]!["triggers"]![0]!["parameters"]![0]!["value"]!.ToString());
+        Assert.Equal(3, same.Game["players"]!.AsArray().Count);
+        // A variant on a board of its own stays exactly as it was
+        var wide = VariantMerge.Resolve(moved.Game, "wide");
+        Assert.Empty(wide.Warnings);
+        Assert.True(VariantMerge.Same(wideBefore, wide.Game));
+    }
+
+    [Fact]
+    public void A_game_changed_where_a_variant_changes_it_too_is_reported()
+    {
+        var game = VariantMerge.Resolve(Parsed(), null).Game!;
+        var other = (JsonObject)game.DeepClone();
+        other["rules"]![1]!["description"] = "Win the round";
+        other["variables"]![0]!["initialValue"] = "3";
+        var changes = VariantMerge.Diff(game, other).Changes!;
+
+        // Later the game's own Win rule is changed, and its Round variable is taken out
+        game["rules"]![1]!["finishFirst"] = true;
+        game["variables"]!.AsArray().Clear();
+        var result = VariantMerge.Apply(game, changes);
+
+        Assert.Empty(result.Problems);
+        Assert.Contains(result.Warnings, w => w.Contains("rule \"Win\"") && w.Contains("changed after a variant changed it"));
+        Assert.Contains(result.Warnings, w => w.Contains("variable 1") && w.Contains("no longer has"));
+        Assert.Equal("Win the round", result.Game!["rules"]![1]!["description"]!.ToString()); // the variant's change still counts
+        Assert.True((bool)result.Game["rules"]![1]!["finishFirst"]!); // and so does the game's
+        Assert.Empty(result.Game["variables"]!.AsArray());
+    }
+
+    [Fact]
+    public void Rules_permission_lines_and_tests_get_ids_where_they_have_none()
+    {
+        var game = Parsed("""
+        { "rules": [{ "description": "A", "rules": [{ "description": "A.1" }] }, { "id": 7, "description": "B" }],
+          "permissions": { "entries": [{ "description": "P" }] }, "tests": [{ "name": "T" }, { "name": "U" }] }
+        """);
+
+        Assert.True(VariantMerge.EnsureIds(game));
+        Assert.False(VariantMerge.EnsureIds(game));
+
+        Assert.Equal(8, (int)game["rules"]![0]!["id"]!);
+        Assert.Equal(9, (int)game["rules"]![0]!["rules"]![0]!["id"]!);
+        Assert.Equal(1, (int)game["permissions"]!["entries"]![0]!["id"]!);
+        Assert.Equal(2, (int)game["tests"]![1]!["id"]!);
+    }
+
+    // ---------------------------------------------------------------- every Library game
+
+    private static string LibraryFolder([System.Runtime.CompilerServices.CallerFilePath] string source = "")
+    {
+        var dir = new DirectoryInfo(Path.GetDirectoryName(source)!);
+        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "Card_Game_Engine", "ClientApp")))
+            dir = dir.Parent;
+        return Path.Combine(dir!.FullName, "Card_Game_Engine", "ClientApp", "src", "assets", "library");
+    }
+
+    public static IEnumerable<object[]> Games() =>
+        Directory.GetFiles(LibraryFolder(), "*.json")
+            .Where(f => Path.GetFileName(f) != "index.json")
+            .OrderBy(f => f)
+            .Select(f => new object[] { Path.GetFileNameWithoutExtension(f) });
+
+    /// <summary>
+    /// A Library game is changed all over (cells shuffled, a rule out, a rule in, rules reordered, a button and a
+    /// permission line changed): the differences must give that very game back, and stay small.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Games))]
+    public void The_differences_of_a_changed_Library_game_give_it_back(string name)
+    {
+        var game = Parsed(File.ReadAllText(Path.Combine(LibraryFolder(), name + ".json")));
+        game.Remove("variants"); // the game itself: a Library game's own variants are not part of this
+        VariantMerge.EnsureIds(game);
+
+        // Only the cells moved: the variant holds the moves and nothing about rules
+        var cells = ((JsonObject)game["grid"]!)
+            .Where(e => e.Value!["unused"]?.GetValue<bool>() != true && e.Value["mergeTo"] == null)
+            .Select(e => int.Parse(e.Key)).OrderBy(id => id).ToList();
+        var random = new Random(43);
+        var targets = cells.OrderBy(_ => random.Next()).ToList();
+        var moves = cells.Zip(targets).Where(m => m.First != m.Second).ToDictionary(m => m.First, m => m.Second);
+        var other = CellMoves.Apply(game, moves).Game!;
+
+        var onlyCells = VariantMerge.Diff(game, other, moves);
+        Assert.Empty(onlyCells.Problems);
+        Assert.Equal(moves.Count > 0 ? new[] { "cells" } : Array.Empty<string>(), onlyCells.Changes!.Select(c => c.Key));
+
+        // And changed all over
+        var rules = other["rules"]!.AsArray();
+        var copy = (JsonObject)rules[0]!.DeepClone();
+        copy["description"] = "A rule of the variant";
+        Renumber(copy, 900);
+        if (rules.Count > 2) rules.RemoveAt(rules.Count - 2);
+        rules.Insert(1, copy);
+        var last = rules[^1]!;
+        rules.RemoveAt(rules.Count - 1);
+        rules.Insert(0, last);
+        other["name"] = name + " again";
+        if (other["manualTriggers"] is JsonArray { Count: > 0 } buttons) buttons[0]!["name"] = "Another name";
+        if (other["permissions"]?["entries"] is JsonArray { Count: > 0 } entries) entries.RemoveAt(0);
+        if (other["tests"] is JsonArray { Count: > 0 } tests) tests[^1]!["name"] = "Another test";
+
+        var diff = VariantMerge.Diff(game, other, moves);
+        Assert.Empty(diff.Problems);
+        var back = VariantMerge.Apply(diff.Game, diff.Changes!);
+        Assert.Empty(back.Problems);
+        Assert.Empty(back.Warnings);
+        var wrong = other.Select(f => f.Key).Union(back.Game!.Select(f => f.Key))
+            .Where(key => !VariantMerge.Same(other[key], back.Game![key])).ToList();
+        Assert.True(wrong.Count == 0, "the differences did not give the changed game back: " + string.Join(", ", wrong));
+
+        var (whole, changes) = (other.ToJsonString().Length, diff.Changes!.ToJsonString().Length);
+        _output.WriteLine($"{name}: the game is {whole} characters, the differences {changes} ({100 * changes / whole}%)");
+        Assert.True(changes < whole / 2, "the differences are not much smaller than the game");
+    }
+
+    /// <summary>
+    /// In Sync for three seats was written as a game of its own, on a bigger board, before variants existed. As a
+    /// variant of In Sync it must be far smaller than the game, and give that very game.
+    /// </summary>
+    [Fact]
+    public void A_game_written_apart_becomes_a_small_variant()
+    {
+        var planning = Path.Combine(LibraryFolder(), "..", "..", "..", "..", ".planning", "in-sync-3-players.json");
+        if (!File.Exists(planning)) return; // a private file: not on every machine
+        var game = Parsed(File.ReadAllText(Path.Combine(LibraryFolder(), "in-sync.json")));
+        var other = Parsed(File.ReadAllText(planning));
+        VariantMerge.EnsureIds(game);
+        VariantMerge.EnsureIds(other, game);
+
+        var moves = CellMoves.ByLabel(game, other);
+        var diff = VariantMerge.Diff(game, other, moves);
+        Assert.Empty(diff.Problems);
+        Assert.True(VariantMerge.Same(other, VariantMerge.Apply(diff.Game, diff.Changes!).Game));
+
+        var (whole, changes) = (other.ToJsonString().Length, diff.Changes!.ToJsonString().Length);
+        _output.WriteLine($"In Sync for 3: the game is {whole} characters, the differences {changes} ({100 * changes / whole}%), moves {moves.Count}");
+        foreach (var (key, value) in diff.Changes)
+            _output.WriteLine($"  {key}: {(value is JsonArray list ? $"{list.Count} parts, " : "")}{value?.ToJsonString().Length ?? 0} characters");
+        foreach (var rule in diff.Changes["rules"] as JsonArray ?? new JsonArray())
+            _output.WriteLine($"    rule {rule!["id"]}: {string.Join(", ", rule.AsObject().Select(f => f.Key))}");
+    }
+
+    private static void Renumber(JsonObject rule, int id)
+    {
+        rule["id"] = id;
+        var inner = rule["rules"] as JsonArray ?? new JsonArray();
+        for (var i = 0; i < inner.Count; i++) Renumber((JsonObject)inner[i]!, id * 10 + i);
+    }
+}

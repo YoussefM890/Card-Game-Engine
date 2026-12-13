@@ -1,0 +1,78 @@
+// v0.43: the notes button in the corner (the host only, while the game has told them something) and its list.
+
+.notes-btn {
+  position: relative;
+  color: var(--warning);
+  opacity: 1;
+
+  &.broken {
+    color: var(--danger);
+  }
+}
+
+.notes-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--surface-0);
+  border: 1px solid currentColor;
+  color: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+// The list sits in the page's overlay (a menu), so these are global rules.
+::ng-deep .notes-menu.mat-mdc-menu-panel {
+  max-width: min(460px, calc(100vw - 16px));
+  max-height: min(70vh, calc(var(--vh100, 100vh) - 16px));
+
+  .notes {
+    padding: 6px 14px 10px;
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.45;
+    cursor: default;
+  }
+
+  .notes-title {
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .notes-hint {
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+
+  .note {
+    display: flex;
+    gap: 8px;
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
+    overflow-wrap: anywhere;
+
+    mat-icon {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      font-size: 20px;
+      color: var(--danger);
+    }
+
+    &.check mat-icon {
+      color: var(--warning);
+    }
+
+    b {
+      display: block;
+    }
+  }
+}

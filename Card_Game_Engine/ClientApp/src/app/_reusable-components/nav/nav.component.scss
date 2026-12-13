@@ -337,6 +337,32 @@
   }
 }
 
+// The builder's bar holds its own buttons in the middle too: from 1240 px down its worded buttons drop to icons (as
+// every page's do at 900), so Save & play never slides under the player's name (a tablet on its side, a small window).
+@media (max-width: 1240px) {
+  .nav-bar.wraps {
+    .mode-link span, .invite-label, .leave-label {
+      display: none;
+    }
+
+    .mode-link {
+      padding: 0 10px;
+    }
+
+    .invite-btn {
+      padding: 0 8px 0 10px !important;
+    }
+
+    .leave-btn {
+      padding: 0 10px;
+    }
+
+    .nav-right, .nav-group {
+      gap: 8px;
+    }
+  }
+}
+
 // Builders put a lot in the header: on smaller screens the name chip loses its icon.
 @media (max-width: 1280px) {
   .name-chip {

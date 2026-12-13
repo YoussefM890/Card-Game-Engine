@@ -1,3 +1,5 @@
+import {VariantsBarComponent} from "./variants-bar/variants-bar.component";
+import {GameVariantsService} from "../shared/services/game-variants.service";
 import {BoardSettings, normalizeBoard} from "../shared/functions/board-size";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, inject, DestroyRef, viewChild} from '@angular/core';
@@ -97,6 +99,7 @@ interface SectionLink {
   selector: 'app-create-game',
   imports: [
     GridComponent,
+    VariantsBarComponent,
     MatIconButton,
     ReactiveFormsModule,
     MatIcon,
@@ -126,6 +129,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   private catalogService = inject(CatalogService);
   private checker = inject(GameCheckService);
   private snackBar = inject(MatSnackBar);
+  readonly variants = inject(GameVariantsService);
 
   gameForm: FormGroup;
   visibilityOptions: VisibilityOption[] = visibilityOptions;
@@ -142,7 +146,16 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
    * What clicking a cell on the grid page does: paint its visibility (default), give it a label, place the
    * starting deck, mark it as not used, merge cells (two corners), or paint a layout and take setting.
    */
-  tool: 'paint' | 'label' | 'deck' | 'unused' | 'merge' | 'layout' = 'paint';
+  tool: 'paint' | 'label' | 'deck' | 'unused' | 'merge' | 'layout' | 'move' = 'paint';
+  /** Move tool (v0.43): the cell picked, waiting for where it goes. */
+  moveFrom: number | null = null;
+  /** Move tool: the square picked holds a cell too, and the person has to say what happens to it. */
+  moveAsk: { from: number, to: number } | null = null;
+  /** What the last move or new board size did, or why it was refused. */
+  moveNote: { text: string, problems: string[], unsure: string[] } | null = null;
+  /** Where each cell is named in the game (rules, buttons, permissions...), by cell number. */
+  cellUses: Record<number, string[]> = {};
+  boardBusy = false;
   labelText = '';
 
   /** Merge tool: the first corner clicked, waiting for the second. */
@@ -164,9 +177,100 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Turns a tool on, or back to painting visibility when it's already on. */
-  setTool(tool: 'paint' | 'label' | 'deck' | 'unused' | 'merge' | 'layout') {
+  setTool(tool: 'paint' | 'label' | 'deck' | 'unused' | 'merge' | 'layout' | 'move') {
     this.tool = this.tool === tool ? 'paint' : tool;
     this.mergeStart = null;
+    this.moveFrom = null;
+    this.moveAsk = null;
+    if (this.tool === 'move') this.variants.cellUses(this.gameForm).then(uses => this.cellUses = uses);
+  }
+
+  // ---- Moving cells (v0.43): a cell's number is its place, so the server gives every mention the new number
+
+  /** The cell a square belongs to: itself, or the merged cell that covers it. */
+  private cellAt(index: number): number {
+    const width = this.widthControl.value;
+    for (const [first, last] of Object.entries(this.cellMerges)) {
+      const f = Number(first);
+      if (index !== f && Math.floor(index / width) >= Math.floor(f / width) && Math.floor(index / width) <= Math.floor(last / width)
+        && index % width >= f % width && index % width <= last % width) return f;
+    }
+    return index;
+  }
+
+  /** "Deck (3)" or "cell 3". */
+  cellName(index: number): string {
+    const label = (this.gameForm.get('grid').value ?? {})[index]?.label;
+    return label ? `${label} (${index})` : `cell ${index}`;
+  }
+
+  get moveHint(): string {
+    if (this.moveFrom === null) return 'Tap the cell to move. Every rule, button and permission that names it follows.';
+    const uses = this.cellUses[this.moveFrom]?.length ?? 0;
+    return `${this.cellName(this.moveFrom)} is picked${uses ? `, used in ${uses} ${uses === 1 ? 'place' : 'places'}` : ''}. ` +
+      'Now tap where it goes (tap it again to let go).';
+  }
+
+  private moveCell(square: number) {
+    if (this.boardBusy) return;
+    const grid = (this.gameForm.get('grid').value ?? {}) as Record<number, GridItem>;
+    const index = this.cellAt(square);
+    this.moveAsk = null;
+    if (this.moveFrom === null) {
+      if (grid[index]?.unused) {
+        this.moveNote = {text: 'That square is not used: pick a cell.', problems: [], unsure: []};
+        return;
+      }
+      this.moveFrom = index;
+      this.moveNote = null;
+      return;
+    }
+    if (index === this.moveFrom) {
+      this.moveFrom = null;
+      return;
+    }
+    // A square counts as taken when something would be lost or renamed by landing on it
+    const there = grid[index];
+    const taken = !there?.unused && (!!there || (this.cellUses[index]?.length ?? 0) > 0
+      || this.gameForm.get('startingPosition').value === index);
+    if (taken) this.moveAsk = {from: this.moveFrom, to: index};
+    else this.applyMoves({[this.moveFrom]: index}, `${this.cellName(this.moveFrom)} moved to square ${index}.`);
+  }
+
+  finishMove(how: 'swap' | 'replace' | 'cancel') {
+    const ask = this.moveAsk;
+    this.moveAsk = null;
+    if (!ask || how === 'cancel') return;
+    if (how === 'swap') this.applyMoves({[ask.from]: ask.to, [ask.to]: ask.from}, `${this.cellName(ask.from)} and ${this.cellName(ask.to)} changed places.`);
+    else this.applyMoves({[ask.from]: ask.to}, `${this.cellName(ask.from)} is used instead of ${this.cellName(ask.to)}.`);
+  }
+
+  /** Asks the server to move cells or resize the board, and shows what it did or why it refused. */
+  private async applyMoves(moves: Record<number, number>, done: string, width?: number, height?: number) {
+    if (this.boardBusy) return;
+    this.boardBusy = true;
+    try {
+      const result = await this.variants.moveCells(this.gameForm, moves, width, height);
+      this.moveFrom = null;
+      if (!result) {
+        this.moveNote = {text: 'The server could not be reached, so nothing was changed.', problems: [], unsure: []};
+      } else if (!result.game) {
+        // A cell many rules name gives one line per place: the first few say enough
+        const problems = result.problems ?? [];
+        this.moveNote = {
+          text: 'Nothing was changed, because:', unsure: [],
+          problems: problems.length > 5 ? [...problems.slice(0, 4), `...and ${problems.length - 4} more places like these.`] : problems,
+        };
+      } else {
+        this.moveNote = {text: done, problems: [], unsure: result.unsure ?? []};
+        this.fillGridStyles(this.gameForm.get('grid').value);
+        this.signalrService.markGameEdited();
+        this.cellUses = await this.variants.cellUses(this.gameForm);
+      }
+    } finally {
+      this.boardBusy = false;
+      this.cdr.markForCheck();
+    }
   }
 
   onGridCellClick(index: number) {
@@ -176,6 +280,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'deck': return this.setDeckCell(index);
       case 'merge': return this.mergeCells(index);
       case 'layout': return this.paintLayout(index);
+      case 'move': return this.moveCell(index);
       default: return this.changeCellVisibility(index);
     }
   }
@@ -284,6 +389,16 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.buildSectionData(section);
   }
 
+  /** Another game is on screen (a variant was opened, dropped or made a game of its own): show it afresh. */
+  onVariantShown(edited = true) {
+    this.setTool('paint');
+    this.moveNote = null;
+    this.fillDisplay(this.gameForm);
+    if (edited) this.signalrService.markGameEdited();
+    this.openSection(this.section);
+    this.refreshChecks();
+  }
+
   /** A dialog-based page closed: apply its result to the game (undefined = discard, just reload). */
   onSectionClosed(result: unknown) {
     const section = this.section;
@@ -340,7 +455,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
    * shows it before a deck replaces the cards.
    */
   readonly deckProblems = async (cards: GameCards): Promise<string[]> => {
-    const now = this.gameForm.value as Game;
+    const now = this.variants.shown(this.gameForm) as Game;
     now.grid = filterDictBySize<number, GridItem>(now.grid, now.width * now.height);
     const then = {...now, startingDeck: cards.startingDeck, cardColumns: cards.cardColumns, variables: cards.variables};
     const [before, after] = await Promise.all([this.checker.check(now), this.checker.check(then)]);
@@ -438,7 +553,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         this.sectionData = {};
         break;
       case 'test': {
-        const game = this.gameForm.value as Game;
+        // One game: the game itself or the open variant (its bot games are its own)
+        const game = this.variants.shown(this.gameForm) as Game;
         game.grid = filterDictBySize<number, GridItem>(game.grid, game.width * game.height);
         this.sectionData = {
           game,
@@ -490,7 +606,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   async refreshChecks() {
     this.checking = true;
     try {
-      const game = this.gameForm.value as Game;
+      // The game itself is checked with its variants; an open variant is checked as the one game it is
+      const game = (this.variants.editing() ? this.variants.shown(this.gameForm) : this.gameForm.value) as Game;
       game.grid = filterDictBySize<number, GridItem>(game.grid, game.width * game.height);
       this.checks = await this.checker.check(game);
     } catch {
@@ -573,8 +690,13 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Copies the game as JSON (to share it, or to keep a copy). */
-  exportGame() {
-    copyToClipboard(JSON.stringify(this.gameForm.value, null, 2));
+  async exportGame() {
+    const file = await this.variants.file(this.gameForm);
+    if (!file) {
+      this.snackBar.open('The open variant could not be saved, so nothing was copied.', '', {duration: 4000});
+      return;
+    }
+    copyToClipboard(JSON.stringify(file, null, 2));
     this.snackBar.open('Game copied to the clipboard as JSON.', '', {duration: 2500});
   }
 
@@ -765,12 +887,18 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     }, {} as Record<number, CssStyle[]>);
   }
 
+  /** A new board size (v0.43): every cell keeps its row and column, and what names it follows its new number. */
   changeWidth(delta: number) {
-    this.widthControl.setValue(this.widthControl.value + delta);
+    this.resizeBoard(this.widthControl.value + delta, this.heightControl.value);
   }
 
   changeHeight(delta: number) {
-    this.heightControl.setValue(this.heightControl.value + delta);
+    this.resizeBoard(this.widthControl.value, this.heightControl.value + delta);
+  }
+
+  private resizeBoard(width: number, height: number) {
+    if (width < 1 || height < 1) return;
+    this.applyMoves({}, `The board is now ${width} wide and ${height} high. Every cell kept its row and column.`, width, height);
   }
 
   updateGridForm() {

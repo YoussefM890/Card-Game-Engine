@@ -29,8 +29,8 @@ public class CardMovedTrigger : ITriggerHandler
         Description = "Fires when cards move from a position and/or to a position.",
         Parameters = new()
         {
-            new() { Id = (int)P.FromPosition, Key = "fromPosition", Display = "From Position" },
-            new() { Id = (int)P.ToPosition, Key = "toPosition", Display = "To Position" },
+            new() { Id = (int)P.FromPosition, Key = "fromPosition", Holds = ParameterHoldsEnum.Cells, Display = "From Position" },
+            new() { Id = (int)P.ToPosition, Key = "toPosition", Holds = ParameterHoldsEnum.Cells, Display = "To Position" },
             new()
             {
                 Id = (int)P.CardCount, Key = "cardCount", Display = "Card Count", Default = "1",

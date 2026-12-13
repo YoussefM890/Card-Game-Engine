@@ -16,7 +16,9 @@ public static class TrapDetector
     /// an inner rule that was skipped but would run now because of new <i>variable</i> values was probably meant to
     /// see them (e.g. "add 1 to Cards played" then an inner "Cards played = 4" that never runs). One that would run
     /// only because cards moved is left alone: that's how either/or branches look ("burn the strongest card" for
-    /// each cell: once one burns, the other's comparison changes).
+    /// each cell: once one burns, the other's comparison changes). So is one whose sibling ran on a condition that
+    /// no longer holds: the two swapped, which is an either/or written on a variable (Blackjack's dealer: "under
+    /// 17: draw" ran, the total passed 17, and "17 or more: stand" is meant for the next time the rule fires).
     /// </summary>
     public static void AfterRule(Room room, RuleBatch batch)
     {
@@ -24,6 +26,10 @@ public static class TrapDetector
         var now = new TriggerContext(room, live, live) { IsEventCheck = true };
         var cardsOnly = new GameSnapshot(room.Grid, room.Players, batch.VariablesThen);
         var cardsOnlyNow = new TriggerContext(room, cardsOnly, cardsOnly) { IsEventCheck = true };
+        var swapped = false;
+        room.Quietly(() => swapped = batch.Decisions.Any(d =>
+            d.Ran && d.Inner.Triggers.Any(IsStateTrigger) && !RuleService.AreTriggersSatisfied(d.Inner, now)));
+        if (swapped) return;
         foreach (var (inner, ran) in batch.Decisions)
         {
             if (ran || !inner.Triggers.Any(IsStateTrigger)) continue;

@@ -34,6 +34,34 @@ public static class GameChecker
 
     public static List<GameCheck> Check(CreateGame game)
     {
+        var checks = CheckOne(game);
+        if (game.Variants is not { Count: > 0 } variants) return checks;
+
+        // Every variant is a game of its own to check (v0.43); what the game itself already says isn't repeated
+        // (rule and cell numbers differ from variant to variant, so lines are compared without their numbers)
+        static string Plain(string message) =>
+            System.Text.RegularExpressions.Regex.Replace(message, @"\d+(\.\d+)*(, \d+(\.\d+)*)*", "#");
+        var said = checks.Select(c => Plain(c.Message)).ToHashSet();
+        foreach (var twice in variants.GroupBy(v => v.Id).Where(g => g.Count() > 1 || string.IsNullOrWhiteSpace(g.Key)))
+            checks.Add(new(CheckSeverityEnum.Error, string.IsNullOrWhiteSpace(twice.Key)
+                ? "A variant has no id. Give each variant a short id of its own (\"3p\", \"teams\")."
+                : $"Two variants share the id \"{twice.Key}\". Give each variant an id of its own."));
+        foreach (var variant in variants.Where(v => !string.IsNullOrWhiteSpace(v.Id)).DistinctBy(v => v.Id))
+        {
+            var name = $"Variant \"{(string.IsNullOrWhiteSpace(variant.Name) ? variant.Id : variant.Name)}\"";
+            var (variantGame, problems, warnings) = Variants.VariantGames.Of(game, variant.Id);
+            checks.AddRange(problems.Select(p => new GameCheck(CheckSeverityEnum.Error, $"{name}: {p}")));
+            checks.AddRange(warnings.Select(w => new GameCheck(CheckSeverityEnum.Warning, $"{name}: {w}")));
+            if (variantGame == null) continue;
+            checks.AddRange(CheckOne(variantGame).Where(c => !said.Contains(Plain(c.Message)))
+                .Select(c => new GameCheck(c.Severity, $"{name}: {c.Message}")));
+        }
+
+        return checks;
+    }
+
+    private static List<GameCheck> CheckOne(CreateGame game)
+    {
         var checks = new List<GameCheck>();
         Models.CreateGame.Classes.ManualTrigger.TypePicks(game.ManualTriggers, game.Variables);
         var context = new Context(game);

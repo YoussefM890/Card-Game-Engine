@@ -46,7 +46,7 @@ public class GameEngineController : Hub
 
         var user = room.GetUser(Me)!;
         // A host who reloaded the page lost the builder: give them the room's game back first.
-        if (user.IsRoomOwner && room.SavedGame != null) await Clients.Caller.SendAsync("ReceiveSavedGame", room.SavedGame);
+        if (user.IsRoomOwner && room.SavedGame != null) await Clients.Caller.SendAsync("ReceiveSavedGame", room.GameFile ?? room.SavedGame);
         await Clients.Caller.SendAsync("ReceiveUserInfo", UserInfoFor(room, user));
         await BroadcastRoomState(room);
         if (room.Players.Any())
@@ -406,6 +406,22 @@ public class GameEngineController : Hub
             var problem = room.SetOption(variableId, value);
             await PublishGame(room);
             return problem;
+        });
+    }
+
+    /// <summary>The host picks one of the game's variants in the lobby (v0.43): the room is set up for it.</summary>
+    public async Task SetVariant(string? variantId)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            var problem = room.SetVariant(variantId, out var found);
+            if (problem != null) return problem;
+            room.Debugger?.ClearHistory();
+            BotService.PersonActed(room);
+            await _broadcast.RoomState(room);
+            await _broadcast.Pictures(room);
+            await PublishGame(room);
+            return found.Count == 0 ? null : "Something to look at: " + string.Join(" ", found);
         });
     }
 

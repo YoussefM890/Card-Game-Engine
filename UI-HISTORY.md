@@ -5,6 +5,28 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.43</b>: Variants and Cells That Move: One Game, Several Ways to Play</summary>
+
+
+## Builder: variants of a game (the bar on top says which one is edited: the game or a variant; here "4 players" on its own board)
+![Builder: variants](screenshots/v0.43/builder-variants.png)
+## Builder: This variant (its names, what differs from the game part by part, Back to the game's, Make independent)
+![Builder: This variant](screenshots/v0.43/builder-this-variant.png)
+## Builder: Board, Move cells (tap a cell, then where it goes: every rule, button and test that names it follows)
+![Builder: Board, Move cells](screenshots/v0.43/builder-move-cells.png)
+## Lobby (the host picks the variant above the seats and the seats change with it)
+![Lobby: variants](screenshots/v0.43/lobby-variants.png)
+## Home (a game with variants shows its range of players: In Sync, 2 to 4 players)
+![Home](screenshots/v0.43/home.png)
+## Play table: game notes (what a game tells its host waits behind a small warning button in the corner)
+![Play table: game notes](screenshots/v0.43/play-game-notes.png)
+## On a phone: Turn screen (Android: the menu turns the table on its side without turning the phone)
+<p>
+  <img src="screenshots/v0.43/phone-turn-screen.png" width="24%" alt="Turn screen in the play screen's menu on a phone">
+</p>
+</details>
+
+<details>
 <summary><b>v0.42</b>: Phones and Polish: Play on a Phone, Game Messages and Seats</summary>
 
 

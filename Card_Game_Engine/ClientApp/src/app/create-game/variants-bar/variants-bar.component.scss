@@ -1,0 +1,201 @@
+// v0.43: the builder's variants bar. One row of chips; panels open below it. Phones: chips wrap, 40px tall.
+:host {
+  display: block;
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.bar,
+.vrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.bar-label {
+  margin-right: 2px;
+  color: var(--text-muted, var(--gray-600));
+}
+
+// The game and its variants: chips in the row; on a phone folded behind the one chip that names the open one
+.choices {
+  display: contents;
+}
+
+.chip.pick {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  &.on {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-contrast);
+    font-weight: 600;
+  }
+
+  &.plain {
+    background: transparent;
+  }
+
+  &.small {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.panel {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-1);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+
+  &.bad {
+    border-color: var(--error, #c0392b);
+    flex-direction: column;
+  }
+
+  &.warn {
+    border-color: var(--warning, #b7791f);
+    flex-direction: column;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 180px;
+    color: var(--text-muted, var(--gray-600));
+  }
+
+  input {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2, transparent);
+    color: var(--text);
+    font: inherit;
+    min-width: 0;
+  }
+
+  .vrow,
+  .differs {
+    flex: 1 1 100%;
+  }
+}
+
+.hint,
+.note {
+  color: var(--text-muted, var(--gray-600));
+}
+
+.hint {
+  flex: 1 1 100%;
+}
+
+.note {
+  margin-top: 8px;
+}
+
+.line {
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.confirm {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-2, rgba(0, 0, 0, 0.05));
+}
+
+.differs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.differs-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+// ---------- phones (upright or on their side): one row. The open one's name, add, settings ----------
+@media (max-width: 900px), (max-height: 500px) and (orientation: landscape) {
+  :host {
+    margin-bottom: 8px;
+  }
+
+  .chip.pick {
+    display: inline-flex;
+    max-width: 58vw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .choices {
+    display: none;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+    order: 9;
+  }
+
+  .picking .choices {
+    display: flex;
+  }
+
+  .chip.wordless {
+    padding: 0 11px;
+
+    span {
+      display: none;
+    }
+  }
+
+  // The chip already says which one is open
+  .note {
+    display: none;
+  }
+}

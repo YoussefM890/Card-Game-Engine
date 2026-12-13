@@ -1,0 +1,375 @@
+import {Injectable, inject, signal} from '@angular/core';
+import {FormArray, FormBuilder, FormControl, FormGroup} from '@angular/forms';
+import {applyGameToForm, gameLoaded, parseGameJson} from '../../create-game/import-rules/game-json';
+import {ConfigService} from './config.service';
+
+/** One other way to play a game: its changes hold only what differs from the game (the server works them out). */
+export interface GameVariant {
+  id: string;
+  name: string;
+  description?: string | null;
+  changes?: any;
+}
+
+/** What moving cells gave (POST api/cells/move). */
+export interface CellMoveResult {
+  game: any | null;
+  problems: string[];
+  unsure: string[];
+  places: Record<number, number>;
+}
+
+const VARIANT_KEYS = ['variants', 'variantsLabel', 'baseName'];
+
+function without(game: any, keys: string[]): any {
+  const copy = {...game};
+  for (const key of keys) delete copy[key];
+  return copy;
+}
+
+/**
+ * Game variants in the builder (v0.43). The builder always edits one full game: the game itself, or the game one
+ * variant plays. A variant is saved as its differences from the game, which only the server works out
+ * (api/variants): opening a variant asks for its full game, leaving it asks for the differences.
+ *
+ * The form always carries the file's variants, their label and the game's own name among them. While a variant is
+ * open, `base` keeps the game itself and `places` says where each of its cells is now, so a variant on another
+ * board saves which cells moved and repeats none of the game's rules.
+ */
+@Injectable({providedIn: 'root'})
+export class GameVariantsService {
+  private config = inject(ConfigService);
+  private fb = inject(FormBuilder);
+
+  /** The variant open in the builder ('' = the game itself). */
+  readonly editing = signal('');
+  /** What the server said when the open variant was laid over the game (the game changed where it does too...). */
+  readonly warnings = signal<string[]>([]);
+  /** Why the last thing asked could not be done. */
+  readonly problems = signal<string[]>([]);
+  readonly busy = signal(false);
+
+  /** The game itself, while a variant is open. */
+  private base: any = null;
+  /** Where each cell of the game is in the open variant (null: not known, the variant spells its board out). */
+  private places: Record<number, number> | null = null;
+  private loading = false;
+  /**
+   * The variant the room plays, when that changed since the builder last looked (null: nothing to follow). The
+   * host picks it in the lobby; back in the builder the same variant opens (`followRoom`).
+   */
+  readonly roomVariant = signal<string | null>(null);
+  private roomPlayed = '';
+
+  constructor() {
+    // Another game was put in the builder: it starts at the game itself
+    gameLoaded.subscribe(() => {
+      if (this.loading) return;
+      this.roomVariant.set(null);
+      this.editing.set('');
+      this.warnings.set([]);
+      this.problems.set([]);
+      this.base = null;
+      this.places = null;
+    });
+  }
+
+  /** The room plays this variant ('' = the game itself). `again`: say so even if it is the one already known. */
+  roomPlays(id: string, again = false) {
+    if (id === this.roomPlayed && !again) return;
+    this.roomPlayed = id;
+    this.roomVariant.set(id);
+  }
+
+  /** Opens the variant the room switched to, if the game in the builder has it. True when another one opened. */
+  async followRoom(form: FormGroup): Promise<boolean> {
+    const id = this.roomVariant();
+    if (id === null || this.busy()) return false;
+    // Not this game's (or its file is still on its way after a reload): keep it until the game is loaded
+    if (id !== '' && !this.list(form).some(v => v.id === id)) return false;
+    this.roomVariant.set(null);
+    return id !== this.editing() && this.open(form, id);
+  }
+
+  list(form: FormGroup): GameVariant[] {
+    return form.get('variants')?.value ?? [];
+  }
+
+  /** The game on screen as one game (no variants): what the checker, Simulate and moving cells work on. */
+  shown(form: FormGroup): any {
+    return without(form.value, VARIANT_KEYS);
+  }
+
+  /**
+   * The whole file, for Save & play, export, My games and the Library: the game itself with every variant as its
+   * differences. Null when the open variant's differences could not be worked out (see `problems`).
+   */
+  async file(form: FormGroup): Promise<any | null> {
+    const variants = this.list(form);
+    if (variants.length === 0) return without(form.value, VARIANT_KEYS);
+    this.stampIds(form);
+    const shown = form.value;
+    if (this.editing() === '') return shown;
+
+    const result = await this.post('variants/diff', {
+      game: this.base, other: without(shown, VARIANT_KEYS), cells: this.places ?? {},
+    });
+    if (!result?.changes) {
+      this.problems.set(result?.problems?.length ? result.problems : ['The variant could not be saved. Is the server reachable?']);
+      return null;
+    }
+    const updated = variants.map(v => v.id === this.editing() ? {...v, changes: result.changes} : v);
+    form.get('variants')!.setValue(updated, {emitEvent: false});
+    this.base = result.game;
+    this.problems.set([]);
+    return {...result.game, variants: updated, variantsLabel: shown.variantsLabel, baseName: shown.baseName};
+  }
+
+  /** Opens the game itself ('') or one of its variants in the builder; the one that was open is saved first. */
+  async open(form: FormGroup, id: string): Promise<boolean> {
+    if (id === this.editing() || this.busy()) return false;
+    this.busy.set(true);
+    try {
+      const file = await this.file(form);
+      if (!file) return false;
+      let game = file;
+      let warnings: string[] = [];
+      let places: Record<number, number> | null = null;
+      if (id !== '') {
+        const result = await this.post('variants/resolve', {game: file, variant: id});
+        if (!result?.game) {
+          this.problems.set(result?.problems?.length ? result.problems : ['The variant could not be opened.']);
+          return false;
+        }
+        game = {...result.game, variants: file.variants, variantsLabel: file.variantsLabel, baseName: file.baseName};
+        warnings = result.warnings ?? [];
+        places = result.places ?? null;
+      }
+      this.load(form, game);
+      this.base = id === '' ? null : without(file, VARIANT_KEYS);
+      this.places = places;
+      this.editing.set(id);
+      this.warnings.set(warnings);
+      this.problems.set([]);
+      return true;
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** A new variant, starting as a copy of what is on screen, opened at once. */
+  async add(form: FormGroup, name: string): Promise<boolean> {
+    name = name.trim();
+    if (!name) return false;
+    const variants = this.list(form);
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'variant';
+    let id = slug;
+    for (let n = 2; variants.some(v => v.id === id); n++) id = `${slug}-${n}`;
+
+    // What is on screen becomes the new variant: its differences from the game (none, when the game is on screen)
+    let changes: any = {};
+    if (this.editing() !== '') {
+      const file = await this.file(form);
+      if (!file) return false;
+      changes = structuredClone(this.list(form).find(v => v.id === this.editing())?.changes ?? {});
+    }
+    form.get('variants')!.setValue([...this.list(form), {id, name, changes}]);
+    return this.open(form, id);
+  }
+
+  rename(form: FormGroup, id: string, name: string, description?: string) {
+    form.get('variants')!.setValue(this.list(form).map(v => v.id === id
+      ? {...v, name: name.trim() || v.name, description: description?.trim() || undefined}
+      : v));
+  }
+
+  /** Takes a variant out. The open one: the builder goes back to the game itself, without saving the variant. */
+  remove(form: FormGroup, id: string) {
+    if (id === this.editing()) this.leaveWithoutSaving(form);
+    form.get('variants')!.setValue(this.list(form).filter(v => v.id !== id));
+  }
+
+  /**
+   * Drops what the open variant changes: all of it, or one part ("rules", "players", "board"...). The variant
+   * is shown again as the game gives it.
+   */
+  async backToTheGames(form: FormGroup, part?: string): Promise<boolean> {
+    const id = this.editing();
+    if (id === '') return false;
+    const file = await this.file(form);
+    if (!file) return false;
+    const variants = (file.variants as GameVariant[]).map(v => {
+      if (v.id !== id) return v;
+      const changes = part ? without(v.changes ?? {}, [part, part + 'Order', ...(part === 'grid' ? ['cells', 'width', 'height'] : [])]) : {};
+      return {...v, changes};
+    });
+    this.leaveWithoutSaving(form);
+    form.get('variants')!.setValue(variants);
+    return this.open(form, id);
+  }
+
+  /** The open variant becomes a game of its own: what is on screen, with no variants and no tie to the game. */
+  makeIndependent(form: FormGroup) {
+    const variant = this.list(form).find(v => v.id === this.editing());
+    if (!variant) return;
+    const game = this.shown(form);
+    const name = (game.name ?? '').trim();
+    this.load(form, {...game, name: name ? `${name} (${variant.name})` : variant.name, variants: []});
+    this.editing.set('');
+    this.base = null;
+    this.places = null;
+    this.warnings.set([]);
+  }
+
+  /** What the open variant changes, in words, one line per part of the game. Null when it can't be worked out. */
+  async whatDiffers(form: FormGroup): Promise<{ part: string, text: string }[] | null> {
+    const id = this.editing();
+    const file = await this.file(form);
+    if (!file || id === '') return null;
+    return describeChanges((file.variants as GameVariant[]).find(v => v.id === id)?.changes ?? {});
+  }
+
+  /**
+   * Moves cells of the game on screen, or gives the board a new size (cells keep their row and column): every
+   * rule, button, permission line and test that names a moved cell follows. The server does it (api/cells/move).
+   */
+  async moveCells(form: FormGroup, moves: Record<number, number>, width?: number, height?: number): Promise<CellMoveResult | null> {
+    // The game itself with variants: the whole file goes, so the server keeps every variant right (one on the
+    // game's own board gets the same move, one on a board of its own stays as it was)
+    const whole = this.editing() === '' && this.list(form).length > 0;
+    const game = whole ? await this.file(form) : this.shown(form);
+    const result: CellMoveResult | null = await this.post('cells/move', {game, moves, width, height});
+    if (!result?.game) return result;
+    this.load(form, result.game, true);
+    if (whole && Array.isArray(result.game.variants)) form.get('variants')!.setValue(result.game.variants);
+    // Follow the cells of the game itself through the move
+    if (this.places) {
+      const next: Record<number, number> = {};
+      for (const [cell, now] of Object.entries(this.places)) {
+        const then = result.places?.[now];
+        if (then !== undefined) next[Number(cell)] = then;
+      }
+      this.places = next;
+    }
+    return result;
+  }
+
+  /** Where each cell is named (POST api/cells/uses), by cell number. */
+  async cellUses(form: FormGroup): Promise<Record<number, string[]>> {
+    return await this.post('cells/uses', this.shown(form)) ?? {};
+  }
+
+  // ---- inside
+
+  private leaveWithoutSaving(form: FormGroup) {
+    if (this.editing() === '' || !this.base) return;
+    const {variants, variantsLabel, baseName} = form.value;
+    this.load(form, {...this.base, variants, variantsLabel, baseName});
+    this.editing.set('');
+    this.base = null;
+    this.places = null;
+    this.warnings.set([]);
+  }
+
+  private load(form: FormGroup, game: any, sameGame = false) {
+    this.loading = true;
+    try {
+      applyGameToForm(form, this.fb, parseGameJson(JSON.stringify(game)), sameGame);
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  /**
+   * Rules, permission lines and tests made in the builder get their id here, once the game has variants: a
+   * variant names the part it changes by its id, so ids must not change between two saves.
+   */
+  private stampIds(form: FormGroup) {
+    const groups: FormGroup[] = [];
+    const collect = (rules: FormArray) => rules.controls.forEach(rule => {
+      groups.push(rule as FormGroup);
+      collect(rule.get('rules') as FormArray);
+    });
+    collect(form.get('rules') as FormArray);
+    // Numbers the game itself or any variant uses are never given again: a variant's own rule 6 and a new
+    // rule 6 of the game would be taken for the same rule
+    const baseRules: any[] = [];
+    const walk = (rules: any[]) => (rules ?? []).forEach(rule => { baseRules.push(rule); walk(rule?.rules); });
+    walk(this.base?.rules);
+    const changes: any[] = this.list(form).map(v => v.changes ?? {});
+    changes.forEach(c => walk(c.rules));
+    let next = Math.max(0, ...groups.map(g => g.get('id')?.value ?? 0), ...baseRules.map(r => r?.id ?? 0)) + 1;
+    for (const group of groups) {
+      if (Number.isInteger(group.get('id')?.value)) continue;
+      group.addControl('id', new FormControl(next++), {emitEvent: false});
+    }
+
+    const stamp = (list: any[], taken: any[]) => {
+      let free = Math.max(0, ...list.map(p => p.id ?? 0), ...(taken ?? []).map(p => p.id ?? 0)) + 1;
+      return list.some(p => !Number.isInteger(p.id)) ? list.map(p => Number.isInteger(p.id) ? p : {...p, id: free++}) : null;
+    };
+    const permissions = form.get('permissions')!.value;
+    const entries = stamp(permissions?.entries ?? [],
+      [...(this.base?.permissions?.entries ?? []), ...changes.flatMap(c => c.permissions?.entries ?? [])]);
+    if (entries) form.get('permissions')!.setValue({...permissions, entries}, {emitEvent: false});
+    const tests = stamp(form.get('tests')!.value ?? [], [...(this.base?.tests ?? []), ...changes.flatMap(c => c.tests ?? [])]);
+    if (tests) form.get('tests')!.setValue(tests, {emitEvent: false});
+  }
+
+  private async post(path: string, body: any): Promise<any | null> {
+    try {
+      const response = await fetch(`${this.config.baseUrl}/api/${path}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
+    } catch (e) {
+      console.warn(`api/${path} failed`, e);
+      return null;
+    }
+  }
+}
+
+const PARTS: Record<string, [string, string]> = {
+  rules: ['Rules', 'rule'], players: ['Players', 'player'], teams: ['Teams', 'team'], variables: ['Variables', 'variable'],
+  manualTriggers: ['Buttons and player actions', 'button'], tests: ['Tests', 'test'],
+};
+const NAMES: Record<string, string> = {
+  grid: 'Cells', startingDeck: 'Deck', startingPosition: 'Where the deck starts', permissions: 'Permissions',
+  appearance: 'Look', board: 'Table size', pictures: 'Pictures', cardColumns: 'Rank, Suit and Color', name: 'Name',
+  modules: 'Features', allowUndo: 'Undo',
+};
+
+/** A variant's changes as lines a person can read: "Rules: 2 changed, 1 only here, 1 taken out". */
+export function describeChanges(changes: any): { part: string, text: string }[] {
+  const lines: { part: string, text: string }[] = [];
+  const counts = (list: any[]) => {
+    const all = (items: any[]): any[] => items.flatMap(i => [i, ...all(i?.rules ?? [])]);
+    const flat = all(list ?? []);
+    const out = flat.filter(p => p?.remove === true).length;
+    // A part the variant adds carries was: "new"
+    const changed = flat.filter(p => p?.remove !== true && typeof p?.was === 'string' && p.was !== 'new').length;
+    const added = flat.length - out - changed;
+    return [changed ? `${changed} changed` : '', added ? `${added} only here` : '', out ? `${out} taken out` : '']
+      .filter(Boolean).join(', ');
+  };
+  if (changes.cells || changes.width != null || changes.height != null) {
+    const moved = Object.keys(changes.cells ?? {}).length;
+    lines.push({part: 'grid', text: 'Board: ' + [
+      changes.width != null || changes.height != null ? 'another size' : '',
+      moved ? `${moved} ${moved === 1 ? 'cell' : 'cells'} moved` : '',
+    ].filter(Boolean).join(', ')});
+  }
+  for (const [key, value] of Object.entries(changes)) {
+    if (['cells', 'width', 'height'].includes(key) || key.endsWith('Order') && PARTS[key.slice(0, -5)]) continue;
+    if (PARTS[key]) lines.push({part: key, text: `${PARTS[key][0]}: ${counts(value as any[]) || 'another order'}`});
+    else if (key === 'grid') lines.push({part: 'grid', text: `Cells: ${Object.keys(value ?? {}).length} set differently`});
+    else if (key === 'permissions') lines.push({part: key, text: `Permissions: ${counts((value as any)?.entries ?? []) || 'the default differs'}`});
+    else lines.push({part: key, text: `${NAMES[key] ?? key}: differs`});
+  }
+  for (const key of Object.keys(PARTS))
+    if (changes[key + 'Order'] && !changes[key]) lines.push({part: key, text: `${PARTS[key][0]}: another order`});
+  return lines;
+}

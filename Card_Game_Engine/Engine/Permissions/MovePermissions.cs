@@ -25,6 +25,12 @@ public enum PermissionDirectionEnum
 /// </summary>
 public class MovePermission
 {
+    /// <summary>
+    /// A number of its own among the game's permission lines, for a variant to say which one it changes (v0.43). The engine
+    /// never reads it; a game without variants needs none.
+    /// </summary>
+    public int? Id { get; set; }
+
     public PermissionEffectEnum Effect { get; set; } = PermissionEffectEnum.Deny;
 
     /// <summary>The players this entry is about. Empty (with no teams) = every player.</summary>

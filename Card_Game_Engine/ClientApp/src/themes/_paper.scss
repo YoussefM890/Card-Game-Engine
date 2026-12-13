@@ -79,6 +79,9 @@ body.theme-paper {
   --success-light: #70b489;
   --info: #2f5f9a;
   --info-light: #7ea3cf;
+  // The warning notice is yellow from end to end here (the theme's own warning colour is a dark ink for text)
+  --notice-warning: #ecc35c;
+  --on-warning: #221c16;
 
   --shadow-sm: 0 1px 2px rgba(60, 40, 20, 0.08);
   --shadow-md: 0 4px 10px rgba(60, 40, 20, 0.1);

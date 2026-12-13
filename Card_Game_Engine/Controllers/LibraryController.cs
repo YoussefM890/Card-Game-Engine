@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Card_Game_Engine.Engine.Checks;
+using Card_Game_Engine.Engine.Variants;
 using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.Global.Classes;
 using Microsoft.AspNetCore.Mvc;
@@ -94,19 +95,23 @@ public partial class LibraryController : ControllerBase
         var index = System.IO.File.Exists(indexPath)
             ? JsonNode.Parse(await System.IO.File.ReadAllTextAsync(indexPath))!.AsArray()
             : new JsonArray();
+        // A game with variants says its range of players ("2 to 4 players")
+        var seats = new List<int> { game.Players.Count };
+        seats.AddRange((game.Variants ?? new()).Select(v => VariantGames.Of(game, v.Id).Game?.Players.Count ?? game.Players.Count));
         var entry = new JsonObject
         {
             ["id"] = id,
             ["file"] = id + ".json",
             ["title"] = title,
             ["description"] = request.Description?.Trim() ?? "",
-            ["players"] = game.Players.Count,
+            ["players"] = seats.Min(),
             ["teams"] = game.Teams?.Count ?? 0,
             ["tags"] = new JsonArray((request.Tags ?? new()).Select(t => (JsonNode?)t.Trim().ToLowerInvariant())
                 .Where(t => t!.GetValue<string>().Length > 0).ToArray()),
             ["pictures"] = new JsonArray(pictures.Select(p => (JsonNode?)p).ToArray()),
             ["added"] = DateTime.UtcNow.ToString("yyyy-MM-dd"),
         };
+        if (seats.Max() > seats.Min()) entry["playersMax"] = seats.Max();
         var existing = index.Select((n, i) => (n, i)).FirstOrDefault(x => x.n?["id"]?.GetValue<string>() == id);
         if (existing.n != null)
         {

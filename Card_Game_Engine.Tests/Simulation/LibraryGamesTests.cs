@@ -88,4 +88,29 @@ public class LibraryGamesTests
         Assert.All(report.Tests, t => Assert.True(t.Passed, $"test \"{t.Name}\" failed"));
         Assert.DoesNotContain(checks, c => c.Severity == Card_Game_Engine.Engine.Checks.CheckSeverityEnum.Error);
     }
+
+    /// <summary>Every variant of a Library game (v0.43) is a game people play: it must finish its bot games too.</summary>
+    [Theory]
+    [MemberData(nameof(Games))]
+    public void Every_variant_finishes_its_simulated_games(string name)
+    {
+        var json = File.ReadAllText(Path.Combine(LibraryFolder(), name + ".json"));
+        var file = JsonSerializer.Deserialize<global::CreateGame>(json, Json)!;
+        foreach (var variant in file.Variants ?? new())
+        {
+            var (game, problems, warnings) = Card_Game_Engine.Engine.Variants.VariantGames.Of(file, variant.Id);
+            Assert.Empty(problems);
+            Assert.Empty(warnings);
+            var games = FewerGames.TryGetValue(name, out var fewer) ? fewer : 100;
+            var report = Simulator.Run(game!, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true));
+            _output.WriteLine($"{name}, variant {variant.Id}: {report.Finished}/{report.Games} finished, problems {report.Problems.Count}");
+            foreach (var problem in report.Problems) _output.WriteLine($"  problem {JsonSerializer.Serialize(problem)}");
+            foreach (var trap in report.Traps) _output.WriteLine($"  trap {trap.Text} ({trap.Games} games)");
+            Assert.Equal(games, report.Finished);
+            Assert.All(report.Tests, t => Assert.True(t.Passed, $"variant {variant.Id}: test \"{t.Name}\" failed"));
+        }
+
+        Assert.DoesNotContain(Card_Game_Engine.Engine.Checks.GameChecker.Check(file),
+            c => c.Severity == Card_Game_Engine.Engine.Checks.CheckSeverityEnum.Error);
+    }
 }

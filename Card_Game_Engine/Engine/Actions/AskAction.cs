@@ -56,7 +56,7 @@ public class AskAction : IActionHandler
             },
             new()
             {
-                Id = (int)P.Question, Key = "question", Display = "Question",
+                Id = (int)P.Question, Key = "question", Holds = ParameterHoldsEnum.Message, Display = "Question",
                 Description = "What players read, e.g. \"Choose the new colour\". {formulas} in braces are filled in. " +
                               "Empty: the variable's name.",
             },

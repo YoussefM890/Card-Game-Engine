@@ -24,6 +24,12 @@ public enum GameTestKindEnum
 /// </summary>
 public class GameTest
 {
+    /// <summary>
+    /// A number of its own among the game's tests, for a variant to say which one it changes (v0.43). The engine
+    /// never reads it; a game without variants needs none.
+    /// </summary>
+    public int? Id { get; set; }
+
     public string? Name { get; set; }
     public GameTestKindEnum Kind { get; set; }
 

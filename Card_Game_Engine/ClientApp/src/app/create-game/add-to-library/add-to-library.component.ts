@@ -1,3 +1,4 @@
+import {GameVariantsService} from "../../shared/services/game-variants.service";
 import {Component, inject, OnInit, signal} from '@angular/core';
 import {FormsModule} from "@angular/forms";
 import {MatDialogActions, MatDialogClose, MatDialogContent, MatDialogRef} from "@angular/material/dialog";
@@ -54,7 +55,7 @@ import {filterDictBySize} from "../../shared/functions/global";
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cancel</button>
-      <button (click)="add()" [disabled]="!title.trim() || saving()" color="accent" mat-raised-button>
+      <button (click)="add()" [disabled]="!game || !title.trim() || saving()" color="accent" mat-raised-button>
         <mat-icon>library_add</mat-icon>
         {{ saving() ? 'Adding…' : 'Add to Library' }}
       </button>
@@ -70,6 +71,7 @@ import {filterDictBySize} from "../../shared/functions/global";
 export class AddToLibraryComponent implements OnInit {
   private dialogRef = inject<MatDialogRef<AddToLibraryComponent>>(MatDialogRef);
   private signalr = inject(SignalRService);
+  private variants = inject(GameVariantsService);
   private library = inject(LibraryService);
   private myGames = inject(MyGamesService);
 
@@ -83,7 +85,13 @@ export class AddToLibraryComponent implements OnInit {
   error = signal<string | null>(null);
 
   async ngOnInit() {
-    this.game = this.signalr.createGameForm.value;
+    // The whole file: the game with its variants as differences. Without it nothing is added (the form alone
+    // holds the open variant's full game, which is not the game)
+    this.game = await this.variants.file(this.signalr.createGameForm);
+    if (!this.game) {
+      this.error.set('The open variant could not be saved, so the game can\'t be added now. ' + this.variants.problems().join(' '));
+      return;
+    }
     this.game.grid = filterDictBySize(this.game.grid, this.game.width * this.game.height);
     this.title = this.game.name ?? '';
     await this.library.load();

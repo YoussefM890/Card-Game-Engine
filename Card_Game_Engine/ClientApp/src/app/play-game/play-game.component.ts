@@ -59,10 +59,13 @@ const PLATE_STRIP = 26;
 const NAME_STRIP_SIDE = 26;
 const NAME_STRIP_EDGE = 16;
 
+import {InstallService} from '../shared/services/install.service';
+import {InstallOfferComponent} from '../shared/components/install-offer/install-offer.component';
 @Component({
   selector: 'app-play-game',
   imports: [
     GameMessagesComponent,
+    InstallOfferComponent,
     SeatPlatesComponent,
     GridComponent,
     NgStyle,
@@ -91,6 +94,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private clock = inject(AnimationClockService);
   private sound = inject(SoundService);
   private snackbar = inject(MatSnackBar);
+  private installer = inject(InstallService);
   /** v0.40: full screen and where the panels sit (the player's own choice). */
   readonly panels = inject(TablePanelsService);
 
@@ -110,17 +114,16 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   /**
    * v0.39: a phone held the other way than the game is best played: a hint to turn it (never blocks play). A
    * phone: a touch screen whose short side is under 600 px (the device's screen: a page wider than the screen
-   * zooms out, so the window's own size can't tell).
+   * zooms out, so the window's own size can't tell). v0.43: where the browser can turn the screen, the hint is a button
+   * that does it (table-panels.service, turnScreen).
    */
-  get turnPhoneHint(): string | null {
+  get turnPhoneTo(): 'upright' | 'side' | null {
     const best = this.game?.board?.bestHeld;
-    if (!best || best === 'any' || typeof window === 'undefined') return null;
+    if ((best !== 'side' && best !== 'upright') || typeof window === 'undefined') return null;
     const phone = window.matchMedia?.('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
     if (!phone) return null;
     const upright = window.matchMedia('(orientation: portrait)').matches;
-    if (best === 'side' && upright) return 'This game is best with your phone on its side';
-    if (best === 'upright' && !upright) return 'This game is best with your phone upright';
-    return null;
+    return (best === 'side') === upright ? best : null;
   }
 
   /** The game has values shared by everyone (game or team): they get a Variables panel of their own (v0.40). */
@@ -339,6 +342,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   undo() {
     this.signalrService.undo();
+  }
+
+  /** The host picks one of the game's variants in the lobby (v0.43). */
+  setVariant(variantId: string) {
+    if (variantId !== (this.game?.variantId ?? '')) this.signalrService.setVariant(variantId);
   }
 
   /** The host chooses an option in the lobby (v0.41). */
@@ -1093,7 +1101,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.applyQuestion(gameObject.question ?? null);
     // Heard: the game ending (for those who saw it running), and this player's move coming up
     if (gameObject.ended) {
-      if (sawItRunning) this.sound.play('game.end');
+      if (sawItRunning) {
+        this.sound.play('game.end');
+        // Only someone who was there when it ended is offered the app (now and then, see InstallService)
+        this.installer.gameEnded();
+      }
     } else if (gameObject.started && !couldAct) {
       const now: string = this.turnState;
       if (now === 'yours') this.sound.play('turn');

@@ -13,6 +13,7 @@ import {MatSnackBar} from "@angular/material/snack-bar";
 import {GuideComponent} from "../../guide/guide.component";
 import {THEMES, ThemeService} from "../../shared/services/theme.service";
 import {SoundService} from "../../shared/services/sound.service";
+import {InstallService} from "../../shared/services/install.service";
 import {TablePanelsService} from "../../shared/services/table-panels.service";
 import {LeaveDialogComponent} from "./leave-dialog.component";
 import {AppearanceSettingsComponent} from "../../shared/components/appearance-settings/appearance-settings.component";
@@ -37,6 +38,8 @@ export class NavComponent implements OnInit, OnDestroy {
   private snackbar = inject(MatSnackBar);
   private router = inject(Router);
   themeService = inject(ThemeService);
+  /** v0.43: Install app also sits in the phone's menu. */
+  installer = inject(InstallService);
   sound = inject(SoundService);
   /** v0.40: full screen, offered on the play screen. */
   tablePanels = inject(TablePanelsService);

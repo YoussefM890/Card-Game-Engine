@@ -2,6 +2,12 @@ namespace Card_Game_Engine.Models.Global.Classes;
 
 public class Rule
 {
+    /// <summary>
+    /// A number of its own among the game's rules (inner rules included), for a variant to say which one it changes (v0.43). The engine
+    /// never reads it; a game without variants needs none.
+    /// </summary>
+    public int? Id { get; set; }
+
     public List<Trigger> Triggers { get; set; }
     public List<Action> Actions { get; set; }
     public List<Rule> Rules { get; set; }

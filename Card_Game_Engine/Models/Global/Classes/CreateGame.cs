@@ -47,4 +47,16 @@ public class CreateGame
     /// engine ignores them while playing.
     /// </summary>
     public List<Card_Game_Engine.Engine.Simulation.GameTest>? Tests { get; set; }
+
+    /// <summary>
+    /// Other ways to play this game (v0.43): each holds only what differs from the game itself (see
+    /// Engine/Variants/VariantMerge). A room plays the game with one variant laid over it, or none.
+    /// </summary>
+    public List<Card_Game_Engine.Engine.Variants.GameVariant>? Variants { get; set; }
+
+    /// <summary>What the choice between variants is called in the lobby ("Players", "Rules"). Default "Variant".</summary>
+    public string? VariantsLabel { get; set; }
+
+    /// <summary>What the game itself is called among its variants ("2 players", "Classic"). Default "Standard".</summary>
+    public string? BaseName { get; set; }
 }

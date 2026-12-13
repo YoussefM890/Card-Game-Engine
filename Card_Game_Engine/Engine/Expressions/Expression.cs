@@ -192,7 +192,7 @@ public class ExprValue
 /// adds(formula, number, cells...) (can some of those cards add up to the number: capture games).</item>
 /// </list>
 /// </summary>
-public static class Expression
+public static partial class Expression
 {
     /// <summary>Whether a rule value should be read as a formula rather than a plain value.</summary>
     public static bool LooksLikeFormula(string? text) =>
@@ -281,7 +281,10 @@ public static class Expression
     /// [Phase] = "Round over". Text already in quotes or inside [ ] (variable references) is left alone, and a name
     /// only matches whole words.
     /// </summary>
-    public static string QuoteKnownNames(string text, IReadOnlyList<string>? names)
+    public static string QuoteKnownNames(string text, IReadOnlyList<string>? names) => QuoteKnownNames(text, names, null);
+
+    /// <param name="added">Filled with the places in the result where a quote was put in (for mapping back).</param>
+    private static string QuoteKnownNames(string text, IReadOnlyList<string>? names, List<int>? added)
     {
         if (names == null || names.Count == 0 || string.IsNullOrEmpty(text)) return text;
         var result = new StringBuilder();
@@ -307,7 +310,10 @@ public static class Expression
                 : null;
             if (match != null)
             {
-                result.Append('"').Append(text, i, match.Length).Append('"');
+                added?.Add(result.Length);
+                result.Append('"').Append(text, i, match.Length);
+                added?.Add(result.Length);
+                result.Append('"');
                 i += match.Length;
                 continue;
             }
@@ -360,7 +366,8 @@ public static class Expression
         Comma,
     }
 
-    private record Token(TokenKind Kind, string Text);
+    /// <summary>Start and End: where the token stands in the text (End is one past its last character).</summary>
+    private record Token(TokenKind Kind, string Text, int Start = 0, int End = 0);
 
     private static List<Token> Tokenize(string text)
     {
@@ -377,41 +384,41 @@ public static class Expression
             {
                 var start = i;
                 while (i < text.Length && (char.IsDigit(text[i]) || text[i] == '.')) i++;
-                tokens.Add(new(TokenKind.Number, text[start..i]));
+                tokens.Add(new(TokenKind.Number, text[start..i], start, i));
             }
             else if (c == '[')
             {
                 var end = text.IndexOf(']', i);
                 if (end < 0) throw new ExpressionException("A [reference] is missing its closing ].");
-                tokens.Add(new(TokenKind.Reference, text[(i + 1)..end].Trim()));
+                tokens.Add(new(TokenKind.Reference, text[(i + 1)..end].Trim(), i, end + 1));
                 i = end + 1;
             }
             else if (c == '"' || c == '\'')
             {
                 var end = text.IndexOf(c, i + 1);
                 if (end < 0) throw new ExpressionException("A quoted name is missing its closing quote.");
-                tokens.Add(new(TokenKind.Text, text[(i + 1)..end]));
+                tokens.Add(new(TokenKind.Text, text[(i + 1)..end], i, end + 1));
                 i = end + 1;
             }
             else if (char.IsLetter(c) || c == '_')
             {
                 var start = i;
                 while (i < text.Length && (char.IsLetterOrDigit(text[i]) || text[i] == '_')) i++;
-                tokens.Add(new(TokenKind.Word, text[start..i]));
+                tokens.Add(new(TokenKind.Word, text[start..i], start, i));
             }
             else if (c == '(')
             {
-                tokens.Add(new(TokenKind.LParen, "("));
+                tokens.Add(new(TokenKind.LParen, "(", i, i + 1));
                 i++;
             }
             else if (c == ')')
             {
-                tokens.Add(new(TokenKind.RParen, ")"));
+                tokens.Add(new(TokenKind.RParen, ")", i, i + 1));
                 i++;
             }
             else if (c == ',')
             {
-                tokens.Add(new(TokenKind.Comma, ","));
+                tokens.Add(new(TokenKind.Comma, ",", i, i + 1));
                 i++;
             }
             else
@@ -419,12 +426,12 @@ public static class Expression
                 var two = i + 1 < text.Length ? text.Substring(i, 2) : "";
                 if (two is "<=" or ">=" or "<>" or "!=" or "==")
                 {
-                    tokens.Add(new(TokenKind.Operator, two == "!=" ? "<>" : two == "==" ? "=" : two));
+                    tokens.Add(new(TokenKind.Operator, two == "!=" ? "<>" : two == "==" ? "=" : two, i, i + 2));
                     i += 2;
                 }
                 else if ("+-*/=<>".Contains(c))
                 {
-                    tokens.Add(new(TokenKind.Operator, c.ToString()));
+                    tokens.Add(new(TokenKind.Operator, c.ToString(), i, i + 1));
                     i++;
                 }
                 else
@@ -554,11 +561,11 @@ public static class Expression
             switch (token.Kind)
             {
                 case TokenKind.Number:
-                    return new Literal(ExprValue.Of(double.Parse(token.Text, CultureInfo.InvariantCulture)));
+                    return new Literal(ExprValue.Of(double.Parse(token.Text, CultureInfo.InvariantCulture))) { Source = token };
                 case TokenKind.Text:
                     return new Literal(ExprValue.OfText(token.Text));
                 case TokenKind.Reference:
-                    return Reference.Parse(token.Text);
+                    return Reference.Parse(token.Text, token);
                 case TokenKind.LParen:
                     var inner = ParseExpression();
                     if (Peek?.Kind != TokenKind.RParen) throw new ExpressionException("A ( is missing its ).");
@@ -604,12 +611,20 @@ public static class Expression
     private abstract class Node
     {
         public abstract ExprValue Evaluate(ExpressionContext context);
+
+        /// <summary>The parts this one is made of, for code that reads a formula without working it out.</summary>
+        public virtual IReadOnlyList<Node> Parts => Array.Empty<Node>();
     }
 
     private class Literal : Node
     {
         private readonly ExprValue _value;
         public Literal(ExprValue value) => _value = value;
+
+        /// <summary>The number as written, when it was written as one (null: a word, a quoted text, a worked-in 0).</summary>
+        public Token? Source { get; init; }
+
+        public ExprValue Value => _value;
         public override ExprValue Evaluate(ExpressionContext context) => _value;
     }
 
@@ -637,6 +652,7 @@ public static class Expression
         private readonly Node _left, _right;
 
         public Logic(string op, Node left, Node right) => (_op, _left, _right) = (op, left, right);
+        public override IReadOnlyList<Node> Parts => new[] { _left, _right };
 
         public override ExprValue Evaluate(ExpressionContext context)
         {
@@ -651,6 +667,7 @@ public static class Expression
     {
         private readonly Node _inner;
         public Not(Node inner) => _inner = inner;
+        public override IReadOnlyList<Node> Parts => new[] { _inner };
         public override ExprValue Evaluate(ExpressionContext context) => ExprValue.Of(!_inner.Evaluate(context).AsBool());
     }
 
@@ -660,6 +677,10 @@ public static class Expression
         private readonly Node _left, _right;
 
         public Arithmetic(string op, Node left, Node right) => (_op, _left, _right) = (op, left, right);
+        public override IReadOnlyList<Node> Parts => new[] { _left, _right };
+
+        /// <summary>A number written with a minus in front (-3): the parser reads it as 0 - 3.</summary>
+        public bool IsNegativeNumber => _op == "-" && _left is Literal { Source: null } && _right is Literal { Source: not null };
 
         public override ExprValue Evaluate(ExpressionContext context)
         {
@@ -681,6 +702,8 @@ public static class Expression
         private readonly Node _left, _right;
 
         public Comparison(string op, Node left, Node right) => (_op, _left, _right) = (op, left, right);
+        public override IReadOnlyList<Node> Parts => new[] { _left, _right };
+        public string Op => _op;
 
         public override ExprValue Evaluate(ExpressionContext context)
         {
@@ -748,12 +771,15 @@ public static class Expression
         public string Name { get; private init; } = "";
         public string? Owner { get; private init; }
 
-        public static Reference Parse(string text)
+        /// <summary>Where it stands in the formula, brackets included (null: made by the engine, not written).</summary>
+        public Token? Source { get; private init; }
+
+        public static Reference Parse(string text, Token? source = null)
         {
             var colon = text.IndexOf(':');
             return colon < 0
-                ? new Reference { Name = text.Trim() }
-                : new Reference { Name = text[..colon].Trim(), Owner = text[(colon + 1)..].Trim() };
+                ? new Reference { Name = text.Trim(), Source = source }
+                : new Reference { Name = text[..colon].Trim(), Owner = text[(colon + 1)..].Trim(), Source = source };
         }
 
         public VariableDefinition Definition(ExpressionContext context) =>
@@ -906,6 +932,22 @@ public static class Expression
         private readonly List<Node> _args;
 
         public Call(string name, List<Node> args) => (_name, _args) = (name, args);
+        public override IReadOnlyList<Node> Parts => _args;
+        public string Name => _name;
+
+        /// <summary>
+        /// Whether an argument is a place for a cell: cards(cell, ...), total(value, cell, ...),
+        /// adds(value, number, cell, ...), rank(cell, ..., rank), suit(cell, ..., suit), from(cards or cell).
+        /// Keep in step with Evaluate below.
+        /// </summary>
+        public bool TakesCellAt(int index) => _name switch
+        {
+            "cards" or "from" => true,
+            "total" => index >= 1,
+            "adds" => index >= 2,
+            "rank" or "suit" => index < _args.Count - 1,
+            _ => false,
+        };
 
         public override ExprValue Evaluate(ExpressionContext context)
         {

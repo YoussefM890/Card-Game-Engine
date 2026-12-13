@@ -19,7 +19,7 @@ public class SimulateController : ControllerBase
 
     [HttpPost]
     public async Task<IActionResult> Post([FromQuery] int games = 200, [FromQuery] int maxMoves = 2000,
-        [FromQuery] int timeLimit = 60, [FromQuery] bool vary = false)
+        [FromQuery] int timeLimit = 60, [FromQuery] bool vary = false, [FromQuery] string? variant = null)
     {
         CreateGame? game;
         try
@@ -33,6 +33,14 @@ public class SimulateController : ControllerBase
 
         if (game == null || game.Grid.Count == 0 && game.Width * game.Height == 0)
             return BadRequest(new { error = "There is no game to simulate." });
+
+        // One of the game's variants (v0.43): that variant's game is what is played
+        if (!string.IsNullOrWhiteSpace(variant))
+        {
+            var (variantGame, problems, _) = Card_Game_Engine.Engine.Variants.VariantGames.Of(game, variant);
+            if (variantGame == null) return BadRequest(new { error = string.Join(" ", problems) });
+            game = variantGame;
+        }
 
         if (!await OneRun.WaitAsync(TimeSpan.Zero))
             return Conflict(new { error = "Another simulation is running. Try again when it's done." });
