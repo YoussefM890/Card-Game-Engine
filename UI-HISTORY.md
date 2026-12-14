@@ -5,6 +5,17 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.44</b>: AI for the Game You Have: Changes, Ways to Play and Proof by Bots</summary>
+
+
+## Ask AI: a way to play (the chat is about the game open in the builder; the AI's plan, what the app counted itself, what it changes in the game, the checks and the bot games, then "Add to the game")
+![Ask AI: a way to play](screenshots/v0.44/ask-ai-way-to-play.png)
+## Play table: choosing variables ("Choose" in the Variables panel: each player unticks what they don't need)
+![Play table: choosing variables](screenshots/v0.44/play-variables-choose.png)
+
+</details>
+
+<details>
 <summary><b>v0.43</b>: Variants and Cells That Move: One Game, Several Ways to Play</summary>
 
 

@@ -60,7 +60,7 @@ export class GameCheckService {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return await response.json();
     } catch (e: any) {
-      return [{severity: CheckSeverityEnum.Error, message: `The game could not be checked: ${e?.message ?? e}`}];
+      return [{severity: CheckSeverityEnum.Error, message: `${GameCheckService.NOT_CHECKED}: ${e?.message ?? e}`}];
     }
   }
 
@@ -83,13 +83,20 @@ export class GameCheckService {
   }
 
   /** The findings as a message asking the AI to fix them. */
-  static fixRequest(checks: GameCheck[]): string {
+  /** How a fix request starts (the chat tells by it that a fix round was asked). */
+  /** How the one finding starts when the server could not be asked (it says nothing about the game). */
+  static readonly NOT_CHECKED = 'The game could not be checked';
+
+  static readonly FIX_INTRO = "The app's game checker found these problems:";
+
+  static fixRequest(checks: GameCheck[], ending = 'Please fix them (ignore any that are intended for this game) and send the complete corrected game.',
+                    more: string[] = []): string {
     const lines = checks
       .filter(c => c.severity !== CheckSeverityEnum.Tip)
       .concat(checks.filter(c => c.severity === CheckSeverityEnum.Tip))
-      .map(c => `- ${CheckSeverityEnum[c.severity]}: ${c.message}`);
-    return `The app's game checker found these problems:\n${lines.join('\n')}\n` +
-      'Please fix them (ignore any that are intended for this game) and send the complete corrected game.';
+      .map(c => `- ${CheckSeverityEnum[c.severity]}: ${c.message}`)
+      .concat(more.map(line => `- ${line}`)); // what else the app found (bot games that did not end)
+    return `${GameCheckService.FIX_INTRO}\n${lines.join('\n')}\n${ending}`;
   }
 
   private get apiBase(): string {

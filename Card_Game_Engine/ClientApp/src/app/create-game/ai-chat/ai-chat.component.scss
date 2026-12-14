@@ -10,11 +10,14 @@
   flex-direction: column;
   padding: 0 !important;
   max-height: none !important;
+  // Without this the messages can't get smaller than what they hold, and a taller composer leaves the panel
+  min-height: 0;
   overflow: hidden;
 }
 
 .messages {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: var(--space-4);
   display: flex;
@@ -293,6 +296,14 @@
   border-top: 1px solid var(--border-color);
   background: var(--bg-surface);
   min-height: 0 !important;
+  flex-shrink: 0;
+}
+
+// A phone on its side: every line of height counts
+@media (max-height: 500px) {
+  .key-hint, .empty-icon, .empty-state p { display: none; }
+  .composer { padding: var(--space-1) var(--space-3) !important; }
+  .composer-tools { margin-top: var(--space-1); }
 }
 
 .composer-row {
@@ -527,6 +538,23 @@
   margin-bottom: 4px;
 }
 
+.ai-settings-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 1px 0 0;
+  }
+}
+
 .ai-settings-hint {
   margin: 0 0 8px;
   font-size: 12px;
@@ -548,4 +576,97 @@
 button.active {
   opacity: 1;
   background: rgba(127, 127, 127, 0.15);
+}
+
+// The game brief: what the AI understood, in plain words (v0.44).
+.brief-card {
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--info, var(--accent));
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.92em;
+  line-height: 1.4;
+}
+
+.brief-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.brief-hint {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 0.85em;
+  color: var(--text-secondary);
+}
+
+.brief-line {
+  padding: 2px 0;
+}
+
+.brief-label {
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-right: var(--space-1);
+
+  &::after {
+    content: ':';
+  }
+}
+
+.still-there {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: 0.9em;
+  color: var(--text-secondary);
+}
+
+.way-text { margin: 0 0 var(--space-2); font-size: 13px; }
+.way-line { font-size: 13px; opacity: 0.85; }
+.way-note { margin-top: var(--space-2); font-size: 12px; opacity: 0.8; }
+.way-chip {
+  gap: 4px;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  &.on { border-color: var(--mat-sys-primary); color: var(--mat-sys-primary); }
+}
+
+.way-facts { font-weight: 600; }
+.way-steps {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 var(--space-2);
+}
+.way-step {
+  flex: 1;
+  padding-top: 4px;
+  border-top: 3px solid var(--border-color);
+  font-size: 11px;
+  opacity: 0.6;
+  &.done { border-color: var(--mat-sys-primary); opacity: 0.9; }
+  &.now { border-color: var(--mat-sys-primary); opacity: 1; font-weight: 600; animation: way-now 1.2s ease-in-out infinite; }
+}
+@keyframes way-now { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .way-step.now { animation: none; } }
+
+// A plan or a list of changes is short: it never scrolls inside the chat's own scroll. On a phone nothing does.
+.game-checks:not(:has(app-game-checks)) { max-height: none; }
+@media (max-width: 600px), (max-height: 500px) {
+  .game-checks { max-height: none; }
+}
+
+.bot-why {
+  font-size: 12px;
+  opacity: 0.8;
 }

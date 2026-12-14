@@ -11,6 +11,7 @@ namespace Card_Game_Engine.Controllers;
 /// so line breaks inside the text are escaped and never break the SSE framing:
 ///   data: {"text":"..."}     a piece of the reply (append pieces in order)
 ///   data: {"status":"thinking"}  the model is working but has no text yet (show progress)
+///   data: {"status":"length-limit"}  the model reached its longest reply: the text before it is not whole
 ///   data: {"error":"..."}    the provider failed; no more text follows
 ///   data: [DONE]             end of the stream (always sent last)
 /// </summary>

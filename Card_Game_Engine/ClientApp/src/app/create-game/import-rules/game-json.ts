@@ -102,15 +102,7 @@ function expandRuleParameters(rule: any) {
   (rule.rules ?? []).forEach(expandRuleParameters);
 }
 
-/** Finds the last ```json code block in a chat message, or null if there is none. */
-export function extractJsonBlock(message: string): string | null {
-  const blocks = [...message.matchAll(/```(?:json)?\s*\n([\s\S]*?)```/g)];
-  for (let i = blocks.length - 1; i >= 0; i--) {
-    const body = blocks[i][1].trim();
-    if (body.startsWith('{')) return body;
-  }
-  return null;
-}
+export {extractJsonBlock} from './json-block';
 
 /** Replaces the contents of the create-game form with the given game data. */
 /** Tells whoever follows the builder's game (the variants service) that another game was put in the builder. */
@@ -154,6 +146,10 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
 
   form.get('permissions').setValue(normalizePermissions(data.permissions));
   form.get('name').setValue(typeof data.name === 'string' ? data.name : '');
+  // A changed version of the same game (from the AI) rarely repeats the description: it keeps the one it has
+  if (!sameGame || typeof data.description === 'string') {
+    form.get('description')?.setValue(typeof data.description === 'string' ? data.description : '');
+  }
   form.get('appearance').setValue(normalizeAppearance(data.appearance));
   form.get('board')?.setValue(normalizeBoard(data.board));
   form.get('allowUndo').setValue(data.allowUndo === true);
@@ -171,6 +167,48 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   startingDeckArray.updateValueAndValidity({emitEvent: true});
   manualTriggersArray.updateValueAndValidity({emitEvent: true});
   if (!sameGame) gameLoaded.next();
+}
+
+/**
+ * A game as the builder holds it once loaded (v0.44): every list there, variables, permissions and buttons in
+ * their full form. What the checker, bots and the variants comparison get for a game the AI wrote, so a short
+ * way of writing is never taken for a difference. Cells keep only what they say (no null or false fields), the
+ * same for a game from the builder and one from the AI.
+ */
+export function gameAsBuilt(fb: FormBuilder, data: any): any {
+  const form = fb.group({
+    rules: fb.array([]), width: 1, height: 1, startingDeck: fb.array([]), cardColumns: [null], pictures: [null],
+    startingPosition: 0, grid: {}, manualTriggers: fb.array([]), players: fb.array([]), modules: [null],
+    teams: [[]], variables: [[]], permissions: [null], name: [''], appearance: [{}], board: [null],
+    allowUndo: [false], tests: [[]], description: [''],
+  });
+  applyGameToForm(form, fb, data, true);
+  return tidyCells(form.value);
+}
+
+/**
+ * A game that can be compared with another one part by part: cells carry only what they say (a missing field
+ * and a null or false one are the same) and a rule's parameters are in the order of their ids (the engine reads
+ * them by id, so the order says nothing). A cell the game doesn't use says only that (v0.44): nobody sees cards
+ * there, so who would see them is left out, in saved files and in what the AI gets.
+ */
+const NOT_FOR_UNUSED = ['visibility', 'visibleTo', 'visibleToTeams'];
+
+export function tidyCells<T extends { grid?: any, rules?: any[] }>(game: T): T {
+  const grid: any = {};
+  for (const [key, cell] of Object.entries<any>(game.grid ?? {})) {
+    const says = Object.entries(cell ?? {}).filter(([, value]) => value != null && value !== false);
+    grid[key] = Object.fromEntries(cell?.unused ? says.filter(([name]) => !NOT_FOR_UNUSED.includes(name)) : says);
+  }
+  const step = (item: any) => Array.isArray(item?.parameters)
+    ? {...item, parameters: [...item.parameters].sort((a, b) => Number(a?.id) - Number(b?.id))} : item;
+  const rule = (r: any): any => ({
+    ...r,
+    ...(Array.isArray(r?.triggers) ? {triggers: r.triggers.map(step)} : {}),
+    ...(Array.isArray(r?.actions) ? {actions: r.actions.map(step)} : {}),
+    ...(Array.isArray(r?.rules) ? {rules: r.rules.map(rule)} : {}),
+  });
+  return {...game, grid, ...(Array.isArray(game.rules) ? {rules: game.rules.map(rule)} : {})};
 }
 
 function createParameterFormGroup(fb: FormBuilder, parameter: any): FormGroup {

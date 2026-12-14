@@ -1,5 +1,6 @@
 import {Injectable, NgZone, inject} from '@angular/core';
 import {ConfigService} from "../../shared/services/config.service";
+import {RequestParts, requestFor} from "./ai-context";
 
 export type AiRole = 'user' | 'assistant';
 
@@ -41,6 +42,15 @@ export interface AiMessage {
    * pasted back (then it becomes a normal reply: questions, game card, checker).
    */
   handoff?: string;
+  /**
+   * Why the reply is not whole, when the app knows: the model reached its longest reply ('length'), or the
+   * connection to the server broke ('broken').
+   */
+  cut?: 'length' | 'broken';
+  /** What the AI answered in the hidden rounds before this text (a way to play in the making), oldest first. */
+  rounds?: string[];
+  /** The words the chat keeps showing while the AI corrects its work in hidden rounds: its answer before the first fix. */
+  shown?: string;
 }
 
 /** The choice that has no server AI: the user copies the prompt into their own chat and pastes the reply. */
@@ -66,6 +76,17 @@ export class AiChatService {
    */
   askMode: 'build' | 'light' | 'thorough' = 'light';
   busy = false;
+  /**
+   * What the chat is about (v0.44): the game open in the builder ("this": requests carry it and change it) or a
+   * new game described from nothing.
+   */
+  about: 'this' | 'new' = 'new';
+  /** The reply whose game was loaded into the builder last: from then on the builder's game is the current one. */
+  loadedReply: AiMessage | null = null;
+  /** The game each reply was asked about (what a way to play in that reply is added to). */
+  bases = new Map<AiMessage, { game: any, fromBuilder: boolean, variantOpen?: boolean }>();
+  /** The maker was asked once in this chat to describe a game that says nothing about itself. */
+  askedToDescribe = false;
   /** "Use your own AI" has sent its instructions in this conversation (later steps only carry new text). */
   private ownStarted = false;
   private abort?: AbortController;
@@ -148,6 +169,9 @@ export class AiChatService {
     this.stop();
     this.messages = [];
     this.ownStarted = false;
+    this.loadedReply = null;
+    this.bases.clear();
+    this.askedToDescribe = false;
   }
 
   /** "Use your own AI": the user pasted their AI's reply into a waiting step. */
@@ -162,7 +186,11 @@ export class AiChatService {
    * chat would send (instructions, guide, catalog, the conversation so far); later ones only the new text, since
    * the user's chat already has the rest.
    */
-  private async handoffText(text: string, history: { role: string, content: string }[]): Promise<string> {
+  private async handoffText(text: string, history: { role: string, content: string }[], parts: RequestParts): Promise<string> {
+    // The user's own chat remembers what was said, but never saw the builder's game or a way to play to correct
+    text = parts.game || parts.variant || parts.done
+      ? requestFor([{role: 'user', content: text}], {...parts, game: parts.game ?? ''})[0].content
+      : (parts.lead ? parts.lead + '\n\n' : '') + text.trim();
     if (this.ownStarted) return text.trim();
     const prompt = await this.fetchPrompt();
     const earlier = history.slice(0, -1)
@@ -188,18 +216,45 @@ export class AiChatService {
   /**
    * Sends a user message and streams the assistant's reply into a new message.
    * `onUpdate` is called after every chunk so the view can scroll/refresh.
+   * The AI is sent the least that says everything (ai-context.ts), not the whole chat.
+   * @param parts What the request carries besides the chat (ai-context.ts): the builder's game, mistakes to avoid.
    */
-  async send(text: string, onUpdate: () => void, phase: 'gathering' | 'generating' = 'gathering') {
+  async send(text: string, onUpdate: () => void, phase: 'gathering' | 'generating' = 'gathering', parts: RequestParts = {}) {
     if (this.busy || !text.trim()) return;
     this.busy = true;
 
     this.messages.push({role: 'user', content: text.trim()});
-    const history = this.messages
-      .filter(m => !m.error && m.content)
-      .map(m => ({role: m.role, content: m.content}));
     const reply: AiMessage = {role: 'assistant', content: '', streaming: true};
     this.messages.push(reply);
     onUpdate();
+    await this.stream(reply, text, onUpdate, phase, parts);
+  }
+
+  /**
+   * A hidden round (v0.44, a way to play in the making): the same request goes to the AI again with what the
+   * engine did since (`parts.game`, `parts.done`), and the answer replaces the reply's text. The chat gets no
+   * new message: to the player it is one request and one answer.
+   */
+  async continueReply(reply: AiMessage, onUpdate: () => void, parts: RequestParts, quiet = false) {
+    const at = this.messages.indexOf(reply);
+    const asked = this.messages[at - 1];
+    if (this.busy || at < 1 || asked?.role !== 'user') return;
+    this.busy = true;
+    (reply.rounds ??= []).push(reply.content);
+    if (quiet) reply.shown ??= reply.content;
+    reply.content = '';
+    reply.cut = undefined;
+    reply.streaming = true;
+    reply.thinkingSince = undefined;
+    onUpdate();
+    await this.stream(reply, asked.content, onUpdate, 'generating', parts);
+  }
+
+  /** Streams the AI's answer to the user message in front of `reply` into it. */
+  private async stream(reply: AiMessage, text: string, onUpdate: () => void, phase: 'gathering' | 'generating', parts: RequestParts) {
+    const history = this.messages.slice(0, this.messages.indexOf(reply))
+      .filter(m => !m.error && m.content)
+      .map(m => ({role: m.role, content: m.content}));
 
     this.abort = new AbortController();
     try {
@@ -207,7 +262,7 @@ export class AiChatService {
       const choice = this.selected;
       if (!choice) throw new Error('No AI provider is available.');
       if (choice.provider === OWN_AI) {
-        const handoff = await this.handoffText(text, history);
+        const handoff = await this.handoffText(text, history, parts);
         this.zone.run(() => reply.handoff = handoff);
         return;
       }
@@ -215,7 +270,7 @@ export class AiChatService {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
-          messages: history, provider: choice.provider, model: choice.model, phase, askMode: this.askMode,
+          messages: requestFor(history, parts), provider: choice.provider, model: choice.model, phase, askMode: this.askMode,
           apiKey: this.keyFor(choice.provider) || undefined,
         }),
         signal: this.abort.signal,
@@ -248,6 +303,7 @@ export class AiChatService {
             const payload = JSON.parse(data);
             this.zone.run(() => {
               if (payload.status === 'thinking') reply.thinkingSince ??= Date.now();
+              if (payload.status === 'length-limit') reply.cut = 'length';
               if (payload.text) reply.content += payload.text;
               if (payload.error) reply.error = payload.error;
               onUpdate();
@@ -255,6 +311,8 @@ export class AiChatService {
           }
         }
       }
+      // The server always ends with [DONE]: without it the connection broke (the server restarted, the network)
+      if (!done && !reply.error) reply.cut = 'broken';
     } catch (e: any) {
       if (e?.name !== 'AbortError') {
         reply.error = `Could not reach the AI: ${e?.message ?? e}`;

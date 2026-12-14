@@ -90,9 +90,13 @@ export class TablePanelsComponent implements OnDestroy {
     .map(w => ({...w, template: this.written().find(d => d.id() === w.id)?.template}))
     .filter(w => !!w.template));
 
-  /** The copies on the table now. */
+  /** The game is being played (not the lobby before it): only then are the copies on the table drawn. */
+  readonly started = input(true);
+
+  /** The copies on the table now. None in the lobby: there is nothing to read yet and they lie over the seats. */
   readonly widgets = computed(() => {
     this.panels.current();
+    if (!this.started()) return [];
     return this.offered().filter(w => this.panels.widget(w.id).shown);
   });
 

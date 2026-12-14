@@ -287,9 +287,11 @@
 }
 
 .game-variables {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  // One variable per line; a wider panel puts more in a line, as a table: every column the same width, so the
+  // names and values of two lines stand under each other (PO, v0.44).
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 4px 20px;
   padding: 8px 10px;
   margin-bottom: 8px;
   border-radius: 8px;

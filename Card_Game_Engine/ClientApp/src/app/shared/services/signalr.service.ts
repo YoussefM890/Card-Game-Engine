@@ -540,6 +540,8 @@ export class SignalRService {
         variables: [[defaultScoreVariable()]],
         permissions: [emptyPermissions()],
         name: [''],
+        // v0.44: what the game is and how it is played, in words (the AI reads it; asked once in the AI chat)
+        description: [''],
         appearance: [{}],
         board: [null],
         allowUndo: [false],

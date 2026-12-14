@@ -5,7 +5,7 @@
   </app-nav>
 
   <!-- The table's colours (--table-ink...) also reach the grips and the copies around the table -->
-  <app-table-panels [class]="'play-body table-' + look.table">
+  <app-table-panels [class]="'play-body table-' + look.table" [started]="!!game?.started">
     <main [class]="'table-area table-' + look.table">
       <div #tableEl (click)="onTableClick($event)" class="play-table">
         <!-- Messages rules send to this player (Show Message), over the board -->

@@ -170,6 +170,7 @@ app-table-widget {
   width: max-content;
   max-width: min(280px, 100%);
   max-height: 60%;
+
   // Outside arranging, clicks go through to the table under it: a copy never blocks a card.
   pointer-events: none;
 

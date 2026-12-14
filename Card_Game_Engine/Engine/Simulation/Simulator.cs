@@ -4,8 +4,11 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Permissions;
+using Card_Game_Engine.Engine.Picks;
 using Card_Game_Engine.Engine.Running;
 using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.CreateGame.Classes;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
 using Card_Game_Engine.Services;
@@ -280,7 +283,62 @@ public static class Simulator
         result.Number,
         result.Moves,
         result.WithOptions(room.Log.Entries.Select(e => $"{e.Step,5}  {e.Text(room)}")),
-        Snapshot(room));
+        Snapshot(room))
+    {
+        Seats = result.Outcome == GameOutcomeEnum.Stuck ? SeatsAtEnd(room) : null,
+    };
+
+    /// <summary>Where a button's picks look and how many cards are there (": it picks from cell 26 (0 cards)").</summary>
+    private static string PickCells(Room room, ManualTrigger button)
+    {
+        var cells = button.Picks.SelectMany(p => p.From).Distinct().Where(c => c >= 0 && c < room.Grid.Count).Take(6)
+            .Select(c => $"cell {c} ({room.Grid[c].Cards.Count} cards)").ToList();
+        return cells.Count == 0 ? "" : $": it picks from {string.Join(", ", cells)}";
+    }
+
+    /// <summary>
+    /// Why nobody could do anything: for each seat its buttons with the reason each could not be pressed
+    /// (not shown, not available with its condition, no cards to pick) and whether it had a card to move by hand.
+    /// </summary>
+    internal static List<string> SeatsAtEnd(Room room)
+    {
+        var lines = new List<string>();
+        if (room.IsPaused) lines.Add(room.IsAsking ? "The rules wait for an answer to a question." : "The rules are paused.");
+        foreach (var player in room.Players)
+        {
+            var buttons = new List<string>();
+            foreach (var button in room.ManualTriggers.Where(t => t.VisibleTo.Contains(player.Id)))
+            {
+                string state;
+                try
+                {
+                    if (!room.IsManualTriggerShown(button, player.Id))
+                        state = $"not shown: {button.ShownWhen}";
+                    else if (room.IsManualTriggerAvailable(button, player.Id) != true)
+                        state = string.IsNullOrWhiteSpace(button.AvailableWhen) ? "not available" : $"not available: {button.AvailableWhen}";
+                    else if (button.Picks.Count > 0 && !Enumerable.Range(0, 8).Any(_ =>
+                                 PickEngine.RandomSelection(room, player.Id, button, Random.Shared) != null))
+                        state = "available, but there are no cards to pick for it" + PickCells(room, button);
+                    else
+                        state = "available";
+                }
+                catch (Exception e)
+                {
+                    state = $"can't be worked out: {e.Message}";
+                }
+
+                buttons.Add($"\"{button.Name}\" ({state})");
+            }
+
+            var moves = 0;
+            try { moves = room.Grid.Count > 0 ? MovePermissionEngine.LegalMoves(room, player.Id).Count : 0; }
+            catch { /* a broken permission: nothing to move */ }
+            lines.Add($"{player.Role}: " + (buttons.Count == 0 ? "has no button" : string.Join(", ", buttons)) +
+                      (moves > 0 ? "; may move cards by hand" : "; no card it may move by hand"));
+        }
+
+        return lines;
+    }
 
     /// <summary>Every game, player and team variable as players would read it ("Phase = Playing").</summary>
     internal static List<string> Snapshot(Room room)
@@ -315,7 +373,11 @@ public enum GameOutcomeEnum
 }
 
 /// <summary>A stuck or failing game: its last log lines and its variables at that moment.</summary>
-public record GameExample(int Game, int Move, List<string> Log, List<string> Variables);
+public record GameExample(int Game, int Move, List<string> Log, List<string> Variables)
+{
+    /// <summary>A stuck game: per seat, what it could do when the game stopped (its buttons and why not, cards to move).</summary>
+    public List<string>? Seats { get; init; }
+}
 
 /// <summary>Everything one simulated game reports; also the room's observer while it plays.</summary>
 internal sealed class GameResult : IGameObserver

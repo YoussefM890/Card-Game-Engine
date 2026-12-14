@@ -67,10 +67,14 @@ export class LibraryService {
     return (game.pictures ?? []).map(p => BASE + p);
   }
 
+  /** The game's file, with the Library's description when the file has none of its own. */
   async gameJson(game: LibraryGame): Promise<any> {
     const response = await fetch(BASE + game.file);
     if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-    return response.json();
+    const json = await response.json();
+    // The Library's description goes with the game, so the AI still knows what it is after the game is renamed
+    if (json && typeof json === 'object' && !json.description) json.description = game.description;
+    return json;
   }
 
   /** Every tag used in the library, for the filter. */

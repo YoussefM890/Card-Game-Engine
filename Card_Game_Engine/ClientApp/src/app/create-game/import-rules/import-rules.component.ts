@@ -1,3 +1,4 @@
+import {AiGameService} from "../ai-chat/ai-game.service";
 import {Component, OnInit, inject} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {FormBuilder, FormGroup, FormsModule} from "@angular/forms";
@@ -40,6 +41,7 @@ export class ImportRulesComponent implements OnInit {
   private http = inject(HttpClient);
   private myGames = inject(MyGamesService);
   checker = inject(GameCheckService);
+  private aiGame = inject(AiGameService);
 
   gameJson: string = gameJson;
   form: FormGroup = this.service.createGameForm;
@@ -51,6 +53,7 @@ export class ImportRulesComponent implements OnInit {
   summary: { ok: boolean, text: string } = {ok: false, text: ''};
 
   ngOnInit(): void {
+    this.aiGame.load().then(() => this.refreshSummary());
     this.refreshSummary();
     this.http.get<SampleGame[]>('assets/sample-games/index.json').subscribe({
       next: samples => {
@@ -99,7 +102,7 @@ export class ImportRulesComponent implements OnInit {
   private describe(): { ok: boolean, text: string } {
     if (!this.gameJson?.trim()) return {ok: false, text: 'Paste a game, open a file or pick a sample.'};
     try {
-      const data = parseGameJson(this.gameJson);
+      const data = this.aiGame.withDeck(parseGameJson(this.gameJson)); // a game may name a ready-made deck
       const parts = [
         data.name ? `“${data.name}”` : null,
         `${data.players?.length ?? 0} players`,
@@ -115,7 +118,7 @@ export class ImportRulesComponent implements OnInit {
 
   onSubmit() {
     try {
-      const data = parseGameJson(this.gameJson);
+      const data = this.aiGame.withDeck(parseGameJson(this.gameJson)); // a game may name a ready-made deck
       applyGameToForm(this.form, this.fb,
         this.checker.removeDefaultsOnImport ? dropDefaultParameters(data, this.catalog.latest) : data);
       this.myGames.startNew('import');

@@ -27,7 +27,27 @@ public class CellsController : ControllerBase
         var result = request.Game["variants"] is JsonArray { Count: > 0 }
             ? Card_Game_Engine.Engine.Variants.VariantMerge.MoveCells(request.Game, request.Moves ?? new(), request.Width, request.Height)
             : CellMoves.Apply(request.Game, request.Moves ?? new(), request.Width, request.Height);
-        return Ok(new { game = result.Game, problems = result.Problems, unsure = result.Unsure, places = result.Places });
+        return Ok(new
+        {
+            game = result.Game, problems = result.Problems, unsure = result.Unsure, places = result.Places,
+            plain = PlainCells(result.Game),
+        });
+    }
+
+    /// <summary>The cells of the moved board that nothing uses and that are not marked as not used (a bigger
+    /// board and a moved cell leave such cells): whoever moved them is told, to mark them.</summary>
+    private static List<int> PlainCells(JsonObject? game)
+    {
+        try
+        {
+            var read = game?.Deserialize<global::CreateGame>(
+                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+            return read == null ? new() : Card_Game_Engine.Engine.Checks.GameChecker.PlainCells(read).Plain;
+        }
+        catch (Exception)
+        {
+            return new();
+        }
     }
 
     /// <summary>Where each cell is named, by cell number.</summary>

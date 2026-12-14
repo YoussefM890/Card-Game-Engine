@@ -91,6 +91,14 @@ export class GameVariantsService {
     return id !== this.editing() && this.open(form, id);
   }
 
+  /**
+   * While a variant is open: the game itself and where each of its cells is in the variant (v0.44: the AI is
+   * given the open variant to start from, and what it writes is saved against the game itself). Null otherwise.
+   */
+  opened(): { base: any, places: Record<number, number> | null } | null {
+    return this.editing() !== '' && this.base ? {base: this.base, places: this.places} : null;
+  }
+
   list(form: FormGroup): GameVariant[] {
     return form.get('variants')?.value ?? [];
   }

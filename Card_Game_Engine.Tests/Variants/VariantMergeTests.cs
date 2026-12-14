@@ -111,6 +111,32 @@ public class VariantMergeTests
         Assert.Equal(new[] { "id", "was", "description" }, win.Select(f => f.Key)); // not its triggers or actions
     }
 
+    /// <summary>v0.44: a game written apart (by an AI) has no ids and repeats a rule's name under every seat.</summary>
+    [Fact]
+    public void Rules_with_the_same_name_pair_up_under_their_parents()
+    {
+        const string rules = """
+        [ { "description": "", "triggers": [], "actions": [], "rules": [
+              { "description": "Next player", "triggers": [], "actions": [], "rules": [] },
+              { "description": "Count", "triggers": [], "actions": [], "rules": [] } ] },
+          { "description": "", "triggers": [], "actions": [], "rules": [
+              { "description": "Next player", "triggers": [], "actions": [], "rules": [] },
+              { "description": "Count", "triggers": [], "actions": [], "rules": [] } ] } ]
+        """;
+        var game = new JsonObject { ["width"] = 1, ["height"] = 1, ["rules"] = JsonNode.Parse(rules) };
+        var same = new JsonObject { ["width"] = 1, ["height"] = 1, ["rules"] = JsonNode.Parse(rules) };
+        var nothing = VariantMerge.Diff(game, same, null);
+        Assert.Empty(nothing.Problems);
+        Assert.False(nothing.Changes!.ContainsKey("rules"));
+
+        // One inner rule reworded in the second parent: only that one differs
+        var other = new JsonObject { ["width"] = 1, ["height"] = 1, ["rules"] = JsonNode.Parse(rules) };
+        other["rules"]![1]!["rules"]![1]!["finishFirst"] = true;
+        var one = VariantMerge.Diff(new JsonObject { ["width"] = 1, ["height"] = 1, ["rules"] = JsonNode.Parse(rules) }, other, null);
+        var changed = Assert.Single(one.Changes!["rules"]!.AsArray());
+        Assert.Single(changed!["rules"]!.AsArray());
+    }
+
     [Fact]
     public void A_new_order_is_kept()
     {
@@ -192,6 +218,45 @@ public class VariantMergeTests
         Assert.Equal("Win the round", result.Game!["rules"]![1]!["description"]!.ToString()); // the variant's change still counts
         Assert.True((bool)result.Game["rules"]![1]!["finishFirst"]!); // and so does the game's
         Assert.Empty(result.Game["variables"]!.AsArray());
+    }
+
+    [Fact]
+    public void The_order_of_a_steps_parameters_is_no_change()
+    {
+        var game = VariantMerge.Resolve(Parsed(), null).Game!;
+        var other = (JsonObject)game.DeepClone();
+        other["rules"]![0]!["description"] = "Deal two";
+        var changes = VariantMerge.Diff(game, other).Changes!;
+
+        // The same game written by another hand (the builder, a file and the AI chat each have their order)
+        var turned = (JsonObject)game.DeepClone();
+        var parameters = turned["rules"]![0]!["actions"]![0]!["parameters"]!.AsArray();
+        var first = parameters[0]!.DeepClone();
+        parameters.RemoveAt(0);
+        parameters.Add(first);
+
+        Assert.True(VariantMerge.Same(game, turned));
+        Assert.Empty(VariantMerge.Apply(turned, changes).Warnings);
+    }
+
+    [Fact]
+    public void A_mark_made_before_the_order_stopped_counting_still_matches()
+    {
+        // Until v0.43 a part's print took the parameters in the order they were written
+        var game = VariantMerge.Resolve(Parsed(), null).Game!;
+        var parameters = game["rules"]![0]!["actions"]![0]!["parameters"]!.AsArray();
+        var first = parameters[0]!.DeepClone();
+        parameters.RemoveAt(0);
+        parameters.Add(first); // written 2, 1
+        var print = typeof(VariantMerge).GetMethod("Print", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        var old = (string)print.Invoke(null, new object[] { game["rules"]![0]!, "rules", true })!;
+        var now = (string)print.Invoke(null, new object[] { game["rules"]![0]!, "rules", false })!;
+        Assert.NotEqual(old, now);
+
+        var changes = (JsonObject)JsonNode.Parse($$"""{ "rules": [{ "id": 1, "was": "{{old}}", "description": "Deal two" }] }""")!;
+        Assert.Empty(VariantMerge.Apply(game, changes).Warnings);
+        changes["rules"]![0]!["was"] = "00000000";
+        Assert.Contains(VariantMerge.Apply(game, changes).Warnings, w => w.Contains("changed after a variant changed it"));
     }
 
     [Fact]

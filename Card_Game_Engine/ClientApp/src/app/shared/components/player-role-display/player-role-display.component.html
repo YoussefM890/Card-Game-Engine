@@ -2,13 +2,31 @@
   <!-- Enhanced vertical scoreboard with modern design -->
   <div class="scoreboard">
     @if (part() !== 'players' && sharedVariables.length > 0) {
-      <div class="game-variables">
-        @for (variable of sharedVariables; track variable.label) {
-          <div class="variable-line">
-            <span class="variable-name">{{ variable.label }}</span>
-            <span class="variable-value">{{ variable.display }}</span>
-          </div>
+      <div class="game-variables" [class.choosing]="choosing">
+        @for (variable of variableLines; track variable.label) {
+          @if (choosing) {
+            <label class="variable-line pick">
+              <input (change)="toggleHidden(variable.label)" [checked]="!variable.hidden" type="checkbox">
+              <span class="variable-name">{{ variable.label }}</span>
+              <span class="variable-value">{{ variable.display }}</span>
+            </label>
+          } @else {
+            <div [class.was-hidden]="variable.hidden" class="variable-line">
+              <span class="variable-name">{{ variable.label }}</span>
+              <span class="variable-value">{{ variable.display }}</span>
+            </div>
+          }
         }
+        <div class="variable-tools">
+          @if (!choosing && hiddenCount) {
+            <button (click)="showHidden = !showHidden" type="button">
+              {{ showHidden ? 'Hide ' + hiddenCount + ' again' : hiddenCount + ' hidden' }}
+            </button>
+          }
+          <button (click)="choosing = !choosing" class="choose" type="button">
+            {{ choosing ? 'Done' : 'Choose' }}
+          </button>
+        </div>
       </div>
     }
     @if (part() !== 'variables') {

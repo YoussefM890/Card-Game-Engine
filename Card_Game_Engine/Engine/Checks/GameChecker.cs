@@ -88,7 +88,7 @@ public static class GameChecker
         CheckCellLayouts(context, checks);
         CheckSymmetry(context, checks);
         CheckBoardSize(context, checks);
-        CheckClutter(context, checks);
+        CheckPlainCells(context, checks);
         StressTestChecks.Run(game, checks);
         RunningChecks.Run(game, checks);
         foreach (var problem in Card_Game_Engine.Engine.Appearance.AppearanceCatalog.Problems(game.Appearance)
@@ -251,8 +251,13 @@ public static class GameChecker
         else if (c.Game.StartingPosition < 0 || c.Game.StartingPosition >= c.CellCount)
             checks.Add(new(CheckSeverityEnum.Error,
                 $"The starting deck is placed in cell {c.Game.StartingPosition}, outside the board."));
-        foreach (var key in c.Game.Grid.Keys.Where(k => k < 0 || k >= c.CellCount))
-            checks.Add(new(CheckSeverityEnum.Error, $"The grid sets up cell {key}, outside the {c.Game.Width}×{c.Game.Height} board."));
+        // One line however many: a board written too small names many cells outside it
+        var outside = c.Game.Grid.Keys.Where(k => k < 0 || k >= c.CellCount).OrderBy(k => k).ToList();
+        if (outside.Count > 0 && c.CellCount > 0)
+            checks.Add(new(CheckSeverityEnum.Error,
+                $"The grid sets up {(outside.Count == 1 ? "cell" : "cells")} {string.Join(", ", outside.Take(20))}{(outside.Count > 20 ? ", ..." : "")}, " +
+                $"outside the {c.Game.Width}×{c.Game.Height} board (its cells are 0 to {c.CellCount - 1}). " +
+                "Make the board bigger, or use only cells it has."));
     }
 
     private static void CheckRule(Context c, Rule rule, string name, List<GameCheck> checks)
@@ -1094,19 +1099,65 @@ public static class GameChecker
                 "cards): 4 players fit in 7 × 7, 3 players in 7 × 6."));
     }
 
-    /// <summary>Cells with settings that nothing uses (not labelled, no rule) only clutter the setup.</summary>
-    private static void CheckClutter(Context c, List<GameCheck> checks)
+    /// <summary>
+    /// Two things a board should say about every cell (v0.44). A cell the game does not use is marked as not
+    /// used: a plain one (no label, named nowhere) shows players an empty square, and is what a bigger board or
+    /// a moved cell leaves behind. And a cell the game does use says who sees its cards: without it everyone
+    /// does, which should be a choice. A table played by hand (nothing names a cell) is left alone.
+    /// </summary>
+    private static void CheckPlainCells(Context c, List<GameCheck> checks)
     {
-        var unused = c.Game.Grid
-            .Where(kv => string.IsNullOrWhiteSpace(kv.Value.Label) && !kv.Value.Unused &&
-                         !c.ReferencedCells.Contains(kv.Key) && kv.Key != c.Game.StartingPosition)
-            .Select(kv => kv.Key)
-            .OrderBy(k => k)
-            .ToList();
-        if (unused.Count >= 3)
+        var (plain, open) = PlainCells(c.Game, c.ReferencedCells);
+        static string Listed(List<int> cells) =>
+            (cells.Count == 1 ? "Cell " : "Cells ") + string.Join(", ", cells.Take(12)) + (cells.Count > 12 ? ", …" : "");
+
+        if (plain.Count > 0)
             checks.Add(new(CheckSeverityEnum.Tip,
-                $"{unused.Count} cells ({string.Join(", ", unused.Take(8))}{(unused.Count > 8 ? ", …" : "")}) have " +
-                "settings but no label and no rule uses them; leave them out of \"grid\"."));
+                $"{Listed(plain)} {(plain.Count == 1 ? "is a plain cell" : "are plain cells")}: no label, and no rule, button, " +
+                "permission or test names " + (plain.Count == 1 ? "it" : "them") + ". Players see an empty square there. " +
+                "Mark " + (plain.Count == 1 ? "it" : "them") + " as not used (\"unused\": true), or give " +
+                (plain.Count == 1 ? "it" : "them") + " a label if cards are meant to go there."));
+
+        if (open.Count > 0)
+            checks.Add(new(CheckSeverityEnum.Tip,
+                $"{Listed(open)} {(open.Count == 1 ? "does" : "do")} not say who sees the cards there, so everyone does (face up). " +
+                "If that is meant, set it (\"visibility\": 2, Everyone) so it is clear; otherwise choose who sees them " +
+                "(3: nobody, 4: the players in \"visibleTo\")."));
+    }
+
+    /// <summary>
+    /// The cells of a board that say too little (see <see cref="CheckPlainCells"/>): the plain ones (not marked
+    /// as not used, no label, named nowhere) and the ones the game uses that do not say who sees them. Both
+    /// empty for a table nothing names a cell of. Also told to the AI after it changes a board's size.
+    /// </summary>
+    public static (List<int> Plain, List<int> Open) PlainCells(CreateGame game, IEnumerable<int>? alsoNamed = null)
+    {
+        var count = Math.Max(0, game.Width * game.Height);
+        HashSet<int> named;
+        try
+        {
+            // Everywhere a cell is named by number, as the code that moves cells finds them
+            var json = (System.Text.Json.Nodes.JsonObject)System.Text.Json.JsonSerializer.SerializeToNode(game,
+                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+            named = Cells.CellMoves.Uses(json).Keys.ToHashSet();
+        }
+        catch (Exception)
+        {
+            return (new(), new()); // a formula that can't be read: other checks say so
+        }
+
+        named.UnionWith(alsoNamed ?? Array.Empty<int>());
+        named.Add(game.StartingPosition);
+        if (count == 0 || named.Count <= 1) return (new(), new());
+
+        var covered = Cells.CellAreas.Resolve(game.Width, game.Height, game.Grid).Areas
+            .SelectMany(a => a.Covered).ToHashSet();
+        bool Labelled(int id) => game.Grid.TryGetValue(id, out var cell) && !string.IsNullOrWhiteSpace(cell.Label);
+        bool NotUsed(int id) => game.Grid.TryGetValue(id, out var cell) && cell.Unused;
+        var squares = Enumerable.Range(0, count).Where(id => !covered.Contains(id) && !NotUsed(id)).ToList();
+        return (squares.Where(id => !named.Contains(id) && !Labelled(id)).ToList(),
+            squares.Where(id => (named.Contains(id) || Labelled(id)) &&
+                                !(game.Grid.TryGetValue(id, out var cell) && cell.VisibilitySet)).ToList());
     }
 
     /// <summary>Move permissions: real cells, players and teams, working formulas, and a game people can play.</summary>

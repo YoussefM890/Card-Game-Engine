@@ -2,13 +2,19 @@
 
 <mat-dialog-content class="ai-chat-content">
   <div #scroller (scroll)="onScroll()" class="messages">
-    @if (chat.messages.length === 0) {
+    @if (chat.messages.length === 0 && !toDescribe) {
       <div class="empty-state">
         <mat-icon class="empty-icon">auto_awesome</mat-icon>
-        <h3>Describe the card game you want</h3>
-        <p>The AI asks a few questions if needed, then builds the game. You can load it into the builder with one click.</p>
+        @if (chat.about === 'this') {
+          <h3>Change {{ builderName }} with AI</h3>
+          <p>Say what to change, ask how it works, or add another way to play. The AI gets the game as it is in the
+            builder now.</p>
+        } @else {
+          <h3>Describe the card game you want</h3>
+          <p>The AI asks a few questions if needed, then builds the game. You can load it into the builder with one click.</p>
+        }
         <div class="examples">
-          @for (example of examples; track example) {
+          @for (example of chat.about === 'this' ? examplesForThis : examples; track example) {
             <button (click)="send(example)" class="example-chip" type="button">{{ example }}</button>
           }
         </div>
@@ -21,6 +27,23 @@
           @if (message.role === 'user') {
             <div class="user-text">{{ message.content }}</div>
           } @else {
+            @if (brief(message); as lines) {
+              <div class="brief-card selectable">
+                <div class="brief-title">
+                  <mat-icon>assignment</mat-icon>
+                  Game brief
+                  <span class="brief-hint">Something wrong? Say it in the box below.</span>
+                </div>
+                @for (line of lines; track $index) {
+                  <div class="brief-line">
+                    @if (line.label) {
+                      <span class="brief-label">{{ line.label }}</span>
+                    }
+                    <span>{{ line.text }}</span>
+                  </div>
+                }
+              </div>
+            }
             @if (displayText(message)) {
               <markdown [data]="displayText(message)" class="markdown"></markdown>
             }
@@ -80,11 +103,169 @@
               </div>
             }
 
-            @if (gameJson(message); as json) {
+            @if (cutOff(message)) {
+              <div class="game-card invalid">
+                <div class="game-card-header">
+                  <mat-icon>content_cut</mat-icon>
+                  <span>The reply was cut off before the game was complete</span>
+                </div>
+                <p class="game-error">
+                  @if (message.cut === 'broken') {
+                    The connection to the server broke (a server restart does that). Asking again is enough.
+                  } @else if (message.cut === 'length') {
+                    The model reached the longest reply it can write. A second try often fits; a bigger model
+                    fits more.
+                  } @else {
+                    The reply ended in the middle of the JSON. The app can't tell why: the model's length limit,
+                    or the AI program stopping early. A second try often fits.
+                  }
+                </p>
+                <div class="game-actions">
+                  @if (aboutBuilderGameReply(message)) {
+                    <button (click)="askAgain(message)" [disabled]="chat.busy" color="accent" mat-raised-button>
+                      <mat-icon>replay</mat-icon>
+                      Ask again
+                    </button>
+                  } @else {
+                    <button (click)="buildAgain('- The reply was cut off: keep the JSON short (the guide\'s short forms).')"
+                            [disabled]="chat.busy" color="accent" mat-raised-button>
+                      <mat-icon>replay</mat-icon>
+                      Build again from the brief
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (way(message); as w) {
+              <div class="game-card way-card">
+                <div class="game-card-header">
+                  <mat-icon>alt_route</mat-icon>
+                  <span>Another way to play{{ w.result ? ': ' + w.result.name : '' }}</span>
+                </div>
+                @if (w.stage !== 'done') {
+                  <div class="way-steps" [attr.aria-label]="'Step ' + (wayStep(message, w) + 1) + ' of ' + stepsOf(w).length">
+                    @for (step of stepsOf(w); track $index; let n = $index) {
+                      <span class="way-step" [class.done]="n < wayStep(message, w)" [class.now]="n === wayStep(message, w) && !wayUnfinished(message, w)">{{ step }}</span>
+                    }
+                  </div>
+                }
+                @if (w.result?.description; as text) {
+                  <p class="way-text">{{ text }}</p>
+                }
+                @if (planLines(message); as lines) {
+                  @if (lines.length) {
+                    <div class="game-checks selectable">
+                      <div class="game-checks-title">
+                        The AI's plan
+                        @if (w.stage !== 'done' && !wayUnfinished(message, w)) {
+                          <span class="brief-hint">The AI is still working: this may change.</span>
+                        }
+                      </div>
+                      @for (line of lines; track $index) {
+                        <div class="brief-line">
+                          @if (line.label) {
+                            <span class="brief-label">{{ line.label }}</span>
+                          }
+                          <span>{{ line.text }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                }
+                @for (step of w.steps; track $index) {
+                  <div class="way-line"><mat-icon inline>check</mat-icon> {{ step }}</div>
+                }
+                @if (wayUnfinished(message, w)) {
+                  <p class="still-there">{{ whyUnfinished(message, w) }}</p>
+                  <div class="game-actions">
+                    <button (click)="askAgain(message)" [disabled]="chat.busy" color="accent" mat-raised-button>
+                      <mat-icon>replay</mat-icon>
+                      Ask again
+                    </button>
+                  </div>
+                }
+                @if (w.result; as r) {
+                  @if (r.facts) {
+                    <div class="way-line way-facts"><span class="brief-hint">Counted by the app</span> {{ r.facts }}</div>
+                  }
+                  @if (r.lines.length) {
+                    <div class="game-checks">
+                      <div class="game-checks-title">What it changes in the game</div>
+                      @for (line of r.lines; track $index) {
+                        <div class="way-line">{{ line }}</div>
+                      }
+                    </div>
+                  }
+                  @for (problem of r.problems; track $index) {
+                    <p class="game-error">{{ problem }}</p>
+                  }
+                  @for (warning of r.warnings; track $index) {
+                    <p class="still-there">{{ warning }}</p>
+                  }
+                  @if (loadErrors.get(message); as error) {
+                    <p class="game-error">{{ error }}</p>
+                  }
+                  @if (wayChecks(message); as checks) {
+                    <div class="game-checks">
+                      <div class="game-checks-title">{{ checks.length ? 'What the checker finds in it, beyond the game itself' : 'The checker finds nothing new in it' }}</div>
+                      <app-game-checks [checks]="checks"></app-game-checks>
+                      @if (botLine(proofFor(message)); as line) {
+                        <div class="way-line">{{ line }}</div>
+                      }
+                      @for (line of botWhy(proofFor(message)); track $index) {
+                        <div class="way-line bot-why">{{ line }}</div>
+                      }
+                      @if (w.stage === 'done' && (hasProblems(checks) || botFindings(message).length)) {
+                        <button (click)="askToFixWay(message, checks)" [disabled]="chat.busy" mat-stroked-button>
+                          <mat-icon>build</mat-icon>
+                          Ask the AI to fix these
+                        </button>
+                      }
+                    </div>
+                  }
+                  @if (baseProof(message); as base) {
+                    @if (base.done && !base.passes) {
+                      <p class="still-there">It can't be added yet: the game itself has to work first.
+                        {{ whyNot(base) }}</p>
+                    }
+                  }
+                  <div class="game-actions">
+                    @if (added.has(message)) {
+                      <span class="way-line"><mat-icon inline>check</mat-icon> Added to the game</span>
+                    } @else if (r.changes) {
+                      <button (click)="addWay(message)" [disabled]="chat.busy || !canAddWay(message)" color="accent" mat-raised-button>
+                        <mat-icon>add</mat-icon>
+                        Add to the game
+                      </button>
+                      @if (devServer && !chat.busy && w.stage === 'done' && proofFor(message)?.done && !canAddWay(message)) {
+                        <button (click)="addWay(message)" mat-stroked-button
+                                matTooltip="Only on your own server: adds it although it does not pass, to look at it">
+                          <mat-icon>science</mat-icon>
+                          Add anyway
+                        </button>
+                      }
+                    } @else {
+                      <button (click)="askAgain(message)" [disabled]="chat.busy" color="accent" mat-raised-button>
+                        <mat-icon>replay</mat-icon>
+                        Ask again
+                      </button>
+                    }
+                    <button (click)="toggleJson(message)" mat-button>
+                      <mat-icon>code</mat-icon>
+                      {{ openJson.has(message) ? 'Hide' : 'View' }} JSON
+                    </button>
+                  </div>
+                  @if (openJson.has(message)) {
+                    <pre class="json-view">{{ gameJson(message) }}</pre>
+                  }
+                }
+              </div>
+            } @else if (gameJson(message); as json) {
               <div class="game-card" [class.invalid]="parseError(message)">
                 <div class="game-card-header">
                   <mat-icon>{{ parseError(message) ? 'error_outline' : 'style' }}</mat-icon>
-                  <span>{{ parseError(message) ? 'Game configuration has a problem' : 'Game configuration ready' }}</span>
+                  <span>{{ parseError(message) ? 'Game configuration has a problem' : pendingChange(message) ? 'Laying the changes over the game…' : changedLines(message) ? 'The game, changed' : 'Game configuration ready' }}</span>
                 </div>
 
                 @if (summary(message); as s) {
@@ -97,6 +278,15 @@
                   </div>
                 }
 
+                @if (changedLines(message); as lines) {
+                  <div class="game-checks">
+                    <div class="game-checks-title">What changed</div>
+                    @for (line of lines; track $index) {
+                      <div class="way-line">{{ line }}</div>
+                    }
+                  </div>
+                }
+
                 @if (parseError(message) || loadErrors.get(message); as error) {
                   <p class="game-error">{{ error }}</p>
                 }
@@ -105,18 +295,32 @@
                   <div class="game-checks">
                     <div class="game-checks-title">Checked against the engine's rules</div>
                     <app-game-checks [checks]="checks"></app-game-checks>
-                    @if (hasProblems(checks)) {
-                      <button (click)="askToFixChecks(checks)" [disabled]="chat.busy" mat-stroked-button>
+                    @if (botLine(proofFor(message)); as line) {
+                      <div class="way-line">{{ line }}</div>
+                    }
+                    @for (line of botWhy(proofFor(message)); track $index) {
+                      <div class="way-line bot-why">{{ line }}</div>
+                    }
+                    @if (hasProblems(checks) || botFindings(message).length) {
+                      <button (click)="askToFixChecks(checks, message)" [disabled]="chat.busy" mat-stroked-button>
                         <mat-icon>build</mat-icon>
                         Ask the AI to fix these
                       </button>
+                      @if (!aboutBuilderGameReply(message) && stillThere(message, checks); as left) {
+                        <p class="still-there">{{ left }} of the errors {{ left === 1 ? 'is' : 'are' }} still there
+                          after the fix. A fresh start often does better than another fix.</p>
+                        <button (click)="buildAgainAfterChecks(checks)" [disabled]="chat.busy" mat-stroked-button>
+                          <mat-icon>replay</mat-icon>
+                          Build again from the brief
+                        </button>
+                      }
                     }
                   </div>
                 }
 
                 <div class="game-actions">
                   @if (!parseError(message) && !loadErrors.get(message)) {
-                    <button (click)="loadGame(message)" color="accent" mat-raised-button [disabled]="chat.busy">
+                    <button (click)="loadGame(message)" color="accent" mat-raised-button [disabled]="chat.busy || pendingChange(message)">
                       <mat-icon>download</mat-icon>
                       Load into game builder
                     </button>
@@ -125,6 +329,17 @@
                       <mat-icon>build</mat-icon>
                       Ask the AI to fix it
                     </button>
+                    @if (aboutBuilderGameReply(message)) {
+                      <button (click)="askAgain(message)" [disabled]="chat.busy" mat-stroked-button>
+                        <mat-icon>replay</mat-icon>
+                        Ask again
+                      </button>
+                    } @else {
+                      <button (click)="buildAgainAfterError(message)" [disabled]="chat.busy" mat-stroked-button>
+                        <mat-icon>replay</mat-icon>
+                        Build again
+                      </button>
+                    }
                   }
                   <button (click)="toggleJson(message)" mat-button>
                     <mat-icon>code</mat-icon>
@@ -151,14 +366,43 @@
         </div>
       </div>
     }
+    @if (toDescribe) {
+      <div class="message user">
+        <div class="bubble">
+          <div class="user-text">{{ toDescribe.text }}</div>
+        </div>
+      </div>
+      <div class="message assistant">
+        <div class="bubble">
+          <div class="brief-card">
+            <div class="brief-title">
+              <mat-icon>help_outline</mat-icon>
+              {{ builderName }} has no description
+            </div>
+            <p class="way-text">The AI gets the game's cells and rules and has to guess what the game is. A few
+              sentences on how it is played (who plays, what a turn is, how it ends) help: the better the
+              description, the better the result. It is kept in the game, so you are asked once.</p>
+            <textarea [(ngModel)]="descriptionDraft" class="paste-input" rows="3"
+                      placeholder="How is this game played?" aria-label="A description of the game"></textarea>
+            <div class="handoff-actions">
+              <button (click)="sendDescribed(true)" [disabled]="!descriptionDraft.trim()" color="accent" mat-raised-button>
+                Send with this
+              </button>
+              <button (click)="sendDescribed(false)" mat-button>Send without</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
   </div>
 </mat-dialog-content>
 
 <mat-dialog-actions class="composer">
   <div class="composer-row">
-    <textarea #input (input)="autoGrow()" (keydown)="onKeydown($event)" [(ngModel)]="draft" [disabled]="chat.busy"
+    <textarea #input (input)="autoGrow()" (keydown)="onKeydown($event)" [(ngModel)]="draft" [disabled]="chat.busy || !!toDescribe"
               aria-label="Describe your game, or answer the AI's questions. Enter sends, Shift+Enter starts a new line."
-              class="composer-input" placeholder="Describe your game…"
+              class="composer-input"
+              [placeholder]="wayMode ? 'Describe the other way to play…' : chat.about === 'this' ? 'Change it, or ask about it…' : 'Describe your game…'"
               rows="1" title="Enter sends, Shift+Enter starts a new line"></textarea>
     @if (chat.busy) {
       <button (click)="chat.stop()" class="send-btn" color="warn" mat-mini-fab matTooltip="Stop">
@@ -170,7 +414,21 @@
       </button>
     }
   </div>
+  @if (wayNote) {
+    <div class="way-note">{{ wayNote }}</div>
+  }
   <div class="composer-tools">
+    @if (builderHasGame) {
+      <button [matMenuTriggerFor]="aboutMenu" [disabled]="chat.busy" aria-label="What the chat is about" class="chip" type="button"
+              title="What the chat is about: the game in the builder, or a new game">
+        <span class="chip-text">{{ aboutLabel() }}</span>
+        <mat-icon>arrow_drop_down</mat-icon>
+      </button>
+      <mat-menu #aboutMenu="matMenu">
+        <button (click)="chat.about = 'this'" [class.picked]="chat.about === 'this'" mat-menu-item type="button">{{ builderName }} (the game in the builder)</button>
+        <button (click)="chat.about = 'new'" [class.picked]="chat.about === 'new'" mat-menu-item type="button">A new game</button>
+      </mat-menu>
+    }
     <button [matMenuTriggerFor]="aiMenu" [disabled]="chat.busy" aria-label="Which AI answers" class="chip" type="button">
       <span class="chip-text">{{ choiceLabel() }}</span>
       <mat-icon>arrow_drop_down</mat-icon>
@@ -201,6 +459,13 @@
             aria-label="AI settings" matTooltip="AI settings: use your own API key">
       <mat-icon>settings</mat-icon>
     </button>
+    @if (ready && hasCurrentGame()) {
+      <button (click)="toggleWay()" [class.on]="wayMode" [disabled]="chat.busy" class="chip way-chip" type="button"
+              title="Your next message asks for another way to play this game (a variant). Only for a game that works.">
+        <mat-icon>alt_route</mat-icon>
+        <span class="chip-text">{{ wayMode ? 'Adding a way to play' : 'Add a way to play' }}</span>
+      </button>
+    }
     <span class="flex-spacer"></span>
     <span class="key-hint">Enter sends · Shift+Enter new line</span>
     @if (chat.messages.length > 0) {
@@ -217,6 +482,13 @@
   @if (showSettings) {
     <div class="ai-settings">
       <div class="ai-settings-title">AI settings</div>
+      @if (devServer) {
+        <label class="ai-settings-switch">
+          <input (change)="autoFix = $any($event.target).checked" [checked]="autoFix" type="checkbox">
+          <span>Fix by itself: errors and bot games that don't end go back to the AI, at most twice
+            (only on your own server; players always get it)</span>
+        </label>
+      }
       <p class="ai-settings-hint">
         With your own API key, the AI here answers directly. The key is saved only in this browser and sent with
         each request; the server never keeps it. Tip: set a monthly budget on the key in the provider's console.

@@ -909,7 +909,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     // Work with plain object
     for (let key in currentGrid) {
       const item = currentGrid[key];
-      item.visibleTo = item.visibleTo.filter(id => this.players.some(p => p.id === id));
+      item.visibleTo = (item.visibleTo ?? []).filter(id => this.players.some(p => p.id === id));
       item.visibleToTeams = (item.visibleToTeams ?? []).filter(id => this.teams.some(t => t.id === id));
 
       if (item.visibleTo.length === 0 && item.visibleToTeams.length === 0 &&

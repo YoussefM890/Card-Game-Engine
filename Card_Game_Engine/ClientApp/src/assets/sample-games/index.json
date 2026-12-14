@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.44-mau-by-deck.json",
+    "version": "v0.44",
+    "title": "The AI and your game: Mau, written with its deck by name",
+    "description": "Mau as the AI now reads and writes games, to see what v0.44 adds. The file has no card list: it says \"deck\": \"colour\" and the app brings the 108 cards, their pictures and their Points. Load it, then open Ask AI (the sparkle on top): the chat is About: Mau, so you can ask how a rule works or say what to change, and the AI gets the game as it is in the builder. Add a way to play asks for a variant of the game: the AI writes it, the app shows what it changes, checks it, lets bots play 20 games and adds it to the game only when both work. Each game the AI writes now starts with a short Game brief you can correct in words. On the play screen, Choose under the Variables lets each player hide the variables they don't need."
+  },
+  {
     "file": "v0.43-in-sync-variants.json",
     "version": "v0.43",
     "title": "Variants and cells that move: In Sync for 2, 3 and 4",

@@ -1,4 +1,4 @@
-# CGE game guide for AI (v0.41)
+# CGE game guide for AI (v0.44)
 
 You build card games for the Card Game Engine (CGE) as one JSON object. This guide is short on purpose: read all of
 it. The ENGINE CATALOG after it is generated from the engine and is the authority on every trigger, action and
@@ -24,8 +24,11 @@ Check every line before you answer. Each one comes from a real game that broke.
    column at that edge, their play spot just inside it. Cell id = row × width + column (0-based).
 3. Shared cells (table, deck, market) go near the middle **when the game allows it**; symmetry is nice, not
    required. Never rebuild a correct board only to make it symmetric.
-4. Leave cells the game doesn't use out of `"grid"` (or mark them `"unused": true` to shape the table). Label every
-   used cell (`"label": "Seat 1 hand"`).
+4. **Every cell says what it is.** A cell the game uses has a label and says who sees its cards
+   (`"label": "Seat 1 hand"`, `"visibility"` 2 everyone, 3 nobody, 4 the players in `"visibleTo"`), also when
+   everyone does. Every cell the game does not use is marked, several in one key:
+   `"0-6,8,12": {"unused": true}` (nothing else in it). A cell left out of `"grid"` is an empty square players
+   see: the checker asks for it to be marked.
    **Keep the board small: every row makes all the cards smaller.** At most 7 rows as each seat sees it (players on
    the left and right see the board turned, so its width is their height): 4 players 7 × 7, 3 players (bottom, left,
    right) 7 × 6, 2 players (top, bottom) at most 7 rows, width is free. A hand needs no square per card: a 5-square
@@ -363,6 +366,61 @@ Every card has a Rank, a Suit and a Color. A game with other cards renames them 
   is the usual way and leaves Rank as it is. Give Rank itself other numbers only when the whole game reads a rank
   as another number (Chkobba: Queen 8, Jack 9, King 10): list the deck's ranks under `"rank"` with their standard
   ids and a `number` each (no `name` for the column, nothing for suit and color), and write `[Rank]` everywhere.
+
+## 2.9 Other ways to play (variants)
+
+One game can hold several ways to play it: Hearts for 4 and Hearts for 3, a short game and a long one, a 2x1 and a
+2x2 team game. The players pick the way in the lobby. Only write one when the user asks for it, and only for a game
+that already works.
+
+Which tool for which wish:
+- **A switch or a number** (play to 11 or 21, with or without Jokers scoring, easy or hard): an **option at the
+  start** (2.3: a game variable with `"askAtStart": true`), read by the rules. One game, no variant.
+- **Another shape** (other rules, another board, another number of players or teams, other cards): a **variant**.
+- Don't mix them up: three variants that differ only in a target score are one option; a 3-player game is never
+  an option.
+
+How to write a variant: never a second full game. Your instructions ("Another way to play") give the three
+steps: a ```plan block, board commands when the board changes, then only the changes. An example on a 2-player
+game with hands in cells 0 and 5 on a 3x2 board, asked for 3 players:
+
+```plan
+Way: For 3 players
+Players: 3 (Seat 3 is new)
+Board: 3 wide, 3 high (one more row for the new hand)
+Cells: nothing moves; cell 8 is Seat 3's hand
+Rules: the deal gives 3 hands; "Next player" goes round 3 seats
+Same: the pile, scoring, the end
+```
+```commands
+[{"do": "size", "width": 3, "height": 3}]
+```
+
+The engine answers with the game on the new board. Then:
+
+```json
+{ "variantName": "For 3 players", "variantDescription": "Three hands, 17 cards each.",
+  "changes": {
+    "players": [{ "id": -3, "role": "Seat 3", "description": "Third player", "perspective": 2 }],
+    "grid": { "8": { "label": "Seat 3 hand", "visibility": 4, "visibleTo": [-3], "layout": "fan" } },
+    "rules": [
+      { "id": 1, "actions": [{ "id": 3, "parameters": { "1": "2", "7": "0,5,8", "4": "17" } }] },
+      { "id": 9, "after": 4, "description": "Seat 3 played: next is Seat 1",
+        "triggers": [{ "id": 8, "parameters": { "13": "[Turn] = Seat 3" } }], "actions": [ ... ] },
+      { "id": 6, "remove": true }
+    ] } }
+```
+
+- A part you do not mention stays exactly as the game has it. Write only the fields that change.
+- When the game gets a seat, look at every rule, button, permission and test that lists the hands or the
+  players and change each one that must know the new seat; count them in your plan.
+- Variables the rules of both ways read keep their names and ids.
+- The variant must work as a whole game by itself: its own deal, its own end, every seat with its cells.
+- One variant per reply. Never put `"variants"` in a game yourself.
+
+The same `"changes"` form, without `"variantName"`, is how you change a game that comes from the app's builder
+(its rules carry an `"id"`): `{ "changes": { "rules": [{ "id": 6, "description": "..." }] } }`. Never send such a
+game back whole.
 
 # Part 3. Recipes
 

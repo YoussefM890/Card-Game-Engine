@@ -47,6 +47,8 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 ![Builder: Look & feel](screenshots/v0.29/look-and-feel.png)
 ## Builder: Import / export (from v0.39)
 ![Builder: Import / export](screenshots/v0.39/import.png)
+## Ask AI: another way to play your game, written by the AI and proved by bots (from v0.44)
+![Ask AI: a way to play](screenshots/v0.44/ask-ai-way-to-play.png)
 ## Ask AI: Use your own AI (from v0.34)
 ![Ask AI: Use your own AI](screenshots/v0.34/ask-ai-own.png)
 ## Builder: Variables, one row each, options asked at the start first (from v0.42)
@@ -69,6 +71,8 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 ![Play table: a question](screenshots/v0.41/ask-question.png)
 ## Play table: full screen, Players and Variables on the table (from v0.40)
 ![Play table: full screen](screenshots/v0.40/play-full-screen.png)
+## Play table: each player chooses which variables to see (from v0.44)
+![Play table: choosing variables](screenshots/v0.44/play-variables-choose.png)
 ## Play table: side panel, text size and screen choices (from v0.42)
 ![Play table: the corner menu](screenshots/v0.42/play-options-menu.png)
 ## Play table: notes about the game for its host (from v0.43)
@@ -388,6 +392,8 @@ Click the check pill in the top bar (`All good` or `N checks to look at`) to che
     - rule order mistakes: Game Start setting a variable to the value it already has while a rule waits for a condition on it to *become* true (it never does), an inner rule checking a variable its own rule just changed (inner rules see the values from when their rule fired), several cards dealt into a cell a player plays from, a Player variable set to something that isn't a player
 - **Tips**: tidier ways to write the same thing (values that only repeat a default):
     - an action whose last pick takes any number of cards and has no Ready when: the player ends it with the confirm button
+    - cells that nothing uses and that are not marked `Not used`: players see an empty square there
+    - cells the game uses that don't say who sees their cards (everyone does; set it so it is a choice)
 
 ### Look & feel
 
@@ -489,7 +495,7 @@ Click `Import / export` at the bottom of the builder menu. There you can:
 - **Start from a sample**: each CGE version adds one that shows what's new.
 - **Open a file**: click `Open a file` and pick a .json file.
 - **Paste JSON**: paste a game setup in the `Game JSON` box.
-  The JSON may use short forms (the AI uses them to keep big games small): a `grid` key can name several cells that share one entry (`"110-118"`, `"11,22,33"`), with no `id` and no empty lists, and `parameters` can be an object of parameter id to value (`{"12": "4", "9": "Spades"}`).
+  The JSON may use short forms (the AI uses them to keep big games small): a `grid` key can name several cells that share one entry (`"110-118"`, `"11,22,33"`), with no `id` and no empty lists, and `parameters` can be an object of parameter id to value (`{"12": "4", "9": "Spades"}`). It may also name one of the app's ready-made decks (`"deck": "cards-40"`) in place of its list of cards.
 
 As you type, a summary shows what the JSON holds ("2 players · 10 rules · 52 cards"), and the `Import` button stays disabled until the JSON reads as a game. Importing replaces the game in the builder and opens Rules.
 
@@ -513,9 +519,16 @@ Instead of building everything by hand, you can describe a game and let an AI bu
     - **Cells**: what each grid cell is used for and who can see it
     - **How to Play**: which cards to move by hand and what each button does
     - **A Game Card**: a summary of the generated setup (players, rules, cards, buttons, grid size)
-    - **Checks**: the same checks as the `Checks` page. Click `Ask the AI to fix these` to send them back to the AI (only when you choose to)
+    - **Checks**: the same checks as the `Checks` page, and under them a line about bot games: the app plays 20 games with bots and says whether they reached the end. Click `Ask the AI to fix these` to send what was found back to the AI
+    - **The game brief**: above all of it, the game in a few plain lines (players, cards, the table, a turn, scoring, the end, the choices made). It is how the AI keeps the game in mind: a later request carries your first description, the brief and the newest game, not the whole chat
 5. **Load the Game**: Click `Load into game builder` on the game card. The players, grid, cell visibility, deck, buttons and rules are filled in, and you can edit everything by hand as usual.
-6. **Refine**: Keep chatting to change the game ("make the deck 32 cards", "add a reset scores button"). Every reply contains the complete updated setup.
+6. **Refine**: Keep chatting to change the game ("make the deck 32 cards", "add a reset scores button"). For a game the AI wrote in this chat, every reply contains the complete updated setup.
+
+- **A game that is open in the builder**: the chip under the message box says what the chat is about: `About:` the open game, or `About: a new game` (click it to switch). About the open game you can ask questions ("Explain how this game works") or ask for a change. The AI then writes only what changes: the card lists `What changed` in words, and `Load into game builder` keeps everything else as it is (pictures, look, tests, the game's variants). While a variant is open in the builder, the request is about that variant. A game made by hand is asked once for a few words on what it is and how it is played; they are kept in the game (`Send without` skips it).
+- **Add a way to play**: click `Add a way to play` under the message box and describe it ("a version for 3 players", "a quick game with 5 cards each"). It is offered for a game that passes its checks and whose bot games reach the end. The answer comes as one card: the AI's plan, the steps (`Plan`, `Board`, `Changes`, `Checks`), then what the app counted itself (players, board, cards) and `What it changes in the game`. When the board has to grow or cells have to move, the AI only says what goes where: the app moves the cells and every rule, button, permission and test that names them follows. `Add to the game` saves it as a variant of the game in the builder (see Variants of a Game); the game itself and its other variants stay as they are.
+- **Fixed by itself**: for a change or a way to play of a game from the builder, what the app finds wrong (a checker error, bot games that don't reach the end, one of the game's own tests failing) goes back to the AI by itself, at most twice. The card then shows a fifth step, `Fix 1 of 2`.
+- **A reply that was cut off**: the app says why when it knows (the model's longest reply, a broken connection). `Ask again` sends the same request once more; `Build again from the brief` starts the game fresh from its brief.
+- **Ready-made decks**: when one of the app's decks (see Decks) is exactly the game's cards, the AI names it and the app fills in the cards and their pictures.
 
 - **Choosing the AI**: Pick the AI provider from the `AI` list under the message box.
 - **Use your own AI** (no key needed): pick `Use your own AI` in the `AI` list. CGE shows `Copy for my AI`: it copies the whole request (the CGE guide, the list of pieces and your description) to paste into any AI chat you already use (Claude, ChatGPT, Gemini…). If your chat refuses a long paste, `Download as file` and attach the file instead. Then copy the AI's whole reply, paste it into the box and click `Use this reply`. The checker's fix requests go the same way.
@@ -926,10 +939,11 @@ The buttons in the table's top right corner:
     - `Docked beside the table`: a column on the right.
     - `Only with the button`: hidden until the panels button in the corner is pressed; the button or a click outside closes them.
 - **On a phone** there is no such choice: the panels are closed until you press the panels button or pull the small grip on the right edge to the left. Close them with the button, a tap on the table, or a drag to the right.
+- **Which variables you see**: `Choose` in the Variables panel puts a tick in front of every variable; untick the ones you don't need and click `Done`. `N hidden` shows them again when you want a look. The choice is yours alone and is kept on this browser for each game.
 - **Text size** (same menu): `Small`, `Normal`, `Large` or `Larger`. It changes how big the writing is in the panels, on the copies of Players and Variables on the table, and in the game's messages. A phone starts at `Small`.
 - **The top bar on a phone**: while a game is played the app's top bar is hidden, so the table has the whole screen. Pull it down with the grip at the top (a tap or a drag down); it lies over the table and goes away on a tap on the table, a drag up, or after you used one of its buttons. In the lobby it is always there.
 - **On the table**: tick `Players` or `Variables` in the same menu to also show a copy of them on the table itself (the side panel keeps its own). `Move and resize…` lets you drag a copy anywhere and size it from its corner; each copy has a `Background` slider (0% leaves only the text over the table), `Aa` for text only without a title, and `x` to take it off the table. `Snap to edges` lines copies up with the table's edges, its middle and each other. Outside arranging, clicks go through a copy to the cards under it. The arrow in a side panel's title folds it.
-- Your choices are saved on this browser for every game, apart for a computer, a phone held upright and a phone on its side.
+- Your choices are saved on this browser for every game, apart for a computer, a phone held upright and a phone on its side. The copies on the table appear when the game starts: in the lobby they would lie over the seats.
 - **Turn screen** (under `Screen` in the same menu, on an Android phone): turns the table upright or on its side without turning the phone, also when the phone's auto-rotate is off. The table goes to full screen for it; leaving full screen gives the screen back to the phone. An iPhone's Safari gives a page no way to turn the screen: switch on auto-rotate and turn the phone.
 - **Fill the table** (under `Screen` in the same menu): the board uses the table's whole width and height, with your own hand bigger (see Table Size). Every player starts with the game's own setting and may switch it for their own screen. It is not saved: the next game starts from the game's setting again.
 

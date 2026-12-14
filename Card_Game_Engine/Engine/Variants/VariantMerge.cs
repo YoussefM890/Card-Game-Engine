@@ -187,7 +187,7 @@ public static class VariantMerge
             {
                 if (was == New)
                     warnings.Add($"The game now has its own {Named(part, existing)}, under the number of one this variant added: in the variant the two became one. Check that the variant still does what it should.");
-                else if (was != null && was != Print(existing, path))
+                else if (was != null && was != Print(existing, path) && was != Print(existing, path, asWritten: true))
                     warnings.Add($"The game's {Named(part, existing)} was changed after a variant changed it too: check that the variant still does what it should.");
                 Merge(existing, fields, path, warnings);
                 continue;
@@ -385,7 +385,8 @@ public static class VariantMerge
     /// Gives every rule (inner rules included), permission line and test an id where it has none: the next free
     /// number of its list. With <paramref name="madeFrom"/> (the game this one was made from), a part without an
     /// id first takes the id of that game's part with the same description or name, when exactly one has it: so
-    /// a full game written apart from its base (by a script, by an AI) still pairs up with it. Numbers that game
+    /// a full game written apart from its base (by a script, by an AI) still pairs up with it. Rules are first
+    /// paired level by level, same description in the same order under the same parent. Numbers that game
     /// uses are never given to another part. Returns whether anything was given an id.
     /// </summary>
     public static bool EnsureIds(JsonObject game, JsonObject? madeFrom = null)
@@ -424,6 +425,37 @@ public static class VariantMerge
                 changed = true;
             }
         }
+
+        // v0.44: first pair rules up level by level. Among the rules of one parent, those with the same
+        // description (or none) pair up in their order when both games have as many of them: a game written
+        // apart (by an AI) repeats "Next player" under every seat's rule, and four rules of that name are not
+        // four new rules. What is left is paired by a name that is the only one in the whole game, as before.
+        var taken = Rules(game["rules"]).Select(r => Int(r["id"])).OfType<int>().ToHashSet();
+        void PairSiblings(JsonNode? mine, JsonNode? theirs)
+        {
+            var my = (mine as JsonArray ?? new JsonArray()).OfType<JsonObject>().ToList();
+            var their = (theirs as JsonArray ?? new JsonArray()).OfType<JsonObject>().ToList();
+            foreach (var group in my.GroupBy(p => NameOf(p) ?? "").Select(g => g.ToList()))
+            {
+                var name = NameOf(group[0]) ?? "";
+                var same = their.Where(t => (NameOf(t) ?? "") == name).ToList();
+                if (same.Count != group.Count || group.Any(p => Int(p["id"]) != null) || same.Any(t => Int(t["id"]) == null)) continue;
+                // (never a number another rule of this game already carries)
+                if (same.Any(t => taken.Contains(Int(t["id"])!.Value))) continue;
+                for (var i = 0; i < group.Count; i++)
+                {
+                    group[i]["id"] = Int(same[i]["id"]);
+                    taken.Add(Int(same[i]["id"])!.Value);
+                }
+                changed = true;
+            }
+            foreach (var part in my)
+            {
+                var pair = Int(part["id"]) is { } id ? their.FirstOrDefault(t => Int(t["id"]) == id) : null;
+                if (pair != null) PairSiblings(part["rules"], pair["rules"]);
+            }
+        }
+        if (madeFrom != null) PairSiblings(game["rules"], madeFrom["rules"]);
 
         Number(Rules(game["rules"]).ToList(), Rules(madeFrom?["rules"]).ToList());
         foreach (var path in NeedIds)
@@ -476,8 +508,11 @@ public static class VariantMerge
     /// A short print of a part as it is now, without its inner rules (they have prints of their own). It is taken
     /// from the part as the engine reads it, with every empty field left out, so the same part prints the same
     /// whether it comes from a file, from the builder or from a room: only a real change gives another print.
+    /// The order a step's parameters are written in is no change either (v0.44: the builder, a file and the AI
+    /// chat write them in different orders). <paramref name="asWritten"/> is the print as it was made before
+    /// that, order included: a variant saved then still matches the game it was saved with.
     /// </summary>
-    private static string Print(JsonObject part, string path)
+    private static string Print(JsonObject part, string path, bool asWritten = false)
     {
         var own = (JsonObject)part.DeepClone();
         if (Reads.TryGetValue(path, out var type))
@@ -494,12 +529,14 @@ public static class VariantMerge
 
         own.Remove("rules");
         own.Remove("id");
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Canonical(own, true))))[..8].ToLowerInvariant();
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Canonical(own, true, !asWritten))))[..8].ToLowerInvariant();
     }
 
     /// <param name="plain">Leave out every empty field too (false, 0, "", an empty list): a field left at nothing
     /// and a field that isn't written are the same part.</param>
-    private static string Canonical(JsonNode? node, bool plain = false)
+    /// <param name="anyOrder">A step's "parameters" are read by their id, so their order means nothing: they are
+    /// written by id here.</param>
+    private static string Canonical(JsonNode? node, bool plain = false, bool anyOrder = true, string? key = null)
     {
         switch (node)
         {
@@ -508,9 +545,12 @@ public static class VariantMerge
             case JsonObject fields:
                 return "{" + string.Join(",", fields.Where(f => f.Value != null && !(plain && Empty(f.Value)))
                     .OrderBy(f => f.Key, StringComparer.Ordinal)
-                    .Select(f => JsonSerializer.Serialize(f.Key) + ":" + Canonical(f.Value, plain))) + "}";
+                    .Select(f => JsonSerializer.Serialize(f.Key) + ":" + Canonical(f.Value, plain, anyOrder, f.Key))) + "}";
             case JsonArray list:
-                return "[" + string.Join(",", list.Select(item => Canonical(item, plain))) + "]";
+                IEnumerable<JsonNode?> items = list;
+                if (anyOrder && key == "parameters" && list.All(item => item is JsonObject o && o["id"] != null))
+                    items = list.OrderBy(item => item!["id"]!.ToJsonString(), StringComparer.Ordinal);
+                return "[" + string.Join(",", items.Select(item => Canonical(item, plain, anyOrder))) + "]";
             default:
                 return node.ToJsonString();
         }

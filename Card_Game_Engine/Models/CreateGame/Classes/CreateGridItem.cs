@@ -6,7 +6,18 @@ public class GridItem
 {
     public int Id { get; set; }
     /// <summary>Who sees the cell's cards. A cell that doesn't say is seen by everyone.</summary>
-    public GridItemVisibility Visibility { get; set; } = GridItemVisibility.Visible;
+    private GridItemVisibility? _visibility;
+
+    /// <summary>Who sees the cards here. A cell that says nothing is face up for everyone.</summary>
+    public GridItemVisibility Visibility
+    {
+        get => _visibility ?? GridItemVisibility.Visible;
+        set => _visibility = value;
+    }
+
+    /// <summary>Whether the game said who sees this cell (the checker asks for it on cells the game uses).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool VisibilitySet => _visibility.HasValue;
     public List<int> VisibleTo { get; set; } = new();
 
     /// <summary>Teams whose members see this cell (Specific visibility), besides the VisibleTo players.</summary>

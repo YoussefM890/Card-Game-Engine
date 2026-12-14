@@ -536,3 +536,17 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .play-table {
   --table-accent: color-mix(in srgb, var(--accent) 55%, var(--table-ink, #fff));
 }
+
+// Text size on the play screen (v0.42) scales a panel's body with CSS zoom. A dropdown, menu or tooltip opened
+// from inside one is a popover put next to its field, so inside the scaled box: the place and width the CDK
+// gives it in real pixels were scaled a second time, and it opened away from its field (v0.44). The popover
+// itself is set back to real size and what it shows is scaled again, so its text still follows the setting.
+.panel-body .cdk-overlay-popover,
+.widget-body .cdk-overlay-popover,
+.widget-title .cdk-overlay-popover {
+  zoom: calc(1 / var(--text-scale, 1));
+
+  > .cdk-overlay-pane > * {
+    zoom: var(--text-scale, 1);
+  }
+}

@@ -3,6 +3,7 @@ import {Component, OnDestroy, OnInit, effect, input, inject} from '@angular/core
 import {toSignal} from "@angular/core/rxjs-interop";
 import {SignalRService} from "../../services/signalr.service";
 import {TablePanelsService} from "../../services/table-panels.service";
+import {VariableChoiceService} from "../../services/variable-choice.service";
 import {Subscription} from "rxjs";
 
 import {MatCardModule} from "@angular/material/card";
@@ -108,15 +109,37 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
   }
 
   /** Game and team variable values this user may see ("Red Team: Tricks" for team values). */
-  get sharedVariables(): { label: string, display: string }[] {
-    return (this.game()?.variables ?? [])
+  get sharedVariables(): { label: string, display: string, hidden: boolean }[] {
+    const game = this.game();
+    return (game?.variables ?? [])
       .filter(v => v.scope !== VariableScopeEnum.Player)
-      .map(v => ({
-        label: v.scope === VariableScopeEnum.Team
-          ? `${this.game()?.teams?.find(t => t.id === v.ownerId)?.name ?? 'Team'}: ${v.name}`
-          : v.name,
-        display: v.display,
-      }));
+      .map(v => {
+        const label = v.scope === VariableScopeEnum.Team
+          ? `${game?.teams?.find(t => t.id === v.ownerId)?.name ?? 'Team'}: ${v.name}`
+          : v.name;
+        return {label, display: v.display, hidden: this.choice.isHidden(game?.name, label)};
+      });
+  }
+
+  // v0.44: each player picks which variables they see (their own choice, kept in the browser per game).
+  private choice = inject(VariableChoiceService);
+  /** The player is ticking which variables to see (every one is listed, with a box). */
+  choosing = false;
+  /** The hidden ones are shown for a look. */
+  showHidden = false;
+
+  /** The lines of the panel: everything while choosing; else what the player did not hide. */
+  get variableLines() {
+    const all = this.sharedVariables;
+    return this.choosing ? all : all.filter(v => !v.hidden || this.showHidden);
+  }
+
+  get hiddenCount(): number {
+    return this.sharedVariables.filter(v => v.hidden).length;
+  }
+
+  toggleHidden(label: string) {
+    this.choice.toggle(this.game()?.name, label);
   }
 
   /** The player variable values of one player that this user may see. */
