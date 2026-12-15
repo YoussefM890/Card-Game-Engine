@@ -149,7 +149,7 @@ public class ShowMessageAction : IActionHandler
     {
         var players = VariableActionParams.PlayerIds(
             RetrievalUtils.GetStringParameterValue(action.Parameters, P.Players), room, context);
-        var teams = ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(action.Parameters, P.Teams));
+        var teams = VariableActionParams.TeamIds(RetrievalUtils.GetStringParameterValue(action.Parameters, P.Teams), context);
         var formulaPlayer = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Player);
         if (players == null && teams == null && string.IsNullOrWhiteSpace(formulaPlayer)) return null;
 

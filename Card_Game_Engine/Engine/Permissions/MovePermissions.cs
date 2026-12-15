@@ -34,13 +34,22 @@ public class MovePermission
     public PermissionEffectEnum Effect { get; set; } = PermissionEffectEnum.Deny;
 
     /// <summary>The players this entry is about. Empty (with no teams) = every player.</summary>
-    public List<int> PlayerIds { get; set; } = new();
+    public Tables.RefList PlayerIds { get; set; } = new();
 
     /// <summary>Teams whose members this entry is about (teams module).</summary>
-    public List<int> TeamIds { get; set; } = new();
+    public Tables.RefList TeamIds { get; set; } = new();
 
     /// <summary>The cells it covers. Empty = every cell.</summary>
-    public List<int> Cells { get; set; } = new();
+    public Tables.RefList Cells { get; set; } = new();
+
+    /// <summary>
+    /// "For each row" (v0.45): the name of a table. When the game is loaded this part is written once for every
+    /// row, with the row's values where it names a column ([Hand]). See Engine/Tables/TableOpening.
+    /// </summary>
+    public string? Each { get; set; }
+
+    /// <summary>Set on the copies of one "for each row" line, so the checker counts them as the one line written.</summary>
+    public string? Family { get; set; }
 
     public PermissionDirectionEnum Direction { get; set; } = PermissionDirectionEnum.Both;
 
@@ -58,8 +67,13 @@ public class MovePermission
     public bool Covers(PermissionDirectionEnum direction) =>
         Direction == PermissionDirectionEnum.Both || Direction == direction;
 
+    /// <summary>The line names no player and no team: it is about everyone.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool ForEveryone => !Tables.RefLists.Names(PlayerIds) && !Tables.RefLists.Names(TeamIds);
+
+    /// <summary>By the numbers written; who a worked-out part names is decided while playing (MovePermissionEngine).</summary>
     public bool IsAbout(int player, int? team) =>
-        (PlayerIds.Count == 0 && TeamIds.Count == 0) || PlayerIds.Contains(player) ||
+        ForEveryone || PlayerIds.Contains(player) ||
         (team is { } t && TeamIds.Contains(t));
 }
 
@@ -85,6 +99,13 @@ public record MoveSource(int From, List<MoveTarget> Targets)
     /// one of these. Null for a cell where only the top card can be taken.
     /// </summary>
     public List<int>? CardIds { get; init; }
+
+    /// <summary>
+    /// As sent to a player: the takeable cards of that cell they can't see, by their place in the cell (0 = the
+    /// top card), since a card they can't see is sent without its id. Their board lets them pick one of these,
+    /// and the move names the place. Null where only the top card can be taken.
+    /// </summary>
+    public List<int>? Positions { get; init; }
 }
 
 /// <summary>
@@ -141,6 +162,39 @@ public static class MovePermissionEngine
     }
 
     /// <summary>
+    /// The legal moves as one player is told them: in a cell where any card may be taken, a card they can't see
+    /// is named by its place in the cell and not by its id (which would let them follow a card they saw earlier).
+    /// </summary>
+    public static List<MoveSource> LegalMovesFor(Room room, int? playerId) =>
+        LegalMoves(room, playerId).Select(source =>
+        {
+            if (source.CardIds == null) return source;
+            var cell = room.Grid[source.From];
+            var allowed = source.CardIds.ToHashSet();
+            var seen = new List<int>();
+            var unseen = new List<int>();
+            for (var i = 0; i < cell.Cards.Count; i++)
+            {
+                if (!allowed.Contains(cell.Cards[i].Id)) continue;
+                if (room.CanSee(cell.Cards[i], cell, playerId)) seen.Add(cell.Cards[i].Id);
+                else unseen.Add(i);
+            }
+
+            return new MoveSource(source.From, source.Targets) { CardIds = seen, Positions = unseen };
+        }).ToList();
+
+    /// <summary>
+    /// The card at a place in a cell where any card may be taken (a move that names a card the player can't
+    /// see); null when there is no such card.
+    /// </summary>
+    public static int? CardAt(Room room, int from, int position)
+    {
+        if (from < 0 || from >= room.Grid.Count) return null;
+        var cell = room.Grid[from];
+        return cell.Take == CellTakeEnum.Any && position >= 0 && position < cell.Cards.Count ? cell.Cards[position].Id : null;
+    }
+
+    /// <summary>
     /// Null when the move is allowed, else a short reason to show the player. <paramref name="cardId"/> names the
     /// card taken; it may be any card of a cell where any card may be taken, else only the top card (null = top).
     /// </summary>
@@ -190,6 +244,9 @@ public static class MovePermissionEngine
         private readonly Room? _room;
         private readonly int _player;
 
+        /// <summary>The cells of the lines whose cells are worked out, as they are for this player now.</summary>
+        private readonly Dictionary<MovePermission, IReadOnlyList<int>> _cells = new(ReferenceEqualityComparer.Instance);
+
         private Evaluator(bool denyByDefault, List<MovePermission> active, Room? room = null, int player = 0)
         {
             _denyByDefault = denyByDefault;
@@ -206,10 +263,27 @@ public static class MovePermissionEngine
 
             var team = room.GetTeamOf(player);
             var settings = room.Permissions;
+            // A line's players, teams and cells may be worked out (v0.45: "[Hand:me]", "[Dealer]"): once for
+            // this player, as the game stands now
+            ExpressionContext? formulas = null;
+            ExpressionContext Formulas() => formulas ??= new ExpressionContext(room, GameSnapshot.LiveOf(room), player);
+            string Where(MovePermission e) =>
+                string.IsNullOrWhiteSpace(e.Description) ? "A move permission" : $"Move permission \"{e.Description}\"";
+
+            bool About(MovePermission e)
+            {
+                if (e.PlayerIds.Texts.Count == 0 && e.TeamIds.Texts.Count == 0) return e.IsAbout(player, team);
+                return Tables.RefLists.Players(e.PlayerIds, Formulas(), Where(e)).Contains(player) ||
+                       (team != null && Tables.RefLists.Teams(e.TeamIds, Formulas(), Where(e)).Contains(team.Value));
+            }
+
             var active = settings.Entries
-                .Where(e => e.IsAbout(player, team) && (Expression.DecidedPerCard(e.When) || ConditionHolds(room, e, player)))
+                .Where(e => About(e) && (Expression.DecidedPerCard(e.When) || ConditionHolds(room, e, player)))
                 .ToList();
-            return new Evaluator(settings.DenyByDefault, active, room, player);
+            var evaluator = new Evaluator(settings.DenyByDefault, active, room, player);
+            foreach (var entry in active.Where(e => e.Cells.Texts.Count > 0))
+                evaluator._cells[entry] = Tables.RefLists.Cells(entry.Cells, Formulas(), Where(entry));
+            return evaluator;
         }
 
         /// <param name="taking">The card being taken (take-from decisions): what "here" card references read.</param>
@@ -219,7 +293,9 @@ public static class MovePermissionEngine
             for (var i = _active.Count - 1; i >= 0; i--)
             {
                 var entry = _active[i];
-                if (!entry.Covers(direction) || (entry.Cells.Count > 0 && !entry.Cells.Contains(cell))) continue;
+                // (a line whose cells are worked out covers those cells only, even when they come to none)
+                var cells = _cells.GetValueOrDefault(entry) ?? entry.Cells;
+                if (!entry.Covers(direction) || (Tables.RefLists.Names(entry.Cells) && !cells.Contains(cell))) continue;
                 if (_room != null && Expression.DecidedPerCard(entry.When) && !ConditionHolds(_room, entry, _player, cell, taking)) continue;
                 if (entry.Effect == PermissionEffectEnum.Deny) return new Decision(false, null);
                 var visibilities = direction == PermissionDirectionEnum.DropOnto && entry.Visibilities.Count > 0

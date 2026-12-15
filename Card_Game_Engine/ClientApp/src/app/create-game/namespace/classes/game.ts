@@ -43,6 +43,8 @@ export class Game {
   allowUndo?: boolean
   /** The creator's tests, checked when the game is simulated (Test page). */
   tests?: GameTest[]
+  /** The game's tables (v0.45): kept as written, no editor yet. */
+  tables?: any[]
 
   constructor(
     rules: Rule[],

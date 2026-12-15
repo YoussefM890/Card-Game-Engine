@@ -25,16 +25,18 @@ export enum MoveVisibilityEnum {
 export interface MovePermission {
   effect: PermissionEffectEnum;
   /** Empty (with no teams) = every player. */
-  playerIds: number[];
-  teamIds: number[];
+  playerIds: (number | string)[];
+  teamIds: (number | string)[];
   /** Empty = every cell. */
-  cells: number[];
+  cells: (number | string)[];
   direction: PermissionDirectionEnum;
   /** Optional formula; me = the player moving. */
   when?: string;
   /** Allow lines that cover dropping: the visibility choices offered there. Empty = any. */
   visibilities: number[];
   description?: string;
+  /** A table's name: the line is repeated for each of its rows (v0.45; kept as written, no editor yet). */
+  each?: string;
 }
 
 export interface MovePermissionSettings {
@@ -71,25 +73,30 @@ export const moveVisibilityOptions = [
 export function normalizePermissions(data: any): MovePermissionSettings {
   if (!data || typeof data !== 'object') return emptyPermissions();
   const list = (value: any) => Array.isArray(value) ? value.map(Number).filter(n => !isNaN(n)) : [];
+  // Who and which cells may also be text such as "[Player]" or "[Hand]": kept as written, in place
+  const mixed = (value: any) => Array.isArray(value)
+    ? value.map((v: any) => typeof v === 'string' && v.trim() && isNaN(Number(v)) ? v : Number(v))
+      .filter((v: any) => typeof v === 'string' || !isNaN(v)) : [];
   return {
     denyByDefault: !!data.denyByDefault,
     entries: (Array.isArray(data.entries) ? data.entries : []).map((e: any) => ({
       ...(Number.isInteger(e?.id) ? {id: e.id} : {}),
       effect: e?.effect === PermissionEffectEnum.Allow ? PermissionEffectEnum.Allow : PermissionEffectEnum.Deny,
-      playerIds: list(e?.playerIds),
-      teamIds: list(e?.teamIds),
-      cells: list(e?.cells),
+      playerIds: mixed(e?.playerIds),
+      teamIds: mixed(e?.teamIds),
+      cells: mixed(e?.cells),
       direction: [0, 1, 2].includes(e?.direction) ? e.direction : PermissionDirectionEnum.Both,
       when: e?.when ?? '',
       visibilities: list(e?.visibilities),
       description: e?.description ?? '',
+      ...(typeof e?.each === 'string' && e.each.trim() ? {each: e.each} : {}),
     })),
   };
 }
 
 /** The line as a sentence, for the builder: "Deny Alice taking from cells 3, 4 when [Round] < 2". */
-export function describePermission(entry: MovePermission, playerName: (id: number) => string,
-                                    teamName: (id: number) => string, cellName: (id: number) => string): string {
+export function describePermission(entry: MovePermission, playerName: (id: number | string) => string,
+                                    teamName: (id: number | string) => string, cellName: (id: number | string) => string): string {
   const effect = entry.effect === PermissionEffectEnum.Allow ? 'Allow' : 'Deny';
   const who = [...entry.playerIds.map(playerName), ...entry.teamIds.map(teamName)];
   const whoText = who.length ? who.join(', ') : 'everyone';

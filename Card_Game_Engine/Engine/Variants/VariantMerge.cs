@@ -48,7 +48,7 @@ public sealed record VariantDiff(JsonObject? Changes, JsonObject Game, List<stri
 /// - a plain value or a plain list replaces the game's ("name", a rule's "actions", "startingDeck");
 /// - an object is merged field by field ("board", "grid" and each of its cells, "permissions"); null removes a field;
 /// - the lists whose parts have an id (<see cref="Lists"/>: players, teams, variables, buttons, rules and their
-///   inner rules, permission lines, tests) are merged part by part: a part with a known id is merged field by
+///   inner rules, permission lines, tests, tables and their rows) are merged part by part: a part with a known id is merged field by
 ///   field, { "id": 4, "remove": true } takes one out, and a part with a new id is added, at the end or after
 ///   the part named by "after" ("after": "start" puts it first). "rulesOrder": [3, 1, 2] gives a whole new order;
 /// - "cells" with "width" and "height" moves cells first (<see cref="CellMoves"/>): every rule of the game that
@@ -65,6 +65,8 @@ public static class VariantMerge
     {
         ["players"] = "player", ["teams"] = "team", ["variables"] = "variable", ["manualTriggers"] = "button",
         ["rules"] = "rule", ["tests"] = "test", ["permissions.entries"] = "permission line",
+        // v0.45: a variant changes one table, and one row of it ("3 players" takes a seat's row out)
+        ["tables"] = "table", ["tables.rows"] = "row",
     };
 
     /// <summary>The lists whose parts get an id when they have none (the others always had one).</summary>
@@ -460,6 +462,14 @@ public static class VariantMerge
         Number(Rules(game["rules"]).ToList(), Rules(madeFrom?["rules"]).ToList());
         foreach (var path in NeedIds)
             Number(At(game, path).OfType<JsonObject>().ToList(), At(madeFrom, path).OfType<JsonObject>().ToList());
+
+        // Tables and their rows (v0.45)
+        var tables = At(game, "tables").OfType<JsonObject>().ToList();
+        var theirTables = At(madeFrom, "tables").OfType<JsonObject>().ToList();
+        Number(tables, theirTables);
+        foreach (var table in tables)
+            Number(At(table, "rows").OfType<JsonObject>().ToList(),
+                At(theirTables.FirstOrDefault(t => Int(t["id"]) == Int(table["id"])), "rows").OfType<JsonObject>().ToList());
         return changed;
     }
 
@@ -500,6 +510,7 @@ public static class VariantMerge
         ["players"] = typeof(Player), ["teams"] = typeof(Team), ["variables"] = typeof(VariableDefinition),
         ["manualTriggers"] = typeof(ManualTrigger), ["rules"] = typeof(Rule), ["tests"] = typeof(GameTest),
         ["permissions.entries"] = typeof(MovePermission),
+        ["tables"] = typeof(Card_Game_Engine.Engine.Tables.GameTable), ["tables.rows"] = typeof(Card_Game_Engine.Engine.Tables.TableRow),
     };
 
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
@@ -528,6 +539,7 @@ public static class VariantMerge
         }
 
         own.Remove("rules");
+        if (path == "tables") own.Remove("rows"); // a table's rows have prints of their own, like inner rules
         own.Remove("id");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Canonical(own, true, !asWritten))))[..8].ToLowerInvariant();
     }

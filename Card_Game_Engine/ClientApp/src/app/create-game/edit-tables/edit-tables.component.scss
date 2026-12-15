@@ -1,0 +1,593 @@
+:host {
+  display: block;
+}
+
+.tables-body {
+  padding: 12px 20px 0;
+  font-size: 14px;
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  .intro {
+    flex: 1;
+    margin: 0 0 12px;
+    opacity: 0.75;
+  }
+}
+
+mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 5px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.strong {
+    background: var(--accent);
+    color: var(--surface-0, #111);
+  }
+}
+
+.mini, .round {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+
+  &:hover:not(:disabled) {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  &.danger:hover {
+    color: var(--danger);
+  }
+}
+
+.round {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+}
+
+.link {
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  text-decoration: underline;
+
+  &.danger {
+    color: var(--danger);
+  }
+}
+
+.chip {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+
+  &.key {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--accent);
+  }
+
+  &.worked {
+    background: color-mix(in srgb, var(--info, #4aa3ff) 22%, transparent);
+    color: var(--info-light, #7fc0ff);
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+
+  > mat-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 36px;
+    opacity: 0.5;
+  }
+
+  p {
+    max-width: 520px;
+    margin: 0;
+    opacity: 0.8;
+  }
+}
+
+.empty-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.table-card {
+  margin-bottom: 12px;
+  padding: 10px 12px 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  &.shut {
+    padding-bottom: 10px;
+  }
+}
+
+.table-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  // What uses the table: a line of its own under the name
+  .uses {
+    flex: 1 1 100%;
+    order: 5;
+    padding-left: 36px;
+    color: var(--text-muted);
+    font-size: 12px;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .chip + .pill, .chip + .mini, .table-name + .pill, .table-name + .mini {
+    margin-left: auto;
+  }
+}
+
+input[type=text], select {
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+
+  &:hover {
+    border-color: var(--border);
+  }
+
+  &:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+}
+
+select option {
+  background: var(--surface-1, #222);
+  color: var(--text);
+}
+
+.table-name {
+  width: 150px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.grid-scroll {
+  margin-top: 10px;
+  overflow-x: auto;
+}
+
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+
+  th, td {
+    padding: 3px 4px;
+    border: 1px solid var(--border);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  th {
+    padding: 0;
+    background: var(--surface-2);
+    vertical-align: top;
+
+    &.open {
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+  }
+
+  .num, .ops {
+    width: 30px;
+    padding: 2px;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  td.own {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+}
+
+.col-head, .column-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.col-name {
+  font-weight: 700;
+}
+
+.col-formula {
+  flex: 1 1 100%;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.cell-edit {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 84px;
+
+  input, select, .many {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .many {
+    padding: 5px 8px;
+  }
+}
+
+.inherits {
+  flex: 1;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--info-light, #7fc0ff);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cell-btn {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+
+  span {
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // One cell: its picture and its name stay on one line
+  &.one {
+    flex-wrap: nowrap;
+  }
+
+  mat-icon {
+    color: var(--success, #4caf7d);
+  }
+
+  &.none {
+    color: var(--text-muted);
+  }
+
+  &:hover {
+    background: var(--surface-2);
+  }
+}
+
+.note {
+  margin: 10px 0;
+  color: var(--text-muted);
+
+  &.quiet {
+    padding-left: 10px;
+    border-left: 2px solid var(--accent);
+    font-size: 13px;
+  }
+
+  code {
+    color: var(--text);
+  }
+}
+
+.column-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+
+  label {
+    display: flex;
+    flex: 1 1 150px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: 12px;
+
+    input[type=text], select {
+      border-color: var(--border);
+      font-size: 14px;
+    }
+  }
+
+  .wide, .check {
+    flex-basis: 100%;
+  }
+
+  .check em {
+    color: var(--text-muted);
+    font-style: normal;
+  }
+}
+
+.column-ops {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 6px;
+
+  .pill {
+    margin-left: auto;
+  }
+}
+
+// With a mouse, a cell's small buttons wait until the cell is pointed at (a finger always sees them)
+@media (hover: hover) {
+  .grid td {
+    position: relative;
+  }
+
+  .grid td .cell-edit .mini {
+    position: absolute;
+    top: 50%;
+    right: 3px;
+    background: var(--surface-2);
+    opacity: 0;
+    transform: translateY(-50%);
+  }
+
+  .grid td:hover .cell-edit .mini,
+  .grid td:focus-within .cell-edit .mini {
+    opacity: 1;
+  }
+}
+
+// ---- a phone upright: one row as a card, the columns as a list ----
+.narrow {
+  padding: 10px 10px 0;
+
+  .top {
+    flex-direction: column;
+    gap: 0;
+
+    .pill {
+      margin-bottom: 10px;
+    }
+  }
+
+  .table-name {
+    flex: 1 1 90px;
+    min-width: 90px;
+  }
+
+  .uses {
+    padding-left: 0;
+  }
+}
+
+.row-card, .columns-card {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.row-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.row-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+
+  strong {
+    font-size: 17px;
+  }
+
+  span {
+    color: var(--text-muted);
+  }
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--border);
+
+  &.own .field-value {
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+}
+
+.field-name {
+  display: flex;
+  flex: 0 1 46%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+  color: var(--text-muted);
+}
+
+.field-value {
+  flex: 1;
+  min-width: 0;
+
+  input, select, .inherits, .cell-btn {
+    text-align: right;
+    justify-content: flex-end;
+  }
+}
+
+.row-actions, .columns-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.columns-head {
+  margin-top: 0;
+
+  h3 {
+    margin: 0;
+    font-size: 17px;
+  }
+}
+
+.column-line {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+
+  .col-name {
+    flex: 1;
+    font-weight: 400;
+  }
+
+  &.open .col-name {
+    color: var(--accent);
+  }
+}
+
+// ---- what is worked out while playing reads apart: a variable or formula, and who (a player, a team) ----
+.dynamic {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--var-ink, var(--accent)) 10%, transparent);
+  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+  text-align: inherit;
+  overflow-wrap: anywhere;
+}
+
+select.who-player, select.who-team, .who-players {
+  color: var(--card-ink, var(--info-light, #7fc0ff));
+  font-weight: 700;
+
+  &.none {
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+}
+
+select.who-choice {
+  font-weight: 700;
+
+  &.none {
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+}
+
+// ---- one table on the whole screen ----
+.table-card.full {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  margin: 0;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface-0, var(--surface-1, #111));
+  overflow: auto;
+}
+
+.who-players {
+  --mat-select-enabled-trigger-text-color: var(--card-ink, var(--info-light, #7fc0ff));
+}

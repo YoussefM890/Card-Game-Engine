@@ -101,10 +101,22 @@ public static class PickEngine
         var group = picks.Groups[i];
         if (group.Count >= pick.Most) return false;
         if (cell < 0 || cell >= room.Grid.Count || room.Grid[cell].Unused) return false;
-        if (pick.From.Count > 0 && !pick.From.Contains(cell)) return false;
+        if (Tables.RefLists.Names(pick.From) && !From(room, player, action, i).Contains(cell)) return false;
         if (pick.IsCell) return Holds(room, player, action, i, picks, cell, null);
         if (card == null || picks.Holds(card.Id)) return false;
         return Holds(room, player, action, i, picks, cell, card);
+    }
+
+    /// <summary>
+    /// The cells a pick takes from, for this player now: its numbers, and what is worked out (v0.45: "[Hand:me]",
+    /// a Cell variable). Empty with <see cref="Tables.RefLists.Names"/> false: any cell.
+    /// </summary>
+    public static IReadOnlyList<int> From(Room room, int player, ManualTrigger action, int i)
+    {
+        var from = action.Picks[i].From;
+        return from.Texts.Count == 0
+            ? from
+            : Tables.RefLists.Cells(from, new ExpressionContext(room, GameSnapshot.LiveOf(room), player), $"Action \"{action.Name}\", pick {i + 1} (from)");
     }
 
     /// <summary>A pick's condition for one card or cell. A broken one is reported to the host and counts as no.</summary>

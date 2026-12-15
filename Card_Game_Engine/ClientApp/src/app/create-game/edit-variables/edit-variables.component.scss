@@ -146,6 +146,26 @@
     text-align: right;
   }
 
+  .choice-counts {
+    flex: 0 1 118px;
+    min-width: 64px;
+    width: 118px;
+    padding: 8px 6px;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    opacity: 0.85;
+
+    &:focus {
+      outline: none;
+      border-bottom-color: var(--accent);
+      opacity: 1;
+    }
+  }
+
   .choice-name {
     flex: 1;
     min-width: 0;
@@ -159,6 +179,20 @@
 
     &:focus {
       border-bottom-color: var(--accent);
+    }
+  }
+}
+
+// On a phone the row is too narrow for a name and what it counts as side by side: that field goes underneath
+@media (max-width: 600px) {
+  .choice {
+    flex-wrap: wrap;
+
+    .choice-counts {
+      order: 5;
+      flex: 1 1 100%;
+      width: auto;
+      margin: 0 8px 6px 52px;
     }
   }
 }

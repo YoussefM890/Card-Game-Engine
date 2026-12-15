@@ -139,7 +139,7 @@ public class GameBroadcaster
             Teams = room.Teams,
             Modules = room.Modules.ToList(),
             Variables = VisibleVariables(room, playerId),
-            Moves = room.Grid.Count > 0 ? MovePermissionEngine.LegalMoves(room, playerId) : new(),
+            Moves = room.Grid.Count > 0 ? MovePermissionEngine.LegalMovesFor(room, playerId) : new(),
             Picking = room.Grid.Count > 0 ? Card_Game_Engine.Engine.Picks.PickEngine.View(room, playerId) : null,
             ActingPlayerIds = acting ?? ActingPlayers(room),
             BotPlayerIds = room.Bots.Select(b => b.PlayerId).ToList(),

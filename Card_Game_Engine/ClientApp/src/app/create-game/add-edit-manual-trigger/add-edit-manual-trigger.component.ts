@@ -1,3 +1,4 @@
+import {EachRowComponent} from '../../_reusable-components/each-row/each-row.component';
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {Component, OnInit, inject, DestroyRef} from '@angular/core';
 import {
@@ -58,7 +59,7 @@ const NEW_CARDS = 'new-cards';
 const NEW_CELL = 'new-cell';
 @Component({
   selector: 'app-add-edit-button',
-  imports: [FormulaInkDirective,
+  imports: [FormulaInkDirective, EachRowComponent,
     MatTable,
     ReactiveFormsModule,
     MatFormField,
@@ -169,6 +170,37 @@ export class AddEditManualTriggerComponent implements OnInit {
       alwaysConfirm: [alwaysConfirm === true],
     });
     return this.fb.group(group);
+  }
+
+  /** The entries of a list that are text such as "[Player]" (kept as written, shown as their own text). */
+  textEntries(list: any): string[] {
+    return (Array.isArray(list) ? list : []).filter((v: any) => typeof v === 'string');
+  }
+
+  /** A pick's "from" text as a list: whole numbers as numbers, anything else (such as "[Hand]") as written. */
+  private parseFrom(text: string): (number | string)[] {
+    const out: (number | string)[] = [];
+    // (a comma inside ( ) or [ ] belongs to a formula, e.g. "max([Hand:me], 3)")
+    const parts: string[] = [];
+    let depth = 0, start = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (c === '(' || c === '[') depth++;
+      else if (c === ')' || c === ']') depth--;
+      else if (c === ',' && depth <= 0) {
+        parts.push(text.slice(start, i));
+        start = i + 1;
+      }
+    }
+    parts.push(text.slice(start));
+    for (const part of parts.map(t => t.trim()).filter(t => t)) {
+      if (!isNaN(Number(part))) {
+        if (Number.isInteger(Number(part)) && !out.includes(Number(part))) out.push(Number(part));
+      } else if (!out.includes(part)) {
+        out.push(part);
+      }
+    }
+    return out;
   }
 
   private createPickGroup(p: any = {}): FormGroup {
@@ -368,7 +400,10 @@ export class AddEditManualTriggerComponent implements OnInit {
     this.dialog.open(PositionsSelectorModalComponent, {
       data: {positions: CsvToIntSet(String(from.value ?? ''))}
     }).afterClosed().subscribe((cells?: string) => {
-      if (cells !== undefined && cells !== null) from.setValue(cells.split(',').filter(c => c !== '').join(', '));
+      if (cells === undefined || cells === null) return;
+      // The parts that are worked out ("[Hand:me]") can't be shown on the board: they stay, in front
+      const written = this.parseFrom(String(from.value ?? '')).filter(part => typeof part === 'string');
+      from.setValue([...written, ...cells.split(',').filter(c => c !== '')].join(', '));
     });
   }
 
@@ -380,7 +415,7 @@ export class AddEditManualTriggerComponent implements OnInit {
     const {startsWith, picks, readyWhen, alwaysConfirm, ...rest} = value;
     const action = {
       startsWith, readyWhen, alwaysConfirm,
-      picks: (picks ?? []).map((p: any) => ({...p, from: [...CsvToIntSet(String(p.from ?? ''))]})),
+      picks: (picks ?? []).map((p: any) => ({...p, from: this.parseFrom(String(p.from ?? ''))})),
     };
     return {...rest, ...compactActionFields(action, this.variables)};
   }

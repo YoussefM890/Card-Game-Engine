@@ -3,6 +3,7 @@ import {Appearance} from "../../shared/services/theme.service";
 import {normalizeCardColumns} from "../namespace/classes/card-columns";
 import {normalizePictures} from "../namespace/classes/card-pictures";
 import {normalizePermissions} from "../namespace/classes/move-permission";
+import {PerspectiveEnum} from "../namespace/enums/perspective.enum";
 import {FormArray, FormBuilder, FormControl, FormGroup} from "@angular/forms";
 import {Subject} from "rxjs";
 
@@ -154,6 +155,8 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   form.get('board')?.setValue(normalizeBoard(data.board));
   form.get('allowUndo').setValue(data.allowUndo === true);
   form.get('tests').setValue(Array.isArray(data.tests) ? data.tests.filter(t => typeof t?.formula === 'string') : []);
+  // v0.45: the game's tables are kept exactly as written (none = no field, so a game without tables is unchanged)
+  setTables(form, fb, data.tables);
   // v0.43: the game's variants travel with it (each holds only what differs from the game)
   if (!sameGame) {
     form.get('variants')?.setValue(Array.isArray(data.variants) ? data.variants.filter(v => v && typeof v.id === 'string' && v.id) : []);
@@ -167,6 +170,18 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   startingDeckArray.updateValueAndValidity({emitEvent: true});
   manualTriggersArray.updateValueAndValidity({emitEvent: true});
   if (!sameGame) gameLoaded.next();
+}
+
+/** The game's tables live in one control that exists only while the game has tables. */
+export function setTables(form: FormGroup, fb: FormBuilder, tables: any) {
+  const has = Array.isArray(tables) && tables.length > 0;
+  const control = form.get('tables');
+  if (has) {
+    const copy = JSON.parse(JSON.stringify(tables));
+    if (control) control.setValue(copy); else form.addControl('tables', fb.control(copy));
+  } else if (control) {
+    form.removeControl('tables');
+  }
 }
 
 /**
@@ -218,9 +233,18 @@ function createParameterFormGroup(fb: FormBuilder, parameter: any): FormGroup {
   });
 }
 
+/**
+ * "each": the name of a table whose rows a rule, step, button, permission line or test runs once for. Kept as
+ * written, and only when there is one, so a part without it comes out as before.
+ */
+export function eachField(part: any): { each?: string } {
+  return typeof part?.each === 'string' && part.each.trim() ? {each: part.each} : {};
+}
+
 function createActionFormGroup(fb: FormBuilder, action: any): FormGroup {
   return fb.group({
     id: action.id,
+    ...eachField(action),
     parameters: fb.array((action.parameters ?? []).map(param => createParameterFormGroup(fb, param)))
   });
 }
@@ -238,6 +262,7 @@ function createRuleFormGroup(fb: FormBuilder, rule: any): FormGroup {
     ...(Number.isInteger(rule.id) ? {id: rule.id} : {}),
     description: rule.description ?? '',
     finishFirst: !!rule.finishFirst,
+    ...eachField(rule),
     triggers: fb.array((rule.triggers ?? []).map(trigger => createTriggerFormGroup(fb, trigger))),
     actions: fb.array((rule.actions ?? []).map(action => createActionFormGroup(fb, action))),
     rules: fb.array((rule.rules ?? []).map(subRule => createRuleFormGroup(fb, subRule)))
@@ -264,7 +289,9 @@ function createManualTriggerFormGroup(fb: FormBuilder, trigger: any, variables: 
     id: trigger.id,
     name: trigger.name,
     description: trigger.description,
+    // (a list entry may be text such as "[Player]": kept as written)
     visibleTo: fb.array(trigger.visibleTo || []),
+    ...eachField(trigger),
     availableWhen: trigger.availableWhen ?? '',
     shownWhen: trigger.shownWhen ?? '',
     whenUnavailable: trigger.whenUnavailable ?? 0,
@@ -302,7 +329,9 @@ export function compactPick(pick: any, variables: any[] = []): any {
     ? NaN : Number(pick.variable);
   if (Number.isInteger(variable)) out.variable = variable;
   const isCell = (variables ?? []).some((v: any) => Number(v?.id) === variable && Number(v?.type) === 6);
-  const from = (Array.isArray(pick?.from) ? pick.from : []).map(Number).filter(Number.isInteger);
+  // A source may be text such as "[Hand]" (kept as written, in place); anything else must be a whole number
+  const from = (Array.isArray(pick?.from) ? pick.from : [])
+    .map((f: any) => typeof f === 'string' && f.trim() && isNaN(Number(f)) ? f : Number(f)).filter((f: any) => typeof f === 'string' || Number.isInteger(f));
   if (from.length) out.from = from;
   const which = String(pick?.which ?? '').trim();
   if (which) out.which = which;
@@ -325,7 +354,8 @@ function createPlayerFormGroup(fb: FormBuilder, player: any): FormGroup {
     id: player.id,
     role: player.role,
     description: player.description,
-    perspective: player.perspective,
+    // (a file that leaves it out means the bottom seat, as the engine reads it; null would not load there)
+    perspective: player.perspective ?? PerspectiveEnum.Bottom,
     teamId: player.teamId ?? null,
   });
 }

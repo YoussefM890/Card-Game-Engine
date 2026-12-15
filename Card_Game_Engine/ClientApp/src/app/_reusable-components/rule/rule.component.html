@@ -10,6 +10,8 @@
     <textarea [placeholder]="inner() ? 'Inner rule (optional note)' : 'Name this rule (optional)'" aria-label="Rule description"
               cdkTextareaAutosize class="rule-description"
               formControlName="description" rows="1"></textarea>
+    <!-- v0.45: written once, run for every row of a table (engine: Rule.Each) -->
+    <app-each-row [group]="ruleForm()" [quiet]="collapsed || inner()"></app-each-row>
     @if (!inner()) {
       <!-- Finish this rule before others react (engine: Rule.FinishFirst) -->
       <button (click)="toggleFinishFirst()" [attr.aria-pressed]="finishFirst" [class.on]="finishFirst"
@@ -20,6 +22,10 @@
       </button>
     }
   </div>
+
+  @if (!collapsed) {
+    <app-each-row [group]="ruleForm()" [note]="true"></app-each-row>
+  }
 
   @if (collapsed) {
     <button (click)="collapsed = false" class="summary" type="button"><app-formula-text [text]="summary"></app-formula-text></button>

@@ -1430,7 +1430,8 @@
       "unused": false,
       "mergeTo": 28,
       "layout": "fan",
-      "take": "any"
+      "take": "any",
+      "reorder": true
     },
     "1": {
       "id": 1,
@@ -1478,7 +1479,8 @@
       "unused": false,
       "mergeTo": 34,
       "layout": "fan",
-      "take": "any"
+      "take": "any",
+      "reorder": true
     },
     "8": {
       "id": 8,
@@ -1590,7 +1592,8 @@
       "unused": false,
       "mergeTo": 40,
       "layout": "fan",
-      "take": "any"
+      "take": "any",
+      "reorder": true
     },
     "41": {
       "id": 41,

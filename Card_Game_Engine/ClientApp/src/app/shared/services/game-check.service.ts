@@ -89,6 +89,10 @@ export class GameCheckService {
 
   static readonly FIX_INTRO = "The app's game checker found these problems:";
 
+  /** Asked at the end of every fix request: a model that reasons in its reply writes the game several times and runs out of room. */
+  static readonly ANSWER_ONCE = 'Work it out silently: no reasoning, no drafts, no "let me check". ' +
+    'Reply with at most five short lines saying what you changed, then the JSON exactly once.';
+
   static fixRequest(checks: GameCheck[], ending = 'Please fix them (ignore any that are intended for this game) and send the complete corrected game.',
                     more: string[] = []): string {
     const lines = checks
@@ -96,7 +100,7 @@ export class GameCheckService {
       .concat(checks.filter(c => c.severity === CheckSeverityEnum.Tip))
       .map(c => `- ${CheckSeverityEnum[c.severity]}: ${c.message}`)
       .concat(more.map(line => `- ${line}`)); // what else the app found (bot games that did not end)
-    return `${GameCheckService.FIX_INTRO}\n${lines.join('\n')}\n${ending}`;
+    return `${GameCheckService.FIX_INTRO}\n${lines.join('\n')}\n${ending}\n${GameCheckService.ANSWER_ONCE}`;
   }
 
   private get apiBase(): string {

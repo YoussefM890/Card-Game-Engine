@@ -17,7 +17,11 @@ public static class PickCells
     /// The numbers the setting stands for, in order: cell numbers, and the numbers of Cards variables
     /// (<see cref="CardLists.IsNumber"/>) for the cards they name. Throws ArgumentException with a readable message.
     /// </summary>
-    public static List<int> Resolve(string? text, ExpressionContext formulas, string label)
+    /// <param name="nothingYet">
+    /// What a part gives that names a variable holding nothing yet: false = an error (a step needs its cells now),
+    /// true = no cell (a list read as the game stands, v0.45).
+    /// </param>
+    public static List<int> Resolve(string? text, ExpressionContext formulas, string label, bool nothingYet = false)
     {
         var result = new List<int>();
         foreach (var part in Parts(text ?? ""))
@@ -30,7 +34,11 @@ public static class PickCells
 
             try
             {
-                result.Add((int)Math.Round(Expression.Evaluate(part, formulas).AsNumber()));
+                // A table's column gives every row's cell ([Hand]); anything else its one number
+                result.AddRange(Expression.EvaluateMany(part, formulas).Select(v => (int)Math.Round(v.AsNumber())));
+            }
+            catch (NothingYetException) when (nothingYet)
+            {
             }
             catch (ExpressionException e)
             {
@@ -45,9 +53,9 @@ public static class PickCells
     /// A setting that takes cells only (Shuffle Deck, Sort Cards): cell numbers, a Cell variable or
     /// from([Played]). A Cards variable is refused with a readable message.
     /// </summary>
-    public static List<int> Cells(string? text, ExpressionContext formulas, string label)
+    public static List<int> Cells(string? text, ExpressionContext formulas, string label, bool nothingYet = false)
     {
-        var numbers = Resolve(text, formulas, label);
+        var numbers = Resolve(text, formulas, label, nothingYet);
         if (numbers.FirstOrDefault(CardLists.IsNumber) is var cards && cards != 0)
             throw new ArgumentException($"{label} takes cells, and \"{text}\" names cards. " + CellHint(formulas, cards));
         return numbers;

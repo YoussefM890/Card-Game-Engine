@@ -17,4 +17,6 @@ export interface GameTest {
   name: string;
   kind: GameTestKindEnum;
   formula: string;
+  /** A table's name: the test runs once for each of its rows (kept as written, no editor yet). */
+  each?: string;
 }

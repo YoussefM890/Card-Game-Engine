@@ -51,6 +51,9 @@
               @for (player of data.players; track player.id) {
                 <mat-option [value]="player.id">{{ player.role }}</mat-option>
               }
+              @for (text of textEntries(entry.playerIds); track text) {
+                <mat-option [value]="text">{{ text }}</mat-option>
+              }
             </mat-select>
             @if (!entry.playerIds.length && !entry.teamIds.length) {
               <mat-hint>Nobody picked = everyone</mat-hint>
@@ -63,6 +66,9 @@
               <mat-select [(ngModel)]="entry.teamIds" multiple>
                 @for (team of data.teams; track team.value) {
                   <mat-option [value]="team.value">{{ team.display }}</mat-option>
+                }
+                @for (text of textEntries(entry.teamIds); track text) {
+                  <mat-option [value]="text">{{ text }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -93,6 +99,8 @@
             <input appFormulaInk [(ngModel)]="entry.when" matInput placeholder="e.g. [Current] <> me">
             <mat-hint>A formula; me = the player moving, here = the cell (e.g. [Suit:here]). Empty = always.</mat-hint>
           </mat-form-field>
+
+          <app-each-row [(value)]="entry.each" once="One line"></app-each-row>
 
           @if (showsVisibilities(entry)) {
             <mat-form-field appearance="fill">

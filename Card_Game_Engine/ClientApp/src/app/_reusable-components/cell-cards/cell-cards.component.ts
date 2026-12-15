@@ -36,7 +36,7 @@ interface PlacedCard {
       <div class="placed" [attr.data-card-id]="item.card.id || null" [attr.data-top]="item.index === 0 ? '' : null"
            [attr.data-rotate]="item.place.rotate" [class.reordering]="reordering().has(item.card.id ?? 0)"
            [class.pickable]="isPickable(item)" [class.not-pickable]="isNotPickable(item)"
-           [class.picked]="picked() !== null && picked() === item.card.id"
+           [class.picked]="isPicked(item)"
            [class.chosen]="chosenOrder(item) !== null"
            [class.can-drag]="canDrag(item)" [class.dragged]="dragged(item)"
            [style.left.px]="left(item)" [style.top.px]="top(item)"
@@ -54,7 +54,7 @@ interface PlacedCard {
     }
     @if (shownFully(); as item) {
       <div class="shown-fully" [class.pickable]="isPickable(item)" [class.not-pickable]="isNotPickable(item)"
-           [class.picked]="picked() !== null && picked() === item.card.id"
+           [class.picked]="isPicked(item)"
            [class.chosen]="chosenOrder(item) !== null"
            [style.left.px]="item.place.x - item.place.width / 2" [style.top.px]="item.place.y - item.place.height / 2"
            [style.width.px]="item.place.width" [style.height.px]="item.place.height"
@@ -84,6 +84,10 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   readonly pickable = input<Set<number> | null>(null);
   /** The card picked up from this cell, if any. */
   readonly picked = input<number | null>(null);
+  /** The same for a card the viewer can't see (it has no id): its place in the cell. */
+  readonly pickedIndex = input<number | null>(null);
+  /** Cards the viewer can't see but may take, by their place in the cell (another player's fanned hand). */
+  readonly takeable = input<Set<number> | null>(null);
   /** How many squares of the board the cell spans (a merged cell), and which way its cards face. */
   readonly span = input<{ cols: number, rows: number }>({cols: 1, rows: 1});
   readonly facing = input<Facing>('up');
@@ -267,7 +271,12 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   isPickable(item: PlacedCard): boolean {
-    return (!!item.card.id && !!this.pickable()?.has(item.card.id)) || !!this.glow()?.has(item.index);
+    return (!!item.card.id && !!this.pickable()?.has(item.card.id)) || !!this.glow()?.has(item.index) ||
+      (!item.card.id && !!this.takeable()?.has(item.index));
+  }
+
+  isPicked(item: PlacedCard): boolean {
+    return item.card.id ? this.picked() === item.card.id : this.pickedIndex() !== null && this.pickedIndex() === item.index;
   }
 
   /** Dimmed: a cell where single cards may be taken, and this one may not (and nothing else makes it clickable). */

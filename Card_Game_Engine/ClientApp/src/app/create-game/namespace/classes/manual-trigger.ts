@@ -31,7 +31,7 @@ export class CardPick {
   /** The id of the Cards variable (the player picks cards) or Cell variable (the player picks a cell) it fills. */
   variable?: number | null;
   /** The cells to pick from; empty = any cell. */
-  from?: number[];
+  from?: (number | string)[];
   /** A condition per card (or cell): `here` is the one being clicked. Empty = any. */
   which?: string | null;
   /** Cards only: at least this many (default 1). */
@@ -48,7 +48,10 @@ export class ManualTrigger {
   id: number;
   name: string;
   description: string;
-  visibleTo: number[];
+  /** Player ids; text such as "[Player]" is kept as written. */
+  visibleTo: (number | string)[];
+  /** A table's name: the button is made once for each of its rows (kept as written, no editor yet). */
+  each?: string;
   /** Formula that must hold for the button to work, e.g. "[Current] = me". Empty = always. */
   availableWhen?: string | null;
   /** Optional: the button is only shown while this formula is true (e.g. [Phase] = Bidding). */

@@ -238,6 +238,26 @@ public class Room
     /// <summary>A rule's place in the game as the builder numbers it: "15", "15.9" (null for a rule not in the game).</summary>
     public string? RulePath(Rule rule) => _rulePaths.GetValueOrDefault(rule);
 
+    private Dictionary<Rule, string> _ruleNumbers = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// A rule's number in the game file, for telling people about it. The same as its path, except for the
+    /// copies of a rule written once for each row of a table (v0.45): they all carry the number of that one rule.
+    /// </summary>
+    public string? RuleNumber(Rule rule) => _ruleNumbers.GetValueOrDefault(rule) ?? RulePath(rule);
+
+    private IEnumerable<(Rule Rule, string Number)> FileNumbers(List<Rule> rules, string prefix)
+    {
+        var number = 0;
+        for (var i = 0; i < rules.Count; i++)
+        {
+            if (i == 0 || string.IsNullOrEmpty(rules[i].Family) || rules[i].Family != rules[i - 1].Family) number++;
+            yield return (rules[i], prefix + number);
+            foreach (var inner in FileNumbers(rules[i].Rules ?? new(), prefix + number + "."))
+                yield return inner;
+        }
+    }
+
     /// <summary>Every rule with its path, in order, inner rules after their rule.</summary>
     public IEnumerable<(Rule Rule, string Path)> AllRules()
     {
@@ -353,8 +373,22 @@ public class Room
         return null;
     }
 
-    private List<string> LoadPlain(global::CreateGame createGame)
+    /// <summary>The loaded game's own tables (v0.45; none: an empty list), as formulas read them.</summary>
+    public Card_Game_Engine.Engine.Tables.GameTables Tables
     {
+        get => _tables ??= new Card_Game_Engine.Engine.Tables.GameTables(null, this);
+        private set => _tables = value;
+    }
+
+    private Card_Game_Engine.Engine.Tables.GameTables? _tables;
+
+    private List<string> LoadPlain(global::CreateGame file)
+    {
+        // "For each row" parts are opened out into ordinary ones; the room keeps the game as it was sent
+        var (createGame, openingProblems) = Card_Game_Engine.Engine.Tables.TableOpening.Open(file);
+        // A choice whose number is a formula (v0.45): worked out for the players this way to play has
+        openingProblems.AddRange(Card_Game_Engine.Engine.Variables.OptionNumbers.WorkOut(createGame));
+
         // Another game in the room: the options chosen for the last one mean nothing to it.
         if (SavedGame != null && (createGame.Name ?? "").Trim() != (SavedGame.Name ?? "").Trim()) Options.Clear();
 
@@ -395,7 +429,8 @@ public class Room
         RuleService.Current = null;
         EndTitle = null;
         EndText = null;
-        SavedGame = createGame;
+        SavedGame = file;
+        Tables = new Card_Game_Engine.Engine.Tables.GameTables(createGame.Tables, this);
         _reportedProblems.Clear();
         PendingProblems.Clear();
         Notes.Clear();
@@ -403,7 +438,8 @@ public class Room
         Appearance = createGame.Appearance;
         Board = createGame.Board;
         // Kept as cleaned, so a restart or the host's reload gets the same pictures back
-        createGame.Pictures = Pictures = Card_Game_Engine.Engine.Appearance.GamePictures.Clean(createGame.Pictures, setupProblems);
+        file.Pictures = createGame.Pictures = Pictures = Card_Game_Engine.Engine.Appearance.GamePictures.Clean(createGame.Pictures, setupProblems);
+        setupProblems.AddRange(openingProblems);
         FormulaNames = Expression.MultiWordNames(Players, Teams, Variables.Concat(Columns.All));
         ResetVariables();
         (CardValues, var problems) = CardValueTable.Build(this);
@@ -761,12 +797,12 @@ public class Room
         // Copies, each saying whether the button works for this player right now. Buttons not shown right now
         // (Shown when is false) and buttons set to hide while unavailable are left out, so the player never sees them.
         return ManualTriggers
-            .Where(t => t.VisibleTo.Contains(playerId) && IsManualTriggerShown(t, playerId))
+            .Where(t => IsManualTriggerFor(t, playerId) && IsManualTriggerShown(t, playerId))
             .Select(t => new ManualTrigger
             {
-                Id = t.Id, Name = t.Name, Description = t.Description, VisibleTo = t.VisibleTo,
+                Id = t.Id, Name = t.Name, Description = t.Description, VisibleTo = WorkedOut(t, playerId),
                 AvailableWhen = t.AvailableWhen, ShownWhen = t.ShownWhen, WhenUnavailable = t.WhenUnavailable,
-                BotsPress = t.BotsPress, StartsWith = t.StartsWith, Picks = t.Picks, ReadyWhen = t.ReadyWhen,
+                BotsPress = t.BotsPress, StartsWith = t.StartsWith, Picks = WorkedOutPicks(t, playerId), ReadyWhen = t.ReadyWhen,
                 AlwaysConfirm = t.AlwaysConfirm,
                 Available = IsManualTriggerAvailable(t, playerId),
             })
@@ -775,12 +811,39 @@ public class Room
     }
 
     /// <summary>
+    /// Whether a button is one of this player's: they are in its "visible to", by number or worked out (v0.45:
+    /// "[Dealer]", a table's column).
+    /// </summary>
+    public bool IsManualTriggerFor(ManualTrigger trigger, int playerId) =>
+        trigger.VisibleTo.Contains(playerId) ||
+        (trigger.VisibleTo.Texts.Count > 0 && WorkedOut(trigger, playerId).Contains(playerId));
+
+    private Card_Game_Engine.Engine.Tables.RefList WorkedOut(ManualTrigger trigger, int playerId) =>
+        trigger.VisibleTo.Texts.Count == 0
+            ? trigger.VisibleTo
+            : new(Card_Game_Engine.Engine.Tables.RefLists.Players(trigger.VisibleTo,
+                new ExpressionContext(this, GameSnapshot.LiveOf(this), playerId), $"Button \"{trigger.Name}\" (visible to)"));
+
+    /// <summary>A player action's picks as this player gets them: where a pick is from as numbers only.</summary>
+    private List<CardPick> WorkedOutPicks(ManualTrigger trigger, int playerId)
+    {
+        if (trigger.Picks.All(p => p.From.Texts.Count == 0)) return trigger.Picks;
+        return trigger.Picks.Select((pick, i) =>
+        {
+            if (pick.From.Texts.Count == 0) return pick;
+            var copy = pick.Copy();
+            copy.From = new(Card_Game_Engine.Engine.Picks.PickEngine.From(this, playerId, trigger, i));
+            return copy;
+        }).ToList();
+    }
+
+    /// <summary>
     /// Whether a button may be pressed by a player now: it is visible to them and its "available when"
     /// formula holds ("me" = that player). A broken formula is reported to the host and leaves the button usable.
     /// </summary>
     public bool IsManualTriggerAvailable(ManualTrigger trigger, int playerId)
     {
-        if (!Started || Ended || IsPaused || !trigger.VisibleTo.Contains(playerId) || !IsManualTriggerShown(trigger, playerId))
+        if (!Started || Ended || IsPaused || !IsManualTriggerFor(trigger, playerId) || !IsManualTriggerShown(trigger, playerId))
             return false;
         if (string.IsNullOrWhiteSpace(trigger.AvailableWhen)) return true;
         try
@@ -816,6 +879,8 @@ public class Room
         Rules.Clear();
         Rules.AddRange(newRules);
         _rulePaths = AllRules().ToDictionary(r => r.Rule, r => r.Path,
+            (IEqualityComparer<Rule>)ReferenceEqualityComparer.Instance);
+        _ruleNumbers = FileNumbers(Rules, "").ToDictionary(r => r.Rule, r => r.Number,
             (IEqualityComparer<Rule>)ReferenceEqualityComparer.Instance);
     }
 

@@ -269,7 +269,7 @@ export class EditVariablesComponent {
     const options = this.options(variable);
     const ids = options.value.map((o: any) => o.id);
     const id = ids.length > 0 ? Math.max(...ids) + 1 : 1;
-    options.push(this.fb.group({id: [id], name: ['Choice ' + id, Validators.required]}));
+    options.push(this.fb.group({id: [id], name: ['Choice ' + id, Validators.required], counts: ['']}));
   }
 
   removeOption(variable: AbstractControl, index: number) {
@@ -336,6 +336,14 @@ export class EditVariablesComponent {
     const variables = this.variablesArray.controls.map(control => {
       const v = control.value;
       const result: VariableDefinition = {...v};
+      // What a choice counts as: a whole number, or a formula worked out when the game is loaded
+      result.options = (v.options ?? []).map((o: any) => {
+        const counts = String(o.counts ?? '').trim();
+        return {
+          id: o.id, name: o.name,
+          ...(/^-?\d+$/.test(counts) ? {number: Number(counts)} : counts ? {formula: counts} : {}),
+        };
+      });
       delete result.askAtStart;
       delete result.choices;
       delete result.min;
@@ -364,8 +372,9 @@ export class EditVariablesComponent {
       choices: [(v.choices ?? []).join(', ')],
       min: [v.min ?? ''],
       max: [v.max ?? ''],
+      // (counts: what the choice counts as, a number or a formula such as 100 / players(); see save())
       options: this.fb.array((v.options ?? []).map(o =>
-        this.fb.group({id: [o.id], name: [o.name, Validators.required]}))),
+        this.fb.group({id: [o.id], name: [o.name, Validators.required], counts: [o.formula?.trim() || (o.number ?? '')]}))),
       visibility: this.fb.group({
         audiences: [v.visibility?.audiences ?? [AudienceEnum.All]],
         playerIds: [v.visibility?.playerIds ?? []],

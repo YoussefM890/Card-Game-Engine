@@ -71,8 +71,10 @@ export class GridComponent implements OnInit {
   readonly plates = input(false);
   /** Play grids: per cell where any card may be taken, the cards the viewer may pick now. */
   readonly pickableCards = input<Map<number, Set<number>> | null>(null);
+  /** The same for cards the viewer can't see: their places in the cell. */
+  readonly pickablePositions = input<Map<number, Set<number>> | null>(null);
   /** Play grids: the single card picked up from a cell where any card may be taken. */
-  readonly pickedCard = input<{ cell: number, cardId: number } | null>(null);
+  readonly pickedCard = input<{ cell: number, cardId: number, index?: number } | null>(null);
   /**
    * Play grids, player actions (v0.38): per cell, the places of the cards that glow (0 = the top card, so a pile's
    * card is place 0). They look like cards that can be picked up.

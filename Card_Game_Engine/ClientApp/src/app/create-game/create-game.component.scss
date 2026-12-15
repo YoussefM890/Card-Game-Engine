@@ -466,6 +466,11 @@
 // ---------- import / dialog pages ----------
 .section-page {
   max-width: 1100px;
+
+  // A table is as wide as its columns: it gets the whole page
+  &.whole-width {
+    max-width: none;
+  }
 }
 
 .import-page {

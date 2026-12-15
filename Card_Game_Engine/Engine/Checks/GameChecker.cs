@@ -24,7 +24,7 @@ public record GameCheck(CheckSeverityEnum Severity, string Message);
 /// removed ids, positions, players, formulas, private cells, board symmetry and tidiness. New checks are
 /// added as methods called from <see cref="Check"/>.
 /// </summary>
-public static class GameChecker
+public static partial class GameChecker
 {
     private const int MaxPlayers = 6;
     private const int MaxButtons = 20;
@@ -63,10 +63,18 @@ public static class GameChecker
     private static List<GameCheck> CheckOne(CreateGame game)
     {
         var checks = new List<GameCheck>();
+        // Parts written for each row of a table (v0.45) are checked as the rules they become, row by row
+        var (opened, notOpened, notes) = Tables.TableOpening.OpenWithNotes(game);
+        checks.AddRange(notOpened.Select(p => new GameCheck(CheckSeverityEnum.Error, p)));
+        checks.AddRange(notes.Select(n => new GameCheck(CheckSeverityEnum.Tip, n)));
+        game = opened;
+        checks.AddRange(OptionNumbers.WorkOut(game).Select(p => new GameCheck(CheckSeverityEnum.Error, p)));
         Models.CreateGame.Classes.ManualTrigger.TypePicks(game.ManualTriggers, game.Variables);
         var context = new Context(game);
 
         CheckLimits(context, checks);
+        CheckTables(context, checks);
+        CheckFixedLists(context, checks);
         CheckCardVariables(context, checks);
         foreach (var (rule, path, picks) in context.AllRulesWithPicks())
         {
@@ -132,6 +140,28 @@ public static class GameChecker
                 .ToHashSet();
             FormulaNames = Expression.MultiWordNames(game.Players ?? new(), game.Teams ?? new(),
                 (game.Variables ?? new()).Concat(Columns.All));
+            ColumnNames = (game.Tables ?? new())
+                .SelectMany(t => t.Columns.SelectMany(col => new[] { col.Name.Trim(), $"{t.Name.Trim()}.{col.Name.Trim()}" }))
+                .Select(n => n.ToLowerInvariant()).ToHashSet();
+        }
+
+        /// <summary>The names formulas read the game's tables by (v0.45): "hand" and "seats.hand", lower case.</summary>
+        public HashSet<string> ColumnNames { get; }
+
+        /// <summary>
+        /// The table column a name means: "Seats.Hand", or "Hand" when one table has it (the table whose cell
+        /// is being checked first). Null: no table has it, or two do.
+        /// </summary>
+        public (Tables.GameTable Table, Tables.TableColumn Column)? Column(string name, Tables.GameTable? first = null)
+        {
+            var tables = Game.Tables ?? new();
+            name = name.Trim();
+            var dot = name.IndexOf('.');
+            if (dot > 0 && tables.FirstOrDefault(t => string.Equals(t.Name.Trim(), name[..dot].Trim(), StringComparison.OrdinalIgnoreCase)) is { } named)
+                return named.Column(name[(dot + 1)..]) is { } column ? (named, column) : null;
+            if (first?.Column(name) is { } own) return (first, own);
+            var found = tables.Where(t => t.Column(name) != null).ToList();
+            return found.Count == 1 ? (found[0], found[0].Column(name)!) : null;
         }
 
         /// <summary>The game's default card variables (Rank, Suit, Color) with its changes.</summary>
@@ -163,10 +193,13 @@ public static class GameChecker
         {
             IEnumerable<(Rule, string)> Walk(List<Rule>? rules, string prefix)
             {
+                // The copies of one rule written for each row count as the one rule it is in the game file
+                var number = 0;
                 for (var i = 0; i < (rules?.Count ?? 0); i++)
                 {
                     var rule = rules![i];
-                    var path = $"{prefix}{i + 1}";
+                    if (i == 0 || string.IsNullOrEmpty(rule.Family) || rule.Family != rules[i - 1].Family) number++;
+                    var path = $"{prefix}{number}";
                     var name = string.IsNullOrWhiteSpace(rule.Description) ? $"Rule {path}" : $"Rule {path} ({rule.Description})";
                     yield return (rule, name);
                     foreach (var inner in Walk(rule.Rules, path + "."))
@@ -566,11 +599,11 @@ public static class GameChecker
             {
                 // A rule action's cells can be worked out (v0.38): a Cell variable, from([Played]), any formula giving
                 // a cell. Move Cards' From and Turn Cards' At also take Cards variables ([Taken]).
-                var worksOut = definition is ActionDefinition;
+                var worksOut = definition is ActionDefinition || def.TakesSeveral;
                 var takesCards = (definition.Key == "moveCard" && def.Key.StartsWith("from")) || definition.Key == "turnCards";
                 CheckPositions(c, name, def.Display, value, checks, worksOut, takesCards);
                 // "To Position" takes one cell; several go in "To Positions".
-                if (def.Type != ParameterTypeEnum.Positions && PickCells.Parts(value).Count > 1)
+                if (def.Type != ParameterTypeEnum.Positions && !def.TakesSeveral && PickCells.Parts(value).Count > 1)
                 {
                     var several = definition.Parameters.FirstOrDefault(p =>
                         p.Type == ParameterTypeEnum.Positions && def.CannotBeUsedWith.Contains(p.Id));
@@ -615,7 +648,24 @@ public static class GameChecker
                     continue;
                 }
 
-                CheckFormula(c, name, part, checks);
+                // A formula of only written numbers is as fixed as a number (v0.45)
+                if (Expression.FixedNumber(part) is { } worked)
+                {
+                    if (worked < 0 || worked >= c.CellCount)
+                        checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" uses cell {worked} ({part}), outside the board."));
+                    else
+                        c.ReferencedCells.Add((int)worked);
+                    continue;
+                }
+
+                CheckFormula(c, name, part, checks, listPlace: true);
+                // A column of a table that holds no cells
+                if (part.StartsWith('[') && part.EndsWith(']') && part.IndexOf(']') == part.Length - 1 &&
+                    !c.VariableNames.Contains(part[1..^1].Split(':')[0].Trim().ToLowerInvariant()) &&
+                    c.Column(part[1..^1].Split(':')[0]) is { } column &&
+                    column.Column.Kind is not (Tables.ColumnTypeEnum.Cell or Tables.ColumnTypeEnum.Cells or Tables.ColumnTypeEnum.Number))
+                    checks.Add(new(CheckSeverityEnum.Error,
+                        $"{name}: \"{label}\" takes cells, and {part} is a column of type {column.Column.Type}."));
                 // Cards where only a cell fits (Move Cards' To, Shuffle Deck, Sort Cards, a Cell variable's value)
                 if (!takesCards && part.StartsWith('[') && part.EndsWith(']') &&
                     c.CardsOrCell(part[1..^1]) is { Type: VariableTypeEnum.Cards } cards)
@@ -632,19 +682,38 @@ public static class GameChecker
 
     private static void CheckPlayers(Context c, string name, string label, string value, List<GameCheck> checks)
     {
-        foreach (var part in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in PickCells.Parts(value))
         {
             var known = string.Equals(part, "me", StringComparison.OrdinalIgnoreCase) ||
                         (int.TryParse(part, out var id) && c.Game.Players.Any(p => p.Id == id)) ||
                         c.Game.Players.Any(p => string.Equals(p.Role, part, StringComparison.OrdinalIgnoreCase));
-            if (!known)
+            if (known) continue;
+            // Worked out (v0.45): a Player or Player list variable, a table's column of players, a formula
+            if (!part.Contains('[') && !part.Contains('('))
+            {
                 checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" has \"{part}\", which is not a player."));
+                continue;
+            }
+
+            CheckFormula(c, name, part, checks, listPlace: true);
+            if (!part.StartsWith('[') || !part.EndsWith(']') || part.IndexOf(']') != part.Length - 1) continue;
+            var named = part[1..^1].Split(':')[0].Trim();
+            var variable = (c.Game.Variables ?? new()).FirstOrDefault(v => string.Equals(v.Name.Trim(), named, StringComparison.OrdinalIgnoreCase));
+            var holds = variable != null
+                ? variable.Type is VariableTypeEnum.Player or VariableTypeEnum.PlayerList ? null : "a variable that holds no player"
+                : c.Column(named) is { } column && column.Column.Kind is not (Tables.ColumnTypeEnum.Player or Tables.ColumnTypeEnum.Players)
+                    ? $"a column of type {column.Column.Type}"
+                    : null;
+            if (holds != null)
+                checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" takes players, and {part} is {holds}."));
         }
     }
 
     /// <param name="hereAllowed">Move permission conditions and Which Cards only: "here" is the cell (and card) being checked.</param>
+    /// <param name="listPlace">The formula stands where a list goes (a part of a cells setting): a table's column is every row's.</param>
+    /// <param name="row">The table whose cell the formula is (v0.45): its own columns mean the row being worked out.</param>
     private static void CheckFormula(Context c, string name, string formula, List<GameCheck> checks,
-        bool hereAllowed = false)
+        bool hereAllowed = false, bool listPlace = false, Tables.GameTable? row = null)
     {
         if (!hereAllowed && Expression.UsesHere(formula))
             checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses \"here\", which only has a " +
@@ -653,10 +722,13 @@ public static class GameChecker
         {
             foreach (var variable in Expression.Check(formula, c.FormulaNames))
             {
-                if (!c.VariableNames.Contains(variable.ToLowerInvariant()))
-                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses [{variable}], which is not a variable."));
+                if (!c.VariableNames.Contains(variable.ToLowerInvariant()) && !c.ColumnNames.Contains(variable.ToLowerInvariant()))
+                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses [{variable}], which is not a variable" +
+                                                            (c.ColumnNames.Count > 0 ? " or a column of a table." : ".")));
                 CheckPickRead(c, name, formula, variable, checks);
             }
+
+            CheckColumnReads(c, name, formula, checks, listPlace, row);
 
             // [Points:17]: a card variable of the top card at a cell.
             foreach (System.Text.RegularExpressions.Match m in
@@ -669,6 +741,15 @@ public static class GameChecker
                 if (c.CardsOrCell(owner) != null)
                 {
                     CheckPickRead(c, name, formula, owner, checks); // [Rank:Played]: the first card of a Cards variable
+                    continue;
+                }
+
+                // [Rank:Spot:me]: the card at a cell a table names (v0.45)
+                if (c.Column(owner.Split(':')[0], row) is { } column)
+                {
+                    if (column.Column.Kind is not (Tables.ColumnTypeEnum.Cell or Tables.ColumnTypeEnum.Cells or Tables.ColumnTypeEnum.Number))
+                        checks.Add(new(CheckSeverityEnum.Error,
+                            $"{name}: {m.Value}: a card variable takes a cell, and {column.Column.Name.Trim()} is a column of type {column.Column.Type}."));
                     continue;
                 }
 
@@ -854,7 +935,7 @@ public static class GameChecker
             foreach (var entry in Enumerable.Reverse(settings!.Entries))
             {
                 if (!entry.Covers(PermissionDirectionEnum.TakeFrom) || !entry.IsAbout(player.Id, player.TeamId)) continue;
-                if (entry.Cells.Count > 0 && !entry.Cells.Contains(cell)) continue;
+                if (Tables.RefLists.Names(entry.Cells) && !entry.Cells.Contains(cell)) continue;
                 var always = string.IsNullOrWhiteSpace(entry.When);
                 if (entry.Effect == PermissionEffectEnum.Allow && (always || !conditional)) return true;
                 if (always) return false;
@@ -1184,12 +1265,15 @@ public static class GameChecker
         }
 
         var teamIds = (c.Game.Teams ?? new()).Select(t => t.Id).ToHashSet();
+        var line = 0;
         for (var i = 0; i < settings.Entries.Count; i++)
         {
             var entry = settings.Entries[i];
+            // (the copies of one line written for each row count as the one line it is in the game file)
+            if (i == 0 || string.IsNullOrEmpty(entry.Family) || entry.Family != settings.Entries[i - 1].Family) line++;
             var name = string.IsNullOrWhiteSpace(entry.Description)
-                ? $"Move permission {i + 1}"
-                : $"Move permission {i + 1} ({entry.Description})";
+                ? $"Move permission {line}"
+                : $"Move permission {line} ({entry.Description})";
 
             foreach (var cell in entry.Cells.Where(cell => cell < 0 || cell >= c.CellCount))
                 checks.Add(new(CheckSeverityEnum.Error, $"{name}: cell {cell} is outside the board."));
@@ -1213,6 +1297,42 @@ public static class GameChecker
             checks.Add(new(CheckSeverityEnum.Warning,
                 "Move permissions deny every move and no entry allows any, so nobody can move cards by hand. " +
                 "That's fine if the game is played only with buttons and player actions."));
+    }
+
+    /// <summary>
+    /// The lists of numbers that may also hold parts to work out (v0.45: who sees a button, where a pick is
+    /// from, a permission line's players, teams and cells): each such part is a formula that gives what the
+    /// list holds ("[Hand:me]" cells, "[Dealer]" a player).
+    /// </summary>
+    private static void CheckFixedLists(Context c, List<GameCheck> checks)
+    {
+        void Left(string name, string label, Tables.RefList list)
+        {
+            foreach (var text in list.Texts)
+            {
+                if (label is "cells" or "from") CheckPositions(c, name, label, text, checks, worksOut: true);
+                else if (label is "teamIds") CheckFormula(c, $"{name} ({label})", text, checks, listPlace: true);
+                else CheckPlayers(c, name, label, text, checks);
+            }
+        }
+
+        foreach (var button in c.Game.ManualTriggers)
+        {
+            Left($"Button \"{button.Name}\"", "visibleTo", button.VisibleTo);
+            foreach (var pick in button.Picks) Left($"Action \"{button.Name}\"", "from", pick.From);
+        }
+
+        var entries = c.Game.Permissions?.Entries ?? new();
+        var line = 0;
+        for (var i = 0; i < entries.Count; i++)
+        {
+            // (numbered as CheckPermissions numbers them: the copies of one "for each row" line are one line)
+            if (i == 0 || string.IsNullOrEmpty(entries[i].Family) || entries[i].Family != entries[i - 1].Family) line++;
+            var name = string.IsNullOrWhiteSpace(entries[i].Description) ? $"Move permission {line}" : $"Move permission {line} ({entries[i].Description})";
+            Left(name, "playerIds", entries[i].PlayerIds);
+            Left(name, "teamIds", entries[i].TeamIds);
+            Left(name, "cells", entries[i].Cells);
+        }
     }
 
     /// <summary>Unused cells are hidden: the starting deck and rules shouldn't put cards there.</summary>

@@ -1,3 +1,4 @@
+import {EachRowComponent} from '../../_reusable-components/each-row/each-row.component';
 import {Component, OnDestroy, inject} from '@angular/core';
 import {MAT_DIALOG_DATA} from "@angular/material/dialog";
 import {DecimalPipe, NgTemplateOutlet} from "@angular/common";
@@ -49,7 +50,7 @@ let lastSettings = {games: 200, maxMoves: 2000, vary: false};
  */
 @Component({
   selector: 'app-test-game',
-  imports: [FormulaInkDirective, DialogHeaderComponent, FormsModule, MatIcon, MatTooltip, MatButton, MatIconButton, MatProgressSpinner,
+  imports: [FormulaInkDirective, EachRowComponent, DialogHeaderComponent, FormsModule, MatIcon, MatTooltip, MatButton, MatIconButton, MatProgressSpinner,
   DecimalPipe, NgTemplateOutlet, AskFieldComponent],
   templateUrl: './test-game.component.html',
   styleUrl: './test-game.component.scss'

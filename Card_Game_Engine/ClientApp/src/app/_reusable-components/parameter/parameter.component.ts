@@ -136,6 +136,25 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
     return value ? String(value).split(',').map(v => v.trim()) : [];
   }
 
+  /** The entries of a player list that are no player's id (such as [Player]): shown as written and kept. */
+  get playerListTexts(): string[] {
+    return this.playerListValue.filter(v => !this.players.some(p => String(p.id) === v));
+  }
+
+  /**
+   * The values of a Select or Multi-select that the list has no option for (such as [Player] or [Spot], which
+   * the engine reads): offered as options of their own text, so they show and are kept when the list is shown.
+   */
+  get unmatchedTexts(): string[] {
+    const args = Array.isArray(this.selectedParameter?.args) ? this.selectedParameter.args as any[] : [];
+    const value = this.valueControl?.value;
+    if (value === null || value === undefined || value === '') return [];
+    const parts = this.selectedParameter?.type === ParameterValueTypeEnum.MultiSelect
+      ? String(value).split(',').map(v => v.trim()).filter(v => v !== '') : [String(value)];
+    // eslint-disable-next-line eqeqeq
+    return parts.filter(v => !args.some(o => o?.value == v));
+  }
+
   onPlayerListChange(ids: string[]) {
     this.valueControl.setValue(ids.join(','));
   }

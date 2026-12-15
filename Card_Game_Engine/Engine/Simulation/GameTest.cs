@@ -30,6 +30,12 @@ public class GameTest
     /// </summary>
     public int? Id { get; set; }
 
+    /// <summary>
+    /// "For each row" (v0.45): the name of a table. When the game is loaded this part is written once for every
+    /// row, with the row's values where it names a column ([Hand]). See Engine/Tables/TableOpening.
+    /// </summary>
+    public string? Each { get; set; }
+
     public string? Name { get; set; }
     public GameTestKindEnum Kind { get; set; }
 

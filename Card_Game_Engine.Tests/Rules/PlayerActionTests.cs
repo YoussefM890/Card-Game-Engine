@@ -152,6 +152,30 @@ public class PlayerActionTests
     }
 
     [Fact]
+    public void A_double_click_on_a_card_the_player_cant_see_takes_that_very_card()
+    {
+        // Seat 2's fanned hand, which Seat 1 can't see: a double click on its second card draws that card
+        var game = Game("""
+            {"id": -3, "name": "Draw from them", "visibleTo": [-1], "startsWith": 2, "picks": [{"variable": 2, "from": [5]}]}
+            """, """
+            {"description": "Draw", "triggers": [{"id": -3, "parameters": []}], "actions": [
+               {"id": 2, "parameters": [{"id": 1, "value": "[Played]"}, {"id": 2, "value": "1"}]}], "rules": []}
+            """);
+        game.Place("9 of Hearts", Other);
+        game.Place("5 of Diamonds", Other);
+        var theirs = Names(game, Other);
+        Assert.Equal(3, theirs.Count);
+        Assert.False(game.Room.CanSee(game.Room.Grid[Other].Cards[1], game.Room.Grid[Other], Me));
+
+        // As the board sends it for a card without an id: the place in the cell, and no card id
+        var result = PickEngine.Click(game.Room, Me, Other, 1, 0, null, true);
+        Assert.Equal(PickOutcomeEnum.Done, result.Outcome);
+        game.Room.RuleService.FireAction(result.Action!, User, result.Picks!);
+        Assert.Contains(theirs[1], Names(game, Hand));
+        Assert.Equal(new[] { theirs[0], theirs[2] }, Names(game, Other));
+    }
+
+    [Fact]
     public void A_double_click_starts_its_own_action()
     {
         var game = CaptureGame();
@@ -218,7 +242,7 @@ public class PlayerActionTests
 
         // Outside the action the picks' variables are empty again: nothing was stored in the game
         Assert.Equal("0", game.Eval("cards([Played])").ToString());
-        Assert.Contains("holds no card", Assert.Throws<ExpressionException>(() => game.Eval("from([Played])")).Message);
+        Assert.Contains("holds no card", Assert.ThrowsAny<ExpressionException>(() => game.Eval("from([Played])")).Message);
     }
 
     [Fact]

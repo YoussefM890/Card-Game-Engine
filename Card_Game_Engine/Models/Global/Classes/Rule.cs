@@ -8,6 +8,18 @@ public class Rule
     /// </summary>
     public int? Id { get; set; }
 
+    /// <summary>
+    /// "For each row" (v0.45): the name of a table. When the game is loaded this part is written once for every
+    /// row, with the row's values where it names a column ([Hand]). See Engine/Tables/TableOpening.
+    /// </summary>
+    public string? Each { get; set; }
+
+    /// <summary>
+    /// Set on the copies of one "for each row" rule: with Finish first on, the copies that fire together run as
+    /// one group (all rows, then the other rules react once).
+    /// </summary>
+    public string? Family { get; set; }
+
     public List<Trigger> Triggers { get; set; }
     public List<Action> Actions { get; set; }
     public List<Rule> Rules { get; set; }

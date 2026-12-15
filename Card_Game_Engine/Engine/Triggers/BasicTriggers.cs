@@ -26,11 +26,12 @@ public class CardMovedTrigger : ITriggerHandler
     public TriggerDefinition Definition { get; } = new()
     {
         Id = (int)TriggerEnum.CardMoved, Key = "cardMoved", Display = "Card Moved", Sentence = "A card is moved[ from {fromPosition}][ to {toPosition}]",
-        Description = "Fires when cards move from a position and/or to a position.",
+        Description = "Fires when cards move from a position and/or to a position. Each may be one cell, several " +
+                      "(any of them), or worked out: a Cell variable, a table's column, a formula.",
         Parameters = new()
         {
-            new() { Id = (int)P.FromPosition, Key = "fromPosition", Holds = ParameterHoldsEnum.Cells, Display = "From Position" },
-            new() { Id = (int)P.ToPosition, Key = "toPosition", Holds = ParameterHoldsEnum.Cells, Display = "To Position" },
+            new() { Id = (int)P.FromPosition, Key = "fromPosition", Holds = ParameterHoldsEnum.Cells, Display = "From Position", TakesSeveral = true },
+            new() { Id = (int)P.ToPosition, Key = "toPosition", Holds = ParameterHoldsEnum.Cells, Display = "To Position", TakesSeveral = true },
             new()
             {
                 Id = (int)P.CardCount, Key = "cardCount", Display = "Card Count", Default = "1",
@@ -45,11 +46,43 @@ public class CardMovedTrigger : ITriggerHandler
         var toPosition = RetrievalUtils.GetStringParameterValue(trigger.Parameters, P.ToPosition);
         var cardCount = RetrievalUtils.GetStringParameterValue(trigger.Parameters, P.CardCount) ?? "1";
 
-        if ((fromPosition == null && toPosition == null) || !int.TryParse(cardCount, out var count))
+        if ((string.IsNullOrWhiteSpace(fromPosition) && string.IsNullOrWhiteSpace(toPosition)) || !int.TryParse(cardCount, out var count))
+            return false;
+        if (!Cells(fromPosition, context, "From Position", out var from) || !Cells(toPosition, context, "To Position", out var to))
             return false;
 
-        return TriggerFunctions.IsCardMoved(context.Before.Grid, context.After.Grid,
-            ParsingUtils.ParseNullableInt(fromPosition), ParsingUtils.ParseNullableInt(toPosition), count);
+        return TriggerFunctions.IsCardMoved(context.Before.Grid, context.After.Grid, from, to, count);
+    }
+
+    /// <summary>
+    /// The cells a setting names now (v0.45): one number as always, several ("31, 23"), or worked out ("[Pile]",
+    /// a table's column, a formula). Null: the setting is not used. False: it can't be worked out, or names no
+    /// cell of the board; the host is told once and the trigger does not fire.
+    /// </summary>
+    private static bool Cells(string? text, TriggerContext context, string label, out List<int>? cells)
+    {
+        cells = null;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        if (int.TryParse(text, out var one)) cells = new() { one };
+        else
+        {
+            try
+            {
+                cells = Card_Game_Engine.Engine.Picks.PickCells.Cells(text,
+                    new Card_Game_Engine.Engine.Expressions.ExpressionContext(context.Room, context.After), label, nothingYet: true);
+            }
+            catch (ArgumentException e)
+            {
+                context.Room.ReportFormulaProblem("A Card Moved trigger", text, e.Message);
+                return false;
+            }
+        }
+
+        var count = context.After.Grid.Count;
+        foreach (var outside in cells.Where(c => c < 0 || c >= count).Distinct().ToList())
+            context.Room.ReportFormulaProblem("A Card Moved trigger", text, $"{label} gives cell {outside}, which is outside the board.");
+        cells = cells.Where(c => c >= 0 && c < count).Distinct().ToList();
+        return true;
     }
 }
 

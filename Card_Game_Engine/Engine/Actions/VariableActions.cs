@@ -61,26 +61,47 @@ internal static class VariableActionParams
     public static List<int> Owners(VariableDefinition def, Action action, Room room, ActionContext context) =>
         VariableOwners.Resolve(def, room,
             PlayerIds(RetrievalUtils.GetStringParameterValue(action.Parameters, P.Players), room, context),
-            ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(action.Parameters, P.Teams)));
+            TeamIds(RetrievalUtils.GetStringParameterValue(action.Parameters, P.Teams), context));
 
     /// <summary>
     /// Player ids from a Players value: ids, player names, or "me" (the player who acted), comma-separated.
     /// Null when nothing is given (meaning everyone).
     /// </summary>
+    /// <remarks>
+    /// v0.45: a part may also be worked out: a Player or Player list variable ("[Dealer]"), a table's column
+    /// ("[Player:me]", "[Seats.Player:#2]"), any formula that gives players.
+    /// </remarks>
     public static List<int>? PlayerIds(string? text, Room room, ActionContext context)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
-        var me = context.UserId != null ? room.GetPlayerIdForUser(context.UserId) : null;
-        return text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(part =>
-            {
-                if (string.Equals(part, "me", StringComparison.OrdinalIgnoreCase))
-                    return me ?? throw new ArgumentException("\"me\" has no meaning here: nobody acted.");
-                if (int.TryParse(part, out var id)) return id;
-                return room.Players.FirstOrDefault(p => string.Equals(p.Role, part, StringComparison.OrdinalIgnoreCase))
-                           ?.Id ?? throw new ArgumentException($"\"{part}\" is not a player.");
-            })
+        ExpressionContext? formulas = null;
+        return Card_Game_Engine.Engine.Picks.PickCells.Parts(text)
+            .SelectMany(part => int.TryParse(part, out var id)
+                ? new List<int> { id }
+                : Card_Game_Engine.Engine.Tables.RefLists.PlayersOf(part, formulas ??= Formulas(context)))
             .ToList();
+    }
+
+    /// <summary>
+    /// Team ids from a Teams value: ids, team names, or worked out (v0.45: a table's team column), comma-separated.
+    /// Null when nothing is given.
+    /// </summary>
+    public static List<int>? TeamIds(string? text, ActionContext context)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        ExpressionContext? formulas = null;
+        try
+        {
+            return Card_Game_Engine.Engine.Picks.PickCells.Parts(text)
+                .SelectMany(part => int.TryParse(part, out var id)
+                    ? new List<int> { id }
+                    : Card_Game_Engine.Engine.Tables.RefLists.TeamsOf(part, formulas ??= Formulas(context)))
+                .ToList();
+        }
+        catch (ExpressionException e)
+        {
+            throw new ArgumentException($"Teams \"{text}\": {e.Message}");
+        }
     }
 }
 

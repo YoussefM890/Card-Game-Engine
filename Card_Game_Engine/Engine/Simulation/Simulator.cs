@@ -41,6 +41,9 @@ public static class Simulator
         var maxMoves = Math.Clamp(options.MaxMoves, 10, 20000);
         var limit = TimeSpan.FromSeconds(Math.Clamp(options.TimeLimitSeconds, 1, 600));
 
+        // "For each row" parts (v0.45) are opened once here, so the tests written for each row are tests of their own
+        game = Card_Game_Engine.Engine.Tables.TableOpening.Open(game).Game;
+
         // Each game gets its own copy: setting a game up writes into it (teams on players, ...).
         var json = JsonSerializer.Serialize(game);
         var tests = (game.Tests ?? new()).Where(t => !string.IsNullOrWhiteSpace(t.Formula)).ToList();
@@ -307,7 +310,7 @@ public static class Simulator
         foreach (var player in room.Players)
         {
             var buttons = new List<string>();
-            foreach (var button in room.ManualTriggers.Where(t => t.VisibleTo.Contains(player.Id)))
+            foreach (var button in room.ManualTriggers.Where(t => room.IsManualTriggerFor(t, player.Id)))
             {
                 string state;
                 try

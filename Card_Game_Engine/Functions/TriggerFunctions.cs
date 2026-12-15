@@ -9,26 +9,19 @@ namespace Card_Game_Engine.Functions;
 public static class TriggerFunctions
 {
     /// <param name="cardCount">How many cards moved; 0 = any number (at least one).</param>
-    public static bool IsCardMoved(List<GridItem> before, List<GridItem> after, int? from, int? to, int? cardCount)
+    public static bool IsCardMoved(List<GridItem> before, List<GridItem> after, int? from, int? to, int? cardCount) =>
+        IsCardMoved(before, after, from == null ? null : new List<int> { from.Value }, to == null ? null : new List<int> { to.Value }, cardCount);
+
+    /// <summary>
+    /// Several cells (v0.45): that many cards left any one of the "from" cells, and that many arrived on any one
+    /// of the "to" cells. A list that is null is not asked; an empty one never matches.
+    /// </summary>
+    public static bool IsCardMoved(List<GridItem> before, List<GridItem> after, List<int>? from, List<int>? to, int? cardCount)
     {
         bool Matches(int moved) => cardCount == 0 ? moved > 0 : moved == cardCount;
 
-        bool fromCondition = true, toCondition = true;
-
-        if (from != null)
-        {
-            var fromCountBefore = before[from.Value].Cards.Count;
-            var fromCountAfter = after[from.Value].Cards.Count;
-            fromCondition = Matches(fromCountBefore - fromCountAfter);
-        }
-
-        if (to != null)
-        {
-            var toCountBefore = before[to.Value].Cards.Count;
-            var toCountAfter = after[to.Value].Cards.Count;
-            toCondition = Matches(toCountAfter - toCountBefore);
-        }
-
+        var fromCondition = from == null || from.Any(cell => Matches(before[cell].Cards.Count - after[cell].Cards.Count));
+        var toCondition = to == null || to.Any(cell => Matches(after[cell].Cards.Count - before[cell].Cards.Count));
         return fromCondition && toCondition;
     }
 

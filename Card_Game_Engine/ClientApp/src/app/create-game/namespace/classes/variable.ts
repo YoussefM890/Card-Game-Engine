@@ -50,6 +50,10 @@ export interface Visibility {
 export interface VariableOption {
   id: number;
   name: string;
+  /** What the choice counts as in arithmetic and in < and > (empty = its place in the list). */
+  number?: number | null;
+  /** v0.45: the same, worked out when the game is loaded: written numbers, players() and teams(). */
+  formula?: string | null;
 }
 
 export interface VariableDefinition {

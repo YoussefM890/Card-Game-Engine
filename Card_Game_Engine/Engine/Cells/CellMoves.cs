@@ -224,6 +224,7 @@ public static class CellMoves
         private readonly List<string> _problems, _unsure;
         private readonly FormulaCells _formulas;
         private readonly Dictionary<int, VariableDefinition> _variables;
+        private readonly List<Tables.GameTable> _tables;
 
         /// <summary>The place being read, in words.</summary>
         public string Where { get; private set; } = "";
@@ -237,6 +238,17 @@ public static class CellMoves
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             var cells = variables.Where(v => v.Type == VariableTypeEnum.Cell).Select(v => v.Name)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // A table's column (v0.45): the number after its colon names a row ([Reward:3]), not a cell, unless
+            // the table's rows are found by a cell; a column of cells stands where a cell goes, like a Cell variable
+            _tables = Read<List<Tables.GameTable>>("tables") ?? new();
+            foreach (var table in _tables)
+            foreach (var column in table.Columns)
+            foreach (var name in new[] { column.Name.Trim(), $"{table.Name.Trim()}.{column.Name.Trim()}" })
+            {
+                if (table.KeyColumn?.Kind is not (Tables.ColumnTypeEnum.Cell or Tables.ColumnTypeEnum.Cells)) notCards.Add(name);
+                if (column.Kind is Tables.ColumnTypeEnum.Cell or Tables.ColumnTypeEnum.Cells) cells.Add(name);
+            }
+
             _formulas = new FormulaCells
             {
                 Names = Expression.MultiWordNames(Read<List<Player>>("players") ?? new(), Read<List<Team>>("teams") ?? new(), variables),
@@ -314,6 +326,39 @@ public static class CellMoves
                 Where = Text(test["name"]) is { Length: > 0 } name ? $"Test \"{name}\"" : $"Test {index + 1}";
                 Formula(test, "formula");
             }
+
+            // Tables (v0.45): a column of cells holds cell numbers; any cell may hold a formula that names one
+            foreach (var table in Objects(_game["tables"]))
+            {
+                var read = _tables.FirstOrDefault(t => string.Equals(t.Name, Text(table["name"]), StringComparison.OrdinalIgnoreCase));
+                if (read == null) continue;
+                foreach (var column in Objects(table["columns"]))
+                {
+                    if (read.Column(Text(column["name"])) is not { } kind) continue;
+                    Where = $"Table \"{read.Name}\": column {kind.Name}";
+                    Cell(column, "formula", kind);
+                }
+
+                foreach (var (row, index) in Objects(table["rows"]).Select((r, i) => (r, i)))
+                foreach (var (key, _) in row.ToList())
+                {
+                    if (read.Column(key) is not { } kind) continue;
+                    Where = $"Table \"{read.Name}\": row {index + 1}, {kind.Name}";
+                    Cell(row, key, kind);
+                }
+            }
+        }
+
+        /// <summary>One cell of a table (or a column's formula), read as its column's type says.</summary>
+        private void Cell(JsonObject holder, string key, Tables.TableColumn column)
+        {
+            if (column.Kind is Tables.ColumnTypeEnum.Cell or Tables.ColumnTypeEnum.Cells)
+            {
+                if (holder[key] is JsonArray) Numbers(holder, key);
+                else Cells(holder, key);
+            }
+            else if (column.Kind == Tables.ColumnTypeEnum.Text) Message(holder, key);
+            else Formula(holder, key);
         }
 
         private void Rule(JsonObject? rule, string number)
@@ -380,8 +425,16 @@ public static class CellMoves
         {
             if (holder[key] is not JsonArray list) return;
             for (var i = 0; i < list.Count; i++)
-                if (Int(list[i]) is { } cell)
-                    list[i] = Moved(cell);
+            {
+                if (Int(list[i]) is { } cell) list[i] = Moved(cell);
+                else if (Text(list[i]) is { Length: > 0 } written)
+                {
+                    // A part that is worked out (v0.45: "[Hand:me]", "from([Played])"): the cells its formula names
+                    var part = new JsonObject { ["value"] = written };
+                    Cells(part, "value");
+                    list[i] = part["value"]?.DeepClone();
+                }
+            }
         }
 
         /// <summary>A cells setting: numbers, or formulas that give a cell, with commas between ("23, 2", "[Taken]").</summary>

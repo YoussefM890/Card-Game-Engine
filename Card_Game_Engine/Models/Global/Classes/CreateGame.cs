@@ -21,6 +21,12 @@ public class CreateGame
     /// <summary>Game variables (variables module).</summary>
     public List<Card_Game_Engine.Engine.Variables.VariableDefinition>? Variables { get; set; }
 
+    /// <summary>
+    /// Tables of the game's own (v0.45): rows that tie things together, read in formulas like the per-player
+    /// variables ([Hand:me]) and walked by "for each row". See Engine/Tables.
+    /// </summary>
+    public List<Card_Game_Engine.Engine.Tables.GameTable>? Tables { get; set; }
+
     /// <summary>The game's changes to the default card variables Rank, Suit and Color; null = the standard deck's.</summary>
     public Card_Game_Engine.Engine.Variables.CardColumnSettings? CardColumns { get; set; }
 

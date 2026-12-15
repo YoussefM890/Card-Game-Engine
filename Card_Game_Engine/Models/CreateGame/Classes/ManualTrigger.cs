@@ -49,7 +49,7 @@ public class CardPick
     public bool IsCell { get; set; }
 
     /// <summary>The cells the cards are picked from (or the cells that can be picked). Empty = any cell.</summary>
-    public List<int> From { get; set; } = new();
+    public Card_Game_Engine.Engine.Tables.RefList From { get; set; } = new();
 
     /// <summary>
     /// Optional condition for each card (or cell): "here" is the one being clicked ([Rank:here], here = 8), and
@@ -70,6 +70,9 @@ public class CardPick
     /// <summary>Whether the board shows which cards can be picked. Off = no hints (the player may try any).</summary>
     public bool Glow { get; set; } = true;
 
+    /// <summary>The same pick as a new object (what a player is sent: its cells worked out for them).</summary>
+    public CardPick Copy() => (CardPick)MemberwiseClone();
+
     public int Most => IsCell ? 1 : Max <= 0 ? int.MaxValue : Max;
     public int Least => IsCell ? 1 : Math.Max(Min, 0);
 }
@@ -79,7 +82,13 @@ public class ManualTrigger
     public int Id { get; set; }
     public string Name { get; set; }
     public string? Description { get; set; }
-    public List<int> VisibleTo { get; set; }
+    public Card_Game_Engine.Engine.Tables.RefList VisibleTo { get; set; }
+
+    /// <summary>
+    /// "For each row" (v0.45): the name of a table. When the game is loaded this part is written once for every
+    /// row, with the row's values where it names a column ([Hand]). See Engine/Tables/TableOpening.
+    /// </summary>
+    public string? Each { get; set; }
 
     /// <summary>
     /// A formula that must be true for the button to work, e.g. [Current] = me or [Phase] = Bid.

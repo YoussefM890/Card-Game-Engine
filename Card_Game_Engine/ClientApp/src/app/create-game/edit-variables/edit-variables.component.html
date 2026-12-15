@@ -170,6 +170,9 @@
                   <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>
                   <span class="choice-index">{{ o + 1 }}</span>
                   <input class="choice-name" formControlName="name" [attr.aria-label]="'Choice ' + (o + 1)">
+                  <input class="choice-counts" formControlName="counts" placeholder="counts as" spellcheck="false"
+                         [attr.aria-label]="'What choice ' + (o + 1) + ' counts as'"
+                         matTooltip="Optional. What this choice counts as in formulas and in < and >: a number, or a formula with players() or teams(), e.g. 100 / players(). Empty = its place in the list.">
                   <button (click)="removeOption(variable, o)" [disabled]="options(variable).length <= 1"
                           mat-icon-button aria-label="Remove choice" matTooltip="Remove choice">
                     <mat-icon>close</mat-icon>

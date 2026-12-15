@@ -68,6 +68,13 @@ public class VariableOption
     /// still different choices (= is true only for the same one).
     /// </summary>
     public int? Number { get; set; }
+
+    /// <summary>
+    /// A game's own choice may work its number out (v0.45): "100 / players()". Written numbers, players() and
+    /// teams() only; worked out once when the game is loaded and put in <see cref="Number"/>
+    /// (<see cref="OptionNumbers"/>). Empty = the number as written.
+    /// </summary>
+    public string? Formula { get; set; }
 }
 
 /// <summary>

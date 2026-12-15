@@ -23,6 +23,12 @@
                 <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
               }
             }
+            @if (unmatchedTexts.length) {
+              <!-- A value the list doesn't have, such as [Player] or [Spot]: shown as written and kept -->
+              @for (text of unmatchedTexts; track text) {
+                <mat-option [value]="text">{{ text }}</mat-option>
+              }
+            }
           </mat-select>
         }
         @case (types.Positions) {
@@ -97,6 +103,9 @@
                 @for (player of players; track player.id) {
                   <mat-option [value]="'' + player.id">{{ player.role }}</mat-option>
                 }
+                @for (text of playerListTexts; track text) {
+                  <mat-option [value]="text">{{ text }}</mat-option>
+                }
               </mat-select>
             }
             @default {
@@ -119,6 +128,9 @@
               @for (option of selectedParameter.args; track option.value) {
                 <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
               }
+            }
+            @for (text of unmatchedTexts; track text) {
+              <mat-option [value]="text">{{ text }}</mat-option>
             }
           </mat-select>
         }

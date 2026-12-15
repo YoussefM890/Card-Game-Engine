@@ -63,10 +63,11 @@ public class RuleService
         // and as an event check: "on change" conditions count as changed (nothing has run yet).
         var live = GameSnapshot.LiveOf(_room);
         var eventContext = new TriggerContext(_room, live, live) { IsEventCheck = true };
+        var families = new Dictionary<string, object>();
         foreach (var rule in _room.Rules)
         {
             if (rule.Triggers.Any(t => t.Id == trigger))
-                run.Queue.AddRange(ActionsOf(rule, eventContext, null, run));
+                run.Queue.AddRange(ActionsOf(rule, eventContext, FamilyGroup(rule, families), run));
         }
 
         Start(run);
@@ -88,10 +89,11 @@ public class RuleService
         Current = run;
         var live = GameSnapshot.LiveOf(_room);
         var eventContext = new TriggerContext(_room, live, live) { IsEventCheck = true };
+        var families = new Dictionary<string, object>();
         foreach (var rule in _room.Rules)
         {
             if (rule.Triggers.Any(t => t.Id == action.Id))
-                run.Queue.AddRange(ActionsOf(rule, eventContext, null, run));
+                run.Queue.AddRange(ActionsOf(rule, eventContext, FamilyGroup(rule, families), run));
         }
 
         Start(run);
@@ -277,10 +279,11 @@ public class RuleService
     private void QueueTriggered(RunState run, GameSnapshot before)
     {
         var context = new TriggerContext(_room, before, GameSnapshot.LiveOf(_room));
+        var families = new Dictionary<string, object>();
         foreach (var rule in _room.Rules)
         {
             if (!AreTriggersSatisfied(rule, context)) continue;
-            foreach (var triggered in ActionsOf(rule, context, null, run))
+            foreach (var triggered in ActionsOf(rule, context, FamilyGroup(rule, families), run))
             {
                 if (run.Waiting.Add(triggered.Action))
                     run.Queue.Add(triggered);
@@ -423,7 +426,7 @@ public class RuleService
     private string RuleName(Rule? rule) => RuleName(_room, rule);
 
     /// <summary>How problems name a rule: its path and description, e.g. Rule 15.9 "Count the card".</summary>
-    private static string RuleName(Room room, Rule? rule) => rule == null ? "An action" : $"Rule {room.RulePath(rule) ?? "?"}" +
+    private static string RuleName(Room room, Rule? rule) => rule == null ? "An action" : $"Rule {room.RuleNumber(rule) ?? "?"}" +
         (string.IsNullOrWhiteSpace(rule.Description) ? "" : $" \"{rule.Description}\"");
 
     /// <summary>
@@ -444,11 +447,12 @@ public class RuleService
 
         var innerContext = new TriggerContext(context.Room, context.Before, context.After) { IsEventCheck = true };
         var decisions = new List<(Rule, bool)>(inner.Count);
+        var families = new Dictionary<string, object>();
         foreach (var innerRule in inner)
         {
             var ran = AreTriggersSatisfied(innerRule, innerContext);
             decisions.Add((innerRule, ran));
-            if (ran) actions.AddRange(ActionsOf(innerRule, innerContext, own, run));
+            if (ran) actions.AddRange(ActionsOf(innerRule, innerContext, own ?? FamilyGroup(innerRule, families), run));
         }
 
         if (actions.Count > 0)
@@ -459,6 +463,17 @@ public class RuleService
         }
 
         return actions;
+    }
+
+    /// <summary>
+    /// The copies of one "for each row" rule (v0.45) that fire together and have Finish first on run as one group:
+    /// every row's actions, then the other rules react once to the whole result. Null: the rule groups as always.
+    /// </summary>
+    private static object? FamilyGroup(Rule rule, Dictionary<string, object> families)
+    {
+        if (!rule.FinishFirst || string.IsNullOrEmpty(rule.Family)) return null;
+        if (!families.TryGetValue(rule.Family, out var group)) families[rule.Family] = group = new object();
+        return group;
     }
 
     /// <summary>A rule's triggers are OR-ed: one matching trigger is enough.</summary>

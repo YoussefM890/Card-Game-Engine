@@ -44,7 +44,7 @@ internal static class StressTestChecks
             var privateCells = entry.Cells.Where(c => Owners(c).Count > 0).ToList();
             if (privateCells.Count == 0) continue;
 
-            if (entry.PlayerIds.Count == 0 && entry.TeamIds.Count == 0)
+            if (entry.ForEveryone)
             {
                 checks.Add(new(CheckSeverityEnum.Warning,
                     $"{label} lets every player take cards from players' own cells ({string.Join(", ", privateCells.Take(6))}). " +
@@ -67,7 +67,7 @@ internal static class StressTestChecks
         {
             var entry = permissions[i];
             if (entry.Effect != PermissionEffectEnum.Allow || !entry.Covers(PermissionDirectionEnum.DropOnto) ||
-                (entry.PlayerIds.Count == 0 && entry.TeamIds.Count == 0)) continue;
+                entry.ForEveryone) continue;
             var label = string.IsNullOrWhiteSpace(entry.Description)
                 ? $"Move permission {i + 1}"
                 : $"Move permission {i + 1} ({entry.Description})";

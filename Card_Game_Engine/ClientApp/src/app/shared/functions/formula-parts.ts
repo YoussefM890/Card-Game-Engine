@@ -22,11 +22,21 @@ export interface FormulaNames {
 /** Scope "Each card" (VariableScopeEnum.Card). */
 const CARD_SCOPE = 3;
 
-export function formulaNamesOf(game: { variables?: any[] | null, cardColumns?: any } | null | undefined): FormulaNames {
+export function formulaNamesOf(game: { variables?: any[] | null, cardColumns?: any, tables?: any[] | null } | null | undefined): FormulaNames {
   const names: FormulaNames = {variables: new Set(), cards: new Set()};
   for (const variable of game?.variables ?? []) {
     const name = String(variable?.name ?? '').trim().toLowerCase();
     if (name) (variable.scope === CARD_SCOPE ? names.cards : names.variables).add(name);
+  }
+  // v0.45: a table's columns read like variables ([Hand:me], [Seats.Hand])
+  for (const table of game?.tables ?? []) {
+    const tableName = String(table?.name ?? '').trim().toLowerCase();
+    for (const column of table?.columns ?? []) {
+      const name = String(column?.name ?? '').trim().toLowerCase();
+      if (!name) continue;
+      names.variables.add(name);
+      if (tableName) names.variables.add(`${tableName}.${name}`);
+    }
   }
   // Rank, Suit and Color, under the names this game gives them
   const columns = resolveColumns(game?.cardColumns);

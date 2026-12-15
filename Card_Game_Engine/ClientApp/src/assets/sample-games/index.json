@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.45-spades-with-tables.json",
+    "version": "v0.45",
+    "title": "Tables: Spades, with every rule written once",
+    "description": "Spades as the Library now has it, to see what v0.45 adds. Load it and open Tables in the builder's menu: Seats has a row for each player (their team, hand, spot, won pile and a Power that is worked out from the card on their spot), Sides has the two teams and Bids the numbers 0 to 13. Then open Rules: \"Plays a card\" and \"Takes the trick\" say For each row of Seats, so each is written once and runs once per seat, with [Hand], [Spot] and [Player] standing for that seat's own. The one Bid button is For each row of Bids, which makes the 14 buttons. Permissions has two lines instead of eight. Change a cell in the Seats table (move a hand, swap two seats' teams) and every rule follows. Before v0.45 this game was 63 rules, 15 buttons and 8 permission lines; it is 24, 2 and 2 now and plays the same."
+  },
+  {
     "file": "v0.44-mau-by-deck.json",
     "version": "v0.44",
     "title": "The AI and your game: Mau, written with its deck by name",

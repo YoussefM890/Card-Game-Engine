@@ -82,10 +82,13 @@ import {RulesBoardComponent} from "./rules-board/rules-board.component";
 import {UnappliedDialogComponent} from "./unapplied-dialog.component";
 import {builderPictures, picturesFrom} from "../_reusable-components/card/card-visuals";
 import {toGamePictures} from "./namespace/classes/card-pictures";
+import {eachField, setTables} from "./import-rules/game-json";
+import {EditTablesComponent, EditTablesData, EditTablesResult} from "./edit-tables/edit-tables.component";
+import {countTableUses} from "./namespace/classes/game-table";
 
 /** The builder's pages, in menu order. */
 export type BuilderSection =
-  'board' | 'deck' | 'players' | 'variables' | 'permissions' | 'rules' | 'buttons' | 'features' | 'look' |
+  'board' | 'deck' | 'players' | 'variables' | 'tables' | 'permissions' | 'rules' | 'buttons' | 'features' | 'look' |
   'test' | 'checks' | 'import';
 
 interface SectionLink {
@@ -305,6 +308,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly sectionComponents: Partial<Record<BuilderSection, any>> = {
     players: EditPlayersComponent,
     variables: EditVariablesComponent,
+    tables: EditTablesComponent,
     permissions: EditPermissionsComponent,
     buttons: AddEditManualTriggerComponent,
     features: EditModulesComponent,
@@ -340,7 +344,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** The pages with an Apply and Discard bar (the ones that keep edits until Apply). */
-  readonly applyPages: BuilderSection[] = ['players', 'variables', 'permissions', 'buttons', 'features'];
+  readonly applyPages: BuilderSection[] = ['players', 'variables', 'tables', 'permissions', 'buttons', 'features'];
   /** The current page has edits that were not applied. */
   sectionDirty = false;
   private readonly sectionHost = viewChild<SectionHostComponent>('sectionHost');
@@ -507,6 +511,20 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
           } as EditVariablesData;
         });
         break;
+      case 'tables': {
+        const draft = this.gameForm.value;
+        this.sectionData = {
+          tables: draft.tables ?? [],
+          players: draft.players ?? [],
+          teams: ((draft.teams ?? []) as Team[]).filter(t => !t.solo),
+          variables: draft.variables ?? [],
+          cardColumns: draft.cardColumns ?? null,
+          cellCount: draft.width * draft.height,
+          labels: this.cellLabels,
+          uses: countTableUses(draft),
+        } as EditTablesData;
+        break;
+      }
       case 'permissions':
         this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
           const draft = this.gameForm.value;
@@ -583,6 +601,13 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         this.gameForm.get('variables').setValue([...r.variables, ...cardVariables]);
         break;
       }
+      case 'tables': {
+        const r = result as EditTablesResult;
+        setTables(this.gameForm, this.fb, r.tables);
+        // A table that got another name: what runs "for each row" of it follows
+        for (const {from, to} of r.renamed) renameEach(this.gameForm, from, to);
+        break;
+      }
       case 'permissions':
         this.gameForm.get('permissions').setValue(result as MovePermissionSettings);
         break;
@@ -640,6 +665,9 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     const modules = draft.modules?.length ?? 0;
     const make: SectionLink[] = [];
     if (this.variablesEnabled) make.push({id: 'variables', label: 'Variables', icon: 'data_object', count: String(variables)});
+    // Tables read like variables (formulas name their columns), so they come with them
+    const tables = (draft.tables ?? []).length;
+    if (this.variablesEnabled || tables) make.push({id: 'tables', label: 'Tables', icon: 'table_chart', count: String(tables)});
     if (this.permissionsEnabled) make.push({id: 'permissions', label: 'Move permissions', icon: 'lock_person'});
     make.push(
       {id: 'rules', label: 'Rules', icon: 'rule', count: String(this.rules.length)},
@@ -840,6 +868,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.fb.group({
       description: [ruleValue.description ?? ''],
       finishFirst: [!!ruleValue.finishFirst],
+      ...eachField(ruleValue),
       triggers: this.fb.array(
         (ruleValue.triggers || []).map((trigger: any) =>
           this.fb.group({
@@ -861,6 +890,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       actions: this.fb.array(
         (ruleValue.actions || []).map((action: any) =>
           this.fb.group({
+            ...eachField(action),
             id: [action.id],
             parameters: this.fb.array(
               (action.parameters || []).map((param: any) =>
@@ -1266,4 +1296,28 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     }));
   }
 
+}
+
+/** Every "for each row of <from>" in the game now names <to> (the table was renamed). */
+function renameEach(control: AbstractControl, from: string, to: string) {
+  const same = (name: unknown) => typeof name === 'string' && name.trim().toLowerCase() === from.trim().toLowerCase();
+  const inValue = (value: any): boolean => {
+    if (!value || typeof value !== 'object') return false;
+    let changed = false;
+    for (const key of Object.keys(value)) {
+      if (key === 'each' && same(value[key])) {
+        value[key] = to;
+        changed = true;
+      } else if (inValue(value[key])) changed = true;
+    }
+    return changed;
+  };
+  if (control instanceof FormGroup || control instanceof FormArray) {
+    const each = control instanceof FormGroup ? control.get('each') : null;
+    if (each && same(each.value)) each.setValue(to);
+    for (const child of Object.values(control.controls)) renameEach(child, from, to);
+  } else if (control.value && typeof control.value === 'object') {
+    const copy = JSON.parse(JSON.stringify(control.value));
+    if (inValue(copy)) control.setValue(copy);
+  }
 }

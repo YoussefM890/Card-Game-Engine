@@ -63,6 +63,13 @@ export class PositionsSelectorModalComponent implements OnInit, OnDestroy {
     if (this.selectedCells.has(index)) {
       this.selectedCells.delete(index)
       this.removeStyle(index)
+    } else if (this.data.single) {
+      // One cell only (a table's cell column): the cell tapped replaces the one before, and the board closes
+      this.selectedCells.forEach(cell => this.removeStyle(cell))
+      this.selectedCells.clear()
+      this.selectedCells.add(index)
+      this.addStyle(index)
+      this.dialogRef.close(setToCsv(this.selectedCells))
     } else {
       this.selectedCells.add(index)
       this.addStyle(index)

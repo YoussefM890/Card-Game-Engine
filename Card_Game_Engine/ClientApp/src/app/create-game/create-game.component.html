@@ -426,7 +426,7 @@
 
         @default {
           @if (sectionComponents[section] && sectionData) {
-            <div class="section-page">
+            <div [class.whole-width]="section === 'tables'" class="section-page">
               <app-section-host #sectionHost (closed)="onSectionClosed($event)" (dirty)="sectionDirty = $event"
                                 [component]="sectionComponents[section]" [data]="sectionData"
                                 [track]="applyPages.includes(section)"></app-section-host>

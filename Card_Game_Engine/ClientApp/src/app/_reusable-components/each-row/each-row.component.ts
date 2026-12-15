@@ -1,0 +1,209 @@
+import {Component, inject, input, output} from '@angular/core';
+import {FormControl, FormGroup} from '@angular/forms';
+import {MatIcon} from '@angular/material/icon';
+import {MatTooltip} from '@angular/material/tooltip';
+import {SignalRService} from '../../shared/services/signalr.service';
+import {cellText} from '../../create-game/namespace/classes/game-table';
+
+/**
+ * "For each row of <table>" (v0.45) on a rule, a step, a player action, a permission line or a test: written once,
+ * run once per row of the table. Shows nothing while the game has no table (and the part names none).
+ * Give it the part's form (`group`: it keeps the part's "each" control) or the name itself (`value`).
+ */
+@Component({
+  selector: 'app-each-row',
+  imports: [MatIcon, MatTooltip],
+  template: `
+    @if (note()) {
+      @if (current) {
+        <p class="each-note">
+          <mat-icon>table_rows</mat-icon>
+          @if (rows.length) {
+            <span>Written once, this runs <strong>{{ rows.length }} times</strong>, once for each row of {{ current }}:
+              <strong>{{ rows.join(', ') }}</strong>.
+              A column's name in [ ], like <code>[{{ sample }}]</code>, means that row's {{ sample }}.</span>
+          } @else if (known) {
+            <span>The table {{ current }} has no rows yet, so this never runs.</span>
+          } @else {
+            <span>There is no table named {{ current }}, so this never runs.</span>
+          }
+        </p>
+      }
+    } @else if (names.length || current) {
+      <label [class.on]="!!current" [class.quiet]="quiet() && !current" class="each-row"
+             matTooltip="Repeat this for every row of a table. Written once, it works as if you had written it once per row (once per seat), each time with that row's hand, spot and so on.">
+        <mat-icon>table_rows</mat-icon>
+        <select (change)="pick($any($event.target).value)" aria-label="For each row of a table">
+          <option [selected]="!current" value="">{{ once() }}</option>
+          @for (name of names; track name) {
+            <option [selected]="same(name)" [value]="name">For each row of {{ name }}{{ count(name) ? ' (' + count(name) + ' times)' : '' }}</option>
+          }
+          @if (current && !known) {
+            <option [value]="current" selected>For each row of {{ current }} (no such table)</option>
+          }
+        </select>
+      </label>
+    }
+  `,
+  styles: `
+    :host {
+      display: contents;
+    }
+
+    .each-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      margin: 6px 0 2px;
+      padding: 6px 10px;
+      border-left: 2px solid var(--accent);
+      color: var(--text-muted);
+      font-size: 13px;
+
+      mat-icon {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+        color: var(--accent);
+        font-size: 16px;
+      }
+
+      strong, code {
+        color: var(--text);
+      }
+    }
+
+    .each-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex: none;
+      max-width: 100%;
+      padding: 0 2px 0 6px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 6px);
+      color: var(--text-muted);
+      font-size: 12px;
+
+      mat-icon {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        font-size: 16px;
+      }
+
+      select {
+        min-width: 0;
+        padding: 2px 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        outline: none;
+      }
+
+      option {
+        background: var(--surface-1, #222);
+        color: var(--text);
+      }
+
+      &.on {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      // Not used here and little room: only the picture shows, and tapping it opens the list
+      &.quiet {
+        position: relative;
+        padding: 3px 5px;
+
+        select {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          opacity: 0;
+        }
+      }
+    }
+  `,
+})
+export class EachRowComponent {
+  private signalr = inject(SignalRService);
+
+  /** The part's form: its "each" control is made, set and removed here. */
+  readonly group = input<FormGroup | null>(null);
+  /** Without a form: the table's name, and what to do when another is chosen. */
+  readonly value = input<string | null | undefined>(undefined);
+  readonly valueChange = output<string | undefined>();
+  /** Little room (a folded rule, a step, a test): while no table is chosen only the picture shows. */
+  readonly quiet = input(false);
+  /** What the first choice says: the part is not run for each row. */
+  readonly once = input('Runs once');
+
+  /** Instead of the choice, say in words what the chosen table makes of this part (nothing while none is chosen). */
+  readonly note = input(false);
+
+  private get tables(): any[] {
+    const tables = this.signalr.createGameForm?.get('tables')?.value;
+    return Array.isArray(tables) ? tables : [];
+  }
+
+  /** The names of the game's tables. */
+  get names(): string[] {
+    return this.tables.map((t: any) => String(t?.name ?? '').trim()).filter(n => n);
+  }
+
+  private table(name: string): any {
+    return this.tables.find((t: any) => String(t?.name ?? '').trim().toLowerCase() === name.trim().toLowerCase());
+  }
+
+  count(name: string): number {
+    return this.table(name)?.rows?.length ?? 0;
+  }
+
+  /** The chosen table's rows as people call them: their key, else "row 2". */
+  get rows(): string[] {
+    const table = this.table(this.current);
+    const key = String(table?.key ?? '').trim().toLowerCase();
+    return (table?.rows ?? []).map((row: any, i: number) => {
+      const found = key ? Object.keys(row ?? {}).find(k => k.trim().toLowerCase() === key) : undefined;
+      const value = found === undefined ? '' : cellText(row[found]);
+      return value || `row ${i + 1}`;
+    });
+  }
+
+  /** A column of the chosen table to show as an example (not its key). */
+  get sample(): string {
+    const table = this.table(this.current);
+    const key = String(table?.key ?? '').trim().toLowerCase();
+    const columns: string[] = (table?.columns ?? []).map((c: any) => String(c?.name ?? '').trim()).filter((n: string) => n);
+    return columns.find(n => n.toLowerCase() !== key) ?? columns[0] ?? 'Hand';
+  }
+
+  get current(): string {
+    const group = this.group();
+    const value = group ? group.get('each')?.value : this.value();
+    return typeof value === 'string' ? value.trim() : '';
+  }
+
+  same(name: string): boolean {
+    return name.toLowerCase() === this.current.toLowerCase();
+  }
+
+  get known(): boolean {
+    return this.names.some(name => this.same(name));
+  }
+
+  pick(name: string) {
+    const group = this.group();
+    if (group) {
+      if (!name) group.removeControl('each');
+      else if (group.get('each')) group.get('each')!.setValue(name);
+      else group.addControl('each', new FormControl(name));
+      group.markAsDirty();
+    }
+    this.valueChange.emit(name || undefined);
+  }
+}

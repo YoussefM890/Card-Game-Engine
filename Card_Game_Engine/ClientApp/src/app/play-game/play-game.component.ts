@@ -144,12 +144,17 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   /** Cells where any card may be taken: the cards this user may pick from each (others are dimmed). */
   cardsBySource = new Map<number, Set<number>>();
+  /** The same for cards the player can't see (another player's fanned hand): their places in the cell. */
+  positionsBySource = new Map<number, Set<number>>();
 
   /** The card picked up from a cell where any card may be taken (null: the top card of selectedCellId). */
   pickedCardId: number | null = null;
+  /** A picked-up card the player can't see: its place in its cell (such a card has no id). */
+  pickedIndex: number | null = null;
 
-  get pickedCard(): { cell: number, cardId: number } | null {
+  get pickedCard(): { cell: number, cardId: number, index?: number } | null {
     if (this.selectedCellId === null) return null;
+    if (this.pickedIndex !== null) return {cell: this.selectedCellId, cardId: 0, index: this.pickedIndex};
     // A spread-out cell that only gives its top card (a hand dealt in order): that card is lifted, not the cell.
     const cardId = this.pickedCardId ?? this.grid.find(g => g.id === this.selectedCellId)?.cards?.[0]?.id ?? null;
     return cardId !== null ? {cell: this.selectedCellId, cardId} : null;
@@ -641,6 +646,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       // (In a cell where any card may be taken, the player clicks the card itself: onCardClick.)
       this.selectedCellId = item.id;
       this.pickedCardId = null;
+      this.pickedIndex = null;
       this.selectFirstActiveOption();
     }
     this.updateItemStyles();
@@ -664,6 +670,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     } else {
       this.selectedCellId = cell.id;
       this.pickedCardId = cardId;
+      this.pickedIndex = null;
       this.selectFirstActiveOption();
     }
     this.updateItemStyles();
@@ -688,6 +695,29 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.signalrService.reorderCard(cell, cardId, toIndex);
   }
 
+  /**
+   * A card the player can't see, clicked in a cell where any card may be taken (another player's fanned hand):
+   * that very card is picked up, by its place, as handMoveCard does for a card they see.
+   */
+  private handMoveUnseen(cell: GridItem, index: number) {
+    const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id &&
+      this.selectedVisibilityOption !== null && this.canDrop(this.selectedCellId, cell.id, this.selectedVisibilityOption);
+    if (dropping) {
+      this.handMoveCell(cell);
+      return;
+    }
+    this.clearHint();
+    if (this.selectedCellId === cell.id && this.pickedIndex === index) {
+      this.cycleVisibilityOption();
+    } else {
+      this.selectedCellId = cell.id;
+      this.pickedCardId = null;
+      this.pickedIndex = index;
+      this.selectFirstActiveOption();
+    }
+    this.updateItemStyles();
+  }
+
   onCardClick(cell: GridItem, cardId: number, index: number) {
     if (this.animating) return;
     this.boardClick(cell, index, cardId || null);
@@ -708,7 +738,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       return;
     }
     // The hand move as before: a known card of a spread-out cell is the card, anything else the cell.
-    const handMove = () => cardId !== null && cell.cards ? this.handMoveCard(cell, cardId) : this.handMoveCell(cell);
+    const unseen = cardId === null && index !== null && !!cell.cards && !!this.positionsBySource.get(cell.id)?.has(index);
+    const handMove = () => unseen ? this.handMoveUnseen(cell, index!)
+      : cardId !== null && cell.cards ? this.handMoveCard(cell, cardId) : this.handMoveCell(cell);
     // A card already in hand going to this cell: the drop comes first.
     const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id &&
       this.selectedVisibilityOption !== null && this.canDrop(this.selectedCellId, cell.id, this.selectedVisibilityOption);
@@ -760,7 +792,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     if (!this.movesBySource.has(cell.id)) return false;
     const single = this.cardsBySource.get(cell.id);
     // A cell where any card may be taken: this very card; else the cell's top card is taken, whichever is clicked.
-    return single ? cardId !== null && single.has(cardId) : true;
+    return single ? (cardId !== null && single.has(cardId)) || !!this.positionsBySource.get(cell.id)?.has(index) : true;
   }
 
   /**
@@ -786,6 +818,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     if (actionId === null || actionId === undefined) return false;
     this.selectedCellId = null;
     this.pickedCardId = null;
+      this.pickedIndex = null;
     this.selectedVisibilityOption = null;
     this.clearHint();
     this.updateItemStyles();
@@ -981,6 +1014,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       this.selectedVisibilityOption = null;
       this.selectedCellId = null;
       this.pickedCardId = null;
+      this.pickedIndex = null;
     } else {
       this.selectedVisibilityOption = activeOptions[currentIndex + 1];
     }
@@ -992,6 +1026,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.selectedVisibilityOption === null) {
       this.selectedCellId = null;
       this.pickedCardId = null;
+      this.pickedIndex = null;
     }
     this.updateItemStyles();
   }
@@ -1044,6 +1079,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       this.clearHint();
       this.selectedCellId = null;
       this.pickedCardId = null;
+      this.pickedIndex = null;
       this.selectedVisibilityOption = null;
       this.blockedCells = null;
       this.pickMenu = null;
@@ -1097,6 +1133,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.movesBySource = new Map((gameObject.moves ?? []).map((m: MoveSource) => [m.from, m.targets]));
     this.cardsBySource = new Map((gameObject.moves ?? []).filter((m: MoveSource) => m.cardIds)
       .map((m: MoveSource) => [m.from, new Set(m.cardIds!)]));
+    this.positionsBySource = new Map((gameObject.moves ?? []).filter((m: MoveSource) => m.positions?.length)
+      .map((m: MoveSource) => [m.from, new Set(m.positions!)]));
     this.applyPicking(gameObject.picking ?? null);
     this.applyQuestion(gameObject.question ?? null);
     // Heard: the game ending (for those who saw it running), and this player's move coming up
@@ -1113,10 +1151,12 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     // A shown bot move is out of date once the game changes.
     if (this.hint?.fromBot) this.hint = null;
     // The picked-up card may not be movable any more (someone else moved, or the turn changed).
-    const pickedGone = this.pickedCardId !== null && !this.cardsBySource.get(this.selectedCellId!)?.has(this.pickedCardId);
+    const pickedGone = (this.pickedCardId !== null && !this.cardsBySource.get(this.selectedCellId!)?.has(this.pickedCardId)) ||
+      (this.pickedIndex !== null && !this.positionsBySource.get(this.selectedCellId!)?.has(this.pickedIndex));
     if (this.selectedCellId !== null && (!this.movesBySource.has(this.selectedCellId) || pickedGone)) {
       this.selectedCellId = null;
       this.pickedCardId = null;
+      this.pickedIndex = null;
       this.selectedVisibilityOption = null;
     } else if (this.selectedCellId !== null && !this.usableOptions().includes(this.selectedVisibilityOption)) {
       this.selectFirstActiveOption();
@@ -1150,6 +1190,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       }
       this.selectedCellId = null;
       this.pickedCardId = null;
+      this.pickedIndex = null;
       this.selectedVisibilityOption = null;
     } else {
       (picking?.starts ?? []).filter(start => start.glow).forEach(start => start.cards.forEach(c => add(c.cell, c.index)));
@@ -1203,6 +1244,15 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private moveCard(fromPosition: number, toPosition: number, visibilityOption: play_game.VisibilityOption) {
     console.log(`Moving card ${fromPosition} to ${toPosition} with visibility ${visibilityOption.display}`);
     let trueVisibility: string = visibilityOption.value;
+    if (this.pickedIndex !== null) {
+      // A card this player can't see has no id: the move names its place in the cell
+      this.signalrService.moveCardAt(fromPosition, toPosition, +trueVisibility, this.pickedIndex);
+      this.selectedVisibilityOption = null;
+      this.selectedCellId = null;
+      this.pickedIndex = null;
+      this.updateItemStyles();
+      return;
+    }
     const action = new Action(ActionEnum.MoveCard);
     action.addParameter(new Parameter(ActionParameterEnum.FromPositions, '' + fromPosition));
     action.addParameter(new Parameter(ActionParameterEnum.ToPosition, '' + toPosition));
@@ -1212,6 +1262,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.selectedVisibilityOption = null;
     this.selectedCellId = null;
     this.pickedCardId = null;
+      this.pickedIndex = null;
     this.updateItemStyles();
   }
 

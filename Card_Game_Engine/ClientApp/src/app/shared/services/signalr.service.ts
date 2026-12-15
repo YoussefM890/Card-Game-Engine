@@ -416,6 +416,11 @@ export class SignalRService {
     this.hubConnection.invoke('CreateGame', game);
   }
 
+  /** A card the player can't see, taken by hand: named by its place in its cell (0 = the top card). */
+  public moveCardAt(from: number, to: number, visibility: number, position: number) {
+    this.hubConnection.invoke('MoveCardAt', from, to, visibility, position);
+  }
+
   public invokeExplicitAction(action: Action) {
     this.hubConnection.invoke('InvokeExplicitAction', action);
   }

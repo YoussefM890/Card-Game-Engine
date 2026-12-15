@@ -1,4 +1,4 @@
-# CGE game guide for AI (v0.44)
+# CGE game guide for AI (v0.45)
 
 You build card games for the Card Game Engine (CGE) as one JSON object. This guide is short on purpose: read all of
 it. The ENGINE CATALOG after it is generated from the engine and is the authority on every trigger, action and
@@ -12,6 +12,18 @@ one that fits (trick-taking, capture, shedding, …). Part 4 is a complete small
 # Part 1. The checklist (hard rules)
 
 Check every line before you answer. Each one comes from a real game that broke.
+
+**First of all: seats go in a table (2.10).** A game where every seat has its own cells (a hand, a spot, a won
+pile) has `"tables": [{"name": "Seats", "key": "Player", ...}]` with one row per player, and every rule, inner
+rule, player action, permission entry and test that would be repeated per seat is written **once** with
+`"each": "Seats"`, naming `[Hand]`, `[Spot]`, `[Player]` instead of cell numbers and player ids. A game that
+repeats the same rule or entry for seat 1, seat 2, seat 3, seat 4 is wrong: it is too long and gets cut off.
+"One per seat" anywhere below means exactly this: written once, with `"each"`.
+
+**And every game must end, even when everyone plays badly.** The app proves a game by letting bots play it at
+random: they bid anything and play any allowed card. A game that ends only when someone reaches a target score
+never ends for them (bad bids keep every score falling). Give it a second way out: a team at minus the target
+(or at -200) loses, or the game ends after a set number of rounds and the best score wins.
 
 **Board**
 1. **A hand is one merged cell along its seat's side, held as a fan, where the player takes any card:**
@@ -39,7 +51,7 @@ Check every line before you answer. Each one comes from a real game that broke.
    `"denyByDefault": true`). A player may take only from **their own** cells and the shared ones, never from
    another player's private cell (not even a partner's).
 6. "One card per turn" = the drop permission requires the target to be empty: `cards(31) = 0`.
-7. Follow-suit and other "which card may I play" rules = **one take permission per seat** on its hand whose `when`
+7. Follow-suit and other "which card may I play" rules = **one take permission, written once with `"each": "Seats"`** (`"playerIds": ["[Player]"], "cells": ["[Hand]"]`), whose `when`
    reads **the card being taken** with `here`: `[Suit:here] = [Lead Suit]`, `[Rank:here] = 8` (see Recipe A).
 8. An entry with no players and no teams is open to everyone: give every entry its players or teams.
 9. **A move made of several cards, or one where the player chooses which cards, is a player action with picks**
@@ -300,8 +312,8 @@ Its rule: Move Cards from `[Chosen]` to the pass cell.
   Otherwise the player presses a confirm button once every pick has its minimum (so a last pick with `max` 0
   and no `readyWhen` always ends with confirm). `"alwaysConfirm": true`: always the confirm button. Clicking a
   picked card takes it back.
-- **One action per seat** when the cells differ (each seat picks from its own hand): `visibleTo` that seat only,
-  `from` its hand. The seats' actions share the same variables. `availableWhen` cannot read picks (they are
+- **One action with `"each": "Seats"`** when the cells differ (each seat picks from its own hand):
+  `"visibleTo": ["[Player]"]`, `"from": ["[Hand]"]`. The seats' actions share the same variables. `availableWhen` cannot read picks (they are
   empty there); `which`, `prompt`, `readyWhen` and the action's rules can.
 - Rules: Move Cards from `[Played]` (parameter 1) or `[Played], [Taken]` (parameter 7); a swap is two Move Cards
   (`[Card]` to `from([Other])`, `[Other]` to `from([Card])`); cards to a picked cell: To `[Pile]`. A pick's
@@ -422,7 +434,82 @@ The same `"changes"` form, without `"variantName"`, is how you change a game tha
 (its rules carry an `"id"`): `{ "changes": { "rules": [{ "id": 6, "description": "..." }] } }`. Never send such a
 game back whole.
 
+## 2.10 Tables: write a rule once for every seat
+
+When every seat has the same things (a hand, a spot on the table, a pile of won cards), **do not write one rule,
+button and permission line per seat.** Put the seats in a table and write each of them once.
+
+```json
+"tables": [{
+  "id": 1, "name": "Seats", "key": "Player",
+  "columns": [
+    {"name": "Player", "type": "player"},
+    {"name": "Hand", "type": "cell"}, {"name": "Spot", "type": "cell"}, {"name": "Won", "type": "cell"},
+    {"name": "Power", "type": "number", "formula": "[Strength:Spot] * ([Suit:Spot] = [Lead Suit])"}
+  ],
+  "rows": [
+    {"id": 1, "Player": "South", "Hand": 43, "Spot": 31, "Won": 42},
+    {"id": 2, "Player": "West",  "Hand": 7,  "Spot": 23, "Won": 0},
+    {"id": 3, "Player": "North", "Hand": 1,  "Spot": 17, "Won": 6},
+    {"id": 4, "Player": "East",  "Hand": 13, "Spot": 25, "Won": 48}
+  ]
+}]
+```
+
+- Column types: `number`, `yesNo`, `text`, `player`, `players`, `team`, `cell`, `cells`, `choice`
+  (a choice column adds `"of"`: a Choice variable's name, `Rank` or `Suit`). A list type holds several: `"16, 18"`.
+- A cell holds a fixed value (`43`, `"South"`), a variable of that type (`"[Dealer]"`) or a formula. A column
+  with `"formula"` is worked out for every row each time it is read; a row may still give its own value.
+  A formula may name the row's other columns (`[Spot]`) and anything else a formula can read.
+- **Rules never write into a table.** What changes while playing is a variable (a cell may point at one).
+- `"key"` is the column a row is found by. A table's column must not have the name of a variable.
+
+**`"each": "Seats"`** on a rule (also an inner one), on one action of a rule, a button, a permission line or a
+test: it is written once and runs once per row. Inside it, a column's name is that row's value:
+
+```json
+{"description": "Plays a card", "each": "Seats",
+ "triggers": [{"id": 1, "parameters": {"2": "[Spot]"}}],
+ "actions": [{"id": 8, "parameters": {"12": "2"}}]}
+```
+```json
+{"id": -1, "name": "Pass 3 cards", "each": "Seats", "visibleTo": ["[Player]"],
+ "availableWhen": "[Phase] = Passing and cards([Give]) = 0",
+ "picks": [{"variable": 15, "from": ["[Hand]"], "min": 3, "max": 3}]}
+```
+```json
+{"effect": 0, "each": "Seats", "playerIds": ["[Player]"], "cells": ["[Hand]"], "direction": 0,
+ "when": "[Turn] = me"}
+```
+
+Reading a table in a formula (the same way a per-player variable is read):
+
+| written | means |
+|---|---|
+| `[Hand]` inside a part with `"each"` | this row's Hand |
+| `[Hand:all]` inside a part with `"each"` | every row's Hand (a list) |
+| `[Hand]` in a part without `"each"` | every row's Hand (a list): `cards([Hand])`, `max([Power])`, `sum([Taken])` |
+| `[Hand:me]` | the Hand in the row whose key is the player acting |
+| `[Hand:South]`, `[Hand:Turn]`, `[Hand:#2]` | the row of South, of the player in the variable Turn, row 2 |
+
+- One button with `"each"` is one button per row, each seen by its own player; a rule triggered by that button
+  (`{"id": -1}`) with the same `"each"` runs for the row of the player who used it.
+- Without `"each"`, one permission line can still cover everybody's own cells:
+  `{"playerIds": [], "cells": ["[Hand:me]"]}`. Lists (`visibleTo`, a pick's `from`, `playerIds`, `teamIds`,
+  `cells`) may mix numbers and such texts.
+- Card Moved's from and to cell, and a step's players (10) and teams (13), take a column or a formula too.
+- Use a table only for what repeats per row. Turn order, phases, scores stay ordinary variables.
+
+**How many play:** `players()` and `teams()` are numbers in any formula (`52 / players()`). A choice of a Choice
+variable may count as such a formula instead of a number: `{"id": 4, "name": "Full climb", "formula": "100 / players()"}`.
+
+---
+
 # Part 3. Recipes
+
+**Wherever a recipe below says "one per seat" (a rule, an inner rule, an action, a permission entry), write it
+once with a Seats table and `"each": "Seats"` (2.10): SLOT, HAND and the like become the columns `[Spot]`,
+`[Hand]`.** Per-seat copies written out by hand still work, but they are longer and easier to get wrong.
 
 ## Recipe A. Trick-taking (with bidding, trump, teams)
 
@@ -440,6 +527,26 @@ row 5:  S4  .   .   .   .   .   S2     trick piles T in the corners (0, 6, 42, 4
 row 6:  T   S1  S1  S1  S1  S1  T
 ```
 
+**The seats, once** (every rule below that says `[Hand]`, `[Spot]`, `[Won]` or `[Power]` is written a single
+time with `"each": "Seats"`; never write it out per seat):
+
+```json
+"tables": [{"id": 1, "name": "Seats", "key": "Player", "columns": [
+   {"name": "Player", "type": "player"}, {"name": "Hand", "type": "cell"},
+   {"name": "Spot", "type": "cell"}, {"name": "Won", "type": "cell"},
+   {"name": "Power", "type": "number",
+    "formula": "[Strength:Spot] + 20 * ([Suit:Spot] = [Trump]) + 10 * ([Suit:Spot] = [Lead Suit])"}],
+ "rows": [{"id": 1, "Player": "Seat 1", "Hand": 43, "Spot": 31, "Won": 42},
+          {"id": 2, "Player": "Seat 2", "Hand": 13, "Spot": 25, "Won": 48},
+          {"id": 3, "Player": "Seat 3", "Hand": 1,  "Spot": 17, "Won": 6},
+          {"id": 4, "Player": "Seat 4", "Hand": 7,  "Spot": 23, "Won": 0}]}]
+```
+
+(No trump: leave that term out of Power. **With teams** add a column `{"name": "Team", "type": "team"}` with each
+row's team name (`"Team": "North-South"`), give both partners' rows the same Won cell, and write a team's
+variable for the row as parameter **13** `"[Team]"`, never parameter 10 with a player: a player is not a team.
+In a formula, `[Tricks Won:Team]` is that row's team's value.)
+
 **Variables:** Phase (Waiting, Dealing, Bidding, Trump, Playing, Scoring, Round over, Game over), Turn (Player),
 Dealer (Player), Round, Trump (choice: None + suits), Lead Suit (choice: None + suits), Cards Played, Trick,
 High Bid, Bidder (Player), Passes, per-team Round Points / Tricks Won / Score, card variables Strength and Points.
@@ -453,31 +560,56 @@ hands (by `[Suit:here]`, then `[Strength:here]`), set Turn = `[Dealer]` then Adv
 **Passes = 0 first**, then High Bid, Bidder = me, Advance Turn. Condition `[Phase] = Bidding and [Passes] = 3 and
 [High Bid] > 0` → Turn = `[Bidder]`, `Phase = Trump`. Trump buttons set Trump and move on.
 
-**Playing one card (permissions):** two entries per seat (its hand, then its slot):
+**Playing one card (permissions):** two entries, each written once with `"each": "Seats"` and
+`"playerIds": ["[Player]"]` (the hand `"cells": ["[Hand]"]`, then the slot `"cells": ["[Spot]"]`):
 
-```
-take from HAND when: [Phase] = Playing and [Turn] = me and cards(SLOT) = 0
-  and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(HAND, [Lead Suit]) = 0)
-drop onto SLOT when: [Phase] = Playing and [Turn] = me and cards(SLOT) = 0   (visibilities [2])
-```
-
-**A card lands on a slot** (one rule per seat, trigger Card Moved to SLOT, no own actions), inner rules in this
-order:
-1. If `[Cards Played] = 0`: Set Lead Suit = `[Suit:SLOT]`.
-2. Special cards: If `[Rank:SLOT] = Queen and [Suit:SLOT] = Hearts` → …
-3. If `[Cards Played] < 3`: Advance Turn.
-4. If `true`: Add 1 to Cards Played (**last**, so "4 cards played" sees every effect).
-
-**Who wins the trick:** a card's power in the trick (repeat per slot cell):
-
-```
-[Strength:31] + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])
+```json
+{"effect": 0, "each": "Seats", "playerIds": ["[Player]"], "cells": ["[Hand]"], "direction": 0,
+ "when": "[Phase] = Playing and [Turn] = me and cards([Spot]) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit([Hand], [Lead Suit]) = 0)"},
+{"effect": 0, "each": "Seats", "playerIds": ["[Player]"], "cells": ["[Spot]"], "direction": 1, "visibilities": [2],
+ "when": "[Phase] = Playing and [Turn] = me and cards([Spot]) = 0"}
 ```
 
-Rule on `[Phase] = Playing and [Cards Played] = 4`: Pause 2, then one inner rule per seat:
-"my power > each other seat's power" → add `total([Points], 31, 25, 17, 23)` to that team's Round Points, +1 Tricks
-Won, move the 4 slots to that team's trick pile, Cards Played = 0, Lead Suit = None, Turn = that seat, +1 Trick.
-Exactly one seat's condition is true (the best card is trump or lead suit, and ranks don't repeat in a suit).
+**A card lands on a spot**: ONE rule for all seats (never one per seat), no own actions, inner rules in this
+order. Inner rules are all decided when the rule fires, so none of them may read a variable an earlier one
+changes: that is why the count comes last and the turn test reads the old count.
+
+```json
+{"description": "A card is played", "each": "Seats",
+ "triggers": [{"id": 1, "parameters": {"2": "[Spot]"}}],
+ "rules": [
+  {"description": "First card sets the suit to follow",
+   "triggers": [{"id": 8, "parameters": {"13": "[Cards Played] = 0"}}],
+   "actions": [{"id": 6, "parameters": {"12": "LEAD SUIT ID", "9": "[Suit:Spot]"}}]},
+  {"description": "Special cards, e.g. a heart breaks hearts",
+   "triggers": [{"id": 8, "parameters": {"13": "[Suit:Spot] = Hearts and [Hearts Broken] = No"}}], "actions": ["..."]},
+  {"description": "Next player", "triggers": [{"id": 8, "parameters": {"13": "[Cards Played] < 3"}}],
+   "actions": [{"id": 8, "parameters": {"12": "TURN ID"}}]},
+  {"description": "Count the card (last)", "triggers": [{"id": 8, "parameters": {"13": "true"}}],
+   "actions": [{"id": 7, "parameters": {"12": "CARDS PLAYED ID"}}]}]}
+```
+
+**Who wins the trick:** the Power column above is each seat's card in the trick. ONE rule on four cards
+played, with ONE inner rule for all seats (never "Seat 1 wins", "Seat 2 wins", ...):
+
+```json
+{"description": "Four cards played", "finishFirst": true,
+ "triggers": [{"id": 8, "parameters": {"13": "[Phase] = Playing and [Cards Played] = 4"}}],
+ "actions": [{"id": 11, "parameters": {"20": "2"}}],
+ "rules": [{"description": "The best card takes the trick", "each": "Seats",
+   "triggers": [{"id": 8, "parameters": {"13": "[Power] = max([Power:all])"}}],
+   "actions": [
+    {"id": 7, "parameters": {"12": "ROUND POINTS ID", "9": "total([Points], [Spot:all])", "10": "[Player]"}},
+    {"id": 2, "parameters": {"7": "[Spot:all]", "2": "[Won]", "0": "0"}},
+    {"id": 6, "parameters": {"12": "CARDS PLAYED ID", "9": "0"}},
+    {"id": 6, "parameters": {"12": "LEAD SUIT ID", "9": "None"}},
+    {"id": 6, "parameters": {"12": "TURN ID", "9": "[Player]"}},
+    {"id": 7, "parameters": {"12": "TRICK ID"}}]}]}
+```
+
+(Words in capitals stand for your variables' ids. When Round Points is kept per team, the first step is
+`{"id": 7, "parameters": {"12": "ROUND POINTS ID", "9": "...", "13": "[Team]"}}`.)
+Exactly one row's condition is true (the best card is trump or lead suit, and ranks don't repeat in a suit).
 
 **End of round** on `[Phase] = Playing and [Trick] = 10` (9 tricks): bonuses as inner rules, last inner rule
 `Phase = Scoring`. On `[Phase] = Scoring`: made bid / failed bid / defenders' points as inner rules, last
@@ -485,7 +617,8 @@ Exactly one seat's condition is true (the best card is trump or lead suit, and r
 every card to the deck, +1 Round, Advance Dealer, `Phase = Dealing`.
 
 **Passing cards before play (Hearts):** one extra cell per seat next to its hand, seen only by that seat
-(`"layout": "row"`, e.g. `"37": {"mergeTo": 39}` between the bottom hand and its play slot). Phase = Passing: take from your hand and drop onto your pass cell
+(`"layout": "row"`, e.g. `"37": {"mergeTo": 39}` between the bottom hand and its play slot): a `Give` column
+of the Seats table. Phase = Passing: take from your hand and drop onto your pass cell
 while `cards(PASS) < 3`. Condition "all four pass cells hold 3" → one inner rule per direction (a Passing choice set
 from the round number: `mod([Round], 4)`), each moving every pass cell to the hand that receives it (Card Count 0),
 then Sort Cards and `Phase = Playing`.

@@ -11,6 +11,8 @@ import {Subscription} from 'rxjs';
 import {TextFieldModule} from '@angular/cdk/text-field';
 import {MatTooltip} from '@angular/material/tooltip';
 import {TriggerService} from '../trigger/namespace/trigger.service';
+import {eachField} from '../../create-game/import-rules/game-json';
+import {EachRowComponent} from '../each-row/each-row.component';
 import {Trigger} from '../trigger/namespace/classes/trigger';
 import {cellLabelsOf, renderSentence} from '../_namespace/sentence';
 import {SignalRService} from '../../shared/services/signalr.service';
@@ -27,6 +29,7 @@ import {FormulaTextComponent} from '../../shared/components/formula-text/formula
     TextFieldModule,
     MatTooltip,
     FormulaTextComponent,
+    EachRowComponent,
   ],
   templateUrl: './rule.component.html',
   styleUrl: './rule.component.scss'
@@ -246,6 +249,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
     const actionToDuplicate = this.actions.at(index);
     const duplicatedAction = this.fb.group({
       id: [actionToDuplicate.value.id, Validators.required],
+      ...eachField(actionToDuplicate.value),
       parameters: this.fb.array(
         actionToDuplicate.value.parameters.map((param: any) =>
           this.fb.group({
@@ -340,6 +344,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
     return this.fb.group({
       description: [ruleValue.description ?? ''],
       finishFirst: [!!ruleValue.finishFirst],
+      ...eachField(ruleValue),
       triggers: this.fb.array(
         (ruleValue.triggers || []).map((trigger: any) =>
           this.fb.group({
@@ -361,6 +366,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
       actions: this.fb.array(
         (ruleValue.actions || []).map((action: any) =>
           this.fb.group({
+            ...eachField(action),
             id: [action.id, Validators.required],
             parameters: this.fb.array(
               (action.parameters || []).map((param: any) =>

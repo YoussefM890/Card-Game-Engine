@@ -30,6 +30,7 @@
                    class="name" placeholder="Name (optional)" type="text">
             <input appFormulaInk (focus)="editing = i" (ngModelChange)="test.formula = $event; changed()" [ngModel]="test.formula"
                    aria-label="Formula" class="formula" placeholder="Formula" spellcheck="false" type="text">
+            <app-each-row (valueChange)="test.each = $event; changed()" [quiet]="true" [value]="test.each" once="Checked once"></app-each-row>
             <button (click)="removeTest(i)" aria-label="Remove test" class="row-icon-btn remove" mat-icon-button matTooltip="Remove" type="button">
               <mat-icon>delete_outline</mat-icon>
             </button>

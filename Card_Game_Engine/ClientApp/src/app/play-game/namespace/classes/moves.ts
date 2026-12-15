@@ -10,6 +10,11 @@ export interface MoveSource {
   targets: MoveTarget[];
   /** A cell where any card may be taken: the cards (ids) the player may pick; null = the top card. */
   cardIds?: number[] | null;
+  /**
+   * The takeable cards of that cell the player can't see (another player's fanned hand), by their place in the
+   * cell, 0 being the top card: a card they can't see comes without an id.
+   */
+  positions?: number[] | null;
 }
 
 /** What a bot would do next (the backend's BotIntention). kind: 0 move, 1 button. */

@@ -45,6 +45,9 @@
                 {{ player.role ?? player.id }}
               </mat-option>
             }
+            @for (text of textEntries(row.get('visibleTo').value); track text) {
+              <mat-option [value]="text">{{ text }}</mat-option>
+            }
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="fill" class="w-100">
@@ -55,6 +58,7 @@
             <mat-option [value]="botsPress.LastResort">Only when stuck</mat-option>
           </mat-select>
         </mat-form-field>
+        <app-each-row [group]="row" once="One action"></app-each-row>
       </td>
     </ng-container>
 

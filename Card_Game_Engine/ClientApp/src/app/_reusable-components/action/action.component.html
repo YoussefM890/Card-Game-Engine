@@ -24,5 +24,6 @@
     }
   </div>
     <button (click)="addParameter()" class="add-param-btn" type="button">+ Option</button>
+    <app-each-row [group]="actionForm()" [quiet]="true" once="This step runs once"></app-each-row>
   </div>
 </div>

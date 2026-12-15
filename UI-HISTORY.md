@@ -5,6 +5,23 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.45</b>: Tables: Write a Rule Once for Every Seat</summary>
+
+
+## Builder: Tables (a row for each seat: its player, team, hand, spot and won pile; Power is worked out by one formula)
+![Builder: Tables](screenshots/v0.45/builder-tables.png)
+## Builder: a rule for each row ("Plays a card" is written once and runs once for each seat; [Hand] and [Spot] are that seat's own)
+![Builder: a rule for each row](screenshots/v0.45/builder-rule-each-row.png)
+## Builder: Move permissions (two lines for each row of Seats instead of eight)
+![Builder: Move permissions for each row](screenshots/v0.45/builder-permissions-each-row.png)
+## Builder: Import (this version's sample: Spades with its three tables)
+![Builder: Import](screenshots/v0.45/import-sample.png)
+## Play table: Spades (one "Bid" button written for each row of the Bids table)
+![Play table: Spades, bidding](screenshots/v0.45/play-spades-bidding.png)
+
+</details>
+
+<details>
 <summary><b>v0.44</b>: AI for the Game You Have: Changes, Ways to Play and Proof by Bots</summary>
 
 

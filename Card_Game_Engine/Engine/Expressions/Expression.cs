@@ -15,6 +15,19 @@ public class ExpressionException : Exception
 }
 
 /// <summary>
+/// A formula that can't be worked out only because a variable it names holds nothing yet (a Cell variable with
+/// no cell, a Player variable with no player). An error where a value is needed now (a rule's step); where a
+/// list is read as the game stands (v0.45: Card Moved's cells, a permission line, a pick's cells, who sees a
+/// button) such a part just names nothing for now.
+/// </summary>
+public class NothingYetException : ExpressionException
+{
+    public NothingYetException(string message) : base(message)
+    {
+    }
+}
+
+/// <summary>
 /// What a formula can see while it is evaluated: the room, the game state, and whose values unqualified
 /// player/team references mean ("me" is the player who acted or is viewing).
 /// </summary>
@@ -22,8 +35,9 @@ public class ExpressionContext
 {
     public ExpressionContext(Room room, GameSnapshot state, int? me = null, int? currentPlayer = null,
         int? currentTeam = null, Card? card = null, int? cell = null, Card? taking = null, PickSet? picks = null,
-        bool picking = false)
+        bool picking = false, Tables.TableRowRef? row = null)
     {
+        Row = row;
         Cell = cell;
         Taking = taking;
         // The picks of the player action whose event is running, unless a draft's picks are given.
@@ -73,17 +87,27 @@ public class ExpressionContext
     /// <summary>A pick is being decided (its condition): adds() leaves the cards already picked out.</summary>
     public bool Picking { get; }
 
+    /// <summary>
+    /// The row of a table whose formula column is being worked out (v0.45): the table's column names mean this
+    /// row's cells there. Null everywhere else.
+    /// </summary>
+    public Tables.TableRowRef? Row { get; }
+
+    /// <summary>The same context inside one row of a table.</summary>
+    public ExpressionContext WithRow(Tables.TableRowRef row) =>
+        new(Room, State, Me, CurrentPlayer, CurrentTeam, Card, Cell, Taking, Picks, Picking, row);
+
     /// <summary>The same context for one owner of a variable (its player or team).</summary>
     public ExpressionContext ForOwner(VariableDefinition def, int owner) => def.Scope switch
     {
-        VariableScopeEnum.Player => new ExpressionContext(Room, State, Me, owner, Room.GetTeamOf(owner), Card, Cell, Taking, Picks, Picking),
-        VariableScopeEnum.Team => new ExpressionContext(Room, State, Me, null, owner, Card, Cell, Taking, Picks, Picking),
+        VariableScopeEnum.Player => new ExpressionContext(Room, State, Me, owner, Room.GetTeamOf(owner), Card, Cell, Taking, Picks, Picking, Row),
+        VariableScopeEnum.Team => new ExpressionContext(Room, State, Me, null, owner, Card, Cell, Taking, Picks, Picking, Row),
         _ => this,
     };
 
     /// <summary>The same context about one card.</summary>
     public ExpressionContext WithCard(Card card) =>
-        new(Room, State, Me, CurrentPlayer, CurrentTeam, card, Cell, Taking, Picks, Picking);
+        new(Room, State, Me, CurrentPlayer, CurrentTeam, card, Cell, Taking, Picks, Picking, Row);
 
     /// <summary>
     /// The cards a Cards variable names, each with the cell it was taken from: the pick that fills it while that
@@ -240,6 +264,22 @@ public static partial class Expression
 
     public static ExprValue Evaluate(string text, ExpressionContext context) =>
         Parsed(text, context.Room.FormulaNames).Evaluate(context);
+
+    /// <summary>
+    /// A formula where a list goes (a rule's cells, a function's cells): a table's column gives every row's value
+    /// ([Hand]), anything else its one value.
+    /// </summary>
+    public static List<ExprValue> EvaluateMany(string text, ExpressionContext context) =>
+        Spread(Parsed(text, context.Room.FormulaNames), context).ToList();
+
+    private static IEnumerable<ExprValue> Spread(Node node, ExpressionContext context) =>
+        node is Reference reference && reference.Column(context) is { } column
+            ? context.Room.Tables.Many(column.Table, column.Column, reference.Owner, context)
+            : new[] { node.Evaluate(context) };
+
+    /// <summary>Whether a name, as written inside [ ], is a column of one of the game's tables ("Hand", "Seats.Hand:me").</summary>
+    public static bool NamesColumn(string reference, ExpressionContext context) =>
+        context.Room.Tables.All.Count > 0 && Reference.Parse(reference).Column(context) != null;
 
     // Parsed formulas, per list of known names (a game's; a new list when a game is loaded, and the old list's
     // formulas go with it). A parsed formula keeps no state, so rooms and threads share it. Bots and the board
@@ -602,7 +642,13 @@ public static partial class Expression
 
             if (Peek?.Kind != TokenKind.RParen) throw new ExpressionException($"{name}( is missing its ).");
             _pos++;
-            return new Call(name.ToLowerInvariant(), args);
+            // Said when the formula is read, so the checker catches it and not the first game that gets there
+            var known = name.ToLowerInvariant();
+            if (!Call.Known.Contains(known))
+                throw new ExpressionException($"Unknown function {name}(). Known: {string.Join(", ", Call.Known)}.");
+            if (known is "players" or "teams" && args.Count != 0)
+                throw new ExpressionException($"{known}() takes nothing: it is how many {(known == "players" ? "players" : "sides")} play, e.g. 100 / {known}().");
+            return new Call(known, args);
         }
     }
 
@@ -782,21 +828,49 @@ public static partial class Expression
                 : new Reference { Name = text[..colon].Trim(), Owner = text[(colon + 1)..].Trim(), Source = source };
         }
 
-        public VariableDefinition Definition(ExpressionContext context) =>
+        private VariableDefinition? Variable(ExpressionContext context) =>
             context.Room.Variables.FirstOrDefault(v => string.Equals(v.Name, Name, StringComparison.OrdinalIgnoreCase))
-            ?? context.Room.Columns.Find(Name)
+            ?? context.Room.Columns.Find(Name);
+
+        public VariableDefinition Definition(ExpressionContext context) =>
+            Variable(context)
             ?? throw new ExpressionException(CardBuiltIns.Find(Name) != null
                 ? $"This game switched the card variable [{Name}] off."
                 : $"There is no variable named \"{Name}\".");
 
+        /// <summary>The table column this names (v0.45); null: a variable, or nothing. A variable's name wins.</summary>
+        public (Tables.GameTable Table, Tables.TableColumn Column)? Column(ExpressionContext context) =>
+            context.Room.Tables.All.Count == 0 || Variable(context) != null
+                ? null
+                : context.Room.Tables.Find(Name, context.Row?.Table);
+
+        /// <summary>
+        /// A column named after a colon ([Strength:Spot], [Score:Seats.Player:#2], [Strength:Spot:me]): its one
+        /// value. Null: the owner is not a column.
+        /// </summary>
+        private static ExprValue? ColumnValue(string owner, ExpressionContext context)
+        {
+            if (context.Room.Tables.All.Count == 0) return null;
+            var named = Parse(owner);
+            return named.Column(context) is { } column
+                ? context.Room.Tables.Single(column.Table, column.Column, named.Owner, context)
+                : null;
+        }
+
         public override ExprValue Evaluate(ExpressionContext context)
         {
-            var def = Definition(context);
+            if (Variable(context) is not { } def)
+            {
+                if (Column(context) is { } column)
+                    return context.Room.Tables.Single(column.Table, column.Column, Owner, context);
+                def = Definition(context);
+            }
+
             if (def.Scope == VariableScopeEnum.Card) return EvaluateCard(def, context);
             // Cards and Cell variables stand where a cell number goes: cards([Taken]), [Rank:Played], Move Cards to [Pile]
             if (def.Type == VariableTypeEnum.Cards) return ExprValue.Of(CardLists.NumberOf(context.Room, def));
             if (def.Type == VariableTypeEnum.Cell)
-                return ExprValue.Of(context.CellIn(def) ?? throw new ExpressionException($"[{Name}] holds no cell yet."));
+                return ExprValue.Of(context.CellIn(def) ?? throw new NothingYetException($"[{Name}] holds no cell yet."));
             var owner = ResolveOwner(def, context);
             var stored = context.State.Variables.Get(def.Id, owner)
                          ?? throw new ExpressionException($"[{Name}] has no value for that owner.");
@@ -817,6 +891,7 @@ public static partial class Expression
             if (context.Room.Variables.FirstOrDefault(v => v.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell &&
                     string.Equals(v.Name, owner, StringComparison.OrdinalIgnoreCase)) is { } variable)
                 return (int)new Reference { Name = variable.Name }.Evaluate(context).AsNumber();
+            if (ColumnValue(owner, context) is { } column) return (int)Math.Round(column.AsNumber());
             if (!string.Equals(owner, "here", StringComparison.OrdinalIgnoreCase)) return null;
             return context.Cell ?? throw new ExpressionException(
                 $"[{Name}:here]: \"here\" only has a meaning in a move permission's condition.");
@@ -910,9 +985,27 @@ public static partial class Expression
             {
                 var value = new Reference { Name = playerVar.Name }.Evaluate(context).ToString();
                 if (!int.TryParse(value, out var id))
-                    throw new ExpressionException($"[{Owner}] holds no player.");
+                    throw new NothingYetException($"[{Owner}] holds no player.");
                 player = id;
                 team = context.Room.GetTeamOf(id);
+            }
+            else if (ColumnValue(Owner, context) is { } column)
+            {
+                // A column of a table: its player, or its team by name
+                var text = column.ToString();
+                if (Tables.TableCells.PlayerOf(text, context.Room.Players) is { } columnPlayer)
+                {
+                    player = columnPlayer.Id;
+                    team = columnPlayer.TeamId;
+                }
+                else if (Tables.TableCells.TeamOf(text, context.Room.Teams.Where(t => !t.Solo)) is { } columnTeam)
+                {
+                    team = columnTeam.Id;
+                }
+                else
+                {
+                    throw new ExpressionException($"[{Name}:{Owner}]: \"{text}\" is not a player or a team.");
+                }
             }
             else
             {
@@ -931,6 +1024,13 @@ public static partial class Expression
         private readonly string _name;
         private readonly List<Node> _args;
 
+        /// <summary>Every function a formula may call. Keep in step with Evaluate below.</summary>
+        public static readonly string[] Known =
+        {
+            "max", "min", "sum", "avg", "count", "cards", "rank", "suit", "abs", "total", "adds", "odd", "even", "mod",
+            "from", "players", "teams",
+        };
+
         public Call(string name, List<Node> args) => (_name, _args) = (name, args);
         public override IReadOnlyList<Node> Parts => _args;
         public string Name => _name;
@@ -947,6 +1047,17 @@ public static partial class Expression
             "adds" => index >= 2,
             "rank" or "suit" => index < _args.Count - 1,
             _ => false,
+        };
+
+        /// <summary>
+        /// Whether an argument is a place for a list, where a table's column gives every row's value (v0.45):
+        /// the cells of cards(), total(), adds(), rank() and suit(), and all of max(), min(), sum(), avg(), count().
+        /// </summary>
+        public bool SpreadsAt(int index) => _name switch
+        {
+            "max" or "min" or "sum" or "avg" or "count" => true,
+            "from" => false,
+            _ => TakesCellAt(index),
         };
 
         public override ExprValue Evaluate(ExpressionContext context)
@@ -970,8 +1081,8 @@ public static partial class Expression
                     });
                 case "cards":
                     // Number of cards at one or more grid positions.
-                    return ExprValue.Of(_args.Sum(a =>
-                        context.CardsAt((int)a.Evaluate(context).AsNumber(), "cards()").Count));
+                    return ExprValue.Of(_args.SelectMany(a => CellsOf(a, context)).Sum(cell =>
+                        context.CardsAt(cell, "cards()").Count));
                 case "from":
                 {
                     // from([Played]): the cell the first card of a Cards variable was taken from (a cell: that cell)
@@ -980,8 +1091,13 @@ public static partial class Expression
                     var number = (int)_args[0].Evaluate(context).AsNumber();
                     if (CardLists.VariableOf(context.Room, number) is not { } cards) return ExprValue.Of(number);
                     return ExprValue.Of((context.Named(cards).FirstOrDefault()
-                                         ?? throw new ExpressionException($"from([{cards.Name}]): it holds no card yet.")).From);
+                                         ?? throw new NothingYetException($"from([{cards.Name}]): it holds no card yet.")).From);
                 }
+                case "players":
+                case "teams":
+                    // How many play (v0.45): the game's players as it was loaded, or its sides (the teams, and
+                    // every player in no team as a side of their own)
+                    return ExprValue.Of(_name == "players" ? context.Room.Players.Count : context.Room.Teams.Count);
                 case "abs":
                     return ExprValue.Of(Math.Abs(Single(context).AsNumber()));
                 case "odd":
@@ -1008,9 +1124,9 @@ public static partial class Expression
                         throw new ExpressionException("total(value, cell, ...) needs a card value and at least one " +
                                                       "cell, e.g. total([Points], 9, 10).");
                     double total = 0;
-                    foreach (var a in _args.Skip(1))
+                    foreach (var cell in _args.Skip(1).SelectMany(a => CellsOf(a, context)).ToList())
                     {
-                        foreach (var card in context.CardsAt((int)a.Evaluate(context).AsNumber(), "total()"))
+                        foreach (var card in context.CardsAt(cell, "total()"))
                             total += _args[0].Evaluate(context.WithCard(card)).AsNumber();
                     }
 
@@ -1027,9 +1143,9 @@ public static partial class Expression
                     var target = _args[1].Evaluate(context).AsNumber();
                     var worth = new List<double>();
                     double? taken = null;
-                    foreach (var a in _args.Skip(2))
+                    foreach (var cell in _args.Skip(2).SelectMany(a => CellsOf(a, context)).ToList())
                     {
-                        foreach (var card in context.CardsAt((int)a.Evaluate(context).AsNumber(), "adds()"))
+                        foreach (var card in context.CardsAt(cell, "adds()"))
                         {
                             var value = _args[0].Evaluate(context.WithCard(card)).AsNumber();
                             if (context.Taking != null && card.Id == context.Taking.Id) taken = value;
@@ -1051,12 +1167,11 @@ public static partial class Expression
                     var wanted = _args[^1].Evaluate(context);
                     var match = OwnChoice(_name == "rank" ? context.Room.Columns.Rank : context.Room.Columns.Suit, wanted)
                                 ?? (_name == "rank" ? RankOf(wanted) : SuitOf(wanted));
-                    return ExprValue.Of(_args.Take(_args.Count - 1).Sum(a =>
-                        context.CardsAt((int)a.Evaluate(context).AsNumber(), $"{_name}()").Count(card =>
+                    return ExprValue.Of(_args.Take(_args.Count - 1).SelectMany(a => CellsOf(a, context)).Sum(cell =>
+                        context.CardsAt(cell, $"{_name}()").Count(card =>
                             _name == "rank" ? card.FaceValue == match : card.Suit == match)));
                 default:
-                    throw new ExpressionException($"Unknown function {_name}(). Known: max, min, sum, avg, " +
-                                                  "count, cards, rank, suit, abs, total, adds, odd, even, mod, from.");
+                    throw new ExpressionException($"Unknown function {_name}(). Known: {string.Join(", ", Known)}.");
             }
         }
 
@@ -1127,14 +1242,20 @@ public static partial class Expression
             };
         }
 
+        /// <summary>The cells an argument names: one, or every row's when it is a table's column (cards([Hand])).</summary>
+        private static IEnumerable<int> CellsOf(Node arg, ExpressionContext context) =>
+            Spread(arg, context).Select(v => (int)v.AsNumber());
+
         private ExprValue Single(ExpressionContext context) =>
             _args.Count == 1 ? _args[0].Evaluate(context) : throw new ExpressionException($"{_name}() takes one value.");
 
         /// <summary>An unqualified [Variable] argument means every owner's value; other arguments count once.</summary>
         private IEnumerable<ExprValue> Collect(ExpressionContext context) =>
-            _args.SelectMany(a => a is Reference { Owner: null } r &&
-                                  r.Definition(context).Scope is VariableScopeEnum.Player or VariableScopeEnum.Team
-                ? r.EvaluateAll(context)
-                : new List<ExprValue> { a.Evaluate(context) });
+            _args.SelectMany(a => a is Reference r && r.Column(context) != null
+                ? Spread(a, context)
+                : a is Reference { Owner: null } all &&
+                  all.Definition(context).Scope is VariableScopeEnum.Player or VariableScopeEnum.Team
+                    ? all.EvaluateAll(context)
+                    : new List<ExprValue> { a.Evaluate(context) });
     }
 }

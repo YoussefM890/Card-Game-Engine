@@ -1,0 +1,319 @@
+<app-dialog-header icon="table_chart" title="Tables"></app-dialog-header>
+
+<div [class.narrow]="narrow()" class="tables-body">
+  <div class="top">
+    <p class="intro">
+      A table ties things together: each row is one seat (or one suit, one bid) with everything that belongs to it.
+      A rule written <strong>for each row</strong> is written once and runs for every row.
+    </p>
+    @if (tables.length) {
+      <button [matMenuTriggerFor]="newMenu" class="pill" type="button"><mat-icon>add</mat-icon> New table</button>
+    }
+  </div>
+  <mat-menu #newMenu="matMenu">
+    <button (click)="addSeats()" mat-menu-item type="button">Seats: a row per player</button>
+    <button (click)="addEmpty()" mat-menu-item type="button">An empty table</button>
+  </mat-menu>
+
+  @if (!tables.length) {
+    <div class="empty">
+      <mat-icon>table_chart</mat-icon>
+      <p>
+        This game has no table yet. Most games start with <strong>Seats</strong>: one row per player with their
+        hand, their spot on the table, the pile they win. A rule "for each row of Seats" then replaces one rule
+        per player.
+      </p>
+      <div class="empty-buttons">
+        <button (click)="addSeats()" class="pill strong" type="button"><mat-icon>add</mat-icon> Seats: a row per player</button>
+        <button (click)="addEmpty()" class="pill" type="button"><mat-icon>add</mat-icon> An empty table</button>
+      </div>
+    </div>
+  }
+
+  @for (table of tables; track table) {
+    <section [class.full]="full === table && opened === table && !narrow()" [class.shut]="opened !== table" class="table-card">
+      <header class="table-head">
+        <button (click)="toggle(table)" [attr.aria-expanded]="opened === table"
+                [attr.aria-label]="opened === table ? 'Fold table' : 'Open table'" class="mini" type="button">
+          <mat-icon>{{ opened === table ? 'expand_more' : 'chevron_right' }}</mat-icon>
+        </button>
+        <input (change)="table.name = $any($event.target).value" [value]="table.name" aria-label="Table name"
+               autocomplete="off" class="table-name" placeholder="Table name" spellcheck="false" type="text">
+        <span class="chip">{{ table.rows.length }} {{ table.rows.length === 1 ? 'row' : 'rows' }}</span>
+        @if (keyColumn(table); as key) {
+          <span class="chip key" matTooltip="[{{ table.columns[1]?.name || key.name }}:me] reads the row whose {{ key.name }} is me">rows are found by: {{ key.name }}</span>
+        }
+        <span class="uses">
+          @if (usedBy(table); as used) {
+            for each row: {{ used }}
+          }
+        </span>
+        @if (opened === table) {
+          @if (!narrow()) {
+            <button (click)="addColumn(table)" class="pill" type="button"><mat-icon>add</mat-icon> Column</button>
+            <button (click)="addRow(table)" class="pill" type="button"><mat-icon>add</mat-icon> Row</button>
+          }
+          @if (!narrow()) {
+            <button (click)="full = full === table ? null : table" [attr.aria-label]="full === table ? 'Leave full screen' : 'Full screen'"
+                    [matTooltip]="full === table ? 'Back to the page' : 'Show this table on the whole screen'" class="mini" type="button">
+              <mat-icon>{{ full === table ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>
+            </button>
+          }
+          <button (click)="removeTable(table)" aria-label="Remove table" class="mini danger" matTooltip="Remove this table" type="button">
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        }
+      </header>
+
+      @if (opened === table) {
+        @if (!narrow()) {
+          @if (column && table.columns.includes(column)) {
+            <ng-container *ngTemplateOutlet="columnEditor; context: {table: table, column: column}"></ng-container>
+          }
+          <div class="grid-scroll">
+            <table class="grid">
+              <thead>
+              <tr>
+                <th class="num"></th>
+                @for (c of table.columns; track c) {
+                  <th [class.open]="column === c">
+                    <button (click)="openColumn(c)" class="col-head" matTooltip="Change this column" type="button">
+                      <span class="col-name">{{ c.name || 'no name' }}</span>
+                      <ng-container *ngTemplateOutlet="typeChip; context: {table: table, column: c}"></ng-container>
+                      @if (isWorkedOut(c)) {
+                        <span class="col-formula"><app-formula-text [text]="c.formula"></app-formula-text></span>
+                      }
+                    </button>
+                  </th>
+                }
+                <th class="ops"></th>
+              </tr>
+              </thead>
+              <tbody>
+                @for (row of table.rows; track row; let i = $index) {
+                  <tr>
+                    <td class="num">{{ i + 1 }}</td>
+                    @for (c of table.columns; track c) {
+                      <td [class.own]="isWorkedOut(c) && editor(row, c) !== 'inherits'">
+                        <ng-container *ngTemplateOutlet="cell; context: {row: row, column: c}"></ng-container>
+                      </td>
+                    }
+                    <td class="ops">
+                      <button [matMenuTriggerData]="{table: table, row: row}" [matMenuTriggerFor]="rowMenu" aria-label="Row"
+                              class="mini" type="button"><mat-icon>more_vert</mat-icon></button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (!table.rows.length) {
+            <p class="note">No rows yet. <button (click)="addRow(table)" class="link" type="button">Add the first row</button></p>
+          }
+        } @else {
+          @if (table.rows.length) {
+            @let row = table.rows[rowAt(table)];
+            <div class="row-card">
+              <div class="row-nav">
+                <button (click)="step(table, -1)" [disabled]="rowAt(table) === 0" aria-label="Row before" class="round" type="button">
+                  <mat-icon>chevron_left</mat-icon>
+                </button>
+                <div class="row-title">
+                  <strong>Row {{ rowAt(table) + 1 }} of {{ table.rows.length }}</strong>
+                  <span>{{ rowLabel(table, row) }}</span>
+                </div>
+                <button (click)="step(table, 1)" [disabled]="rowAt(table) === table.rows.length - 1" aria-label="Next row" class="round" type="button">
+                  <mat-icon>chevron_right</mat-icon>
+                </button>
+              </div>
+              @for (c of table.columns; track c) {
+                <div [class.own]="isWorkedOut(c) && editor(row, c) !== 'inherits'" class="field">
+                  <span class="field-name">{{ c.name || 'no name' }}
+                    <ng-container *ngTemplateOutlet="typeChip; context: {table: table, column: c}"></ng-container>
+                  </span>
+                  <span class="field-value">
+                    <ng-container *ngTemplateOutlet="cell; context: {row: row, column: c}"></ng-container>
+                  </span>
+                </div>
+              }
+              <div class="row-actions">
+                <button (click)="addRow(table)" class="pill" type="button"><mat-icon>add</mat-icon> Row</button>
+                <button (click)="addRow(table, row)" class="pill" type="button">Copy row</button>
+                <button (click)="removeRow(table, row)" class="link" type="button">Remove</button>
+              </div>
+            </div>
+          } @else {
+            <p class="note">No rows yet. <button (click)="addRow(table)" class="link" type="button">Add the first row</button></p>
+          }
+
+          <div class="columns-card">
+            <div class="columns-head">
+              <h3>Columns</h3>
+              <button (click)="addColumn(table)" class="pill" type="button"><mat-icon>add</mat-icon> Column</button>
+            </div>
+            @for (c of table.columns; track c) {
+              <button (click)="openColumn(c)" [class.open]="column === c" class="column-line" type="button">
+                <span class="col-name">{{ c.name || 'no name' }}</span>
+                <ng-container *ngTemplateOutlet="typeChip; context: {table: table, column: c}"></ng-container>
+                @if (isWorkedOut(c)) {
+                  <span class="col-formula"><app-formula-text [text]="c.formula"></app-formula-text></span>
+                }
+              </button>
+              @if (column === c) {
+                <ng-container *ngTemplateOutlet="columnEditor; context: {table: table, column: c}"></ng-container>
+              }
+            }
+          </div>
+        }
+
+        <p class="note quiet">
+          A cell is filled by what its column holds: a cell of the board is picked on the board, a player from the
+          list, a number is typed. Any cell can hold a variable or a formula instead.
+          Rules never change a table: what changes is the variable a cell points at.
+        </p>
+      }
+    </section>
+  }
+
+  @if (tables.length) {
+    <p class="note quiet">
+      On a rule, a step, a player action, a permission line or a test, choose <strong>For each row of</strong> a table.
+      Inside it, <code>[{{ tables[0].columns[1]?.name || 'Hand' }}]</code> is that row's value. Anywhere else,
+      <code>[{{ tables[0].columns[1]?.name || 'Hand' }}:me]</code> is the value in the row of whoever acts.
+    </p>
+  }
+</div>
+
+<mat-menu #rowMenu="matMenu">
+  <ng-template let-row="row" let-table="table" matMenuContent>
+    <button (click)="moveRow(table, row, -1)" mat-menu-item type="button"><mat-icon>arrow_upward</mat-icon> Move up</button>
+    <button (click)="moveRow(table, row, 1)" mat-menu-item type="button"><mat-icon>arrow_downward</mat-icon> Move down</button>
+    <button (click)="addRow(table, row)" mat-menu-item type="button"><mat-icon>content_copy</mat-icon> Copy row</button>
+    <button (click)="removeRow(table, row)" mat-menu-item type="button"><mat-icon>delete_outline</mat-icon> Remove row</button>
+  </ng-template>
+</mat-menu>
+
+<!-- A column's type, and what else it is -->
+<ng-template #typeChip let-c="column" let-table="table">
+  <span [class.key]="keyColumn(table) === c" [class.worked]="isWorkedOut(c)" class="chip">{{ typeName(c) }}{{ kind(c) === 'choice' && c.of ? ' of ' + c.of : '' }}{{ keyColumn(table) === c ? ' · key' : '' }}{{ isWorkedOut(c) ? ' · worked out' : '' }}</span>
+</ng-template>
+
+<!-- One cell: typed, picked from a list or picked on the board, as its column says -->
+<ng-template #cell let-c="column" let-row="row">
+  <span class="cell-edit">
+    @switch (editor(row, c)) {
+      @case ('inherits') {
+        <button (click)="overrule(row, c)" class="inherits" matTooltip="Worked out by the column's formula. Tap to give this row its own value." type="button">= the column's formula</button>
+      }
+      @case ('text') {
+        @if (isDynamic(row, c) && !isEditing(row, c)) {
+          <button (click)="edit(row, c)" [attr.aria-label]="c.name" class="dynamic" matTooltip="Worked out while playing. Tap to change." type="button">
+            <app-formula-text [text]="text(row, c)"></app-formula-text>
+          </button>
+        } @else {
+          <input (blur)="editing = null" (change)="setText(row, c, $any($event.target).value)" [attr.aria-label]="c.name"
+                 [attr.data-editing]="isEditing(row, c) ? '' : null" [placeholder]="hint(c)"
+                 [value]="text(row, c)" appFormulaInk autocomplete="off" spellcheck="false" type="text">
+        }
+        @if (isPicked(c) && !isWorkedOut(c)) {
+          <button (click)="backToPicker(row, c)" aria-label="Pick instead" class="mini" matTooltip="Pick instead of writing" type="button">
+            <mat-icon>list</mat-icon>
+          </button>
+        }
+      }
+      @case ('yesNo') {
+        <select (change)="pick(row, c, $any($event.target).value)" [attr.aria-label]="c.name">
+          <option [selected]="one(row, c) === ''" value="">empty</option>
+          <option [selected]="one(row, c) === 'yes'" value="yes">Yes</option>
+          <option [selected]="one(row, c) === 'no'" value="no">No</option>
+          <option [value]="WRITE">A variable or formula…</option>
+        </select>
+      }
+      @case ('one') {
+        <select (change)="pick(row, c, $any($event.target).value)" [attr.aria-label]="c.name" [class.none]="one(row, c) === ''" [class]="'who-' + kind(c)">
+          <option [selected]="one(row, c) === ''" value="">empty</option>
+          @for (o of choices(c); track o.value) {
+            <option [selected]="one(row, c) === '' + o.value" [value]="o.value">{{ o.display }}</option>
+          }
+          <option [value]="WRITE">A variable or formula…</option>
+        </select>
+      }
+      @case ('many') {
+        <mat-select (selectionChange)="pickMany(row, c, $event.value)" [attr.aria-label]="c.name" [value]="many(row, c)"
+                    class="many who-players" multiple placeholder="empty">
+          @for (o of choices(c); track o.value) {
+            <mat-option [value]="o.value">{{ o.display }}</mat-option>
+          }
+        </mat-select>
+        <button (click)="write(row, c)" aria-label="Write a variable or formula" class="mini" matTooltip="Write a variable or formula instead" type="button">
+          <mat-icon>functions</mat-icon>
+        </button>
+      }
+      @default {
+        <button (click)="pickCells(row, c)" [class.none]="!cellNumbers(row, c)?.length" [class.one]="kind(c) === 'cell'" class="cell-btn" type="button">
+          <mat-icon>grid_on</mat-icon>
+          @for (n of cellNumbers(row, c); track n) {
+            <span>{{ cellName(n) }}</span>
+          } @empty {
+            <span>empty · pick</span>
+          }
+        </button>
+        <button (click)="write(row, c)" aria-label="Write a variable or formula" class="mini" matTooltip="Write a variable or formula instead" type="button">
+          <mat-icon>functions</mat-icon>
+        </button>
+      }
+    }
+    @if (isWorkedOut(c) && editor(row, c) !== 'inherits') {
+      <button (click)="followColumn(row, c)" aria-label="Use the column's formula" class="mini" matTooltip="This row's own value. Tap to use the column's formula again." type="button">
+        <mat-icon>undo</mat-icon>
+      </button>
+    }
+  </span>
+</ng-template>
+
+<!-- A column's settings -->
+<ng-template #columnEditor let-c="column" let-table="table">
+  <div class="column-editor">
+    <label>
+      <span>Name</span>
+      <input (change)="renameColumn(table, c, $any($event.target).value)" [value]="c.name" autocomplete="off" spellcheck="false" type="text">
+    </label>
+    <label>
+      <span>Holds</span>
+      <select (change)="setType(table, c, $any($event.target).value)">
+        @for (t of typeOptions; track t.value) {
+          <option [selected]="kind(c) === t.value" [value]="t.value">{{ t.display }}{{ t.hint ? ' · ' + t.hint : '' }}</option>
+        }
+      </select>
+    </label>
+    @if (kind(c) === 'choice') {
+      <label>
+        <span>Choices of</span>
+        <select (change)="c.of = $any($event.target).value">
+          @for (source of choiceSources; track source) {
+            <option [selected]="(c.of ?? '').trim().toLowerCase() === source.toLowerCase()" [value]="source">{{ source }}</option>
+          }
+        </select>
+      </label>
+    }
+    <label class="wide">
+      <span>Worked out for every row (optional)</span>
+      <input (change)="setFormula(c, $any($event.target).value)" [value]="c.formula ?? ''" appFormulaInk autocomplete="off"
+             placeholder="Leave empty to fill each row yourself. A formula may name the row's other columns." spellcheck="false" type="text">
+    </label>
+    <mat-checkbox (change)="setKey(table, c, $event.checked)" [checked]="keyColumn(table) === c" [disabled]="isList(c)" class="check"
+                  matTooltip="The table's key. With Player as the key, [Hand:me] reads the Hand in my row and [Hand:South] the one in South's row.">
+      Rows are found by this column <em>(one value per row, none twice)</em>
+    </mat-checkbox>
+    <div class="column-ops">
+      <button (click)="moveColumn(table, c, -1)" [disabled]="table.columns.indexOf(c) === 0" aria-label="Move before" class="mini" matTooltip="Move before" type="button">
+        <mat-icon>{{ narrow() ? 'arrow_upward' : 'arrow_back' }}</mat-icon>
+      </button>
+      <button (click)="moveColumn(table, c, 1)" [disabled]="table.columns.indexOf(c) === table.columns.length - 1" aria-label="Move after" class="mini" matTooltip="Move after" type="button">
+        <mat-icon>{{ narrow() ? 'arrow_downward' : 'arrow_forward' }}</mat-icon>
+      </button>
+      <button (click)="removeColumn(table, c)" class="link danger" type="button">Remove column</button>
+      <button (click)="column = null" class="pill" type="button">Done</button>
+    </div>
+  </div>
+</ng-template>

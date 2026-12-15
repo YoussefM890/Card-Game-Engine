@@ -276,6 +276,34 @@ Turn on **Variables** on the `Features` page, then click `Variables` in the buil
 
 New games start with a **Score** variable (a number per player, visible to everyone). Rename it, change it or delete it like any other variable.
 
+### Tables
+
+A table ties things together, so a rule can be written once for all of them. The usual one has a row for each seat: its player, hand, spot on the table and won pile. Click `Tables` in the builder menu (it comes with **Variables**), then `Apply` to keep the changes.
+
+- **Add one**: `New table`, then `Seats: a row per player` (a first table made from the game's players) or `An empty table`.
+- **Columns**: each has a name and a type: Number, Yes / No, Text, Player, Players, Team, Cell, Cells, or one of a Choice variable's choices (or a card's Rank or Suit).
+- **Cells**: a cell holds a fixed value picked from what the game has (a player, a team, a cell of the board), a variable in brackets (`[Turn]`), or a formula. Rules never write into a table: to change what a cell says, point it at a variable and let a rule change the variable.
+- **A column worked out by a formula**: write the formula once on the column and every row gets it, e.g. a Power of `[Rank:Spot] + 20 * ([Suit:Spot] = [Lead Suit])`, where `[Spot]` is the row's own Spot. A row may still hold a value of its own.
+- **Rows are found by this column** (a tick on one column, e.g. Player): the table's key. Then `[Hand:me]` is the hand of the row whose player is me.
+- On a desktop a table is a grid (with a full screen button); on a phone each row is a card.
+
+**For each row of** (on a rule, an inner rule, a step, a player action, a permission line and a test): pick a table and the part is written once and runs once for every row. Inside it a column's name in brackets stands for that row's own: "When a card is moved from `[Hand]` to `[Spot]`" is one rule for every seat, and one permission line "Allow `[Player]` taking from `[Hand]`" covers every hand. A button made for each row of a table of bids becomes one button per bid ("Bid `[Tricks]`"). With `Finish first` on, the rows that fire together run as one group.
+
+**Reading a table in a formula**:
+
+- `[Hand:me]`, `[Hand:South]`, `[Hand:Turn]`: the row found by the table's key (a player, a Player variable).
+- `[Hand:#2]`: the second row.
+- `[Hand]` where a list goes, and `[Hand:all]` anywhere: every row's, e.g. `cards([Hand])`, `max([Power:all])`, Move Cards from `[Spot:all]`.
+- `[Hand:+1]` inside a part written for each row: the next row's, going round.
+- `[Rank:Spot]`, `[Score:Player]`: a card or player variable of what the row's cell names.
+- `[Seats.Hand]`: with the table's name, when two tables have a column of the same name.
+
+Lists can be worked out too: a permission line's players, teams and cells, where a player action picks from and who sees a button may hold `[Hand:me]` or `[Dealer]` beside fixed entries, and **Card Moved** takes several cells or a formula in From and To.
+
+`players()` and `teams()` give how many players and sides the game has, in any formula; a choice of a Choice variable may count as a formula such as `100 / players()` instead of a fixed number.
+
+The sample game **Spades** (Import page, v0.45) is written with three tables: the seats, the two sides and the bids.
+
 ### Checking Your Game
 
 Click the check pill in the top bar (`All good` or `N checks to look at`) to check the game against the engine's rules (no AI involved). It lists:

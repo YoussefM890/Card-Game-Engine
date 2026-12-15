@@ -72,6 +72,12 @@ public record ParameterDefinition
     [System.Text.Json.Serialization.JsonIgnore]
     public bool NamesCells => Type == ParameterTypeEnum.Positions || Holds == ParameterHoldsEnum.Cells;
 
+    /// <summary>
+    /// A cells setting written as text that takes several cells and cells that are worked out (v0.45: Card
+    /// Moved's From and To). The checker reads it as it reads a rule action's cells.
+    /// </summary>
+    public bool TakesSeveral { get; init; }
+
     public required int Id { get; init; }
     public required string Key { get; init; }
     public required string Display { get; init; }
