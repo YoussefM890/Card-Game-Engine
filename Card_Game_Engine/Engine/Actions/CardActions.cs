@@ -99,8 +99,8 @@ public class MoveCardActionHandler : IActionHandler
             {
                 Id = (int)P.Which, Key = "which", Display = "Which Cards",
                 Description = "Only cards this condition holds for are moved, from the top down; the others stay. " +
-                              "[Rank:here], [Suit:here] and other card variables read each card, e.g. " +
-                              "[Rank:here] = [Asked Rank] (with Card Count 0: every card of that rank). " +
+                              "this is each card: this.rank, this.suit, this.Strength (a card variable), e.g. " +
+                              "this.rank = [Asked Rank] (with Card Count 0: every card of that rank). " +
                               "Empty: cards from the top.",
                 Type = ParameterTypeEnum.Formula,
             },
@@ -159,8 +159,19 @@ public class MoveCardActionHandler : IActionHandler
                 if (setting == null || !PickCells.NeedsWorkingOut(setting.Value)) continue;
                 var from = id is P.FromPosition or P.FromPositions;
                 var label = from ? "From" : "To";
-                var cells = PickCells.Resolve(setting.Value, formulas, $"Move Cards: {label}");
-                if (!cells.Any(CardLists.IsNumber))
+                var (cells, given) = from
+                    ? PickCells.Mixed(setting.Value, formulas, $"Move Cards: {label}")
+                    : (PickCells.Resolve(setting.Value, formulas, $"Move Cards: {label}"), new List<Card>());
+                if (given.Count > 0)
+                {
+                    // v0.47: From answered with cards themselves ([Hand:me].cards.where(...)): they move as a Cards
+                    // variable's cards do, wherever they lie now
+                    if (!cells.All(CardLists.IsNumber))
+                        throw new ArgumentException($"Move Cards: From \"{setting.Value}\" mixes cards and cells: use one Move Cards for each.");
+                    picked = given.Concat(cells.SelectMany(n => formulas.CardsAt(n, "Move Cards"))).Distinct().ToList();
+                    parameters.Remove(setting);
+                }
+                else if (!cells.Any(CardLists.IsNumber))
                 {
                     setting.Value = string.Join(",", cells);
                 }
@@ -324,14 +335,15 @@ public class SortCardsAction : IActionHandler
             new()
             {
                 Id = (int)P.By, Key = "by", Display = "Sort By",
-                Description = "A formula worked out for each card; [Rank:here], [Suit:here] and other card " +
-                              "variables read that card. E.g. [Suit:here] (suits together) or [Rank:here].",
+                Description = "A formula worked out for each card; this is that card (this.rank, this.suit, a card " +
+                              "variable this.Strength), or one of the game's functions given it (high(this)). E.g. this.suit (suits " +
+                              "together) or this.rank.",
                 Type = ParameterTypeEnum.Formula,
             },
             new()
             {
                 Id = (int)P.ThenBy, Key = "thenBy", Display = "Then By",
-                Description = "Orders the cards that Sort By leaves equal, e.g. [Rank:here] inside each suit.",
+                Description = "Orders the cards that Sort By leaves equal, e.g. this.rank inside each suit.",
                 Type = ParameterTypeEnum.Formula,
             },
             new()

@@ -67,10 +67,12 @@ public static class VariantMerge
         ["rules"] = "rule", ["tests"] = "test", ["permissions.entries"] = "permission line",
         // v0.45: a variant changes one table, and one row of it ("3 players" takes a seat's row out)
         ["tables"] = "table", ["tables.rows"] = "row",
+        // v0.47: a variant changes one of the game's own functions
+        ["functions"] = "function",
     };
 
     /// <summary>The lists whose parts get an id when they have none (the others always had one).</summary>
-    private static readonly string[] NeedIds = { "tests", "permissions.entries" };
+    private static readonly string[] NeedIds = { "tests", "permissions.entries", "functions" };
 
     private const string Remove = "remove", After = "after", Was = "was", Start = "start", Order = "Order";
 
@@ -536,6 +538,7 @@ public static class VariantMerge
         ["manualTriggers"] = typeof(ManualTrigger), ["rules"] = typeof(Rule), ["tests"] = typeof(GameTest),
         ["permissions.entries"] = typeof(MovePermission),
         ["tables"] = typeof(Card_Game_Engine.Engine.Tables.GameTable), ["tables.rows"] = typeof(Card_Game_Engine.Engine.Tables.TableRow),
+        ["functions"] = typeof(Card_Game_Engine.Engine.Expressions.GameFunction),
     };
 
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);

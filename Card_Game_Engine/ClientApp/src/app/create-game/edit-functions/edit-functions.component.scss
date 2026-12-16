@@ -1,0 +1,288 @@
+:host {
+  display: block;
+}
+
+.functions-body {
+  padding: 12px 20px 16px;
+  font-size: 14px;
+}
+
+.intro,
+.hint {
+  opacity: 0.75;
+}
+
+.intro {
+  margin: 0 0 12px;
+}
+
+code {
+  font-family: var(--mono-font, monospace);
+  font-size: 13px;
+}
+
+mat-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+input {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.35));
+  border-radius: 6px;
+  background: transparent;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0.8;
+}
+
+.fn-card {
+  margin: 0 0 14px;
+  padding: 12px 14px 10px;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.35));
+  border-radius: 10px;
+
+  h3 {
+    margin: 14px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+
+    .hint {
+      font-weight: 400;
+    }
+  }
+}
+
+.fn-head,
+.fn-row,
+.add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fn-row {
+  margin-bottom: 8px;
+
+  // An input's name, type and remove button stay on one line
+  &.input-row {
+    flex-wrap: nowrap;
+  }
+
+  // A part reads like code: name = formula, with room between parts
+  &.part {
+    margin-bottom: 14px;
+  }
+}
+
+.eq {
+  flex: none;
+  font-family: var(--mono-font, monospace);
+  opacity: 0.6;
+}
+
+.fn-name {
+  font-weight: 600;
+  width: 12em;
+}
+
+.sig {
+  font-family: var(--mono-font, monospace);
+  opacity: 0.7;
+  overflow-wrap: anywhere;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.fn-desc {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.word {
+  width: 9em;
+}
+
+// The type picker framed like the fields beside it
+.type {
+  box-sizing: border-box;
+  width: 12em;
+  padding: 6px 8px;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.35));
+  border-radius: 6px;
+}
+
+/* A formula field with what it gives pinned at its end: the text scrolls, the type always shows */
+.formula-field {
+  position: relative; // the formula ink's copy is placed in it
+  display: flex;
+  align-items: center;
+  flex: 1 1 16em;
+  min-width: 0;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.35));
+  border-radius: 6px;
+
+  &:focus-within {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  &.wrong {
+    border-color: var(--warn, #c0392b);
+  }
+
+  &.answer {
+    margin-bottom: 2px;
+  }
+
+  input.formula {
+    flex: 1 1 auto;
+    border: 0;
+    outline: none;
+  }
+
+  .gives {
+    flex: none;
+    max-width: 50%;
+    padding: 0 10px 0 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    opacity: 0.65;
+    cursor: default;
+
+    &.known {
+      opacity: 0.8;
+      font-weight: 600;
+    }
+
+    &.wrong {
+      opacity: 1;
+      font-weight: 600;
+      color: var(--warn, #c0392b);
+    }
+  }
+}
+
+.field-problem {
+  margin: -2px 0 6px;
+}
+
+.returns {
+  font-family: var(--font-body, inherit);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.formula {
+  flex: 1 1 16em;
+}
+
+.problem {
+  margin: 4px 0 0;
+  color: var(--warn, #c0392b);
+  font-size: 13px;
+}
+
+.pill,
+.link,
+.round {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+}
+
+.pill {
+  padding: 6px 12px;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.35));
+  border-radius: 999px;
+
+  &.strong {
+    font-weight: 600;
+  }
+}
+
+.link {
+  padding: 2px 0;
+  opacity: 0.8;
+}
+
+.round {
+  flex: none;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.links {
+  margin: 2px 0 4px;
+}
+
+.foot {
+  margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+  .functions-body {
+    padding: 10px 12px 12px;
+  }
+
+  .word,
+  .type,
+  .fn-name {
+    width: auto;
+    flex: 1 1 8em;
+  }
+
+  .input-row .word,
+  .input-row .type {
+    flex: 1 1 0;
+  }
+
+  // A part's "name =" on its own line, its formula under it
+  .fn-row .formula-field {
+    flex-basis: calc(100% - 38px);
+  }
+
+  .part .word {
+    flex: 0 1 12em;
+  }
+
+  // The name and its buttons on one line, how it is called on the next
+  .fn-head .sig {
+    order: 9;
+    flex-basis: 100%;
+  }
+
+  .fn-head .spacer {
+    display: none;
+  }
+}

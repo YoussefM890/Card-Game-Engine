@@ -33,6 +33,8 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 ![Builder: Rules](screenshots/v0.37/builder-rules.png)
 ## Play table: Old Maid, the player before you offers a card face down (from v0.46)
 ![Play table: Old Maid](screenshots/v0.46/old-maid-offer.png)
+## Builder: Functions, each formula says what it gives (from v0.47)
+![Builder: Functions](screenshots/v0.47/functions.png)
 ## Builder: Tables, a row for each seat (from v0.45)
 ![Builder: Tables](screenshots/v0.45/builder-tables.png)
 ## Builder: a rule written once, for each row of a table (from v0.45)
@@ -400,6 +402,27 @@ Lists can be worked out too: a permission line's players, teams and cells, where
 
 The sample game **Old Maid with offers** (Import page, v0.46) is the Library's new Old Maid: an offer spot for each seat, a Seats table and a way to play for 4 players.
 
+### Formulas: Dots, Lists and Your Own Functions
+
+Since v0.47 a formula reads like a sentence: your variables are in brackets, and everything else comes after a dot.
+
+- **What comes after a dot**: a cell has `.cards`; a card has `.rank`, `.suit`, `.color`, `.name` and your card variables (`.Points`); a player has its variables (`me.Score`) and its table columns (`me.Hand`). `cell(12).cards.first.suit` is the suit of the top card of cell 12, `[Hand:me].cards.count` how many cards are in your hand.
+- **Lists**: every list (cards, players, cells) has the same words: `count`, `first`, `last`, `at(2)` (`at(0)` is the first, `at(-1)` the last), `has`, `sum`, `max`, `min`, `sort`, `reverse`, `take`, `skip`, `distinct`, `plus`, `without`. A list holds one kind of thing.
+- **Asking about each item**: give the item a name and say what to ask, e.g. `[Hand:me].cards.count(c => c.suit = Hearts)` (how many hearts), `.where(c => c.rank > 10)`, `.any(...)`, `.all(...)`, `.map(c => c.rank)`, `.sort(c => c.rank)`.
+- **`this`** is the card a condition is about: the card being moved in a permission's Only when (`this.suit = [Lead Suit]`, follow suit), each card in Move Cards' Which Cards and in Sort Cards' Sort By.
+- Formulas written before v0.47 (`cards(8)`, `[Rank:12]`, `total(...)`) still work as they did.
+
+**Your own functions** (`Functions` in the builder menu, with **Variables**): a question you ask in several places, written once and asked by its name in any formula, like `max()`: `isSet([Hand:me].cards)`. Each function has:
+
+- a **name** (one word) and what it answers, in plain words;
+- **inputs**, each with a name and a type (Number, Yes / No, Text, Player, Team, Cell, Card, a choice, or a list of any of them);
+- **parts worked out first** (optional): `plain = cards.where(c => c.rank <> Joker)`, read by the parts below it and the answer;
+- the **answer**: a formula. You never pick what a function answers: the page writes it at the end of each formula (`→ Yes / No`) as you type, and marks a formula that can't work with **fix** and what is wrong under it.
+
+A function changes nothing in the game. It may ask other functions and itself (with `if` to stop), and it reads its inputs and the game's variables, not `me`, `here` or `this`: hand those in (`isPlus(this)`). The Checks page tries every function on a few sample values and says if one fails or never stops. **isSet** and **points** under the list are examples to start from.
+
+The sample game **Rummy 51 with its own functions** (Import page, v0.47) is the Library's Rummy 51 written with six functions: a tenth of its old size.
+
 ### Checking Your Game
 
 Click the check pill in the top bar (`All good` or `N checks to look at`) to check the game against the engine's rules (no AI involved). It lists:
@@ -645,7 +668,7 @@ Within each rule, triggers and actions can also be managed:
     - **Set Variable**: Set a variable to a value or a formula.
     - **Add To Variable**: Add an amount to a number variable (e.g. points to a Score).
     - **Advance Variable**: Move to the next player, the next phase, or +1.
-    - **Change Player List**: Reverse, rotate or shuffle a player list, or remove/add a player.
+    - **Change List**: Reverse, rotate, shuffle or empty a player list or a Cards variable, or remove/add a player or a card.
     - **Pause**: Hold the board still so players can see what just happened.
     - **End Game**: End the game with a win card for everyone (e.g. "Victory!" / "{[Winner]} wins"); buttons and moves stop.
 
@@ -809,12 +832,12 @@ Changes who sees cards where they lie. The cards don't move.
     - **Steps** (optional): How far to move (default 1; 2 skips one, -1 goes back).
     - **Order** (optional): A Player list variable to follow, e.g. Turn order (default: the seating order).
 
-### Change Player List
+### Change List
 
 - **Parameters**:
-    - **Variable**: A Player list variable.
-    - **Change**: Reverse, Remove player, Add player, Rotate, or Shuffle.
-    - **Player**: For remove/add: a player, `me`, or a Player variable like `[Current]`.
+    - **Variable**: A Player list or a Cards variable.
+    - **Change**: Reverse, Remove, Add at the end, Add at the start, Rotate, Shuffle, or Empty.
+    - **Player / Cards**: For remove/add: a player (`me`, `[Current]`), or cards (`cell(8).cards.first`).
 
 ### Show Message
 

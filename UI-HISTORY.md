@@ -5,6 +5,17 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.47</b>: Your Own Functions: Formulas With Dots and Lists</summary>
+
+
+## Builder: Functions (Rummy 51's isSet and isRun: inputs with a type, parts worked out first, the answer; what each formula gives is written at the end of its field)
+![Builder: Functions](screenshots/v0.47/functions.png)
+## Builder: Import (this version's sample: Rummy 51 with its own functions)
+![Builder: Import](screenshots/v0.47/import-sample.png)
+
+</details>
+
+<details>
 <summary><b>v0.46</b>: The AI Asks Before It Builds: What-If Questions and a New Old Maid</summary>
 
 

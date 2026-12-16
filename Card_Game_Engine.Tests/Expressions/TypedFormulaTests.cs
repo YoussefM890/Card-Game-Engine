@@ -1,0 +1,239 @@
+using Card_Game_Engine.Engine.Expressions;
+
+namespace Card_Game_Engine.Tests.Expressions;
+
+/// <summary>
+/// Typed formulas (v0.47): what comes after a dot of a card, a cell, a player and a list; one list with the same
+/// methods whatever it holds; a named item for going through a list; and everything written before still reads.
+/// </summary>
+public class TypedFormulaTests
+{
+    // South's hand (cell 0): 5, 6, 7 of Hearts (the 7 on top). West's (cell 1): 7 of Spades, 9 of Clubs, Joker on top.
+    private static TestGame NewGame() => TypedGame.With("",
+        (0, new[] { "5 of Hearts", "6 of Hearts", "7 of Hearts" }),
+        (1, new[] { "7 of Spades", "9 of Clubs", "Joker" }));
+
+    private static double Number(string formula, int? me = -1) => NewGame().Eval(formula, me).AsNumber();
+    private static bool YesNo(string formula, int? me = -1) => NewGame().Eval(formula, me).AsBool();
+    private static string Text(string formula, int? me = -1) => NewGame().Eval(formula, me).ToString();
+
+    private static string Fails(string formula) =>
+        Assert.ThrowsAny<ExpressionException>(() => NewGame().Eval(formula, -1)).Message;
+
+    // ---- a cell's cards, a card's values
+
+    [Theory]
+    [InlineData("cell(0).cards.count", 3)]
+    [InlineData("cell(0).cards.first.rank", 7)]
+    [InlineData("cell(0).cards[0].rank", 7)]
+    [InlineData("cell(0).cards.at(1).rank", 6)]
+    [InlineData("cell(0).cards.at(-1).rank", 5)]
+    [InlineData("cell(0).cards[-1].rank", 5)]
+    [InlineData("cell(0).cards.last.rank", 5)]
+    [InlineData("cell(0).cards.first.Points", 5)]
+    [InlineData("cell(0).cards.first.[Trick Points]", 2)]
+    [InlineData("cell(0).cards.first.cell", 0)]
+    [InlineData("cell(5).cards.count", 0)]
+    public void A_cell_has_cards_and_a_card_has_its_values(string formula, int expected) =>
+        Assert.Equal(expected, Number(formula));
+
+    [Fact]
+    public void A_card_reads_its_suit_and_name()
+    {
+        Assert.True(YesNo("cell(0).cards.first.suit = Hearts"));
+        Assert.False(YesNo("cell(0).cards.first.suit = Spades"));
+        Assert.Equal("7 of Hearts", Text("cell(0).cards.first.name"));
+        Assert.Equal("Hearts", Text("cell(0).cards.first.suit"));
+    }
+
+    [Fact]
+    public void An_item_that_is_not_there_is_nothing_and_not_an_error()
+    {
+        Assert.False(YesNo("cell(5).cards.first.suit = Hearts"));
+        Assert.Equal(0, Number("cell(5).cards.first.Points"));
+        Assert.Equal(0, Number("cell(0).cards.at(9).Points"));
+        Assert.Equal(0, Number("cell(5).cards.first.cell.cards.count"));
+    }
+
+    // ---- tables, players, variables
+
+    [Theory]
+    [InlineData("[Hand:me].cards.count", 3)]
+    [InlineData("me.Hand.cards.count", 3)]
+    [InlineData("[Turn].Hand.cards.first.rank", 14)]
+    [InlineData("[Hand].count", 2)]              // every row's Hand: a list of cells
+    [InlineData("[Hand].cards.count", 6)]        // the cards of all of them
+    [InlineData("[Melds:me].count", 2)]          // a list column is a list
+    [InlineData("me.Melds.count", 2)]
+    [InlineData("[Melds:me][1]", 3)]
+    [InlineData("[Spot].cards.count", 3)]        // a Cell variable
+    [InlineData("me.Score", 10)]
+    [InlineData("[Turn].Score + 1", 11)]
+    [InlineData("[Order].count", 2)]             // a Player list variable
+    [InlineData("[Order][0].Score", 10)]
+    [InlineData("[Order].sum(p => p.Score)", 20)]
+    [InlineData("[Order].where(p => p <> me).count", 1)]
+    [InlineData("[Taken].count", 0)]             // a Cards variable is a list of cards
+    [InlineData("cards([Taken])", 0)]            // and still stands where a cell goes
+    public void Tables_players_and_variables_are_typed(string formula, int expected) =>
+        Assert.Equal(expected, Number(formula));
+
+    [Fact]
+    public void Players_compare_and_have_a_name()
+    {
+        Assert.True(YesNo("[Order].has(me)"));
+        Assert.True(YesNo("[Order].first = [Turn]"));
+        Assert.True(YesNo("[Order].last = me"));
+        Assert.True(YesNo("me = South"));
+        Assert.Equal("West", Text("[Turn].name"));
+    }
+
+    // ---- one list, the same methods for every type
+
+    [Theory]
+    [InlineData("cell(0).cards.where(c => c.rank > 5).count", 2)]
+    [InlineData("cell(0).cards.count(c => c.rank > 5)", 2)]
+    [InlineData("cell(0).cards.sum(c => c.rank)", 18)]
+    [InlineData("cell(0).cards.max(c => c.rank)", 7)]
+    [InlineData("cell(0).cards.min(c => c.rank)", 5)]
+    [InlineData("cell(0).cards.map(c => c.rank).sum", 18)]
+    [InlineData("cell(0).cards.map(c => c.rank).max", 7)]
+    [InlineData("cell(0).cards.sort(c => c.rank).first.rank", 5)]
+    [InlineData("cell(0).cards.sort(c => c.rank).reverse.first.rank", 7)]
+    [InlineData("cell(1).cards.sort(c => 0 - c.rank).first.rank", 14)]
+    [InlineData("cell(0).cards.take(2).last.rank", 6)]
+    [InlineData("cell(0).cards.skip(2).first.rank", 5)]
+    [InlineData("cell(0).cards.skip(5).count", 0)]
+    [InlineData("cell(0).cards.plus(cell(1).cards).count", 6)]
+    [InlineData("cell(0).cards.plus(cell(1).cards.first).count", 4)]
+    [InlineData("cell(0).cards.without(cell(0).cards.first).count", 2)]
+    [InlineData("cell(0).cards.without(cell(0).cards.take(2)).first.rank", 5)]
+    [InlineData("[Hand].cards.distinct(c => c.rank).count", 5)]   // two 7s count once
+    [InlineData("[Hand].cards.distinct(c => c.suit).count", 4)]
+    [InlineData("[Hand].map(h => h.cards).flat.count", 6)]
+    [InlineData("[Hand].map(h => h.cards).count", 2)]             // a list of lists
+    [InlineData("range(1, 5).sum", 15)]
+    [InlineData("range(1, 5).where(n => odd(n)).count", 3)]
+    [InlineData("range(3, 1).count", 0)]
+    [InlineData("list(4, 9, 2).sort.first", 2)]
+    [InlineData("list(4, 9, 2).max", 9)]
+    [InlineData("list(4, 9, 2)[1]", 9)]
+    [InlineData("list(4, 4, 2).distinct.count", 2)]
+    [InlineData("max(list(4, 9, 2))", 9)]                         // the old functions go through a list
+    [InlineData("count(range(1, 6))", 6)]
+    public void Every_list_has_the_same_methods(string formula, int expected) =>
+        Assert.Equal(expected, Number(formula));
+
+    [Theory]
+    [InlineData("cell(0).cards.any(c => c.rank = 6)", true)]
+    [InlineData("cell(0).cards.any(c => c.rank = 9)", false)]
+    [InlineData("cell(0).cards.all(c => c.suit = Hearts)", true)]
+    [InlineData("cell(1).cards.all(c => c.suit = Hearts)", false)]
+    [InlineData("cell(5).cards.all(c => c.rank = 2)", true)]      // nothing breaks the rule
+    [InlineData("cell(0).cards.has(cell(0).cards.last)", true)]
+    [InlineData("cell(0).cards.has(cell(1).cards.last)", false)]
+    [InlineData("list(4, 9, 2).has(9)", true)]
+    [InlineData("cell(0).cards.map(c => c.rank).has(6)", true)]
+    [InlineData("cell(1).cards.map(c => c.rank).has(Joker)", true)]
+    [InlineData("cell(0).cards.first = cell(0).cards[0]", true)]
+    [InlineData("cell(0).cards.first <> cell(1).cards.first", true)]
+    public void Lists_answer_yes_or_no(string formula, bool expected) =>
+        Assert.Equal(expected, YesNo(formula));
+
+    // ---- for each, without losing the outer item
+
+    [Theory]
+    // How many of my cards have a card of the same rank in West's hand: the 7
+    [InlineData("cell(0).cards.count(mine => cell(1).cards.any(theirs => theirs.rank = mine.rank))", 1)]
+    // Three levels deep, each item still in reach
+    [InlineData("range(1, 2).sum(a => range(1, 2).sum(b => range(1, 2).sum(c => a * 100 + b * 10 + c)))", 1332)]
+    // The functions written before v0.46 work inside, and see the named item
+    [InlineData("cell(0).cards.count(c => total([Rank] = c.rank, 1) > 0)", 1)]
+    [InlineData("cell(0).cards.count(c => [Rank:c] > 5)", 2)]      // [Rank:c] reads as c.rank
+    [InlineData("[Order].sum(p => [Score:p])", 20)]
+    public void Going_through_a_list_inside_another_keeps_the_outer_item(string formula, int expected) =>
+        Assert.Equal(expected, Number(formula));
+
+    // ---- if, and the language as it was
+
+    [Theory]
+    [InlineData("if(1 > 2, 5, 6)", 6)]
+    [InlineData("if([Round] = 3, cell(0).cards.count, 0)", 3)]
+    [InlineData("if(true, 1, 1 / 0)", 1)]                         // the other side is never worked out
+    [InlineData("[Round] + 1", 4)]
+    [InlineData("7 / 2", 3)]
+    [InlineData("cards(0) + cards(1)", 6)]
+    [InlineData("total([Points], 0)", 7)]
+    [InlineData("[Rank:0]", 7)]
+    [InlineData("[Score:me] + [Score:West]", 20)]
+    [InlineData("max([Score])", 10)]
+    public void If_and_everything_written_before(string formula, double expected) =>
+        Assert.Equal(expected, Number(formula));
+
+    [Fact]
+    public void A_number_with_a_point_is_still_a_number() => Assert.Equal(4.5, Number("3.5 + 1"));
+
+    // ---- plain words when it can't work
+
+    [Theory]
+    [InlineData("cell(0).cards.foo", "A list has no \".foo\"")]
+    [InlineData("cell(0).cards.first.foo", "A card has no \".foo\"")]
+    [InlineData("me.foo", "A player has no \".foo\"")]
+    [InlineData("cell(0).foo", "A cell has no \".foo\"")]
+    [InlineData("[Round].count", "can't be asked of 3")]
+    [InlineData("[Round].cards", "cell(17).cards")]
+    [InlineData("cell(0).cards.first + 1", "A card is not a number")]
+    [InlineData("cell(0).cards + 1", "A list is not a number")]
+    [InlineData("cell(0).cards.where(5)", "names each item")]
+    [InlineData("max(c => c)", "names each item of a list")]
+    [InlineData("cell(0).cards.sort.count", "needs to know by what")]
+    [InlineData("cell(0).cards.sum", "say what of each item")]
+    [InlineData("cell(0).cards.first.rank(2)", "takes nothing between brackets")]
+    [InlineData("cell(0).", "A dot is followed by what is asked")]
+    [InlineData("nothing(1)", "Unknown function nothing()")]
+    public void What_cannot_work_says_why(string formula, string expected) =>
+        Assert.Contains(expected, Fails(formula));
+
+    [Fact]
+    public void A_formula_that_goes_through_too_much_stops()
+    {
+        var message = Fails("range(1, 1000).sum(a => range(1, 1000).sum(b => a + b))");
+        Assert.Contains("too much work", message);
+    }
+
+    // ---- telling the types without playing
+
+    private static List<string> Problems(string formula)
+    {
+        var game = System.Text.Json.JsonSerializer.Deserialize<global::CreateGame>(TypedGame.Json(TypedGame.RummyFunctions),
+            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+        return Expression.TypeProblems(formula, FormulaSchema.Of(game));
+    }
+
+    [Theory]
+    [InlineData("[Hand:me].cards.where(c => c.rank > 5).count > 0")]
+    [InlineData("me.Hand.cards.first.suit = Hearts")]
+    [InlineData("[Order].all(p => p.Score >= 0)")]
+    [InlineData("isSet([Hand:me].cards) or [Melds:me].any(m => fits([Hand:me].cards.first, m.cards))")]
+    [InlineData("[Taken].count + cards([Taken]) + [Round]")]
+    [InlineData("high([Taken][0]) > 10")]
+    [InlineData("[Rank:0] + 1 > [Score:me]")]
+    public void Sound_formulas_have_no_type_problems(string formula) => Assert.Empty(Problems(formula));
+
+    [Theory]
+    [InlineData("[Hand:me].cards.first.colour", "A card has no \".colour\". A card has: Rank, Suit, Color, Name, Points, Trick Points, cell.")]
+    [InlineData("[Hand:me].cards.size", "A list has no \".size\"")]
+    [InlineData("me.Points", "A player has no \".Points\". A player has: name, team, Score, Hand, Melds.")]
+    [InlineData("[Round].count", "\".count\" is asked of a number")]
+    [InlineData("[Hand:me].cards.first + 1", "\"+\" needs a number, and it is given a card")]
+    [InlineData("[Hand:me].cards.first > 5", "compares a card with a number")]
+    [InlineData("[Hand:me].cards.where(c => c.rank).count(c => c)", "needs yes/no for each item, and it gives a card")]
+    [InlineData("isSet([Round])", "isSet(cards): \"cards\" takes a list of cards, and it is given a number.")]
+    [InlineData("isSet([Hand:me].cards.first)", "takes a list of cards, and it is given a card")]
+    [InlineData("fits([Hand:me].cards)", "fits(card, meld) takes 2 values, and it is given 1.")]
+    [InlineData("high(me)", "\"card\" takes a card, and it is given a player")]
+    [InlineData("[Order].sum(p => p)", "needs a number for each item")]
+    [InlineData("[Melds:me].map(m => m.cards).flat.first.rank.cards", "\".cards\" is asked of a choice of Rank")]
+    public void Wrong_types_are_told_without_playing(string formula, string expected) =>
+        Assert.Contains(Problems(formula), p => p.Contains(expected));
+}

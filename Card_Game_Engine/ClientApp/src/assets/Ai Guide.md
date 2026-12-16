@@ -1,4 +1,4 @@
-# CGE game guide for AI (v0.46)
+# CGE game guide for AI (v0.47)
 
 You build card games for the Card Game Engine (CGE) as one JSON object. This guide is short on purpose: read all of
 it. The ENGINE CATALOG after it is generated from the engine and is the authority on every trigger, action and
@@ -63,9 +63,9 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
    a hidden card from a neighbour's hand): then one take entry on that hand, for the player whose turn it is. The
    taker sees only backs and chooses a card by its place in the fan (`"take": "any"`); once in their own hand it
    takes that cell's visibility, so they see it then.
-6. "One card per turn" = the drop permission requires the target to be empty: `cards(31) = 0`.
+6. "One card per turn" = the drop permission requires the target to be empty: `cell(31).cards.count = 0`.
 7. Follow-suit and other "which card may I play" rules = **one take permission, written once with `"each": "Seats"`** (`"playerIds": ["[Player]"], "cells": ["[Hand]"]`), whose `when`
-   reads **the card being taken** with `here`: `[Suit:here] = [Lead Suit]`, `[Rank:here] = 8` (see Recipe A).
+   reads **the card being taken** with `this`: `this.suit = [Lead Suit]`, `this.rank = 8` (see Recipe A).
 8. An entry with no players and no teams is open to everyone: give every entry its players or teams.
 9. **A move made of several cards, or one where the player chooses which cards, is a player action with picks**
    (2.6): capture table cards with a hand card, pass 3 cards, swap two cards, look at a card. Don't build it from
@@ -89,7 +89,7 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
     Condition that was already true does not fire again. **One move can set off several rules at once**: a rule
     started by that move (a card landing in an offer cell) and every Condition rule the move makes true (the hand
     it left is now empty). All of them run. When only one should, give the others a condition the first one's
-    case fails (`... and cards([Offer]) = 0`).
+    case fails (`... and [Offer].cards.count = 0`).
 15. Inner rules' conditions are checked **when the rule fires**, before its actions run. Their actions run after the
     rule's own actions, in order. **An inner rule never waits**: what happens later (a card moved, a button, the
     next phase) needs a top-level rule of its own, e.g. "the taker takes the offered card" is not inside "the
@@ -99,12 +99,12 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
 17. Turn-order changes inside a trick/phase must not hand the turn back to someone who already played.
     **When a player owns several places** (hand, offer slot, cards in front of them), "has no cards", "goes out"
     and "how many cards" may mean all of them or the hand alone: it depends on the game, so ask unless the rules
-    say it, and write what was decided: all of them `cards([Hand:me]) + cards([Offered:me]) = 0`, the hand alone
-    `cards([Hand:me]) = 0`.
+    say it, and write what was decided: all of them `[Hand:me].cards.count + [Offered:me].cards.count = 0`, the hand alone
+    `[Hand:me].cards.count = 0`.
     **Players who are out (no cards left, eliminated) are skipped with a Turn order list**, never with skip rules or
     extra phases: a game Player list variable (`"type": 4`, e.g. `Turn order`) holding the players still in, set at
     the start of each round (Set Variable to the players, names or ids, comma-separated: `"Seat 1, Seat 2, Seat 3, Seat
-    4"` or `"-1,-2,-3,-4"`); Change Player List (9: 12 the list, 15 `1`
+    4"` or `"-1,-2,-3,-4"`); Change List (9: 12 the list, 15 `1`
     remove, 16 the player) takes one out; every Advance Variable of the turn follows it (14 = the list's id) and
     passes over whoever is out, also when the one going out held the turn. "The next player after the turn" (who
     you draw from): one rule with `"finishFirst": true` Sets a Player variable to `[Turn]`, then Advances it along
@@ -207,7 +207,7 @@ a shared Vault whose cards only Gold sees this round.
   `"audiences": []`: `{"id": 10, "name": "Played", "type": 5, "scope": 0, "visibility": {"audiences": []}}`. A
   Cards variable holds cards in order, each with the cell it was taken from; the cards stay where they lie.
   Set Variable fills one from cells (the cards lying there now) or other Cards variables (`[Played], [Taken]`),
-  a Cell variable from one cell (`7`, `from([Played])`); an empty value clears it.
+  a Cell variable from one cell (`7`, `[Played].first.cell`); an empty value clears it.
 - **scope**: 0 one value for the game, 1 one per player, 2 one per team, 3 one per card (card variable).
 - **visibility.audiences**: [0] everyone, [1] the owner (that player / that team), [] nobody (internal).
 - All variables go back to their starting values at Game Start and at Play again.
@@ -222,31 +222,57 @@ a shared Vault whose cards only Gold sees this round.
 `"exceptions"` override it:
 
 ```json
-{"id": 2, "name": "Strength", "type": 0, "scope": 3, "initialValue": "[Rank]",
- "exceptions": [{"when": "[Rank] = Ace", "value": "14"}]}
+{"id": 2, "name": "Strength", "type": 0, "scope": 3, "initialValue": "this.rank",
+ "exceptions": [{"when": "this.rank = Ace", "value": "14"}]}
 ```
 
-Card variables can't change during play; read them in formulas (`[Strength:31]`, `total([Treasure], 31, 25)`).
+Card variables can't change during play; read them in formulas (`cell(31).cards.first.Strength`, `cell(31).cards.sum(c => c.Treasure) + cell(25).cards.sum(c => c.Treasure)`).
 
 ## 2.4 Formulas
 
-- References: `[Round]`, `[Score:Gold]` (team value), `[Swapped:me]` (player value), `[Strength:31]` (card variable
-  of the top card in cell 31, the card that arrived there last), built-in card values `[Rank]`, `[Suit]`,
-  `[Color]`, `[Name]`. To look at a whole hand use counts: `rank(43, 8)`, `suit(43, Hearts)`, `cards(43)`.
-- `me` = the player who pressed the button or moved the card (in button and permission conditions: the player
-  looking at it).
-- Operators: `+ - * /` (division rounds down), `= <> < > <= >=`, `and or not`, parentheses. Yes/No counts as 1/0
-  in arithmetic: `20 * ([Suit:31] = [Trump])`.
-- Functions: `cards(16, 18)` cards in cells; `suit(16, 17, Hearts)` / `rank(16, 7)` how many of a suit/rank (a count, so
-  never compare it with a rank: `rank([Pick], [Rank:Pick]) = 2`, never `[Rank:Pick] = rank(...)`);
-  `total([Points], 9, 10)` a card value added over cells; `adds([Rank], 7, 8)` yes when some cards at cell 8
-  add up to exactly 7 (in a take permission: the card being taken is part of such a group); `max min sum avg count` over every player's/team's value;
-  `abs(x)`; `odd(x)`, `even(x)`; `mod(a, b)`.
-- A Cards variable stands where a cell number goes: `cards([Taken])`, `total([Rank], [Taken])`,
-  `suit([Taken], Hearts)`, and `[Rank:Played]` (bare name after the colon: the first card of Played). A Cell
-  variable is that cell's number (`[Pile]`). `from([Played])` is the cell Played's first card was taken from.
-- A choice copied into another choice keeps its name: Set Lead Suit to `[Suit:17]` gives "Spades". A choice used as
-  a number is its position (a card rank: Ace 1, Jack 11).
+A formula is worked out from values. **Variables are read in brackets; everything else about a value comes after a
+dot**, one step at a time, left to right.
+
+- **Variables**: `[Round]`, `[Score:me]` (a player's value), `[Score:Gold]` (a team's), `[Score:Turn]` (the
+  player in the variable Turn), `[Score]` alone in a per-player variable = every player's value (a list:
+  `max([Score])`). `me` = the player who pressed the button or moved the card (in button and permission
+  conditions: the player looking at it).
+- **Values and what comes after their dot:**
+
+| value | written | after the dot |
+|---|---|---|
+| a cell | `cell(17)`, `here`, a Cell variable `[Pile]`, a cell column `[Hand:me]` | `cards` |
+| a card | `cell(17).cards.first` (the top card), an item of a list | `rank`, `suit`, `color`, `name`, every card variable (`Strength`; with spaces `[Trick Points]`), `cell` (where it lies) |
+| a list | `cell(17).cards`, a Cards variable `[Taken]`, a Player list variable, a cells column read for every row `[Hand]` (then `[Hand].cards` = every hand's cards) | the list words below |
+| a player | `me`, a Player variable `[Turn]` | `name`, `team` |
+
+- **List words** (the same for a list of anything):
+  `count`, `first`, `last`, `at(n)` or `[n]` (**`at(0)` is the first**; `at(-1)` the last), `has(x)`,
+  `where(c => ...)`, `count(c => ...)`, `any(c => ...)`, `all(c => ...)`, `map(c => ...)`,
+  `sum`, `max`, `min` (each also with `c => number`), `sort`, `sort(c => key)`, `reverse`, `take(n)`, `skip(n)`,
+  `distinct`, `distinct(c => key)`, `plus(x)`, `without(x)`.
+  `c => ...` names each item (any one word: `c`, `p`, `m`); inside, `c.rank` is that item's rank. A list inside
+  another gets its own name: `[Hand:me].cards.all(c => cell(17).cards.any(d => d.suit = c.suit))`.
+  An item that is not there (the top card of an empty cell) is nothing: no rank, 0, no.
+- **Common questions:**
+  - how many cards in a cell: `cell(31).cards.count = 0`; in a Cell variable or column: `[Hand:me].cards.count`
+  - how many of a suit or rank: `[Hand:me].cards.count(c => c.suit = Hearts)`, `cell(43).cards.count(c => c.rank = 8)`
+  - a card value added up: `[Taken].sum(c => c.rank)`, `cell(42).cards.sum(c => c.Points)`
+  - the top card: `cell(31).cards.first.Strength`; the first card picked: `[Played].first.rank`; where it lay:
+    `[Played].first.cell`
+  - is there one: `cell(43).cards.any(c => c.rank = Ace)`; are they all: `[Taken].all(c => c.suit = [Trump])`
+- **`this`**: the card a condition is about, one card at a time: the card being taken or dropped in a permission
+  `when`, the card a pick may take (`which`), Move Cards' and Turn Cards' **which cards** (23), Sort Cards' keys,
+  a card variable's formula. `this.rank = Ace`, `this.suit = [Lead Suit]`. **`here`** is the cell it lies in or is
+  dropped on: `here.cards.count < 4`. A rule's condition has no `this`.
+- **Operators**: `+ - * /` (division rounds down), `= <> < > <= >=`, `and or not`, parentheses. Yes/No counts as
+  1/0 in arithmetic: `20 * (cell(31).cards.first.suit = [Trump])`.
+- **Built-in functions**: `if(condition, then, else)`, `max min sum avg count` (also over every player's value:
+  `max([Score])`), `abs(x)`, `odd(x)`, `even(x)`, `mod(a, b)`, `range(a, b)`, `list(a, b, ...)`, `players()`,
+  `teams()`; `adds([Rank], 7, 8)` yes when some cards at cell 8 add up to exactly 7 (in a take permission: the card
+  being taken is part of such a group). A game's own functions (2.11) are called the same way: `isSet([Taken])`.
+- A choice copied into another choice keeps its name: Set Lead Suit to `cell(17).cards.first.suit` gives "Spades".
+  A choice used as a number is its position (a card rank: Ace 1, Jack 11).
 
 ## 2.5 Rules
 
@@ -272,10 +298,10 @@ Common actions (full list and every parameter in the catalog):
 
 | action | id | key parameters |
 |---|---|---|
-| Move Cards | 2 | 1 from cell / 7 from cells (also Cards variables: 1 `[Played]`, 7 `[Played], [Taken]`: those cards wherever they lie, all of them), 2 to cell / 8 to cells (also a Cell variable `[Pile]`, or `from([Played])`) (Card Count goes to **each**, in order: a deck that runs short leaves the last cells one short; count 0 with several to cells deals every card out evenly: 51 cards to 4 hands give 13, 13, 13, 12), 0 count (0 = all; or a formula such as `[To Draw]`, where a result of 0 moves nothing), 23 which cards (a condition on each card: `[Rank:here] = [Asked For]`), 22 leave on top (that many top cards stay), 4 visibility, 11 visible to players, 17 visible to teams |
+| Move Cards | 2 | 1 from cell / 7 from cells (also Cards variables: 1 `[Played]`, 7 `[Played], [Taken]`: those cards wherever they lie, all of them), 2 to cell / 8 to cells (also a Cell variable `[Pile]`, or `[Played].first.cell`) (Card Count goes to **each**, in order: a deck that runs short leaves the last cells one short; count 0 with several to cells deals every card out evenly: 51 cards to 4 hands give 13, 13, 13, 12), 0 count (0 = all; or a formula such as `[To Draw]`, where a result of 0 moves nothing), 23 which cards (a condition on each card: `this.rank = [Asked For]`), 22 leave on top (that many top cards stay), 4 visibility, 11 visible to players, 17 visible to teams |
 | Turn Cards | 14 | 5 cells or Cards variables (`[Card]`), 23 which cards, 4 visibility (2 visible, 3 hidden, 1 as the cell says, 4 only the mover, 5 the mover's team), 11 visible to players: who sees the cards changes, they don't move (flip a card; a peek = Turn Cards 4, Pause, Turn Cards 1) |
 | Shuffle | 3 | 5 cell |
-| Sort Cards | 13 | 5 cells, 24 sort by (a formula per card: `[Suit:here]`), 25 then by (for ties: `[Strength:here]`), 26 direction (0 low to high: lowest at the left of a fan, highest on top; 1 high to low) |
+| Sort Cards | 13 | 5 cells, 24 sort by (a formula per card: `this.suit`), 25 then by (for ties: `this.Strength`), 26 direction (0 low to high: lowest at the left of a fan, highest on top; 1 high to low) |
 | Set Variable | 6 | 12 variable, 9 value or formula, 10 players, 13 teams |
 | Add To Variable | 7 | 12 variable, 9 amount (formula ok), 10 players, 13 teams |
 | Advance Variable | 8 | 12 variable (next turn / next phase / +1), 9 steps, 14 order (a Player list) |
@@ -350,10 +376,10 @@ Its rule: Move Cards from `[Chosen]` to the pass cell.
   pick of an action its own); `from` cells (leave out = any cell; a cell the player sees only as backs works
   too: the card at the clicked place is picked, e.g. a double click takes a hidden card from a neighbour's hand);
   `which` a condition for each card, where
-  `here` is the card being clicked (`[Suit:here] = [Suit:Played]`); `min` (default 1) and `max` (default 1,
+  `this` is the card being clicked (`this.suit = [Played].first.suit`); `min` (default 1) and `max` (default 1,
   **0 = any number**); `prompt` the text the player reads (`{formula}` parts are filled in); `glow` (default
   true) shows which cards can be picked, `false` leaves finding them to the player.
-- `readyWhen` (optional): a formula over the picks, e.g. `total([Rank], [Taken]) = [Rank:Played]`. The action can
+- `readyWhen` (optional): a formula over the picks, e.g. `[Taken].sum(c => c.rank) = [Played].first.rank`. The action can
   only be done while it is true. Without it the action is ready when every pick has its minimum.
 - **When it finishes.** By itself when its last pick is full, or when `readyWhen` is filled in and holds.
   Otherwise the player presses a confirm button once every pick has its minimum (so a last pick with `max` 0
@@ -365,7 +391,7 @@ Its rule: Move Cards from `[Chosen]` to the pass cell.
   action's variables are filled only when it finishes, one action at a time. `availableWhen` cannot read picks (they are
   empty there); `which`, `prompt`, `readyWhen` and the action's rules can.
 - Rules: Move Cards from `[Played]` (parameter 1) or `[Played], [Taken]` (parameter 7); a swap is two Move Cards
-  (`[Card]` to `from([Other])`, `[Other]` to `from([Card])`); cards to a picked cell: To `[Pile]`. A pick's
+  (`[Card]` to `[Other].first.cell`, `[Other]` to `[Card].first.cell`); cards to a picked cell: To `[Pile]`. A pick's
   variable reads as the pick until the action's rules (and the rules they set off) have finished, then it is
   empty again. To keep cards for later a rule copies them: Set Variable `Led` (another Cards variable) to
   `[Played]`. Never Set Variable on a pick's own variable in its action's rules.
@@ -398,17 +424,17 @@ Its rule: Move Cards from `[Chosen]` to the pass cell.
   on drop (e.g. [2] face up).
 - A move needs a take entry for the source **and** a drop entry for the target.
 - A broken `when` formula counts as false and is reported to the host.
-- In `when`, **`here`** is what is being checked: in a take entry, `[Suit:here]`, `[Rank:here]`, `[Strength:here]`
-  read **the card being taken** (any card of a `"take": "any"` hand), so one entry for the hand lets each card
-  through on its own merits; `cards(here)` is the cell's count.
-- Move Cards' **which cards** (23) uses `here` the same way, card by card: `rank(43, [Rank:here]) = 4` moves every
+- In `when`, **`this`** is the card being checked: in a take entry, `this.suit`, `this.rank`, `this.Strength`
+  are those of **the card being taken** (any card of a `"take": "any"` hand), so one entry for the hand lets each card
+  through on its own merits; **`here`** is the cell, `here.cards.count` its count.
+- Move Cards' **which cards** (23) uses `this` the same way, card by card: `cell(43).cards.count(c => c.rank = this.rank) = 4` moves every
   card of which the hand holds all four (a book). It is **decided before any card leaves**: every card that
   matches when the action starts can move (up to Card Count, from the top down), even when moving one changes a
   count the condition reads.
 - **Pairs by rank** (Old Maid and the like), H being the hand: Card Count 0 with
-  `rank(H, [Rank:here]) = 2 or rank(H, [Rank:here]) = 4` throws every pair and four of a kind at once. **Three of
-  a kind (throw two, keep one)**: first Sort Cards on H by `[Rank:here]` (the same ranks lie together), then a
-  Move Cards with Card Count 2 and `rank(H, [Rank:here]) = 3`, written as many times as a hand can hold three of a
+  `cell(H).cards.count(c => c.rank = this.rank) = 2 or cell(H).cards.count(c => c.rank = this.rank) = 4` throws every pair and four of a kind at once. **Three of
+  a kind (throw two, keep one)**: first Sort Cards on H by `this.rank` (the same ranks lie together), then a
+  Move Cards with Card Count 2 and `cell(H).cards.count(c => c.rank = this.rank) = 3`, written as many times as a hand can hold three of a
   kind (5 for 13 cards): each takes the top two of one such rank, which then holds 1 and no longer matches. When
   one card comes in at a time (a draw), only a pair can form: the first action is enough.
 
@@ -437,16 +463,16 @@ Every card has a Rank, a Suit and a Color. A game with other cards renames them 
 - A deck card's `value` is a rank id and its `suit` a suit id. Its name is "Skip of Gold" (just "Wild" with suit 5);
   give `"name"` for another one ("Gold Skip").
 - `number` is what a choice counts as in formulas and when sorting. Compare with a **number** to use it
-  (`[Number:here] <= 9` = a number card), with a **name** to mean that choice (`[Number:16] = Skip`).
-- Formulas, permissions and Sort Cards use the game's names: `[Colour:here] = [Current Colour]`,
-  `[Number:here] = [Number:16]`, `suit(43, Gold)`, `rank(43, Skip)`, `total([Colour] = Gold, 43)`.
+  (`this.rank <= 9` = a number card), with a **name** to mean that choice (`cell(16).cards.first.rank = Skip`).
+- Formulas, permissions and Sort Cards use the game's names for the choices, after the same dots (`rank`, `suit`): `this.suit = [Current Colour]`,
+  `this.rank = cell(16).cards.first.rank`, `cell(43).cards.count(c => c.suit = Gold)`, `cell(43).cards.count(c => c.rank = Skip)`.
 - `"off": true` switches one off (no formula may use it). Anything else a card has is a card variable (2.3).
-- A variable that holds a colour is a Choice with the same names: Set Current Colour to `[Colour:16]`.
+- A variable that holds a colour is a Choice with the same names: Set Current Colour to `cell(16).cards.first.suit`.
 - Never write `face` or `pictures`: the creator adds pictures in the builder; a card without one shows its name.
 - Standard cards that count differently: a card variable with exceptions (2.3: Strength with Ace 14, Points)
   is the usual way and leaves Rank as it is. Give Rank itself other numbers only when the whole game reads a rank
   as another number (Chkobba: Queen 8, Jack 9, King 10): list the deck's ranks under `"rank"` with their standard
-  ids and a `number` each (no `name` for the column, nothing for suit and color), and write `[Rank]` everywhere.
+  ids and a `number` each (no `name` for the column, nothing for suit and color), and read `rank` everywhere.
 
 ## 2.9 Other ways to play (variants)
 
@@ -525,7 +551,7 @@ button and permission line per seat.** Put the seats in a table and write each o
   "columns": [
     {"name": "Player", "type": "player"},
     {"name": "Hand", "type": "cell"}, {"name": "Spot", "type": "cell"}, {"name": "Won", "type": "cell"},
-    {"name": "Power", "type": "number", "formula": "[Strength:Spot] * ([Suit:Spot] = [Lead Suit])"}
+    {"name": "Power", "type": "number", "formula": "[Spot].cards.first.Strength * ([Spot].cards.first.suit = [Lead Suit])"}
   ],
   "rows": [
     {"id": 1, "Player": "South", "Hand": 43, "Spot": 31, "Won": 42},
@@ -554,7 +580,7 @@ test: it is written once and runs once per row. Inside it, a column's name is th
 ```
 ```json
 {"id": -1, "name": "Pass 3 cards", "each": "Seats", "visibleTo": ["[Player]"],
- "availableWhen": "[Phase] = Passing and cards([Give]) = 0",
+ "availableWhen": "[Phase] = Passing and [Give].cards.count = 0",
  "picks": [{"variable": 15, "from": ["[Hand]"], "min": 3, "max": 3}]}
 ```
 ```json
@@ -568,7 +594,7 @@ Reading a table in a formula (the same way a per-player variable is read):
 |---|---|
 | `[Hand]` inside a part with `"each"` | this row's Hand |
 | `[Hand:all]` inside a part with `"each"` | every row's Hand (a list) |
-| `[Hand]` in a part without `"each"` | every row's Hand (a list): `cards([Hand])`, `max([Power])`, `sum([Taken])` |
+| `[Hand]` in a part without `"each"` | every row's Hand (a list): `[Hand].cards.count`, `max([Power])`, `sum([Taken])` |
 | `[Hand:me]` | the Hand in the row whose key is the player acting |
 | `[Hand:South]`, `[Hand:Turn]`, `[Hand:#2]` | the row of South, of the player in the variable Turn, row 2 |
 
@@ -581,12 +607,38 @@ Reading a table in a formula (the same way a per-player variable is read):
   `{"playerIds": [], "cells": ["[Hand:me]"]}`. Lists (`visibleTo`, a pick's `from`, `playerIds`, `teamIds`,
   `cells`) may mix numbers and such texts.
 - Card Moved's from and to cell, and a step's players (10) and teams (13), take a column or a formula too.
-- Several columns go together wherever cells go: `cards([Hand], [Offer])` counts every hand and every offer cell,
+- Several columns go together wherever cells go: `[Hand].cards.count + [Offer].cards.count` counts every hand and every offer cell,
   Move Cards from `[Hand], [Offer]` gathers them. Never type out the cell numbers a table holds.
 - Use a table only for what repeats per row. Turn order, phases, scores stay ordinary variables.
 
 **How many play:** `players()` and `teams()` are numbers in any formula (`52 / players()`). A choice of a Choice
 variable may count as such a formula instead of a number: `{"id": 4, "name": "Full climb", "formula": "100 / players()"}`.
+
+## 2.11 A game's own functions (optional)
+
+When the same question is asked in several places (is this a set, what is this hand worth), write it once as a
+function and ask it by name. `"functions"` is a list beside `variables` and `tables`:
+
+```json
+"functions": [
+  {"id": 1, "name": "isSet", "description": "3 or 4 cards of one rank, every suit once",
+   "inputs": [{"name": "cards", "type": "list of card"}],    "formula": "cards.count >= 3 and cards.all(c => c.rank = cards.first.rank) and cards.distinct(c => c.suit).count = cards.count"},
+  {"id": 2, "name": "points", "description": "What the cards are worth",
+   "inputs": [{"name": "cards", "type": "list of card"}],    "with": [{"name": "faces", "formula": "cards.count(c => c.rank >= Jack)"}],
+   "formula": "cards.sum(c => c.rank) + 5 * faces"}
+]
+```
+
+- Called like a built-in function anywhere a formula goes: `isSet([Taken])`, `points([Hand:me].cards) >= 51`,
+  `not isSet(here.cards.plus(this))` in a permission, and as what cards are sorted by: with a function
+  `high(card)` (the Ace on top), Sort Cards' Sort By `high(this)`, a list `[Hand:me].cards.sort(c => high(c))`.
+- **Types** of inputs: `number`, `yesNo`, `text`, `player`, `team`, `cell`, `card`, `choice of Suit` (or of Rank,
+  or of a Choice variable), and `list of` any of them (`list of card`, `list of player`). Every input says its
+  type. The answer has none to write: the engine works it out from the formula (isSet gives yes/no).
+- Inside, the formula reads its inputs by name (`cards.count`), the game's variables, and other functions (a
+  function may call itself, with `if` to stop). It does not read `me`, `this` or `here`: pass them in.
+  `with` gives a name to a part worked out first, read by the names below it and the formula.
+- A function changes nothing; one name each, one word (letters and digits).
 
 ---
 
@@ -620,7 +672,7 @@ time with `"each": "Seats"`; never write it out per seat):
    {"name": "Player", "type": "player"}, {"name": "Hand", "type": "cell"},
    {"name": "Spot", "type": "cell"}, {"name": "Won", "type": "cell"},
    {"name": "Power", "type": "number",
-    "formula": "[Strength:Spot] + 20 * ([Suit:Spot] = [Trump]) + 10 * ([Suit:Spot] = [Lead Suit])"}],
+    "formula": "[Spot].cards.first.Strength + 20 * ([Spot].cards.first.suit = [Trump]) + 10 * ([Spot].cards.first.suit = [Lead Suit])"}],
  "rows": [{"id": 1, "Player": "Seat 1", "Hand": 43, "Spot": 31, "Won": 42},
           {"id": 2, "Player": "Seat 2", "Hand": 13, "Spot": 25, "Won": 48},
           {"id": 3, "Player": "Seat 3", "Hand": 1,  "Spot": 17, "Won": 6},
@@ -638,7 +690,7 @@ High Bid, Bidder (Player), Passes, per-team Round Points / Tricks Won / Score, c
 
 **Phases as a chain:** Game Start → `Phase = Dealing`. Every round starts on `[Phase] = Dealing`: reset round
 variables, shuffle, deal 9 cards to each hand (Move Cards, to cells = the 4 hands, Card Count 9), Sort Cards on the 4
-hands (by `[Suit:here]`, then `[Strength:here]`), set Turn = `[Dealer]` then Advance Turn, `Phase = Bidding`.
+hands (by `this.suit`, then `this.Strength`), set Turn = `[Dealer]` then Advance Turn, `Phase = Bidding`.
 
 **Bidding:** buttons Bid 15/18/21/24 + Pass, `shownWhen: [Phase] = Bidding`, `availableWhen: [Turn] = me and
 [High Bid] < 15` (Pass: `[High Bid] > 0 or [Passes] < 3` so the last player can't pass if nobody bid). A bid sets
@@ -650,9 +702,9 @@ hands (by `[Suit:here]`, then `[Strength:here]`), set Turn = `[Dealer]` then Adv
 
 ```json
 {"effect": 0, "each": "Seats", "playerIds": ["[Player]"], "cells": ["[Hand]"], "direction": 0,
- "when": "[Phase] = Playing and [Turn] = me and cards([Spot]) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit([Hand], [Lead Suit]) = 0)"},
+ "when": "[Phase] = Playing and [Turn] = me and [Spot].cards.count = 0 and ([Lead Suit] = None or this.suit = [Lead Suit] or [Hand].cards.count(c => c.suit = [Lead Suit]) = 0)"},
 {"effect": 0, "each": "Seats", "playerIds": ["[Player]"], "cells": ["[Spot]"], "direction": 1, "visibilities": [2],
- "when": "[Phase] = Playing and [Turn] = me and cards([Spot]) = 0"}
+ "when": "[Phase] = Playing and [Turn] = me and [Spot].cards.count = 0"}
 ```
 
 **A card lands on a spot**: ONE rule for all seats (never one per seat), no own actions, inner rules in this
@@ -665,9 +717,9 @@ changes: that is why the count comes last and the turn test reads the old count.
  "rules": [
   {"description": "First card sets the suit to follow",
    "triggers": [{"id": 8, "parameters": {"13": "[Cards Played] = 0"}}],
-   "actions": [{"id": 6, "parameters": {"12": "LEAD SUIT ID", "9": "[Suit:Spot]"}}]},
+   "actions": [{"id": 6, "parameters": {"12": "LEAD SUIT ID", "9": "[Spot].cards.first.suit"}}]},
   {"description": "Special cards, e.g. a heart breaks hearts",
-   "triggers": [{"id": 8, "parameters": {"13": "[Suit:Spot] = Hearts and [Hearts Broken] = No"}}], "actions": ["..."]},
+   "triggers": [{"id": 8, "parameters": {"13": "[Spot].cards.first.suit = Hearts and [Hearts Broken] = No"}}], "actions": ["..."]},
   {"description": "Next player", "triggers": [{"id": 8, "parameters": {"13": "[Cards Played] < 3"}}],
    "actions": [{"id": 8, "parameters": {"12": "TURN ID"}}]},
   {"description": "Count the card (last)", "triggers": [{"id": 8, "parameters": {"13": "true"}}],
@@ -684,7 +736,7 @@ played, with ONE inner rule for all seats (never "Seat 1 wins", "Seat 2 wins", .
  "rules": [{"description": "The best card takes the trick", "each": "Seats",
    "triggers": [{"id": 8, "parameters": {"13": "[Power] = max([Power:all])"}}],
    "actions": [
-    {"id": 7, "parameters": {"12": "ROUND POINTS ID", "9": "total([Points], [Spot:all])", "10": "[Player]"}},
+    {"id": 7, "parameters": {"12": "ROUND POINTS ID", "9": "[Spot:all].cards.sum(c => c.Points)", "10": "[Player]"}},
     {"id": 2, "parameters": {"7": "[Spot:all]", "2": "[Won]", "0": "0"}},
     {"id": 6, "parameters": {"12": "CARDS PLAYED ID", "9": "0"}},
     {"id": 6, "parameters": {"12": "LEAD SUIT ID", "9": "None"}},
@@ -704,7 +756,7 @@ every card to the deck, +1 Round, Advance Dealer, `Phase = Dealing`.
 **Passing cards before play (Hearts):** one extra cell per seat next to its hand, seen only by that seat
 (`"layout": "row"`, e.g. `"37": {"mergeTo": 39}` between the bottom hand and its play slot): a `Give` column
 of the Seats table. Phase = Passing: take from your hand and drop onto your pass cell
-while `cards(PASS) < 3`. Condition "all four pass cells hold 3" → one inner rule per direction (a Passing choice set
+while `cell(PASS).cards.count < 3`. Condition "all four pass cells hold 3" → one inner rule per direction (a Passing choice set
 from the round number: `mod([Round], 4)`), each moving every pass cell to the hand that receives it (Card Count 0),
 then Sort Cards and `Phase = Playing`.
 
@@ -728,7 +780,7 @@ row 3:  .   .   P1  P1  P1  .   P1pile       P1 hand 23-25 (visible to Player 1)
 For 4 players in 2 teams use Recipe A's 7 × 7 board (hands on the four sides) with the table and the card played
 in the centre and one pile of won cards per team.
 
-What a card counts is Rank's own number in this game (2.8), so every formula reads `[Rank]`:
+What a card counts is Rank's own number in this game (2.8), so every formula reads `rank`:
 
 ```json
 "cardColumns": {"rank": {"options": [
@@ -753,9 +805,9 @@ Player 1 (hand 23, table 8):
  "startsWith": 1,
  "picks": [{"variable": 10, "from": [23]},
            {"variable": 11, "from": [8], "max": 0, "glow": false,
-            "which": "[Rank:here] <= [Rank:Played] - total([Rank], [Taken]) and (total([Rank] = [Rank:Played], 8) = 0 or [Rank:here] = [Rank:Played])",
-            "prompt": "Pick the table cards it takes: they add up to {[Rank:Played] + 0} (so far {total([Rank], [Taken])})"}],
- "readyWhen": "[Rank:Played] - total([Rank], [Taken]) = 0"},
+            "which": "this.rank <= [Played].first.rank - [Taken].sum(c => c.rank) and (cell(8).cards.count(c => c.rank = [Played].first.rank) = 0 or this.rank = [Played].first.rank)",
+            "prompt": "Pick the table cards it takes: they add up to {[Played].first.rank + 0} (so far {[Taken].sum(c => c.rank)})"}],
+ "readyWhen": "[Played].first.rank - [Taken].sum(c => c.rank) = 0"},
 {"id": -2, "name": "Throw", "visibleTo": [-1], "availableWhen": "[Phase] = Playing and [Turn] = me",
  "startsWith": 2, "picks": [{"variable": 10, "from": [23]}], "botsPress": 1}
 ```
@@ -765,14 +817,14 @@ missing, and when a table card is worth the same as the hand card only such a ca
 sum). Once they add up the action is done by itself. Throw: a double click on a hand card lays it on the table;
 `"botsPress": 1` makes test bots throw only when they found nothing to take. Players can throw a card that could
 have taken something: that is the game. (For a game that never lets a player go wrong, set `"glow": true` and
-use `adds([Rank], [Rank:Played] - total([Rank], [Taken]), 8)` as `which`.)
+use `adds([Rank], [Played].first.rank - [Taken].sum(c => c.rank), 8)` as `which`.)
 
 Rules. "Capture is done" (trigger -1, one rule per seat): Move Cards from `[Played]` to 8 (everyone sees the card
 played), Pause, Move Cards from `[Played], [Taken]` (parameter 7) to that seat's pile, remember who captured last, Phase = Taken. "Throw"
 (trigger -2): Move Cards from `[Played]` to 8, Phase = Next. Condition rules: Taken with an empty table is a Chkobba
 (not on the round's last card), then Next: pass the turn, deal again when the hands are empty, or score the round
 when the deck is empty too (what is left on the table goes to the player who captured last). Count points with
-formulas over the piles: `cards(27) > cards(0)`, `suit(27, Diamonds)`, `rank(27, 7)` (yes/no counts as 1/0, so
+formulas over the piles: `cell(27).cards.count > cell(0).cards.count`, `cell(27).cards.count(c => c.suit = Diamonds)`, `cell(27).cards.count(c => c.rank = 7)` (yes/no counts as 1/0, so
 several can be added up in one Set Variable).
 
 ## Recipe C. Shedding and collecting games (Crazy Eights, Go Fish)
@@ -786,28 +838,28 @@ Built and played in full: the Library's "Crazy Eights" (4 players) and "Go Fish"
 middle and each seat's books in front of its hand.
 
 **Crazy Eights.** Game Start: shuffle, deal 7 to each hand (to cells = the 4 hands, Card Count 7), turn up 1 card on
-the discard, Current Suit = `[Suit:16]`, Phase = Playing. One take entry per seat on its hand:
+the discard, Current Suit = `cell(16).cards.first.suit`, Phase = Playing. One take entry per seat on its hand:
 
 ```
-[Phase] = Playing and [Turn] = me and ([Rank:here] = 8 or [Suit:here] = [Current Suit] or [Rank:here] = [Rank:16])
+[Phase] = Playing and [Turn] = me and (this.rank = 8 or this.suit = [Current Suit] or this.rank = cell(16).cards.first.rank)
 ```
 
 and one drop entry on the discard for everyone (`[Phase] = Playing and [Turn] = me`). Card Moved to the discard,
 inner rules: an 8 → Ask `[Turn]` to choose Current Suit (a Choice variable with the four suits), then Advance Turn;
-any other card → Current Suit = `[Suit:16]`, Advance Turn. A Draw button (once per turn, a per-player Yes/No) moves 1 card from
+any other card → Current Suit = `cell(16).cards.first.suit`, Advance Turn. A Draw button (once per turn, a per-player Yes/No) moves 1 card from
 the draw pile to the hand of the player whose turn it is (one inner rule per seat); Pass after drawing. When the draw
-pile runs out (Condition `cards(0) = 0 and cards(16) > 1`): Move Cards from the discard to the draw pile, Card
-Count 0, **leave on top 1**, then shuffle it. Win: Condition `cards(HAND) = 0` → End Game. (Don't name a variable
+pile runs out (Condition `cell(0).cards.count = 0 and cell(16).cards.count > 1`): Move Cards from the discard to the draw pile, Card
+Count 0, **leave on top 1**, then shuffle it. Win: Condition `cell(HAND).cards.count = 0` → End Game. (Don't name a variable
 like a built-in card value: `Current Suit`, not `Suit`.)
 
 **Go Fish (asking for a rank).** The player drops one of their own cards on an opponent's hand (take entry on their
 hand, drop entry on the other hands, both `[Phase] = Asking and [Turn] = me`). Card Moved from MY HAND to THEIR HAND
-(one rule per pair), inner rule `[Phase] = Asking and [Turn] = Seat N`: Asked For = `[Rank:THEIR HAND]` (the card
-that just arrived), move 1 card back from their hand to mine, Given = `rank(THEIR HAND, [Asked For])`, then Move
-Cards from their hand to mine, Card Count 0, which cards `[Rank:here] = [Asked For]`, Phase = Asked. Conditions on
+(one rule per pair), inner rule `[Phase] = Asking and [Turn] = Seat N`: Asked For = `cell(THEIR HAND).cards.first.rank` (the card
+that just arrived), move 1 card back from their hand to mine, Given = `cell(THEIR HAND).cards.count(c => c.rank = [Asked For])`, then Move
+Cards from their hand to mine, Card Count 0, which cards `this.rank = [Asked For]`, Phase = Asked. Conditions on
 `[Phase] = Asked`: `[Given] > 0` → ask again; `[Given] = 0` → Phase = Fishing (take entry on the pond, drop on your
 own hand). Books: Card Moved to a hand with Card Count 0 → Move Cards from that hand to its books cell, Card Count 0,
-which cards `rank(HAND, [Rank:here]) = 4`.
+which cards `cell(HAND).cards.count(c => c.rank = this.rank) = 4`.
 
 ---
 
@@ -821,8 +873,8 @@ which cards `rank(HAND, [Rank:here]) = 4`.
   "players": [{"id": -1, "role": "Player 1", "perspective": 1}, {"id": -2, "role": "Player 2", "perspective": 2}],
   "variables": [
     {"id": 1, "name": "Score", "type": 0, "scope": 1, "initialValue": "0", "visibility": {"audiences": [0]}},
-    {"id": 3, "name": "Strength", "type": 0, "scope": 3, "initialValue": "[Rank]",
-     "exceptions": [{"when": "[Rank] = Ace", "value": "14"}], "visibility": {"audiences": []}}
+    {"id": 3, "name": "Strength", "type": 0, "scope": 3, "initialValue": "this.rank",
+     "exceptions": [{"when": "this.rank = Ace", "value": "14"}], "visibility": {"audiences": []}}
   ],
   "permissions": {"denyByDefault": true, "entries": []},
   "grid": {
@@ -837,7 +889,7 @@ which cards `rank(HAND, [Rank:here]) = 4`.
   },
   "startingDeck": [{"value": 1, "suit": 1}, {"value": 13, "suit": 2}, "… every card of the deck …"],
   "manualTriggers": [{"id": -1, "name": "Battle", "description": "Both turn over their top card",
-                      "visibleTo": [-1, -2], "availableWhen": "cards(7) = 0 and cards(1) = 0"}],
+                      "visibleTo": [-1, -2], "availableWhen": "cell(7).cards.count = 0 and cell(1).cards.count = 0"}],
   "rules": [
     {"description": "Shuffle and deal 26 each", "triggers": [{"id": 0}],
      "actions": [{"id": 3, "parameters": {"5": "4"}},
@@ -846,12 +898,12 @@ which cards `rank(HAND, [Rank:here]) = 4`.
      "actions": [{"id": 2, "parameters": {"1": "8", "2": "7"}},
                  {"id": 2, "parameters": {"1": "0", "2": "1"}}]},
     {"description": "Player 1 has the stronger card",
-     "triggers": [{"id": 8, "parameters": {"13": "cards(7) > 0 and cards(1) > 0 and [Strength:7] > [Strength:1]"}}],
+     "triggers": [{"id": 8, "parameters": {"13": "cell(7).cards.count > 0 and cell(1).cards.count > 0 and cell(7).cards.first.Strength > cell(1).cards.first.Strength"}}],
      "actions": [{"id": 11, "parameters": {"20": "1"}},
                  {"id": 2, "parameters": {"7": "1,7", "2": "6", "0": "0"}},
                  {"id": 7, "parameters": {"12": "1", "10": "-1"}}]},
     {"description": "Player 1 wins when Player 2 has no cards left",
-     "triggers": [{"id": 8, "parameters": {"13": "cards(0, 1, 2) = 0"}}],
+     "triggers": [{"id": 8, "parameters": {"13": "list(cell(0), cell(1), cell(2)).cards.count = 0"}}],
      "actions": [{"id": 12, "parameters": {"18": "Player 1 wins!", "9": "{[Score:Player 1]} battles won"}}]}
   ]
 }

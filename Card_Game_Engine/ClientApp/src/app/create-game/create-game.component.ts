@@ -82,13 +82,14 @@ import {RulesBoardComponent} from "./rules-board/rules-board.component";
 import {UnappliedDialogComponent} from "./unapplied-dialog.component";
 import {builderPictures, picturesFrom} from "../_reusable-components/card/card-visuals";
 import {toGamePictures} from "./namespace/classes/card-pictures";
-import {eachField, setTables} from "./import-rules/game-json";
+import {eachField, setFunctions, setTables} from "./import-rules/game-json";
+import {EditFunctionsComponent, EditFunctionsData, EditFunctionsResult} from "./edit-functions/edit-functions.component";
 import {EditTablesComponent, EditTablesData, EditTablesResult} from "./edit-tables/edit-tables.component";
 import {countTableUses} from "./namespace/classes/game-table";
 
 /** The builder's pages, in menu order. */
 export type BuilderSection =
-  'board' | 'deck' | 'players' | 'variables' | 'tables' | 'permissions' | 'rules' | 'buttons' | 'features' | 'look' |
+  'board' | 'deck' | 'players' | 'variables' | 'tables' | 'functions' | 'permissions' | 'rules' | 'buttons' | 'features' | 'look' |
   'test' | 'checks' | 'import';
 
 interface SectionLink {
@@ -309,6 +310,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     players: EditPlayersComponent,
     variables: EditVariablesComponent,
     tables: EditTablesComponent,
+    functions: EditFunctionsComponent,
     permissions: EditPermissionsComponent,
     buttons: AddEditManualTriggerComponent,
     features: EditModulesComponent,
@@ -344,7 +346,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** The pages with an Apply and Discard bar (the ones that keep edits until Apply). */
-  readonly applyPages: BuilderSection[] = ['players', 'variables', 'tables', 'permissions', 'buttons', 'features'];
+  readonly applyPages: BuilderSection[] = ['players', 'variables', 'tables', 'functions', 'permissions', 'buttons', 'features'];
   /** The current page has edits that were not applied. */
   sectionDirty = false;
   private readonly sectionHost = viewChild<SectionHostComponent>('sectionHost');
@@ -525,6 +527,14 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         } as EditTablesData;
         break;
       }
+      case 'functions': {
+        const draft = this.gameForm.value;
+        this.sectionData = {
+          functions: draft.functions ?? [], variables: draft.variables ?? [],
+          game: {tables: draft.tables, cardColumns: draft.cardColumns, players: draft.players, teams: draft.teams},
+        } as EditFunctionsData;
+        break;
+      }
       case 'permissions':
         this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
           const draft = this.gameForm.value;
@@ -608,6 +618,9 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         for (const {from, to} of r.renamed) renameEach(this.gameForm, from, to);
         break;
       }
+      case 'functions':
+        setFunctions(this.gameForm, this.fb, (result as EditFunctionsResult).functions);
+        break;
       case 'permissions':
         this.gameForm.get('permissions').setValue(result as MovePermissionSettings);
         break;
@@ -668,6 +681,9 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     // Tables read like variables (formulas name their columns), so they come with them
     const tables = (draft.tables ?? []).length;
     if (this.variablesEnabled || tables) make.push({id: 'tables', label: 'Tables', icon: 'table_chart', count: String(tables)});
+    // A game's own functions (v0.47): questions formulas ask by name, so they come with variables too
+    const functions = (draft.functions ?? []).length;
+    if (this.variablesEnabled || functions) make.push({id: 'functions', label: 'Functions', icon: 'functions', count: String(functions)});
     if (this.permissionsEnabled) make.push({id: 'permissions', label: 'Move permissions', icon: 'lock_person'});
     make.push(
       {id: 'rules', label: 'Rules', icon: 'rule', count: String(this.rules.length)},

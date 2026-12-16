@@ -207,10 +207,10 @@ public sealed class GameTables
                 yield return ExprValue.OfText(ShowMessageAction.Fill(part, context));
                 break;
             case ColumnTypeEnum.Cell or ColumnTypeEnum.Cells:
-                if (TableCells.WholeNumber(part) is { } cell) yield return ExprValue.Of(cell);
+                if (TableCells.WholeNumber(part) is { } cell) yield return ExprValue.OfCell(cell);
                 else
                     foreach (var value in Expression.EvaluateMany(part, context))
-                        yield return ExprValue.Of(Math.Round(value.AsNumber()));
+                        yield return ExprValue.OfCell((int)Math.Round(value.AsNumber()));
                 break;
             case ColumnTypeEnum.Player or ColumnTypeEnum.Players:
                 if (TableCells.PlayerOf(part, _room.Players) is { } player)
@@ -232,7 +232,7 @@ public sealed class GameTables
                 var name = TableCells.TeamOf(part, _room.Teams)?.Name
                            ?? TableCells.TeamOf(Expression.Evaluate(part, context).ToString(), _room.Teams)?.Name
                            ?? throw new ExpressionException($"{Where()}: \"{part}\" is not a team.");
-                yield return ExprValue.OfText(name);
+                yield return ExprValue.OfTeam(name);
                 break;
             }
             case ColumnTypeEnum.Choice:

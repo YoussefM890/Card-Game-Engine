@@ -1,0 +1,120 @@
+<app-dialog-header icon="functions" title="Functions"></app-dialog-header>
+
+<div class="functions-body">
+  <p class="intro">
+    A function answers one question about the game, written once and asked anywhere by its name, like max() or
+    cards(): <code>isSet(cell(12).cards)</code>. It takes inputs of any type, answers with any type (worked out from its formula), and changes
+    nothing in the game. It may ask other functions, and itself.
+  </p>
+
+  @if (!functions.length) {
+    <div class="empty">
+      <mat-icon>functions</mat-icon>
+      <p>This game has no function yet. Start from an empty one or an example, then change it.</p>
+    </div>
+  }
+
+  @for (fn of functions; track fn; let i = $index) {
+    <section class="fn-card">
+      <div class="fn-head">
+        <input [(ngModel)]="fn.name" [ngModelOptions]="{standalone: true}" aria-label="Function name" class="fn-name"
+               placeholder="name" spellcheck="false">
+        @let returns = gives(fn);
+        <span class="sig">{{ signature(fn) }}@if (returns.state === 'known') {<span class="returns"> {{ returns.text }}</span>}</span>
+        <span class="spacer"></span>
+        <button (click)="move(fn, -1)" [disabled]="i === 0" aria-label="Move up" class="round" matTooltip="Move up" type="button">
+          <mat-icon>arrow_upward</mat-icon></button>
+        <button (click)="move(fn, 1)" [disabled]="i === functions.length - 1" aria-label="Move down" class="round" matTooltip="Move down" type="button">
+          <mat-icon>arrow_downward</mat-icon></button>
+        <button (click)="remove(fn)" aria-label="Remove the function" class="round" matTooltip="Remove the function" type="button">
+          <mat-icon>delete</mat-icon></button>
+      </div>
+      @if (nameProblem(fn); as problem) {
+        <p class="problem">{{ problem }}</p>
+      }
+      <input [(ngModel)]="fn.description" [ngModelOptions]="{standalone: true}" aria-label="What it answers"
+             class="fn-desc" placeholder="What it answers, in plain words (for people and the AI)">
+
+      <h3>Inputs</h3>
+      @for (input of fn.inputs; track input) {
+        <div class="fn-row input-row">
+          <input [(ngModel)]="input.name" [ngModelOptions]="{standalone: true}" aria-label="Input name" class="word"
+                 placeholder="name" spellcheck="false">
+          <mat-select [(value)]="input.type" aria-label="Input type" class="type" panelWidth="">
+            @for (t of types.one; track t.value) {
+              <mat-option [value]="t.value">{{ t.display }}</mat-option>
+            }
+            <mat-optgroup label="Lists">
+              @for (t of types.lists; track t.value) {
+                <mat-option [value]="t.value">{{ t.display }}</mat-option>
+              }
+            </mat-optgroup>
+          </mat-select>
+          <button (click)="removeFrom(fn.inputs, input)" aria-label="Remove the input" class="round" type="button">
+            <mat-icon>close</mat-icon></button>
+        </div>
+        @if (nameProblemOf(fn, $index); as problem) {
+          <p class="problem field-problem">{{ problem }}</p>
+        }
+      }
+      <div class="links">
+        <button (click)="addInput(fn)" class="link" type="button"><mat-icon>add</mat-icon> Input</button>
+      </div>
+
+      @if (fn.with?.length) {
+        <h3>Worked out first <span class="hint">(a name for a part, read by the names below it and the answer)</span></h3>
+        @for (w of fn.with; track w) {
+          <div class="fn-row part">
+            <input [(ngModel)]="w.name" [ngModelOptions]="{standalone: true}" aria-label="Name" class="word"
+                   placeholder="name" spellcheck="false">
+            <span aria-hidden="true" class="eq">=</span>
+            @let part = gives(fn, $index);
+            <div [class.wrong]="part.state === 'wrong'" class="formula-field">
+              <input [(ngModel)]="w.formula" [ngModelOptions]="{standalone: true}" appFormulaInk aria-label="Its formula"
+                     class="formula" placeholder="cards.where(c => c.rank <> Joker)" spellcheck="false">
+              @if (part.text) {
+                <span [class]="'gives ' + part.state" [matTooltip]="part.tip">{{ part.text }}</span>
+              }
+            </div>
+            <button (click)="removeFrom(fn.with!, w)" aria-label="Remove" class="round" type="button">
+              <mat-icon>close</mat-icon></button>
+          </div>
+          @if (nameProblemOf(fn, $index, true); as problem) {
+            <p class="problem field-problem">{{ problem }}</p>
+          }
+          @if (part.state === 'wrong') {
+            <p class="problem field-problem">{{ part.tip }}</p>
+          }
+        }
+      }
+      <div class="links">
+        <button (click)="addWith(fn)" class="link" type="button"><mat-icon>add</mat-icon> A part worked out first</button>
+      </div>
+
+      <h3>Answer</h3>
+      <div [class.wrong]="returns.state === 'wrong'" class="formula-field answer">
+        <input [(ngModel)]="fn.formula" [ngModelOptions]="{standalone: true}" appFormulaInk aria-label="The formula that answers"
+               class="formula" placeholder="cards.count >= 3 and cards.all(c => c.suit = cards.first.suit)" spellcheck="false">
+        @if (returns.text) {
+          <span [class]="'gives ' + returns.state" [matTooltip]="returns.tip" role="status">{{ returns.text }}</span>
+        }
+      </div>
+      @if (returns.state === 'wrong') {
+        <p class="problem field-problem">{{ returns.tip }}</p>
+      }
+    </section>
+  }
+
+  <div class="add-row">
+    <button (click)="add()" class="pill strong" type="button"><mat-icon>add</mat-icon> New function</button>
+    @for (example of examples; track example.name) {
+      <button (click)="add(example)" class="pill" type="button" [matTooltip]="example.description ?? ''">
+        <mat-icon>add</mat-icon> {{ example.name }}</button>
+    }
+  </div>
+  <p class="hint foot">
+    Inside a function: its inputs by name (<code>cards.count</code>), each item of a list by a name you give it
+    (<code>cards.all(c => c.rank = Ace)</code>), and the game's variables. The Checks page tries every function
+    on sample values and says what goes wrong.
+  </p>
+</div>

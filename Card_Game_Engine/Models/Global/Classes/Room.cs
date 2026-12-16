@@ -382,6 +382,9 @@ public class Room
 
     private Card_Game_Engine.Engine.Tables.GameTables? _tables;
 
+    /// <summary>The loaded game's own functions (v0.47; none: an empty list), as formulas ask them.</summary>
+    public GameFunctions Functions { get; private set; } = new(null);
+
     private List<string> LoadPlain(global::CreateGame file)
     {
         // "For each row" parts are opened out into ordinary ones; the room keeps the game as it was sent
@@ -431,6 +434,7 @@ public class Room
         EndText = null;
         SavedGame = file;
         Tables = new Card_Game_Engine.Engine.Tables.GameTables(createGame.Tables, this);
+        Functions = new GameFunctions(createGame.Functions);
         _reportedProblems.Clear();
         PendingProblems.Clear();
         Notes.Clear();

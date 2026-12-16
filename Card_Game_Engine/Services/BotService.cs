@@ -1,3 +1,4 @@
+using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Picks;
 using Card_Game_Engine.Engine.Permissions;
 using Card_Game_Engine.Models.CreateGame.Classes;
@@ -144,6 +145,9 @@ public class BotService
     public static BotIntention? Pick(Room room, int playerId)
     {
         if (room.IsPaused) return null;
+        // Choosing changes nothing in the game: the answers of its own functions are kept the whole time (v0.47;
+        // Rummy 51 asks isPlus() of the same cards for every try)
+        using var look = Expression.Look();
         var usable = room.GetManualTriggersByPlayer(playerId).Where(t => t.Available == true).ToList();
         // An action that asks for cards is an option only with a whole selection found for it (a few tries)
         var selections = new Dictionary<int, PickSet>();

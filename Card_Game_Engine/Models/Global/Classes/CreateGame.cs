@@ -27,6 +27,12 @@ public class CreateGame
     /// </summary>
     public List<Card_Game_Engine.Engine.Tables.GameTable>? Tables { get; set; }
 
+    /// <summary>
+    /// Functions of the game's own (v0.47): a question written once and asked in any formula, with typed inputs
+    /// and a typed answer. See Engine/Expressions/GameFunction.
+    /// </summary>
+    public List<Card_Game_Engine.Engine.Expressions.GameFunction>? Functions { get; set; }
+
     /// <summary>The game's changes to the default card variables Rank, Suit and Color; null = the standard deck's.</summary>
     public Card_Game_Engine.Engine.Variables.CardColumnSettings? CardColumns { get; set; }
 

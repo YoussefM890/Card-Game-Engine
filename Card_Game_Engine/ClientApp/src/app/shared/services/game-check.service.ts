@@ -65,6 +65,28 @@ export class GameCheckService {
   }
 
   /**
+   * What each of the game's own functions answers, worked out from its formula by the engine, in the order given:
+   * the type in words ("yes/no", "a list of cards"), null where it can't tell, the first thing wrong in its formula,
+   * and the same for each part worked out first. Network problems: an empty list.
+   */
+  async functionAnswers(game: any): Promise<{
+    name: string, answer: string | null, problem?: string | null, inputs?: (string | null)[],
+    parts?: { answer: string | null, problem?: string | null, nameProblem?: string | null }[],
+  }[]> {
+    try {
+      const response = await fetch(`${this.apiBase}/check/function-answers`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(game),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
+    } catch {
+      return [];
+    }
+  }
+
+  /**
    * Every deck card with the value of each card variable, worked out by the server (the builder's
    * "Show values" table). Network problems come back as a problem.
    */

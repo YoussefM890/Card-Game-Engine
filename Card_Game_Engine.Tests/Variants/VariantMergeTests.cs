@@ -76,6 +76,25 @@ public class VariantMergeTests
     }
 
     [Fact]
+    public void A_variant_changes_one_of_the_games_functions_by_id()
+    {
+        var game = Parsed();
+        game["functions"] = JsonNode.Parse("""
+            [{ "id": 1, "name": "big", "inputs": [{ "name": "n", "type": "number" }], "formula": "n > 10" },
+             { "id": 2, "name": "small", "inputs": [{ "name": "n", "type": "number" }], "formula": "n < 3" }]
+            """);
+        game["variants"]![0]!["changes"]!["functions"] = JsonNode.Parse("""[{ "id": 1, "formula": "n > 20" }]""");
+
+        var result = VariantMerge.Resolve(game, "3p");
+
+        Assert.Empty(result.Problems);
+        var functions = result.Game!["functions"]!.AsArray();
+        Assert.Equal(new[] { "big", "small" }, functions.Select(f => f!["name"]!.ToString()));
+        Assert.Equal("n > 20", functions[0]!["formula"]!.ToString());
+        Assert.Equal("n < 3", functions[1]!["formula"]!.ToString());
+    }
+
+    [Fact]
     public void An_unknown_variant_is_a_problem()
     {
         Assert.Contains("no variant \"5p\"", VariantMerge.Resolve(Parsed(), "5p").Problems[0]);

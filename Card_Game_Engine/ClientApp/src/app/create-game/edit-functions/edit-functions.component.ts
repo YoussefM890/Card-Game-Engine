@@ -1,0 +1,211 @@
+import {Component, DoCheck, inject, OnDestroy} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import {MatIcon} from '@angular/material/icon';
+import {MatTooltip} from '@angular/material/tooltip';
+import {MatOptgroup, MatOption, MatSelect} from '@angular/material/select';
+import {DialogHeaderComponent} from '../../_reusable-components/dialog-header/dialog-header.component';
+import {FormulaInkDirective} from '../../shared/directives/formula-ink.directive';
+import {VariableDefinition} from '../namespace/classes/variable';
+import {functionTypeOptions, GameFunction, isFunctionName} from '../namespace/classes/game-function';
+import {GameCheckService} from '../../shared/services/game-check.service';
+
+export interface EditFunctionsData {
+  functions: GameFunction[];
+  variables: VariableDefinition[];
+  /** The rest of the game the formulas read (tables, card columns, players, teams), for working out answers. */
+  game?: any;
+}
+
+/** What the engine found in one function (POST api/check/function-answers). */
+interface FunctionFound {
+  answer: string | null;
+  problem?: string | null;
+  /** By input: what is wrong with its name (as the checker says it). */
+  inputs?: (string | null)[];
+  parts?: { answer: string | null, problem?: string | null, nameProblem?: string | null }[];
+}
+
+/** What a formula field says at its end. */
+export interface Gives {
+  state: 'known' | 'wrong' | 'unknown' | 'waiting' | 'empty';
+  text: string;
+  tip: string;
+}
+
+/** The engine's words for a type, as the type pickers say it: "yes/no" → "Yes / No", "a list of cards" → "List of cards". */
+function typeWords(words: string): string {
+  const plain = words === 'yes/no' ? 'Yes / No' : words.replace(/^an? /, '');
+  return plain.charAt(0).toUpperCase() + plain.slice(1);
+}
+
+export interface EditFunctionsResult {
+  functions: GameFunction[];
+}
+
+/** Ready-made examples a maker can start from (each is plain formula text they can change). */
+const EXAMPLES: GameFunction[] = [
+  {
+    name: 'isSet', description: '3 or 4 cards of one rank, every suit once',
+    inputs: [{name: 'cards', type: 'list of card'}],
+    formula: 'cards.count >= 3 and cards.count <= 4 and cards.all(c => c.rank = cards.first.rank) and cards.distinct(c => c.suit).count = cards.count',
+  },
+  {
+    name: 'points', description: 'What some cards are worth',
+    inputs: [{name: 'cards', type: 'list of card'}],
+    formula: 'cards.sum(c => c.rank)',
+  },
+];
+
+/**
+ * The game's own functions (v0.47): a name, inputs with a type and one formula. What a function answers, and what
+ * each part worked out first gives, is shown at the end of its formula field, never picked: the engine works it out
+ * as it is typed. Formulas anywhere in the game call them by
+ * name, like max() or cards(). A function changes nothing in the game.
+ */
+@Component({
+  selector: 'app-edit-functions',
+  imports: [FormsModule, MatIcon, MatTooltip, MatSelect, MatOption, MatOptgroup, DialogHeaderComponent, FormulaInkDirective],
+  templateUrl: './edit-functions.component.html',
+  styleUrl: './edit-functions.component.scss',
+})
+export class EditFunctionsComponent implements DoCheck, OnDestroy {
+  data = inject<EditFunctionsData>(MAT_DIALOG_DATA);
+  private dialogRef = inject<MatDialogRef<EditFunctionsComponent, EditFunctionsResult>>(MatDialogRef);
+  private checker = inject(GameCheckService);
+
+  readonly types = functionTypeOptions(this.data.variables ?? []);
+  /** What the page edits (the bar under the page watches it for changes that are not applied). */
+  readonly settings: { functions: GameFunction[] } = {functions: JSON.parse(JSON.stringify(this.data.functions ?? []))};
+  readonly examples = EXAMPLES;
+
+  get functions() {
+    return this.settings.functions;
+  }
+
+  // ---- what each formula gives, worked out by the engine ----
+
+  /** By function: what the engine found last (none yet: being asked). */
+  private found = new Map<GameFunction, FunctionFound | undefined>();
+  private sent = '';
+  private timer?: ReturnType<typeof setTimeout>;
+  private asking = 0;
+
+  ngDoCheck() {
+    const now = JSON.stringify(this.functions.map(f => [f.name, f.inputs, f.with, f.formula]));
+    if (now === this.sent) return;
+    this.sent = now;
+    // What was found last stays shown until the new answer comes (no flicker while typing)
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.workOut(), 350);
+  }
+
+  ngOnDestroy() {
+    clearTimeout(this.timer);
+  }
+
+  private async workOut() {
+    const ask = ++this.asking;
+    const functions = [...this.functions];
+    const game = this.data.game ?? {};
+    const found = await this.checker.functionAnswers({
+      variables: this.data.variables ?? [], tables: game.tables, cardColumns: game.cardColumns,
+      players: game.players, teams: game.teams, functions,
+    });
+    if (ask !== this.asking) return; // typed again meanwhile: a newer answer is on its way
+    if (!found.length && functions.length) return; // the server could not be asked: keep what was found last
+    functions.forEach((fn, i) => this.found.set(fn, found[i] ?? {answer: null}));
+  }
+
+  /** What is wrong with an input's name (index), or with a part's name worked out first (part = true). */
+  nameProblemOf(fn: GameFunction, index: number, part = false): string | null {
+    const found = this.found.get(fn);
+    return (part ? found?.parts?.[index]?.nameProblem : found?.inputs?.[index]) ?? null;
+  }
+
+  /**
+   * What a formula gives, for the end of its field: the answer's (part = undefined) or a part's worked out first.
+   * state: known (a type), wrong (a problem: fix it), unknown (told only when played), waiting, empty (no formula).
+   */
+  gives(fn: GameFunction, part?: number): Gives {
+    const text = part === undefined ? fn.formula : fn.with?.[part]?.formula;
+    if (!(text ?? '').trim()) return {state: 'empty', text: '', tip: ''};
+    const all = this.found.get(fn);
+    if (!all) return {state: 'waiting', text: '…', tip: 'Working out what it gives'};
+    const piece = part === undefined ? all : all.parts?.[part];
+    if (piece?.problem) return {state: 'wrong', text: 'fix', tip: piece.problem};
+    if (!piece?.answer) return {
+      state: 'unknown', text: '→ ?',
+      tip: 'Known only when the game runs: formulas that use it are not checked on its type',
+    };
+    return {state: 'known', text: '→ ' + typeWords(piece.answer), tip: 'What it gives, worked out from the formula'};
+  }
+
+  add(example?: GameFunction) {
+    const fn: GameFunction = example
+      ? JSON.parse(JSON.stringify(example))
+      : {name: '', inputs: [{name: 'cards', type: 'list of card'}], formula: ''};
+    fn.id = this.nextId();
+    if (example && this.functions.some(f => f.name.trim().toLowerCase() === fn.name.toLowerCase())) fn.name += '2';
+    this.functions.push(fn);
+  }
+
+  remove(fn: GameFunction) {
+    this.functions.splice(this.functions.indexOf(fn), 1);
+  }
+
+  move(fn: GameFunction, by: number) {
+    const i = this.functions.indexOf(fn);
+    const j = i + by;
+    if (j < 0 || j >= this.functions.length) return;
+    [this.functions[i], this.functions[j]] = [this.functions[j], this.functions[i]];
+  }
+
+  addInput(fn: GameFunction) {
+    fn.inputs.push({name: '', type: 'number'});
+  }
+
+  addWith(fn: GameFunction) {
+    (fn.with ??= []).push({name: '', formula: ''});
+  }
+
+  removeFrom<T>(list: T[], item: T) {
+    list.splice(list.indexOf(item), 1);
+  }
+
+  /** What is wrong with a function's name, said at once (the checker says the rest). */
+  nameProblem(fn: GameFunction): string | null {
+    const name = (fn.name ?? '').trim();
+    if (!name) return 'Give it a name formulas can call it by.';
+    if (!isFunctionName(name)) return 'One word: letters, digits and _, starting with a letter (isSet, points_left).';
+    if (this.functions.filter(f => (f.name ?? '').trim().toLowerCase() === name.toLowerCase()).length > 1)
+      return 'Another function has this name.';
+    return null;
+  }
+
+  /** How the function is called, as formulas write it: isSet(cards). */
+  signature(fn: GameFunction): string {
+    return `${(fn.name ?? '').trim() || '…'}(${fn.inputs.map(i => (i.name ?? '').trim() || '…').join(', ')})`;
+  }
+
+  private nextId(): number {
+    return Math.max(0, ...this.functions.map(f => f.id ?? 0)) + 1;
+  }
+
+  // ---- apply ----
+
+  save() {
+    const functions = this.functions.map(f => {
+      const fn: GameFunction = {
+        ...(f.id != null ? {id: f.id} : {}),
+        name: (f.name ?? '').trim(),
+        ...(f.description?.trim() ? {description: f.description.trim()} : {}),
+        inputs: f.inputs.map(i => ({name: (i.name ?? '').trim(), type: i.type})).filter(i => i.name),
+        ...(f.with?.some(w => w.name?.trim()) ? {with: f.with.filter(w => w.name?.trim()).map(w => ({name: w.name.trim(), formula: (w.formula ?? '').trim()}))} : {}),
+        formula: (f.formula ?? '').trim(),
+      };
+      return fn;
+    }).filter(f => f.name || f.formula);
+    this.dialogRef.close({functions});
+  }
+}

@@ -125,6 +125,20 @@ public class CellMovesTests
     }
 
     [Fact]
+    public void A_games_own_functions_take_their_cells_along()
+    {
+        var json = Parsed();
+        json["functions"] = JsonNode.Parse("""
+            [{"id": 1, "name": "spots", "inputs": [], "with": [{"name": "first", "formula": "cell(1).cards"}],
+              "formula": "list(cell(1), cell(4)).where(s => s.cards.count > cards(1))"}]
+            """);
+        var game = Moved(new() { [4] = 2, [1] = 0, [0] = 1 }, json: json.ToJsonString());
+
+        Assert.Equal("list(cell(0), cell(2)).where(s => s.cards.count > cards(0))", game["functions"]![0]!["formula"]!.ToString());
+        Assert.Equal("cell(0).cards", game["functions"]![0]!["with"]![0]!["formula"]!.ToString());
+    }
+
+    [Fact]
     public void A_merged_cell_keeps_its_size_and_leaves_its_square_not_used()
     {
         var game = Moved(new() { [4] = 2 });
@@ -268,9 +282,7 @@ public class CellMovesTests
         Assert.Equal(Findings(before), Findings(after));
 
         if (shuffled.Unsure.Count > 0) return; // a cell worked out by a formula: the game says so, a person moves it
-        // Rummy 51's bot games are long (see LibraryGamesTests.FewerGames): one of them, in 300 seconds. Since v0.46
-        // a rank compared with a number is worked out instead of failing, and its giant meld formulas made each game
-        // about 4 times slower (two games took over 300 s); a game's own functions (next version) are the real fix.
+        // Rummy 51's bot games are long (about 18 s each since v0.47, see LibraryGamesTests.FewerGames): one, as the suite runs many at once
         var games = name == "rummy-51" ? 1 : 20;
         var report = Simulator.Run(game, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true));
         foreach (var problem in report.Problems) _output.WriteLine($"  problem {JsonSerializer.Serialize(problem)}");

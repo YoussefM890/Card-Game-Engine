@@ -1,0 +1,451 @@
+using Card_Game_Engine.Engine.Tables;
+using Card_Game_Engine.Engine.Variables;
+
+namespace Card_Game_Engine.Engine.Expressions;
+
+/// <summary>
+/// What a game declares, for telling a formula's types without playing (v0.47): its variables, the card
+/// variables every game has, its tables and its own functions.
+/// </summary>
+public sealed class FormulaSchema
+{
+    private readonly CardColumns _columns;
+
+    public FormulaSchema(IEnumerable<VariableDefinition>? variables, CardColumns columns, IEnumerable<GameTable>? tables,
+        IEnumerable<GameFunction>? functions)
+    {
+        Variables = (variables ?? Array.Empty<VariableDefinition>()).ToList();
+        _columns = columns;
+        Tables = (tables ?? Array.Empty<GameTable>()).ToList();
+        Functions = (functions ?? Array.Empty<GameFunction>()).ToList();
+        FunctionNames = Functions.Select(f => f.Name.Trim()).Where(n => n.Length > 0).ToList();
+    }
+
+    public static FormulaSchema Of(global::CreateGame game) =>
+        new(game.Variables, new CardColumns(game.CardColumns), game.Tables, game.Functions);
+
+    public List<VariableDefinition> Variables { get; }
+    public List<GameTable> Tables { get; }
+    public List<GameFunction> Functions { get; }
+    public List<string> FunctionNames { get; }
+
+    /// <summary>The game's names of several words (players, teams, variables), read as one name in a formula.</summary>
+    public IReadOnlyList<string>? KnownNames { get; set; }
+
+    private static bool Same(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A variable by name: the game's own first, then Rank, Suit, Color, Name.</summary>
+    public VariableDefinition? Variable(string name) => Variables.FirstOrDefault(v => Same(v.Name, name)) ?? _columns.Find(name);
+
+    /// <summary>A variable of a card, a player or a team by name (what comes after that value's dot).</summary>
+    public VariableDefinition? Owned(string name, params VariableScopeEnum[] scopes) =>
+        Variables.FirstOrDefault(v => scopes.Contains(v.Scope) && Same(v.Name, name))
+        ?? (scopes.Contains(VariableScopeEnum.Card) ? _columns.Find(name) : null);
+
+    public GameFunction? Function(string name) => Functions.FirstOrDefault(f => Same(f.Name, name));
+
+    private readonly Dictionary<GameFunction, FormulaType> _answers = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<GameFunction> _working = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// What a function answers, worked out from its formula (v0.47: never written). A function that calls itself
+    /// takes its type from the branch that doesn't (fib: if(n &lt; 2, n, ...) is a number); every branch calling
+    /// itself never ends, which the checker says. Unknown (fits anywhere) when the formula can't be read or its
+    /// type can't be told.
+    /// </summary>
+    public FormulaType AnswerOf(GameFunction function)
+    {
+        if (_answers.TryGetValue(function, out var known)) return known;
+        if (!_working.Add(function)) return FormulaType.Calling;
+        FormulaType gives;
+        try
+        {
+            gives = Expression.AnswerType(function, this);
+        }
+        finally
+        {
+            _working.Remove(function);
+        }
+
+        if (ReferenceEquals(gives, FormulaType.Calling)) gives = FormulaType.Unknown;
+        // Worked out while another function was still open, it may lean on that one's unfinished answer: not kept
+        if (_working.Count == 0) _answers[function] = gives;
+        return gives;
+    }
+
+    /// <summary>The column a name means ("Seats.Hand", or "Hand" when one table has it); null: none, or two do.</summary>
+    public TableColumn? Column(string name)
+    {
+        name = name.Trim();
+        var dot = name.IndexOf('.');
+        if (dot > 0 && Tables.FirstOrDefault(t => Same(t.Name, name[..dot])) is { } named) return named.Column(name[(dot + 1)..]);
+        var found = Tables.Where(t => t.Column(name) != null).ToList();
+        return found.Count == 1 ? found[0].Column(name) : null;
+    }
+
+    /// <summary>player.Hand: the column of a table whose rows are found by a player (or a team, a cell).</summary>
+    public TableColumn? Keyed(string name, params ColumnTypeEnum[] keys) =>
+        Tables.Where(t => t.KeyColumn?.Kind is { } kind && keys.Contains(kind)).Select(t => t.Column(name)).FirstOrDefault(c => c != null);
+
+    /// <summary>What can be asked after the dot of a card, a cell, a player or a team, for messages.</summary>
+    public string Has(FormulaKind kind)
+    {
+        IEnumerable<string> Own(params VariableScopeEnum[] scopes) => Variables.Where(v => scopes.Contains(v.Scope)).Select(v => v.Name.Trim());
+        IEnumerable<string> Columns(params ColumnTypeEnum[] keys) =>
+            Tables.Where(t => t.KeyColumn?.Kind is { } k && keys.Contains(k)).SelectMany(t => t.Columns.Where(c => c != t.KeyColumn).Select(c => c.Name.Trim()));
+        return string.Join(", ", kind switch
+        {
+            FormulaKind.Card => _columns.All.Select(c => c.Name).Concat(Own(VariableScopeEnum.Card)).Append("cell"),
+            FormulaKind.Cell => new[] { "cards" }.Concat(Columns(ColumnTypeEnum.Cell, ColumnTypeEnum.Cells)),
+            FormulaKind.Player => new[] { "name", "team" }.Concat(Own(VariableScopeEnum.Player, VariableScopeEnum.Team)).Concat(Columns(ColumnTypeEnum.Player, ColumnTypeEnum.Players)),
+            FormulaKind.Team => new[] { "name", "players" }.Concat(Own(VariableScopeEnum.Team)).Concat(Columns(ColumnTypeEnum.Team)),
+            _ => Array.Empty<string>(),
+        });
+    }
+}
+
+public static partial class Expression
+{
+    /// <summary>
+    /// What can't work in a formula because of its types, told without playing (v0.47): a name a card, a list, a
+    /// player... doesn't have after its dot, a card where a number is needed, a wrong value or a wrong number of
+    /// values for one of the game's own functions. Only what is sure: a part whose type is not known before the
+    /// game runs (an old formula part, a bare name) fits anywhere. Empty when the formula can't be read at all
+    /// (that is <see cref="Check"/>'s to say).
+    /// </summary>
+    public static List<string> TypeProblems(string text, FormulaSchema schema, IReadOnlyList<string>? knownNames = null)
+    {
+        try
+        {
+            var quoted = QuoteKnownNames(text, knownNames);
+            var parser = new Parser(Tokenize(quoted), quoted, null, schema.FunctionNames);
+            var root = parser.ParseExpression();
+            parser.ExpectEnd();
+            var env = new TypeEnv(schema);
+            env.Typed(root);
+            return env.Problems.Distinct().ToList();
+        }
+        catch (ExpressionException)
+        {
+            return new();
+        }
+    }
+
+    /// <summary>
+    /// What is wrong with one of the game's own functions, told without playing: a type that is not one, a formula
+    /// that can't be read, wrong types inside it. Each line names the function.
+    /// </summary>
+    public static List<string> FunctionProblems(GameFunction function, FormulaSchema schema, IReadOnlyList<string>? knownNames = null)
+    {
+        CompiledFunction compiled;
+        try
+        {
+            compiled = Build(function, knownNames, schema.FunctionNames);
+        }
+        catch (ExpressionException e)
+        {
+            return new() { e.Message };
+        }
+
+        var env = new TypeEnv(schema) { InFunction = true };
+        for (var i = 0; i < compiled.Inputs.Length; i++) env.Add(function.Inputs[i].Name.Trim(), compiled.Inputs[i]);
+        foreach (var (name, node) in compiled.With) env.Add(name, env.Typed(node));
+        env.Typed(compiled.Body);
+        return env.Problems.Distinct().Select(p => $"Function {function.Signature()}: {p}").ToList();
+    }
+
+    /// <summary>One formula of a function as the builder shows it: what it gives and the first thing wrong in it.</summary>
+    public sealed record FunctionPiece(FormulaType Type, string? Problem);
+
+    /// <summary>
+    /// What each part worked out first and the answer of a function give, with the first problem of each (v0.47:
+    /// the builder's Functions page writes the type at the end of each formula field). An empty formula gives
+    /// nothing and has no problem here (the checker says it).
+    /// </summary>
+    public static (List<FunctionPiece> Parts, FunctionPiece Answer) FunctionPieces(GameFunction function, FormulaSchema schema)
+    {
+        var env = new TypeEnv(schema) { InFunction = true };
+        var locals = new List<string>();
+        foreach (var input in function.Inputs)
+        {
+            env.Add(input.Name.Trim(), FormulaType.Parse(input.Type) ?? FormulaType.Unknown);
+            locals.Add(input.Name.Trim());
+        }
+
+        FunctionPiece Piece(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return new(FormulaType.Unknown, null);
+            Node node;
+            try
+            {
+                var quoted = QuoteKnownNames(text, schema.KnownNames);
+                var parser = new Parser(Tokenize(quoted), quoted, locals, schema.FunctionNames);
+                node = parser.ParseExpression();
+                parser.ExpectEnd();
+            }
+            catch (ExpressionException e)
+            {
+                return new(FormulaType.Unknown, e.Message);
+            }
+
+            var before = env.Problems.Count;
+            var type = env.Typed(node);
+            return new(ReferenceEquals(type, FormulaType.Calling) ? FormulaType.Unknown : type, env.Problems.Skip(before).FirstOrDefault());
+        }
+
+        var parts = new List<FunctionPiece>();
+        foreach (var part in function.With ?? new())
+        {
+            var piece = Piece(part.Formula);
+            parts.Add(piece);
+            env.Add(part.Name.Trim(), piece.Type);
+            locals.Add(part.Name.Trim());
+        }
+
+        return (parts, Piece(function.Formula));
+    }
+
+    /// <summary>The type a function's formula gives (<see cref="FormulaSchema.AnswerOf"/>, which keeps it).</summary>
+    internal static FormulaType AnswerType(GameFunction function, FormulaSchema schema) => FunctionPieces(function, schema).Answer.Type;
+
+    /// <summary>What is known while a formula's types are told: the game, the named values in reach, what was found.</summary>
+    private sealed class TypeEnv
+    {
+        private readonly List<(string Name, FormulaType Type)> _locals = new();
+
+        public TypeEnv(FormulaSchema schema) => Schema = schema;
+
+        public FormulaSchema Schema { get; }
+        public List<string> Problems { get; } = new();
+        public bool InFunction { get; init; }
+
+        public void Add(string name, FormulaType type) => _locals.Add((name, type));
+
+        public FormulaType Local(string name)
+        {
+            for (var i = _locals.Count - 1; i >= 0; i--)
+                if (string.Equals(_locals[i].Name, name, StringComparison.OrdinalIgnoreCase))
+                    return _locals[i].Type;
+            return FormulaType.Unknown;
+        }
+
+        /// <summary>A part's type where a typed value goes (before a dot, as a function's input): a list column is a list.</summary>
+        public FormulaType Typed(Node node) => node is Reference reference ? OfReference(reference.Name, reference.Owner, typed: true) : node.Infer(this);
+
+        /// <summary>What each item gives: the body's type with the item named.</summary>
+        public FormulaType Each(Lambda each, FormulaType item)
+        {
+            _locals.Add((each.Item, item));
+            try
+            {
+                return Typed(each.Body);
+            }
+            finally
+            {
+                _locals.RemoveAt(_locals.Count - 1);
+            }
+        }
+
+        public FormulaType Misplaced(Lambda each)
+        {
+            Problems.Add(each.Misplaced);
+            Each(each, FormulaType.Unknown);
+            return FormulaType.Unknown;
+        }
+
+        public void NeedsNumber(Node node, string by)
+        {
+            var type = node.Infer(this);
+            if (type.Kind is FormulaKind.Card or FormulaKind.Team || (type.Kind == FormulaKind.List && node is not Reference))
+                Problems.Add($"\"{by}\" needs a number, and it is given {type.Words}: say what of it, e.g. " +
+                             $"{(type.Kind == FormulaKind.List ? "list.count" : type.Kind == FormulaKind.Card ? "card.rank" : "team.Score")}.");
+        }
+
+        public void NeedsYesNo(Node node, string by)
+        {
+            var type = node.Infer(this);
+            if (type.Kind == FormulaKind.Card || (type.Kind == FormulaKind.List && node is not Reference))
+                Problems.Add($"\"{by}\" needs yes/no, and it is given {type.Words}: ask something of it, e.g. " +
+                             $"{(type.Kind == FormulaKind.List ? "list.count > 0" : "card.rank = 7")}.");
+        }
+
+        /// <summary>A [reference]'s type. Where it stands as a plain value, a table's column that may hold several is not told.</summary>
+        public FormulaType OfReference(string name, string? owner, bool typed)
+        {
+            if (Schema.Variable(name) is { } def) return DefType(def);
+            if (Schema.Column(name) is not { } column) return FormulaType.Unknown;
+            var type = ColumnType(column);
+            if (column.IsList || IsAllRows(owner)) return typed ? FormulaType.ListOf(type) : FormulaType.Unknown;
+            return owner == null ? FormulaType.Unknown : type;
+        }
+
+        /// <summary>One of the game's own functions asked: the right number of values, each of a type its input takes.</summary>
+        public FormulaType OfCall(string name, IReadOnlyList<Node> args)
+        {
+            var given = args.Select(a => a is Lambda each ? Misplaced(each) : Typed(a)).ToList();
+            if (Schema.Function(name) is not { } function)
+            {
+                Problems.Add(UnknownFunction(name, Schema.FunctionNames));
+                return FormulaType.Unknown;
+            }
+
+            if (given.Count != function.Inputs.Count)
+                Problems.Add($"{function.Signature()} takes {function.Inputs.Count} value{(function.Inputs.Count == 1 ? "" : "s")}, and it is given {given.Count}.");
+            for (var i = 0; i < Math.Min(given.Count, function.Inputs.Count); i++)
+                if (FormulaType.Parse(function.Inputs[i].Type) is { } wanted && !wanted.Takes(given[i]))
+                    Problems.Add($"{function.Signature()}: \"{function.Inputs[i].Name.Trim()}\" takes {wanted.Words}, and it is given {given[i].Words}.");
+            return Schema.AnswerOf(function);
+        }
+
+        /// <summary>What is asked after a dot: it must be something that kind of value has.</summary>
+        public FormulaType OfMember(Node member, Node on, string name, string key, IReadOnlyList<Node> args)
+        {
+            var of = Typed(on);
+            if (of.Kind == FormulaKind.List) return OfList(of.Item ?? FormulaType.Unknown, name, key, args);
+            foreach (var arg in args)
+            {
+                if (arg is Lambda each) Each(each, FormulaType.Unknown);
+                else Typed(arg);
+            }
+
+            FormulaType No(string what)
+            {
+                Problems.Add($"{what} has no \".{name}\". {what} has: {Schema.Has(of.Kind)}.");
+                return FormulaType.Unknown;
+            }
+
+            FormulaType Column(TableColumn column) => column.IsList ? FormulaType.ListOf(ColumnType(column)) : ColumnType(column);
+
+            switch (of.Kind)
+            {
+                case FormulaKind.Unknown:
+                    return FormulaType.Unknown;
+                case FormulaKind.Card:
+                    return Schema.Owned(name, VariableScopeEnum.Card) is { } ofCard ? DefType(ofCard)
+                        : key == "cell" ? FormulaType.Cell
+                        : No("A card");
+                case FormulaKind.Cell:
+                    return key == "cards" ? FormulaType.ListOf(FormulaType.Card)
+                        : Schema.Keyed(name, ColumnTypeEnum.Cell, ColumnTypeEnum.Cells) is { } ofCell ? Column(ofCell)
+                        : No("A cell");
+                case FormulaKind.Player:
+                    return Schema.Owned(name, VariableScopeEnum.Player, VariableScopeEnum.Team) is { } ofPlayer ? DefType(ofPlayer)
+                        : key == "name" ? FormulaType.Text
+                        : key == "team" ? FormulaType.Team
+                        : Schema.Keyed(name, ColumnTypeEnum.Player, ColumnTypeEnum.Players) is { } playerColumn ? Column(playerColumn)
+                        : No("A player");
+                case FormulaKind.Team:
+                    return Schema.Owned(name, VariableScopeEnum.Team) is { } ofTeam ? DefType(ofTeam)
+                        : key == "name" ? FormulaType.Text
+                        : key == "players" ? FormulaType.ListOf(FormulaType.Player)
+                        : Schema.Keyed(name, ColumnTypeEnum.Team) is { } teamColumn ? Column(teamColumn)
+                        : No("A team");
+                default:
+                    Problems.Add($"\".{name}\" is asked of {of.Words}, and only a list, a card, a cell, a player or a team has something after a dot." +
+                                 (key == "cards" && of.Kind == FormulaKind.Number ? " For the cards of a cell by its number write cell(17).cards." : ""));
+                    return FormulaType.Unknown;
+            }
+        }
+
+        private FormulaType OfList(FormulaType item, string name, string key, IReadOnlyList<Node> args)
+        {
+            var list = FormulaType.ListOf(item);
+            bool Hard(FormulaType type) => type.Kind is FormulaKind.Card or FormulaKind.List or FormulaKind.Team;
+
+            // The named item's answer, or null when there is none ("where(5)")
+            FormulaType? Body(FormulaKind? needs = null)
+            {
+                if (args.Count != 1 || args[0] is not Lambda each)
+                {
+                    foreach (var arg in args) Typed(arg);
+                    Problems.Add($".{name}() names each item and says what to work out for it, e.g. .{name}(c => c.rank{(needs == FormulaKind.YesNo ? " > 5" : "")}).");
+                    return null;
+                }
+
+                var gives = Each(each, item);
+                if (needs != null && (Hard(gives) || (needs == FormulaKind.Number && gives.Kind == FormulaKind.Player)))
+                    Problems.Add($".{name}({each.Item} => ...) needs {(needs == FormulaKind.YesNo ? "yes/no" : "a number")} for each item, and it gives {gives.Words}.");
+                return gives;
+            }
+
+            FormulaType? Value()
+            {
+                if (args.Count == 1 && args[0] is not Lambda) return Typed(args[0]);
+                foreach (var arg in args) { if (arg is Lambda each) Misplaced(each); else Typed(arg); }
+                Problems.Add($".{name}() takes one value, e.g. .{name}({(key is "at" or "take" or "skip" ? "2" : "x")}).");
+                return null;
+            }
+
+            void None()
+            {
+                if (args.Count == 0) return;
+                foreach (var arg in args) { if (arg is Lambda each) Each(each, item); else Typed(arg); }
+                Problems.Add($".{name} takes nothing between brackets.");
+            }
+
+            void Fits(FormulaType? given)
+            {
+                if (given != null && !item.Takes(given) && !list.Takes(given))
+                    Problems.Add($".{name}() is asked of {list.Words}, and it is given {given.Words}.");
+            }
+
+            switch (key)
+            {
+                case "count":
+                    if (args.Count > 0) Body(FormulaKind.YesNo);
+                    return FormulaType.Number;
+                case "first" or "last":
+                    None();
+                    return item;
+                case "at":
+                    if (Value() is { } at && Hard(at)) Problems.Add($".at() takes a number, and it is given {at.Words}.");
+                    return item;
+                case "has":
+                    Fits(Value());
+                    return FormulaType.YesNo;
+                case "where":
+                    Body(FormulaKind.YesNo);
+                    return list;
+                case "any" or "all":
+                    Body(FormulaKind.YesNo);
+                    return FormulaType.YesNo;
+                case "map":
+                    return FormulaType.ListOf(Body() ?? FormulaType.Unknown);
+                case "sum" or "max" or "min":
+                    if (args.Count > 0) Body(FormulaKind.Number);
+                    else if (Hard(item) || item.Kind == FormulaKind.Player)
+                        Problems.Add($".{name} needs numbers, and the list holds {(item.Kind == FormulaKind.List ? "lists" : item.Words.Replace("a ", "") + "s")}: say what of each, e.g. .{name}(c => c.rank).");
+                    return FormulaType.Number;
+                case "sort":
+                    if (args.Count > 0) Body(FormulaKind.Number);
+                    else if (Hard(item))
+                        Problems.Add(".sort needs to know by what, e.g. .sort(c => c.rank).");
+                    return list;
+                case "distinct":
+                    if (args.Count > 0) Body();
+                    return list;
+                case "reverse":
+                    None();
+                    return list;
+                case "take" or "skip":
+                    if (Value() is { } count && Hard(count)) Problems.Add($".{name}() takes a number, and it is given {count.Words}.");
+                    return list;
+                case "plus" or "without":
+                    Fits(Value());
+                    return list;
+                case "flat":
+                    None();
+                    return item.Kind == FormulaKind.List ? item : list;
+                case "cards":
+                    None();
+                    if (item.Kind is not (FormulaKind.Cell or FormulaKind.Number or FormulaKind.Unknown))
+                        Problems.Add($".cards is asked of a cell or a list of cells, and this is {list.Words}.");
+                    return FormulaType.ListOf(FormulaType.Card);
+                default:
+                    foreach (var arg in args) { if (arg is Lambda each) Each(each, item); else Typed(arg); }
+                    Problems.Add($"A list has no \".{name}\". A list has: {Member.ListHas}.");
+                    return FormulaType.Unknown;
+            }
+        }
+    }
+}

@@ -160,6 +160,8 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   form.get('tests').setValue(Array.isArray(data.tests) ? data.tests.filter(t => typeof t?.formula === 'string') : []);
   // v0.45: the game's tables are kept exactly as written (none = no field, so a game without tables is unchanged)
   setTables(form, fb, data.tables);
+  // v0.47: the game's own functions, kept the same way (none = no field)
+  setFunctions(form, fb, data.functions);
   // v0.43: the game's variants travel with it (each holds only what differs from the game)
   if (!sameGame) {
     form.get('variants')?.setValue(Array.isArray(data.variants) ? data.variants.filter(v => v && typeof v.id === 'string' && v.id) : []);
@@ -173,6 +175,20 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   startingDeckArray.updateValueAndValidity({emitEvent: true});
   manualTriggersArray.updateValueAndValidity({emitEvent: true});
   if (!sameGame) gameLoaded.next();
+}
+
+/** The game's own functions (v0.47) live in one control that exists only while the game has functions. */
+export function setFunctions(form: FormGroup, fb: FormBuilder, functions: any) {
+  const has = Array.isArray(functions) && functions.length > 0;
+  const control = form.get('functions');
+  if (has) {
+    const copy = JSON.parse(JSON.stringify(functions));
+    // Before v0.47's end a function wrote its answer's type; the engine works it out now, so it is not kept
+    for (const fn of copy) if (fn && typeof fn === 'object') delete fn.answer;
+    if (control) control.setValue(copy); else form.addControl('functions', fb.control(copy));
+  } else if (control) {
+    form.removeControl('functions');
+  }
 }
 
 /** The game's tables live in one control that exists only while the game has tables. */

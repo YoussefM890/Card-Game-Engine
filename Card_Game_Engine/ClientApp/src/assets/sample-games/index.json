@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.47-rummy-51-functions.json",
+    "version": "v0.47",
+    "title": "Rummy 51 with its own functions: typed formulas and lists",
+    "description": "Rummy 51 as the Library now has it, rewritten with v0.47's functions: open Functions in the builder to see isSet, isRun, isMeld, isPlus, melds and high, each written once and asked by name in rules and move permissions (isMeld(here.cards.plus(this))). Next to each formula the page shows what it gives (→ Yes / No), worked out by the engine. Formulas now read with dots: [Hand:me].cards.count(c => c.rank = Ace), cell(12).cards.first.suit; this is the card a condition is about. The game is a tenth of its v0.46 size and bots play it several times faster. Play it with bots, then try a function of your own: Functions, New function or an example."
+  },
+  {
     "file": "v0.46-old-maid-offer.json",
     "version": "v0.46",
     "title": "Old Maid with offers: the AI asks before it builds",

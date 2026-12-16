@@ -40,13 +40,12 @@ public class LibraryGamesTests
     /// <summary>
     /// Games whose bot games are long: fewer of them, so the check stays within its time. Rummy 51 (v0.39 rules):
     /// about 6,000 moves and 15 rounds a game (random bots lay random melds and give most back; a rare game nears the
-    /// 20,000-move cap), and its meld checks are long formulas (it has no rummy-only function).
+    /// 20,000-move cap). Since v0.47 its meld checks are the game's own functions (isSet, isRun, isPlus) instead of
+    /// formulas of up to 165,700 characters: about 18 s a bot game, was 120 s in v0.46 (25 s in v0.45).
     /// </summary>
     private static readonly Dictionary<string, int> FewerGames = new()
     {
-        // Two since v0.46: a rank compared with a number is worked out now, and Rummy 51's giant meld formulas made
-        // each bot game about 4 times slower (3 of 4 fit in 300 s); a game's own functions (next version) are the fix
-        ["rummy-51"] = 2,
+        ["rummy-51"] = 4, // ~18 s a game alone, several times that while the whole suite runs
     };
 
     [Theory]

@@ -1,5 +1,6 @@
 using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.Global.Classes;
 
 namespace Card_Game_Engine.Engine.Picks;
 
@@ -23,19 +24,34 @@ public static class PickCells
     /// </param>
     public static List<int> Resolve(string? text, ExpressionContext formulas, string label, bool nothingYet = false)
     {
-        var result = new List<int>();
+        var (numbers, cards) = Mixed(text, formulas, label, nothingYet);
+        if (cards.Count > 0)
+            throw new ArgumentException($"{label} \"{text}\" gives cards, and this setting takes cells. For the cell a card " +
+                                        "lies in write .cell after it (e.g. [Taken].first.cell).");
+        return numbers;
+    }
+
+    /// <summary>
+    /// The setting's parts: numbers (cells, and the numbers of Cards variables) and, since v0.47, cards a formula
+    /// answers with ([Hand:me].cards.where(c => c.rank = Joker), a function giving a list of card), in order.
+    /// </summary>
+    public static (List<int> Numbers, List<Card> Cards) Mixed(string? text, ExpressionContext formulas, string label,
+        bool nothingYet = false)
+    {
+        var numbers = new List<int>();
+        var cards = new List<Card>();
         foreach (var part in Parts(text ?? ""))
         {
             if (int.TryParse(part, out var number))
             {
-                result.Add(number);
+                numbers.Add(number);
                 continue;
             }
 
             try
             {
-                // A table's column gives every row's cell ([Hand]); anything else its one number
-                result.AddRange(Expression.EvaluateMany(part, formulas).Select(v => (int)Math.Round(v.AsNumber())));
+                // A table's column gives every row's cell ([Hand]); anything else its one value
+                foreach (var value in Expression.EvaluateMany(part, formulas)) Add(value);
             }
             catch (NothingYetException) when (nothingYet)
             {
@@ -46,7 +62,23 @@ public static class PickCells
             }
         }
 
-        return result;
+        return (numbers, cards);
+
+        void Add(ExprValue value)
+        {
+            if (value.Kind == ValueKind.Card)
+            {
+                if (value.Card != null) cards.Add(value.Card);
+            }
+            else if (value.Kind == ValueKind.List && value.Number == null)
+            {
+                foreach (var item in value.Items!) Add(item);
+            }
+            else
+            {
+                numbers.Add((int)Math.Round(value.AsNumber()));
+            }
+        }
     }
 
     /// <summary>
@@ -72,7 +104,8 @@ public static class PickCells
     public static List<PickedCard> Cards(string? text, ExpressionContext formulas, string label)
     {
         var cards = new List<PickedCard>();
-        foreach (var number in Resolve(text, formulas, label))
+        var (numbers, given) = Mixed(text, formulas, label);
+        foreach (var number in numbers)
         {
             if (CardLists.VariableOf(formulas.Room, number) is { } variable)
             {
@@ -85,6 +118,8 @@ public static class PickCells
             cards.AddRange(formulas.State.Grid[number].Cards.Select(c => new PickedCard(c.Id, number)));
         }
 
+        // Cards a formula answered with (v0.47), each remembered with the cell it lies in now
+        cards.AddRange(given.Select(c => new PickedCard(c.Id, CardLists.CellOf(c.Id, formulas.State.Grid))));
         return cards.DistinctBy(c => c.CardId).ToList();
     }
 

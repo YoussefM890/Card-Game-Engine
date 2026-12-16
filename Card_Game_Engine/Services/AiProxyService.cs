@@ -110,12 +110,12 @@ public class AiProxyService
         - A hand is one merged cell held as a fan where the player takes any card (guide Part 1, line 1); a
           plain cell gives only its top card. Each player's cells are on their own side of the board.
         - What a card is worth is a CARD VARIABLE (scope 3): a default formula plus "exceptions". The engine
-          compares cards itself ([Strength:82], total([Points], 82, 62)); never make players claim a win with
+          compares cards itself (cell(82).cards.first.Strength, cell(82).cards.sum(c => c.Points)); never make players claim a win with
           "I won" buttons.
         - Every game with 2+ players has move permissions: each player may take only from their own cells and
           shared ones, on their turn in turn-based games; every entry names its players or teams. "Which card
           may I play" (follow suit) is one permission per seat over its hand cells, using "here" (the cell being
-          checked): [Suit:here] = [Lead Suit]; one card per turn is "cards(SLOT) = 0".
+          checked) and "this" (the card): this.suit = [Lead Suit]; one card per turn is "cell(SLOT).cards.count = 0".
         - Conditions are checked after every single action: order a rule's actions so a half-done state can't
           match another rule (reset counters first), or give the rule "finishFirst": true. Multi-step automatic
           sequences are a chain of phases.
@@ -126,8 +126,8 @@ public class AiProxyService
         - Deck Card Count is Continuous by default: when its rule doesn't move the counted cards away, set its
           Trigger Behavior to On Change ({"id": 11, "value": "0"}), or it fires forever.
         - Game Start and buttons only start top-level rules: never put them as triggers of an inner rule.
-        - Counting or comparing specific cards: ONE Condition (id 8) with rank(cell, 7), suit(cell, Diamonds),
-          cards(cell), and/or.
+        - Counting or comparing specific cards: ONE Condition (id 8) with cell(n).cards.count(c => c.rank = 7),
+          cell(n).cards.count(c => c.suit = Diamonds), cell(n).cards.count, and/or.
         - Deal and move with the default visibility (Cell): give each cell the right visibility. Use a Move
           Cards "visible to teams/players" only for cards whose audience depends on the moment (a Vault one team
           sees this round).

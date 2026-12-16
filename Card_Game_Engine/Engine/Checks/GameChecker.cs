@@ -74,6 +74,7 @@ public static partial class GameChecker
 
         CheckLimits(context, checks);
         CheckTables(context, checks);
+        CheckFunctions(context, checks);
         CheckFixedLists(context, checks);
         CheckCardVariables(context, checks);
         foreach (var (rule, path, picks) in context.AllRulesWithPicks())
@@ -142,10 +143,15 @@ public static partial class GameChecker
                 .ToHashSet();
             FormulaNames = Expression.MultiWordNames(game.Players ?? new(), game.Teams ?? new(),
                 (game.Variables ?? new()).Concat(Columns.All));
+            Schema = FormulaSchema.Of(game);
+            Schema.KnownNames = FormulaNames;
             ColumnNames = (game.Tables ?? new())
                 .SelectMany(t => t.Columns.SelectMany(col => new[] { col.Name.Trim(), $"{t.Name.Trim()}.{col.Name.Trim()}" }))
                 .Select(n => n.ToLowerInvariant()).ToHashSet();
         }
+
+        /// <summary>What the game declares, for telling a formula's types (v0.47): variables, tables, its own functions.</summary>
+        public FormulaSchema Schema { get; }
 
         /// <summary>The names formulas read the game's tables by (v0.45): "hand" and "seats.hand", lower case.</summary>
         public HashSet<string> ColumnNames { get; }
@@ -838,7 +844,7 @@ public static partial class GameChecker
                                                     "meaning in a move permission's condition, Move Cards' Which Cards or Sort Cards (the card being checked)."));
         try
         {
-            foreach (var variable in Expression.Check(formula, c.FormulaNames))
+            foreach (var variable in Expression.Check(formula, c.FormulaNames, c.Schema.FunctionNames))
             {
                 if (!c.VariableNames.Contains(variable.ToLowerInvariant()) && !c.ColumnNames.Contains(variable.ToLowerInvariant()))
                     checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses [{variable}], which is not a variable" +
@@ -889,6 +895,11 @@ public static partial class GameChecker
             return;
         }
 
+        // v0.47: what can't work because of its types (a name a card doesn't have after its dot, a card where a
+        // number goes, a wrong value for one of the game's own functions)
+        foreach (var problem in Expression.TypeProblems(formula, c.Schema, c.FormulaNames))
+            checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {problem}"));
+
         // A formula that reads fine can still compare a choice variable with a choice it doesn't have
         if (UnknownChoice(c, formula) is { } unknown)
             checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {unknown}"));
@@ -928,6 +939,8 @@ public static partial class GameChecker
                 v.Type == VariableTypeEnum.Enum && string.Equals(v.Name.Trim(), m.Groups[1].Value.Trim(), StringComparison.OrdinalIgnoreCase));
             var options = variable?.Options?.Select(o => o.Name.Trim()).ToList();
             var text = m.Groups[2].Value.Trim();
+            // v0.47: the named item of a list (suits.any(s => [Lead] = s)) is a value, not a choice written out
+            if (System.Text.RegularExpressions.Regex.IsMatch(formula, $@"\b{System.Text.RegularExpressions.Regex.Escape(text)}\s*=>")) continue;
             if (options is { Count: > 0 } && !options.Contains(text, StringComparer.OrdinalIgnoreCase))
                 return $"\"{text}\" is not one of {variable!.Name.Trim()}'s choices ({string.Join(", ", options)}): use one of them, or add it to them if the game needs it.";
         }

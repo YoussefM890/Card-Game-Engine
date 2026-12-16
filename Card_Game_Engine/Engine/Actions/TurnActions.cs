@@ -1,4 +1,5 @@
 using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Picks;
 using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.Global.Enums;
 using Card_Game_Engine.Utils.Global;
@@ -128,7 +129,10 @@ public class AdvanceVariableAction : IActionHandler
     }
 }
 
-/// <summary>Reorders or edits a Player list variable: reverse (Uno), remove/add a player, rotate, shuffle.</summary>
+/// <summary>
+/// Reorders or edits a list variable (v0.47: Player lists and Cards variables, the same steps for both): reverse
+/// (Uno), remove or add items, rotate, shuffle, empty. Cards are named, not moved: the cards stay where they lie.
+/// </summary>
 public class ChangePlayerListAction : IActionHandler
 {
     private enum Operation
@@ -138,33 +142,40 @@ public class ChangePlayerListAction : IActionHandler
         Add = 2,
         Rotate = 3,
         Shuffle = 4,
+        Empty = 5,
+        AddAtStart = 6,
     }
 
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.ChangePlayerList, Key = "changePlayerList", Display = "Change Player List",
+        Id = (int)ActionEnum.ChangePlayerList, Key = "changePlayerList", Display = "Change List",
         Required = new() { new[] { (int)P.Variable } },
-        Description = "Reverses, rotates or shuffles a Player list variable (e.g. turn order), or removes/adds a player.",
+        Description = "Changes a list variable (a Player list such as the turn order, or a Cards variable): reverses, " +
+                      "rotates, shuffles or empties it, or adds or removes items.",
         Module = Modules.Variables,
         Parameters = new()
         {
-            VariableActionParams.VariableOf(VariableTypeEnum.PlayerList),
+            VariableActionParams.VariableOf(VariableTypeEnum.PlayerList, VariableTypeEnum.Cards),
             new()
             {
                 Id = (int)P.Operation, Key = "operation", Display = "Change", Type = ParameterTypeEnum.Select,
                 Options = new()
                 {
                     new("0", "Reverse", "Reverse the order (e.g. a reverse card)"),
-                    new("1", "Remove player", "Take a player out (e.g. eliminated)"),
-                    new("2", "Add player", "Add a player at the end"),
-                    new("3", "Rotate", "The first player moves to the end"),
+                    new("1", "Remove", "Take items out (a player who is out, cards)"),
+                    new("2", "Add at the end", "Add items at the end (an item already in the list stays where it is)"),
+                    new("6", "Add at the start", "Add items at the start (an item already in the list stays where it is)"),
+                    new("3", "Rotate", "The first item moves to the end"),
                     new("4", "Shuffle", "Random order"),
+                    new("5", "Empty", "Take every item out"),
                 },
             },
             new()
             {
-                Id = (int)P.Player, Key = "player", Display = "Player (remove/add)",
-                Description = "A player's name, me, or a Player variable like [Current player]",
+                Id = (int)P.Player, Key = "player", Display = "Items (remove/add)",
+                Description = "Player list: a player's name, me, or a Player variable like [Current player]. Cards: " +
+                              "cells (the cards there now), Cards variables, or a formula giving cards such as " +
+                              "[Hand:me].cards.where(c => c.rank = Joker).",
             },
         },
     };
@@ -172,50 +183,71 @@ public class ChangePlayerListAction : IActionHandler
     public void Execute(Action action, ActionContext context)
     {
         var room = context.Room;
-        var def = VariableActionParams.GetVariable(action, room, "Change Player List");
-        if (def.Type != VariableTypeEnum.PlayerList)
-            throw new ArgumentException($"Change Player List: {def.Name} is not a Player list variable.");
+        var def = VariableActionParams.GetVariable(action, room, "Change List");
+        if (def.Type is not (VariableTypeEnum.PlayerList or VariableTypeEnum.Cards))
+            throw new ArgumentException($"Change List: {def.Name} is not a list variable (a Player list or Cards).");
 
         var operation = (Operation)(RetrievalUtils.GetIntParameterValue(action.Parameters, P.Operation) ?? 0);
         var formulas = VariableActionParams.Formulas(context);
-        var playerText = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Player);
-        var playerDef = new VariableDefinition { Name = "Player", Type = VariableTypeEnum.Player };
+        var itemsText = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Player);
 
+        if (def.Type == VariableTypeEnum.Cards)
+        {
+            // A Cards variable is the game's own (one value); its items are cards, each with the cell it came from
+            var label = $"Change List: {def.Name}";
+            var cards = CardLists.Read(room.VariableValues.Get(def.Id, VariableStore.GameOwner));
+            List<PickedCard> Given() => operation is Operation.Remove or Operation.Add or Operation.AddAtStart
+                ? PickCells.Cards(itemsText, formulas, label)
+                : new();
+            var given = Given();
+            var result = Changed(cards, given, operation, c => c.CardId);
+            room.VariableValues.Set(def.Id, VariableStore.GameOwner, CardLists.Store(result));
+            return;
+        }
+
+        var playerDef = new VariableDefinition { Name = "Player", Type = VariableTypeEnum.Player };
         foreach (var owner in VariableStore.OwnersOf(def, room.Players, room.Teams))
         {
             var list = (room.VariableValues.Get(def.Id, owner) ?? "")
                 .Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
-            string Player() => Expression.ValueFor(playerDef, playerText, formulas.ForOwner(def, owner))
-                is { Length: > 0 } p
-                ? p
-                : throw new ArgumentException("Change Player List: choose a player.");
-
-            switch (operation)
+            var given = new List<string>();
+            if (operation is Operation.Remove or Operation.Add or Operation.AddAtStart)
             {
-                case Operation.Reverse:
-                    list.Reverse();
-                    break;
-                case Operation.Remove:
-                    list.Remove(Player());
-                    break;
-                case Operation.Add:
-                    var added = Player();
-                    if (!list.Contains(added)) list.Add(added);
-                    break;
-                case Operation.Rotate:
-                    if (list.Count > 1)
-                    {
-                        list.Add(list[0]);
-                        list.RemoveAt(0);
-                    }
-
-                    break;
-                case Operation.Shuffle:
-                    list = list.OrderBy(_ => Random.Shared.Next()).ToList();
-                    break;
+                given.Add(Expression.ValueFor(playerDef, itemsText, formulas.ForOwner(def, owner)) is { Length: > 0 } p
+                    ? p
+                    : throw new ArgumentException("Change List: choose a player."));
             }
 
-            room.VariableValues.Set(def.Id, owner, string.Join(",", list));
+            room.VariableValues.Set(def.Id, owner, string.Join(",", Changed(list, given, operation, x => x)));
+        }
+    }
+
+    /// <summary>The list after the change: the same for every kind of item (an item is known by its key).</summary>
+    private static List<T> Changed<T, TKey>(List<T> list, List<T> given, Operation operation, Func<T, TKey> key)
+        where TKey : notnull
+    {
+        var keys = list.Select(key).ToHashSet();
+        var added = given.Where(g => !keys.Contains(key(g))).DistinctBy(key).ToList();
+        switch (operation)
+        {
+            case Operation.Reverse:
+                list.Reverse();
+                return list;
+            case Operation.Remove:
+                var gone = given.Select(key).ToHashSet();
+                return list.Where(x => !gone.Contains(key(x))).ToList();
+            case Operation.Add:
+                return list.Concat(added).ToList();
+            case Operation.AddAtStart:
+                return added.Concat(list).ToList();
+            case Operation.Rotate:
+                return list.Count > 1 ? list.Skip(1).Append(list[0]).ToList() : list;
+            case Operation.Shuffle:
+                return list.OrderBy(_ => Random.Shared.Next()).ToList();
+            case Operation.Empty:
+                return new List<T>();
+            default:
+                throw new ArgumentException($"Change List: {(int)operation} is not a change it knows (0 to 6).");
         }
     }
 }

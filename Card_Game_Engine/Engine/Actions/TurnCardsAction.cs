@@ -37,8 +37,8 @@ public class TurnCardsAction : IActionHandler
             new()
             {
                 Id = (int)P.Which, Key = "which", Display = "Which Cards",
-                Description = "Only cards this condition holds for are turned; [Rank:here] and other card " +
-                              "variables read each card. Empty: every card.",
+                Description = "Only cards this condition holds for are turned; this is each card (this.rank, " +
+                              "this.suit, this.Strength). Empty: every card.",
                 Type = ParameterTypeEnum.Formula,
             },
             new()
@@ -93,7 +93,10 @@ public class TurnCardsAction : IActionHandler
 
         // Every card first (a broken setting stops the action before anything turns)
         var cards = new List<(Card Card, int Cell)>();
-        foreach (var number in PickCells.Resolve(at, formulas, "Turn Cards: At Positions"))
+        var (numbers, given) = PickCells.Mixed(at, formulas, "Turn Cards: At Positions");
+        // v0.47: cards a formula answered with turn wherever they lie now
+        cards.AddRange(given.Select(c => (c, CardLists.CellOf(c.Id, grid))));
+        foreach (var number in numbers)
         {
             if (CardLists.IsNumber(number))
             {

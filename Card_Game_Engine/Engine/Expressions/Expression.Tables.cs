@@ -14,10 +14,12 @@ public static partial class Expression
     /// a formula.
     /// </summary>
     /// <param name="listPlace">The whole formula stands where a list goes (a part of a cells setting).</param>
-    public static List<FormulaReference> References(string text, IReadOnlyList<string>? knownNames, bool listPlace = false)
+    /// <param name="locals">Names the formula may read as they are: a function's inputs and names.</param>
+    public static List<FormulaReference> References(string text, IReadOnlyList<string>? knownNames, bool listPlace = false,
+        IEnumerable<string>? locals = null)
     {
         var quoted = QuoteKnownNames(text, knownNames);
-        var parser = new Parser(Tokenize(quoted), quoted);
+        var parser = new Parser(Tokenize(quoted), quoted, locals);
         var root = parser.ParseExpression();
         parser.ExpectEnd();
 
@@ -30,7 +32,12 @@ public static partial class Expression
             if (node is Reference reference) found.Add(new(reference.Name, reference.Owner, list));
             else if (node is Call call)
                 for (var i = 0; i < call.Parts.Count; i++)
-                    Visit(call.Parts[i], call.SpreadsAt(i));
+                    Visit(call.Parts[i], call.SpreadsAt(i) || call.Name is "list" or "if");
+            // v0.47: before a dot and as a value of a method or of one of the game's own functions, a column may
+            // be a list ([Hand].count, isSet([Meld:me]))
+            else if (node is Member or OwnCall)
+                foreach (var part in node.Parts)
+                    Visit(part, true);
             else
                 foreach (var part in node.Parts)
                     Visit(part, false);

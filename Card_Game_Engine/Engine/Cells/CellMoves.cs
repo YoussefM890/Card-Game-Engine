@@ -327,6 +327,19 @@ public static class CellMoves
                 Formula(test, "formula");
             }
 
+            // A game's own functions (v0.47): their formula and their worked-out names may name cells (cell(49))
+            foreach (var function in Objects(_game["functions"]))
+            {
+                var name = $"Function \"{Text(function["name"])}\"";
+                Where = name;
+                Formula(function, "formula");
+                foreach (var with in Objects(function["with"]))
+                {
+                    Where = $"{name}: \"{Text(with["name"])}\"";
+                    Formula(with, "formula");
+                }
+            }
+
             // Tables (v0.45): a column of cells holds cell numbers; any cell may hold a formula that names one
             foreach (var table in Objects(_game["tables"]))
             {

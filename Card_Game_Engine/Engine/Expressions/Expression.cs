@@ -58,16 +58,16 @@ public class ExpressionContext
     public int? Me { get; }
 
     /// <summary>The player whose value is being computed (per-player actions and triggers).</summary>
-    public int? CurrentPlayer { get; }
+    public int? CurrentPlayer { get; private set; }
 
     /// <summary>The team whose value is being computed (per-team actions and triggers).</summary>
-    public int? CurrentTeam { get; }
+    public int? CurrentTeam { get; private set; }
 
     /// <summary>
     /// The card unqualified card references mean: the card whose value is being worked out (card variable
     /// formulas), or each card in turn inside total().
     /// </summary>
-    public Card? Card { get; }
+    public Card? Card { get; private set; }
 
     /// <summary>The cell a move permission is being decided for: what "here" means in its condition.</summary>
     public int? Cell { get; }
@@ -91,23 +91,77 @@ public class ExpressionContext
     /// The row of a table whose formula column is being worked out (v0.45): the table's column names mean this
     /// row's cells there. Null everywhere else.
     /// </summary>
-    public Tables.TableRowRef? Row { get; }
+    public Tables.TableRowRef? Row { get; private set; }
 
     /// <summary>The same context inside one row of a table.</summary>
-    public ExpressionContext WithRow(Tables.TableRowRef row) =>
-        new(Room, State, Me, CurrentPlayer, CurrentTeam, Card, Cell, Taking, Picks, Picking, row);
+    public ExpressionContext WithRow(Tables.TableRowRef row)
+    {
+        var copy = Copy();
+        copy.Row = row;
+        return copy;
+    }
+
+    /// <summary>The same context with one thing changed (the named items of a formula go along).</summary>
+    private ExpressionContext Copy() => (ExpressionContext)MemberwiseClone();
+
+    /// <summary>
+    /// The named values a formula part can read (v0.47): the item of a list's where(c => ...), a function's
+    /// inputs and names. The innermost first.
+    /// </summary>
+    public FormulaLocal? Locals { get; private set; }
+
+    /// <summary>Inside a game's own function: what is not said whose ([Score] alone) has no meaning there.</summary>
+    public bool InFunction { get; private set; }
+
+    public FormulaLocal? Local(string name)
+    {
+        for (var local = Locals; local != null; local = local.Next)
+            if (string.Equals(local.Name, name, StringComparison.OrdinalIgnoreCase))
+                return local;
+        return null;
+    }
+
+    /// <summary>The same context with one more named value.</summary>
+    public ExpressionContext WithLocal(string name, ExprValue value) => WithLocal(new FormulaLocal(name, value));
+
+    public ExpressionContext WithLocal(FormulaLocal local)
+    {
+        var copy = Copy();
+        local.Next = Locals;
+        copy.Locals = local;
+        return copy;
+    }
+
+    /// <summary>
+    /// What a game's own function sees: the game, who acted and the picks in play. Not the asker's "here",
+    /// current card, row, current player or named items: a function reads those only as inputs, so its answer
+    /// depends on its inputs and the game alone.
+    /// </summary>
+    public ExpressionContext ForFunction() => new(Room, State, Me, picks: Picks, picking: Picking) { InFunction = true };
 
     /// <summary>The same context for one owner of a variable (its player or team).</summary>
     public ExpressionContext ForOwner(VariableDefinition def, int owner) => def.Scope switch
     {
-        VariableScopeEnum.Player => new ExpressionContext(Room, State, Me, owner, Room.GetTeamOf(owner), Card, Cell, Taking, Picks, Picking, Row),
-        VariableScopeEnum.Team => new ExpressionContext(Room, State, Me, null, owner, Card, Cell, Taking, Picks, Picking, Row),
+        VariableScopeEnum.Player => WithOwner(owner, Room.GetTeamOf(owner)),
+        VariableScopeEnum.Team => WithOwner(null, owner),
         _ => this,
     };
 
+    private ExpressionContext WithOwner(int? player, int? team)
+    {
+        var copy = Copy();
+        copy.CurrentPlayer = player;
+        copy.CurrentTeam = team;
+        return copy;
+    }
+
     /// <summary>The same context about one card.</summary>
-    public ExpressionContext WithCard(Card card) =>
-        new(Room, State, Me, CurrentPlayer, CurrentTeam, card, Cell, Taking, Picks, Picking, Row);
+    public ExpressionContext WithCard(Card card)
+    {
+        var copy = Copy();
+        copy.Card = card;
+        return copy;
+    }
 
     /// <summary>
     /// The cards a Cards variable names, each with the cell it was taken from: the pick that fills it while that
@@ -138,6 +192,49 @@ public class ExpressionContext
     }
 }
 
+/// <summary>A named value of a formula (v0.47). A function's name is worked out the first time it is read.</summary>
+public sealed class FormulaLocal
+{
+    private ExprValue? _value;
+    private Func<ExprValue>? _work;
+    private bool _working;
+
+    public FormulaLocal(string name, ExprValue value) => (Name, _value) = (name, value);
+    public FormulaLocal(string name, Func<ExprValue> work) => (Name, _work) = (name, work);
+
+    public string Name { get; }
+    public FormulaLocal? Next { get; internal set; }
+
+    public ExprValue Value
+    {
+        get
+        {
+            if (_value != null) return _value;
+            if (_working) throw new ExpressionException($"\"{Name}\" needs itself to be worked out.");
+            _working = true;
+            try
+            {
+                return _value = _work!();
+            }
+            finally
+            {
+                _working = false;
+            }
+        }
+    }
+}
+
+/// <summary>What a formula value is beyond a number, yes/no or text (v0.47).</summary>
+public enum ValueKind
+{
+    Plain,
+    Player,
+    Team,
+    Cell,
+    Card,
+    List,
+}
+
 /// <summary>
 /// The result of a formula. Variable values keep their definition, so they compare by their type
 /// (choices by order, players by identity) and plain words on the other side are read as names.
@@ -148,6 +245,82 @@ public class ExprValue
     public bool? Bool { get; private init; }
     public string? Text { get; private init; }
     public VariableDefinition? Def { get; private init; }
+
+    // ---- typed values (v0.47)
+
+    /// <summary>What every player value is typed by, so it compares as a Player variable does (by name or id).</summary>
+    public static readonly VariableDefinition PlayerDef = new() { Name = "Player", Type = VariableTypeEnum.Player };
+
+    private IReadOnlyList<ExprValue>? _items;
+    private Func<IReadOnlyList<ExprValue>>? _read;
+
+    public ValueKind Kind { get; private init; }
+
+    /// <summary>The card of a card value (null: no card, as an empty cell's top card).</summary>
+    public Card? Card { get; private init; }
+
+    /// <summary>What a list's items are, when known.</summary>
+    public FormulaType? ItemType { get; private init; }
+
+    /// <summary>An item that is not there (the first of an empty list): it reads as 0, no or nothing.</summary>
+    public bool IsNothing { get; private init; }
+
+    /// <summary>A list's items (null: not a list).</summary>
+    public IReadOnlyList<ExprValue>? Items => Kind != ValueKind.List ? null : _items ??= _read!();
+
+    public bool IsPlayer => Kind == ValueKind.Player || Def?.Type == VariableTypeEnum.Player;
+
+    public static ExprValue OfCard(Card? card) => new() { Kind = ValueKind.Card, Card = card, IsNothing = card == null };
+    public static ExprValue OfCell(int cell) => new() { Kind = ValueKind.Cell, Number = cell };
+    public static ExprValue OfPlayer(int id) => new() { Kind = ValueKind.Player, Text = id.ToString(CultureInfo.InvariantCulture), Def = PlayerDef };
+    public static ExprValue OfTeam(string name) => new() { Kind = ValueKind.Team, Text = name };
+
+    public static ExprValue OfList(IReadOnlyList<ExprValue> items, FormulaType? itemType = null) =>
+        new() { Kind = ValueKind.List, _items = items, ItemType = itemType };
+
+    /// <summary>
+    /// A Cards variable: a list of cards, and still the number that stands for it where a cell goes
+    /// (cards([Taken]), see <see cref="CardLists"/>). The cards are looked up when first read.
+    /// </summary>
+    public static ExprValue OfCards(double number, Func<IReadOnlyList<ExprValue>> read) =>
+        new() { Kind = ValueKind.List, Number = number, _read = read, ItemType = FormulaType.Card };
+
+    /// <summary>The value of something that is not there, of a type: no card, no player, an empty list, 0, no, "".</summary>
+    public static ExprValue Nothing(FormulaType? type) => type?.Kind switch
+    {
+        FormulaKind.Card => OfCard(null),
+        FormulaKind.Cell => new() { Kind = ValueKind.Cell, IsNothing = true },
+        FormulaKind.Player => new() { Kind = ValueKind.Player, Text = "", Def = PlayerDef, IsNothing = true },
+        FormulaKind.Team => new() { Kind = ValueKind.Team, Text = "", IsNothing = true },
+        FormulaKind.List => OfList(Array.Empty<ExprValue>(), type.Item),
+        FormulaKind.Number => new() { Number = 0, IsNothing = true },
+        FormulaKind.YesNo => new() { Bool = false, IsNothing = true },
+        _ => new() { Text = "", IsNothing = true },
+    };
+
+    /// <summary>The value's type as far as it shows (a bare name is not known to be more than a name).</summary>
+    public FormulaType Type => Kind switch
+    {
+        ValueKind.Card => FormulaType.Card,
+        ValueKind.List => FormulaType.ListOf(ItemType ?? FormulaType.Unknown),
+        ValueKind.Cell => FormulaType.Cell,
+        ValueKind.Team => FormulaType.Team,
+        _ => IsPlayer ? FormulaType.Player
+            : Def?.Type == VariableTypeEnum.PlayerList ? FormulaType.ListOf(FormulaType.Player)
+            : Def?.Type == VariableTypeEnum.Enum ? FormulaType.ChoiceOf(Def.Name)
+            : Bool != null ? FormulaType.YesNo
+            : Number != null ? FormulaType.Number
+            : FormulaType.Unknown,
+    };
+
+    /// <summary>The value in a message: "a card", "a list of cards", "5", "\"Hearts\"".</summary>
+    public string Described() => Kind switch
+    {
+        ValueKind.Card => Card == null ? "no card" : $"a card ({Card.Name})",
+        ValueKind.List => Type.Words,
+        ValueKind.Cell => Number == null ? "no cell" : $"cell {ToString()}",
+        _ => Number != null || Bool != null ? ToString() : $"\"{ToString()}\"",
+    };
 
     public static ExprValue Of(double n) => new() { Number = n };
     public static ExprValue Of(bool b) => new() { Bool = b };
@@ -165,7 +338,16 @@ public class ExprValue
     /// The value as a number. A choice counts as its position in its list (1 = first option): card ranks are
     /// numbers this way (Ace 1, Jack 11, King 13), which is what [Rank] + 1 and min([Rank], 10) need.
     /// </summary>
-    public double AsNumber() =>
+    public double AsNumber()
+    {
+        if (Number is { } number) return number;
+        if (Kind == ValueKind.Card) throw new ExpressionException("A card is not a number: say what of it, e.g. card.rank.");
+        if (Kind == ValueKind.List) throw new ExpressionException("A list is not a number: say what of it, e.g. list.count.");
+        if (Kind == ValueKind.Cell) throw new NothingYetException("There is no cell there (a cell was needed, and nothing was found).");
+        return IsNothing ? 0 : PlainNumber();
+    }
+
+    private double PlainNumber() =>
         Number ?? (Bool is { } b ? (b ? 1 : 0)
             : Def is { Type: VariableTypeEnum.Enum } choice &&
               choice.Options.FirstOrDefault(o => o.Id.ToString() == Text)?.Number is { } numbered ? numbered
@@ -173,7 +355,9 @@ public class ExprValue
             : throw new ExpressionException($"\"{ToString()}\" is not a number."));
 
     public bool AsBool() =>
-        Bool ?? (Number is { } n ? n != 0
+        Kind is ValueKind.Card or ValueKind.List
+            ? throw new ExpressionException($"{(Kind == ValueKind.Card ? "A card" : "A list")} is not yes/no: ask something of it, e.g. {(Kind == ValueKind.Card ? "card.rank = 7" : "list.count > 0")}.")
+            : Bool ?? (Number is { } n ? n != 0
             : Text?.ToLowerInvariant() switch
             {
                 "true" or "yes" => true,
@@ -187,7 +371,9 @@ public class ExprValue
     /// of a card's suit but option 2 of a game's Lead Suit), names mean the same everywhere.
     /// </summary>
     public override string ToString() =>
-        Number is { } n ? Math.Round(n).ToString(CultureInfo.InvariantCulture)
+        Kind == ValueKind.Card ? Card?.Name ?? ""
+        : Kind == ValueKind.List && Number == null ? string.Join(", ", Items!.Select(i => i.ToString()))
+        : Number is { } n ? Math.Round(n).ToString(CultureInfo.InvariantCulture)
         : Bool is { } b ? (b ? "true" : "false")
         : Def is { Type: VariableTypeEnum.Enum } choice && Text != null
             ? choice.Options.FirstOrDefault(o => o.Id.ToString() == Text)?.Name ?? Text
@@ -218,6 +404,9 @@ public class ExprValue
 /// </summary>
 public static partial class Expression
 {
+    /// <summary>The functions every game has (max, total, if...): a game's own function can't take one of these names.</summary>
+    public static IReadOnlyList<string> BuiltInFunctions => Call.Known;
+
     /// <summary>Whether a rule value should be read as a formula rather than a plain value.</summary>
     public static bool LooksLikeFormula(string? text) =>
         text != null && (text.Contains('[') || text.Contains('(') ||
@@ -230,20 +419,25 @@ public static partial class Expression
     /// Checks a formula's syntax and returns the variable names it refers to (throws ExpressionException
     /// on a syntax error). Used to check games without running them.
     /// </summary>
-    public static List<string> Check(string text, IReadOnlyList<string>? knownNames = null)
+    /// <param name="functions">The game's own functions by name (null: none, only the built-in ones are known).</param>
+    /// <param name="locals">Names the formula may read as they are: a function's inputs and names.</param>
+    public static List<string> Check(string text, IReadOnlyList<string>? knownNames = null,
+        IReadOnlyCollection<string>? functions = null, IEnumerable<string>? locals = null)
     {
         text = QuoteKnownNames(text, knownNames);
-        var parser = new Parser(Tokenize(text), text);
-        parser.ParseExpression();
+        var parser = new Parser(Tokenize(text), text, locals, functions ?? Array.Empty<string>());
+        var root = parser.ParseExpression();
         parser.ExpectEnd();
         var names = new List<string>();
-        foreach (System.Text.RegularExpressions.Match m in
-                 System.Text.RegularExpressions.Regex.Matches(text, @"\[([^\]:]+)(?::([^\]]+))?\]"))
-        {
-            names.Add(m.Groups[1].Value.Trim());
-        }
-
+        Collect(root);
         return names;
+
+        // Every [reference] in the order written ([Hand][0]'s [0] is a place in a list, not a name)
+        void Collect(Node node)
+        {
+            if (node is Reference reference) names.Add(reference.Name);
+            foreach (var part in node.Parts) Collect(part);
+        }
     }
 
     /// <summary>Whether a formula mentions "here" (outside quotes), so it must be worked out for each cell.</summary>
@@ -259,18 +453,40 @@ public static partial class Expression
     /// </summary>
     public static bool DecidedPerCard(string? text) =>
         UsesHere(text) || System.Text.RegularExpressions.Regex.IsMatch(
-            System.Text.RegularExpressions.Regex.Replace(text ?? "", "\"[^\"]*\"", ""), @"\badds\s*\(",
+            System.Text.RegularExpressions.Regex.Replace(text ?? "", "\"[^\"]*\"", ""), @"\badds\s*\(|\bthis\b",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-    public static ExprValue Evaluate(string text, ExpressionContext context) =>
-        Parsed(text, context.Room.FormulaNames).Evaluate(context);
+    public static ExprValue Evaluate(string text, ExpressionContext context)
+    {
+        var node = Parsed(text, context.Room.FormulaNames);
+        if (!EnterRun()) return node.Evaluate(context);
+        try
+        {
+            return node.Evaluate(context);
+        }
+        finally
+        {
+            LeaveRun();
+        }
+    }
 
     /// <summary>
     /// A formula where a list goes (a rule's cells, a function's cells): a table's column gives every row's value
     /// ([Hand]), anything else its one value.
     /// </summary>
-    public static List<ExprValue> EvaluateMany(string text, ExpressionContext context) =>
-        Spread(Parsed(text, context.Room.FormulaNames), context).ToList();
+    public static List<ExprValue> EvaluateMany(string text, ExpressionContext context)
+    {
+        var node = Parsed(text, context.Room.FormulaNames);
+        if (!EnterRun()) return Spread(node, context).ToList();
+        try
+        {
+            return Spread(node, context).ToList();
+        }
+        finally
+        {
+            LeaveRun();
+        }
+    }
 
     private static IEnumerable<ExprValue> Spread(Node node, ExpressionContext context) =>
         node is Reference reference && reference.Column(context) is { } column
@@ -404,6 +620,12 @@ public static partial class Expression
         LParen,
         RParen,
         Comma,
+
+        /// <summary>The dot before what is asked of a value: card.rank, [Hand].count.</summary>
+        Dot,
+
+        /// <summary>=&gt; after the name of each item: where(c =&gt; c.rank &gt; 5).</summary>
+        Arrow,
     }
 
     /// <summary>Start and End: where the token stands in the text (End is one past its last character).</summary>
@@ -423,7 +645,8 @@ public static partial class Expression
             else if (char.IsDigit(c) || (c == '.' && i + 1 < text.Length && char.IsDigit(text[i + 1])))
             {
                 var start = i;
-                while (i < text.Length && (char.IsDigit(text[i]) || text[i] == '.')) i++;
+                while (i < text.Length && (char.IsDigit(text[i]) ||
+                                           (text[i] == '.' && i + 1 < text.Length && char.IsDigit(text[i + 1])))) i++;
                 tokens.Add(new(TokenKind.Number, text[start..i], start, i));
             }
             else if (c == '[')
@@ -461,10 +684,20 @@ public static partial class Expression
                 tokens.Add(new(TokenKind.Comma, ",", i, i + 1));
                 i++;
             }
+            else if (c == '.')
+            {
+                tokens.Add(new(TokenKind.Dot, ".", i, i + 1));
+                i++;
+            }
             else
             {
                 var two = i + 1 < text.Length ? text.Substring(i, 2) : "";
-                if (two is "<=" or ">=" or "<>" or "!=" or "==")
+                if (two == "=>")
+                {
+                    tokens.Add(new(TokenKind.Arrow, two, i, i + 2));
+                    i += 2;
+                }
+                else if (two is "<=" or ">=" or "<>" or "!=" or "==")
                 {
                     tokens.Add(new(TokenKind.Operator, two == "!=" ? "<>" : two == "==" ? "=" : two, i, i + 2));
                     i += 2;
@@ -492,10 +725,19 @@ public static partial class Expression
         private readonly string _source;
         private int _pos;
 
-        public Parser(List<Token> tokens, string source)
+        // Names read as they are, innermost last: a function's inputs and names, the item of where(c => ...)
+        private readonly List<string> _locals = new();
+
+        // The game's own functions (null: not known here, any name may be one and is looked up when worked out)
+        private readonly IReadOnlyCollection<string>? _functions;
+
+        public Parser(List<Token> tokens, string source, IEnumerable<string>? locals = null,
+            IReadOnlyCollection<string>? functions = null)
         {
             _tokens = tokens;
             _source = source;
+            if (locals != null) _locals.AddRange(locals);
+            _functions = functions;
         }
 
         private Token? Peek => _pos < _tokens.Count ? _tokens[_pos] : null;
@@ -591,7 +833,40 @@ public static partial class Expression
                 return new Arithmetic("-", new Literal(ExprValue.Of(0)), ParseUnary());
             }
 
-            return ParsePrimary();
+            return ParsePostfix(ParsePrimary());
+        }
+
+        /// <summary>
+        /// What comes right after a value (v0.47): .name, .name(...), .[Name With Spaces], and [n] after a list
+        /// (the same as .at(n)).
+        /// </summary>
+        private Node ParsePostfix(Node node)
+        {
+            while (true)
+            {
+                if (Peek?.Kind == TokenKind.Dot)
+                {
+                    _pos++;
+                    if (Peek is not { Kind: TokenKind.Word or TokenKind.Reference } name)
+                        throw new ExpressionException($"A dot is followed by what is asked, e.g. card.rank or [Hand].count, in \"{_source}\".");
+                    _pos++;
+                    var called = Peek?.Kind == TokenKind.LParen;
+                    var args = called ? ParseArguments(name.Text) : new List<Node>();
+                    node = new Member(node, name.Text.Trim(), args);
+                }
+                else if (Peek is { Kind: TokenKind.Reference } index)
+                {
+                    _pos++;
+                    var inner = new Parser(Tokenize(index.Text), index.Text, _locals, _functions);
+                    var at = inner.ParseExpression();
+                    inner.ExpectEnd();
+                    node = new Member(node, "at", new List<Node> { at });
+                }
+                else
+                {
+                    return node;
+                }
+            }
         }
 
         private Node ParsePrimary()
@@ -613,12 +888,15 @@ public static partial class Expression
                     return inner;
                 case TokenKind.Word:
                     if (Peek?.Kind == TokenKind.LParen) return ParseCall(token.Text);
+                    if (_locals.FindLast(l => string.Equals(l, token.Text, StringComparison.OrdinalIgnoreCase)) is { } local)
+                        return new LocalRef(local);
                     return token.Text.ToLowerInvariant() switch
                     {
                         "true" or "yes" => new Literal(ExprValue.Of(true)),
                         "false" or "no" => new Literal(ExprValue.Of(false)),
                         "me" => new Me(),
                         "here" => new Here(),
+                        "this" => new This(),
                         _ => new Literal(ExprValue.OfText(token.Text)),
                     };
                 default:
@@ -626,26 +904,54 @@ public static partial class Expression
             }
         }
 
-        private Node ParseCall(string name)
+        /// <summary>The values between ( and ); one may name each item of a list: c =&gt; c.rank &gt; 5.</summary>
+        private List<Node> ParseArguments(string name)
         {
             _pos++; // (
             var args = new List<Node>();
             if (Peek?.Kind != TokenKind.RParen)
             {
-                args.Add(ParseExpression());
+                args.Add(ParseArgument());
                 while (Peek?.Kind == TokenKind.Comma)
                 {
                     _pos++;
-                    args.Add(ParseExpression());
+                    args.Add(ParseArgument());
                 }
             }
 
             if (Peek?.Kind != TokenKind.RParen) throw new ExpressionException($"{name}( is missing its ).");
             _pos++;
+            return args;
+        }
+
+        private Node ParseArgument()
+        {
+            if (Peek is not { Kind: TokenKind.Word } item || _pos + 1 >= _tokens.Count || _tokens[_pos + 1].Kind != TokenKind.Arrow)
+                return ParseExpression();
+            _pos += 2;
+            _locals.Add(item.Text);
+            try
+            {
+                return new Lambda(item.Text, ParseExpression());
+            }
+            finally
+            {
+                _locals.RemoveAt(_locals.Count - 1);
+            }
+        }
+
+        private Node ParseCall(string name)
+        {
+            var args = ParseArguments(name);
             // Said when the formula is read, so the checker catches it and not the first game that gets there
             var known = name.ToLowerInvariant();
             if (!Call.Known.Contains(known))
-                throw new ExpressionException($"Unknown function {name}(). Known: {string.Join(", ", Call.Known)}.");
+            {
+                // One of the game's own functions (v0.47); where they are not known here, it is looked up when worked out
+                if (_functions == null || _functions.Contains(name, StringComparer.OrdinalIgnoreCase)) return new OwnCall(name, args);
+                throw new ExpressionException(UnknownFunction(name, _functions));
+            }
+
             if (known is "players" or "teams" && args.Count != 0)
                 throw new ExpressionException($"{known}() takes nothing: it is how many {(known == "players" ? "players" : "sides")} play, e.g. 100 / {known}().");
             return new Call(known, args);
@@ -660,6 +966,16 @@ public static partial class Expression
 
         /// <summary>The parts this one is made of, for code that reads a formula without working it out.</summary>
         public virtual IReadOnlyList<Node> Parts => Array.Empty<Node>();
+
+        /// <summary>
+        /// The type this part gives, as far as it can be told without playing (v0.47), noting what can't work
+        /// (a wrong name after a dot, a wrong value for a function). See Expression.Types.cs.
+        /// </summary>
+        public virtual FormulaType Infer(TypeEnv env)
+        {
+            foreach (var part in Parts) part.Infer(env);
+            return FormulaType.Unknown;
+        }
     }
 
     private class Literal : Node
@@ -672,6 +988,9 @@ public static partial class Expression
 
         public ExprValue Value => _value;
         public override ExprValue Evaluate(ExpressionContext context) => _value;
+
+        public override FormulaType Infer(TypeEnv env) =>
+            _value.Number != null ? FormulaType.Number : _value.Bool != null ? FormulaType.YesNo : FormulaType.Unknown;
     }
 
     /// <summary>"me": the player who acted or is looking, as a player value.</summary>
@@ -679,8 +998,31 @@ public static partial class Expression
     {
         public override ExprValue Evaluate(ExpressionContext context) =>
             context.Me is { } me
-                ? ExprValue.OfText(me.ToString())
+                ? ExprValue.OfPlayer(me)
                 : throw new ExpressionException("\"me\" has no meaning here (nobody acted).");
+
+        public override FormulaType Infer(TypeEnv env) => FormulaType.Player;
+    }
+
+    /// <summary>
+    /// "this" (v0.47): the card the formula is about, as a card: the card being picked, taken or turned (a pick's or a
+    /// permission's condition, Which Cards), the card a card variable is worked out for, or each card in total().
+    /// [Rank:here] read it as a value; "this" gives the card itself, so it can be handed to a function: isPlus(this).
+    /// </summary>
+    private class This : Node
+    {
+        public override ExprValue Evaluate(ExpressionContext context) =>
+            (context.Taking ?? context.Card) is { } card
+                ? ExprValue.OfCard(card)
+                : throw new ExpressionException(context.InFunction
+                    ? "\"this\" has no meaning inside a function: give the function the card as an input."
+                    : "\"this\" is the card a condition is about (a pick, a permission, Which Cards, a card variable); here there is none.");
+
+        public override FormulaType Infer(TypeEnv env)
+        {
+            if (env.InFunction) env.Problems.Add("\"this\" has no meaning inside a function: give the function the card as an input.");
+            return FormulaType.Card;
+        }
     }
 
     /// <summary>"here": in a move permission's condition, the number of the cell being decided.</summary>
@@ -688,8 +1030,16 @@ public static partial class Expression
     {
         public override ExprValue Evaluate(ExpressionContext context) =>
             context.Cell is { } cell
-                ? ExprValue.Of(cell)
-                : throw new ExpressionException("\"here\" only has a meaning in a move permission's condition (the cell being checked).");
+                ? ExprValue.OfCell(cell)
+                : throw new ExpressionException(context.InFunction
+                    ? "\"here\" has no meaning inside a function: give the function the cell as an input."
+                    : "\"here\" only has a meaning in a move permission's condition (the cell being checked).");
+
+        public override FormulaType Infer(TypeEnv env)
+        {
+            if (env.InFunction) env.Problems.Add("\"here\" has no meaning inside a function: give the function the cell as an input.");
+            return FormulaType.Cell;
+        }
     }
 
     private class Logic : Node
@@ -707,6 +1057,13 @@ public static partial class Expression
             if (_op == "or" && left) return ExprValue.Of(true);
             return ExprValue.Of(_right.Evaluate(context).AsBool());
         }
+
+        public override FormulaType Infer(TypeEnv env)
+        {
+            env.NeedsYesNo(_left, _op);
+            env.NeedsYesNo(_right, _op);
+            return FormulaType.YesNo;
+        }
     }
 
     private class Not : Node
@@ -715,6 +1072,12 @@ public static partial class Expression
         public Not(Node inner) => _inner = inner;
         public override IReadOnlyList<Node> Parts => new[] { _inner };
         public override ExprValue Evaluate(ExpressionContext context) => ExprValue.Of(!_inner.Evaluate(context).AsBool());
+
+        public override FormulaType Infer(TypeEnv env)
+        {
+            env.NeedsYesNo(_inner, "not");
+            return FormulaType.YesNo;
+        }
     }
 
     private class Arithmetic : Node
@@ -740,6 +1103,13 @@ public static partial class Expression
                 _ => b == 0 ? throw new ExpressionException("Division by zero.") : Math.Floor(a / b),
             });
         }
+
+        public override FormulaType Infer(TypeEnv env)
+        {
+            env.NeedsNumber(_left, _op);
+            env.NeedsNumber(_right, _op);
+            return FormulaType.Number;
+        }
     }
 
     private class Comparison : Node
@@ -755,6 +1125,13 @@ public static partial class Expression
         {
             var a = _left.Evaluate(context);
             var b = _right.Evaluate(context);
+            if (OnlyTyped(a) || OnlyTyped(b))
+            {
+                if (_op is not ("=" or "<>"))
+                    throw new ExpressionException($"{_op} compares numbers: say what of the {(a.Kind == ValueKind.List || b.Kind == ValueKind.List ? "list, e.g. list.count" : "card, e.g. card.rank")}.");
+                return ExprValue.Of(Same(a, b, context) == (_op == "="));
+            }
+
             var (order, same) = Order(a, b, context);
             return ExprValue.Of(_op switch
             {
@@ -771,7 +1148,21 @@ public static partial class Expression
         /// Compares by the variable's type when one side is a typed variable value. Order is for &lt; and &gt;;
         /// "same" is for = (two choices that share a number are level but not the same).
         /// </summary>
-        private static (int? Order, bool Same) Order(ExprValue a, ExprValue b, ExpressionContext context)
+        public override FormulaType Infer(TypeEnv env)
+        {
+            var (a, b) = (_left.Infer(env), _right.Infer(env));
+            foreach (var (one, other, node) in new[] { (a, b, _left), (b, a, _right) })
+            {
+                if (one.Kind == FormulaKind.Card && other.Kind is not (FormulaKind.Card or FormulaKind.Unknown))
+                    env.Problems.Add($"\"{_op}\" compares a card with {other.Words}: say what of the card, e.g. card.rank.");
+                else if (one.Kind == FormulaKind.List && node is not Reference && other.Kind is not (FormulaKind.List or FormulaKind.Unknown))
+                    env.Problems.Add($"\"{_op}\" compares {one.Words} with {other.Words}: ask something of the list, e.g. list.count or list.has(...).");
+            }
+
+            return FormulaType.YesNo;
+        }
+
+        internal static (int? Order, bool Same) Order(ExprValue a, ExprValue b, ExpressionContext context)
         {
             var def = a.Def?.Type is VariableTypeEnum.Enum or VariableTypeEnum.Player or VariableTypeEnum.PlayerList
                 ? a.Def
@@ -797,6 +1188,10 @@ public static partial class Expression
                     var right = VariableValues.Parse(def, b.ToString(), context.Room.Players);
                     return (VariableValues.Compare(def, left, right), VariableValues.Same(def, left, right));
                 }
+                catch (ArgumentException) when (ReferenceEquals(def, ExprValue.PlayerDef))
+                {
+                    // "me" or a player worked out, against something that names no player: compared as written
+                }
                 catch (ArgumentException e)
                 {
                     throw new ExpressionException(e.Message);
@@ -819,6 +1214,11 @@ public static partial class Expression
 
         /// <summary>Where it stands in the formula, brackets included (null: made by the engine, not written).</summary>
         public Token? Source { get; private init; }
+
+        /// <summary>A reference the engine makes: a variable of one owner (player.Score).</summary>
+        public static Reference Of(string name, string? owner) => new() { Name = name, Owner = owner };
+
+        public override FormulaType Infer(TypeEnv env) => env.OfReference(Name, Owner, typed: false);
 
         public static Reference Parse(string text, Token? source = null)
         {
@@ -868,9 +1268,12 @@ public static partial class Expression
 
             if (def.Scope == VariableScopeEnum.Card) return EvaluateCard(def, context);
             // Cards and Cell variables stand where a cell number goes: cards([Taken]), [Rank:Played], Move Cards to [Pile]
-            if (def.Type == VariableTypeEnum.Cards) return ExprValue.Of(CardLists.NumberOf(context.Room, def));
+            // (v0.47: a Cards variable is also a list of cards: [Taken].count, [Taken][0].rank)
+            if (def.Type == VariableTypeEnum.Cards)
+                return ExprValue.OfCards(CardLists.NumberOf(context.Room, def), () =>
+                    CardLists.OnBoard(context.Named(def), context.State.Grid).Select(ExprValue.OfCard).ToList());
             if (def.Type == VariableTypeEnum.Cell)
-                return ExprValue.Of(context.CellIn(def) ?? throw new NothingYetException($"[{Name}] holds no cell yet."));
+                return ExprValue.OfCell(context.CellIn(def) ?? throw new NothingYetException($"[{Name}] holds no cell yet."));
             var owner = ResolveOwner(def, context);
             var stored = context.State.Variables.Get(def.Id, owner)
                          ?? throw new ExpressionException($"[{Name}] has no value for that owner.");
@@ -900,7 +1303,14 @@ public static partial class Expression
         private ExprValue EvaluateCard(VariableDefinition def, ExpressionContext context)
         {
             Card? card;
-            if (Owner == null)
+            if (Owner != null && context.Local(Owner)?.Value is { } named)
+            {
+                // [Rank:c]: a named card (the same as c.rank), or the top card of a named cell
+                card = named.Kind == ValueKind.Card
+                    ? named.Card
+                    : context.CardsAt((int)Math.Round(named.AsNumber()), $"[{Name}:{Owner}]").FirstOrDefault();
+            }
+            else if (Owner == null)
             {
                 card = context.Card ?? throw new ExpressionException(
                     $"[{Name}] belongs to each card: say which, e.g. [{Name}:17] for the top card at cell 17.");
@@ -919,6 +1329,12 @@ public static partial class Expression
                                               $"e.g. [{Name}:17].");
             }
 
+            return CardValue(def, card, context);
+        }
+
+        /// <summary>A card variable of one card (no card: 0, No, or no choice).</summary>
+        public static ExprValue CardValue(VariableDefinition def, Card? card, ExpressionContext context)
+        {
             if (card == null)
             {
                 return def.Type switch
@@ -952,8 +1368,13 @@ public static partial class Expression
             if (def.Scope == VariableScopeEnum.Game) return VariableStore.GameOwner;
 
             int? player = null, team = null;
+            // [Score:p]: a named player or team (the same as p.Score)
+            var Owner = this.Owner != null && context.Local(this.Owner)?.Value is { } local ? local.ToString() : this.Owner;
             if (Owner == null)
             {
+                if (context.InFunction)
+                    throw new ExpressionException($"[{Name}] belongs to each {(def.Scope == VariableScopeEnum.Player ? "player" : "team")}: " +
+                                                  $"inside a function say whose, e.g. [{Name}:me], or player.{Name} for a player the function is given.");
                 player = context.CurrentPlayer ?? context.Me;
                 team = context.CurrentTeam ?? (player is { } p ? context.Room.GetTeamOf(p) : null);
             }
@@ -1028,7 +1449,7 @@ public static partial class Expression
         public static readonly string[] Known =
         {
             "max", "min", "sum", "avg", "count", "cards", "rank", "suit", "abs", "total", "adds", "odd", "even", "mod",
-            "from", "players", "teams",
+            "from", "players", "teams", "if", "range", "list", "cell",
         };
 
         public Call(string name, List<Node> args) => (_name, _args) = (name, args);
@@ -1042,7 +1463,7 @@ public static partial class Expression
         /// </summary>
         public bool TakesCellAt(int index) => _name switch
         {
-            "cards" or "from" => true,
+            "cards" or "from" or "cell" => true,
             "total" => index >= 1,
             "adds" => index >= 2,
             "rank" or "suit" => index < _args.Count - 1,
@@ -1090,8 +1511,40 @@ public static partial class Expression
                         throw new ExpressionException("from() takes one Cards variable, e.g. from([Played]): the cell its card was picked from.");
                     var number = (int)_args[0].Evaluate(context).AsNumber();
                     if (CardLists.VariableOf(context.Room, number) is not { } cards) return ExprValue.Of(number);
-                    return ExprValue.Of((context.Named(cards).FirstOrDefault()
+                    return ExprValue.OfCell((context.Named(cards).FirstOrDefault()
                                          ?? throw new NothingYetException($"from([{cards.Name}]): it holds no card yet.")).From);
+                }
+                case "if":
+                    // if(condition, then, else): only the side that counts is worked out (so a function can stop)
+                    if (_args.Count != 3)
+                        throw new ExpressionException("if(condition, then, else) takes three parts, e.g. if([Round] = 1, 5, 10).");
+                    return EvalTyped(_args[_args[0].Evaluate(context).AsBool() ? 1 : 2], context);
+                case "cell":
+                    // cell(17): the cell with that number, to ask its cards: cell(17).cards
+                    return ExprValue.OfCell((int)Math.Round(Single(context).AsNumber()));
+                case "range":
+                {
+                    // range(1, 13): the whole numbers from 1 to 13, as a list (empty when the end is below the start)
+                    if (_args.Count != 2) throw new ExpressionException("range(from, to) takes two numbers, e.g. range(1, 13).");
+                    var first = (long)Math.Round(_args[0].Evaluate(context).AsNumber());
+                    var last = (long)Math.Round(_args[1].Evaluate(context).AsNumber());
+                    if (last - first >= 10_000) throw new ExpressionException("range(from, to) gives at most 10,000 numbers.");
+                    var numbers = new List<ExprValue>();
+                    for (var n = first; n <= last; n++) numbers.Add(ExprValue.Of(n));
+                    return ExprValue.OfList(numbers, FormulaType.Number);
+                }
+                case "list":
+                {
+                    // list(9, 10, 11): a list of the values given (a list among them gives its items)
+                    var items = new List<ExprValue>();
+                    foreach (var arg in _args)
+                    {
+                        var value = EvalTyped(arg, context);
+                        if (ItemsOf(value, context) is { } inner) items.AddRange(inner);
+                        else items.Add(value);
+                    }
+
+                    return ExprValue.OfList(items, items.Count > 0 ? items[0].Type : null);
                 }
                 case "players":
                 case "teams":
@@ -1256,6 +1709,33 @@ public static partial class Expression
                 : a is Reference { Owner: null } all &&
                   all.Definition(context).Scope is VariableScopeEnum.Player or VariableScopeEnum.Team
                     ? all.EvaluateAll(context)
-                    : new List<ExprValue> { a.Evaluate(context) });
+                    : ItemsOrOne(a.Evaluate(context)));
+
+        private static bool IsNumberAndChoice(FormulaKind a, FormulaKind b) =>
+            (a, b) is (FormulaKind.Number, FormulaKind.Choice) or (FormulaKind.Choice, FormulaKind.Number);
+
+        /// <summary>v0.47: max(list), sum(list), count(list) go through the list's items.</summary>
+        private static IEnumerable<ExprValue> ItemsOrOne(ExprValue value) =>
+            value is { Kind: ValueKind.List, Number: null } ? value.Items! : new[] { value };
+
+        public override FormulaType Infer(TypeEnv env)
+        {
+            var types = _args.Select(a => a is Lambda ? env.Misplaced((Lambda)a) : _name is "list" or "if" ? env.Typed(a) : a.Infer(env)).ToList();
+            return _name switch
+            {
+                "odd" or "even" or "adds" => FormulaType.YesNo,
+                "from" or "cell" => FormulaType.Cell,
+                "range" => FormulaType.ListOf(FormulaType.Number),
+                "list" => FormulaType.ListOf(types.Count == 0 ? FormulaType.Unknown : types[0].Kind == FormulaKind.List ? types[0].Item ?? FormulaType.Unknown : types[0]),
+                // A function calling itself (or one that calls it back) is still being worked out: the other branch tells
+                "if" when types.Count == 3 && ReferenceEquals(types[1], FormulaType.Calling) => types[2],
+                "if" when types.Count == 3 && ReferenceEquals(types[2], FormulaType.Calling) => types[1],
+                "if" => types.Count == 3 && types[1].Kind == types[2].Kind ? types[1]
+                    // a number or a choice (if(card.rank = Ace, 14, card.rank)): a number, as a choice counts as one
+                    : types.Count == 3 && IsNumberAndChoice(types[1].Kind, types[2].Kind) ? FormulaType.Number
+                    : FormulaType.Unknown,
+                _ => FormulaType.Number,
+            };
+        }
     }
 }
