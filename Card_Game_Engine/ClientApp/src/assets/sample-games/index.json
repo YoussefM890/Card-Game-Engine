@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.46-old-maid-offer.json",
+    "version": "v0.46",
+    "title": "Old Maid with offers: the AI asks before it builds",
+    "description": "The new Old Maid, as the Library now has it, to see what v0.46 adds. Play it with bots: the player before you first offers you a card face down that only they can see, then you take that card or any card from their hand (double-click). Throw a pair yourself at any time, also when it isn't your turn: click a card, then a second card of the same rank; your first card stays picked while the bots move. Put your hand in any order you like. A player is out only when their hand and their offer spot are both empty. Lose all 5 lives and the game ends. Pick the way to play \"4 players\" in the lobby for a fourth seat. Then open Ask AI on a game of your own: before it builds, the AI now asks about the rules you gave, then about what could happen (what if a player throws their last pair while offering?), and builds only once you have answered."
+  },
+  {
     "file": "v0.45-spades-with-tables.json",
     "version": "v0.45",
     "title": "Tables: Spades, with every rule written once",

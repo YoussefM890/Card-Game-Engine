@@ -497,22 +497,39 @@ public static class PickEngine
     public static PickSet? RandomSelection(Room room, int player, ManualTrigger action, Random random)
     {
         if (!Usable(room, action, player)) return null;
-        var picks = PickSet.For(action);
-        for (var step = 0; step < 60; step++)
+        // Nodes tried: enough to find the one pair in a hand, while an action nothing fits (most of a Rummy 51
+        // turn: no meld to lay) gives up fast; 600 made each such try 300 times dearer and Rummy 51 games ran out of time
+        var budget = 60;
+        return Search(room, player, action, PickSet.For(action), random, 0, ref budget);
+    }
+
+    /// <summary>
+    /// Random choice with backtracking: a pick after which nothing fits (the first card of a pair that has no mate)
+    /// is dropped and another is tried, so a selection is found whenever one exists within the budget.
+    /// </summary>
+    private static PickSet? Search(Room room, int player, ManualTrigger action, PickSet picks, Random random, int depth,
+        ref int budget)
+    {
+        // Where a person's action would be done by itself, the seat stops too: it never selects more than a person can
+        if (DoneByItself(room, player, action, picks)) return picks;
+        var (cards, cells) = Next(room, player, action, picks);
+        var ready = IsReady(room, player, action, picks);
+        var options = cards.Count + cells.Count;
+        if (ready && (options == 0 || random.Next(3) == 0)) return picks;
+        if (options == 0 || depth >= 60) return ready ? picks : null;
+
+        var order = Enumerable.Range(0, options).OrderBy(_ => random.Next()).ToList();
+        foreach (var choice in order)
         {
-            // Where a person's action would be done by itself, the seat stops too: it never selects more than a person can
-            if (DoneByItself(room, player, action, picks)) return picks;
-            var (cards, cells) = Next(room, player, action, picks);
-            var ready = IsReady(room, player, action, picks);
-            var options = cards.Count + cells.Count;
-            if (ready && (options == 0 || random.Next(3) == 0)) return picks;
-            if (options == 0) return null;
-            var choice = random.Next(options);
-            if (choice < cards.Count) Add(picks, cards[choice].Slot, cards[choice].Cell, cards[choice].Card);
-            else Add(picks, cells[choice - cards.Count].Slot, cells[choice - cards.Count].Cell, null);
+            if (budget-- <= 0) break;
+            var next = picks.Copy();
+            if (choice < cards.Count) Add(next, cards[choice].Slot, cards[choice].Cell, cards[choice].Card);
+            else Add(next, cells[choice - cards.Count].Slot, cells[choice - cards.Count].Cell, null);
+            if (Search(room, player, action, next, random, depth + 1, ref budget) is { } found) return found;
         }
 
-        return null;
+        // Every way on is a dead end: a ready selection stands as it is
+        return ready ? picks : null;
     }
 
     /// <summary>Whether these picks are (still) a selection the player could have made, and ready.</summary>

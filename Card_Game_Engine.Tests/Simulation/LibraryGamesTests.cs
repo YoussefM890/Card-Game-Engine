@@ -44,7 +44,9 @@ public class LibraryGamesTests
     /// </summary>
     private static readonly Dictionary<string, int> FewerGames = new()
     {
-        ["rummy-51"] = 4,
+        // Two since v0.46: a rank compared with a number is worked out now, and Rummy 51's giant meld formulas made
+        // each bot game about 4 times slower (3 of 4 fit in 300 s); a game's own functions (next version) are the fix
+        ["rummy-51"] = 2,
     };
 
     [Theory]

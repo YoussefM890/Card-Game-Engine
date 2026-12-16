@@ -6,6 +6,7 @@ import {normalizePermissions} from "../namespace/classes/move-permission";
 import {PerspectiveEnum} from "../namespace/enums/perspective.enum";
 import {FormArray, FormBuilder, FormControl, FormGroup} from "@angular/forms";
 import {Subject} from "rxjs";
+import {gridEntriesInOrder, overlayCell} from "../ai-chat/ai-deck";
 
 /**
  * Shared by the Import dialog and the AI chat: turns game-setup JSON text into the
@@ -56,22 +57,24 @@ export function parseGameJson(text: string): any {
 function expandGrid(grid: any): any {
   if (!grid || typeof grid !== 'object' || Array.isArray(grid)) throw new Error('"grid" must be an object.');
   const full: any = {};
-  for (const [key, entry] of Object.entries<any>(grid)) {
+  const put = (id: number, entry: any) => {
+    const cell = overlayCell(full[id], entry);
+    full[id] = {...cell, id, visibleTo: cell?.visibleTo ?? [], visibleToTeams: cell?.visibleToTeams ?? []};
+  };
+  for (const [key, entry] of gridEntriesInOrder(grid)) {
     if (entry?.merged === true) {
       // "60-72": {"merged": true}: one cell (60) drawn over the rectangle from corner 60 to corner 72.
       const range = key.trim().match(/^(\d+)\s*-\s*(\d+)$/);
       if (!range) throw new Error(`Grid key "${key}": a merged cell needs a range of two corners, like "60-72".`);
       const {merged, ...rest} = entry;
-      const id = Number(range[1]);
-      full[id] = {...rest, id, mergeTo: Number(range[2]), visibleTo: rest.visibleTo ?? [], visibleToTeams: rest.visibleToTeams ?? []};
+      put(Number(range[1]), {...rest, mergeTo: Number(range[2])});
       continue;
     }
-    for (const id of cellList(key)) {
-      full[id] = {...entry, id, visibleTo: entry?.visibleTo ?? [], visibleToTeams: entry?.visibleToTeams ?? []};
-    }
+    for (const id of cellList(key)) put(id, entry);
   }
   return full;
 }
+
 
 /** "110-118" / "11,22,33" / "1-3,7" / "12" → the cell numbers. */
 function cellList(key: string): number[] {

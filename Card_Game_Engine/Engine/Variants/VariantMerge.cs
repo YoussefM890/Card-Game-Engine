@@ -138,7 +138,10 @@ public static class VariantMerge
             else if (Lists.TryGetValue(here, out var part) && value is JsonArray parts)
                 MergeList(target, key, parts, here, part, warnings);
             else if (value is JsonObject fields && target[key] is JsonObject existing)
+            {
                 Merge(existing, fields, here, warnings);
+                if (path == "grid") UseDescribedCell(existing, fields);
+            }
             else
                 target[key] = value.DeepClone();
         }
@@ -159,9 +162,31 @@ public static class VariantMerge
         }
     }
 
+    /// <summary>What only a cell in use has: a variant that gives a cell one of these means to use it.</summary>
+    private static readonly string[] UsedCellFields = { "label", "layout", "take", "reorder", "mergeTo", "visibility", "visibleTo", "visibleToTeams" };
+
+    /// <summary>
+    /// v0.46: a cell the variant describes (a label, a layout, who sees it) without a word on "unused" is a cell
+    /// it uses, even where the game marks it not used: nobody labels a cell to leave it empty, and the "unused"
+    /// it would keep comes from a part of the game the variant never names (a grouped "0-6" in the AI's copy).
+    /// </summary>
+    private static void UseDescribedCell(JsonObject cell, JsonObject changes)
+    {
+        if (changes.ContainsKey("unused") || cell["unused"]?.GetValueKind() != JsonValueKind.True) return;
+        if (UsedCellFields.Any(f => changes[f] is not null)) cell["unused"] = false; // null takes a field away: not a description
+    }
+
     private static void MergeList(JsonObject holder, string key, JsonArray changes, string path, string part, List<string> warnings)
     {
         if (holder[key] is not JsonArray list) holder[key] = list = new JsonArray();
+        // v0.46: an empty list takes every part away (the app never writes one for "no change": it leaves the list
+        // out). Opus wrote "entries": [] to drop a game's permission lines, and they all stayed.
+        if (changes.Count == 0)
+        {
+            list.Clear();
+            return;
+        }
+
         foreach (var change in changes.OfType<JsonObject>())
         {
             var id = change["id"];

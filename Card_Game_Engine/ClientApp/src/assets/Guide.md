@@ -11,7 +11,7 @@ Welcome to the **Card Game Engine (CGE)**! This guide will help you navigate the
 - **Your name**: type the name the others will see. It is remembered in this browser.
 - **Create a new game**: opens a room with an empty game in the builder.
 - **Join**: paste a room ID or an invite link and click `Join`.
-- **Ready-made games**: a library of games that are ready to play (War, Blackjack, Hearts, Spades, Crazy Eights, Go Fish and more). Hearts, Spades, Old Maid, Blackjack and Crown & Sabotage hold each hand as a fan where you pick any card, and sort hands after the deal. Hearts starts each round with a pass of 3 cards: put 3 cards in your pass spot, and when everyone has, they all change hands together (left, right, across, no pass, then again). It also has the Queen of Spades (13 points), the 2 of Clubs leading and shooting the moon. Old Maid removes pairs by itself, and you draw an unseen card from the next player's hand. Blackjack shows each hand as a row, with the dealer's first card face down. Rummy 51 (four players, two decks and four jokers) gives each seat its own meld spots in front of it, fills the table and lets you drag your hand into your own order; it is made for a phone held on its side. Search by name, or filter by number of players and kind of game. `Play` opens a room with the game ready to invite friends; `Start from this` opens a copy in the builder to change it your way.
+- **Ready-made games**: a library of games that are ready to play (War, Blackjack, Hearts, Spades, Crazy Eights, Go Fish and more). Hearts, Spades, Old Maid, Blackjack and Crown & Sabotage hold each hand as a fan where you pick any card, and sort hands after the deal. Hearts starts each round with a pass of 3 cards: put 3 cards in your pass spot, and when everyone has, they all change hands together (left, right, across, no pass, then again). It also has the Queen of Spades (13 points), the 2 of Clubs leading and shooting the moon. In Old Maid the player before you offers you one card face down that only they can see; you take it or any card from their hand, throw pairs at any time, and lose a life when the Queen stays with you (3 players, or 4 as a way to play). Blackjack shows each hand as a row, with the dealer's first card face down. Rummy 51 (four players, two decks and four jokers) gives each seat its own meld spots in front of it, fills the table and lets you drag your hand into your own order; it is made for a phone held on its side. Search by name, or filter by number of players and kind of game. `Play` opens a room with the game ready to invite friends; `Start from this` opens a copy in the builder to change it your way.
 - **My games**: every game you `Save & play` is kept in this browser: the last 20, plus any you pin. Each has `Play` and `Edit`, and the `⋮` menu has `Pin (keep for good)`, `Rename`, `Download` and `Delete`. A downloaded game can be read back with `Import / export`.
 - **Game pictures**: when you play a game from My games, the table is pictured after the first deal, twice more during the game and at the end. The game's card shows these pictures and flips through them when you hover it. A game never played shows a drawing of its board.
 - **Install app**: an `Install app` button shows at the top of this page and, in a room on a phone, in the `⋮` menu, wherever the browser can install (Chrome, Edge) and on an iPhone or iPad. It puts CGE on the device with its own icon and opens it without the browser's bars. On an iPhone the button shows the steps: `Share`, then `Add to Home Screen`. Now and then the card at the end of a game offers it too; `Not now` puts that away. The app still needs the internet: games are played on the server.
@@ -302,7 +302,7 @@ Lists can be worked out too: a permission line's players, teams and cells, where
 
 `players()` and `teams()` give how many players and sides the game has, in any formula; a choice of a Choice variable may count as a formula such as `100 / players()` instead of a fixed number.
 
-The sample game **Spades** (Import page, v0.45) is written with three tables: the seats, the two sides and the bids.
+The sample game **Old Maid with offers** (Import page, v0.46) is the Library's new Old Maid: an offer spot for each seat, a Seats table and a way to play for 4 players.
 
 ### Checking Your Game
 
@@ -453,6 +453,8 @@ Instead of building everything by hand, you can describe a game and let an AI bu
     - **Ask about every choice**: the AI asks about every point the game could be built differently (e.g. start the next hand automatically or with a button).
 
     Reply, or click `Generate now` to let it use the defaults.
+
+    For a new game or a new way to play, the AI first asks about the rules you gave (each question with a usual answer you can accept), then about what could happen that your rules don't say (a player who goes out while offering a card, two moves at the same time). It builds once you have answered, adds a test for a rule you settled when it can, and lists the cases it settled itself.
 4. **Read the Result**: The AI replies with:
     - **Cells**: what each grid cell is used for and who can see it
     - **How to Play**: which cards to move by hand and what each button does

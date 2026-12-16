@@ -278,4 +278,23 @@ public class OwnCardsTests
             c => c.Severity == CheckSeverityEnum.Tip && c.Message.Contains("no card in the deck is 0, Skip, Turn Around, Wild"));
         Assert.DoesNotContain(GameChecker.Check(Parse(Game())), c => c.Severity == CheckSeverityEnum.Error);
     }
+
+    [Fact]
+    public void The_standard_ranks_compare_with_any_number()
+    {
+        // v0.46: a game with the standard cards. "[Rank:here] <> 0" failed as "0 is not a choice of Rank", so a
+        // pick with it let no card be picked
+        var game = new TestGame("""
+            {"width": 2, "height": 1, "startingPosition": 0, "players": [{"id": -1, "role": "Seat 1"}],
+             "startingDeck": [{"value": 1, "suit": 1}, {"value": 12, "suit": 2}]}
+            """);
+        game.Place("Ace of Hearts", 0);
+        game.Place("Queen of Diamonds", 1);
+        Assert.True(game.Eval("[Rank:0] <> 0").AsBool());
+        Assert.False(game.Eval("[Rank:0] = 0").AsBool());
+        Assert.True(game.Eval("[Rank:0] = 1").AsBool());
+        Assert.True(game.Eval("[Rank:1] = Queen").AsBool());
+        Assert.True(game.Eval("[Rank:1] = 12 and [Rank:1] < 15").AsBool());
+        Assert.True(game.Eval("[Rank:1] > [Rank:0]").AsBool());
+    }
 }

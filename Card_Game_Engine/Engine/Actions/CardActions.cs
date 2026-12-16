@@ -83,7 +83,8 @@ public class MoveCardActionHandler : IActionHandler
             new()
             {
                 Id = (int)P.CardCount, Key = "cardCount", Display = "Card Count (default is 1)",
-                Description = "Number of cards to move (0 to move all), or a formula like [To Draw] " +
+                Description = "Number of cards to move to each cell (0 to move all; to several cells they are dealt out evenly), " +
+                              "or a formula like [To Draw] " +
                               "(a formula that gives 0 moves nothing)",
                 Default = "1",
             },
@@ -121,7 +122,8 @@ public class MoveCardActionHandler : IActionHandler
             new()
             {
                 Id = (int)P.VisibleTo, Key = "visibleTo", Display = "Visible To Players",
-                Description = "Players who can see the card after the action (hidden to others). Adds up with " +
+                Description = "Players who can see the card after the action (hidden to others): ids, names, me, or a " +
+                              "Player variable such as [Player]. Adds up with " +
                               "Visible To Teams; both replace Visibility.",
                 Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Players,
                 CannotBeUsedWith = new() { (int)P.Visibility },
@@ -230,9 +232,9 @@ public class MoveCardActionHandler : IActionHandler
                 context.Functions.MoveCards(new MoveCardAction(cards[i].Cell, null, toPosition, toPositions, 0,
                     (VisibilityOptionEnum)visibility!)
                 {
-                    VisibleTo = ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo)),
+                    VisibleTo = VariableActionParams.PlayerIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo), context.Room, context),
                     VisibleToTeams =
-                        ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams)),
+                        VariableActionParams.TeamIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams), context),
                     CardIds = cards.Skip(i).Take(j - i).Select(x => x.Card.Id).ToList(),
                 }, context.UserId);
                 i = j;
@@ -244,9 +246,9 @@ public class MoveCardActionHandler : IActionHandler
         var actionParams = new MoveCardAction(fromPosition, fromPositions, toPosition, toPositions,
             cardCount!.Value, (VisibilityOptionEnum)visibility!)
         {
-            VisibleTo = ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo)),
+            VisibleTo = VariableActionParams.PlayerIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo), context.Room, context),
             VisibleToTeams =
-                ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams)),
+                VariableActionParams.TeamIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams), context),
             Leave = RetrievalUtils.GetIntParameterValue(parameters, P.Leave, 0) ?? 0,
             // Only hand moves set the card (by id), so it isn't listed in the builder's parameters.
             CardId = RetrievalUtils.GetIntParameterValue(parameters, P.Card),

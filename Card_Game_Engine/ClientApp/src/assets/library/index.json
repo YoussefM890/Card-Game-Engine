@@ -114,8 +114,9 @@
     "id": "old-maid",
     "file": "old-maid.json",
     "title": "Old Maid",
-    "description": "Three players, one Queen too many. Pairs leave your hand by themselves; on your turn you draw a card, unseen, from the next player's hand. Whoever is left holding the last Queen is the Old Maid.",
+    "description": "Three or four players (the host picks in the lobby), one Queen too many. Throw your own pairs whenever you like: click a card, then another of the same rank. Press Ready, then take turns: the player before you offers one card face down (double-click it); take it, or any card from their hand instead (double-click it). You may reorder your hand to bluff. Whoever is left holding the last Queen loses one of their 5 lives; the first with no lives left is the Old Maid and everyone else wins.",
     "players": 3,
+    "playersMax": 4,
     "teams": 0,
     "tags": [
       "matching",
@@ -124,7 +125,8 @@
     ],
     "pictures": [
       "pictures/old-maid-1.webp",
-      "pictures/old-maid-2.webp"
+      "pictures/old-maid-2.webp",
+      "pictures/old-maid-3.webp"
     ],
     "added": "2026-12-03"
   },

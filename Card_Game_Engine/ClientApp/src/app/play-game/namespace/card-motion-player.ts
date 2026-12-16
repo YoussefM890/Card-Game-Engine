@@ -259,10 +259,17 @@ export class CardMotionPlayer {
       const old = this.before.get(motion.from);
       if (!old?.length) continue;
       const cards = this.flyingCards(motion);
-      // The card itself when the viewer can name it, else one that left, else a face-down one (they look alike).
-      // A card found none of these ways came and went within this update: it flies from the cell's top place.
-      const list = cards.map(card => {
+      // The card itself when the viewer could name it there, else the place the server says it lay at, else one
+      // that left, else a face-down one (they look alike). A card found none of these ways came and went within
+      // this update: it flies from the cell's top place.
+      const places = motion.places?.length === cards.length ? motion.places : null;
+      const list = cards.map((card, i) => {
+        // The card the server says was taken from place N (0 = top, as `old` is ordered) flies from that very
+        // place: a card back, and also a card the viewer names only where it lands (a card taken face down from
+        // someone's hand into one's own), unless that place showed another card.
+        const placed = places ? old[places[i]] : undefined;
         const from = (card?.id ? old.find(c => !c.used && c.id === card.id) : undefined)
+          ?? (placed && !placed.used && (!placed.id || !card?.id || placed.id === card.id) ? placed : undefined)
           ?? old.find(c => !c.used && c.id && gone.get(motion.from)!.has(c.id))
           ?? old.find(c => !c.used && !c.id);
         if (!from) return null;

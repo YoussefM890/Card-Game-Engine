@@ -341,6 +341,35 @@ public class CellLayoutTests
     }
 
     [Fact]
+    public void A_move_tells_every_viewer_the_place_each_card_had_in_the_cell_it_left()
+    {
+        var game = Started();
+        // Hand from the top: 8 of Spades (0), 7 of Hearts (1), 6 of Spades (2), 5 of Hearts (3)
+        game.Room.RuleService.ProcessActions(new List<Card_Game_Engine.Models.Global.Classes.Action>
+            { BotService.HandMove(0, 3, 1, IdOf(game, "6 of Spades")) }, null);
+        foreach (var seat in new[] { -1, -2 })
+        {
+            var motion = Assert.Single(game.Room.GetTransferMotions(BotSeat.UserIdFor(seat)));
+            Assert.Equal(new[] { 2 }, motion.Places);
+        }
+    }
+
+    [Fact]
+    public void A_picked_card_hidden_where_it_was_tells_its_place_also_to_who_sees_it_land()
+    {
+        // As a pick moves it (by card id): Seat 2 couldn't see the 7 of Hearts in Seat 1's hand, sees it land face
+        // up on the discard, and the board still has to fly it from place 1 of the hand, not from the top.
+        var game = Started();
+        new Card_Game_Engine.Functions.ActionFunctions(game.Room).MoveCards(
+            new Card_Game_Engine.Models.Global.Classes.Actions.MoveCardAction(0, null, 3, null, 0,
+                Card_Game_Engine.Models.Global.Enums.ParameterOptions.ActionOptions.VisibilityOptionEnum.Cell)
+            { CardIds = new List<int> { IdOf(game, "7 of Hearts") } });
+        var theirs = Assert.Single(game.Room.GetTransferMotions(BotSeat.UserIdFor(-2)));
+        Assert.Equal(IdOf(game, "7 of Hearts"), theirs.Card?.Id);
+        Assert.Equal(new[] { 1 }, theirs.Places);
+    }
+
+    [Fact]
     public void A_scattered_pile_sends_every_card()
     {
         Assert.Equal(CellLayouts.MaxShown, CellLayouts.ShownCount(CellLayoutEnum.Scatter));

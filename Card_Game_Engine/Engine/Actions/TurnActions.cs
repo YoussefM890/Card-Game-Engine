@@ -73,7 +73,9 @@ public class AdvanceVariableAction : IActionHandler
                 return Step(ids, current, steps, $"{def.Name} has no choices.");
 
             case VariableTypeEnum.Player:
-                return Step(PlayerOrder(action, context), current, steps, "There are no players to move to.");
+                var order = PlayerOrder(action, context);
+                var seating = context.Room.Players.Select(p => p.Id.ToString()).ToList();
+                return StepPlayer(order, seating, current, steps);
 
             default:
                 throw new ArgumentException($"Advance Variable: {def.Name} is a {def.Type}; use Number, Choice or Player.");
@@ -92,6 +94,27 @@ public class AdvanceVariableAction : IActionHandler
             throw new ArgumentException("Advance Variable: the Order must be a game Player list variable.");
         return (room.VariableValues.Get(order.Id, VariableStore.GameOwner) ?? "")
             .Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
+    }
+
+    /// <summary>
+    /// The player <paramref name="steps"/> after <paramref name="current"/> in the order. v0.46: a player who is no
+    /// longer in it (just went out of the round, taken out of Turn order) hands on to the next player after their
+    /// seat who still is, not to the first of the list.
+    /// </summary>
+    private static string StepPlayer(List<string> order, List<string> seating, string current, int steps)
+    {
+        var at = seating.IndexOf(current);
+        if (order.Count == 0 || order.Contains(current) || at < 0 || steps == 0)
+            return Step(order, current, steps, "There are no players to move to.");
+
+        var direction = steps < 0 ? -1 : 1;
+        for (var i = 1; i <= seating.Count; i++)
+        {
+            var next = seating[((at + direction * i) % seating.Count + seating.Count) % seating.Count];
+            if (order.Contains(next)) return steps == direction ? next : Step(order, next, steps - direction, "");
+        }
+
+        return order[0];
     }
 
     /// <summary>The item <paramref name="steps"/> after <paramref name="current"/>, wrapping around.</summary>

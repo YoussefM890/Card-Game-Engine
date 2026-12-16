@@ -713,7 +713,7 @@ public class Room
                     ? landed.Card
                     : CardTransfer.FaceDown()).ToList();
             motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, motion.Count, card,
-                motion.Seconds, cards));
+                motion.Seconds, cards, Places: motion.Places.Count > 0 ? motion.Places : null));
         }
 
         return motions;

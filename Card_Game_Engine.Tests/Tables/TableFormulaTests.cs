@@ -70,6 +70,16 @@ public class TableFormulaTests
         Assert.Throws<ExpressionException>(() => game.Eval(formula, me)).Message;
 
     [Fact]
+    public void Two_columns_count_together_in_one_formula()
+    {
+        // v0.46, for the AI guide: Opus typed eight cell numbers for "every hand and every spot" instead
+        var game = NewGame();
+        Assert.Equal(4, game.Eval("cards([Hand], [Spot])").AsNumber());
+        Assert.Equal(game.Eval("cards(0, 1, 2, 4, 5, 6)").AsNumber(), game.Eval("cards([Hand], [Spot])").AsNumber());
+        Assert.Equal(2, game.Eval("cards([Hand:me], [Spot:me])", me: -2).AsNumber());
+    }
+
+    [Fact]
     public void A_row_is_found_by_its_key_like_a_players_variable()
     {
         var game = NewGame();

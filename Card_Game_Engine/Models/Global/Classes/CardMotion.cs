@@ -19,14 +19,15 @@ public enum CardMotionKindEnum
 /// <summary>
 /// Something that happened to the cards, as one viewer may see it. Step is the action that did it (every action a
 /// rule chain runs is one step; the board plays steps one after another). Move: Count cards went from cell From to
-/// cell To; Card is the card that landed on top when this viewer could see it there at that moment, else null (the
+/// cell To (Places: where in From each one lay, 0 = top, in landing order, so a card back flies from its own place); Card is the card that landed on top when this viewer could see it there at that moment, else null (the
 /// board animates a card back, so nothing hidden is told). Shuffle: the cards at From were shuffled. Pause: wait
 /// Seconds. Cards: when To is a spread-out cell (fan, row, scatter, ...), every card of the move in the order it
 /// landed, each face up or face down for this viewer by the same rule (the board shows those cards anyway), so
 /// each one can fly to its own place in the layout.
 /// </summary>
 public record CardMotion(CardMotionKindEnum Kind, int Step, int From, int? To, int Count, CardTransfer? Card,
-    double Seconds = 0, List<CardTransfer>? Cards = null, int? Index = null, bool? FaceUp = null);
+    double Seconds = 0, List<CardTransfer>? Cards = null, int? Index = null, bool? FaceUp = null,
+    List<int>? Places = null);
 
 /// <summary>A move, shuffle or pause as the engine did it (server side only).</summary>
 public class RecordedMotion
@@ -40,6 +41,9 @@ public class RecordedMotion
 
     /// <summary>Flip: the card's place in its cell (0 = top), and who saw it face up before it was turned.</summary>
     public int Index { get; init; }
+
+    /// <summary>Move: the place (0 = top) each moved card had in cell From, in the order they landed (-1 = unknown).</summary>
+    public List<int> Places { get; init; } = new();
 
     public HashSet<int> SeenBefore { get; init; } = new();
     public bool SeenBeforeBySpectators { get; init; }

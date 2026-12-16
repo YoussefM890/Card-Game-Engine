@@ -15,10 +15,11 @@ import {MyGamesService} from "../../shared/services/my-games.service";
 import {AiChatService, AiMessage, AiProvider, OWN_AI} from "./ai-chat.service";
 import {RequestParts, changesOnly, extractBrief, sameFindings, variantNameIn, wasCut, withoutBrief} from "./ai-context";
 import {AiWayService} from "./ai-way.service";
-import {CHANGE_FIX_ENDING, WAY_FIX_ENDING, WAY_FIX_LEAD, WAY_LEAD, WayWork, withIds, MAX_FIXES} from "./ai-way";
+import {CHANGE_FIX_ENDING, WAY_FIX_ENDING, WAY_FIX_LEAD, WAY_LEAD, WayWork, withIds, MAX_FIXES, endsAsking} from "./ai-way";
 import {LibraryService} from "../../shared/services/library.service";
 import {AiGameService, GameProof} from "./ai-game.service";
 import {applyGameToForm, extractJsonBlock} from "../import-rules/game-json";
+import {WhatIfCase, lastJsonBlock, questionsOf, settledRules, whatIfCases} from "./what-if";
 import {withoutPictures} from "../namespace/classes/card-pictures";
 import {GameVariantsService} from "../../shared/services/game-variants.service";
 import {CatalogService, dropDefaultParameters} from "../../shared/services/catalog.service";
@@ -204,6 +205,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
 
   /** The chosen AI as shown on its chip. */
   choiceLabel(): string {
+    if (!this.chat.providers.length) return 'Loading…'; // the server lists its AIs and models slowly the first time
     return this.chat.providers.flatMap(p => this.chat.choicesOf(p)).find(c => c.key === this.chat.choice)?.label ?? 'AI';
   }
 
@@ -212,7 +214,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
   }
 
   pickChoice(key: string) {
-    this.chat.choice = key;
+    this.chat.setChoice(key);
     this.onChoiceChange();
   }
 
@@ -226,8 +228,18 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
     el.style.overflowY = el.scrollHeight > max ? 'auto' : 'hidden';
   }
 
-  async send(text = this.draft, phase: 'gathering' | 'generating' = 'gathering', parts: RequestParts = {}, described = false) {
+  async send(text = this.draft, phase: 'gathering' | 'generating' = 'gathering', parts: RequestParts = {}, described = false,
+             display?: string, settled = false) {
     if (!text.trim() || this.chat.busy || this.preparing) return;
+    // v0.46: the AI asked about the game's facts or its "what if" cases: this is the answer
+    if (this.whatIf && !settled) {
+      this.draft = '';
+      setTimeout(() => this.autoGrow());
+      this.followBottom = true;
+      await this.answerWhatIf(text);
+      return;
+    }
+    const callerParts = parts;
     this.preparing = true;
     this.draft = '';
     this.wayNote = '';
@@ -260,8 +272,16 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
         }
         parts = {...parts, game, about: current.about};
       }
+      // v0.46: a new request first goes through the "what if" table (the facts, then the cases); the build comes after
+      if (!settled && this.whatIfFits(parts)) {
+        this.whatIf = {request: text.trim(), parts: callerParts, game: parts.game ?? this.newestChatGame(), about: parts.about,
+          way, step: 'facts', qa: [], facts: null, cases: [], verdicts: null, asked: ''};
+        this.preparing = false;
+        await this.runWhatIf(text.trim());
+        return;
+      }
       if (way && !parts.lead) parts = {...parts, lead: WAY_LEAD};
-      const sent = this.chat.send(text, () => this.refresh(), phase, parts);
+      const sent = this.chat.send(text, () => this.refresh(), phase, parts, display);
       const reply = this.chat.messages[this.chat.messages.length - 1];
       if (current && reply?.role === 'assistant') {
         this.chat.bases.set(reply, {game: current.file, fromBuilder: current.fromBuilder, variantOpen: current.variantOpen});
@@ -270,9 +290,100 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
       this.preparing = false;
       await sent;
       if (reply) await this.ways.afterReply(reply, () => this.refresh());
+      // v0.46: the AI answered a way to play with questions (words, with or without a plan): the user's answer goes on with
+      // the same way to play, so the switch stays on for it
+      if (way && reply && !reply.error && !reply.cut && (!this.way(reply) || endsAsking(reply.content, this.ways.work(reply)))) {
+        this.wayMode = true;
+        this.refresh();
+      }
     } finally {
       this.preparing = false;
     }
+  }
+
+  // ---- The "what if" table (v0.46) ----
+
+  /** The request being gone through before it is built, while the AI's questions wait for the user. */
+  private whatIf: {
+    request: string, parts: RequestParts, game?: string, about?: string, way: boolean, step: 'facts' | 'settle',
+    qa: string[], facts: any, cases: WhatIfCase[], verdicts: any, asked: string,
+  } | null = null;
+
+  /** A request that starts something (not a fix, not an answer to the AI's questions) goes through the table first. */
+  private whatIfFits(parts: RequestParts): boolean {
+    if (this.chat.usingOwnAi || parts.mistakes !== undefined || parts.variant || parts.changes) return false;
+    const last = [...this.chat.messages].reverse().find(m => m.role === 'assistant' && !m.whatIf && !m.error);
+    return !last || /```json/.test(last.content);
+  }
+
+  /** The newest game written in this chat (a change to it says which game it changes). */
+  private newestChatGame(): string | undefined {
+    const last = [...this.chat.messages].reverse().find(m => m.role === 'assistant' && !m.whatIf && this.gameJson(m));
+    return last ? this.gameJson(last) ?? undefined : undefined;
+  }
+
+  private whatIfRequest(): string {
+    const run = this.whatIf!;
+    const parts: string[] = [];
+    if (run.about) parts.push(`# ABOUT THE CURRENT GAME\n\n${run.about}`);
+    if (run.game) parts.push('# CURRENT GAME\n\n```json\n' + run.game + '\n```');
+    parts.push(`# REQUEST\n\n${run.request}`);
+    if (run.qa.length) parts.push(`# QUESTIONS AND ANSWERS SO FAR\n\n${run.qa.join('\n\n')}`);
+    if (run.step === 'settle') {
+      parts.push('# THE FACTS\n\n```json\n' + JSON.stringify(run.facts) + '\n```');
+      parts.push(`# THE CASES\n\n${run.cases.map(c => `${c.id}. ${c.case}`).join('\n')}`);
+    }
+    return parts.join('\n\n');
+  }
+
+  /** One step of the table; it stops while its questions wait for the user, else goes on to the next. */
+  private async runWhatIf(shown: string) {
+    const run = this.whatIf;
+    if (!run) return;
+    const raw = await this.chat.step(shown, this.whatIfRequest(), () => this.refresh(), run.step);
+    if (!raw) {
+      this.whatIf = null; // the step failed (its message says why): the next request starts again
+      return;
+    }
+    const data = lastJsonBlock(raw);
+    if (run.step === 'facts' && data) run.facts = data;
+    if (run.step === 'settle' && data) run.verdicts = data;
+    run.asked = questionsOf(raw);
+    if (run.asked && /\?/.test(run.asked)) {
+      this.refresh();
+      return;
+    }
+    if (run.step === 'facts') {
+      run.cases = whatIfCases(run.facts ?? {});
+      run.step = 'settle';
+      run.asked = '';
+      return this.runWhatIf('');
+    }
+    return this.buildSettled();
+  }
+
+  private async answerWhatIf(text: string) {
+    const run = this.whatIf!;
+    run.qa.push(`Asked:\n${run.asked}\n\nThe user answered:\n${text.trim()}`);
+    await this.runWhatIf(text.trim());
+  }
+
+  /** Everything is settled: the request is built as usual, carrying the facts and every case's answer. */
+  private async buildSettled() {
+    const run = this.whatIf!;
+    this.whatIf = null;
+    const text = `${run.request}\n\n# RULES SETTLED WITH THE USER\n\n${settledRules(run.facts ?? {}, run.cases, run.verdicts)}` +
+      (run.qa.length ? `\n\nThe questions and answers:\n\n${run.qa.join('\n\n')}` : '') +
+      '\n\nEverything above is settled with the user: build it now, without asking again. Remove or change every part of the ' +
+      'current game (rules, permissions, buttons, tests) that the settled rules no longer allow ("noLongerHolds"). If something is still ' +
+      'truly open, choose the usual answer. Where a settled case can be checked by a formula (always, never, or at ' +
+      'the end of a game), add it to the game\'s tests. End your reply with a short list "Cases I settled myself:" ' +
+      '(only what nobody settled above; "none" if nothing).' +
+      (run.game ? ' Reply in the form asked for the current game: a way to play is the ```json block with "variantName" and its ' +
+        '"changes", a change only its "changes". For a way to play, when writing it whole is clearly easier than ' +
+        'changing, the whole game with "variantName" is accepted too: the app works out what differs.' : '');
+    this.wayMode = run.way;
+    await this.send(text, 'generating', run.parts, true, 'Build it with what we settled.', true);
   }
 
   // ---- A game without a description ----
@@ -437,6 +548,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
     if (message.cut === 'length') return 'The model reached the longest reply it can write before the way to play was whole.';
     if (message.cut === 'broken') return 'The connection to the server broke before the way to play was whole (a server restart does that).';
     if (wasCut(message.content)) return 'The reply ended in the middle of the way to play. The app can\'t tell why: the model\'s length limit, or the AI program stopping early.';
+    if (endsAsking(message.content, work)) return 'The AI is asking before it builds: answer it below (Adding a way to play stays on).';
     return 'The AI wrote a plan but not the way to play itself.';
   }
 
@@ -596,6 +708,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
 
   newConversation() {
     this.chat.reset();
+    this.whatIf = null;
     this.openJson.clear();
     this.loadErrors.clear();
     this.analysis.clear();
@@ -609,16 +722,48 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
     this.chat.about = this.builderHasGame ? 'this' : 'new';
   }
 
-  /** The chat text without the JSON block (the block is shown as a card instead). */
+  /**
+   * The words of a reply the chat shows: only what the app uses. A reply that holds a game brief starts there:
+   * what a model wrote before it (its planning, "wait, let me think about the grid...") is left out, and the JSON
+   * block is a card of its own. While the reply is still coming, nothing is shown before the brief (the
+   * "working" line with its timer stands in), so the reasoning is never seen even for a moment. A reply with no
+   * brief (questions, an answer about the game) shows whole once it is complete.
+   */
   displayText(message: AiMessage): string {
     if (message.role === 'user') return message.content;
-    const content = withoutBrief(message.shown ?? message.content); // the brief is shown as a card of its own
+    let content = message.shown ?? message.content;
+    // A way to play or a change is shown as its card and steps: no planning, Cells table or "How to play" around it
+    if (message.shown === undefined && message.handoff === undefined && this.isCardReply(message)) {
+      if (message.streaming) return '';
+      const prose = content.replace(/```[\s\S]*?(```|$)/g, '');
+      const settled = prose.search(/(\*\*)?Cases I settled myself/i);
+      return settled >= 0 ? prose.slice(settled).trim() : '';
+    }
+    if (message.shown === undefined || !message.streaming) {
+      const brief = content.search(/```brief[ \t]*\r?\n/);
+      // Notes before the brief are the AI's own working: dropped, unless they ask the person something
+      if (brief > 0 && !/^\s*(\*\*)?\d+[.)].*\?/m.test(content.slice(0, brief))) content = content.slice(brief);
+      else if (brief < 0 && message.streaming) return '';
+    }
+    content = withoutBrief(content); // the brief is shown as a card of its own
     const fence = content.search(/```(?:json)?\s*\n\s*\{/);
     if (fence < 0) return content.trim();
     const before = content.slice(0, fence);
     const closing = content.indexOf('```', fence + 3);
     const after = closing >= 0 ? content.slice(closing + 3) : '';
     return (before + after).trim();
+  }
+
+  /** A reply whose answer is a way to play or a change of the builder's game (its card says it all). */
+  private isCardReply(message: AiMessage): boolean {
+    const c = message.content;
+    if (/```(?:plan|commands)\b/.test(c) || /"variantName"\s*:|"changes"\s*:/.test(c)) return true;
+    return !message.streaming && !!this.way(message);
+  }
+
+  /** Something of the reply is on screen (words, the brief card or the "writing the game" line). */
+  showsAnything(message: AiMessage): boolean {
+    return !!this.displayText(message) || !!this.brief(message) || this.isWritingGame(message);
   }
 
   /** The game brief of a reply, as lines: a label in front ("A turn") and what it says. */
@@ -862,6 +1007,10 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
   copyJson(message: AiMessage) {
     const json = this.gameJson(message);
     if (json) navigator.clipboard?.writeText(json);
+  }
+
+  copyText(text: string) {
+    navigator.clipboard?.writeText(text);
   }
 
   // Follow new text only while the user is at the bottom; scrolling up to read stops following,

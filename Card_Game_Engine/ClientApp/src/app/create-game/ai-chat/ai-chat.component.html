@@ -25,7 +25,7 @@
       <div class="message" [class.user]="message.role === 'user'" [class.assistant]="message.role === 'assistant'">
         <div class="bubble">
           @if (message.role === 'user') {
-            <div class="user-text">{{ message.content }}</div>
+            <div class="user-text">{{ message.display ?? message.content }}</div>
           } @else {
             @if (brief(message); as lines) {
               <div class="brief-card selectable">
@@ -85,16 +85,12 @@
                 </div>
               </div>
             }
-            @if (message.streaming && !message.content && message.handoff === undefined) {
-              @if (message.thinkingSince) {
-                <div class="thinking">
-                  <mat-icon class="spin">autorenew</mat-icon>
-                  Thinking… {{ elapsed(message.thinkingSince) }}
-                  <span class="thinking-hint">Designing a full game can take a few minutes.</span>
-                </div>
-              } @else {
-                <div class="typing"><span></span><span></span><span></span></div>
-              }
+            @if (message.streaming && message.handoff === undefined && !showsAnything(message)) {
+              <div class="thinking">
+                <mat-icon class="spin">autorenew</mat-icon>
+                Working on it…
+                <span class="thinking-hint">Designing a full game can take a few minutes.</span>
+              </div>
             }
             @if (isWritingGame(message)) {
               <div class="writing-game">
@@ -251,13 +247,18 @@
                         Ask again
                       </button>
                     }
-                    <button (click)="toggleJson(message)" mat-button>
-                      <mat-icon>code</mat-icon>
-                      {{ openJson.has(message) ? 'Hide' : 'View' }} JSON
-                    </button>
+                    @if (gameJson(message); as json) {
+                      <button (click)="toggleJson(message)" mat-button>
+                        <mat-icon>code</mat-icon>
+                        {{ openJson.has(message) ? 'Hide' : 'View' }} JSON
+                      </button>
+                      <button (click)="copyText(json)" mat-icon-button matTooltip="Copy JSON">
+                        <mat-icon>content_copy</mat-icon>
+                      </button>
+                    }
                   </div>
-                  @if (openJson.has(message)) {
-                    <pre class="json-view">{{ gameJson(message) }}</pre>
+                  @if (openJson.has(message) && gameJson(message); as json) {
+                    <pre class="json-view">{{ json }}</pre>
                   }
                 }
               </div>
@@ -362,6 +363,9 @@
                 <span>{{ message.error }}</span>
               </div>
             }
+            @if (message.streaming && message.workingSince && message.handoff === undefined) {
+              <div class="work-timer" title="How long the AI has been working on this reply">{{ elapsed(message.workingSince) }}</div>
+            }
           }
         </div>
       </div>
@@ -429,7 +433,7 @@
         <button (click)="chat.about = 'new'" [class.picked]="chat.about === 'new'" mat-menu-item type="button">A new game</button>
       </mat-menu>
     }
-    <button [matMenuTriggerFor]="aiMenu" [disabled]="chat.busy" aria-label="Which AI answers" class="chip" type="button">
+    <button [matMenuTriggerFor]="aiMenu" [disabled]="chat.busy || !chat.providers.length" aria-label="Which AI answers" class="chip" type="button">
       <span class="chip-text">{{ choiceLabel() }}</span>
       <mat-icon>arrow_drop_down</mat-icon>
     </button>
@@ -469,13 +473,15 @@
     <span class="flex-spacer"></span>
     <span class="key-hint">Enter sends · Shift+Enter new line</span>
     @if (chat.messages.length > 0) {
-      <button (click)="generateNow()" [disabled]="chat.busy" mat-button>
+      <button (click)="generateNow()" [disabled]="chat.busy" aria-label="Generate now" class="tool-btn" mat-button
+              title="Generate now">
         <mat-icon>bolt</mat-icon>
-        Generate now
+        <span class="tool-text">Generate now</span>
       </button>
-      <button (click)="newConversation()" [disabled]="chat.busy" mat-button>
+      <button (click)="newConversation()" [disabled]="chat.busy" aria-label="New chat" class="tool-btn" mat-button
+              title="New chat">
         <mat-icon>restart_alt</mat-icon>
-        New chat
+        <span class="tool-text">New chat</span>
       </button>
     }
   </div>

@@ -28,6 +28,9 @@ public class ActionFunctions
         List<Card> movedCards = new();
         // Where each moved card came from, to report the moves for the board's animation.
         Dictionary<Card, int> origins = new(ReferenceEqualityComparer.Instance);
+        // The place each moved card had in its source cell (0 = top) before anything left, so the board flies a
+        // face-down card from the very place it was taken from.
+        Dictionary<Card, int> places = new(ReferenceEqualityComparer.Instance);
 
         // Get the player ID of the user who invoked this action (for Private visibility)
         int? currentPlayerId = userId != null ? _room.GetPlayerIdForUser(userId) : null;
@@ -36,10 +39,12 @@ public class ActionFunctions
         {
             // The cards of a pick: exactly those that still lie in this cell, in the order they were picked.
             var fromGridItem = _grid[fromPositions[0]];
+            var untouched = fromGridItem.Cards.ToList();
             foreach (var id in cardIds)
             {
                 var card = fromGridItem.Cards.FirstOrDefault(c => c.Id == id);
                 if (card == null) continue;
+                places[card] = untouched.FindIndex(c => ReferenceEquals(c, card));
                 fromGridItem.Cards.Remove(card);
                 origins[card] = fromPositions[0];
                 movedCards.Add(card);
@@ -53,6 +58,7 @@ public class ActionFunctions
             var fromGridItem = _grid[fromPositions[0]];
             var card = fromGridItem.Cards.FirstOrDefault(c => c.Id == cardId)
                        ?? throw new ArgumentException($"Card {cardId} is not at {fromPositions[0]}.");
+            places[card] = fromGridItem.Cards.FindIndex(c => ReferenceEquals(c, card));
             fromGridItem.Cards.Remove(card);
             origins[card] = fromPositions[0];
             movedCards.Add(card);
@@ -85,8 +91,10 @@ public class ActionFunctions
                 }
 
                 var taken = candidates.Take(cardsToMove).ToList();
+                var untouched = fromGridItem.Cards.ToList();
                 foreach (var card in taken)
                 {
+                    places[card] = untouched.FindIndex(c => ReferenceEquals(c, card));
                     origins[card] = fromPosition;
                     fromGridItem.Cards.Remove(card);
                 }
@@ -97,6 +105,12 @@ public class ActionFunctions
         // Reverse the order to keep the entered positions order
         movedCards.Reverse();
 
+        // v0.46: every card (count 0) to several cells deals them out evenly, in the cells' order (the first cells
+        // get one more when they don't share out evenly), as anyone means by "deal all the cards to the hands".
+        // Before, the first cell got them all.
+        var dealOut = action.CardCount == 0 && toPositions.Count > 1 && action.CardIds == null && action.CardId == null;
+        var cellsLeft = toPositions.Count;
+
         foreach (var toPosition in toPositions)
         {
             if (movedCards.Count == 0)
@@ -106,7 +120,10 @@ public class ActionFunctions
             }
 
             var toGridItem = _grid[toPosition];
-            int requestedCount = action.CardCount * fromPositions.Count;
+            int requestedCount = dealOut
+                ? (movedCards.Count + cellsLeft - 1) / cellsLeft // this cell's fair part of what is left
+                : action.CardCount * fromPositions.Count;
+            cellsLeft--;
             int cardsToMove = requestedCount == 0
                 ? movedCards.Count
                 : Math.Min(movedCards.Count, requestedCount);
@@ -139,6 +156,7 @@ public class ActionFunctions
                 {
                     Kind = CardMotionKindEnum.Move, Step = _room.MotionStep, From = group.Key, To = toPosition,
                     Count = group.Count(),
+                    Places = group.Select(c => places.TryGetValue(c, out var place) ? place : -1).ToList(),
                     TopCard = landsOnTop ? CardTransfer.Of(top!) : null,
                     SeenBy = landsOnTop ? _room.PlayersWhoSee(top!, toGridItem) : new(),
                     SeenBySpectators = landsOnTop && _room.CanSee(top!, toGridItem, null),

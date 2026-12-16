@@ -1,6 +1,7 @@
 import {Injectable, NgZone, inject} from '@angular/core';
 import {ConfigService} from "../../shared/services/config.service";
 import {RequestParts, requestFor} from "./ai-context";
+import {questionsOf} from "./what-if";
 
 export type AiRole = 'user' | 'assistant';
 
@@ -37,6 +38,8 @@ export interface AiMessage {
   streaming?: boolean;
   /** When the model started thinking (no text yet); used to show a live timer. */
   thinkingSince?: number;
+  /** When the AI began working on this reply (kept over hidden fix rounds); shown as a small timer while it works. */
+  workingSince?: number;
   /**
    * "Use your own AI": the text to copy into the user's own chat. The message waits for the reply to be
    * pasted back (then it becomes a normal reply: questions, game card, checker).
@@ -51,11 +54,21 @@ export interface AiMessage {
   rounds?: string[];
   /** The words the chat keeps showing while the AI corrects its work in hidden rounds: its answer before the first fix. */
   shown?: string;
+  /**
+   * v0.46, the "what if" table: a step before the build (the facts, then the cases). Only its questions are shown
+   * (`content`); the whole answer with its JSON is `raw`. These turns are never sent with a later request.
+   */
+  whatIf?: 'facts' | 'settle';
+  raw?: string;
+  /** A user message shown shorter than what it says to the AI (the build request after the "what if" table). */
+  display?: string;
 }
 
 /** The choice that has no server AI: the user copies the prompt into their own chat and pastes the reply. */
 export const OWN_AI = 'own';
 const KEYS_STORAGE = 'cge.aiKeys';
+const CHOICE_STORAGE = 'cge.aiChoice';
+const PROVIDERS_STORAGE = 'cge.aiProviders';
 
 /**
  * Holds the AI game-design conversation (kept while the app is open, so closing the
@@ -91,6 +104,24 @@ export class AiChatService {
   private ownStarted = false;
   private abort?: AbortController;
   private providersLoaded?: Promise<void>;
+
+  constructor() {
+    // The last list the server gave and the last pick are kept, so the chip is right at once on the next visit
+    // (the server takes seconds to list its models); the fresh list replaces it when it arrives.
+    try {
+      const list: AiProvider[] = JSON.parse(localStorage.getItem(PROVIDERS_STORAGE) ?? '[]');
+      if (Array.isArray(list) && list.length) {
+        this.providers = [...list, {id: OWN_AI, label: 'Use your own AI (copy & paste)', models: []}];
+        this.pickUsableChoice();
+      }
+    } catch { /* no cached list */ }
+  }
+
+  /** Picks an AI and remembers it for the next visit. */
+  setChoice(key: string) {
+    this.choice = key;
+    try { localStorage.setItem(CHOICE_STORAGE, key); } catch { /* storage full or blocked */ }
+  }
 
   private get apiBase(): string {
     // Same origin: the backend serves the app, and the dev server (ng serve, any port) forwards /api to it.
@@ -148,6 +179,7 @@ export class AiChatService {
       .then(r => r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${r.statusText}`)))
       .then((list: AiProvider[]) => this.zone.run(() => {
         this.providers = [...list, {id: OWN_AI, label: 'Use your own AI (copy & paste)', models: []}];
+        try { localStorage.setItem(PROVIDERS_STORAGE, JSON.stringify(list)); } catch { /* storage full or blocked */ }
         this.pickUsableChoice();
       }))
       .catch(() => {
@@ -156,8 +188,18 @@ export class AiChatService {
     return this.providersLoaded;
   }
 
-  /** Keeps the choice if it can answer; otherwise the first provider that can (at worst, Use your own AI). */
+  /**
+   * Keeps the choice if it can answer; otherwise the one remembered from last time if it is still offered and can
+   * answer; otherwise the first provider that can (at worst, Use your own AI).
+   */
   pickUsableChoice() {
+    const usableKey = (key: string | null) => {
+      const found = key ? this.providers.map(p => ({p, c: this.choicesOf(p).find(c => c.key === key)})).find(x => x.c) : undefined;
+      return found && this.usable(found.p) ? key : null;
+    };
+    if (usableKey(this.choice)) return;
+    const remembered = usableKey(localStorage.getItem(CHOICE_STORAGE));
+    if (remembered) { this.choice = remembered; return; }
     const current = this.providers.find(p => p.id === this.selected?.provider);
     if (current && this.usable(current)) return;
     const first = this.providers.find(p => this.usable(p))!;
@@ -219,12 +261,12 @@ export class AiChatService {
    * The AI is sent the least that says everything (ai-context.ts), not the whole chat.
    * @param parts What the request carries besides the chat (ai-context.ts): the builder's game, mistakes to avoid.
    */
-  async send(text: string, onUpdate: () => void, phase: 'gathering' | 'generating' = 'gathering', parts: RequestParts = {}) {
+  async send(text: string, onUpdate: () => void, phase: 'gathering' | 'generating' = 'gathering', parts: RequestParts = {}, display?: string) {
     if (this.busy || !text.trim()) return;
     this.busy = true;
 
-    this.messages.push({role: 'user', content: text.trim()});
-    const reply: AiMessage = {role: 'assistant', content: '', streaming: true};
+    this.messages.push({role: 'user', content: text.trim(), display});
+    const reply: AiMessage = {role: 'assistant', content: '', streaming: true, workingSince: Date.now()};
     this.messages.push(reply);
     onUpdate();
     await this.stream(reply, text, onUpdate, phase, parts);
@@ -246,14 +288,43 @@ export class AiChatService {
     reply.cut = undefined;
     reply.streaming = true;
     reply.thinkingSince = undefined;
+    reply.workingSince ??= Date.now();
     onUpdate();
     await this.stream(reply, asked.content, onUpdate, 'generating', parts);
   }
 
-  /** Streams the AI's answer to the user message in front of `reply` into it. */
-  private async stream(reply: AiMessage, text: string, onUpdate: () => void, phase: 'gathering' | 'generating', parts: RequestParts) {
+  /**
+   * v0.46: one step of the "what if" table. `shown` is what the user typed (or a line saying what happens), `request`
+   * the whole message the AI gets; the server answers with the step's own short instructions (no guide). Only the
+   * reply's questions are shown; returns the whole reply ('' when it failed).
+   */
+  async step(shown: string, request: string, onUpdate: () => void, step: 'facts' | 'settle'): Promise<string> {
+    if (this.busy) return '';
+    this.busy = true;
+    if (shown) this.messages.push({role: 'user', content: shown, whatIf: step});
+    const reply: AiMessage = {role: 'assistant', content: '', streaming: true, whatIf: step, workingSince: Date.now(),
+      shown: step === 'facts' ? 'Reading the rules…' : 'Going through what could happen…'};
+    this.messages.push(reply);
+    onUpdate();
+    await this.stream(reply, request, onUpdate, step, {}, [{role: 'user', content: request}]);
+    const raw = reply.error ? '' : reply.content;
+    this.zone.run(() => {
+      reply.raw = raw;
+      reply.content = reply.error ? reply.content : questionsOf(raw);
+      reply.shown = undefined;
+      // No questions this round: nothing to show (an empty bubble stayed in the chat)
+      if (!reply.error && !reply.content.trim()) this.messages.splice(this.messages.indexOf(reply), 1);
+      onUpdate();
+    });
+    return raw;
+  }
+
+  /** Streams the AI's answer to the user message in front of `reply` into it (or to `messages` when given). */
+  private async stream(reply: AiMessage, text: string, onUpdate: () => void, phase: 'gathering' | 'generating' | 'facts' | 'settle',
+                       parts: RequestParts, messages?: { role: string, content: string }[]) {
+    // The "what if" steps are not part of the chat a later request carries: the build gets what they settled
     const history = this.messages.slice(0, this.messages.indexOf(reply))
-      .filter(m => !m.error && m.content)
+      .filter(m => !m.error && m.content && !m.whatIf)
       .map(m => ({role: m.role, content: m.content}));
 
     this.abort = new AbortController();
@@ -270,7 +341,7 @@ export class AiChatService {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
-          messages: requestFor(history, parts), provider: choice.provider, model: choice.model, phase, askMode: this.askMode,
+          messages: messages ?? requestFor(history, parts), provider: choice.provider, model: choice.model, phase, askMode: this.askMode,
           apiKey: this.keyFor(choice.provider) || undefined,
         }),
         signal: this.abort.signal,

@@ -105,7 +105,9 @@ public static class VariableValues
         string Role(string id) => players.FirstOrDefault(p => p.Id.ToString() == id)?.Role ?? id;
         return def.Type switch
         {
-            VariableTypeEnum.Boolean => value == "true" ? "Yes" : "No",
+            // Written words too ("Yes", "on", "1"), as the game log shows what a rule sets (v0.46: "Set Ready to
+            // Yes" was logged as "No")
+            VariableTypeEnum.Boolean => IsYes(value) ? "Yes" : "No",
             VariableTypeEnum.Enum => def.Options.FirstOrDefault(o => o.Id.ToString() == value)?.Name ?? value,
             VariableTypeEnum.Player => value == "" ? "-" : Role(value),
             VariableTypeEnum.PlayerList => value == "" ? "-" : string.Join(", ", value.Split(',').Select(Role)),
@@ -115,6 +117,9 @@ public static class VariableValues
             _ => value,
         };
     }
+
+    private static bool IsYes(string value) =>
+        (value ?? "").Trim().ToLowerInvariant() is "true" or "yes" or "1" or "on";
 
     private static int OptionIndex(VariableDefinition def, string value) =>
         def.Options.FindIndex(o => o.Id.ToString() == value);

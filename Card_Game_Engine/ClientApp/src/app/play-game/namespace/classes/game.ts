@@ -36,6 +36,8 @@ export interface CardMotion {
    * down ones with id 0. Each flies to its own place in the layout.
    */
   cards?: Card[] | null;
+  /** Move: the place (0 = top) each moved card had in the cell it left, in landing order, so a card back flies from its own place. */
+  places?: number[] | null;
   /** Flip: the card's place in its cell (0 = the top card). */
   index?: number | null;
   /** Flip: whether this viewer sees the card's face afterwards. */

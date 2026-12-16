@@ -5,6 +5,19 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.46</b>: The AI Asks Before It Builds: What-If Questions and a New Old Maid</summary>
+
+
+## Play table: Old Maid (Seat 3 offers a card face down on its offer spot; your hand takes the whole bottom row)
+![Play table: Old Maid](screenshots/v0.46/old-maid-offer.png)
+## Play table: Old Maid, the way to play "4 players"
+![Play table: Old Maid for 4](screenshots/v0.46/old-maid-4-players.png)
+## Builder: Import (this version's sample: Old Maid with offers)
+![Builder: Import](screenshots/v0.46/import-sample.png)
+
+</details>
+
+<details>
 <summary><b>v0.45</b>: Tables: Write a Rule Once for Every Seat</summary>
 
 

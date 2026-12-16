@@ -109,6 +109,16 @@ export interface WayEngine {
   prove?(game: any): Promise<{ errors: string[], warnings: string[], bots: string[], tests?: string[], tips?: string[] }>;
 }
 
+/**
+ * v0.46: the reply stops at questions for the user (after a plan or without one): the words after its last code
+ * block hold a question and nothing was built. The user's answer goes on with the same way to play.
+ */
+export function endsAsking(text: string, work: WayWork | null): boolean {
+  if (work && (work.result || work.rounds || work.stage === 'done')) return false;
+  const tail = text.slice(text.lastIndexOf('```') + 3);
+  return /\?\s*(\*\*)?\s*$/m.test(tail) && !/```json/.test(tail);
+}
+
 export function newWork(from: Pick<WayWork, 'base' | 'start' | 'places' | 'about' | 'others' | 'asked' | 'autoFix'>): WayWork {
   return {...from, origin: from.start, moved: null, rounds: 0, fixes: 0, steps: [], plan: null, stage: 'writing'};
 }
@@ -159,8 +169,11 @@ export async function afterAnswer(work: WayWork, text: string, engine: WayEngine
       done: (work.plan ? `Your plan:\n${work.plan}\n\n` : '') + done,
     };
   }
-  // Words, or a whole game: neither a way to play nor a change written as changes
-  if (!changesOnly(text)) {
+  // Words, or a whole game: neither a way to play nor a change written as changes. v0.46 (PO): when a way to play
+  // was asked for, a whole game is accepted too (rewriting can be easier than changing): the app works out the
+  // changes itself, so the way to play is still saved as what differs from the game
+  const whole = work.asked && !changesOnly(text) && !!extractJsonBlock(text);
+  if (!changesOnly(text) && !whole) {
     if (work.fixes > 0 && work.result) {
       // The AI's correction is no correction: what it wrote before stays
       work.steps.push('The AI sent no corrected version: this is the one before.');
@@ -210,7 +223,7 @@ export async function afterAnswer(work: WayWork, text: string, engine: WayEngine
  * What was just made is proved, as the chat's card does it: laid over the game, the checker, then bot games.
  * When it could not be laid, the checker finds an error the game did not have, or bots don't get through, that
  * goes back to the AI in one more hidden round (null: nothing to send back, or it was sent back often enough).
- * Warnings and tips alone never start a round: they may be meant.
+ * A new warning starts a round too (v0.46, PO): the AI may answer that it is meant. Tips alone never do.
  */
 async function fixRound(work: WayWork, text: string, engine: WayEngine): Promise<RequestParts | null> {
   const result = work.result!;
@@ -238,11 +251,13 @@ async function fixRound(work: WayWork, text: string, engine: WayEngine): Promise
     // The game's own tests: one the game itself passes and this breaks (a hand left out of a count, say)
     const failing = new Set((base.tests ?? []).map(plain));
     bots.push(...(mine.tests ?? []).filter(t => !failing.has(plain(t))));
-    if (!errors.length && !bots.length) return null;
-    found.push(...errors.map(e => `Error: ${e}`), ...mine.warnings.filter(w => !known.has(plain(w))).map(w => `Warning: ${w}`), ...bots,
+    const warnings = mine.warnings.filter(w => !known.has(plain(w)));
+    if (!errors.length && !bots.length && !warnings.length) return null;
+    found.push(...errors.map(e => `Error: ${e}`), ...warnings.map(w => `Warning: ${w}`), ...bots,
       // (tips never start a round; when one runs, the new ones go along, as with "Ask the AI to fix these")
       ...(mine.tips ?? []).filter(t => !known.has(plain(t))).map(t => `Tip: ${t}`));
-    what = [errors.length ? `${errors.length} ${errors.length === 1 ? 'error' : 'errors'}` : '', bots.length ? 'bot games showed a problem' : '']
+    what = [errors.length ? `${errors.length} ${errors.length === 1 ? 'error' : 'errors'}` : '',
+      warnings.length ? `${warnings.length} ${warnings.length === 1 ? 'warning' : 'warnings'}` : '', bots.length ? 'bot games showed a problem' : '']
       .filter(Boolean).join(', ');
   }
   if (!found.length) return null;
@@ -303,7 +318,7 @@ async function runCommands(work: WayWork, commands: BoardCommand[] | string, eng
 
 /** The AI's finished way to play becomes a variant of the game itself. */
 async function build(text: string, work: WayWork, engine: WayEngine): Promise<WayResult> {
-  const result: WayResult = {kind: variantNameIn(text) !== null ? 'way' : 'change', name: variantNameIn(text) || 'Another way to play',
+  const result: WayResult = {kind: variantNameIn(text) !== null || work.asked ? 'way' : 'change', name: variantNameIn(text) || 'Another way to play',
     description: '', full: null, changes: null, game: null, lines: [], problems: [], warnings: [], facts: ''};
   const what = result.kind === 'way' ? 'The way to play' : 'The change';
   const json = extractJsonBlock(text) ?? '';
@@ -317,7 +332,8 @@ async function build(text: string, work: WayWork, engine: WayEngine): Promise<Wa
     }
     result.name = String(data.variantName ?? '').trim() || result.name;
     result.description = String(data.variantDescription ?? '').trim();
-    result.kind = data.variantName != null ? 'way' : 'change';
+    result.kind = data.variantName != null || work.asked ? 'way' : 'change';
+    if (data.variantName == null && data.name && work.asked) result.name = String(data.name).trim() || result.name;
     if (data.changes && typeof data.changes === 'object' && !Array.isArray(data.changes)) {
       // Only what differs: laid over the game it was written for. Cells go by number there, never as a range
       const changes = {...data.changes};
@@ -453,8 +469,8 @@ export function failedTests(report: any): string[] {
 
 /**
  * What a run of bot games shows about a game they could not get through, for the AI that has to fix it: what
- * went wrong, which rules never ran and which buttons were never pressed, how one game went on at its end and,
- * for a game that got stuck, what each seat could do then.
+ * went wrong, which rules never ran and which buttons were never pressed, how one game went on at its end, its
+ * variables and cards then and, for a game that got stuck, what each seat could do then.
  */
 export function whyBotsFailed(report: any): string[] {
   const lines: string[] = [];
@@ -484,10 +500,14 @@ export function whyBotsFailed(report: any): string[] {
   }
   if (last.length) lines.push(`How one of those games went on at its end: ${last.join(' / ')}`);
   // A stuck game: how it stood when nobody could do anything (the engine's own words)
-  if (example?.seats?.length) {
-    lines.push(`When that game stopped, each player could do this: ${example.seats.join(' | ')}`);
+  if (example?.seats?.length) lines.push(`When that game stopped, each player could do this: ${example.seats.join(' | ')}`);
+  // v0.46: also for a game still going at the move cap (Opus, Old Maid "Offer" round 9 saw only its moves): the
+  // variables, and where the cards were
+  if (example) {
     const values: string[] = example.variables ?? [];
     if (values.length) lines.push(`Its variables then: ${values.slice(0, 30).join(', ')}${values.length > 30 ? ', ...' : ''}`);
+    const cells: string[] = example.cells ?? [];
+    if (cells.length) lines.push(`Cards in each cell then: ${cells.join(', ')}`);
   }
   return lines;
 }

@@ -50,6 +50,129 @@ public class RunningCheckTests
         Assert.DoesNotContain(checks, c => c.Message.Contains("already true before"));
     }
 
+    // v0.46 (Opus, Old Maid "Offer"): "the player takes the offered card" written inside "the offer is placed"
+    private const string Moved = """[{"id": 1, "parameters": [{"id": 1, "value": "1"}, {"id": 2, "value": "2"}]}]""";
+
+    [Fact]
+    public void An_inner_rule_waiting_for_a_later_card_move_under_a_button_is_an_error()
+    {
+        var checks = Check("{" + Game + $$"""
+            "manualTriggers": [{"id": -1, "name": "Offer", "visibleTo": [-1, -2]}],
+            "rules": [{{Rule(Button, Set(1, "Play"), Rule(Moved, Set(2, "1")))}}]}
+            """);
+        Assert.Contains(checks, c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("Rule 1.1 waits for a card move"));
+    }
+
+    [Fact]
+    public void An_inner_card_move_under_a_rule_a_move_can_start_is_fine()
+    {
+        var checks = Check("{" + Game + $$"""
+            "rules": [{{Rule(Moved, Set(1, "Play"), Rule(Moved, Set(2, "1")))}}, {{Rule(When("[Phase] = Play"), "", Rule(Moved, Set(2, "2")))}}]}
+            """);
+        Assert.DoesNotContain(checks, c => c.Message.Contains("waits for a card move"));
+    }
+
+    [Fact]
+    public void An_unreadable_formula_says_which_choice_is_missing_or_how_to_name_a_variable_inside_another()
+    {
+        var checks = Check("{" + Game + $$"""
+            "rules": [{{Rule(When("[Phase] = Find Target and [Count] = 1"), Set(2, "2"))}}, {{Rule(When("[Count:[Leader]] = 1"), Set(2, "3"))}}]}
+            """);
+        Assert.Contains(checks, c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("\"Find Target\" is not one of Phase's choices (Setup, Play)"));
+        Assert.Contains(checks, c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("[Count:Leader], never [Count:[Leader]]"));
+    }
+
+    // v0.46 (Opus, Old Maid "Offer"): "Set Target to [Turn], then Advance Target" while a rule waits for Target = Turn
+    [Fact]
+    public void Copying_a_variable_then_changing_it_while_a_rule_waits_for_them_equal_is_warned_unless_it_finishes_first()
+    {
+        string Next(bool finishFirst) => $$"""
+            {"description": "Next", "finishFirst": {{(finishFirst ? "true" : "false")}}, "triggers": {{Button}}, "actions": [
+              {{Set(4, "[Turn]")}}, {"id": 8, "parameters": [{"id": 12, "value": "4"}]}], "rules": []}
+            """;
+        string Game2(bool finishFirst, string waitsFor) => "{" + Game.Replace("\"initialValue\": \"\"}],",
+            "\"initialValue\": \"\"}, {\"id\": 4, \"name\": \"Target\", \"type\": 3, \"scope\": 0, \"initialValue\": \"\"}, " +
+            "{\"id\": 5, \"name\": \"Turn\", \"type\": 3, \"scope\": 0, \"initialValue\": \"\"}],") + $$"""
+            "manualTriggers": [{"id": -1, "name": "Next", "visibleTo": [-1, -2]}],
+            "rules": [{{Next(finishFirst)}}, {{Rule(When(waitsFor), Set(1, "Play"))}}]}
+            """;
+        Assert.Contains(Check(Game2(false, "[Target] = [Turn]")), c => c.Severity == CheckSeverityEnum.Warning && c.Message.Contains("for a moment [Target] = [Turn]"));
+        Assert.DoesNotContain(Check(Game2(true, "[Target] = [Turn]")), c => c.Message.Contains("for a moment"));
+        Assert.DoesNotContain(Check(Game2(false, "[Target] = Seat 1")), c => c.Message.Contains("for a moment"));
+    }
+
+    // v0.46 (Opus, Old Maid "Offer", round 2): two rules on one phase; the lower one reads what the upper one changes
+    [Fact]
+    public void Two_rules_on_one_phase_where_the_lower_reads_what_the_upper_changes_are_warned()
+    {
+        string Game2(string lower) => "{" + Game + $$"""
+            "rules": [{{Rule(When("[Phase] = Play"), Set(2, "4"))}}, {{Rule(When(lower), Set(3, "Seat 1"))}}]}
+            """;
+        Assert.Contains(Check(Game2("[Phase] = Play and [Count] = 4")), c => c.Severity == CheckSeverityEnum.Tip
+            && c.Message.Contains("Rule 2 reads Count when [Phase] = Play starts") && c.Message.Contains("sees the old Count"));
+        Assert.DoesNotContain(Check(Game2("[Phase] = Play and [Leader] = Seat 1")), c => c.Message.Contains("at the same moment as rule"));
+        Assert.DoesNotContain(Check(Game2("[Phase] = Setup and [Count] = 4")), c => c.Message.Contains("at the same moment as rule"));
+    }
+
+    [Fact]
+    public void Comparing_a_rank_with_a_count_of_ranks_is_warned()
+    {
+        var checks = Check("{" + Game + $$"""
+            "rules": [{{Rule(When("[Rank:16] = rank(16, [Rank:16])"), Set(2, "2"))}}, {{Rule(When("rank(16, [Rank:16]) = 2"), Set(2, "3"))}}]}
+            """);
+        Assert.Single(checks, c => c.Severity == CheckSeverityEnum.Warning && c.Message.Contains("give how many cards match"));
+    }
+
+
+    // ChatGPT's Old Maid (v0.46): "[Phase] = Turn Setup and cards([Hand:Turn]) = 0" stepping Turn was warned as
+    // a loop: the checker saw [Turn] only by its own name, not as the key of [Hand:Turn].
+    [Theory]
+    [InlineData("[Score:Leader] = 0", 3, false)]
+    [InlineData("[Score:Leader] = 0", 2, true)]
+    public void A_continuous_condition_reading_a_variable_as_a_lookup_key_can_be_changed_by_it(string condition, int setsVariable, bool warned)
+    {
+        var continuous = $$"""[{"id": 8, "parameters": [{"id": 13, "value": "{{condition}}"}, {"id": 11, "value": "1"}]}]""";
+        var checks = Check($$"""
+            {"width": 1, "height": 1, "modules": ["variables"],
+             "players": [{"id": -1, "role": "Seat 1"}, {"id": -2, "role": "Seat 2"}],
+             "variables": [
+               {"id": 2, "name": "Count", "type": 0, "scope": 0, "initialValue": "0"},
+               {"id": 3, "name": "Leader", "type": 3, "scope": 0, "initialValue": "Seat 1"},
+               {"id": 4, "name": "Score", "type": 0, "scope": 1, "initialValue": "0"}],
+             "startingDeck": [],
+             "rules": [{{Rule(continuous, Set(setsVariable, setsVariable == 3 ? "Seat 2" : "1"))}}]}
+            """);
+        Assert.Equal(warned, checks.Any(c => c.Message.Contains("keeps firing itself")));
+    }
+
+    [Theory]
+    [InlineData("-1,-2", false)]
+    [InlineData("Seat 2, Seat 1", false)]
+    [InlineData("[Who], -1", false)]
+    [InlineData("[Nobody], -1", true)]
+    public void A_player_list_is_set_with_ids_names_or_variables_each_checked_alone(string value, bool error)
+    {
+        var checks = Check($$"""
+            {"width": 1, "height": 1, "startingPosition": 0, "modules": ["variables"],
+             "players": [{"id": -1, "role": "Seat 1"}, {"id": -2, "role": "Seat 2"}],
+             "variables": [{"id": 1, "name": "Order", "type": 4, "scope": 0, "initialValue": "-1,-2"},
+                           {"id": 2, "name": "Who", "type": 3, "scope": 0, "initialValue": "-2"}],
+             "startingDeck": [],
+             "rules": [{"triggers": [{"id": 0, "parameters": []}], "actions": [
+               {"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "{{value}}"}]}]}]}
+            """);
+        Assert.Equal(error, checks.Any(c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("Rule 1")));
+    }
+
+    [Fact]
+    public void A_one_word_choice_the_variable_does_not_have_is_an_error()
+    {
+        var checks = Check("{" + Game + $$"""
+            "rules": [{{Rule(When("[Phase] = Playing"), Set(2, "2"))}}, {{Rule(When("[Phase] = Play"), Set(2, "3"))}}]}
+            """);
+        Assert.Single(checks, c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("\"Playing\" is not one of Phase's choices"));
+    }
+
     [Fact]
     public void An_inner_rule_reading_what_its_rule_just_set_is_flagged()
     {

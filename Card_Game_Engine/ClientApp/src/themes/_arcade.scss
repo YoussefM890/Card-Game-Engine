@@ -111,17 +111,19 @@ body.theme-arcade {
   --toolbar-gradient: #19123f;
 
   // Cell and player colours (ColorEnum): background shades, and the text/glow shade for each.
-  --c-blue: #4cc9f0;
+  // Visibility uses green (everyone), red (hidden), yellow, blue, orange and gray; the player shades (peach, sky,
+  // pastel purple, mint, ...) keep their own hues so a seat's cells never look like a visibility colour.
+  --c-blue: #3a86ff;
   --c-gray: #8a81bd;
-  --c-green: #3ddc97;
+  --c-green: #5fe36a;
   --c-yellow: #ffd23f;
-  --c-red: #ff6b81;
+  --c-red: #ff4d5e;
   --c-orange: #ff9f43;
-  --c-pink: #ff8fab;
-  --c-peach: #ff9f68;
+  --c-pink: #ff9ee0;
+  --c-peach: #ffc2a0;
   --c-light-yellow: #ffe27a;
-  --c-mint: #3ddc97;
-  --c-sky: #4cc9f0;
+  --c-mint: #5ff0d0;
+  --c-sky: #7cc8ff;
   --c-lavender: #c3a6ff;
   --c-pastel-purple: #b18cff;
   --c-soft-green: #9be37a;

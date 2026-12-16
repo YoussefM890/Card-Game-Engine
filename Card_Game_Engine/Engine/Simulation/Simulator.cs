@@ -289,7 +289,21 @@ public static class Simulator
         Snapshot(room))
     {
         Seats = result.Outcome == GameOutcomeEnum.Stuck ? SeatsAtEnd(room) : null,
+        Cells = CellsAtEnd(room),
     };
+
+    /// <summary>
+    /// v0.46: where the cards are when the game stopped, cell by cell ("Seat 3 hand (cell 13): 2"), so a game that
+    /// never ends shows why (Opus, Old Maid "Offer" round 9: two players passed cards for 2,000 moves and the report
+    /// only showed the moves). Labeled cells and every cell holding cards, at most 16.
+    /// </summary>
+    private static List<string> CellsAtEnd(Room room) =>
+        room.Grid.Select((cell, id) => (cell, id))
+            .Where(x => x.cell.Cards.Count > 0 || !string.IsNullOrWhiteSpace(x.cell.Label))
+            .Where(x => !x.cell.Unused)
+            .Take(16)
+            .Select(x => $"{(string.IsNullOrWhiteSpace(x.cell.Label) ? "cell " + x.id : $"{x.cell.Label!.Trim()} (cell {x.id})")}: {x.cell.Cards.Count}")
+            .ToList();
 
     /// <summary>Where a button's picks look and how many cards are there (": it picks from cell 26 (0 cards)").</summary>
     private static string PickCells(Room room, ManualTrigger button)
@@ -380,6 +394,9 @@ public record GameExample(int Game, int Move, List<string> Log, List<string> Var
 {
     /// <summary>A stuck game: per seat, what it could do when the game stopped (its buttons and why not, cards to move).</summary>
     public List<string>? Seats { get; init; }
+
+    /// <summary>How many cards each labeled cell (and every cell holding cards) has at that moment.</summary>
+    public List<string>? Cells { get; init; }
 }
 
 /// <summary>Everything one simulated game reports; also the room's observer while it plays.</summary>

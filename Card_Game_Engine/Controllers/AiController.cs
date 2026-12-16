@@ -30,12 +30,15 @@ public class AiController : ControllerBase
     [HttpGet("providers")]
     public async Task<IEnumerable<object>> Providers(CancellationToken ct)
     {
-        var result = new List<object>();
-        foreach (var p in _aiProxy.Providers)
+        // Providers list their models by running their own program (seconds each): ask all of them at once
+        var lists = await Task.WhenAll(_aiProxy.Providers.Select(async p =>
         {
-            IReadOnlyList<AiModel> models;
-            try { models = await p.GetModelsAsync(ct); }
-            catch (Exception) { models = Array.Empty<AiModel>(); } // a provider that can't list models still works with its default
+            try { return await p.GetModelsAsync(ct); }
+            catch (Exception) { return (IReadOnlyList<AiModel>)Array.Empty<AiModel>(); } // a provider that can't list models still works with its default
+        }));
+        var result = new List<object>();
+        foreach (var (p, models) in _aiProxy.Providers.Zip(lists))
+        {
             result.Add(new
             {
                 id = p.Id,

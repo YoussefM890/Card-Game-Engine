@@ -1,0 +1,2315 @@
+{
+  "rules": [
+    {
+      "description": "Game start",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Dealing"
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "id": 1
+    },
+    {
+      "description": "Deal: collect, shuffle, deal every card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Dealing"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 7,
+              "value": "[Hand], [Offer], 9"
+            },
+            {
+              "id": 2,
+              "value": "29"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "29"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "29"
+            },
+            {
+              "id": 8,
+              "value": "[Hand]"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "7"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": ""
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 15,
+              "value": "2"
+            },
+            {
+              "id": 16,
+              "value": "[Player]"
+            }
+          ],
+          "each": "Seats"
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            },
+            {
+              "id": 9,
+              "value": "[Starter]"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "3"
+            },
+            {
+              "id": 9,
+              "value": "[Starter]"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "9"
+            },
+            {
+              "id": 9,
+              "value": "Yes"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Ready"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Throw your pairs: click a card, then another of the same rank. Press Ready when you are done."
+            },
+            {
+              "id": 18,
+              "value": "Round {[Round]}"
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "id": 2
+    },
+    {
+      "description": "Out of cards: safe this round",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[In play] = Yes and [Held] = 0 and cards([Hand:all], [Offer:all]) > 1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 9,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 15,
+              "value": "1"
+            },
+            {
+              "id": 16,
+              "value": "[Player]"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "[Player] has no cards left: safe this round."
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "An empty hand is ready",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Phase] = Ready and [Ready:Player] = No"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "7"
+                },
+                {
+                  "id": 9,
+                  "value": "Yes"
+                },
+                {
+                  "id": 10,
+                  "value": "[Player]"
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "id": 4
+        },
+        {
+          "description": "The taker or the giver went out: who takes and who gives again",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "([Taker] = [Player] and ([Phase] = Offering or [Phase] = Taking)) or ([Giver] = [Player] and [Phase] = Offering)"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Choose"
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "id": 5
+        }
+      ],
+      "each": "Seats",
+      "id": 3
+    },
+    {
+      "description": "Only the Queen is left: the round ends",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[In play] = Yes and cards([Hand], [Offer]) = 1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "9"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Holds the Queen: loses a life",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Held] = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "6"
+                },
+                {
+                  "id": 9,
+                  "value": "-1"
+                },
+                {
+                  "id": 10,
+                  "value": "[Player]"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 9,
+                  "value": "[Player]"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "15"
+                },
+                {
+                  "id": 9,
+                  "value": "[Hand], [Offer]"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Scored"
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "each": "Seats",
+          "id": 7
+        }
+      ],
+      "id": 6
+    },
+    {
+      "description": "Show who holds the Queen",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Scored"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 14,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "[Last card]"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{[Loser]} is left with the Queen and loses a life ({[Lives:Loser]} left)."
+            },
+            {
+              "id": 18,
+              "value": "Old Maid"
+            },
+            {
+              "id": 19,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "description": "Someone has no lives left: the game ends",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "min([Lives]) = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Game over"
+                }
+              ]
+            },
+            {
+              "id": 12,
+              "parameters": [
+                {
+                  "id": 18,
+                  "value": "{[Loser]} is the Old Maid!"
+                },
+                {
+                  "id": 9,
+                  "value": "{[Loser]} has no lives left. Everyone else wins."
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "id": 9
+        },
+        {
+          "description": "Next round: the next player starts",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "min([Lives]) > 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "8"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Dealing"
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "id": 10
+        }
+      ],
+      "id": 8
+    },
+    {
+      "description": "Ready",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "7"
+            },
+            {
+              "id": 9,
+              "value": "Yes"
+            },
+            {
+              "id": 10,
+              "value": "[Player]"
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "each": "Seats",
+      "id": 11
+    },
+    {
+      "description": "Everyone is ready: the taking starts",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Ready and sum([Ready]) = players()"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": ""
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Choose"
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "id": 12
+    },
+    {
+      "description": "Throws a pair",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 7,
+              "value": "[First], [Second]"
+            },
+            {
+              "id": 2,
+              "value": "9"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "each": "Seats",
+      "id": 13
+    },
+    {
+      "description": "Who takes and who gives",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Choose"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "The taker has no cards: the next player takes",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Held:Taker] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Advance"
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "id": 15
+        },
+        {
+          "description": "The giver: the player before the taker who still has cards",
+          "finishFirst": true,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Held:Taker] > 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "[Taker]"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "3"
+                },
+                {
+                  "id": 9,
+                  "value": "-1"
+                },
+                {
+                  "id": 14,
+                  "value": "5"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Chosen"
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "id": 16
+        }
+      ],
+      "id": 14
+    },
+    {
+      "description": "The giver offers, or the offer already waits",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Chosen"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "Only the taker has cards left: they throw their pairs",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Giver] = [Taker]"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 7,
+                  "value": "[Offer]"
+                },
+                {
+                  "id": 2,
+                  "value": "[Hand:Taker]"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Alone"
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "id": 18
+        },
+        {
+          "description": "A card is already on offer",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Giver] <> [Taker] and cards([Offer:Giver]) > 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Taking"
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "id": 19
+        },
+        {
+          "description": "The giver offers a card",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Giver] <> [Taker] and cards([Offer:Giver]) = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Offering"
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "id": 20
+        }
+      ],
+      "id": 17
+    },
+    {
+      "description": "The giver has one card: it is offered by itself",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Offering and cards([Hand:Giver]) = 1 and cards([Offer:Giver]) = 0 and cards([Hand], [Offer]) > 1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Hand:Giver]"
+            },
+            {
+              "id": 2,
+              "value": "[Offer:Giver]"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Taking"
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "id": 21
+    },
+    {
+      "description": "Offers a card",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Offered]"
+            },
+            {
+              "id": 2,
+              "value": "[Offer]"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Taking"
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "each": "Seats",
+      "id": 22
+    },
+    {
+      "description": "The giver's hand is empty: the taker gets the offered card",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Taking and cards([Hand:Giver]) = 0 and cards([Offer:Giver]) > 0 and cards([Hand], [Offer]) > 1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Offer:Giver]"
+            },
+            {
+              "id": 2,
+              "value": "[Hand:Taker]"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Advance"
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "id": 23
+    },
+    {
+      "description": "Takes the offered card",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": -4,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Took]"
+            },
+            {
+              "id": 2,
+              "value": "[Hand]"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Advance"
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "each": "Seats",
+      "id": 24
+    },
+    {
+      "description": "Takes from the giver's hand; the offer goes back",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": -5,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Took]"
+            },
+            {
+              "id": 2,
+              "value": "[Hand]"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "[Offer:Giver]"
+            },
+            {
+              "id": 2,
+              "value": "[Hand:Giver]"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Advance"
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "each": "Seats",
+      "id": 25
+    },
+    {
+      "description": "Next taker: the player after the one who took",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "[Phase] = Advance"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "rules": [
+        {
+          "description": "No cards left: out of the turn order",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "[Held] = 0"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 9,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 15,
+                  "value": "1"
+                },
+                {
+                  "id": 16,
+                  "value": "[Player]"
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "each": "Seats",
+          "id": 27
+        },
+        {
+          "description": "The next player takes",
+          "finishFirst": false,
+          "triggers": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 13,
+                  "value": "1 = 1"
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "id": 8,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "2"
+                },
+                {
+                  "id": 14,
+                  "value": "5"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "1"
+                },
+                {
+                  "id": 9,
+                  "value": "Choose"
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "id": 28
+        }
+      ],
+      "id": 26
+    }
+  ],
+  "width": 7,
+  "height": 6,
+  "startingDeck": [
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    }
+  ],
+  "startingPosition": 29,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Throw a pair",
+      "description": "Click a card, then another of the same rank: the pair goes to the Pairs",
+      "visibleTo": [
+        "[Player]"
+      ],
+      "availableWhen": "[In play] = Yes",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 10,
+          "from": [
+            "[Hand]"
+          ],
+          "which": "rank([Hand], [Rank:here]) >= 2",
+          "prompt": "Click a card of a pair",
+          "glow": false
+        },
+        {
+          "variable": 11,
+          "from": [
+            "[Hand]"
+          ],
+          "which": "[Rank:here] = [Rank:First]",
+          "prompt": "Click a second card of the same rank",
+          "glow": false
+        }
+      ],
+      "each": "Seats"
+    },
+    {
+      "id": -2,
+      "name": "Ready",
+      "description": "You have thrown your pairs (you can still throw more later)",
+      "visibleTo": [
+        "[Player]"
+      ],
+      "availableWhen": "",
+      "shownWhen": "[Phase] = Ready and [Ready:me] = No",
+      "whenUnavailable": 1,
+      "botsPress": 1,
+      "each": "Seats"
+    },
+    {
+      "id": -3,
+      "name": "Offer a card",
+      "description": "Double-click a card of your hand to offer it face down",
+      "visibleTo": [
+        "[Player]"
+      ],
+      "availableWhen": "[Phase] = Offering and [Giver] = me",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 2,
+      "picks": [
+        {
+          "variable": 12,
+          "from": [
+            "[Hand]"
+          ],
+          "prompt": "Double-click the card you offer"
+        }
+      ],
+      "each": "Seats"
+    },
+    {
+      "id": -4,
+      "name": "Take the offered card",
+      "description": "Double-click the card on offer to take it",
+      "visibleTo": [
+        "[Player]"
+      ],
+      "availableWhen": "[Phase] = Taking and [Taker] = me",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 2,
+      "picks": [
+        {
+          "variable": 13,
+          "from": [
+            "[Offer:Giver]"
+          ],
+          "prompt": "Double-click the offered card to take it"
+        }
+      ],
+      "each": "Seats"
+    },
+    {
+      "id": -5,
+      "name": "Take from the hand",
+      "description": "Double-click any card of the giver's hand instead",
+      "visibleTo": [
+        "[Player]"
+      ],
+      "availableWhen": "[Phase] = Taking and [Taker] = me and cards([Hand:Giver]) > 0",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 2,
+      "picks": [
+        {
+          "variable": 13,
+          "from": [
+            "[Hand:Giver]"
+          ],
+          "prompt": "Double-click a card of the giver's hand to take it"
+        }
+      ],
+      "each": "Seats"
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "Seat 1",
+      "description": "",
+      "perspective": 1,
+      "teamId": -1
+    },
+    {
+      "id": -2,
+      "role": "Seat 2",
+      "description": "",
+      "perspective": 3,
+      "teamId": -2
+    },
+    {
+      "id": -3,
+      "role": "Seat 3",
+      "description": "",
+      "perspective": 4,
+      "teamId": -3
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Waiting"
+        },
+        {
+          "id": 2,
+          "name": "Dealing"
+        },
+        {
+          "id": 3,
+          "name": "Ready"
+        },
+        {
+          "id": 4,
+          "name": "Choose"
+        },
+        {
+          "id": 5,
+          "name": "Chosen"
+        },
+        {
+          "id": 6,
+          "name": "Offering"
+        },
+        {
+          "id": 7,
+          "name": "Taking"
+        },
+        {
+          "id": 8,
+          "name": "Advance"
+        },
+        {
+          "id": 9,
+          "name": "Alone"
+        },
+        {
+          "id": 10,
+          "name": "Scored"
+        },
+        {
+          "id": 11,
+          "name": "Game over"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Taker",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Giver",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "Starter",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 5,
+      "name": "Turn order",
+      "type": 4,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Lives",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "5",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 7,
+      "name": "Ready",
+      "type": 1,
+      "scope": 1,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 8,
+      "name": "Round",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 9,
+      "name": "In play",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 10,
+      "name": "First",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 11,
+      "name": "Second",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 12,
+      "name": "Offered",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 13,
+      "name": "Took",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 14,
+      "name": "Loser",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 15,
+      "name": "Last card",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": []
+  },
+  "name": "Old Maid",
+  "appearance": {
+    "theme": null,
+    "table": null,
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "allowUndo": false,
+  "tests": [
+    {
+      "name": "Every card is somewhere (hands, offers, deck, pairs)",
+      "kind": 0,
+      "formula": "cards([Hand], [Offer], 29, 9) = 51",
+      "id": 1
+    },
+    {
+      "name": "Each round ends with one card left: the Queen",
+      "kind": 0,
+      "formula": "cards([Last card]) = 0 or (cards([Last card]) = 1 and rank([Last card], Queen) = 1)",
+      "id": 2
+    },
+    {
+      "name": "At the end one card is left: the Queen",
+      "kind": 3,
+      "formula": "cards([Hand], [Offer]) = 1 and rank([Hand], [Offer], Queen) = 1",
+      "id": 3
+    },
+    {
+      "name": "Lives never go below 0",
+      "kind": 1,
+      "formula": "min([Lives]) < 0",
+      "id": 4
+    },
+    {
+      "name": "The game ends when someone has no lives",
+      "kind": 3,
+      "formula": "min([Lives]) = 0",
+      "id": 5
+    },
+    {
+      "name": "Taker and giver both have cards and are not the same",
+      "kind": 1,
+      "formula": "([Phase] = Offering or [Phase] = Taking) and ([Held:Taker] = 0 or [Held:Giver] = 0 or [Giver] = [Taker])",
+      "id": 6
+    },
+    {
+      "name": "Only the giver has a card on offer, never more than one",
+      "kind": 1,
+      "formula": "[In play] = Yes and cards([Offer]) > 0 and ([Giver] <> [Player] or cards([Offer]) > 1)",
+      "each": "Seats",
+      "id": 7
+    }
+  ],
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 hand",
+      "unused": false,
+      "mergeTo": 28,
+      "layout": "fan",
+      "take": "any",
+      "reorder": true
+    },
+    "1": {
+      "id": 1,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "2": {
+      "id": 2,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "3": {
+      "id": 3,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "4": {
+      "id": 4,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "5": {
+      "id": 5,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "6": {
+      "id": 6,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 hand",
+      "unused": false,
+      "mergeTo": 34,
+      "layout": "fan",
+      "take": "any",
+      "reorder": true
+    },
+    "8": {
+      "id": 8,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "9": {
+      "id": 9,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Pairs",
+      "unused": false,
+      "mergeTo": 25,
+      "layout": "scatter",
+      "take": null
+    },
+    "12": {
+      "id": 12,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "15": {
+      "id": 15,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 2 offer",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "19": {
+      "id": 19,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 3 offer",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "22": {
+      "id": 22,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "26": {
+      "id": 26,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "29": {
+      "id": 29,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Deck",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "30": {
+      "id": 30,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "31": {
+      "id": 31,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 offer",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "32": {
+      "id": 32,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "33": {
+      "id": 33,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "35": {
+      "id": 35,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "Seat 1 hand",
+      "unused": false,
+      "mergeTo": 41,
+      "layout": "fan",
+      "take": "any",
+      "reorder": true
+    }
+  },
+  "tables": [
+    {
+      "id": 1,
+      "name": "Seats",
+      "key": "Player",
+      "columns": [
+        {
+          "name": "Player",
+          "type": "player"
+        },
+        {
+          "name": "Hand",
+          "type": "cell"
+        },
+        {
+          "name": "Offer",
+          "type": "cell"
+        },
+        {
+          "name": "Held",
+          "type": "number",
+          "formula": "cards([Hand], [Offer])"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Player": "Seat 1",
+          "Hand": 35,
+          "Offer": 31
+        },
+        {
+          "id": 2,
+          "Player": "Seat 2",
+          "Hand": 0,
+          "Offer": 15
+        },
+        {
+          "id": 3,
+          "Player": "Seat 3",
+          "Hand": 6,
+          "Offer": 19
+        }
+      ]
+    }
+  ],
+  "variantsLabel": "Players",
+  "baseName": "3 players",
+  "variants": [
+    {
+      "id": "4-players",
+      "name": "4 players",
+      "description": "Four hands around the table, 13, 13, 13 and 12 cards",
+      "changes": {
+        "cells": {
+          "6": 13,
+          "9": 16,
+          "15": 22,
+          "19": 26,
+          "29": 36,
+          "31": 38,
+          "35": 42
+        },
+        "height": 7,
+        "players": [
+          {
+            "id": -3,
+            "was": "edf6e3be",
+            "perspective": 2
+          },
+          {
+            "id": -4,
+            "role": "Seat 4",
+            "description": "",
+            "perspective": 4,
+            "teamId": -4,
+            "was": "new"
+          }
+        ],
+        "grid": {
+          "2": null,
+          "3": null,
+          "4": null,
+          "5": null,
+          "6": null,
+          "35": null,
+          "0": {
+            "mergeTo": 35
+          },
+          "1": {
+            "visibility": 4,
+            "visibleTo": [
+              -3
+            ],
+            "label": "Seat 3 hand",
+            "unused": false,
+            "mergeTo": 6,
+            "layout": "fan",
+            "take": "any",
+            "reorder": true
+          },
+          "10": {
+            "id": 10,
+            "visibility": 4,
+            "visibleTo": [
+              -3
+            ],
+            "visibleToTeams": [],
+            "label": "Seat 3 offer",
+            "unused": false,
+            "mergeTo": null,
+            "layout": null,
+            "take": null
+          },
+          "11": {
+            "id": 11,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          },
+          "13": {
+            "visibleTo": [
+              -4
+            ],
+            "label": "Seat 4 hand",
+            "mergeTo": 48
+          },
+          "26": {
+            "visibleTo": [
+              -4
+            ],
+            "label": "Seat 4 offer"
+          },
+          "37": {
+            "id": 37,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          },
+          "39": {
+            "id": 39,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          },
+          "40": {
+            "id": 40,
+            "visibility": 3,
+            "visibleTo": [],
+            "visibleToTeams": [],
+            "unused": true
+          },
+          "42": {
+            "mergeTo": 47
+          }
+        },
+        "tables": [
+          {
+            "id": 1,
+            "was": "541495c2",
+            "rows": [
+              {
+                "id": 3,
+                "was": "c5eda04e",
+                "Hand": 1,
+                "Offer": 10
+              },
+              {
+                "id": 4,
+                "Player": "Seat 4",
+                "Hand": 13,
+                "Offer": 26,
+                "was": "new"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

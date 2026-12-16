@@ -141,38 +141,6 @@
   }
 }
 
-// Typing indicator
-.typing {
-  display: flex;
-  gap: 4px;
-  padding: var(--space-1) 0;
-
-  span {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--text-muted);
-    animation: blink 1.2s infinite ease-in-out;
-
-    &:nth-child(2) {
-      animation-delay: 0.2s;
-    }
-
-    &:nth-child(3) {
-      animation-delay: 0.4s;
-    }
-  }
-}
-
-@keyframes blink {
-  0%, 80%, 100% {
-    opacity: 0.25;
-  }
-  40% {
-    opacity: 1;
-  }
-}
-
 .thinking {
   display: flex;
   align-items: center;
@@ -180,6 +148,13 @@
   gap: var(--space-2);
   color: var(--text-secondary);
   font-size: 0.9em;
+}
+
+.work-timer {
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: 0.75em;
+  font-variant-numeric: tabular-nums;
 }
 
 .thinking-hint {
@@ -304,6 +279,19 @@
   .key-hint, .empty-icon, .empty-state p { display: none; }
   .composer { padding: var(--space-1) var(--space-3) !important; }
   .composer-tools { margin-top: var(--space-1); }
+}
+
+// On its side the choices stand beside the input instead of under it: one row more for the messages (v0.46)
+@media (max-height: 500px) and (min-width: 700px) {
+  .composer { display: flex !important; flex-wrap: wrap; align-items: flex-end; column-gap: var(--space-2); }
+  // the box keeps room to type; when the choices don't fit beside it they go under it, as before
+  .composer-row { flex: 1 1 300px; min-width: 0; }
+  .composer-tools { margin-top: 0; flex: 0 1 auto; }
+  .composer-tools .flex-spacer { display: none; }
+  // Generate now and New chat show their icons only (their names stay as tooltips)
+  .tool-text { display: none; }
+  .tool-btn { min-width: 40px; padding: 0 8px; }
+  .tool-btn mat-icon { margin: 0; }
 }
 
 .composer-row {

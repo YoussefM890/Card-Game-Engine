@@ -89,6 +89,8 @@ public static partial class GameChecker
         CheckAsking(context, checks);
         CheckInnerEvents(context, checks);
         CheckContinuousLoops(context, checks);
+        CheckStepsBetween(context, checks);
+        CheckSameMoment(context, checks);
         CheckButtons(context, checks);
         CheckPrivateCells(context, checks);
         CheckPermissions(context, checks);
@@ -450,6 +452,99 @@ public static partial class GameChecker
     /// again after each of them until the engine stops the chain (the Hearts "who holds the 2 of Clubs" loop).
     /// Only top-level rules are checked after every action, so only they can loop like this.
     /// </summary>
+    /// <summary>
+    /// v0.46 (Opus, Old Maid "Offer"): conditions are checked after every action, so a rule that changes a variable
+    /// twice (Set Target to [Turn], then Advance Target) shows the value in between to every rule waiting on it:
+    /// "Target = Turn: skip the turn" fired on every turn. finishFirst runs the rule as one step.
+    /// </summary>
+    private static void CheckStepsBetween(Context c, List<GameCheck> checks)
+    {
+        var variables = c.Game.Variables ?? new();
+        string? NameOf(string? key) => variables.FirstOrDefault(v => v.Id.ToString() == key?.Trim()
+            || string.Equals(v.Name.Trim(), key?.Trim(), StringComparison.OrdinalIgnoreCase))?.Name.Trim();
+        static string Squeeze(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"\s+", "").ToLowerInvariant();
+        var waits = c.AllRules().SelectMany(r => (r.Rule.Triggers ?? new())
+                .Where(t => t.Id == (int)TriggerEnum.Condition || t.Id == (int)TriggerEnum.Formula)
+                .SelectMany(t => t.Parameters ?? new()).Select(p => Squeeze(p.Value ?? "")))
+            .ToList();
+        var said = new HashSet<string>();
+        foreach (var (rule, name) in c.AllRules())
+        {
+            if (rule.FinishFirst) continue;
+            var actions = rule.Actions ?? new();
+            for (var i = 0; i < actions.Count; i++)
+            {
+                // A copy: Set V to exactly [W] ...
+                if (actions[i].Id != 6) continue;
+                var parameters = actions[i].Parameters ?? new();
+                var target = NameOf(parameters.FirstOrDefault(p => p.Id == 12)?.Value);
+                var copied = System.Text.RegularExpressions.Regex.Match(parameters.FirstOrDefault(p => p.Id == 9)?.Value ?? "", @"^\s*\[([^\[\]:]+)\]\s*$");
+                if (target == null || !copied.Success) continue;
+                var source = copied.Groups[1].Value.Trim();
+                // ... then V changed again in the same rule, while a condition waits for V = W
+                var again = actions.Skip(i + 1).Any(a => a.Id is 6 or 7 or 8 or 9
+                    && NameOf((a.Parameters ?? new()).FirstOrDefault(p => p.Id == 12)?.Value) == target);
+                var pair = new[] { $"[{target}]=[{source}]", $"[{source}]=[{target}]" }.Select(Squeeze).ToArray();
+                if (!again || !waits.Any(w => pair.Any(w.Contains))) continue;
+                var message = $"{name} sets {target} to [{source}] and then changes it again, and rules check after every " +
+                              $"action: for a moment [{target}] = [{source}], and the rule waiting for that fires. Give the " +
+                              "rule \"finishFirst\": true to make its actions one step.";
+                if (said.Add(message)) checks.Add(new(CheckSeverityEnum.Warning, message));
+            }
+        }
+    }
+
+    /// <summary>
+    /// v0.46 (Opus, Old Maid "Offer", round 2): rules that start at the same moment are all decided then. Two rules
+    /// on the same phase: the lower one reads the old value of what the upper one changes ("Target looped back to
+    /// the turn: skip" fired on every turn, because the old Target was the new Turn). Each step needs its own phase.
+    /// </summary>
+    private static void CheckSameMoment(Context c, List<GameCheck> checks)
+    {
+        var variables = c.Game.Variables ?? new();
+        var choices = variables.Where(v => v.Type == VariableTypeEnum.Enum).Select(v => v.Name.Trim()).ToList();
+        string? NameOf(string? key) => variables.FirstOrDefault(v => v.Id.ToString() == key?.Trim()
+            || string.Equals(v.Name.Trim(), key?.Trim(), StringComparison.OrdinalIgnoreCase))?.Name.Trim();
+        // AllRules names a rule "Rule 6" or "Rule 6 (what it does)": top-level rules have no dot in the number
+        var top = c.AllRules().Where(r => !r.Path.Split(' ', 3)[1].Contains('.')).ToList();
+        string Condition(Rule rule) => string.Join(" and ", (rule.Triggers ?? new())
+            .Where(t => t.Id == (int)TriggerEnum.Condition || t.Id == (int)TriggerEnum.Formula)
+            .SelectMany(t => t.Parameters ?? new()).Select(p => p.Value ?? ""));
+        HashSet<string> Gates(string condition) => System.Text.RegularExpressions.Regex.Matches(condition,
+                @"\[([^\[\]:]+)\]\s*=\s*([A-Za-z][\w ]*?)(?=\s+(?:and|or)\b|\s*\)|\s*$)")
+            .Where(m => choices.Contains(m.Groups[1].Value.Trim(), StringComparer.OrdinalIgnoreCase))
+            .Select(m => $"[{m.Groups[1].Value.Trim()}] = {m.Groups[2].Value.Trim()}").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var said = new HashSet<string>();
+        for (var i = 0; i < top.Count; i++)
+        {
+            var upper = top[i];
+            var upperGates = Gates(Condition(upper.Rule));
+            if (upperGates.Count == 0) continue;
+            var changed = (upper.Rule.Actions ?? new()).Where(a => a.Id is 6 or 7 or 8 or 9)
+                .Select(a => NameOf((a.Parameters ?? new()).FirstOrDefault(p => p.Id == 12)?.Value))
+                .Where(n => n != null && !choices.Contains(n!, StringComparer.OrdinalIgnoreCase)).Distinct().ToList();
+            for (var j = i + 1; j < top.Count; j++)
+            {
+                var lower = top[j];
+                if (lower.Rule.Family != null && lower.Rule.Family == upper.Rule.Family) continue;
+                var condition = Condition(lower.Rule);
+                var gate = Gates(condition).FirstOrDefault(upperGates.Contains);
+                if (gate == null) continue;
+                foreach (var name in changed)
+                {
+                    if (!condition.Contains($"[{name}]", StringComparison.OrdinalIgnoreCase)
+                        && !condition.Contains($"[{name}:", StringComparison.OrdinalIgnoreCase)) continue;
+                    string Number(string path) => path.Split(' ', 3)[1];
+                    var message = $"Rule {Number(lower.Path)} reads {name} when {gate} starts, at the same moment as rule " +
+                                  $"{Number(upper.Path)}, which changes {name}: both are decided then, so rule " +
+                                  $"{Number(lower.Path)} sees the old {name}. If it should see the new one, give that step its " +
+                                  "own phase (the upper rule sets the next phase as its last action).";
+                    if (said.Add(message)) checks.Add(new(CheckSeverityEnum.Tip, message));
+                }
+            }
+        }
+    }
+
     private static void CheckContinuousLoops(Context c, List<GameCheck> checks)
     {
         var rules = c.Game.Rules ?? new();
@@ -490,8 +585,11 @@ public static partial class GameChecker
                     var readsCards = System.Text.RegularExpressions.Regex.IsMatch(condition,
                                          @"\b(cards|rank|suit|total)\s*\(", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ||
                                      c.CardVariables.Any(n => condition.Contains($"[{n}:", StringComparison.OrdinalIgnoreCase));
+                    // A variable is read by its own name ([Turn]) and as the key of a lookup ([Hand:Turn],
+                    // [Score:Turn]): changing Turn changes both.
                     var readVariables = (c.Game.Variables ?? new())
-                        .Where(v => condition.Contains($"[{v.Name.Trim()}", StringComparison.OrdinalIgnoreCase))
+                        .Where(v => condition.Contains($"[{v.Name.Trim()}", StringComparison.OrdinalIgnoreCase) ||
+                                    condition.Contains($":{v.Name.Trim()}]", StringComparison.OrdinalIgnoreCase))
                         .Select(v => v.Id);
                     canChange = (readsCards && movesCards) || readVariables.Any(changedVariables.Contains);
                 }
@@ -522,12 +620,24 @@ public static partial class GameChecker
     /// <summary>Event triggers (Game Start, buttons) only start top-level rules; in an inner rule they never match.</summary>
     private static void CheckInnerEvents(Context c, List<GameCheck> checks)
     {
-        void Walk(List<Rule>? rules, string prefix, bool inner)
+        // v0.46: a rule started only by a press (a button, a player action) or an event has no card move for an
+        // inner Card Moved to see: such an inner rule waits for a move that comes later, and never runs
+        static bool StartedByPress(Rule rule) => rule.Triggers is { Count: > 0 } triggers && triggers.All(t =>
+            t.Id < 0 || EngineRegistry.GetTrigger(t.Id)?.Definition is TriggerDefinition { Kind: TriggerKindEnum.Event });
+
+        void Walk(List<Rule>? rules, string prefix, bool inner, string? pressed = null)
         {
             for (var i = 0; i < (rules?.Count ?? 0); i++)
             {
                 var rule = rules![i];
                 var path = $"{prefix}{i + 1}";
+                if (!inner && StartedByPress(rule)) pressed = path;
+                else if (!inner) pressed = null;
+                if (inner && pressed != null && (rule.Triggers ?? new()).Any(t => t.Id == (int)TriggerEnum.CardMoved))
+                    checks.Add(new(CheckSeverityEnum.Error,
+                        $"Rule {path} waits for a card move, but it is inside rule {pressed}, which a button, a player " +
+                        "action or the game start begins: inner rules are decided at that moment and never wait, so " +
+                        "this rule never runs. A move made later needs a rule of its own (not inside another)."));
                 if (inner)
                 {
                     foreach (var trigger in rule.Triggers ?? new())
@@ -541,7 +651,7 @@ public static partial class GameChecker
                     }
                 }
 
-                Walk(rule.Rules, path + ".", true);
+                Walk(rule.Rules, path + ".", true, pressed);
             }
         }
 
@@ -616,10 +726,18 @@ public static partial class GameChecker
             if (def.OptionSource is OptionSources.Players or OptionSources.PlayersOrMe)
                 CheckPlayers(c, name, def.Display, value, checks);
 
+            // v0.46: Set Variable on a Player list takes a list ("-1,-2", "Seat 1, Seat 2", "[Dealer], Seat 3"), each
+            // part worked out on its own, as in play (the checker read "-1,-2,-3,-4" as one formula and refused it)
+            var playerListValue = definition.Key == "setVariable" && def.Key == "value" &&
+                                  (c.Game.Variables ?? new()).Any(v => v.Type == VariableTypeEnum.PlayerList &&
+                                      v.Id.ToString() == parameters!.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Variable)?.Value?.Trim());
             var isFormula = def.Key is "condition" ||
                             (def.Type == ParameterTypeEnum.VariableValue || def.Key is "value" or "steps" or "player" or "cardCount")
                             && Expression.LooksLikeFormula(value);
-            if (isFormula) CheckFormula(c, name, value, checks);
+            if (playerListValue)
+                foreach (var part in PickCells.Parts(value).Where(Expression.LooksLikeFormula))
+                    CheckFormula(c, name, part, checks, listPlace: true);
+            else if (isFormula) CheckFormula(c, name, value, checks);
             // Move Cards' Which Cards is decided card by card: "here" is the card (and its cell).
             // (Sort Cards' Sort By and Then By too.)
             if (def.Key is "which" or "by" or "thenBy") CheckFormula(c, name, value, checks, hereAllowed: true);
@@ -767,8 +885,53 @@ public static partial class GameChecker
         }
         catch (ExpressionException e)
         {
-            checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {e.Message}"));
+            checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {e.Message}{FormulaHint(c, formula)}"));
+            return;
         }
+
+        // A formula that reads fine can still compare a choice variable with a choice it doesn't have
+        if (UnknownChoice(c, formula) is { } unknown)
+            checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {unknown}"));
+
+        // v0.46: rank()/suit() give a count; comparing one with a card's rank or suit is true only by luck (Opus,
+        // Old Maid "Offer" round 4: a pair could be discarded only when it was a pair of 2s)
+        if (System.Text.RegularExpressions.Regex.IsMatch(formula,
+                @"\[(?:Rank|Suit|Number|Colour|Color):[^\]]+\]\s*(?:=|<>)\s*(?:rank|suit)\s*\(|(?:rank|suit)\s*\([^()]*\)\s*(?:=|<>)\s*\[(?:Rank|Suit|Number|Colour|Color):",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            checks.Add(new(CheckSeverityEnum.Warning, $"{name}: formula \"{formula}\" compares a card's rank or suit with " +
+                                                      "rank(...) or suit(...), which give how many cards match (a number): " +
+                                                      "write rank(cells, [Rank:x]) = 2 to ask for two of that rank."));
+    }
+
+    /// <summary>
+    /// v0.46: what an AI most often got wrong in a formula that can't be read: a variable written inside another's
+    /// brackets, or a choice the variable doesn't have (the reader stops at its second word).
+    /// </summary>
+    private static string FormulaHint(Context c, string formula)
+    {
+        if (System.Text.RegularExpressions.Regex.Match(formula, @"\[([^\[\]:]+):\[([^\[\]]+)\]\]") is { Success: true } nested)
+            return $" Name a variable inside brackets without brackets of its own: [{nested.Groups[1].Value}:{nested.Groups[2].Value}], " +
+                   $"never {nested.Value}.";
+        return UnknownChoice(c, formula) is { } unknown ? " " + unknown : "";
+    }
+
+    /// <summary>
+    /// v0.46: "[Phase] = Playing" where Playing is not one of Phase's choices. A one-word name still reads as a
+    /// formula, so it only failed while playing (Opus, Old Maid "Offer" round 3: every move permission).
+    /// </summary>
+    private static string? UnknownChoice(Context c, string formula)
+    {
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(formula,
+                     @"\[([^\[\]:]+)\]\s*(?:=|<>)\s*([A-Za-z][\w ]*?)(?=\s+(?:and|or)\b|\s*\)|\s*$)"))
+        {
+            var variable = (c.Game.Variables ?? new()).FirstOrDefault(v =>
+                v.Type == VariableTypeEnum.Enum && string.Equals(v.Name.Trim(), m.Groups[1].Value.Trim(), StringComparison.OrdinalIgnoreCase));
+            var options = variable?.Options?.Select(o => o.Name.Trim()).ToList();
+            var text = m.Groups[2].Value.Trim();
+            if (options is { Count: > 0 } && !options.Contains(text, StringComparer.OrdinalIgnoreCase))
+                return $"\"{text}\" is not one of {variable!.Name.Trim()}'s choices ({string.Join(", ", options)}): use one of them, or add it to them if the game needs it.";
+        }
+        return null;
     }
 
     /// <summary>
@@ -1347,10 +1510,15 @@ public static partial class GameChecker
         var referenced = c.ReferencedCells.Where(unused.Contains).OrderBy(i => i).ToList();
         if (referenced.Count > 0)
             checks.Add(new(CheckSeverityEnum.Warning,
-                $"Rules use cells {string.Join(", ", referenced)}, which are marked as not used (players won't see them)."));
+                $"Rules use cells {string.Join(", ", referenced)}, which are marked as not used (players won't see them). " +
+                UseCellHint));
         foreach (var (id, cell) in c.Game.Grid.Where(kv => kv.Value.Unused && !string.IsNullOrWhiteSpace(kv.Value.Label)))
-            checks.Add(new(CheckSeverityEnum.Tip, $"Cell {id} is marked as not used but has the label \"{cell.Label}\"."));
+            checks.Add(new(CheckSeverityEnum.Tip, $"Cell {id} is marked as not used but has the label \"{cell.Label}\". " + UseCellHint));
     }
+
+    /// <summary>v0.46: how to make a cell used again, for a fix round that can't see where its "unused" came from.</summary>
+    private const string UseCellHint = "To use a cell, write it in \"grid\" with \"unused\": false; a group key like " +
+                                       "\"0-6\": {\"unused\": true} also covers every cell inside it.";
 
     /// <summary>
     /// The three cell settings (v0.35): merged areas that can't be built (the same check the room makes), layout and

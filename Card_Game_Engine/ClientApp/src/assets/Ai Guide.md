@@ -1,4 +1,4 @@
-# CGE game guide for AI (v0.45)
+# CGE game guide for AI (v0.46)
 
 You build card games for the Card Game Engine (CGE) as one JSON object. This guide is short on purpose: read all of
 it. The ENGINE CATALOG after it is generated from the engine and is the authority on every trigger, action and
@@ -24,6 +24,16 @@ repeats the same rule or entry for seat 1, seat 2, seat 3, seat 4 is wrong: it i
 random: they bid anything and play any allowed card. A game that ends only when someone reaches a target score
 never ends for them (bad bids keep every score falling). Give it a second way out: a team at minus the target
 (or at -200) loses, or the game ends after a set number of rounds and the best score wins.
+**But the ending is the user's to choose.** When the request gives none (or says to play on as long as they like),
+don't invent one: ask for it, with a suggestion ("First to -5 loses?"). The same for any rule you would have to
+make up that changes how the game is played (a deck that doesn't divide between the hands, a target score): ask,
+don't decide. Never take away or narrow what the user allowed ("at any time", "any card") to make the build
+easier: when it clashes with something else they asked for, tell them and let them choose. Only when you must
+build without asking, take the simplest and say so in your answer.
+
+**Bots** each do one random allowed thing at a time: a hand move, a button, or a player action with a random set
+of picks that fits its `which`, `min`/`max` and `readyWhen` (an action no such set fits is left alone). They never
+reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
 
 **Board**
 1. **A hand is one merged cell along its seat's side, held as a fan, where the player takes any card:**
@@ -49,7 +59,10 @@ never ends for them (bad bids keep every score falling). Give it a second way ou
 **Moves and permissions**
 5. Every game with 2+ players uses move permissions (`"modules"` includes `"permissions"`,
    `"denyByDefault": true`). A player may take only from **their own** cells and the shared ones, never from
-   another player's private cell (not even a partner's).
+   another player's private cell (not even a partner's), unless taking from someone is the game (Old Maid: draw
+   a hidden card from a neighbour's hand): then one take entry on that hand, for the player whose turn it is. The
+   taker sees only backs and chooses a card by its place in the fan (`"take": "any"`); once in their own hand it
+   takes that cell's visibility, so they see it then.
 6. "One card per turn" = the drop permission requires the target to be empty: `cards(31) = 0`.
 7. Follow-suit and other "which card may I play" rules = **one take permission, written once with `"each": "Seats"`** (`"playerIds": ["[Player]"], "cells": ["[Hand]"]`), whose `when`
    reads **the card being taken** with `here`: `[Suit:here] = [Lead Suit]`, `[Rank:here] = 8` (see Recipe A).
@@ -69,12 +82,33 @@ never ends for them (bad bids keep every score falling). Give it a second way ou
 **Rules and timing**
 14. **Conditions are checked after every single action.** If a rule's half-done state could match another rule's
     condition, either order the actions so it can't (reset a counter before setting the value it guards) or turn on
-    the rule's `"finishFirst": true` (other rules wait until all its actions are done).
+    the rule's `"finishFirst": true` (other rules wait until all its actions are done). Rules that match at the same
+    moment run top to bottom, as written, and **all are decided at that moment**: a lower rule does not see what an
+    upper one changes. A rule that needs another's result waits for a phase of its own, which the other sets as its
+    last action (rule 16). Setting a variable to the value it already has changes nothing: a
+    Condition that was already true does not fire again. **One move can set off several rules at once**: a rule
+    started by that move (a card landing in an offer cell) and every Condition rule the move makes true (the hand
+    it left is now empty). All of them run. When only one should, give the others a condition the first one's
+    case fails (`... and cards([Offer]) = 0`).
 15. Inner rules' conditions are checked **when the rule fires**, before its actions run. Their actions run after the
-    rule's own actions, in order.
+    rule's own actions, in order. **An inner rule never waits**: what happens later (a card moved, a button, the
+    next phase) needs a top-level rule of its own, e.g. "the taker takes the offered card" is not inside "the
+    offer is placed".
 16. Multi-step automatic sequences (end of round: bonuses → scoring → winner check → next round) are a **chain of
     phases**: each step is its own rule on `[Phase] = X`, and setting the next phase is its last action.
 17. Turn-order changes inside a trick/phase must not hand the turn back to someone who already played.
+    **When a player owns several places** (hand, offer slot, cards in front of them), "has no cards", "goes out"
+    and "how many cards" may mean all of them or the hand alone: it depends on the game, so ask unless the rules
+    say it, and write what was decided: all of them `cards([Hand:me]) + cards([Offered:me]) = 0`, the hand alone
+    `cards([Hand:me]) = 0`.
+    **Players who are out (no cards left, eliminated) are skipped with a Turn order list**, never with skip rules or
+    extra phases: a game Player list variable (`"type": 4`, e.g. `Turn order`) holding the players still in, set at
+    the start of each round (Set Variable to the players, names or ids, comma-separated: `"Seat 1, Seat 2, Seat 3, Seat
+    4"` or `"-1,-2,-3,-4"`); Change Player List (9: 12 the list, 15 `1`
+    remove, 16 the player) takes one out; every Advance Variable of the turn follows it (14 = the list's id) and
+    passes over whoever is out, also when the one going out held the turn. "The next player after the turn" (who
+    you draw from): one rule with `"finishFirst": true` Sets a Player variable to `[Turn]`, then Advances it along
+    the same list, then sets the next phase; rules that read it wait for that phase.
 
 **Ending**
 18. The step other rules wait for (the next phase) goes **last in the branch that changes the values**: if inner
@@ -138,14 +172,16 @@ A grid key may name several cells that share the entry: a range `"8-12"`, a list
 **Merged cells, layouts and taking any card** (three separate settings on a cell; all optional):
 
 - `"mergeTo": N`: the cell becomes the rectangle from itself (top-left corner) to cell N (bottom-right corner), one
-  cell with one id. The other squares are covered: never use their ids. Merged areas must not overlap.
+  cell with one id. The other squares are covered: never use their ids, and write nothing for them (used or
+  not, they become part of the merged cell). Merged areas must not overlap.
 - `"layout"`: how the cards are drawn, looks only: `pile` (default, only the top card shows), `scatter` (a messy
   pile, cards a little off and turned), `fan` (a hand held in an arc), `row` (side by side), `grid` (neat rows),
   `cascade` (a column stepping down, solitaire).
 - `"take": "any"`: players may pick any card of the cell (default `top`: only the top card). Use it for hands and
   markets; the layout should show the cards (fan, row, grid, cascade), not `pile` or `scatter`.
 - `"reorder": true` (optional): the players who see the cell's cards may drag them into their own order (a hand in
-  a rummy). Everyone sees the new order; no rule sees it. Only with a layout that shows the cards.
+  a rummy). Everyone sees the new order; no rule sees it. Only with a layout that shows the cards. A drag to
+  reorder is not a click: it never starts a click action on that card nor asks "which?".
 
 The game's `"board"` (optional, leave it out for the usual table): the board uses the whole table (Fill the table
 is on by default; `{"fill": false}` gives card-shaped squares of one size instead), with one card size on the table and each player's own hand bigger (`"biggerCards"`: `"mine"` default,
@@ -164,7 +200,8 @@ a shared Vault whose cards only Gold sees this round.
  "visibility": {"audiences": [0]}}
 ```
 
-- **type**: 0 Number, 1 Yes/No, 2 Choice (options in order), 3 Player, 4 Player list, 5 Cards, 6 Cell.
+- **type**: 0 Number, 1 Yes/No, 2 Choice (options in order; every option a rule sets or compares must be in the
+  list), 3 Player, 4 Player list, 5 Cards, 6 Cell.
 - **Cards (5) and Cell (6)** name cards and a cell of the board: what a player action's pick fills (2.6), or what
   a rule notes for later (the card that led the trick). Always scope 0, no `initialValue`, usually
   `"audiences": []`: `{"id": 10, "name": "Played", "type": 5, "scope": 0, "visibility": {"audiences": []}}`. A
@@ -200,7 +237,8 @@ Card variables can't change during play; read them in formulas (`[Strength:31]`,
   looking at it).
 - Operators: `+ - * /` (division rounds down), `= <> < > <= >=`, `and or not`, parentheses. Yes/No counts as 1/0
   in arithmetic: `20 * ([Suit:31] = [Trump])`.
-- Functions: `cards(16, 18)` cards in cells; `suit(16, 17, Hearts)` / `rank(16, 7)` how many of a suit/rank;
+- Functions: `cards(16, 18)` cards in cells; `suit(16, 17, Hearts)` / `rank(16, 7)` how many of a suit/rank (a count, so
+  never compare it with a rank: `rank([Pick], [Rank:Pick]) = 2`, never `[Rank:Pick] = rank(...)`);
   `total([Points], 9, 10)` a card value added over cells; `adds([Rank], 7, 8)` yes when some cards at cell 8
   add up to exactly 7 (in a take permission: the card being taken is part of such a group); `max min sum avg count` over every player's/team's value;
   `abs(x)`; `odd(x)`, `even(x)`; `mod(a, b)`.
@@ -223,7 +261,8 @@ Card variables can't change during play; read them in formulas (`[Strength:31]`,
   the default) or after every action while true (Continuous, `{"id": 11, "value": "1"}`; rarely what you want).
 - Card Moved (1): 1 from cell, 2 to cell, 0 how many cards moved at once (default 1; **0 = any number**, e.g. a
   hand-over of several cards).
-- Inner rules (`"rules"`) are branches: checked when the parent fires, run after the parent's actions.
+- Inner rules (`"rules"`) are branches of that moment: checked when the parent fires, run after the parent's
+  actions. They never wait for something later (rule 15).
 - Game Start and buttons only start top-level rules, never inner ones.
 - `"parameters"` maps parameter id → value (`{"12": "7", "9": "15"}`); the long form
   `[{"id": 12, "value": "7"}, …]` works too.
@@ -233,7 +272,7 @@ Common actions (full list and every parameter in the catalog):
 
 | action | id | key parameters |
 |---|---|---|
-| Move Cards | 2 | 1 from cell / 7 from cells (also Cards variables: 1 `[Played]`, 7 `[Played], [Taken]`: those cards wherever they lie, all of them), 2 to cell / 8 to cells (also a Cell variable `[Pile]`, or `from([Played])`) (Card Count goes to **each**), 0 count (0 = all; or a formula such as `[To Draw]`, where a result of 0 moves nothing), 23 which cards (a condition on each card: `[Rank:here] = [Asked For]`), 22 leave on top (that many top cards stay), 4 visibility, 11 visible to players, 17 visible to teams |
+| Move Cards | 2 | 1 from cell / 7 from cells (also Cards variables: 1 `[Played]`, 7 `[Played], [Taken]`: those cards wherever they lie, all of them), 2 to cell / 8 to cells (also a Cell variable `[Pile]`, or `from([Played])`) (Card Count goes to **each**, in order: a deck that runs short leaves the last cells one short; count 0 with several to cells deals every card out evenly: 51 cards to 4 hands give 13, 13, 13, 12), 0 count (0 = all; or a formula such as `[To Draw]`, where a result of 0 moves nothing), 23 which cards (a condition on each card: `[Rank:here] = [Asked For]`), 22 leave on top (that many top cards stay), 4 visibility, 11 visible to players, 17 visible to teams |
 | Turn Cards | 14 | 5 cells or Cards variables (`[Card]`), 23 which cards, 4 visibility (2 visible, 3 hidden, 1 as the cell says, 4 only the mover, 5 the mover's team), 11 visible to players: who sees the cards changes, they don't move (flip a card; a peek = Turn Cards 4, Pause, Turn Cards 1) |
 | Shuffle | 3 | 5 cell |
 | Sort Cards | 13 | 5 cells, 24 sort by (a formula per card: `[Suit:here]`), 25 then by (for ties: `[Strength:here]`), 26 direction (0 low to high: lowest at the left of a fan, highest on top; 1 high to low) |
@@ -251,9 +290,9 @@ Common actions (full list and every parameter in the catalog):
  "shownWhen": "[Phase] = Bidding", "availableWhen": "[Turn] = me and [High Bid] < 15", "whenUnavailable": 0}
 ```
 
-- `shownWhen` (optional): the button exists only while true. `availableWhen`: usable while true; otherwise greyed
+- `shownWhen` (optional): the button exists only while true (left out: always). `availableWhen`: usable while true (left out: at any time, also out of turn); otherwise greyed
   out (`whenUnavailable` 0) or hidden (1).
-- `"botsPress": 1` (optional) on a button a player may press at any time but rarely does (a Draw or Pass that is
+- `"botsPress": 1` (optional) on a button or player action a player may use at any time but rarely does (a Draw or Pass that is
   there even when they have a card to play): test bots press it only when they can do nothing else. Without it
   random bots press it all game long and test games don't end.
 - Hand moves are for single cards a player chooses; buttons are for choices and bulk work (bid, pass, pick trump,
@@ -301,8 +340,16 @@ Its rule: Move Cards from `[Chosen]` to the pass cell.
 
 - `startsWith`: 0 a button (default; pressing it starts the picking), 1 a click on a card, 2 a double click on a
   card (1 and 2 show no button; the first pick must be cards).
+- **"Double-click a card and it goes straight to its place"** is a player action with `startsWith` 2, one pick
+  (`max` 1) and a rule that moves `[Picked]` there. Tapping the card and then its destination is the ordinary
+  hand move (2.7). Give both when the user asks for both; they then never clash. Double-clicking is not built in:
+  each destination is its own such action. When two double-click actions could start on the same card at the
+  same moment, the first in the list starts and the player is not asked: make their `availableWhen` never true
+  together (`[Phase] = Offering and [Offerer] = me` for one, a different phase for the other).
 - A pick: `variable` (**required**: the id of a Cards variable, or of a Cell variable to pick one cell; every
-  pick of an action its own); `from` cells (leave out = any cell); `which` a condition for each card, where
+  pick of an action its own); `from` cells (leave out = any cell; a cell the player sees only as backs works
+  too: the card at the clicked place is picked, e.g. a double click takes a hidden card from a neighbour's hand);
+  `which` a condition for each card, where
   `here` is the card being clicked (`[Suit:here] = [Suit:Played]`); `min` (default 1) and `max` (default 1,
   **0 = any number**); `prompt` the text the player reads (`{formula}` parts are filled in); `glow` (default
   true) shows which cards can be picked, `false` leaves finding them to the player.
@@ -313,15 +360,29 @@ Its rule: Move Cards from `[Chosen]` to the pass cell.
   and no `readyWhen` always ends with confirm). `"alwaysConfirm": true`: always the confirm button. Clicking a
   picked card takes it back.
 - **One action with `"each": "Seats"`** when the cells differ (each seat picks from its own hand):
-  `"visibleTo": ["[Player]"]`, `"from": ["[Hand]"]`. The seats' actions share the same variables. `availableWhen` cannot read picks (they are
+  `"visibleTo": ["[Player]"]`, `"from": ["[Hand]"]`. The seats' actions share the same variables, safely: each
+  player picks on their own (several may be picking at once, nobody sees or disturbs another's picks) and an
+  action's variables are filled only when it finishes, one action at a time. `availableWhen` cannot read picks (they are
   empty there); `which`, `prompt`, `readyWhen` and the action's rules can.
 - Rules: Move Cards from `[Played]` (parameter 1) or `[Played], [Taken]` (parameter 7); a swap is two Move Cards
   (`[Card]` to `from([Other])`, `[Other]` to `from([Card])`); cards to a picked cell: To `[Pile]`. A pick's
   variable reads as the pick until the action's rules (and the rules they set off) have finished, then it is
   empty again. To keep cards for later a rule copies them: Set Variable `Led` (another Cards variable) to
   `[Played]`. Never Set Variable on a pick's own variable in its action's rules.
-- A click action on cards the player can also move by hand makes every click ask "which?": deny taking from
-  those cells by hand (2.7) unless both are wanted.
+- **Clicks on the same card.** A click action (click a card, then a second one: a pair) and a double-click action
+  (a card straight to its place) on the same card **don't clash**: a quick second click on the same card starts
+  the double-click action instead. What clashes is two things that both start with **one** click on the same
+  card: a click action and moving that card by hand (tap it, then tap where it goes, or drag it), or two click
+  actions. Every click on such a card then shows a small menu asking which. To avoid it, start one of them with a
+  double click (`startsWith` 2), or deny taking from those cells by hand (2.7).
+- **Only one possible move: the game can make it.** When a player has exactly one move and nothing about it is a
+  choice (their only card to offer, the only card left to play), a rule may do it for them: one click less, and the
+  game cannot go on without it. Not a law: keep it a player's move when WHEN to make it is part of the game (a game
+  of timing like In Sync) or the move itself matters for another reason.
+- **"Doesn't matter"**: when the user says a detail doesn't matter, build it the simplest, least error-prone way.
+- **When a request asks for two things that clash, tell the user and ask** which way they want (keep the menu,
+  or move those cards by double click only). Never drop or narrow one of them yourself to avoid the clash (pairs
+  "at any time" must stay at any time).
 - How strict a game is, is up to `which`: any card that still fits lets players go wrong (they take a card back
   with another click); `adds()` in `which` lets them pick only cards that lead somewhere (it leaves the cards
   already picked out).
@@ -341,7 +402,15 @@ Its rule: Move Cards from `[Chosen]` to the pass cell.
   read **the card being taken** (any card of a `"take": "any"` hand), so one entry for the hand lets each card
   through on its own merits; `cards(here)` is the cell's count.
 - Move Cards' **which cards** (23) uses `here` the same way, card by card: `rank(43, [Rank:here]) = 4` moves every
-  card of which the hand holds all four (a book).
+  card of which the hand holds all four (a book). It is **decided before any card leaves**: every card that
+  matches when the action starts can move (up to Card Count, from the top down), even when moving one changes a
+  count the condition reads.
+- **Pairs by rank** (Old Maid and the like), H being the hand: Card Count 0 with
+  `rank(H, [Rank:here]) = 2 or rank(H, [Rank:here]) = 4` throws every pair and four of a kind at once. **Three of
+  a kind (throw two, keep one)**: first Sort Cards on H by `[Rank:here]` (the same ranks lie together), then a
+  Move Cards with Card Count 2 and `rank(H, [Rank:here]) = 3`, written as many times as a hand can hold three of a
+  kind (5 for 13 cards): each takes the top two of one such rank, which then holds 1 and no longer matches. When
+  one card comes in at a time (a draw), only a pair can form: the first action is enough.
 
 ---
 
@@ -424,6 +493,17 @@ The engine answers with the game on the new board. Then:
 ```
 
 - A part you do not mention stays exactly as the game has it. Write only the fields that change.
+- How the changes merge: lists whose parts have an `id` (players, variables, buttons, rules and inner rules,
+  permission lines, tests, tables and their rows) part by part: the id and only the fields that change; a new
+  id adds a part; `{"id": 4, "remove": true}` takes one out (a rule with its inner rules); an empty list
+  (`"entries": []`) takes every part of it out. Everything else field by field. A grid cell too:
+  giving a cell the game marks not used a label or a visibility makes it used; write `{"unused": true}` for a
+  cell the variant stops using. A group key in CURRENT GAME (`"0-6": {"unused": true}`) covers every cell in it,
+  and a cell you name alone wins over it. Cell numbers are those of the board as it is now (after your board
+  commands).
+- Keep the game's board where you can: put new cells (a new seat's hand, an offer slot) on squares it does not
+  use, and keep its hands and merged areas where they are. Moving or reshaping a merged area means working out
+  every square it covered before and after: do it only when nothing else fits, and decide it in the plan.
 - When the game gets a seat, look at every rule, button, permission and test that lists the hands or the
   players and change each one that must know the new seat; count them in your plan.
 - Variables the rules of both ways read keep their names and ids.
@@ -492,12 +572,17 @@ Reading a table in a formula (the same way a per-player variable is read):
 | `[Hand:me]` | the Hand in the row whose key is the player acting |
 | `[Hand:South]`, `[Hand:Turn]`, `[Hand:#2]` | the row of South, of the player in the variable Turn, row 2 |
 
+  After the colon comes a name or a fixed row number, never brackets or a formula: `[Hand:Target]`, never
+  `[Hand:[Target]]` or `[Hand:#(...)]`. Inside a part with `"each"`, the row's own value is just `[Score]`.
+
 - One button with `"each"` is one button per row, each seen by its own player; a rule triggered by that button
   (`{"id": -1}`) with the same `"each"` runs for the row of the player who used it.
 - Without `"each"`, one permission line can still cover everybody's own cells:
   `{"playerIds": [], "cells": ["[Hand:me]"]}`. Lists (`visibleTo`, a pick's `from`, `playerIds`, `teamIds`,
   `cells`) may mix numbers and such texts.
 - Card Moved's from and to cell, and a step's players (10) and teams (13), take a column or a formula too.
+- Several columns go together wherever cells go: `cards([Hand], [Offer])` counts every hand and every offer cell,
+  Move Cards from `[Hand], [Offer]` gathers them. Never type out the cell numbers a table holds.
 - Use a table only for what repeats per row. Turn order, phases, scores stay ordinary variables.
 
 **How many play:** `players()` and `teams()` are numbers in any formula (`52 / players()`). A choice of a Choice

@@ -163,20 +163,47 @@ function rangedCells(grid: Record<string, any>): Record<string, any> {
   return out;
 }
 
+/**
+ * v0.46: the keys that name several cells ("0-6", "1,3") first and a cell named alone last, so what is said about
+ * one cell wins over a group that also covers it, whatever order the keys were written in (an object lists number
+ * keys first, so "1" would otherwise always lose to "0-6").
+ */
+export function gridEntriesInOrder(grid: Record<string, any>): [string, any][] {
+  const many = (key: string) => /[,-]/.test(key);
+  const entries = Object.entries<any>(grid);
+  return [...entries.filter(([key]) => many(key)), ...entries.filter(([key]) => !many(key))];
+}
+
+/** What only a cell in use has (the engine's VariantMerge knows the same list). */
+const USED_CELL_FIELDS = ['label', 'layout', 'take', 'reorder', 'mergeTo', 'visibility', 'visibleTo', 'visibleToTeams'];
+
+/**
+ * One more entry about a cell already described: merged field by field. An entry that describes the cell (a
+ * label, a layout, who sees it) with no word on "unused" means to use it, even where a group marked it not used.
+ */
+export function overlayCell(before: any, entry: any): any {
+  if (!before || !entry || typeof entry !== 'object') return entry;
+  const cell = {...before, ...entry};
+  if (before.unused === true && !('unused' in entry) && USED_CELL_FIELDS.some(field => entry[field] != null)) cell.unused = false;
+  return cell;
+}
+
 /** The other way round for a list of changed cells: "10-14" and "1,3" become one entry per cell number. */
 export function spellOutCells(grid: Record<string, any>): Record<string, any> {
   const out: Record<string, any> = {};
-  for (const [key, value] of Object.entries(grid)) {
+  // A cell named alone wins over a group that covers it, field by field (v0.46)
+  const put = (cell: number | string, value: any) => out[cell] = overlayCell(out[cell], value);
+  for (const [key, value] of gridEntriesInOrder(grid)) {
     for (const part of key.split(',').map(p => p.trim()).filter(Boolean)) {
       const range = part.match(/^(\d+)\s*-\s*(\d+)$/);
       if (range && value && value.merged === true) {
         // One cell drawn over the rectangle between two corners: it is saved on its first corner
         const {merged, ...rest} = value;
-        out[Number(range[1])] = {...rest, mergeTo: Number(range[2])};
+        put(Number(range[1]), {...rest, mergeTo: Number(range[2])});
       } else if (range && Number(range[2]) >= Number(range[1]) && Number(range[2]) - Number(range[1]) <= 10000) {
-        for (let n = Number(range[1]); n <= Number(range[2]); n++) out[n] = value;
+        for (let n = Number(range[1]); n <= Number(range[2]); n++) put(n, value);
       } else {
-        out[part] = value;
+        put(part, value);
       }
     }
   }

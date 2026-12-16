@@ -276,6 +276,22 @@ public class VariantMergeTests
         Assert.Equal(2, (int)game["tests"]![1]!["id"]!);
     }
 
+    [Fact]
+    public void An_empty_list_takes_every_part_away_and_a_list_left_out_keeps_them()
+    {
+        var game = Parsed("""
+        { "permissions": { "denyByDefault": true, "entries": [{ "id": 1, "description": "P" }, { "id": 2, "description": "Q" }] },
+          "tests": [{ "id": 1, "name": "T" }] }
+        """);
+
+        var cleared = VariantMerge.Apply(game, Parsed("""{ "permissions": { "entries": [] } }""")).Game!;
+        var kept = VariantMerge.Apply(game, Parsed("""{ "permissions": { "denyByDefault": false } }""")).Game!;
+
+        Assert.Empty(cleared["permissions"]!["entries"]!.AsArray());
+        Assert.Single(cleared["tests"]!.AsArray());
+        Assert.Equal(2, kept["permissions"]!["entries"]!.AsArray().Count);
+    }
+
     // ---------------------------------------------------------------- every Library game
 
     private static string LibraryFolder([System.Runtime.CompilerServices.CallerFilePath] string source = "")
@@ -371,6 +387,37 @@ public class VariantMergeTests
             _output.WriteLine($"  {key}: {(value is JsonArray list ? $"{list.Count} parts, " : "")}{value?.ToJsonString().Length ?? 0} characters");
         foreach (var rule in diff.Changes["rules"] as JsonArray ?? new JsonArray())
             _output.WriteLine($"    rule {rule!["id"]}: {string.Join(", ", rule.AsObject().Select(f => f.Key))}");
+    }
+
+    [Fact]
+    public void A_cell_the_variant_describes_is_used_even_where_the_game_left_it_unused()
+    {
+        // v0.46 (Old Maid "Offer"): the AI gave the seat's offer cell a label and visibility but no "unused": false
+        var game = Parsed();
+        game["grid"]!["2"] = new JsonObject { ["id"] = 2, ["unused"] = true };
+        var changes = (JsonObject)JsonNode.Parse("""
+            { "grid": { "2": { "label": "Offer", "visibility": 4, "visibleTo": [-1] },
+                        "1": { "unused": true, "label": "Old pile" } } }
+            """)!;
+
+        var result = VariantMerge.Apply(game, changes).Game!;
+
+        Assert.False(result["grid"]!["2"]!["unused"]!.GetValue<bool>());
+        Assert.Equal("Offer", result["grid"]!["2"]!["label"]!.GetValue<string>());
+        // A variant that says "unused" itself is taken at its word
+        Assert.True(result["grid"]!["1"]!["unused"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public void A_variant_that_only_touches_an_unused_cell_keeps_it_unused()
+    {
+        var game = Parsed();
+        game["grid"]!["2"] = new JsonObject { ["id"] = 2, ["unused"] = true };
+        var changes = (JsonObject)JsonNode.Parse("""{ "grid": { "2": { "id": 2 } } }""")!;
+
+        var result = VariantMerge.Apply(game, changes).Game!;
+
+        Assert.True(result["grid"]!["2"]!["unused"]!.GetValue<bool>());
     }
 
     private static void Renumber(JsonObject rule, int id)

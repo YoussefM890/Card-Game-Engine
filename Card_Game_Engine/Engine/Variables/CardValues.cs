@@ -18,8 +18,10 @@ public static class CardBuiltIns
     public const int ColorId = -103;
     public const int NameId = -104;
 
-    public static readonly VariableDefinition Rank = Def(RankId, "Rank",
-        new[] { "Ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Queen", "King", "Joker" });
+    // Ranks count their place (Ace 1 ... King 13, Joker 14), as a game's own Rank does by default: so
+    // [Rank:here] <> 0 or [Rank] = 15 compare as numbers instead of failing as "not a choice" (v0.46)
+    public static readonly VariableDefinition Rank = Numbered(Def(RankId, "Rank",
+        new[] { "Ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Queen", "King", "Joker" }));
 
     public static readonly VariableDefinition Suit = Def(SuitId, "Suit",
         new[] { "Hearts", "Diamonds", "Clubs", "Spades", "Other" });
@@ -46,6 +48,12 @@ public static class CardBuiltIns
         (int)SuitEnum.Clubs or (int)SuitEnum.Spades => "2",
         _ => "3",
     };
+
+    private static VariableDefinition Numbered(VariableDefinition def)
+    {
+        foreach (var option in def.Options) option.Number = option.Id;
+        return def;
+    }
 
     private static VariableDefinition Def(int id, string name, string[] options) => new()
     {

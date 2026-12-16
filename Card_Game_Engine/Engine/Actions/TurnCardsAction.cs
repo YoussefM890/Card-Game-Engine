@@ -58,7 +58,8 @@ public class TurnCardsAction : IActionHandler
             new()
             {
                 Id = (int)P.VisibleTo, Key = "visibleTo", Display = "Visible To Players",
-                Description = "Players who see the cards afterwards (hidden to others). Adds up with Visible To " +
+                Description = "Players who see the cards afterwards (hidden to others): ids, names, me, or a Player " +
+                              "variable such as [Player]. Adds up with Visible To " +
                               "Teams; both replace Visibility.",
                 Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Players,
                 CannotBeUsedWith = new() { (int)P.Visibility },
@@ -84,8 +85,9 @@ public class TurnCardsAction : IActionHandler
         var visibility = (VisibilityOptionEnum)(RetrievalUtils.GetIntParameterValue(parameters, P.Visibility,
             (int)VisibilityOptionEnum.Visible) ?? (int)VisibilityOptionEnum.Visible);
         if (visibility == VisibilityOptionEnum.Keep) visibility = VisibilityOptionEnum.Cell;
-        var visibleTo = ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo));
-        var visibleToTeams = ParsingUtils.CsvToIntList(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams));
+        // v0.46: ids, names, "me" or worked out ([Player], a table's column), as Set Variable's players
+        var visibleTo = VariableActionParams.PlayerIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo), room, context);
+        var visibleToTeams = VariableActionParams.TeamIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams), context);
         var which = RetrievalUtils.GetStringParameterValue(parameters, P.Which);
         var me = context.UserId != null ? room.GetPlayerIdForUser(context.UserId) : null;
 

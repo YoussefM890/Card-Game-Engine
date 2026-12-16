@@ -388,5 +388,8 @@ public class RunningTests
         Assert.Equal(20, report.Stuck);
         Assert.Contains(report.Traps, t => t.Text.Contains("already true") && t.Games == 20);
         Assert.Contains(report.Examples[0].Variables, v => v == "Phase = Setup");
+        // v0.46: and where the cards are (a game that never ends shows why)
+        Assert.NotNull(report.Examples[0].Cells);
+        Assert.All(report.Examples[0].Cells!, c => Assert.Matches(@": \d+$", c));
     }
 }

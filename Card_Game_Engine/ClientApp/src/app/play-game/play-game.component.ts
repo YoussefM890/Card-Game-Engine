@@ -1087,7 +1087,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       // The picked cards and glows belong to the state before: the cards are moving now.
       this.pickGlow = null;
       this.pickCells = null;
-      this.chosen = null;
+      // Cards the player already picked for an action stay lifted while others move (the server keeps the
+      // pick); dropping them here and lifting them again after the moves made them flicker.
+      this.chosen = this.chosenOf(gameObject.picking ?? null);
       this.cdr.detectChanges();
       // Remember how the touched piles look now, before the board switches to the new state.
       this.motionPlayer.captureStandIns(motions);
@@ -1181,13 +1183,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       if (!glow.has(cell)) glow.set(cell, new Set());
       glow.get(cell)!.add(index);
     };
-    const chosen = new Map<number, Map<number, number>>();
     if (picking && picking.actionId !== null && picking.actionId !== undefined) {
       (picking.canPick ?? []).forEach(c => add(c.cell, c.index));
-      for (const p of picking.picked ?? []) {
-        if (!chosen.has(p.cell)) chosen.set(p.cell, new Map());
-        chosen.get(p.cell)!.set(p.index, p.order);
-      }
       this.selectedCellId = null;
       this.pickedCardId = null;
       this.pickedIndex = null;
@@ -1198,7 +1195,19 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.pickMenu && (!picking || this.drafting)) this.pickMenu = null;
     this.pickGlow = glow.size ? glow : null;
     this.pickCells = picking?.canPickCells?.length && this.drafting ? new Set(picking.canPickCells) : null;
-    this.chosen = chosen.size ? chosen : null;
+    this.chosen = this.chosenOf(picking);
+  }
+
+  /** The cards picked so far for an action, per cell: place to order (null: none). */
+  private chosenOf(picking: PickingView | null): Map<number, Map<number, number>> | null {
+    const chosen = new Map<number, Map<number, number>>();
+    if (picking && picking.actionId !== null && picking.actionId !== undefined) {
+      for (const p of picking.picked ?? []) {
+        if (!chosen.has(p.cell)) chosen.set(p.cell, new Map());
+        chosen.get(p.cell)!.set(p.index, p.order);
+      }
+    }
+    return chosen.size ? chosen : null;
   }
 
   /** Adds the moves to the table log ("Draw pile → Alice's hand · 2 cards"). */

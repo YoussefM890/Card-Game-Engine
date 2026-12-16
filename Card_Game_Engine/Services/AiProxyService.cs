@@ -28,7 +28,11 @@ public class AiProxyService
         var model = string.IsNullOrWhiteSpace(request.Model) ? null : request.Model;
         if (model != null && !(await provider.GetModelsAsync(ct)).Any(m => m.Id == model))
             throw new ArgumentException($"Unknown model for {provider.Label}: {model}");
-        var providerRequest = new AiProviderRequest(request.Messages, BuildSystemPrompt(request.AskMode),
+        // v0.46: the "what if" table's two steps get their own short instructions (no guide, no catalog): they
+        // are about the game's rules, never the engine
+        var system = request.Phase is "facts" or "settle" ? LoadWhatIf(_env.ContentRootPath, request.Phase)
+            : BuildSystemPrompt(request.AskMode);
+        var providerRequest = new AiProviderRequest(request.Messages, system,
             GetTemperature(request.Phase), model, request.ApiKey);
 
         await foreach (var chunk in provider.StreamAsync(providerRequest, ct))
@@ -39,7 +43,7 @@ public class AiProxyService
 
     private static double GetTemperature(string phase)
     {
-        return phase == "generating" ? 0.1 : 0.7;
+        return phase is "generating" or "facts" or "settle" ? 0.1 : 0.7;
     }
 
     /// <summary>
@@ -182,13 +186,19 @@ public class AiProxyService
         variant: add it to the game as an option asked at the start (guide 2.3).
 
         A variant is written in up to three steps. No brief, no Cells, no How to play.
+        Before them, unless the question mode is JUST BUILD IT: when the request leaves open something the way to
+        play cannot do without (above all how it ends) or would make you invent a rule, ask first. That reply is
+        only the numbered questions, in words, each with a suggested default: no plan, no JSON. The user's next
+        message answers them; then start with step 1.
 
-        1. A ```plan block, at most 8 short lines, always first:
+        1. A ```plan block, at most 9 short lines, always first:
            Way: the name players would call it
            Players: how many, and which seats are new or gone
            Board: "same", or the new width and height and why
            Cells: which cells move and which are new, in words
            Rules: which rules change, which are new, which go
+           Ends: how a round and the game end, as the request or the user's answer says (when neither
+           says and the question mode lets you ask, do not write the plan: ask first)
            Same: what stays as it is
            Count before you write: 5 players need 5 hands. If you think better of the plan later in the
            reply, write the whole ```plan block again: the app shows the newest one.
@@ -228,7 +238,11 @@ public class AiProxyService
            "variantDescription" instead of "changes".
 
         A variant that keeps the board skips step 2: plan, then the ```json block, in one reply. One way
-        to play per reply. The app lays your changes over the game, counts its players and cells, checks
+        to play per reply.
+        Settle the design before the plan. Once you start step 3, write the ```json block straight through:
+        do not stop to go over edge cases again. The app checks what you send and plays it with bots, and
+        sends back anything that goes wrong, so a doubt left over costs a short fix round, while going over
+        the design again and again can run out of reply before any JSON is written. The app lays your changes over the game, counts its players and cells, checks
         it, plays it with bots and adds it to the game; the players pick the way in the lobby.
         `# WAY TO PLAY TO CORRECT` holds a way to play you wrote that has problems: send that one again,
         corrected and whole, with its "variantName".
@@ -288,6 +302,24 @@ public class AiProxyService
         """;
 
     private static string? _guide;
+    private static readonly Dictionary<string, string> _whatIf = new();
+
+    /// <summary>The instructions of a "what if" step (facts.md or settle.md), read once like the guide.</summary>
+    public static string LoadWhatIf(string contentRoot, string step)
+    {
+        lock (_whatIf)
+        {
+            if (_whatIf.TryGetValue(step, out var known)) return known;
+            var candidates = new[]
+            {
+                Path.Combine(contentRoot, "ClientApp", "src", "assets", "whatif", step + ".md"),
+                Path.Combine(contentRoot, "wwwroot", "assets", "whatif", step + ".md"),
+            };
+            var path = candidates.FirstOrDefault(File.Exists)
+                ?? throw new FileNotFoundException("What-if instructions not found. Looked in: " + string.Join(", ", candidates));
+            return _whatIf[step] = File.ReadAllText(path);
+        }
+    }
 
     // Reads the CGE reference guide once. The source copy is used in development; the built copy in wwwroot otherwise.
     private static string LoadGuide(string contentRoot)
