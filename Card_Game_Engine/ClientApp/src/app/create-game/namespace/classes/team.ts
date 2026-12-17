@@ -6,4 +6,6 @@ export interface Team {
   id: number;
   name: string;
   solo?: boolean;
+  /** v0.49: made for you (Create automatically) and not yet approved. */
+  madeForYou?: boolean;
 }

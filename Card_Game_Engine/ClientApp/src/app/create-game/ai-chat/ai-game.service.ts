@@ -1,6 +1,6 @@
 import {Injectable, inject} from '@angular/core';
 import {ConfigService} from "../../shared/services/config.service";
-import {CheckSeverityEnum, GameCheck, GameCheckService} from "../../shared/services/game-check.service";
+import {CheckSeverityEnum, checksForAi, GameCheck, GameCheckService} from "../../shared/services/game-check.service";
 import {FormBuilder} from '@angular/forms';
 import {gameAsBuilt, parseGameJson, tidyCells} from "../import-rules/game-json";
 import {withoutPictures} from "../namespace/classes/card-pictures";
@@ -199,7 +199,8 @@ export class AiGameService {
       const proof = await this.proven(game);
       // Nothing is known: that is no finding about the game, and nothing to send back to the AI
       if (proof.failed) throw new Error(proof.simError ?? 'The game could not be checked.');
-      const of = (severity: CheckSeverityEnum) => (proof.checks ?? []).filter(c => c.severity === severity).map(c => c.message);
+      // (a "made for you" warning is for the person only, v0.49)
+      const of = (severity: CheckSeverityEnum) => checksForAi(proof.checks ?? []).filter(c => c.severity === severity).map(c => c.message);
       const errors = of(CheckSeverityEnum.Error);
       let bots: string[] = [];
       if (!errors.length && !proof.passes) {

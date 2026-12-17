@@ -239,7 +239,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "Ready"
+                  "value": "Get ready"
                 }
               ]
             }
@@ -297,7 +297,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "Ready"
+                  "value": "Get ready"
                 }
               ]
             }
@@ -352,7 +352,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Ready and ([Ready:South] or cards(10) = 0) and ([Ready:North] or cards(0) = 0)"
+              "value": "[Phase] = Get ready and ([Ready:South] or cards(10) = 0) and ([Ready:North] or cards(0) = 0)"
             }
           ]
         }
@@ -470,7 +470,7 @@
             },
             {
               "id": 9,
-              "value": "Ready"
+              "value": "Get ready"
             }
           ]
         }
@@ -519,7 +519,7 @@
             },
             {
               "id": 9,
-              "value": "Ready"
+              "value": "Get ready"
             }
           ]
         }
@@ -891,7 +891,7 @@
                     },
                     {
                       "id": 9,
-                      "value": "Ready"
+                      "value": "Get ready"
                     }
                   ]
                 }
@@ -1873,8 +1873,8 @@
       "visibleTo": [
         -1
       ],
-      "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(10) > 0",
-      "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(10) > 0",
+      "availableWhen": "[Phase] = Get ready and not [Ready:me] and cards(10) > 0",
+      "shownWhen": "[Phase] = Get ready and not [Ready:me] and cards(10) > 0",
       "whenUnavailable": 1
     },
     {
@@ -1884,8 +1884,8 @@
       "visibleTo": [
         -2
       ],
-      "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(0) > 0",
-      "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(0) > 0",
+      "availableWhen": "[Phase] = Get ready and not [Ready:me] and cards(0) > 0",
+      "shownWhen": "[Phase] = Get ready and not [Ready:me] and cards(0) > 0",
       "whenUnavailable": 1
     },
     {
@@ -2004,7 +2004,7 @@
         },
         {
           "id": 3,
-          "name": "Ready"
+          "name": "Get ready"
         },
         {
           "id": 4,
@@ -3085,7 +3085,7 @@
         "rules": [
           {
             "id": 3,
-            "was": "6a27741b",
+            "was": "63eb0c6e",
             "actions": [
               {
                 "id": 2,
@@ -3199,7 +3199,7 @@
             "rules": [
               {
                 "id": 4,
-                "was": "75c959e2",
+                "was": "97222408",
                 "actions": [
                   {
                     "id": 13,
@@ -3240,7 +3240,7 @@
                       },
                       {
                         "id": 9,
-                        "value": "Ready"
+                        "value": "Get ready"
                       }
                     ]
                   }
@@ -3248,7 +3248,7 @@
               },
               {
                 "id": 5,
-                "was": "ae007dce",
+                "was": "dfb856c1",
                 "actions": [
                   {
                     "id": 13,
@@ -3285,7 +3285,7 @@
                       },
                       {
                         "id": 9,
-                        "value": "Ready"
+                        "value": "Get ready"
                       }
                     ]
                   }
@@ -3295,7 +3295,7 @@
           },
           {
             "id": 6,
-            "was": "eb64a2aa",
+            "was": "7810ba6b",
             "triggers": [
               {
                 "id": -1,
@@ -3313,7 +3313,7 @@
           },
           {
             "id": 7,
-            "was": "80bf9180",
+            "was": "933bba08",
             "description": "Everyone ready: 3, 2, 1, play",
             "triggers": [
               {
@@ -3321,7 +3321,7 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "[Phase] = Ready and ([Ready:South] or cards(15) = 0) and ([Ready:West] or cards(0) = 0) and ([Ready:East] or cards(4) = 0)"
+                    "value": "[Phase] = Get ready and ([Ready:South] or cards(15) = 0) and ([Ready:West] or cards(0) = 0) and ([Ready:East] or cards(4) = 0)"
                   }
                 ]
               }
@@ -3329,12 +3329,12 @@
           },
           {
             "id": 8,
-            "was": "074f630c",
+            "was": "d299dcd6",
             "description": "South stops: everyone gets ready again"
           },
           {
             "id": 9,
-            "was": "530ea496",
+            "was": "3303fe4f",
             "description": "West stops: everyone gets ready again",
             "actions": [
               {
@@ -3368,7 +3368,7 @@
                   },
                   {
                     "id": 9,
-                    "value": "Ready"
+                    "value": "Get ready"
                   }
                 ]
               }
@@ -3415,7 +3415,7 @@
                   },
                   {
                     "id": 9,
-                    "value": "Ready"
+                    "value": "Get ready"
                   }
                 ]
               }
@@ -3427,7 +3427,7 @@
           },
           {
             "id": 10,
-            "was": "703a0902",
+            "was": "3926e3d0",
             "actions": [
               {
                 "id": 6,
@@ -3533,7 +3533,7 @@
             "rules": [
               {
                 "id": 14,
-                "was": "d873902a",
+                "was": "cc75030c",
                 "triggers": [
                   {
                     "id": 8,
@@ -3610,7 +3610,7 @@
               },
               {
                 "id": 15,
-                "was": "6118cc2f",
+                "was": "de1cea33",
                 "triggers": [
                   {
                     "id": 8,
@@ -3687,7 +3687,7 @@
                 "rules": [
                   {
                     "id": 16,
-                    "was": "a21f921f",
+                    "was": "d7d3ced7",
                     "triggers": [
                       {
                         "id": 8,
@@ -3772,12 +3772,12 @@
         "manualTriggers": [
           {
             "id": -1,
-            "was": "b3fb2b7f",
+            "was": "29dec71a",
             "description": "Ready for the count: play opens when everyone is ready"
           },
           {
             "id": -5,
-            "was": "793bd761",
+            "was": "20e7433c",
             "description": "Ready for the count: play opens when everyone is ready"
           },
           {
@@ -3787,8 +3787,8 @@
             "visibleTo": [
               -3
             ],
-            "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(4) > 0",
-            "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(4) > 0",
+            "availableWhen": "[Phase] = Get ready and not [Ready:me] and cards(4) > 0",
+            "shownWhen": "[Phase] = Get ready and not [Ready:me] and cards(4) > 0",
             "whenUnavailable": 1,
             "was": "new",
             "after": -5
@@ -4028,7 +4028,7 @@
         "rules": [
           {
             "id": 3,
-            "was": "9a794933",
+            "was": "19f217e4",
             "actions": [
               {
                 "id": 2,
@@ -4142,7 +4142,7 @@
             "rules": [
               {
                 "id": 4,
-                "was": "2ccf228f",
+                "was": "64b88da0",
                 "actions": [
                   {
                     "id": 13,
@@ -4183,7 +4183,7 @@
                       },
                       {
                         "id": 9,
-                        "value": "Ready"
+                        "value": "Get ready"
                       }
                     ]
                   }
@@ -4191,7 +4191,7 @@
               },
               {
                 "id": 5,
-                "was": "0988533a",
+                "was": "03d9040b",
                 "actions": [
                   {
                     "id": 13,
@@ -4228,7 +4228,7 @@
                       },
                       {
                         "id": 9,
-                        "value": "Ready"
+                        "value": "Get ready"
                       }
                     ]
                   }
@@ -4238,7 +4238,7 @@
           },
           {
             "id": 6,
-            "was": "eb64a2aa",
+            "was": "7810ba6b",
             "triggers": [
               {
                 "id": -1,
@@ -4260,7 +4260,7 @@
           },
           {
             "id": 7,
-            "was": "7e816750",
+            "was": "2f11a648",
             "description": "Everyone ready: 3, 2, 1, play",
             "triggers": [
               {
@@ -4268,7 +4268,7 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "[Phase] = Ready and ([Ready:South] or cards(20) = 0) and ([Ready:North] or cards(0) = 0) and ([Ready:West] or cards(5) = 0) and ([Ready:East] or cards(9) = 0)"
+                    "value": "[Phase] = Get ready and ([Ready:South] or cards(20) = 0) and ([Ready:North] or cards(0) = 0) and ([Ready:West] or cards(5) = 0) and ([Ready:East] or cards(9) = 0)"
                   }
                 ]
               }
@@ -4276,12 +4276,12 @@
           },
           {
             "id": 8,
-            "was": "074f630c",
+            "was": "d299dcd6",
             "description": "South stops: everyone gets ready again"
           },
           {
             "id": 9,
-            "was": "530ea496",
+            "was": "3303fe4f",
             "description": "North stops: everyone gets ready again"
           },
           {
@@ -4325,7 +4325,7 @@
                   },
                   {
                     "id": 9,
-                    "value": "Ready"
+                    "value": "Get ready"
                   }
                 ]
               }
@@ -4376,7 +4376,7 @@
                   },
                   {
                     "id": 9,
-                    "value": "Ready"
+                    "value": "Get ready"
                   }
                 ]
               }
@@ -4388,7 +4388,7 @@
           },
           {
             "id": 10,
-            "was": "d0a4c5ae",
+            "was": "9cee29cd",
             "actions": [
               {
                 "id": 6,
@@ -4511,7 +4511,7 @@
             "rules": [
               {
                 "id": 14,
-                "was": "b83f23d1",
+                "was": "a0995e6d",
                 "triggers": [
                   {
                     "id": 8,
@@ -4588,7 +4588,7 @@
               },
               {
                 "id": 15,
-                "was": "8402cf3f",
+                "was": "aae04142",
                 "triggers": [
                   {
                     "id": 8,
@@ -4665,7 +4665,7 @@
                 "rules": [
                   {
                     "id": 16,
-                    "was": "5bdea94d",
+                    "was": "815266c1",
                     "triggers": [
                       {
                         "id": 8,
@@ -4750,12 +4750,12 @@
         "manualTriggers": [
           {
             "id": -1,
-            "was": "e407e101",
+            "was": "3f42786e",
             "description": "Ready for the count: play opens when everyone is ready"
           },
           {
             "id": -5,
-            "was": "793bd761",
+            "was": "20e7433c",
             "description": "Ready for the count: play opens when everyone is ready"
           },
           {
@@ -4765,8 +4765,8 @@
             "visibleTo": [
               -3
             ],
-            "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(5) > 0",
-            "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(5) > 0",
+            "availableWhen": "[Phase] = Get ready and not [Ready:me] and cards(5) > 0",
+            "shownWhen": "[Phase] = Get ready and not [Ready:me] and cards(5) > 0",
             "whenUnavailable": 1,
             "was": "new",
             "after": -5
@@ -4778,8 +4778,8 @@
             "visibleTo": [
               -4
             ],
-            "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(9) > 0",
-            "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(9) > 0",
+            "availableWhen": "[Phase] = Get ready and not [Ready:me] and cards(9) > 0",
+            "shownWhen": "[Phase] = Get ready and not [Ready:me] and cards(9) > 0",
             "whenUnavailable": 1,
             "was": "new",
             "after": -8

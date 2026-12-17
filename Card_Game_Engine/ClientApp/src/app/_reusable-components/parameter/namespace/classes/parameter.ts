@@ -20,6 +20,9 @@ export class Parameter {
   optionSource?: string;
   /** What the engine uses when the parameter is left out. */
   defaultValue?: string;
+  /** A variable list: the variable types and scopes it takes (none: any). "+ New variable…" starts there (v0.49). */
+  variableTypes?: number[] | null;
+  variableScopes?: number[] | null;
 
   constructor(
     id: ActionParameterEnum | TriggerParameterEnum,

@@ -2,11 +2,12 @@ import {NameChange} from '../../../shared/services/game-variants.service';
 
 /** A copy's name (v0.48): "Bid" gives "Bid 2", "Bid 2" gives "Bid 3", never one that is taken. */
 export function copyName(name: string, taken: string[], joiner = ' '): string {
-  const used = new Set(taken.map(t => (t ?? '').trim().toLowerCase()));
+  // v0.49: compared as the name rule compares (case and spaces aside)
+  const used = new Set(taken.map(t => (t ?? '').replace(/\s+/g, '').toLowerCase()));
   const base = (name ?? '').trim().replace(new RegExp(`${joiner === '_' ? '_' : ' '}\\d+$`), '') || 'Copy';
   for (let n = 2; ; n++) {
     const candidate = `${base}${joiner}${n}`;
-    if (!used.has(candidate.toLowerCase())) return candidate;
+    if (!used.has(candidate.replace(/\s+/g, '').toLowerCase())) return candidate;
   }
 }
 

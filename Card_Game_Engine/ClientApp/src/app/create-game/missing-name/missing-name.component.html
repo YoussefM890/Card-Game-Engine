@@ -1,0 +1,135 @@
+@if (names.strip(); as strip) {
+  @let missing = strip.missing;
+  @let makes = makeable(missing);
+  <div (focusout)="stripLeft($event)" (keydown)="stripKey($event)" (mousedown)="keepCaret($event)"
+       [class.upright]="upright()" [style.left.px]="stripAt()?.left ?? -9999" [style.top.px]="stripAt()?.top ?? -9999"
+       [style.width.px]="stripAt()?.width" aria-live="polite" class="mn-strip" role="group"
+       [attr.aria-label]="missing.name + ' is not in this game'">
+    <span class="mn-line">
+      <mat-icon aria-hidden="true">help_outline</mat-icon>
+      <span class="mn-text"><b>{{ missing.name }}</b> is not in this game</span>
+      <button (click)="dismiss()" aria-label="Hide this for now (Esc)" class="mn-x" title="Hide for now (Esc)" type="button">
+        <mat-icon>close</mat-icon>
+      </button>
+    </span>
+    @if (strip.note) {
+      <span class="mn-note">{{ strip.note }}</span>
+    } @else if (missing.otherKind) {
+      <span class="mn-note">{{ missing.otherKind }}</span>
+    }
+    <span class="mn-chips">
+      @if (names.made(); as made) {
+        @if (made.input === strip.input) {
+          <!-- What was just made or written stays undoable until the field is left -->
+          <button (click)="undo()" class="mn-chip undo" type="button">{{ made.label }} · Undo</button>
+        }
+      }
+      @for (close of missing.close; track close.kind + close.name + (close.of ?? '')) {
+        <button (click)="replace(close)" class="mn-chip mean" [title]="'Write ' + close.name + ' instead'" type="button">{{ closeLabel(close) }}</button>
+      }
+      @for (candidate of makes; track $index; let first = $first) {
+        @let creator = creatorOf(candidate.kind);
+        <button (click)="create(candidate)" class="mn-chip make" [title]="candidate.words" type="button">
+          {{ upright() && first ? 'Create' : createLabel(candidate, first) }}</button>
+        @if (first && creator.offers.page) {
+          <button (click)="onItsPage(candidate)" class="mn-chip page" type="button"
+                  [title]="'Make it and open it on the ' + creator.pageTitle + ' page (Back comes here)'">
+            {{ upright() ? 'Page' : 'On its page' }} ↗</button>
+        }
+        @if (first && candidate.sure && creator.offers.auto) {
+          <button (click)="auto(candidate)" class="mn-chip auto" type="button"
+                  [title]="'Make ' + candidate.words + ' now, marked made for you until you check it'">
+            {{ upright() ? 'Auto' : 'Create automatically' }}</button>
+        }
+      }
+      @if (isSeat(missing)) {
+        <button (click)="onItsPage(null, 'player')" class="mn-chip page" type="button"
+                title="Players and sides need a seat and their cards on the board: add them on the Players page">
+          {{ upright() ? 'Players' : 'Open the Players page' }} ↗</button>
+      }
+    </span>
+  </div>
+} @else if (names.made(); as made) {
+  @if (made.input?.isConnected) {
+    <div (mousedown)="keepCaret($event)" [style.left.px]="stripAt()?.left ?? -9999" [style.top.px]="stripAt()?.top ?? -9999"
+         aria-live="polite" class="mn-strip made" role="status">
+      <span class="mn-line">
+        <mat-icon aria-hidden="true">check_circle</mat-icon>
+        <span class="mn-text">{{ made.label }}</span>
+        <button (click)="undo()" class="mn-chip undo" type="button">Undo</button>
+      </span>
+    </div>
+  }
+}
+
+@if (names.form(); as form) {
+  <form (keydown)="formKey($event)" (submit)="submit($event)" [class]="'mn-form ' + shape()"
+        [style.bottom.px]="formAt().bottom" [style.left.px]="formAt().left" [style.max-height.px]="formAt().maxHeight"
+        [style.top.px]="formAt().top" aria-modal="false" role="dialog" [attr.aria-label]="form.title">
+    <header class="mn-head">
+      <span class="mn-title">{{ form.title }}</span>
+      @if (form.words) {
+        <span class="mn-words">{{ form.words }}</span>
+      }
+    </header>
+    <div class="mn-fields">
+      @for (field of fields(); track field.key) {
+        <label class="mn-field" [class.note]="field.kind === 'note'">
+          <span class="mn-label">{{ field.label }}</span>
+          @switch (field.kind) {
+            @case ('text') {
+              <input (input)="set(field.key, $any($event.target).value)" [attr.aria-invalid]="field.key === 'name' && !!form.taken"
+                     [class.taken]="field.key === 'name' && !!form.taken" [value]="value(field.key) ?? ''" autocomplete="off"
+                     spellcheck="false" type="text">
+            }
+            @case ('formula') {
+              <input (input)="set(field.key, $any($event.target).value)" [value]="value(field.key) ?? ''" appFormulaInk
+                     autocomplete="off" inkTakes="none" spellcheck="false" type="text">
+            }
+            @case ('choice') {
+              <select (change)="set(field.key, $any($event.target).value)">
+                @for (option of field.options ?? []; track option.value) {
+                  <option [selected]="'' + option.value === '' + value(field.key)" [value]="option.value">{{ option.display }}</option>
+                }
+              </select>
+            }
+            @case ('choices') {
+              <input (change)="setChoices(field.key, $any($event.target).value)" [value]="choicesText(field.key)"
+                     autocomplete="off" type="text">
+            }
+            @case ('note') {
+              <span class="mn-note-text">{{ field.hint }}</span>
+            }
+          }
+          @if (field.key === 'name' && form.taken) {
+            <span class="mn-taken" role="alert">{{ form.taken }}</span>
+          } @else if (field.hint && field.kind !== 'note') {
+            <span class="mn-hint">{{ field.hint }}</span>
+          }
+        </label>
+      }
+      @if (form.creator.offers.page) {
+        <button (click)="morePage()" class="mn-more" type="button">More on its page ↗</button>
+      }
+    </div>
+    @if (form.problem) {
+      <p class="mn-problem" role="alert">{{ form.problem }}</p>
+    }
+    <footer class="mn-foot">
+      <button (click)="cancel()" class="mn-btn" type="button">Cancel</button>
+      <button [disabled]="!!form.taken" class="mn-btn primary" type="submit">Create</button>
+    </footer>
+  </form>
+}
+
+@if (names.returnTo(); as place) {
+  <div [style.bottom.px]="pillBottom()" class="mn-back" role="group">
+    <button (click)="back(place)" class="mn-back-go" type="button">
+      <mat-icon>undo</mat-icon>
+      <span>{{ backLabel(place) }}</span>
+    </button>
+    <button (click)="names.returnTo.set(null)" aria-label="Stay here" class="mn-x" title="Stay here" type="button">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+}

@@ -1,5 +1,6 @@
 import {Injectable, inject} from '@angular/core';
 import {withoutPictures} from "../../create-game/namespace/classes/card-pictures";
+import {withoutEmptySteps} from "../../create-game/import-rules/game-json";
 import {ConfigService} from "./config.service";
 import {GameTestKindEnum} from "../../create-game/namespace/classes/game-test";
 
@@ -105,7 +106,8 @@ export class SimulateService {
       response = await fetch(`${this.config.baseUrl}/api/simulate?${query}`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(withoutPictures(game)), // bots don't look at pictures
+        // Bots don't look at pictures; a step still being set up is left out, as when the game is saved (v0.49)
+        body: JSON.stringify(withoutPictures(withoutEmptySteps(game))),
         signal: this.abort.signal,
       });
     } catch (e) {

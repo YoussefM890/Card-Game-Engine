@@ -55,7 +55,9 @@ public class HeartsWithTablesTests
         foreach (var check in checks) _output.WriteLine($"{check.Severity}: {check.Message}");
         Assert.DoesNotContain(checks, c => c.Severity == CheckSeverityEnum.Error);
         // And nothing the Hearts written seat by seat was not told too
-        var library = GameChecker.Check(Library()).Count(c => c.Severity == CheckSeverityEnum.Warning);
+        // (v0.49: the old file's Phase choice Passing shares its name with the variable Passing, which the Library's
+        // Hearts renamed to Pass; that warning is the old file's alone)
+        var library = GameChecker.Check(Library()).Count(c => c.Severity == CheckSeverityEnum.Warning && !c.Message.Contains("is also the name of"));
         Assert.Equal(library, checks.Count(c => c.Severity == CheckSeverityEnum.Warning));
     }
 

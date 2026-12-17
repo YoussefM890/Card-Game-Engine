@@ -17,7 +17,19 @@ public enum CheckSeverityEnum
 }
 
 /// <summary>One finding about a game setup, written for creators (and fed back to the AI on request).</summary>
-public record GameCheck(CheckSeverityEnum Severity, string Message);
+/// <param name="At">
+/// v0.49: where it is, as a JSON pointer into the game file: the thing ("/variables/3") or the field
+/// ("/rules/2/actions/0/parameters/1/value"), so the builder can offer "Go to". Null: no one place (as before).
+/// </param>
+/// <param name="Fix">
+/// v0.49: what the person can do from the finding itself: "approve" on a made-for-you warning (GameChecker.MadeForYou.cs).
+/// Null: nothing (as before). A finding with a fix is the person's to settle, so it is never sent to the AI.
+/// </param>
+public record GameCheck(CheckSeverityEnum Severity, string Message, string? At = null, string? Fix = null)
+{
+    /// <summary>The <see cref="Fix"/> of a made-for-you warning: the person says it is what they meant.</summary>
+    public const string Approve = "approve";
+}
 
 /// <summary>
 /// Checks a game setup against fixed rules without running it (and without any AI): limits, unknown or
@@ -34,7 +46,8 @@ public static partial class GameChecker
 
     public static List<GameCheck> Check(CreateGame game)
     {
-        var checks = CheckOne(game);
+        // Things made for the person are in the game file once, whatever way to play: warned about once, here
+        var checks = CheckOne(game).Concat(MadeForYouChecks(game)).OrderBy(c => c.Severity).ToList();
         if (game.Variants is not { Count: > 0 } variants) return checks;
 
         // Every variant is a game of its own to check (v0.43); what the game itself already says isn't repeated
@@ -53,6 +66,7 @@ public static partial class GameChecker
             checks.AddRange(problems.Select(p => new GameCheck(CheckSeverityEnum.Error, $"{name}: {p}")));
             checks.AddRange(warnings.Select(w => new GameCheck(CheckSeverityEnum.Warning, $"{name}: {w}")));
             if (variantGame == null) continue;
+            // No At: it would point into the variant's whole game, which is not the file the builder holds
             checks.AddRange(CheckOne(variantGame).Where(c => !said.Contains(Plain(c.Message)))
                 .Select(c => new GameCheck(c.Severity, $"{name}: {c.Message}")));
         }
@@ -63,6 +77,7 @@ public static partial class GameChecker
     private static List<GameCheck> CheckOne(CreateGame game)
     {
         var checks = new List<GameCheck>();
+        var file = game;
         // Parts written for each row of a table (v0.45) are checked as the rules they become, row by row
         var (opened, notOpened, notes) = Tables.TableOpening.OpenWithNotes(game);
         checks.AddRange(notOpened.Select(p => new GameCheck(CheckSeverityEnum.Error, p)));
@@ -70,13 +85,16 @@ public static partial class GameChecker
         game = opened;
         checks.AddRange(OptionNumbers.WorkOut(game).Select(p => new GameCheck(CheckSeverityEnum.Error, p)));
         Models.CreateGame.Classes.ManualTrigger.TypePicks(game.ManualTriggers, game.Variables);
-        var context = new Context(game);
+        var context = new Context(game, file);
 
         CheckLimits(context, checks);
         CheckTables(context, checks);
         CheckFunctions(context, checks);
         CheckFixedLists(context, checks);
         CheckCardVariables(context, checks);
+        CheckOneName(context, checks);
+        CheckUnclearNames(context, checks);
+        CheckNothingChosen(context, checks);
         foreach (var (rule, path, picks) in context.AllRulesWithPicks())
         {
             // The picks a rule can read (v0.38): those of the player action that starts it
@@ -126,9 +144,12 @@ public static partial class GameChecker
     /// <summary>The game plus things several checks need.</summary>
     private class Context
     {
-        public Context(CreateGame game)
+        /// <param name="file">The game as written, before its tables were opened: where <see cref="PlaceOf"/> looks.</param>
+        public Context(CreateGame game, CreateGame file)
         {
             Game = game;
+            File = file;
+            _places = new Lazy<Names.FormulaPlaces>(() => Names.FormulaPlaces.Of(file));
             CellCount = Math.Max(0, game.Width * game.Height);
             Columns = new CardColumns(game.CardColumns);
             // The default card variables answer to the game's name for them and to their standard name
@@ -137,6 +158,10 @@ public static partial class GameChecker
             VariableNames = (game.Variables ?? new()).Select(v => v.Name.Trim().ToLowerInvariant())
                 .Concat(columnNames)
                 .ToHashSet();
+            GameVariableNames = (game.Variables ?? new()).Where(v => v.Scope == VariableScopeEnum.Game)
+                .Select(v => v.Name.Trim().ToLowerInvariant()).ToHashSet();
+            OwnerVariableNames = (game.Variables ?? new()).Where(v => v.Scope is VariableScopeEnum.Player or VariableScopeEnum.Team)
+                .GroupBy(v => v.Name.Trim().ToLowerInvariant()).ToDictionary(g => g.Key, g => g.First().Scope, StringComparer.Ordinal);
             CardVariables = (game.Variables ?? new()).Where(v => v.Scope == VariableScopeEnum.Card)
                 .Select(v => v.Name.Trim().ToLowerInvariant())
                 .Concat(columnNames)
@@ -149,6 +174,26 @@ public static partial class GameChecker
                 .SelectMany(t => t.Columns.SelectMany(col => new[] { col.Name.Trim(), $"{t.Name.Trim()}.{col.Name.Trim()}" }))
                 .Select(n => n.ToLowerInvariant()).ToHashSet();
         }
+
+        private readonly Lazy<Names.FormulaPlaces> _places;
+
+        /// <summary>The game as written, before its tables were opened: its places are the builder's (At).</summary>
+        public CreateGame File { get; }
+
+        /// <summary>
+        /// v0.49: where a formula is written in the game file (a JSON pointer), for the "Go to" of a finding about it.
+        /// Read only when a finding needs it. Null: not written as such (a part made for each row of a table).
+        /// </summary>
+        public string? PlaceOf(string formula) => _places.Value.Of(formula);
+
+        /// <summary>
+        /// v0.49: the names a [reference] could have meant, for "Did you mean": variables, the cards' own (by the
+        /// game's name and the standard one) and the tables' columns.
+        /// </summary>
+        public IEnumerable<string> ReferenceNames() =>
+            (Game.Variables ?? new()).Select(v => v.Name)
+            .Concat(Columns.All.SelectMany(d => new[] { d.Name, CardBuiltIns.All.First(b => b.Id == d.Id).Name }))
+            .Concat((Game.Tables ?? new()).SelectMany(t => t.Columns.SelectMany(col => new[] { col.Name, $"{t.Name.Trim()}.{col.Name.Trim()}" })));
 
         /// <summary>What the game declares, for telling a formula's types (v0.47): variables, tables, its own functions.</summary>
         public FormulaSchema Schema { get; }
@@ -190,6 +235,12 @@ public static partial class GameChecker
         public CreateGame Game { get; }
         public int CellCount { get; }
         public HashSet<string> VariableNames { get; }
+
+        /// <summary>v0.49: the game's own variables (written [Phase] and nothing else, so no column may have their name).</summary>
+        public HashSet<string> GameVariableNames { get; }
+
+        /// <summary>v0.49: player and side variables (read [Score:me]), by name, with their scope.</summary>
+        public Dictionary<string, VariableScopeEnum> OwnerVariableNames { get; }
 
         /// <summary>Cells any rule refers to (deal targets, piles...).</summary>
         public HashSet<int> ReferencedCells { get; } = new();
@@ -305,6 +356,7 @@ public static partial class GameChecker
     {
         foreach (var trigger in rule.Triggers ?? new())
         {
+            if (trigger.Id == NothingChosen.Id) continue; // said once, where it is in the file (CheckNothingChosen)
             if (trigger.Id < 0)
             {
                 if (c.Game.ManualTriggers.All(t => t.Id != trigger.Id))
@@ -326,6 +378,7 @@ public static partial class GameChecker
 
         foreach (var action in rule.Actions ?? new())
         {
+            if (action.Id == NothingChosen.Id) continue; // said once, where it is in the file (CheckNothingChosen)
             var definition = EngineRegistry.GetAction(action.Id)?.Definition;
             if (definition == null)
             {
@@ -848,7 +901,9 @@ public static partial class GameChecker
             {
                 if (!c.VariableNames.Contains(variable.ToLowerInvariant()) && !c.ColumnNames.Contains(variable.ToLowerInvariant()))
                     checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses [{variable}], which is not a variable" +
-                                                            (c.ColumnNames.Count > 0 ? " or a column of a table." : ".")));
+                                                            (c.ColumnNames.Count > 0 ? " or a column of a table." : ".") +
+                                                            Names.CloseNames.DidYouMean(variable, c.ReferenceNames()),
+                        c.PlaceOf(formula)));
                 CheckPickRead(c, name, formula, variable, checks);
             }
 
@@ -891,18 +946,21 @@ public static partial class GameChecker
         }
         catch (ExpressionException e)
         {
-            checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {e.Message}{FormulaHint(c, formula)}"));
+            // A function that is not there is a missing name too (v0.49): it gets the field to go to
+            checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {e.Message}{FormulaHint(c, formula)}",
+                e.Message.StartsWith("Unknown function ") ? c.PlaceOf(formula) : null));
             return;
         }
 
         // v0.47: what can't work because of its types (a name a card doesn't have after its dot, a card where a
         // number goes, a wrong value for one of the game's own functions)
+        // (v0.49: with the field to go to, as a missing name has)
         foreach (var problem in Expression.TypeProblems(formula, c.Schema, c.FormulaNames))
-            checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {problem}"));
+            checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {problem}", c.PlaceOf(formula)));
 
         // A formula that reads fine can still compare a choice variable with a choice it doesn't have
         if (UnknownChoice(c, formula) is { } unknown)
-            checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {unknown}"));
+            checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {unknown}", c.PlaceOf(formula)));
 
         // v0.46: rank()/suit() give a count; comparing one with a card's rank or suit is true only by luck (Opus,
         // Old Maid "Offer" round 4: a pair could be discarded only when it was a pair of 2s)
@@ -942,7 +1000,8 @@ public static partial class GameChecker
             // v0.47: the named item of a list (suits.any(s => [Lead] = s)) is a value, not a choice written out
             if (System.Text.RegularExpressions.Regex.IsMatch(formula, $@"\b{System.Text.RegularExpressions.Regex.Escape(text)}\s*=>")) continue;
             if (options is { Count: > 0 } && !options.Contains(text, StringComparer.OrdinalIgnoreCase))
-                return $"\"{text}\" is not one of {variable!.Name.Trim()}'s choices ({string.Join(", ", options)}): use one of them, or add it to them if the game needs it.";
+                return $"\"{text}\" is not one of {variable!.Name.Trim()}'s choices ({string.Join(", ", options)}): use one of them, or add it to them if the game needs it." +
+                       Names.CloseNames.DidYouMean(text, options);
         }
         return null;
     }

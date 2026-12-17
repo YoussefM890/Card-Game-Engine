@@ -21,6 +21,8 @@ export interface TableColumn {
   of?: string | null;
   /** One formula for every row; a row may give its own value instead. */
   formula?: string | null;
+  /** v0.49: made at once for a missing name, until someone approves it (absent = as before). */
+  madeForYou?: boolean;
 }
 
 /** A row, written flat: {id: 1, Player: "South", Hand: 43}. */
@@ -33,6 +35,8 @@ export interface GameTable {
   key?: string | null;
   columns: TableColumn[];
   rows: TableRow[];
+  /** v0.49: made at once for a missing name, until someone approves it (absent = as before). */
+  madeForYou?: boolean;
 }
 
 /** The type as the engine reads it (null: not a type). */

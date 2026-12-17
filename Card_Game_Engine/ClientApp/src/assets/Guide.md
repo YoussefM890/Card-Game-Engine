@@ -331,13 +331,29 @@ Every named thing of the game (a variable and its choices, a function, a table a
 
 - **Used in N**: the chip next to its name opens the list of places in plain words (`Rule 2 (Deal): Set Variable: value`). Click a line to go there.
 - **Go to**: going to a place opens its page, unfolds its rule, scrolls to it and lights it up for a moment.
-- **From a formula to a name**: names of the game are coloured in formulas (also after a dot, like `this.Side`, your own functions and your choices), and the pointer turns into a hand over them. Put the caret on one and press **Go to <name>** under the field, or **Ctrl+click** or **middle click** it to go at once. A name picked from a list (a rule's variable, a choice, a player, "For each row of", "Visible to") has a small ↗ button, and Ctrl+click or a middle click on the box works too.
+- **From a formula to a name**: names of the game are coloured in formulas by whose they are (also after a dot, like `this.Side`; your choices are grey), and the pointer turns into a hand over them. Put the caret on one and press **Go to <name>** under the field, or **Ctrl+click** or **middle click** it to go at once. A name picked from a list (a rule's variable, a choice, a player, "For each row of", "Visible to") has a small ↗ button, and Ctrl+click or a middle click on the box works too.
 - **Back**: every jump is a step in the browser's history. The browser's Back, Alt+Left, the mouse's back button or a phone's back gesture return to where you were, without reloading the builder.
 - **Removing** something that is used asks first and lists the places that use it.
 - **Renaming** a variable, choice, function, table, column, player or side renames it in every formula and every variant. A word that may mean something else too (a choice `None` that is also a card Color) is renamed and listed as "to look at".
 - **Duplicate** (Variables and Functions): the copy (`Bid 2`) is used nowhere yet.
+- **One name, one thing**: a variable (of the game, a player, a side or the cards), a table, a column and a function never share a name, ignoring case and spaces, so a formula always means one thing. A name already taken is refused where you type it, saying what has it ("The player variable Score already has this name"), and Checks finds it in imported or AI-made games. Two tables may each have a column of one name (`[Seats.Team]`, `[Sides.Team]` say which), and choices may repeat across choice variables. A column may also have the name of a card's variable, because each is written so it says whose it is: `this.Side` for the card's, `[Seats.Side:me]` for the column's, or `[Seats.Side]` in a rule for each row of Seats. Then `[Side]` alone means neither: it shows without a colour, underlined, Go to offers both, Checks lists every place, and the game won't start until each says which. A player's or a side's variable may share a column's name only in a table without a key, since a keyed table's column is also read `[Score:me]`. A game variable is written `[Phase]` and nothing else, so no column may take its name. A name after a dot is read only after a card, a player, a side or a list (`this.Side`, `me.Score`): `row.Side` or `Seats.Side` is an error in Checks, as is anything after a plain word.
 
 The sample game **Spades: where is each name used?** (Import page, v0.48) has names used in many places to try this on.
+
+### Make a Missing Name Where You Type It
+
+Write a formula with a name the game doesn't have yet (`[Bonus:me] > 2`): the name gets a dotted line and a short bar above the box says **Bonus is not in this game**, with what you can do:
+
+- **Did you mean ...?** when a name of the game is close (`Biding` → `Bidding`): it fixes the word.
+- **Create...** makes it right there in a small form, filled in from how you wrote it (`[Bonus:me] > 2` is a number each player has, starting at 0). Change what you like and press Create. A value in a table's row (`Create column of Seats...`) is offered too when it fits.
+- **On its page** opens the page that makes it (Variables, Tables, Functions, Player actions) with it already added, and a **Back to Rule 6** button that brings you back to the same place in the box.
+- **Create automatically** appears when the guess is sure: it makes the thing at once and marks it **made for you**. Checks lists each thing made for you until you look at it: **It's right** (or **Approve all**) on the Checks page, or change it on its page.
+- **Undo** takes back what the bar just made or changed, while you are still in the box. × or Esc hides the bar for that name.
+- Lists that pick a variable, a table or a player action end with **+ New ...**, which opens the same form and picks what you made.
+
+Players and sides are never made this way (they need a seat and cards): the bar offers the Players page instead. A thing made while a variant is open is added to the whole game. On a phone the form opens from the bottom (upright) or from the side.
+
+The sample game **Spades: make a missing name where you type it** (Import page, v0.49) starts with two things made for you and has a rule to type in.
 
 ### Checking Your Game
 
@@ -542,7 +558,7 @@ Each step shows a sentence, such as "Move all cards from P2 Battle to P1 Won car
 
 - **A value or a formula**: a value chip has a `Σ` switch. Pick from the list (player lists include `me`, the player who acted), or switch to a formula such as `[Score:me] + 2`. Variable pickers list only the variables that step can use.
 - **The board beside the rules**: a small board shows every cell's number and name. Point at a position or at a formula and the cells it names light up (`23,2`, `[Rank:13]`, `cards(8)`). **Board** at the top of the page hides or shows it; on a small window it floats over the corner.
-- **Your names stand out**: wherever a formula or a step is shown (Rules, Player actions, Move permissions, Test, the Deck's values), the names you made are coloured: your variables in one colour, what a card has (Rank, Suit, Color and your own card values) in another. Words that stay plain belong to the engine (`total`, `cards`, `here`, `and`).
+- **Your names stand out**: wherever a formula or a step is shown (Rules, Player actions, Move permissions, Test, the Deck's values), the names you made are coloured by whose they are: the game's variables, a player's (and a team's), what a card has (Rank, Suit, Color and your own card values) and a table's columns each have a colour of their own, in every theme. A path takes the colour of its last name (`game.Turn.Score` is a player's, `this.Side` a card's); dots, brackets and signs stay plain. Values (your choices, players, teams, `me`) are grey; your own functions keep the text's colour. The same colour marks each kind where you make it: a dot beside each variable on the Variables page and each column on the Tables page, an edge on the Deck page's card values. Point at a name in a step to read what it is ("a player's variable"), and **Go to** under a formula field says it too. Words that stay plain belong to the engine (`total`, `cards`, `here`, `and`).
 
 ### Managing Rules
 

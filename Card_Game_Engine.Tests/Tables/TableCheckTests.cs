@@ -113,7 +113,9 @@ public class TableCheckTests
     [Fact]
     public void Names_that_can_not_be_read_are_errors()
     {
-        Assert.Contains(Errors(Game(columns: """{"name": "Score", "type": "number"}""")), m => m.Contains("has the name of a variable"));
+        // v0.49: a game variable's name; a player variable's too in a table found by its key (both are [Score:me])
+        Assert.Contains(Errors(Game(columns: """{"name": "Lead", "type": "number"}""")), m => m.Contains("has the name of a game variable"));
+        Assert.Contains(Errors(Game(columns: """{"name": "Score", "type": "number"}""")), m => m.Contains("has the name of a player variable, and both are written [Score:me]"));
         Assert.Contains(Errors(Game(columns: """{"name": "Hand", "type": "cell"}""")), m => m.Contains("two columns named Hand"));
         Assert.Contains(Errors(Game(columns: """{"name": "id", "type": "number"}""")), m => m.Contains("can't be a column's name"));
         Assert.Contains(Errors(Game(key: "\"key\": \"Seat\",")), m => m.Contains("its key is \"Seat\""));

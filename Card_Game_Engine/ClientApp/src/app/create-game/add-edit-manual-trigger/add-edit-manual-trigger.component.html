@@ -7,8 +7,9 @@
       <td *matCellDef="let element" mat-cell>
         <mat-form-field appearance="fill">
           <mat-label>Name</mat-label>
-          <input appFormulaInk [formControl]="element.get('name')" matInput>
+          <input appFormulaInk [formControl]="element.get('name')" inkTakes="none" matInput>
         </mat-form-field>
+        <app-made-for-you [approve]="true" kind="button" [item]="element.value"></app-made-for-you>
         <mat-form-field appearance="fill">
           <mat-label>Starts with</mat-label>
           <mat-select (selectionChange)="onStartsWithChange(element, $event.value)" [formControl]="element.get('startsWith')"
@@ -26,7 +27,7 @@
       <td *matCellDef="let element" mat-cell>
         <mat-form-field appearance="fill">
           <mat-label>Description</mat-label>
-          <input appFormulaInk [formControl]="element.get('description')" matInput>
+          <input appFormulaInk [formControl]="element.get('description')" inkTakes="none" matInput>
         </mat-form-field>
       </td>
     </ng-container>
@@ -77,13 +78,13 @@
         @if (row.get('shownWhen')) {
           <mat-form-field appearance="fill" class="w-100">
             <mat-label>Shown: always</mat-label>
-            <input appFormulaInk [formControl]="row.get('shownWhen')" matInput placeholder="e.g. [Phase] = Bidding"
+            <input appFormulaInk [formControl]="row.get('shownWhen')" inkTakes="condition" matInput placeholder="e.g. [Phase] = Bidding"
                    title="A formula; the button is only shown while it is true (hidden otherwise). Then 'available when' greys it out or not.">
           </mat-form-field>
         }
         <mat-form-field appearance="fill" class="w-100">
           <mat-label>Usable: always</mat-label>
-          <input appFormulaInk [formControl]="row.get('availableWhen')" matInput placeholder="e.g. [Current] = me"
+          <input appFormulaInk [formControl]="row.get('availableWhen')" inkTakes="condition" matInput placeholder="e.g. [Current] = me"
                  title="A formula; the button can't be used while it is false. me = the player pressing it.">
         </mat-form-field>
         @if (row.get('availableWhen').value) {
@@ -195,7 +196,7 @@
                 </mat-form-field>
                 <mat-form-field appearance="fill" class="pick-which">
                   <mat-label>Which</mat-label>
-                  <input appFormulaInk formControlName="which" matInput placeholder="Any"
+                  <input appFormulaInk formControlName="which" inkTakes="condition" matInput placeholder="Any"
                          [title]="whichTitle(element)">
                 </mat-form-field>
                 @if (!isCellPick(pick)) {
@@ -248,7 +249,7 @@
               </button>
               <mat-form-field appearance="fill" class="ready-when">
                 <mat-label>Ready when</mat-label>
-                <input appFormulaInk [formControl]="element.get('readyWhen')" matInput placeholder="Every pick has enough"
+                <input appFormulaInk [formControl]="element.get('readyWhen')" inkTakes="condition" matInput placeholder="Every pick has enough"
                        title="A formula over the picks, e.g. total([Rank], [Taken]) = [Rank:Played]. The action can only be done while it is true, and it is done by itself as soon as it is. Empty: ready as soon as every pick has its minimum.">
               </mat-form-field>
               <mat-checkbox [formControl]="element.get('alwaysConfirm')"

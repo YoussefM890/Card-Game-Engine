@@ -48,6 +48,8 @@ export class ManualTrigger {
   id: number;
   name: string;
   description: string;
+  /** v0.49: made at once for a missing name, until someone approves it (absent = as before). */
+  madeForYou?: boolean;
   /** Player ids; text such as "[Player]" is kept as written. */
   visibleTo: (number | string)[];
   /** A table's name: the button is made once for each of its rows (kept as written, no editor yet). */

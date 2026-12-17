@@ -22,6 +22,7 @@
         @let returns = gives(fn);
         <span class="sig">{{ signature(fn) }}@if (returns.state === 'known') {<span class="returns"> {{ returns.text }}</span>}</span>
         <span class="spacer"></span>
+        <app-made-for-you [approve]="true" kind="function" [item]="fn"></app-made-for-you>
         <app-used-in kind="function" [name]="nameAtOpen(fn)"></app-used-in>
         <button (click)="duplicate(fn)" aria-label="Duplicate the function" class="round" matTooltip="Duplicate" type="button">
           <mat-icon>content_copy</mat-icon></button>
@@ -74,6 +75,7 @@
             @let part = gives(fn, $index);
             <div [class.wrong]="part.state === 'wrong'" class="formula-field">
               <input [(ngModel)]="w.formula" [ngModelOptions]="{standalone: true}" appFormulaInk aria-label="Its formula"
+                     [inkLocals]="locals(fn, $index)"
                      class="formula" placeholder="cards.where(c => c.rank <> Joker)" spellcheck="false">
               @if (part.text) {
                 <span [class]="'gives ' + part.state" [matTooltip]="part.tip">{{ part.text }}</span>
@@ -97,6 +99,7 @@
       <h3>Answer</h3>
       <div [class.wrong]="returns.state === 'wrong'" class="formula-field answer">
         <input [(ngModel)]="fn.formula" [ngModelOptions]="{standalone: true}" appFormulaInk aria-label="The formula that answers"
+               [inkLocals]="locals(fn)"
                class="formula" placeholder="cards.count >= 3 and cards.all(c => c.suit = cards.first.suit)" spellcheck="false">
         @if (returns.text) {
           <span [class]="'gives ' + returns.state" [matTooltip]="returns.tip" role="status">{{ returns.text }}</span>

@@ -40,6 +40,9 @@ import {
   PositionsSelectorModalComponent
 } from "../../_reusable-components/parameter/positions-selector-modal/positions-selector-modal.component";
 import {compactActionFields} from "../import-rules/game-json";
+import {DraftPage, indexOfThing, unchangedSince} from "../namespace/classes/draft-page";
+import {blankButton, NAME_CREATORS} from "../namespace/classes/name-creators";
+import {MadeForYouComponent} from "../../shared/components/made-for-you/made-for-you.component";
 
 export interface Data {
   manualTriggers: ManualTrigger[];
@@ -65,7 +68,7 @@ import {NamedThing} from "../../shared/services/game-variants.service";
 
 @Component({
   selector: 'app-add-edit-button',
-  imports: [UsedInComponent, FormulaInkDirective, GoToNameDirective, MatTooltip, EachRowComponent,
+  imports: [UsedInComponent, FormulaInkDirective, GoToNameDirective, MatTooltip, EachRowComponent, MadeForYouComponent,
     MatTable,
     ReactiveFormsModule,
     MatFormField,
@@ -94,7 +97,7 @@ import {NamedThing} from "../../shared/services/game-variants.service";
   templateUrl: './add-edit-manual-trigger.component.html',
   styleUrl: './add-edit-manual-trigger.component.scss'
 })
-export class AddEditManualTriggerComponent implements OnInit {
+export class AddEditManualTriggerComponent implements OnInit, DraftPage {
   /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
   private destroyRef = inject(DestroyRef);
   data = inject<Data>(MAT_DIALOG_DATA);
@@ -334,6 +337,12 @@ export class AddEditManualTriggerComponent implements OnInit {
       this.selectPickVariable(naming.pick, existing.id);
       return;
     }
+    // v0.49, one name, one thing: nor a name a table, a column, a function or Rank, Suit, Color has
+    const taken = this.uses.nameTakenBy(trimmed, '/variables/-', game => game.variables = this.variables);
+    if (taken) {
+      naming.error = taken;
+      return;
+    }
     const ids = this.variables.map(v => Number(v.id)).filter(id => Number.isFinite(id));
     const id = Math.max(0, ...ids) + 1;
     const variable: VariableDefinition = {
@@ -364,9 +373,35 @@ export class AddEditManualTriggerComponent implements OnInit {
   addManualTrigger() {
     const length = this.manualTriggersArray.length;
     const firstId = this.players[0]?.id ?? this.data.players?.[0]?.id;
-    const defaultVisibleTo = firstId !== undefined && firstId !== null ? [firstId] : [];
-    this.manualTriggersArray.push(this.createActionGroup({id: -(length + 1), visibleTo: defaultVisibleTo}, true));
+    // (the same blank an action made where its name is typed starts from, v0.49; a new one is named here)
+    const blank = blankButton(null as any, firstId ?? null);
+    this.manualTriggersArray.push(this.createActionGroup({...blank, id: -(length + 1)}, true));
     this.dataSource = [...this.manualTriggersArray.controls];
+  }
+
+  // ---- v0.49: the page's draft for things made where their name is typed
+
+  draftGame(game: any) {
+    const used = new Set(this.manualTriggersArray.controls
+      .flatMap(action => this.pickGroups(action).map(p => String(p.get('variable').value))));
+    game.manualTriggers = this.manualTriggersArray.value.map((value: any) => this.actionValue(value));
+    game.variables = [...(game.variables ?? []), ...this.newVariables.filter(v => used.has(String(v.id)))];
+  }
+
+  addDraft(kind: string, item: any): string | null {
+    if (kind !== 'button') return null;
+    this.manualTriggersArray.push(this.createActionGroup(item, true));
+    this.dataSource = [...this.manualTriggersArray.controls];
+    return 'button:' + (this.manualTriggersArray.length - 1);
+  }
+
+  removeDraft(kind: string, item: any): boolean {
+    if (kind !== 'button') return false;
+    const index = indexOfThing(this.manualTriggersArray.value, item);
+    if (index < 0 || !unchangedSince(this.actionValue(this.manualTriggersArray.at(index).value), item, NAME_CREATORS['button'].essence!)) return false;
+    this.manualTriggersArray.removeAt(index);
+    this.dataSource = [...this.manualTriggersArray.controls];
+    return true;
   }
 
   removeManualTrigger(index: number) {

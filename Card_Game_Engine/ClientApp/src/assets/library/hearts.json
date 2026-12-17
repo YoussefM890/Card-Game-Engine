@@ -192,7 +192,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "Passing"
+                  "value": "Pass"
                 }
               ]
             },
@@ -253,7 +253,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "Passing"
+                  "value": "Pass"
                 }
               ]
             },
@@ -314,7 +314,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "Passing"
+                  "value": "Pass"
                 }
               ]
             },
@@ -420,7 +420,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Passing and min([Given]) = 3"
+              "value": "[Phase] = Pass and min([Given]) = 3"
             }
           ]
         }
@@ -1454,7 +1454,7 @@
       "visibleTo": [
         "[Player]"
       ],
-      "availableWhen": "[Phase] = Passing and cards([Give]) = 0",
+      "availableWhen": "[Phase] = Pass and cards([Give]) = 0",
       "shownWhen": "",
       "whenUnavailable": 0,
       "startsWith": 1,
@@ -1526,7 +1526,7 @@
         },
         {
           "id": 3,
-          "name": "Passing"
+          "name": "Pass"
         },
         {
           "id": 4,

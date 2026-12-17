@@ -63,6 +63,13 @@ public class VariableOption
     public string Name { get; set; } = "";
 
     /// <summary>
+    /// v0.49: made by "Create automatically" and not looked at yet: the checker warns until the person approves it.
+    /// The engine ignores it when playing; false is left out of the file (absent = as before v0.49).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MadeForYou { get; set; }
+
+    /// <summary>
     /// What the choice counts as in arithmetic and in &lt; and &gt; (Ace = 14 for "Ace high"). Empty = the old rule:
     /// its id as a number, and its place in the list for &lt; and &gt;. Two choices may share a number; they are
     /// still different choices (= is true only for the same one).
@@ -120,6 +127,13 @@ public class VariableDefinition
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
+
+    /// <summary>
+    /// v0.49: made by "Create automatically" and not looked at yet: the checker warns until the person approves it.
+    /// The engine ignores it when playing; false is left out of the file (absent = as before v0.49).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MadeForYou { get; set; }
     public VariableTypeEnum Type { get; set; }
     public VariableScopeEnum Scope { get; set; }
 

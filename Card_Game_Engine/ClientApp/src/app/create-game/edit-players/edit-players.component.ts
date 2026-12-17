@@ -93,7 +93,11 @@ export class EditPlayersComponent {
       this.displayedColumns = ['role', 'description', 'side', 'team', 'delete'];
     }
     for (const team of this.data.teams ?? []) {
-      this.teamsArray.push(this.fb.group({id: [team.id], name: [team.name, [Validators.required]]}));
+      this.teamsArray.push(this.fb.group({
+        id: [team.id], name: [team.name, [Validators.required]],
+        // v0.49: a side made for you keeps its tag through this page (a change here approves it)
+        ...(team.madeForYou ? {madeForYou: [true]} : {}),
+      }));
     }
     this.usedIds = this.data.players.map((player: any) => player.id);
     recreateFormArray(this.playersArray, this.data.players.map((p: any) => ({...p, teamId: p.teamId ?? null})))

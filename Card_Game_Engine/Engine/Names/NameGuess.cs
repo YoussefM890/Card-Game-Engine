@@ -1,0 +1,973 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Tables;
+using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.Global.Classes;
+
+namespace Card_Game_Engine.Engine.Names;
+
+/// <summary>An existing name a written one may have meant ("Did you mean").</summary>
+/// <param name="Kind">One of <see cref="NameKinds"/>, or "word" for the engine's own (me, count...).</param>
+/// <param name="Name">As it would be written in its place: a column of a named table is "Seats.Hand".</param>
+/// <param name="Of">A column's table, a choice's variable.</param>
+public sealed record CloseName(string Kind, string Name, string? Of);
+
+/// <summary>One thing a missing name could be made as.</summary>
+/// <param name="Of">A column's table, a choice's variable (null for the rest).</param>
+/// <param name="Words">What it is in plain words ("a number each player has"), for the strip and the warning.</param>
+/// <param name="Sure">Everything about it is told by the writing: it may be made without asking (Create automatically).</param>
+/// <param name="Draft">The thing exactly as the game file holds it, without an id (the builder gives the next free one).</param>
+public sealed record NameCandidate(string Kind, string? Of, string Words, bool Sure, JsonObject Draft);
+
+/// <summary>A name written in a formula that names nothing in the game.</summary>
+/// <param name="Start">Where it is in the text as written (with <paramref name="End"/>, one past its last character).</param>
+/// <param name="WrittenAs">reference ([X]), owner ([Score:X]), member (me.X), call (X(...)), word (X) or text ("X").</param>
+/// <param name="Close">"Did you mean": nearest first, at most 3.</param>
+/// <param name="OtherKind">The name is another kind of thing, written the wrong way ("Total is a function: write Total(...)").</param>
+/// <param name="Candidates">What it could be made as, most likely first; empty when nothing can be guessed.</param>
+public sealed record MissingName(string Name, int Start, int End, string WrittenAs, List<CloseName> Close, string? OtherKind,
+    List<NameCandidate> Candidates);
+
+/// <summary>
+/// Finds the names a formula writes that name nothing in the game, and guesses what each should be (v0.49, "create
+/// a missing name where it is typed"; design: .planning/v0.49-design.md sections 1 and 2). The engine guesses, not
+/// the page: a formula's words and what each word is (an engine word, a card's value like Hearts, a list's item
+/// c =&gt; ...) are known only here (<see cref="Expression.NamesIn"/>), and a second reader in the builder would drift.
+///
+/// What a missing name is comes from how it is written (one method per <see cref="NameKindEnum"/>: the "writing
+/// table"); its type from the box and its neighbours (<see cref="Evidence"/>); whose it is from its owner
+/// (<see cref="Whose"/>). A draft is what that page's own "Add" makes, so nothing made here can't be made by hand.
+/// A kind of thing is described once (<see cref="Describe"/>), for the offer and the checker's warning alike.
+/// </summary>
+public sealed class NameGuess
+{
+    private static readonly JsonSerializerOptions FileJson = new(JsonSerializerDefaults.Web);
+
+    /// <summary>What a name can't hold (as a rename refuses them): it would not read back as the same name.</summary>
+    private static readonly char[] NotInNames = { '[', ']', ':', '"', '{', '}' };
+
+    /// <summary>Functions every argument of which is a number: a missing name inside one is a number.</summary>
+    private static readonly HashSet<string> NumberFunctions = new(StringComparer.OrdinalIgnoreCase)
+        { "max", "min", "sum", "avg", "abs", "mod", "odd", "even" };
+
+    /// <summary>What "takes" says about a name that is the whole formula of its box.</summary>
+    private static readonly Dictionary<string, VariableTypeEnum> BoxTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["number"] = VariableTypeEnum.Number, ["condition"] = VariableTypeEnum.Boolean, ["player"] = VariableTypeEnum.Player,
+        ["players"] = VariableTypeEnum.PlayerList, ["cells"] = VariableTypeEnum.Cell, ["cards"] = VariableTypeEnum.Cards,
+    };
+
+    private readonly string? _takes;
+    private readonly string? _table;
+    private readonly List<string> _locals;
+    private readonly List<VariableDefinition> _variables;
+    private readonly CardColumns _cards;
+    private readonly List<GameTable> _tables;
+    private readonly List<GameFunction> _functions;
+    private readonly List<Player> _players;
+    private readonly List<Team> _teams;
+    private readonly List<string> _buttons;
+    private readonly IReadOnlyList<string> _multiWord;
+
+    private NameGuess(JsonObject game, string? takes, IEnumerable<string>? locals, string? table)
+    {
+        _takes = string.IsNullOrWhiteSpace(takes) ? null : takes.Trim();
+        _table = string.IsNullOrWhiteSpace(table) ? null : table.Trim();
+        _locals = (locals ?? Array.Empty<string>()).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToList();
+        _variables = Read<List<VariableDefinition>>(game, "variables") ?? new();
+        _cards = new CardColumns(Read<CardColumnSettings>(game, "cardColumns"));
+        _tables = Read<List<GameTable>>(game, "tables") ?? new();
+        _functions = Read<List<GameFunction>>(game, "functions") ?? new();
+        _players = Read<List<Player>>(game, "players") ?? new();
+        _teams = (Read<List<Team>>(game, "teams") ?? new()).Where(t => !t.Solo).ToList();
+        _buttons = (game["manualTriggers"] as JsonArray ?? new JsonArray()).OfType<JsonObject>()
+            .Select(b => b["name"] is JsonValue v && v.TryGetValue<string>(out var n) ? n : null).OfType<string>().ToList();
+        _multiWord = Expression.MultiWordNames(_players, _teams, _variables.Concat(_cards.All));
+    }
+
+    private static T? Read<T>(JsonObject game, string key) where T : class
+    {
+        try
+        {
+            return game[key]?.Deserialize<T>(FileJson);
+        }
+        catch (JsonException)
+        {
+            return null; // a part the page has half written: the checker says what is wrong with it
+        }
+    }
+
+    /// <summary>
+    /// Every name the text writes that names nothing in the game, in the order written. Never an error: text that is
+    /// not a formula has none, and text that can't be read yet (still being typed) is read as far as its words go.
+    /// </summary>
+    /// <param name="game">The game as the open page would apply it.</param>
+    /// <param name="text">The field's text.</param>
+    /// <param name="takes">What the box takes: number, condition, text, player, players, cells, cards (null: not told).</param>
+    /// <param name="locals">A function's inputs and names, when the field is one of its formulas.</param>
+    /// <param name="table">The table whose cell (or column formula) the field is, if it is one: a name there may be a column of it.</param>
+    public static List<MissingName> Missing(JsonObject game, string? text, string? takes = null, IEnumerable<string>? locals = null,
+        string? table = null)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return new();
+        return new NameGuess(game, takes, locals, table).Find(text);
+    }
+
+    private List<MissingName> Find(string text)
+    {
+        var found = new List<MissingName>();
+        foreach (var (piece, offset) in Pieces(text))
+        {
+            if (!Expression.LooksLikeFormula(piece))
+            {
+                if (TakesPlayers && Person(piece) is { } person) found.Add(Shifted(person, offset));
+                continue;
+            }
+
+            List<NameAt> names;
+            try
+            {
+                names = Expression.NamesIn(piece, _multiWord, _locals);
+            }
+            catch (ExpressionException)
+            {
+                continue; // a [ or a quote not closed yet: nothing to read
+            }
+
+            // Text that can't be read as a formula may be plain words ("Pass (3 cards)"): only what is plainly a name,
+            // in [ ] or after a dot, is taken as one there
+            var readable = Readable(piece, names.Where(n => n.Kind == NameKindEnum.Call).Select(n => n.Name));
+            foreach (var name in names)
+            {
+                if (!readable && name.Kind is not (NameKindEnum.Reference or NameKindEnum.Owner or NameKindEnum.Member)) continue;
+                var missing = name.Kind switch
+                {
+                    NameKindEnum.Reference => Reference(piece, name),
+                    NameKindEnum.Owner => Owner(name),
+                    NameKindEnum.Member => Member(piece, name),
+                    NameKindEnum.Call => Call(piece, name),
+                    _ => Word(name),
+                };
+                if (missing != null) found.Add(Shifted(Unclashed(missing), offset));
+            }
+        }
+
+        return found.OrderBy(m => m.Start).ToList();
+    }
+
+    /// <summary>
+    /// v0.49, one name one thing (<see cref="OneName"/>): what a missing name could be made as, without anything
+    /// whose name another thing has (a "Point Value" variable when a column PointValue exists).
+    /// </summary>
+    private MissingName Unclashed(MissingName missing)
+    {
+        _holders ??= OneName.Holders(_variables, _functions, _tables, _cards);
+        bool Free(string kind, string? name, string? of) =>
+            !OneName.SharedKinds.Contains(kind) || !_holders.Any(h => OneName.Clash(h, new NameHolder(kind, name ?? "", of, "", "")));
+        var kept = missing.Candidates.Where(c =>
+            Free(c.Kind, c.Draft["name"]?.ToString(), c.Of) &&
+            (c.Kind != NameKinds.Table || (c.Draft["columns"] as JsonArray ?? new JsonArray()).OfType<JsonObject>()
+                .All(column => Free(NameKinds.Column, column["name"]?.ToString(), c.Draft["name"]?.ToString())))).ToList();
+        return kept.Count == missing.Candidates.Count ? missing : missing with { Candidates = kept };
+    }
+
+    private List<NameHolder>? _holders;
+
+    private static MissingName Shifted(MissingName missing, int offset) =>
+        missing with { Start = missing.Start + offset, End = missing.End + offset };
+
+    private bool TakesPlayers => _takes is "player" or "players";
+
+    /// <summary>The formulas of the text with where each starts: a list's parts, a message's {...} parts, else the whole.</summary>
+    private IEnumerable<(string Piece, int Offset)> Pieces(string text)
+    {
+        if (_takes is "cells" or "cards" or "players" or "player")
+        {
+            foreach (var (part, start) in GameWalker.Parts(text))
+                if (part.Trim().Length > 0 && !int.TryParse(part.Trim(), out _))
+                    yield return (part, start);
+        }
+        else if (_takes == "text")
+        {
+            // A text is words, and its {...} parts are formulas (as the engine shows a message)
+            foreach (Match match in Regex.Matches(text, @"\{([^{}]*)\}"))
+                yield return (match.Groups[1].Value, match.Groups[1].Index);
+        }
+        else
+        {
+            yield return (text, 0);
+        }
+    }
+
+    /// <param name="calls">The functions the piece calls: read as known here, since a missing one is what is looked for.</param>
+    private bool Readable(string piece, IEnumerable<string> calls)
+    {
+        try
+        {
+            Expression.Check(piece, _multiWord, calls.ToList(), _locals);
+            return true;
+        }
+        catch (ExpressionException)
+        {
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ what the game has
+
+    private static bool Same(string? a, string? b) => string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A variable by name: the game's own, else a card's own (Rank, Suit... by the game's name or the standard one).</summary>
+    private VariableDefinition? Variable(string name) => _variables.FirstOrDefault(v => Same(v.Name, name)) ?? _cards.Find(name);
+
+    private GameTable? Table(string name) => _tables.FirstOrDefault(t => Same(t.Name, name));
+
+    /// <summary>The columns a name means: "Seats.Hand" (that table's), or "Hand" (every table that has one).</summary>
+    private List<(GameTable Table, TableColumn Column)> Columns(string name)
+    {
+        var dot = name.IndexOf('.');
+        if (dot > 0 && Table(name[..dot]) is { } table)
+            return table.Column(name[(dot + 1)..]) is { } column ? new() { (table, column) } : new();
+        return _tables.Where(t => t.Column(name) != null).Select(t => (t, t.Column(name)!)).ToList();
+    }
+
+    private bool IsFunction(string name) =>
+        _functions.Any(f => Same(f.Name, name)) || Expression.BuiltInFunctions.Contains(name.Trim().ToLowerInvariant());
+
+    private Player? PlayerNamed(string name) => _players.FirstOrDefault(p => Same(p.Role, name));
+
+    private bool IsPerson(string name) => PlayerNamed(name) != null || _teams.Any(t => Same(t.Name, name));
+
+    /// <summary>Every kind of thing the game has under this name, with what it belongs to.</summary>
+    private IEnumerable<(string Kind, string? Of)> Taken(string name)
+    {
+        if (Variable(name) != null) yield return (NameKinds.Variable, null);
+        foreach (var (table, _) in Columns(name)) yield return (NameKinds.Column, table.Name.Trim());
+        if (IsFunction(name)) yield return (NameKinds.Function, null);
+        if (Table(name) != null) yield return (NameKinds.Table, null);
+        foreach (var variable in _variables.Concat(_cards.All).Where(v => v.Options.Any(o => Same(o.Name, name))))
+            yield return (NameKinds.Choice, variable.Name.Trim());
+        if (PlayerNamed(name) != null) yield return (NameKinds.Player, null);
+        if (_teams.Any(t => Same(t.Name, name))) yield return (NameKinds.Team, null);
+        if (_buttons.Any(b => Same(b, name))) yield return (NameKinds.Button, null);
+    }
+
+    /// <summary>
+    /// "Total is a function: write Total(...)": the name is a thing of a kind the writing doesn't allow. That is a
+    /// wrong shape, not a missing thing, so it gets this one line and nothing to make.
+    /// </summary>
+    private string? OtherKind(string name, params string[] allowed)
+    {
+        var (kind, of) = Taken(name).FirstOrDefault(t => !allowed.Contains(t.Kind));
+        if (kind == null) return null;
+        var n = name.Trim();
+        return kind switch
+        {
+            NameKinds.Variable => $"{n} is a variable: write [{n}]",
+            NameKinds.Column => $"{n} is a column of {of}: write [{n}]",
+            NameKinds.Function => $"{n} is a function: write {n}(...)",
+            NameKinds.Table => $"{n} is a table: write [{n}.{Table(n)!.Columns.FirstOrDefault()?.Name.Trim() ?? "column"}]",
+            NameKinds.Choice => $"{n} is a choice of {of}: write it without [ ]",
+            NameKinds.Player => $"{n} is a player: write it without [ ], or after a colon ([Score:{n}])",
+            NameKinds.Team => $"{n} is a side: write it without [ ], or after a colon ([Score:{n}])",
+            _ => $"{n} is a button: formulas don't read buttons",
+        };
+    }
+
+    /// <summary>A name that can be given as written: not empty, nothing a formula reads otherwise, no engine word.</summary>
+    private static bool Legal(string name) =>
+        name.Trim().Length > 0 && name.IndexOfAny(NotInNames) < 0 && !Expression.IsEngineWord(name) && !Same(name, "all");
+
+    // ------------------------------------------------------------------ the writing table: what each way of writing is
+
+    /// <summary>[X], [X:owner], [T.X]: a variable, or a column (of T, or of a table whose rows the owner names).</summary>
+    private MissingName? Reference(string piece, NameAt name)
+    {
+        var written = name.Name;
+        if (Variable(written) != null || Columns(written).Count > 0) return null;
+        var open = piece.LastIndexOf('[', name.Start);
+        var close = piece.IndexOf(']', name.End);
+        if (open < 0 || close < 0) return null;
+        var owner = piece[(open + 1)..close].Split(':').Skip(1).Select(o => o.Trim()).FirstOrDefault(o => o.Length > 0);
+        var other = OtherKind(written, NameKinds.Variable, NameKinds.Column);
+        var (types, told) = Evidence(piece, open, close + 1);
+        var candidates = new List<NameCandidate>();
+        List<CloseName> near;
+
+        var dot = written.IndexOf('.');
+        if (dot > 0)
+        {
+            var (tableName, columnName) = (written[..dot].Trim(), written[(dot + 1)..].Trim());
+            if (Table(tableName) is { } table)
+            {
+                near = CloseNames.Nearest(columnName, table.Columns, c => c.Name)
+                    .Select(c => new CloseName(NameKinds.Column, $"{table.Name.Trim()}.{c.Name.Trim()}", table.Name.Trim())).ToList();
+                if (other == null)
+                    candidates.Add(ColumnCandidate(table.Name.Trim(), columnName, types, told && near.Count == 0));
+            }
+            else
+            {
+                // A table that is not there: a close table that has (or nearly has) the column
+                near = CloseNames.Nearest(tableName, _tables, t => t.Name)
+                    .Select(t => (Table: t, Column: t.Column(columnName) ?? CloseNames.Nearest(columnName, t.Columns, c => c.Name).FirstOrDefault()))
+                    .Where(x => x.Column != null)
+                    .Select(x => new CloseName(NameKinds.Column, $"{x.Table.Name.Trim()}.{x.Column!.Name.Trim()}", x.Table.Name.Trim())).ToList();
+                if (other == null && Legal(tableName) && Legal(columnName))
+                {
+                    var draft = new JsonObject
+                    {
+                        ["name"] = tableName,
+                        ["columns"] = new JsonArray(new JsonObject { ["name"] = columnName, ["type"] = ColumnType(types.FirstOrDefault().Type) }),
+                        ["rows"] = new JsonArray(),
+                    };
+                    candidates.Add(new(NameKinds.Table, null, Describe(NameKinds.Table, draft, null), false, draft)); // a table needs its rows
+                }
+            }
+
+            return new(written, name.Start, name.End, "reference", near, other, candidates);
+        }
+
+        var whose = Whose(owner);
+        if (other == null && Legal(written))
+        {
+            if (whose.Rows)
+            {
+                // [X:#2], [X:+1], [X:all]: a row of a table, so a column (of the one table there is, else of each)
+                foreach (var table in _tables.Where(t => t.KeyColumn != null || _tables.Count == 1))
+                    candidates.Add(ColumnCandidate(table.Name.Trim(), written, types, told));
+            }
+            else
+            {
+                // A name in a table's own cell may be a column of its row; a player's or side's value may live in a
+                // table with a row per player or side: two homes, so the person chooses
+                if (_table != null && Table(_table) is { } own && whose.Scope == VariableScopeEnum.Game)
+                    candidates.Add(ColumnCandidate(own.Name.Trim(), written, types, false));
+                candidates.Add(VariableCandidate(written, types, told && whose.Told && _table == null, whose.Scope));
+                foreach (var table in _tables.Where(t => KeyedBy(t, whose.Scope)))
+                    candidates.Add(ColumnCandidate(table.Name.Trim(), written, types, false));
+            }
+        }
+
+        var preferred = candidates.FirstOrDefault()?.Kind ?? NameKinds.Variable;
+        near = CloseNames.Nearest(written, ReferenceNames(), c => c.Name, c => c.Kind == preferred);
+        return new(written, name.Start, name.End, "reference", near, other, Sure(candidates, near));
+    }
+
+    /// <summary>[Score:X]: a player or a side (no quick create: a new player needs a seat and cards on the board).</summary>
+    private MissingName? Owner(NameAt name)
+    {
+        var written = name.Name;
+        if (OwnerWord(written) || IsPerson(written) || Variable(written) != null || Columns(written).Count > 0) return null;
+        var names = _players.Select(p => new CloseName(NameKinds.Player, p.Role.Trim(), null))
+            .Concat(_teams.Select(t => new CloseName(NameKinds.Team, t.Name.Trim(), null)))
+            .Concat(_variables.Where(v => v.Type is VariableTypeEnum.Player or VariableTypeEnum.PlayerList or VariableTypeEnum.Cards or VariableTypeEnum.Cell)
+                .Select(v => new CloseName(NameKinds.Variable, v.Name.Trim(), null)))
+            .Concat(new[] { "me", "here", "this", "all" }.Select(w => new CloseName("word", w, null)));
+        var near = CloseNames.Nearest(written, names, c => c.Name, c => c.Kind is NameKinds.Player or NameKinds.Team);
+        return new(written, name.Start, name.End, "owner", near,
+            OtherKind(written, NameKinds.Player, NameKinds.Team, NameKinds.Variable, NameKinds.Column), new());
+    }
+
+    /// <summary>owner.X: a variable each player, side or card has.</summary>
+    private MissingName? Member(string piece, NameAt name)
+    {
+        var written = name.Name;
+        if (Expression.BuiltInMembers.Contains(written) || Columns(written).Count > 0) return null;
+        var variable = Variable(written);
+        if (variable != null && variable.Scope != VariableScopeEnum.Game) return null;
+        var other = variable != null
+            ? $"{written} belongs to the game, not to each one: write [{written}]"
+            : OtherKind(written, NameKinds.Variable, NameKinds.Column);
+
+        // What comes before the dot says whose it is; what comes after it says its type
+        var bracketed = name.Start > 0 && piece[name.Start - 1] == '[';
+        var end = bracketed ? piece.IndexOf(']', name.End) + 1 : name.End;
+        var dot = PrevToken(piece, bracketed ? name.Start - 1 : name.Start);
+        var whose = dot is { Text: "." } ? WhoseBefore(piece, dot.Start) : (Scope: VariableScopeEnum.Player, Told: false, Rows: false);
+        var (types, told) = Evidence(piece, -1, end);
+        var candidates = new List<NameCandidate>();
+        if (other == null && Legal(written))
+            candidates.Add(VariableCandidate(written, types, told && whose.Told, whose.Scope));
+
+        var names = _variables.Where(v => v.Scope != VariableScopeEnum.Game).Concat(_cards.All)
+            .Select(v => new CloseName(NameKinds.Variable, v.Name.Trim(), null))
+            .Concat(_tables.SelectMany(t => t.Columns.Select(c => new CloseName(NameKinds.Column, c.Name.Trim(), t.Name.Trim()))))
+            .Concat(Expression.BuiltInMembers.Select(m => new CloseName("word", m, null)));
+        var near = CloseNames.Nearest(written, names, c => c.Name, c => c.Kind == NameKinds.Variable);
+        return new(written, name.Start, name.End, "member", near, other, Sure(candidates, near));
+    }
+
+    /// <summary>X(...): a function of the game's own, its inputs read from what is written between the brackets.</summary>
+    private MissingName? Call(string piece, NameAt name)
+    {
+        var written = name.Name;
+        if (IsFunction(written) || Expression.IsEngineWord(written)) return null; // "and (", "not (": brackets, not a call
+        var other = OtherKind(written, NameKinds.Function);
+        var names = _functions.Select(f => (Name: f.Name.Trim(), Own: true))
+            .Concat(Expression.BuiltInFunctions.Select(f => (Name: f, Own: false)));
+        var near = CloseNames.Nearest(written, names, f => f.Name);
+        var candidates = new List<NameCandidate>();
+        // Close to one of the engine's own (cuont): a typo, never offered as a new function
+        if (other == null && near.All(n => n.Own))
+        {
+            var draft = new JsonObject
+            {
+                ["name"] = written,
+                ["inputs"] = new JsonArray(Inputs(piece, name.End).Select(i => (JsonNode)new JsonObject { ["name"] = i.Name, ["type"] = i.Type }).ToArray()),
+                ["formula"] = "",
+            };
+            candidates.Add(new(NameKinds.Function, null, Describe(NameKinds.Function, draft, null), false, draft)); // it needs its formula
+        }
+
+        return new(written, name.Start, name.End, "call", near.Select(n => new CloseName(NameKinds.Function, n.Name, null)).ToList(),
+            other, candidates);
+    }
+
+    /// <summary>
+    /// A word or "text" compared with a [reference]: one of that variable's choices, or a player or side for a
+    /// Player variable. Anything else on its own is plain text, never missing.
+    /// </summary>
+    private MissingName? Word(NameAt name)
+    {
+        if (name.About == null) return null;
+        var written = name.Name.Trim();
+        var writtenAs = name.Kind == NameKindEnum.Text ? "text" : "word";
+        var variable = Variable(name.About);
+        if (variable == null)
+        {
+            // A column of choices reads its variable's; one of players reads players; a reference that is missing
+            // itself is made with this word as its first choice (its own draft), so the word is not listed twice
+            var columns = Columns(name.About);
+            if (columns.Count != 1) return null;
+            var column = columns[0].Column;
+            variable = column.Kind == ColumnTypeEnum.Choice && column.Of != null ? Variable(column.Of)
+                : column.Kind is ColumnTypeEnum.Player or ColumnTypeEnum.Players ? new VariableDefinition { Type = VariableTypeEnum.Player }
+                : null;
+            if (variable == null) return null;
+        }
+
+        if (variable.Type == VariableTypeEnum.Enum && variable.Options.Count > 0)
+        {
+            if (variable.Options.Any(o => Same(o.Name, written))) return null;
+            var of = variable.Name.Trim();
+            var near = CloseNames.Nearest(written, variable.Options, o => o.Name)
+                .Select(o => new CloseName(NameKinds.Choice, o.Name.Trim(), of)).ToList();
+            var other = OtherKind(written, NameKinds.Choice);
+            var candidates = new List<NameCandidate>();
+            // The cards' own choices (a suit, a rank) are the deck's: made on the deck's page, not here
+            if (other == null && Legal(written) && _variables.Contains(variable))
+            {
+                var draft = new JsonObject { ["name"] = written };
+                candidates.Add(new(NameKinds.Choice, of, Describe(NameKinds.Choice, draft, of), near.Count == 0, draft));
+            }
+
+            return new(written, name.Start, name.End, writtenAs, near, other, candidates);
+        }
+
+        if (variable.Type is VariableTypeEnum.Player or VariableTypeEnum.PlayerList)
+            return IsPerson(written) ? null : Person(written, name.Start, name.End, writtenAs);
+        return null;
+    }
+
+    /// <summary>A plain name in a box of players ("North, Nroth"): a player or side, or missing.</summary>
+    private MissingName? Person(string piece)
+    {
+        var written = piece.Trim();
+        if (written.Length == 0 || int.TryParse(written, out _) || Same(written, "me") || IsPerson(written)) return null;
+        var start = piece.IndexOf(written, StringComparison.Ordinal);
+        return Person(written, start, start + written.Length, "word");
+    }
+
+    private MissingName Person(string written, int start, int end, string writtenAs)
+    {
+        var names = _players.Select(p => new CloseName(NameKinds.Player, p.Role.Trim(), null))
+            .Concat(_teams.Select(t => new CloseName(NameKinds.Team, t.Name.Trim(), null)));
+        return new(written, start, end, writtenAs, CloseNames.Nearest(written, names, c => c.Name, c => c.Kind == NameKinds.Player),
+            OtherKind(written, NameKinds.Player, NameKinds.Team), new());
+    }
+
+    // ------------------------------------------------------------------ whose, type, sure
+
+    /// <summary>What a [reference] may have meant: variables (the cards' own too) and columns.</summary>
+    private IEnumerable<CloseName> ReferenceNames() =>
+        _variables.Concat(_cards.All).Select(v => new CloseName(NameKinds.Variable, v.Name.Trim(), null))
+            .Concat(_tables.SelectMany(t => t.Columns.Select(c => new CloseName(NameKinds.Column, c.Name.Trim(), t.Name.Trim()))));
+
+    /// <summary>Sure only when one candidate fits and nothing close exists (the rest of the rule is in its own Sure).</summary>
+    private static List<NameCandidate> Sure(List<NameCandidate> candidates, List<CloseName> near) =>
+        candidates.Count == 1 && near.Count == 0 ? candidates : candidates.Select(c => c with { Sure = false }).ToList();
+
+    private static bool OwnerWord(string owner) =>
+        int.TryParse(owner, out _) || Regex.IsMatch(owner, @"^[#+-]\d+$") || Expression.IsEngineWord(owner) || Same(owner, "all");
+
+    /// <summary>A table with a row for each player (or side): where a value of each may live instead of a variable.</summary>
+    private static bool KeyedBy(GameTable table, VariableScopeEnum scope) =>
+        (scope, table.KeyColumn?.Kind) is (VariableScopeEnum.Player, ColumnTypeEnum.Player) or (VariableScopeEnum.Team, ColumnTypeEnum.Team);
+
+    /// <summary>
+    /// Whose a value written [X:owner] is: none = the game's; me, a player, a Player variable = each player's; a
+    /// side = each side's; a cell, here, this, a Cards or Cell variable = each card's. Rows: #2, +1, all name a
+    /// table's row. Told: the owner says it (else each player's is the guess).
+    /// </summary>
+    private (VariableScopeEnum Scope, bool Told, bool Rows) Whose(string? owner)
+    {
+        if (owner == null) return (VariableScopeEnum.Game, true, false);
+        if (Same(owner, "me") || PlayerNamed(owner) != null) return (VariableScopeEnum.Player, true, false);
+        if (_teams.Any(t => Same(t.Name, owner))) return (VariableScopeEnum.Team, true, false);
+        if (int.TryParse(owner, out var number))
+            return number < 0 && _players.Any(p => p.Id == number) ? (VariableScopeEnum.Player, true, false)
+                : number >= 0 ? (VariableScopeEnum.Card, true, false) : (VariableScopeEnum.Player, false, true);
+        if (Same(owner, "here") || Same(owner, "this")) return (VariableScopeEnum.Card, true, false);
+        if (Regex.IsMatch(owner, @"^[#+-]\d+$") || Same(owner, "all")) return (VariableScopeEnum.Player, false, true);
+        if (Variable(owner) is { } variable)
+            return variable.Type switch
+            {
+                VariableTypeEnum.Player or VariableTypeEnum.PlayerList => (VariableScopeEnum.Player, true, false),
+                VariableTypeEnum.Cards or VariableTypeEnum.Cell => (VariableScopeEnum.Card, true, false),
+                _ => (VariableScopeEnum.Player, false, false),
+            };
+        if (Columns(owner) is [var (_, column)])
+            return column.Kind switch
+            {
+                ColumnTypeEnum.Player or ColumnTypeEnum.Players => (VariableScopeEnum.Player, true, false),
+                ColumnTypeEnum.Team => (VariableScopeEnum.Team, true, false),
+                ColumnTypeEnum.Cell or ColumnTypeEnum.Cells or ColumnTypeEnum.Number => (VariableScopeEnum.Card, true, false),
+                _ => (VariableScopeEnum.Player, false, false),
+            };
+        return (VariableScopeEnum.Player, false, false);
+    }
+
+    /// <summary>Whose a value written owner.X is, from what stands before the dot.</summary>
+    private (VariableScopeEnum Scope, bool Told, bool Rows) WhoseBefore(string piece, int dot)
+    {
+        var before = PrevToken(piece, dot);
+        return before switch
+        {
+            { Kind: 'w', Text: var w } when Same(w, "me") => (VariableScopeEnum.Player, true, false),
+            { Kind: 'w', Text: var w } when Same(w, "this") || Same(w, "here") => (VariableScopeEnum.Card, true, false),
+            { Kind: 'r' } when PrevToken(piece, before.Start) is { Kind: 'r' } => (VariableScopeEnum.Card, true, false), // [Hand][0].X
+            { Kind: 'r', Text: var r } when Variable(r.Split(':')[0]) is { Type: VariableTypeEnum.Player } => (VariableScopeEnum.Player, true, false),
+            _ => (VariableScopeEnum.Player, false, false),
+        };
+    }
+
+    /// <summary>
+    /// The type a name written from <paramref name="start"/> to <paramref name="end"/> has, from evidence: what the box
+    /// takes when it is the whole formula, then its neighbours (+ - * / &lt; &gt; or a number: Number; and, or, not,
+    /// yes, no: Yes/No; = "text" or an unknown word: Choice with it as a choice; = me or a player: Player; a list
+    /// asked after a dot: the list the box takes). Told: some evidence and all of it agrees; nothing tells: Number.
+    /// </summary>
+    /// <param name="start">Where the name starts (its [), or -1: only what comes after it counts (owner.X).</param>
+    private (List<(VariableTypeEnum Type, string? Choice)> Types, bool Told) Evidence(string piece, int start, int end)
+    {
+        var found = new List<(VariableTypeEnum Type, string? Choice)>();
+        var left = start < 0 ? null : PrevToken(piece, start);
+        var right = NextToken(piece, end);
+
+        if (right is { Text: "." } && NextToken(piece, right.End) is { } asked)
+        {
+            // [X].count, [X].name, [X].cards: what is asked of it says what it holds
+            var member = asked.Text;
+            found.Add((Same(member, "name") || Same(member, "team") ? VariableTypeEnum.Player
+                : Same(member, "cards") ? VariableTypeEnum.Cell
+                : _takes == "players" ? VariableTypeEnum.PlayerList : VariableTypeEnum.Cards, null));
+        }
+        else if (right is { Kind: 'r' })
+        {
+            found.Add((VariableTypeEnum.Cards, null)); // [X][0]: a place in a list
+        }
+        else
+        {
+            if (start >= 0 && BoxTypes.TryGetValue(_takes ?? "", out var box) && piece[..start].Trim().Length == 0 && piece[end..].Trim().Length == 0)
+                found.Add((box, null));
+            // and, or and not bind looser than every operator: next to one, the name is a yes/no only when its other
+            // side does not bind it first ("... and [Bonus:me] > 2" compares Bonus, a number)
+            static bool Binds(Tok? side) => side is { Kind: 'o', Text: not ("(" or ")" or ",") };
+            foreach (var (side, other) in new[] { (left, right), (right, left) })
+            {
+                if (side is { Kind: 'o', Text: "+" or "-" or "*" or "/" or "<" or ">" or "<=" or ">=" }) found.Add((VariableTypeEnum.Number, null));
+                if (side is { Kind: 'w', Text: var word } && (Same(word, "and") || Same(word, "or")) && !Binds(other)) found.Add((VariableTypeEnum.Boolean, null));
+            }
+
+            if (left is { Kind: 'w', Text: var not } && Same(not, "not") && !Binds(right)) found.Add((VariableTypeEnum.Boolean, null));
+            if (left is { Kind: 'o', Text: "=" or "<>" or "==" or "!=" } && PrevToken(piece, left.Start) is { } before) found.AddRange(Compared(before));
+            if (right is { Kind: 'o', Text: "=" or "<>" or "==" or "!=" } && NextToken(piece, right.End) is { } after) found.AddRange(Compared(after));
+            if (start >= 0 && left is { Kind: 'o', Text: "(" or "," } && EnclosingCall(piece, start) is { } call)
+            {
+                if (NumberFunctions.Contains(call.Name)) found.Add((VariableTypeEnum.Number, null));
+                if (Same(call.Name, "if") && call.Argument == 0) found.Add((VariableTypeEnum.Boolean, null));
+            }
+        }
+
+        var told = found.Count > 0 && found.Select(f => f.Type).Distinct().Count() == 1;
+        return (found, told);
+    }
+
+    /// <summary>What the other side of = or &lt;&gt; says about a name.</summary>
+    private IEnumerable<(VariableTypeEnum, string?)> Compared(Tok other)
+    {
+        switch (other.Kind)
+        {
+            case 'n':
+                yield return (VariableTypeEnum.Number, null);
+                break;
+            case 't':
+                yield return (VariableTypeEnum.Enum, other.Text);
+                break;
+            case 'w' when Same(other.Text, "yes") || Same(other.Text, "no") || Same(other.Text, "true") || Same(other.Text, "false"):
+                yield return (VariableTypeEnum.Boolean, null);
+                break;
+            case 'w' when Same(other.Text, "me") || IsPerson(other.Text):
+                yield return (VariableTypeEnum.Player, null);
+                break;
+            case 'w' when !_locals.Contains(other.Text, StringComparer.OrdinalIgnoreCase) && !Expression.IsEngineWord(other.Text):
+                yield return (VariableTypeEnum.Enum, other.Text);
+                break;
+            case 'r':
+                var named = other.Text.Split(':')[0].Trim();
+                if (Variable(named) is { Type: not VariableTypeEnum.Enum } variable) yield return (variable.Type, null);
+                else if (Columns(named) is [var (_, column)] && VariableType(column.Kind) is { } type) yield return (type, null);
+                break;
+        }
+    }
+
+    private static VariableTypeEnum? VariableType(ColumnTypeEnum? column) => column switch
+    {
+        ColumnTypeEnum.Number => VariableTypeEnum.Number,
+        ColumnTypeEnum.YesNo => VariableTypeEnum.Boolean,
+        ColumnTypeEnum.Player => VariableTypeEnum.Player,
+        ColumnTypeEnum.Players => VariableTypeEnum.PlayerList,
+        ColumnTypeEnum.Cell => VariableTypeEnum.Cell,
+        _ => null,
+    };
+
+    /// <summary>A column's type for a variable type (a choice is kept as text: a choice column needs its variable).</summary>
+    private static string ColumnType(VariableTypeEnum type) => type switch
+    {
+        VariableTypeEnum.Boolean => "yesNo",
+        VariableTypeEnum.Enum => "text",
+        VariableTypeEnum.Player => "player",
+        VariableTypeEnum.PlayerList => "players",
+        VariableTypeEnum.Cards => "cells",
+        VariableTypeEnum.Cell => "cell",
+        _ => "number",
+    };
+
+    // ------------------------------------------------------------------ drafts
+
+    /// <summary>
+    /// A variable as the Variables page's "Add" makes it: its type and whose from the evidence, the type's own
+    /// starting value (as the page gives when a type is chosen), seen by everyone.
+    /// </summary>
+    private NameCandidate VariableCandidate(string name, List<(VariableTypeEnum Type, string? Choice)> types, bool sure, VariableScopeEnum scope)
+    {
+        var type = types.Count > 0 ? types[0].Type : VariableTypeEnum.Number;
+        var told = true;
+        if (type is VariableTypeEnum.Cards or VariableTypeEnum.Cell && scope != VariableScopeEnum.Game)
+        {
+            (scope, told) = (VariableScopeEnum.Game, false); // one value for the whole game, as the page makes them
+        }
+
+        var choices = type == VariableTypeEnum.Enum
+            ? types.Select(t => t.Choice?.Trim()).OfType<string>().Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+            : new List<string>();
+        if (type == VariableTypeEnum.Enum && choices.Count == 0) choices.AddRange(new[] { "Choice 1", "Choice 2" });
+        var draft = new JsonObject
+        {
+            ["name"] = name.Trim(),
+            ["type"] = (int)type,
+            ["scope"] = (int)scope,
+            ["initialValue"] = type switch
+            {
+                VariableTypeEnum.Number => "0",
+                VariableTypeEnum.Boolean => "false",
+                VariableTypeEnum.Enum => "1",
+                VariableTypeEnum.Player => _players.FirstOrDefault()?.Id.ToString(CultureInfo.InvariantCulture) ?? "",
+                VariableTypeEnum.PlayerList => string.Join(",", _players.Select(p => p.Id.ToString(CultureInfo.InvariantCulture))),
+                _ => "",
+            },
+            ["options"] = new JsonArray(choices.Select((c, i) => (JsonNode)new JsonObject { ["id"] = i + 1, ["name"] = c }).ToArray()),
+            ["visibility"] = new JsonObject { ["audiences"] = new JsonArray(0), ["playerIds"] = new JsonArray(), ["teamIds"] = new JsonArray() },
+        };
+        return new(NameKinds.Variable, null, Describe(NameKinds.Variable, draft, null), sure && told, draft);
+    }
+
+    /// <summary>A column as the Tables page adds it: a name and a type (each row's cell starts empty).</summary>
+    private static NameCandidate ColumnCandidate(string table, string name, List<(VariableTypeEnum Type, string? Choice)> types, bool sure)
+    {
+        var draft = new JsonObject { ["name"] = name.Trim(), ["type"] = ColumnType(types.Count > 0 ? types[0].Type : VariableTypeEnum.Number) };
+        return new(NameKinds.Column, table, Describe(NameKinds.Column, draft, table), sure, draft);
+    }
+
+    /// <summary>
+    /// A function's inputs from what a call writes between its brackets: one per value, typed from it, named after
+    /// a lone [reference] ([Lead Suit:me] gives leadSuit), else value1, value2...
+    /// </summary>
+    private List<(string Name, string Type)> Inputs(string piece, int end)
+    {
+        var inputs = new List<(string Name, string Type)>();
+        if (NextToken(piece, end) is not { Text: "(" } open) return inputs;
+        var values = Arguments(piece, open.End);
+        for (var i = 0; i < values.Count; i++)
+        {
+            var value = values[i].Trim();
+            if (value.Length == 0) continue;
+            var lone = Regex.Match(value, @"^\[([^\[\]:]+)(:[^\[\]]*)?\]$");
+            var named = lone.Success ? Regex.Replace(lone.Groups[1].Value.Trim(), @"[^\p{L}\p{N}_ ]", "") : "";
+            named = named.Length == 0 ? "" : string.Concat(named.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Select((w, k) => k == 0 ? char.ToLowerInvariant(w[0]) + w[1..] : char.ToUpperInvariant(w[0]) + w[1..]));
+            if (named.Length == 0 || char.IsDigit(named[0]) || !Legal(named) || Taken(named).Any(t => t.Kind != NameKinds.Variable) ||
+                inputs.Any(x => Same(x.Name, named)))
+                named = $"value{i + 1}";
+            inputs.Add((named, InputType(value, lone.Success ? lone.Groups[1].Value.Trim() : null)));
+        }
+
+        return inputs;
+    }
+
+    /// <summary>An input's type (number, yesNo, text, player, cell, card, "choice of X", "list of card") from the value given.</summary>
+    private string InputType(string value, string? reference)
+    {
+        if (reference != null)
+        {
+            if (Variable(reference) is { } variable)
+                return variable.Type switch
+                {
+                    VariableTypeEnum.Boolean => "yesNo",
+                    VariableTypeEnum.Enum => $"choice of {variable.Name.Trim()}",
+                    VariableTypeEnum.Player => "player",
+                    VariableTypeEnum.PlayerList => "list of player",
+                    VariableTypeEnum.Cards => "list of card",
+                    VariableTypeEnum.Cell => "cell",
+                    _ => "number",
+                };
+            if (Columns(reference) is [var (_, column)])
+                return column.Kind switch
+                {
+                    ColumnTypeEnum.YesNo => "yesNo",
+                    ColumnTypeEnum.Text => "text",
+                    ColumnTypeEnum.Player => "player",
+                    ColumnTypeEnum.Players => "list of player",
+                    ColumnTypeEnum.Team => "team",
+                    ColumnTypeEnum.Cell => "cell",
+                    ColumnTypeEnum.Cells => "list of cell",
+                    ColumnTypeEnum.Choice when column.Of != null => $"choice of {column.Of.Trim()}",
+                    _ => "number",
+                };
+        }
+
+        if (value.StartsWith('"') || value.StartsWith('\'')) return "text";
+        if (Same(value, "yes") || Same(value, "no") || Same(value, "true") || Same(value, "false")) return "yesNo";
+        if (Same(value, "me") || IsPerson(value)) return "player";
+        if (Same(value, "this")) return "card";
+        if (Same(value, "here")) return "cell";
+        if (Regex.IsMatch(value, @"(<|>|=|\band\b|\bor\b|\bnot\b)", RegexOptions.IgnoreCase)) return "yesNo";
+        return "number";
+    }
+
+    // ------------------------------------------------------------------ the kinds in words (shared with the checker)
+
+    /// <summary>
+    /// A thing of the game file in plain words ("a number each player has", "a number column of Seats", "a choice
+    /// of Phase"): the offer's words and the made-for-you warning's. A new kind is one more line here.
+    /// </summary>
+    public static string Describe(string kind, JsonObject thing, string? of)
+    {
+        string Text(string key) => thing[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s.Trim() : "";
+        int Number(string key) => thing[key] is JsonValue v && v.TryGetValue<int>(out var n) ? n : 0;
+        IEnumerable<string> Names(string key) =>
+            (thing[key] as JsonArray ?? new JsonArray()).OfType<JsonObject>().Select(o => o["name"]?.ToString().Trim() ?? "").Where(n => n.Length > 0);
+        return kind switch
+        {
+            NameKinds.Variable => VariableWords((VariableTypeEnum)Number("type"), (VariableScopeEnum)Number("scope"), Names("options").ToList()),
+            NameKinds.Column => $"{ColumnWords(Text("type"))} column of {of}",
+            NameKinds.Choice => $"a choice of {of}",
+            NameKinds.Function => Names("inputs").ToList() is { Count: > 0 } inputs ? $"a function of {string.Join(", ", inputs)}" : "a function with no inputs",
+            NameKinds.Table => Names("columns").ToList() is { Count: > 0 } columns
+                ? $"a table with the column{(columns.Count > 1 ? "s" : "")} {string.Join(", ", columns)}"
+                : "a table",
+            NameKinds.Button => "a button",
+            NameKinds.Player => "a player",
+            NameKinds.Team => "a side",
+            _ => $"a {kind}",
+        };
+    }
+
+    /// <summary>How a formula writes a thing of each kind: [Bonus], bonus(...), Bidding.</summary>
+    public static string Written(string kind, string name) => kind switch
+    {
+        NameKinds.Variable or NameKinds.Column => $"[{name}]",
+        NameKinds.Function => $"{name}(...)",
+        NameKinds.Button => $"\"{name}\"",
+        _ => name,
+    };
+
+    private static string VariableWords(VariableTypeEnum type, VariableScopeEnum scope, List<string> choices)
+    {
+        var what = type switch
+        {
+            VariableTypeEnum.Boolean => "a yes/no",
+            VariableTypeEnum.Enum => "a choice",
+            VariableTypeEnum.Player => "a player",
+            VariableTypeEnum.PlayerList => "a list of players",
+            VariableTypeEnum.Cards => "cards",
+            VariableTypeEnum.Cell => "a cell",
+            _ => "a number",
+        };
+        var whose = scope switch
+        {
+            VariableScopeEnum.Player => "each player has",
+            VariableScopeEnum.Team => "each side has",
+            VariableScopeEnum.Card => "each card has",
+            _ => "for the game",
+        };
+        return $"{what} {whose}" + (type == VariableTypeEnum.Enum && choices.Count > 0 ? $": {string.Join(", ", choices)}" : "");
+    }
+
+    private static string ColumnWords(string type) => type.Trim().ToLowerInvariant() switch
+    {
+        "yesno" => "a yes/no",
+        "text" => "a text",
+        "player" => "a player",
+        "players" => "a players",
+        "team" => "a side",
+        "cell" => "a cell",
+        "cells" => "a cells",
+        "choice" => "a choice",
+        _ => "a number",
+    };
+
+    // ------------------------------------------------------------------ reading around a name
+
+    /// <summary>A word, number, [reference], "text" or sign next to a name (Kind w, n, r, t, o).</summary>
+    private sealed record Tok(char Kind, string Text, int Start, int End);
+
+    private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
+
+    private static readonly string[] TwoSigns = { "<=", ">=", "<>", "!=", "==", "=>" };
+
+    /// <summary>The token that starts at or after <paramref name="at"/>.</summary>
+    private static Tok? NextToken(string text, int at)
+    {
+        var p = at;
+        while (p < text.Length && char.IsWhiteSpace(text[p])) p++;
+        if (p >= text.Length) return null;
+        var c = text[p];
+        if (c == '[')
+        {
+            var e = text.IndexOf(']', p);
+            if (e < 0) e = text.Length - 1;
+            return new('r', text[(p + 1)..Math.Max(p + 1, e)], p, e + 1);
+        }
+
+        if (c is '"' or '\'')
+        {
+            var e = text.IndexOf(c, p + 1);
+            if (e < 0) e = text.Length;
+            return new('t', text[(p + 1)..e], p, Math.Min(text.Length, e + 1));
+        }
+
+        if (IsWordChar(c))
+        {
+            var e = p;
+            while (e < text.Length && IsWordChar(text[e])) e++;
+            return new(text[p..e].All(char.IsDigit) ? 'n' : 'w', text[p..e], p, e);
+        }
+
+        if (p + 1 < text.Length && TwoSigns.Contains(text.Substring(p, 2))) return new('o', text.Substring(p, 2), p, p + 2);
+        return new('o', c.ToString(), p, p + 1);
+    }
+
+    /// <summary>The token that ends at or before <paramref name="at"/>.</summary>
+    private static Tok? PrevToken(string text, int at)
+    {
+        var e = Math.Min(at, text.Length);
+        while (e > 0 && char.IsWhiteSpace(text[e - 1])) e--;
+        if (e <= 0) return null;
+        var c = text[e - 1];
+        if (c == ']')
+        {
+            var b = text.LastIndexOf('[', e - 1);
+            if (b < 0) b = 0;
+            return new('r', text[Math.Min(b + 1, e - 1)..(e - 1)], b, e);
+        }
+
+        if (c is '"' or '\'')
+        {
+            var b = e >= 2 ? text.LastIndexOf(c, e - 2) : -1;
+            if (b < 0) b = 0;
+            return new('t', text[Math.Min(b + 1, e - 1)..(e - 1)], b, e);
+        }
+
+        if (IsWordChar(c))
+        {
+            var b = e;
+            while (b > 0 && IsWordChar(text[b - 1])) b--;
+            return new(text[b..e].All(char.IsDigit) ? 'n' : 'w', text[b..e], b, e);
+        }
+
+        if (e >= 2 && TwoSigns.Contains(text.Substring(e - 2, 2))) return new('o', text.Substring(e - 2, 2), e - 2, e);
+        return new('o', c.ToString(), e - 1, e);
+    }
+
+    /// <summary>The function whose brackets a place is inside, and which of its values it is (0 = the first).</summary>
+    private static (string Name, int Argument)? EnclosingCall(string text, int at)
+    {
+        var (depth, argument) = (0, 0);
+        for (var i = at - 1; i >= 0; i--)
+        {
+            var c = text[i];
+            if (c == ']')
+                i = Math.Max(0, text.LastIndexOf('[', i)); // a [reference] is one value
+            else if (c is '"' or '\'')
+                i = i > 0 ? Math.Max(0, text.LastIndexOf(c, i - 1)) : 0;
+            else if (c == ')') depth++;
+            else if (c == ',' && depth == 0) argument++;
+            else if (c == '(')
+            {
+                if (depth-- > 0) continue;
+                return PrevToken(text, i) is { Kind: 'w' } name ? (name.Text, argument) : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The values written between a call's brackets, from just after its "(", split at its own commas.</summary>
+    private static List<string> Arguments(string text, int from)
+    {
+        var values = new List<string>();
+        var (depth, start) = (0, from);
+        for (var i = from; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c == '[')
+            {
+                var close = text.IndexOf(']', i);
+                i = close < 0 ? text.Length : close;
+            }
+            else if (c is '"' or '\'')
+            {
+                var close = text.IndexOf(c, i + 1);
+                i = close < 0 ? text.Length : close;
+            }
+            else if (c == '(') depth++;
+            else if (c == ')' && depth-- == 0)
+            {
+                values.Add(text[start..i]);
+                return values.Where(v => v.Trim().Length > 0).ToList();
+            }
+            else if (c == ',' && depth == 0)
+            {
+                values.Add(text[start..i]);
+                start = i + 1;
+            }
+        }
+
+        values.Add(text[start..]); // the ) is not written yet
+        return values.Where(v => v.Trim().Length > 0).ToList();
+    }
+}

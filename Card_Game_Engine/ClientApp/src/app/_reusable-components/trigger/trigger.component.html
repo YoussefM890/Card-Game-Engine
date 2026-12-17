@@ -2,10 +2,13 @@
   <div class="sentence"><app-clamped-sentence [text]="sentence || 'Choose when…'"></app-clamped-sentence></div>
   <div class="controls">
   <mat-form-field appearance="outline" class="compact-field trigger-select">
-    <mat-select (selectionChange)="onTriggerChange()" formControlName="id" placeholder="Select trigger...">
+    <mat-select (openedChange)="rememberTrigger($event)" (selectionChange)="onTriggerChange()" formControlName="id"
+                placeholder="Select trigger...">
       @for (trigger of triggers; track trigger.id) {
         <mat-option [value]="trigger.id">{{ trigger.display }}</mat-option>
       }
+      <!-- v0.49: a player action made from here (the same small form as for a name typed in a formula) -->
+      <mat-option [value]="newButton" class="new-row">+ New player action…</mat-option>
     </mat-select>
   </mat-form-field>
   <div class="parameters" formArrayName="parameters">

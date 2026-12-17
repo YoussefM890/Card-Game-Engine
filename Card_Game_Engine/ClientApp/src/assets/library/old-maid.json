@@ -177,7 +177,7 @@
             },
             {
               "id": 9,
-              "value": "Ready"
+              "value": "Get ready"
             }
           ]
         },
@@ -254,7 +254,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Ready and [Ready:Player] = No"
+                  "value": "[Phase] = Get ready and [Ready:Player] = No"
                 }
               ]
             }
@@ -617,7 +617,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Ready and sum([Ready]) = players()"
+              "value": "[Phase] = Get ready and sum([Ready]) = players()"
             }
           ]
         }
@@ -1530,7 +1530,7 @@
         "[Player]"
       ],
       "availableWhen": "",
-      "shownWhen": "[Phase] = Ready and [Ready:me] = No",
+      "shownWhen": "[Phase] = Get ready and [Ready:me] = No",
       "whenUnavailable": 1,
       "botsPress": 1,
       "each": "Seats"
@@ -1648,7 +1648,7 @@
         },
         {
           "id": 3,
-          "name": "Ready"
+          "name": "Get ready"
         },
         {
           "id": 4,

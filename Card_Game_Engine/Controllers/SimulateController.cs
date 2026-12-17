@@ -42,6 +42,10 @@ public class SimulateController : ControllerBase
             game = variantGame;
         }
 
+        // v0.49: a name a variable and a column share, written without saying whose ([Side]): not played
+        if (Card_Game_Engine.Engine.Names.UnclearNames.In(game).FirstOrDefault() is { } unclear)
+            return BadRequest(new { error = $"{unclear.Where}: {Card_Game_Engine.Engine.Names.UnclearNames.Message(unclear)}" });
+
         if (!await OneRun.WaitAsync(TimeSpan.Zero))
             return Conflict(new { error = "Another simulation is running. Try again when it's done." });
         try

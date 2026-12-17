@@ -1,5 +1,6 @@
 import {Component, inject} from '@angular/core';
-import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators} from "@angular/forms";
 import {MAT_DIALOG_DATA, MatDialog, MatDialogRef} from "@angular/material/dialog";
 import {MatButton, MatIconButton} from "@angular/material/button";
 import {MatIcon} from "@angular/material/icon";
@@ -28,6 +29,9 @@ import {MatCheckbox} from "@angular/material/checkbox";
 import {UsedInComponent} from "../../shared/components/used-in/used-in.component";
 import {NameUsesService} from "../../shared/services/name-uses.service";
 import {copyName} from "../namespace/classes/name-changes";
+import {DraftPage, indexOfThing, unchangedSince} from "../namespace/classes/draft-page";
+import {blankVariable, emptyStart, NAME_CREATORS} from "../namespace/classes/name-creators";
+import {MadeForYouComponent} from "../../shared/components/made-for-you/made-for-you.component";
 
 export interface EditVariablesData {
   /** The game, player and team variables (the ones that belong to each card are edited on the Deck page). */
@@ -51,12 +55,12 @@ export interface EditVariablesResult {
   selector: 'app-edit-variables',
   imports: [
     ReactiveFormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatError, MatHint, MatLabel, MatInput, MatSelect,
-    MatOption, MatTooltip, MatSuffix, DialogHeaderComponent, DragDropModule, MatCheckbox, UsedInComponent,
+    MatOption, MatTooltip, MatSuffix, DialogHeaderComponent, DragDropModule, MatCheckbox, UsedInComponent, MadeForYouComponent,
   ],
   templateUrl: './edit-variables.component.html',
   styleUrl: './edit-variables.component.scss'
 })
-export class EditVariablesComponent {
+export class EditVariablesComponent implements DraftPage {
   data = inject<EditVariablesData>(MAT_DIALOG_DATA);
   private uses = inject(NameUsesService);
   private fb = inject(FormBuilder);
@@ -92,6 +96,42 @@ export class EditVariablesComponent {
       const audiences = variable.get('visibility.audiences');
       this.lastAudiences.set(audiences, audiences.value ?? []);
     }
+    // v0.49: one name, one thing: a name is checked against every other name of the game whenever one changes
+    this.checkNames();
+    this.variablesArray.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.checkNames());
+  }
+
+  // ---- v0.49: one name, one thing
+
+  private namesChecked = '';
+
+  /**
+   * Checks every variable's name again when a name or a scope changed (or a variable came or went): whether a name
+   * is free depends on the scope (a card, player or side variable may share a column's name).
+   */
+  private checkNames() {
+    const names = this.variablesArray.controls.map(c => `${c.get('name')?.value ?? ''}\u0002${c.get('scope')?.value ?? ''}`).join('\u0001');
+    if (names === this.namesChecked) return;
+    this.namesChecked = names;
+    for (const variable of this.variablesArray.controls) {
+      const name = variable.get('name');
+      name?.updateValueAndValidity({emitEvent: false});
+      // Said at once, not only once the field is left
+      if (name?.hasError('taken')) name.markAsTouched();
+    }
+  }
+
+  /** v0.49: a variable has a name another thing of the game has (the builder greys Apply). */
+  nameClash(): boolean {
+    return this.variablesArray.controls.some(c => !!c.get('name')?.hasError('taken'));
+  }
+
+  /** What already has a variable's name (the name rule, names-rule.ts), as the field's error. */
+  private nameTaken(control: AbstractControl): ValidationErrors | null {
+    const index = control.parent ? this.variablesArray?.controls.indexOf(control.parent) ?? -1 : -1;
+    if (index < 0) return null;
+    const problem = this.uses.nameTakenBy(control.value, `/variables/${index}`, game => this.draftGame(game));
+    return problem ? {taken: problem} : null;
   }
 
   /** The variable open in its full editor (the others show one line). */
@@ -200,10 +240,8 @@ export class EditVariablesComponent {
   addVariable() {
     const ids = [...this.variablesArray.value.map((v: VariableDefinition) => v.id), ...(this.data.takenIds ?? [])];
     const id = ids.length > 0 ? Math.max(...ids) + 1 : 1;
-    const group = this.variableGroup({
-      id, name: 'Variable ' + id, type: VariableTypeEnum.Number, scope: 0, initialValue: '0', options: [],
-      visibility: {audiences: [AudienceEnum.All], playerIds: [], teamIds: []},
-    });
+    // (the same blank a variable made where its name is typed starts from, v0.49)
+    const group = this.variableGroup({...blankVariable('Variable ' + id), id});
     this.lastAudiences.set(group.get('visibility.audiences'), [AudienceEnum.All]);
     this.variablesArray.push(group);
     this.opened = group;
@@ -222,7 +260,11 @@ export class EditVariablesComponent {
     const value = JSON.parse(JSON.stringify(this.definitionOf(this.variablesArray.at(index)))) as VariableDefinition;
     const ids = [...this.variablesArray.value.map((v: VariableDefinition) => v.id), ...(this.data.takenIds ?? [])];
     value.id = Math.max(0, ...ids) + 1;
-    value.name = copyName(value.name, this.variablesArray.value.map((v: VariableDefinition) => v.name));
+    value.name = copyName(value.name, [...this.variablesArray.value.map((v: VariableDefinition) => v.name),
+      ...this.uses.namesInUse(game => this.draftGame(game))]);
+    // A copy is the person's own: never made for you (nor its choices)
+    delete value.madeForYou;
+    for (const option of value.options ?? []) delete option.madeForYou;
     const group = this.variableGroup(value);
     this.lastAudiences.set(group.get('visibility.audiences'), value.visibility?.audiences ?? []);
     this.variablesArray.insert(index + 1, group);
@@ -255,47 +297,35 @@ export class EditVariablesComponent {
   /** Gives a new type a sensible starting value (and choices for a Choice variable). */
   onTypeChange(variable: AbstractControl) {
     const type: VariableTypeEnum = variable.get('type').value;
-    const initial = variable.get('initialValue');
     if (isPickVariableType(type)) {
       // One value for the whole game, no choices
       variable.get('scope').setValue(VariableScopeEnum.Game);
       this.onScopeChange(variable);
       this.options(variable).clear();
     }
-    switch (type) {
-      case VariableTypeEnum.Number:
-        initial.setValue('0');
-        break;
-      case VariableTypeEnum.Boolean:
-        initial.setValue('false');
-        break;
-      case VariableTypeEnum.Enum:
-        if (this.options(variable).length === 0) {
-          this.addOption(variable);
-          this.addOption(variable);
-        }
-        initial.setValue(String(this.options(variable).at(0).value.id));
-        break;
-      case VariableTypeEnum.Player:
-        initial.setValue(this.data.players.length ? String(this.data.players[0].id) : '');
-        break;
-      case VariableTypeEnum.PlayerList:
-        // Seating order is the usual starting turn order.
-        initial.setValue(this.data.players.map(p => p.id).join(','));
-        break;
-      case VariableTypeEnum.Cards:
-      case VariableTypeEnum.Cell:
-        // Cards always start empty; a Cell may start on a cell, or on none
-        initial.setValue('');
-        break;
+    if (type === VariableTypeEnum.Enum && this.options(variable).length === 0) {
+      this.addOption(variable);
+      this.addOption(variable);
     }
+    // Number 0, Yes/No no, the first choice, the first player, every player in seating order (the usual turn
+    // order), Cards and Cell empty: the same start a variable made where its name is typed gets (v0.49)
+    variable.get('initialValue').setValue(emptyStart(type, this.options(variable).value.map((o: any) => o.id),
+      this.data.players.map(p => p.id)));
   }
 
   addOption(variable: AbstractControl) {
     const options = this.options(variable);
     const ids = options.value.map((o: any) => o.id);
     const id = ids.length > 0 ? Math.max(...ids) + 1 : 1;
-    options.push(this.fb.group({id: [id], name: ['Choice ' + id, Validators.required], counts: ['']}));
+    options.push(this.optionGroup({id, name: 'Choice ' + id}));
+  }
+
+  private optionGroup(o: { id: number, name: string, number?: number, formula?: string, madeForYou?: boolean }): FormGroup {
+    return this.fb.group({
+      id: [o.id], name: [o.name, Validators.required], counts: [o.formula?.trim() || (o.number ?? '')],
+      // v0.49: kept until the choice is approved (changing it on this page approves it at Apply)
+      madeForYou: [o.madeForYou === true],
+    });
   }
 
   removeOption(variable: AbstractControl, index: number) {
@@ -358,8 +388,63 @@ export class EditVariablesComponent {
     return null;
   }
 
+  // ---- v0.49: the page's draft for things made where their name is typed
+
+  draftGame(game: any) {
+    const cards = (game.variables ?? []).filter((v: VariableDefinition) => v.scope === VariableScopeEnum.Card);
+    game.variables = [...this.variablesArray.controls.map(control => this.definitionOf(control)), ...cards];
+  }
+
+  addDraft(kind: string, item: any, of: string | null): string | null {
+    if (kind === 'variable') {
+      // A value each card has is made on the Deck page: the builder writes it to the game
+      if (Number(item.scope) === VariableScopeEnum.Card) return null;
+      const group = this.variableGroup(item);
+      this.lastAudiences.set(group.get('visibility.audiences'), item.visibility?.audiences ?? [AudienceEnum.All]);
+      this.variablesArray.push(group);
+      this.opened = group;
+      this.filter = '';
+      return 'variable:' + item.id;
+    }
+    if (kind === 'choice') {
+      const variable = this.variablesArray.controls.find(v => (v.value.name ?? '').trim().toLowerCase() === (of ?? '').trim().toLowerCase());
+      if (!variable) return null;
+      this.options(variable).push(this.optionGroup(item));
+      if (variable.value.type === VariableTypeEnum.Enum && !String(variable.value.initialValue ?? '').trim())
+        variable.get('initialValue').setValue(String(item.id));
+      this.opened = variable;
+      return 'variable:' + variable.value.id;
+    }
+    return null;
+  }
+
+  removeDraft(kind: string, item: any, of: string | null): boolean {
+    const creator = NAME_CREATORS[kind];
+    if (kind === 'variable') {
+      const index = indexOfThing(this.variablesArray.value, item);
+      if (index < 0 || !unchangedSince(this.definitionOf(this.variablesArray.at(index)), item, creator.essence!)) return false;
+      if (this.opened === this.variablesArray.at(index)) this.opened = null;
+      this.variablesArray.removeAt(index);
+      return true;
+    }
+    if (kind === 'choice') {
+      const variable = this.variablesArray.controls.find(v => (v.value.name ?? '').trim().toLowerCase() === (of ?? '').trim().toLowerCase());
+      if (!variable) return false;
+      const options = this.options(variable);
+      const index = indexOfThing(options.value, item);
+      if (index < 0 || !unchangedSince(options.at(index).value, item, creator.essence!)) return false;
+      options.removeAt(index);
+      return true;
+    }
+    return false;
+  }
+
   save() {
-    if (!validateForm(this.form)) return;
+    if (!validateForm(this.form)) {
+      // v0.49: the first one that needs a fix opens, so its field says why (a name another thing has...)
+      this.opened = this.variablesArray.controls.find(v => v.invalid) ?? this.opened;
+      return;
+    }
     if (this.variablesArray.controls.some(v => this.showsLimits(v) && this.limitsProblem(v))) return;
     const variables = this.variablesArray.controls.map(control => this.definitionOf(control));
     this.dialogRef.close({variables});
@@ -376,8 +461,10 @@ export class EditVariablesComponent {
       return {
         id: o.id, name: o.name,
         ...(/^-?\d+$/.test(counts) ? {number: Number(counts)} : counts ? {formula: counts} : {}),
+        ...(o.madeForYou ? {madeForYou: true} : {}),
       };
     });
+    if (!result.madeForYou) delete result.madeForYou;
     delete result.askAtStart;
     delete result.choices;
     delete result.min;
@@ -396,7 +483,7 @@ export class EditVariablesComponent {
   private variableGroup(v: VariableDefinition): FormGroup {
     return this.fb.group({
       id: [v.id],
-      name: [v.name, Validators.required],
+      name: [v.name, [Validators.required, (control: AbstractControl) => this.nameTaken(control)]],
       type: [v.type],
       scope: [v.scope],
       initialValue: [v.initialValue ?? ''],
@@ -405,8 +492,9 @@ export class EditVariablesComponent {
       min: [v.min ?? ''],
       max: [v.max ?? ''],
       // (counts: what the choice counts as, a number or a formula such as 100 / players(); see save())
-      options: this.fb.array((v.options ?? []).map(o =>
-        this.fb.group({id: [o.id], name: [o.name, Validators.required], counts: [o.formula?.trim() || (o.number ?? '')]}))),
+      options: this.fb.array((v.options ?? []).map(o => this.optionGroup(o))),
+      // v0.49: "made for you" (a variable made at once for a missing name) until it is approved
+      madeForYou: [v.madeForYou === true],
       visibility: this.fb.group({
         audiences: [v.visibility?.audiences ?? [AudienceEnum.All]],
         playerIds: [v.visibility?.playerIds ?? []],

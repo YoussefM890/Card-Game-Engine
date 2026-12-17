@@ -89,6 +89,10 @@ import {countTableUses} from "./namespace/classes/game-table";
 import {NameUsesService} from "../shared/services/name-uses.service";
 import {NameChange} from "../shared/services/game-variants.service";
 import {renamesBetween} from "./namespace/classes/name-changes";
+import {MissingNameComponent} from "./missing-name/missing-name.component";
+import {MissingNameService} from "../shared/services/missing-name.service";
+import {BuilderNames} from "./missing-name/builder-names";
+import {dropApprovedTags} from "./namespace/classes/name-creators";
 
 /** The builder's pages, in menu order. */
 export type BuilderSection =
@@ -119,6 +123,7 @@ interface SectionLink {
     SectionHostComponent,
     AppearancePickerComponent,
     RulesBoardComponent,
+    MissingNameComponent,
   ],
   templateUrl: './create-game.component.html',
   styleUrls: ['./create-game.component.scss', './create-game-pages.component.scss', './create-game-narrow.component.scss']
@@ -139,6 +144,28 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   private snackBar = inject(MatSnackBar);
   readonly variants = inject(GameVariantsService);
   private nameUses = inject(NameUsesService);
+  private missingNames = inject(MissingNameService);
+
+  /**
+   * v0.49: what the strip above a formula field and its small form write (a missing name made where it is typed):
+   * into the open page's draft when it is that page's own list, else into the game.
+   */
+  private readonly names = new BuilderNames({
+    form: () => this.gameForm,
+    fb: this.fb,
+    variants: this.variants,
+    names: this.missingNames,
+    section: () => this.section,
+    applyPages: () => this.applyPages,
+    page: () => this.sectionHost()?.page(),
+    dirty: () => this.sectionDirty,
+    applyPage: () => this.applyPage(),
+    goToPlace: (pointer, from) => this.goToPlace(pointer, from),
+    showPage: section => this.showPage(section as BuilderSection),
+    flash: key => this.flash(key),
+    changed: () => this.namesChanged(),
+    title: section => [...this.sectionGroups.flatMap(g => g.links), ...this.bottomLinks].find(l => l.id === section)?.label ?? section,
+  });
 
   gameForm: FormGroup;
   visibilityOptions: VisibilityOption[] = visibilityOptions;
@@ -354,6 +381,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly applyPages: BuilderSection[] = ['players', 'variables', 'tables', 'functions', 'permissions', 'buttons', 'features'];
   /** The current page has edits that were not applied. */
   sectionDirty = false;
+  /** v0.49: the current page has a name another thing of the game has: Apply waits until it is changed. */
+  sectionBlocked = false;
   private readonly sectionHost = viewChild<SectionHostComponent>('sectionHost');
 
   get hasApplyBar(): boolean {
@@ -377,12 +406,12 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
    * button 4 and the phone's back gesture come back to where it was asked.
    */
   goToPlace(pointer: string, from?: string) {
-    const section = sectionOfPlace(pointer);
+    const section = sectionOfPlace(pointer, this.gameForm.value);
     if (!section) return;
     this.afterUnapplied('go there', () => {
       // Where we are becomes a step of its own (without one, Back would leave the builder); "from" is the thing
       // the jump was asked on, so Back shows it again
-      const here = from && sectionOfPlace(from) === this.section ? from : null;
+      const here = from && sectionOfPlace(from, this.gameForm.value) === this.section ? from : null;
       this.markingHere = true;
       this.setAddress(this.section, here, true).finally(() => {
         this.markingHere = false;
@@ -458,6 +487,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         return `${parts[0].replace(/s$/, '')}:${parts[1]}`;
       case 'startingPosition':
         return `cell:${game.startingPosition ?? 0}`;
+      case 'cardColumns':
+        return `cardColumn:${parts[1]}`;
       default:
         return '';
     }
@@ -479,6 +510,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         if (!this.sectionDirty) next();
       } else if (choice === 'drop') {
         this.sectionDirty = false;
+        this.sectionBlocked = false;
         next();
       }
     });
@@ -489,10 +521,64 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.sectionHost()?.apply();
   }
 
+  /** Set while Apply is pressed from code: hears the work the page's closing starts. */
+  private onClosing: ((work: Promise<void>) => void) | null = null;
+
+  /** v0.49: presses Apply and waits until it is applied. False: the page has a mistake (it stays, showing it). */
+  private async applyPage(): Promise<boolean> {
+    let work: Promise<void> | null = null;
+    this.onClosing = started => work = started;
+    try {
+      this.pressApply();
+    } finally {
+      this.onClosing = null;
+    }
+    if (!work) return !this.sectionDirty;
+    await work;
+    return true;
+  }
+
+  /** v0.49: opens a page as a step in the history (Back comes here), as a jump to a place does. */
+  private showPage(section: BuilderSection) {
+    this.afterUnapplied('go there', () => {
+      this.markingHere = true;
+      this.setAddress(this.section, null, true).finally(() => {
+        this.markingHere = false;
+        this.setAddress(section, null, false);
+      });
+    });
+  }
+
+  /** v0.49: scrolls to what the page marks with this key and lights it up (a thing just made on it). */
+  private flash(key: string) {
+    let tries = 0;
+    const look = () => {
+      const element = findFocus('\u0000', key);
+      if (element) {
+        element.scrollIntoView({block: 'center', behavior: 'smooth'});
+        element.classList.remove('place-flash');
+        void element.offsetWidth;
+        element.classList.add('place-flash');
+        setTimeout(() => element.classList.remove('place-flash'), 2800);
+        return;
+      }
+      if (++tries < 30) setTimeout(look, 100);
+    };
+    setTimeout(look, 30);
+  }
+
+  /** v0.49: a thing was made, taken back or approved: the checks and uses follow, and a page that shows them. */
+  private namesChanged() {
+    if (this.section === 'deck') this.buildSectionData('deck');
+    if (this.section === 'checks') this.buildSectionData('checks');
+    else this.refreshChecks();
+  }
+
   /** Opens a builder page; dialog-based pages get their data now. */
   openSection(section: BuilderSection) {
     this.section = section;
     this.sectionDirty = false;
+    this.sectionBlocked = false;
     this.signalrService.rememberBuilderPage(section);
     this.sectionData = null;
     this.buildSectionData(section);
@@ -509,7 +595,13 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** A dialog-based page closed: apply its result to the game (undefined = discard, just reload). */
-  async onSectionClosed(result: unknown) {
+  onSectionClosed(result: unknown): Promise<void> {
+    const work = this.sectionClosed(result);
+    this.onClosing?.(work);
+    return work;
+  }
+
+  private async sectionClosed(result: unknown) {
     const section = this.section;
     if (section === 'import' && result === 'imported') {
       this.fillDisplay(this.gameForm);
@@ -519,6 +611,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     if (result !== undefined && result !== null) {
+      // v0.49: a thing made for you that the page changed is approved (it keeps its tag only as it was made)
+      this.approveChanged(section, result);
       // v0.48: what the page renamed is renamed everywhere first (every formula that names it follows)
       const renamed = await this.renameFirst(section, result);
       this.applySection(section, result);
@@ -534,6 +628,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Discards the changes made on the current page. */
   discardSection() {
     this.sectionDirty = false;
+    this.sectionBlocked = false;
     this.buildSectionData(this.section);
   }
 
@@ -552,6 +647,10 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** The Deck page changed something: the game follows at once (the page has no Apply). */
   onDeckChanged(result: EditDeckResult) {
+    // v0.49: a value each card has, made for you and changed here, is approved
+    dropApprovedTags(this.gameForm.value, {variables: result.variables},
+      (kind, item, of) => this.missingNames.madeAsBefore(kind, item, of),
+      (kind, item, of) => this.missingNames.approvedBefore(kind, item, of));
     const deck = this.startingDeckArray;
     deck.clear({emitEvent: false});
     result.startingDeck.forEach(card => deck.push(this.fb.control(card), {emitEvent: false}));
@@ -582,6 +681,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private buildSectionData(section: BuilderSection) {
     this.sectionDirty = false;
+    this.sectionBlocked = false;
     switch (section) {
       case 'players':
         this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
@@ -702,6 +802,25 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       default:
         this.sectionData = null;
     }
+  }
+
+  /** v0.49: drops the made-for-you tag of what the page changed (compared with the game as applied). */
+  private approveChanged(section: BuilderSection, result: any) {
+    const lists: Partial<Record<BuilderSection, string>> = {
+      variables: 'variables', tables: 'tables', functions: 'functions', buttons: 'manualTriggers',
+    };
+    if (section === 'players') {
+      dropApprovedTags(this.gameForm.value, {players: result?.players ?? [], teams: result?.teams ?? []},
+        (kind, item, of) => this.missingNames.madeAsBefore(kind, item, of),
+        (kind, item, of) => this.missingNames.approvedBefore(kind, item, of));
+      return;
+    }
+    const list = lists[section];
+    const items = list === 'manualTriggers' ? result?.manualTriggers : result?.[list ?? ''];
+    if (!list || !Array.isArray(items)) return;
+    dropApprovedTags(this.gameForm.value, {[list]: items},
+      (kind, item, of) => this.missingNames.madeAsBefore(kind, item, of),
+      (kind, item, of) => this.missingNames.approvedBefore(kind, item, of));
   }
 
   /** The things a page renamed (by their ids, or as the page tracked them). */
@@ -965,6 +1084,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     if (start !== this.section) this.openSection(start);
     // v0.48: "used in" asks to go to a place; the address holds the page and the place (Back comes here too)
     this.nameUses.goTo$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(jump => this.goToPlace(jump.pointer, jump.from));
+    // v0.49: missing names in formula fields can be made where they are typed
+    this.missingNames.attach(this.names);
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => this.followAddress(params));
   }
 
@@ -985,6 +1106,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.missingNames.detach(this.names);
     if (this.topLevelRuleDropList) {
       this.dragDropService.unregisterRuleList(this.topLevelRuleDropList);
     }
@@ -1471,14 +1593,19 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
 }
 
-/** The builder page that shows a place of the game file (null: none does). */
-export function sectionOfPlace(pointer: string): BuilderSection | null {
-  const first = pointer.split('/')[1] ?? '';
+/**
+ * The builder page that shows a place of the game file (null: none does). v0.49: a card variable (a variable of
+ * scope "Each card") and Rank, Suit and Color ("/cardColumns/rank") are on the Deck page, not Variables.
+ */
+export function sectionOfPlace(pointer: string, game?: any): BuilderSection | null {
+  const [first, index] = pointer.split('/').slice(1);
+  if (first === 'variables' && Number(game?.variables?.[Number(index)]?.scope) === VariableScopeEnum.Card) return 'deck';
   const pages: Record<string, BuilderSection> = {
     rules: 'rules', manualTriggers: 'buttons', permissions: 'permissions', variables: 'variables', tests: 'test',
     functions: 'functions', tables: 'tables', grid: 'board', startingPosition: 'board', players: 'players', teams: 'players',
+    cardColumns: 'deck', startingDeck: 'deck',
   };
-  return pages[first] ?? null;
+  return pages[first ?? ''] ?? null;
 }
 
 /**

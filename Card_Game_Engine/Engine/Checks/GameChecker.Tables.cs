@@ -43,9 +43,16 @@ public static partial class GameChecker
                 else if (BadName.IsMatch(plain) || ReservedColumnNames.Contains(plain.ToLowerInvariant()))
                     checks.Add(new(CheckSeverityEnum.Error,
                         $"{name}: \"{plain}\" can't be a column's name (letters, digits and spaces only; not id, me or here)."));
-                else if (c.VariableNames.Contains(plain.ToLowerInvariant()))
+                // v0.49: a card, player or side variable may share a column's name (this.Side, [Side:me] and
+                // [Seats.Side] say which; [Side] alone is refused where it is written); a game variable, written
+                // [Phase] and nothing else, may not
+                else if (c.GameVariableNames.Contains(plain.ToLowerInvariant()))
                     checks.Add(new(CheckSeverityEnum.Error,
-                        $"{name}: column {plain} has the name of a variable, so [{plain}] always reads the variable. Give the column another name."));
+                        $"{name}: column {plain} has the name of a game variable, which is written [{plain}] and nothing else. Give the column another name."));
+                // A table found by its key is read [Hand:me], as a player or side variable is: both would be [X:me]
+                else if (table.KeyColumn != null && c.OwnerVariableNames.TryGetValue(plain.ToLowerInvariant(), out var scope))
+                    checks.Add(new(CheckSeverityEnum.Error,
+                        $"{name}: column {plain} has the name of a {(scope == VariableScopeEnum.Team ? "side" : "player")} variable, and both are written [{plain}:me]. Give the column another name."));
                 if (table.Columns.Count(other => string.Equals(other.Name.Trim(), plain, StringComparison.OrdinalIgnoreCase)) > 1)
                     checks.Add(new(CheckSeverityEnum.Error, $"{name} has two columns named {plain}."));
 

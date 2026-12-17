@@ -94,8 +94,11 @@ public static partial class Expression
                     var first = true;
                     Inside(token, (name, start, end) =>
                     {
-                        found.Add(new(first ? NameKindEnum.Reference : NameKindEnum.Owner, name, start, end));
+                        var kind = first ? NameKindEnum.Reference : NameKindEnum.Owner;
                         first = false;
+                        // v0.49: an owner that is a function's input or a list's item ([Rank:c]) is read as it is, like the item
+                        if (kind == NameKindEnum.Owner && IsLocal(name)) return;
+                        found.Add(new(kind, name, start, end));
                     }, whole: false);
                     break;
                 case TokenKind.Word when afterDot:
@@ -158,6 +161,19 @@ public static partial class Expression
             result.Remove(start, end - start).Insert(start, replacement);
         return result.ToString();
     }
+
+    /// <summary>
+    /// What every value has after a dot (v0.49, for telling a missing name from an engine word): a list's (from
+    /// <see cref="Member.ListHas"/>, so the two stay in step), a card's cell, a player's name and team, a team's
+    /// name and players, a cell's cards. A game's own variables and columns come on top of these.
+    /// </summary>
+    public static readonly IReadOnlySet<string> BuiltInMembers = Member.ListHas.Split(',')
+        .Select(m => m.Trim().Split('(')[0].Trim())
+        .Concat(new[] { "cell", "name", "team", "players", "cards" })
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The words a formula reads as the engine's own (me, here, this, and, or, not, yes, no...): never a game's name.</summary>
+    public static bool IsEngineWord(string word) => Keywords.Contains(word.Trim());
 
     /// <summary>Whether a name can stand on its own in a formula: a word, or words with spaces between.</summary>
     public static bool IsPlainName(string name) =>

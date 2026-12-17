@@ -401,7 +401,12 @@ export class SignalRService {
     if (this.rememberGame) {
       this.myGames.saveFromBuilder(form).catch(e => console.warn('Could not save to My games', e));
     }
-    this.createGame(form);
+    // v0.49: the server may refuse the game ([Side] alone where a variable and a column share the name): then the
+    // builder opens (from Home too), its alert says why and Checks lists every place
+    if (await this.createGame(form)) {
+      if (!this.router.url.startsWith('/create')) this.router.navigate(['/create']);
+      return;
+    }
     if (this.variants.editing()) this.setVariant(this.variants.editing());
     this.router.navigate(['/play']);
   }
@@ -411,9 +416,17 @@ export class SignalRService {
     this.rememberGame = true;
   }
 
-  public createGame(game: CreateGame) {
+  /** Sends the game to the room. Resolves to null when it is at the table, else to why it wasn't sent. */
+  public async createGame(game: CreateGame): Promise<string | null> {
     console.log('Creating game:', game);
-    this.hubConnection.invoke('CreateGame', game);
+    try {
+      return await this.hubConnection.invoke<string | null>('CreateGame', game) ?? null;
+    } catch (e) {
+      // The connection dropped or the server failed: said, and the game stays where it is being made
+      const why = `The game couldn't be sent to the table: ${e instanceof Error ? e.message : e}`;
+      this.snackbar.open(why, 'OK', {duration: 8000});
+      return why;
+    }
   }
 
   /** A card the player can't see, taken by hand: named by its place in its cell (0 = the top card). */

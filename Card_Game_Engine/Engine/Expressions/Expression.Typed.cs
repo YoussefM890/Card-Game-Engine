@@ -182,7 +182,8 @@ public static partial class Expression
     {
         var mine = (own ?? Array.Empty<string>()).ToList();
         return $"Unknown function {name}(). Known: {string.Join(", ", Call.Known)}." +
-               (mine.Count > 0 ? $" This game's own: {string.Join(", ", mine)}." : "");
+               (mine.Count > 0 ? $" This game's own: {string.Join(", ", mine)}." : "") +
+               Names.CloseNames.DidYouMean(name, Call.Known.Concat(mine)); // v0.49: the same "Did you mean" as the builder's
     }
 
     /// <summary>A value as a type asks for it (a function's input or answer), or a plain-words error.</summary>

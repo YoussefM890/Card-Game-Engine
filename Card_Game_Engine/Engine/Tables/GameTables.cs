@@ -36,6 +36,16 @@ public sealed class GameTables
 
     public List<GameTable> All { get; }
 
+    private HashSet<string>? _columnNames;
+
+    /// <summary>
+    /// v0.49: whether some table has a column of this name (case ignored): asked each time a card, player or side
+    /// variable is read, so it is a lookup, not a walk over the tables (a game's tables don't change while playing).
+    /// </summary>
+    public bool HasColumn(string name) =>
+        All.Count > 0 && (_columnNames ??= All.SelectMany(t => t.Columns).Select(c => c.Name.Trim())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase)).Contains(name.Trim());
+
     /// <summary>
     /// The column a name means: "Seats.Hand", or "Hand" when one table has it (the row's own table first).
     /// Null: no table has it. A name two tables share must say which.

@@ -108,6 +108,35 @@ function expandRuleParameters(rule: any) {
 
 export {extractJsonBlock} from './json-block';
 
+/**
+ * v0.49: a game file without the rule steps and triggers nobody has chosen yet (`{"id": null, "parameters": []}`,
+ * what "Add a step" starts with). The builder keeps such a step on screen while it is being set up; what is
+ * saved, played, exported or sent to the AI leaves it out, so a game file never holds one (the engine could not
+ * read it before v0.49). Walks the whole file, ways to play and inner rules too. Copies only what changes.
+ */
+export function withoutEmptySteps<T>(game: T): T {
+  const unchosen = (step: any) => !!step && typeof step === 'object' && !Array.isArray(step) && 'id' in step
+    && (step.id === null || step.id === undefined || step.id === '') && (step.parameters == null || Array.isArray(step.parameters));
+  const walk = (node: any): any => {
+    if (Array.isArray(node)) {
+      const out = node.map(walk);
+      return out.some((item, i) => item !== node[i]) ? out : node;
+    }
+    if (!node || typeof node !== 'object') return node;
+    let out = node;
+    for (const [key, value] of Object.entries(node)) {
+      let next = walk(value);
+      if ((key === 'triggers' || key === 'actions') && Array.isArray(next) && next.some(unchosen)) next = next.filter(step => !unchosen(step));
+      if (next !== value) {
+        if (out === node) out = {...node};
+        out[key] = next;
+      }
+    }
+    return out;
+  };
+  return walk(game);
+}
+
 /** Replaces the contents of the create-game form with the given game data. */
 /** Tells whoever follows the builder's game (the variants service) that another game was put in the builder. */
 export const gameLoaded = new Subject<void>();
@@ -315,6 +344,8 @@ function createManualTriggerFormGroup(fb: FormBuilder, trigger: any, variables: 
     shownWhen: trigger.shownWhen ?? '',
     whenUnavailable: trigger.whenUnavailable ?? 0,
     botsPress: trigger.botsPress ?? 0,
+    // v0.49: made at once for a missing name, until someone approves it (only when set, so a file stays as it was)
+    ...(trigger.madeForYou === true ? {madeForYou: true} : {}),
     // Player-action fields only when the game has them, so a plain button stays as it was
     ...Object.fromEntries(Object.entries(compactActionFields(trigger, variables)).map(([key, value]) => [key, fb.control(value)])),
   });
@@ -376,6 +407,8 @@ function createPlayerFormGroup(fb: FormBuilder, player: any): FormGroup {
     // (a file that leaves it out means the bottom seat, as the engine reads it; null would not load there)
     perspective: player.perspective ?? PerspectiveEnum.Bottom,
     teamId: player.teamId ?? null,
+    // v0.49: kept only while set (approving it takes it out of the file)
+    ...(player.madeForYou === true ? {madeForYou: true} : {}),
   });
 }
 

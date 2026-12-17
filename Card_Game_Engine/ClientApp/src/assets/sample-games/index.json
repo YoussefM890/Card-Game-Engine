@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.49-spades-made-for-you.json",
+    "version": "v0.49",
+    "title": "Spades: make a missing name where you type it",
+    "description": "Spades with two variables the builder made for you (Hands Played, Bag Limit): Checks lists each with \"It's right\" and \"Go to\", or \"Approve all (2)\". Then type a name that does not exist yet into any formula, for example open Rules, rule 6, and add \" and [Round Count] >= 3\" to its condition: it gets a dotted line and an offer above the box. \"Did you mean\" fixes a typo (try [Phase] <> Biding), \"Create...\" makes it right there in a small form (type, whose, start) and Undo takes it back, \"On its page\" opens the Variables page with a Back button to the rule, and \"Create automatically\" makes it when the guess is sure and marks it made for you until you approve it. Lists that pick a variable, a table or a player action end with \"+ New...\"."
+  },
+  {
     "file": "v0.48-spades-names.json",
     "version": "v0.48",
     "title": "Spades: where is each name used? Go there, rename it",

@@ -116,6 +116,44 @@ public class NameTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_choice_written_without_quotes_renamed_to_a_name_that_cannot_stand_alone_gets_quotes()
+    {
+        // v0.49 review: "Round over" written bare and renamed to "Round-over" gave [Phase] = Round-over (a subtraction)
+        var game = Parsed(Game.Replace("\"availableWhen\": \"[Phase] = Bidding and", "\"availableWhen\": \"[Phase] = Round over and"));
+
+        var result = NameChanges.Rename(game, NameKinds.Choice, "Round over", "Round-over", "Phase");
+
+        Assert.Empty(result.Problems);
+        var written = Plain(result.Game!);
+        Assert.Contains("[Phase] = \\\"Round-over\\\" and best", written);
+        Assert.Contains("[Phase] = \\\"Round-over\\\"\"}", written); // the test's own quotes stay single
+    }
+
+    [Fact]
+    public void A_rename_keeps_each_way_to_play_and_lays_it_over_the_game_as_it_was()
+    {
+        // v0.49 review: the ways to play were laid over the game already renamed, against their "was" prints
+        var game = Parsed();
+        Card_Game_Engine.Engine.Variants.VariantMerge.EnsureIds(game);
+        var other = (JsonObject)game.DeepClone();
+        other["rules"]![0]!["actions"]![0]!["parameters"]![1]!["value"] = "[Bid:me] * 2";
+        var changes = Card_Game_Engine.Engine.Variants.VariantMerge.Diff(game, other).Changes!;
+        game["variants"] = new JsonArray(new JsonObject { ["id"] = "double", ["name"] = "Double", ["changes"] = changes });
+
+        var result = NameChanges.Rename(game, NameKinds.Variable, "Bid", "Bet");
+
+        Assert.Empty(result.Problems);
+        var renamed = result.Game!;
+        var variant = (JsonObject)renamed["variants"]![0]!["changes"]!;
+        var plain = (JsonObject)renamed.DeepClone();
+        plain.Remove("variants");
+        var laid = Card_Game_Engine.Engine.Variants.VariantMerge.Apply(plain, variant);
+        Assert.Empty(laid.Warnings);
+        Assert.Equal("[Bet:me] * 2", laid.Game!["rules"]![0]!["actions"]![0]!["parameters"]![1]!["value"]!.GetValue<string>());
+        Assert.Equal("[Bet:me] + [Seats.Points:#1]", renamed["rules"]![0]!["actions"]![0]!["parameters"]![1]!["value"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void A_renamed_column_keeps_its_rows_values()
     {
         var result = NameChanges.Rename(Parsed(), NameKinds.Column, "Points", "Score", "Seats");
@@ -250,7 +288,10 @@ public class NameTests(ITestOutputHelper output)
         var changed = game.Deserialize<global::CreateGame>(Json)!;
         var after = GameChecker.Check(changed);
         foreach (var check in after) output.WriteLine($"  check {check.Severity}: {check.Message}");
-        Assert.Equal(before.Select(c => c.Severity).OrderBy(s => s), after.Select(c => c.Severity).OrderBy(s => s));
+        // v0.49: a choice that was also a variable's name (a Phase "Turn" and [Turn]) is warned about; with every name
+        // made unique that warning is gone, by design
+        static bool SharedWord(GameCheck c) => c.Message.Contains("is also the name of");
+        Assert.Equal(before.Where(c => !SharedWord(c)).Select(c => c.Severity).OrderBy(s => s), after.Select(c => c.Severity).OrderBy(s => s));
 
         // The bots play the game with the renames that need no person: a word that is also another thing's name
         // may be copied from one to the other by name (a variable takes a card's suit), and a person decides those

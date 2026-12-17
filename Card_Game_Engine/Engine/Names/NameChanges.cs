@@ -32,6 +32,9 @@ public static class NameChanges
         var game = (JsonObject)file.DeepClone();
         game.Remove("variants");
         if (variants is { Count: > 0 }) Variants.VariantMerge.EnsureIds(game);
+        // The ways to play are laid over the game as it was: RenameOne changes `game` itself, and a variant's
+        // "was" prints are of the game before the rename (v0.49 review)
+        var original = (JsonObject)game.DeepClone();
         var renamed = RenameOne(game, kind, from, to, of);
         if (variants is not { Count: > 0 }) return renamed;
 
@@ -43,7 +46,7 @@ public static class NameChanges
         {
             var copy = (JsonObject)variant.DeepClone();
             kept.Add(copy);
-            var before = Variants.VariantMerge.Apply(game, variant["changes"] as JsonObject ?? new JsonObject());
+            var before = Variants.VariantMerge.Apply(original, variant["changes"] as JsonObject ?? new JsonObject());
             if (before.Game == null) continue; // it could not be laid over the game before either: the checker says so
             var followed = RenameOne(before.Game, kind, from, to, of);
             if (followed.Game == null) continue;
@@ -91,6 +94,9 @@ public static class NameChanges
 
         var copy = (JsonObject)items[index]!.DeepClone();
         copy["name"] = to;
+        // v0.49: a copy is the person's own making, never "made for you" (nor are its choices)
+        copy.Remove("madeForYou");
+        foreach (var option in (copy["options"] as JsonArray ?? new JsonArray()).OfType<JsonObject>()) option.Remove("madeForYou");
         var ids = items.OfType<JsonObject>().Select(i => i["id"] is JsonValue v && v.TryGetValue<int>(out var n) ? n : (int?)null).OfType<int>().ToList();
         if (copy.ContainsKey("id") || kind == NameKinds.Variable) copy["id"] = ids.Count == 0 ? 1 : ids.Max() + 1;
         items.Insert(index + 1, copy);
@@ -119,6 +125,19 @@ public static class NameChanges
             problem = $"There is no {kind} named \"{from}\"{(of != null ? $" in \"{of}\"" : "")}.";
         else if ((from == null || !string.Equals(from, to, StringComparison.OrdinalIgnoreCase)) && things.Any(t => t.Kind == kind && Same(t, to)))
             problem = $"There is already a {kind} named \"{to}\"{(of != null ? $" in \"{of}\"" : "")}.";
+        else if (OneName.SharedKinds.Contains(kind))
+        {
+            // v0.49, one name one thing: no other kind may have it either (the thing being renamed itself aside)
+            bool Itself(NameHolder h) => from != null && h.Kind == kind && OneName.Same(h.Name, from) &&
+                                         (kind != NameKinds.Column || of == null || OneName.Same(h.Of, of));
+            var holders = OneName.Of(game).Holders;
+            // A variable renamed keeps its scope: a card, player or side variable may share a column's name
+            var itself = from != null ? holders.FirstOrDefault(Itself) : null;
+            var named = new NameHolder(kind, to, of, "", "", itself is { Kind: NameKinds.Variable, Scoped: true }, itself?.ByOwner == true);
+            if (holders.Where(h => !Itself(h)).FirstOrDefault(h => OneName.Clash(h, named)) is { } taken)
+                problem = $"\"{to}\" is already the name of {taken.Called}: a name means one thing in the whole game. Pick another name.";
+        }
+
         return problem.Length > 0;
     }
 
@@ -175,9 +194,14 @@ public static class NameChanges
 
         private bool IsVariable(string name) => VariableList.Any(v => string.Equals(v.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
 
-        /// <summary>How the new name is written where a word stood on its own: as it is, or in quotes.</summary>
+        /// <summary>
+        /// How the new name is written where a word stood on its own: as it is inside quotes the formula has, else
+        /// as it is when it can stand alone, else in quotes. A multi-word name written without quotes is read as
+        /// Text too (the reader quotes it itself), so only a real quote before it counts (v0.49 review: renaming
+        /// "Round over" to "Round-over" gave Round-over, a subtraction).
+        /// </summary>
         private string AsWord(string text, NameAt at) =>
-            at.Kind == NameKindEnum.Text || Expression.IsPlainName(_to) ? _to : $"\"{_to}\"";
+            at.Kind == NameKindEnum.Text && at.Start > 0 && text[at.Start - 1] == '"' || Expression.IsPlainName(_to) ? _to : $"\"{_to}\"";
 
         private string InFormula(string text)
         {

@@ -1,19 +1,93 @@
-// The game's own names inside formulas and rule sentences (FormulaTextComponent, FormulaInkDirective): a variable
-// and a value a card has each get the theme's colour for them, so they read apart from the engine's words.
-// Global: the copy over a formula field is built outside any component.
+// The game's own names inside formulas and rule sentences (FormulaTextComponent, FormulaInkDirective): each in the
+// colour of whose it is, so they read apart from the engine's words and from each other. Global: the copy over a
+// formula field is built outside any component.
+//
+// v0.49 (n-formula-colors-by-owner): four owner colours, set by each theme: the game's variables, a player's (and a
+// team's), a card's (card variables, Rank, Suit, Color) and a table's columns. Values (choices, players, teams, me)
+// are grey; the game's functions keep the field's ink (v0.48 gave functions and choices the variables' colour).
+// Dots, brackets, ':' and operators are never coloured. Each theme's four pass WCAG AA (4.5:1) on its fields,
+// chips and rule tints and stay apart for the common colour blindnesses; the colour is never the only sign (names
+// say what they are when pointed at, and "Go to" says it in words).
+.fx-game {
+  color: var(--game-ink, var(--accent));
+}
 
-// v0.48: the game's own functions and choices read as its names too, in the variables' colour
-.fx-variable, .fx-function, .fx-choice {
-  color: var(--var-ink, var(--accent));
+.fx-player {
+  color: var(--player-ink, var(--accent));
 }
 
 .fx-card {
   color: var(--card-ink, var(--accent));
 }
 
-// In a sentence the names are bold too (in a field they can't be: see the directive).
+.fx-column {
+  color: var(--column-ink, var(--accent));
+}
+
+.fx-value {
+  color: var(--value-ink, var(--text-muted));
+}
+
+// v0.49: a name that names nothing of the game: a dotted line under it, nothing that changes its width (the copy
+// must keep covering the field letter for letter)
+// v0.49: [Side] alone where a variable and a column share the name: neither's colour, the same dotted line
+.fx-missing, .fx-unclear {
+  text-decoration: underline dotted var(--danger, #e57373);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+// In a sentence the names are bold too (in a field they can't be: see the directive); values aren't names.
 .fx-name {
   font-weight: 800;
+
+  &.fx-value {
+    font-weight: inherit;
+  }
+}
+
+// v0.49: the same colour marks that kind where it is made: a dot on the Variables page and the Tables page, an edge
+// on the Deck page's cards (and in "Go to", beside what the name is). Small, and never the only sign: each says
+// what it is in words too.
+.owner-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: var(--text-muted);
+
+  &.owner-game { background: var(--game-ink, var(--accent)); }
+  &.owner-player { background: var(--player-ink, var(--accent)); }
+  &.owner-card { background: var(--card-ink, var(--accent)); }
+  &.owner-column { background: var(--column-ink, var(--accent)); }
+}
+
+body .owner-edge {
+  &.owner-game { border-left: 4px solid var(--game-ink, var(--accent)); }
+  &.owner-player { border-left: 4px solid var(--player-ink, var(--accent)); }
+  &.owner-card { border-left: 4px solid var(--card-ink, var(--accent)); }
+  &.owner-column { border-left: 4px solid var(--column-ink, var(--accent)); }
+}
+
+.go-to-name.short .go-to-words {
+  display: none;
+}
+
+.go-to-name.short .go-to-what::before {
+  content: '';
+}
+
+.go-to-name .go-to-what {
+  margin-left: 6px;
+  opacity: .85;
+
+  &::before { content: '· '; }
+
+  .owner-dot {
+    margin-right: 4px;
+  }
 }
 
 // A formula field whose names are coloured: its own text hides under an exact copy.
@@ -57,13 +131,15 @@ body[class] input.formula-inked.formula-inked.formula-inked {
   --formula-ink: var(--chip-text);
 }
 
-// A variable picked from a list wears the same colour as its name in the sentence.
-body[class] .step-body .value-field.pick-variable .mat-mdc-select-value-text {
-  color: var(--var-ink, var(--accent));
-  font-weight: 800;
-}
+// A variable picked from a list wears the same colour as its name in the sentence (whose it is).
+body[class] .step-body .value-field {
+  &.pick-game, &.pick-player, &.pick-card {
+    .mat-mdc-select-value-text {
+      font-weight: 800;
+    }
+  }
 
-body[class] .step-body .value-field.pick-card .mat-mdc-select-value-text {
-  color: var(--card-ink, var(--accent));
-  font-weight: 800;
+  &.pick-game .mat-mdc-select-value-text { color: var(--game-ink, var(--accent)); }
+  &.pick-player .mat-mdc-select-value-text { color: var(--player-ink, var(--accent)); }
+  &.pick-card .mat-mdc-select-value-text { color: var(--card-ink, var(--accent)); }
 }

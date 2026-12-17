@@ -5,6 +5,23 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.49</b>: Make a Missing Name Where You Type It</summary>
+
+
+## Builder: a missing name in a formula ([Bonus:me] > 2: underlined, and a bar offers Create..., On its page, or a column of Seats)
+![Builder: a missing name](screenshots/v0.49/missing-name-bar.png)
+## Builder: Create... opens a small form filled in from how the name is written (a number each player has, starting at 0)
+![Builder: the create form](screenshots/v0.49/missing-name-form.png)
+## Builder: Checks lists what was made for you (It's right, Go to, Approve all)
+![Builder: made for you](screenshots/v0.49/made-for-you.png)
+## Builder: names coloured by whose they are; Go to says what a name is ("a team's variable")
+![Builder: coloured names](screenshots/v0.49/owner-colours.png)
+## Builder: Import (this version's sample: Spades, make a missing name where you type it)
+![Builder: Import](screenshots/v0.49/import-sample.png)
+
+</details>
+
+<details>
 <summary><b>v0.48</b>: Find Where Names Are Used: Go There, Rename and Duplicate</summary>
 
 

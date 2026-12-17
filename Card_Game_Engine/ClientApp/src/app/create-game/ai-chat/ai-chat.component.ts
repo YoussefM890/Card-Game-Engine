@@ -18,12 +18,12 @@ import {AiWayService} from "./ai-way.service";
 import {CHANGE_FIX_ENDING, WAY_FIX_ENDING, WAY_FIX_LEAD, WAY_LEAD, WayWork, withIds, MAX_FIXES, endsAsking} from "./ai-way";
 import {LibraryService} from "../../shared/services/library.service";
 import {AiGameService, GameProof} from "./ai-game.service";
-import {applyGameToForm, extractJsonBlock} from "../import-rules/game-json";
+import {applyGameToForm, extractJsonBlock, withoutEmptySteps} from "../import-rules/game-json";
 import {WhatIfCase, lastJsonBlock, questionsOf, settledRules, whatIfCases} from "./what-if";
 import {withoutPictures} from "../namespace/classes/card-pictures";
 import {GameVariantsService} from "../../shared/services/game-variants.service";
 import {CatalogService, dropDefaultParameters} from "../../shared/services/catalog.service";
-import {CheckSeverityEnum, GameCheck, GameCheckService} from "../../shared/services/game-check.service";
+import {CheckSeverityEnum, checksForAi, GameCheck, GameCheckService} from "../../shared/services/game-check.service";
 import {GameChecksComponent} from "../../shared/components/game-checks/game-checks.component";
 
 interface GameSummary {
@@ -444,10 +444,11 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
       const file = await this.variants.file(form);
       if (file) {
         const opened = this.variants.opened();
-        const shown = await withIds(this.aiGame.engine, this.plain(opened ? this.variants.shown(form) : file));
+        // (a step still being set up is not sent: file() leaves it out, and so is it here)
+        const shown = await withIds(this.aiGame.engine, this.plain(opened ? withoutEmptySteps(this.variants.shown(form)) : file));
         return {
           file: structuredClone(file), fromBuilder: true, variantOpen: !!opened, about: this.aboutBuilderGame() || undefined,
-          start: shown, base: opened ? await withIds(this.aiGame.engine, this.plain(opened.base)) : shown, places: opened?.places ?? null,
+          start: shown, base: opened ? await withIds(this.aiGame.engine, this.plain(withoutEmptySteps(opened.base))) : shown, places: opened?.places ?? null,
           others: file.variants,
         };
       }
@@ -804,7 +805,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
   }
 
   buildAgainAfterChecks(checks: GameCheck[]) {
-    this.buildAgain(checks.filter(c => c.severity !== CheckSeverityEnum.Tip)
+    this.buildAgain(checksForAi(checks).filter(c => c.severity !== CheckSeverityEnum.Tip)
       .map(c => `- ${CheckSeverityEnum[c.severity]}: ${c.message}`).join('\n'));
   }
 

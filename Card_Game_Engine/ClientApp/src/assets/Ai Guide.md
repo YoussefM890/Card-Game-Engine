@@ -74,6 +74,9 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
 **Variables and formulas**
 10. Use variables for everything the game must remember (phase, turn, bids, trump, scores). Hide internal ones from
    players (`"visibility": {"audiences": []}`); show only what players need (scores, trump, bid, whose turn).
+   **Every name is used once in the whole game**: a variable (game, player, team or card), a card value (Rank, Suit,
+   Color), a table, a column and a function never share a name, ignoring case and spaces (not a player Score and
+   a game Score: call one Round score). Choices may repeat across Choice variables.
 11. A "once" flag (e.g. Swapped) must be **set** by some rule, or it does nothing.
 12. Names with spaces may be written without quotes when they are a known player, team or choice option
     (`[Phase] = Round over`), but quoting them is always safe: `[Phase] = "Round over"`.

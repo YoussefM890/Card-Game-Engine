@@ -13,6 +13,15 @@ export enum CheckSeverityEnum {
 export interface GameCheck {
   severity: CheckSeverityEnum;
   message: string;
+  /** v0.49: where it is (a JSON pointer of the thing or the field, "/rules/2/actions/0/parameters/1/value"). */
+  at?: string | null;
+  /** v0.49: "approve" on a "made for you" warning (only the person can approve it: never sent to the AI). */
+  fix?: 'approve' | null;
+}
+
+/** v0.49: the checks the AI may be told about: one the person fixes (a "made for you" warning) is for them only. */
+export function checksForAi<T extends { fix?: string | null }>(checks: T[]): T[] {
+  return checks.filter(check => !check.fix);
 }
 
 /** Mirrors the backend CardValuesResult (POST api/check/card-values). */
@@ -117,9 +126,10 @@ export class GameCheckService {
 
   static fixRequest(checks: GameCheck[], ending = 'Please fix them (ignore any that are intended for this game) and send the complete corrected game.',
                     more: string[] = []): string {
-    const lines = checks
+    const told = checksForAi(checks);
+    const lines = told
       .filter(c => c.severity !== CheckSeverityEnum.Tip)
-      .concat(checks.filter(c => c.severity === CheckSeverityEnum.Tip))
+      .concat(told.filter(c => c.severity === CheckSeverityEnum.Tip))
       .map(c => `- ${CheckSeverityEnum[c.severity]}: ${c.message}`)
       .concat(more.map(line => `- ${line}`)); // what else the app found (bot games that did not end)
     return `${GameCheckService.FIX_INTRO}\n${lines.join('\n')}\n${ending}\n${GameCheckService.ANSWER_ONCE}`;

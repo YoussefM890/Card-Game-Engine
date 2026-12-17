@@ -54,6 +54,8 @@ export interface VariableOption {
   number?: number | null;
   /** v0.45: the same, worked out when the game is loaded: written numbers, players() and teams(). */
   formula?: string | null;
+  /** v0.49: made at once for a missing name, until someone approves it (absent = as before). */
+  madeForYou?: boolean;
 }
 
 export interface VariableDefinition {
@@ -69,6 +71,8 @@ export interface VariableDefinition {
   exceptions?: CardValueException[];
   /** v0.41: an option, chosen by the host in the lobby (game variables: Number, Yes/No, Choice, Player). */
   askAtStart?: boolean;
+  /** v0.49: made at once for a missing name, until someone approves it (absent = as before). */
+  madeForYou?: boolean;
   /** Numbers players choose (an option or the Ask action): the values allowed; null = any whole number. */
   choices?: number[] | null;
   min?: number | null;

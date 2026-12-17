@@ -37,8 +37,13 @@
                 [attr.aria-label]="opened === table ? 'Fold table' : 'Open table'" class="mini" type="button">
           <mat-icon>{{ opened === table ? 'expand_more' : 'chevron_right' }}</mat-icon>
         </button>
-        <input (change)="table.name = $any($event.target).value" [value]="table.name" aria-label="Table name"
-               autocomplete="off" class="table-name" placeholder="Table name" spellcheck="false" type="text">
+        @let tableTaken = tableNameTaken(table);
+        <input (change)="table.name = $any($event.target).value" [attr.aria-invalid]="!!tableTaken" [class.taken]="!!tableTaken"
+               [value]="table.name" aria-label="Table name" autocomplete="off" class="table-name" placeholder="Table name"
+               spellcheck="false" type="text">
+        @if (tableTaken) {
+          <p class="name-taken" role="alert">{{ tableTaken }}</p>
+        }
         <span class="chip">{{ table.rows.length }} {{ table.rows.length === 1 ? 'row' : 'rows' }}</span>
         @if (keyColumn(table); as key) {
           <span class="chip key" matTooltip="[{{ table.columns[1]?.name || key.name }}:me] reads the row whose {{ key.name }} is me">rows are found by: {{ key.name }}</span>
@@ -48,6 +53,7 @@
             for each row: {{ used }}
           }
         </span>
+        <app-made-for-you [approve]="opened === table" kind="table" [item]="table"></app-made-for-you>
         <app-used-in kind="table" [name]="tableAtOpen(table)"></app-used-in>
         @if (opened === table) {
           @if (!narrow()) {
@@ -79,7 +85,7 @@
                 @for (c of table.columns; track c) {
                   <th [class.open]="column === c">
                     <button (click)="openColumn(c)" class="col-head" matTooltip="Change this column" type="button">
-                      <span class="col-name">{{ c.name || 'no name' }}</span>
+                      <span [attr.title]="'A column of ' + (table.name || 'this table')" aria-hidden="true" class="owner-dot owner-column"></span><span class="col-name">{{ c.name || 'no name' }}</span>
                       <ng-container *ngTemplateOutlet="typeChip; context: {table: table, column: c}"></ng-container>
                       @if (isWorkedOut(c)) {
                         <span class="col-formula"><app-formula-text [text]="c.formula"></app-formula-text></span>
@@ -154,7 +160,7 @@
             </div>
             @for (c of table.columns; track c) {
               <button (click)="openColumn(c)" [class.open]="column === c" class="column-line" type="button">
-                <span class="col-name">{{ c.name || 'no name' }}</span>
+                <span [attr.title]="'A column of ' + (table.name || 'this table')" aria-hidden="true" class="owner-dot owner-column"></span><span class="col-name">{{ c.name || 'no name' }}</span>
                 <ng-container *ngTemplateOutlet="typeChip; context: {table: table, column: c}"></ng-container>
                 @if (isWorkedOut(c)) {
                   <span class="col-formula"><app-formula-text [text]="c.formula"></app-formula-text></span>
@@ -214,7 +220,7 @@
         } @else {
           <input (blur)="editing = null" (change)="setText(row, c, $any($event.target).value)" [attr.aria-label]="c.name"
                  [attr.data-editing]="isEditing(row, c) ? '' : null" [placeholder]="hint(c)"
-                 [value]="text(row, c)" appFormulaInk autocomplete="off" spellcheck="false" type="text">
+                 [value]="text(row, c)" [inkTable]="tableNameOf(row)" appFormulaInk autocomplete="off" spellcheck="false" type="text">
         }
         @if (isPicked(c) && !isWorkedOut(c)) {
           <button (click)="backToPicker(row, c)" aria-label="Pick instead" class="mini" matTooltip="Pick instead of writing" type="button">
@@ -277,8 +283,14 @@
   <div class="column-editor">
     <label>
       <span>Name</span>
-      <input (change)="renameColumn(table, c, $any($event.target).value)" [value]="c.name" autocomplete="off" spellcheck="false" type="text">
+      @let columnTaken = columnNameTaken(table, c);
+      <input (change)="renameColumn(table, c, $any($event.target).value)" [attr.aria-invalid]="!!columnTaken" [class.taken]="!!columnTaken"
+             [value]="c.name" autocomplete="off" spellcheck="false" type="text">
+      @if (columnTaken) {
+        <span class="name-taken" role="alert">{{ columnTaken }}</span>
+      }
     </label>
+    <app-made-for-you [approve]="true" kind="column" [item]="c" [of]="table.name"></app-made-for-you>
     <app-used-in kind="column" [name]="columnAtOpen(c)" [of]="tableAtOpen(table)"></app-used-in>
     <label>
       <span>Holds</span>
@@ -300,7 +312,7 @@
     }
     <label class="wide">
       <span>Worked out for every row (optional)</span>
-      <input (change)="setFormula(c, $any($event.target).value)" [value]="c.formula ?? ''" appFormulaInk autocomplete="off"
+      <input (change)="setFormula(c, $any($event.target).value)" [value]="c.formula ?? ''" [inkTable]="table?.name ?? null" appFormulaInk autocomplete="off"
              placeholder="Leave empty to fill each row yourself. A formula may name the row's other columns." spellcheck="false" type="text">
     </label>
     <mat-checkbox (change)="setKey(table, c, $event.checked)" [checked]="keyColumn(table) === c" [disabled]="isList(c)" class="check"

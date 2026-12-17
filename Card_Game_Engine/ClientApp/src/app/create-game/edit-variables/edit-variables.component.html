@@ -25,8 +25,12 @@
         <button (click)="opened = opened === variable ? null : variable" [attr.aria-expanded]="opened === variable"
                 [class.invalid]="variable.invalid" class="variable-summary" type="button">
           <mat-icon>{{ opened === variable ? 'expand_more' : 'chevron_right' }}</mat-icon>
+          <!-- v0.49: the colour its name has in formulas (whose it is: the game's, or a player's or team's) -->
+          <span [attr.title]="variable.value.scope == scopes.Game ? 'The game\'s variable (this colour in formulas)' : variable.value.scope == scopes.Team ? 'A team\'s variable (this colour in formulas)' : 'A player\'s variable (this colour in formulas)'"
+                [class]="variable.value.scope == scopes.Game ? 'owner-dot owner-game' : 'owner-dot owner-player'" aria-hidden="true"></span>
           <span class="vs-name">{{ variable.value.name || 'Unnamed' }}</span>
           <span class="vs-facts">{{ summary(variable) }}</span>
+          <app-made-for-you kind="variable" [item]="variable.value"></app-made-for-you>
           <app-used-in kind="variable" [thingId]="variable.value.id"></app-used-in>
           @if (variable.invalid) {
             <mat-icon aria-label="Needs a fix" class="vs-bad">error</mat-icon>
@@ -35,11 +39,12 @@
         <div class="variable-detail">
         <!-- Header: name and delete -->
         <div class="variable-head">
-          <mat-form-field appearance="fill" class="name">
+          <mat-form-field [subscriptSizing]="variable.get('name')?.hasError('taken') ? 'dynamic' : 'fixed'" appearance="fill" class="name">
             <mat-label>Name</mat-label>
             <input formControlName="name" matInput>
-            <mat-error>Give the variable a name before you apply.</mat-error>
+            <mat-error>{{ variable.get('name')?.getError('taken') ?? 'Give the variable a name before you apply.' }}</mat-error>
           </mat-form-field>
+          <app-made-for-you [approve]="true" kind="variable" [item]="variable.value"></app-made-for-you>
           <button (click)="duplicateVariable(i)" class="duplicate-btn" mat-icon-button
                   [matTooltip]="'Duplicate ' + variable.value.name" [attr.aria-label]="'Duplicate ' + variable.value.name">
             <mat-icon>content_copy</mat-icon>
@@ -175,6 +180,7 @@
                   <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>
                   <span class="choice-index">{{ o + 1 }}</span>
                   <input class="choice-name" formControlName="name" [attr.aria-label]="'Choice ' + (o + 1)">
+                  <app-made-for-you [approve]="true" kind="choice" [item]="option.value" [of]="variable.value.name"></app-made-for-you>
                   <app-used-in kind="choice" [thingId]="option.value.id" [of]="cameAs(variable)"></app-used-in>
                   <input class="choice-counts" formControlName="counts" placeholder="counts as" spellcheck="false"
                          [attr.aria-label]="'What choice ' + (o + 1) + ' counts as'"

@@ -405,6 +405,7 @@ public class RuleService
     private void ExecuteAction(QueuedAction queued, string? userId = null)
     {
         var action = queued.Action;
+        if (action.Id == NothingChosen.Id) return; // a step with nothing chosen yet (v0.49): nothing to do
         var handler = EngineRegistry.GetAction(action.Id);
         if (handler == null)
         {

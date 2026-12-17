@@ -32,6 +32,7 @@ import {
   AudienceEnum, VariableDefinition, VariableOption, VariableScopeEnum, VariableTypeEnum, variableTypeOptions
 } from "../namespace/classes/variable";
 import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
+import {NameUsesService} from "../../shared/services/name-uses.service";
 
 /** What the Deck page reads when it opens. */
 export interface EditDeckData {
@@ -110,6 +111,7 @@ export class EditDeckComponent implements OnChanges {
   private checker = inject(GameCheckService);
   private destroyRef = inject(DestroyRef);
   private dialog = inject(MatDialog);
+  private uses = inject(NameUsesService);
 
   /** The game to edit. A new object loads it again (opening the page, an import, the AI loading a game). */
   readonly data = input.required<EditDeckData>();
@@ -213,8 +215,47 @@ export class EditDeckComponent implements OnChanges {
     this.pictureFilter = '';
     this.tickedSuits = new Set(this.columns.suit.options.filter(o => o.id !== NO_SUIT_ID).map(o => o.id));
     this.tickedChoices = {};
+    this.freeNames.clear();
+    for (const thing of [...this.cardVariables, this.columns.rank, this.columns.suit, this.columns.color])
+      this.freeNames.set(thing, thing.name);
     this.rebuildViews();
     this.refreshCardValues();
+  }
+
+  // ---------- v0.49: one name, one thing ----------
+
+  /**
+   * The name each card variable and Rank, Suit and Color last had while no other thing of the game had it (or as
+   * loaded). A name that clashes is refused where it is typed: the field shows it with what has it, and the game
+   * keeps this one meanwhile.
+   */
+  private freeNames = new Map<object, string>();
+
+  /** What already has this card variable's (or Rank's, Suit's, Color's) name: "The game variable Side already has this name." */
+  nameClash(thing: VariableDefinition | ResolvedColumn): string | null {
+    const index = this.cardVariables.indexOf(thing as VariableDefinition);
+    const place = index >= 0 ? `/variables/${this.otherVariables.length + index}` : `/cardColumns/${(thing as ResolvedColumn).key}`;
+    return this.uses.nameTakenBy(thing.name, place, this.layNames);
+  }
+
+  /** Lays the page's card variables and Rank, Suit and Color over the game, for the name rule. */
+  private readonly layNames = (game: any) => {
+    game.variables = [...this.otherVariables, ...this.cardVariables];
+    game.cardColumns = columnsToSettings(this.columns);
+  };
+
+  /** The name the game gets: the one typed when it is free, else the last free one. */
+  private freeName<T extends { name: string }>(thing: T): string {
+    if (!this.nameClash(thing as any)) {
+      this.freeNames.set(thing, thing.name);
+      return thing.name;
+    }
+    return this.freeNames.get(thing) ?? thing.name;
+  }
+
+  private withFreeName<T extends { name: string }>(thing: T): T {
+    const name = this.freeName(thing);
+    return name === thing.name ? thing : {...thing, name};
   }
 
   // ---------- decks: ready-made, My decks ----------
@@ -346,9 +387,10 @@ export class EditDeckComponent implements OnChanges {
   addVariable() {
     const ids = [...this.cardVariables, ...this.otherVariables].map(v => v.id);
     const id = ids.length ? Math.max(...ids) + 1 : 1;
-    const taken = new Set([...this.cardVariables, ...this.otherVariables].map(v => v.name.toLowerCase()));
+    // A name nothing else of the game has (v0.49: one name, one thing)
+    const taken = (name: string) => !!this.uses.nameTakenBy(name, '/variables/-', this.layNames, VariableScopeEnum.Card);
     let name = 'Points';
-    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `Card value ${n}`;
+    for (let n = 2; taken(name); n++) name = `Card value ${n}`;
     this.cardVariables.push({
       id, name, type: VariableTypeEnum.Number, scope: VariableScopeEnum.Card, initialValue: '0', options: [],
       exceptions: [], visibility: {audiences: [AudienceEnum.All], playerIds: [], teamIds: []},
@@ -1008,9 +1050,13 @@ export class EditDeckComponent implements OnChanges {
   private result(): EditDeckResult {
     return {
       startingDeck: this.cleanDeck(),
-      cardColumns: columnsToSettings(this.columns),
+      cardColumns: columnsToSettings({
+        rank: this.withFreeName(this.columns.rank), suit: this.withFreeName(this.columns.suit),
+        color: this.withFreeName(this.columns.color),
+      }),
       variables: [...this.otherVariables, ...this.cardVariables.map(v => ({
         ...v,
+        name: this.freeName(v),
         options: v.type === VariableTypeEnum.Enum ? v.options : [],
         exceptions: (v.exceptions ?? []).filter(e => e.when.trim()),
       }))],

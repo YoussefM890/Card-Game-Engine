@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Card_Game_Engine.Engine.Names;
+using Card_Game_Engine.Engine.Variables;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Card_Game_Engine.Controllers;
@@ -29,6 +30,40 @@ public class NamesController : ControllerBase
         if (request.Game == null) return BadRequest("No game was sent.");
         var result = NameChanges.Rename(request.Game, request.Kind ?? "", request.From ?? "", request.To ?? "", request.Of);
         return Ok(new { game = result.Game, problems = result.Problems, unsure = result.Unsure, changed = result.Changed });
+    }
+
+    /// <param name="Game">The game as the open page would apply it.</param>
+    /// <param name="Text">The field's text.</param>
+    /// <param name="Takes">What the box takes: number, condition, text, player, players, cells, cards (null: not told).</param>
+    /// <param name="Locals">A function's inputs and names, when the field is one of its formulas.</param>
+    /// <param name="Table">Optional: the table whose cell (or column formula) the field is; a name there may be a column of it.</param>
+    public record MissingRequest(JsonObject? Game, string? Text, string? Takes, List<string>? Locals, string? Table);
+
+    /// <summary>
+    /// v0.49: the names a field's text writes that name nothing, each with what it could be made as and the names it
+    /// may have meant (<see cref="NameGuess"/>). Never an error for text that can't be read: the checker says that.
+    /// </summary>
+    [HttpPost("missing")]
+    public IActionResult Missing([FromBody] MissingRequest request) =>
+        Ok(new { missing = request.Game == null ? new List<MissingName>() : NameGuess.Missing(request.Game, request.Text, request.Takes, request.Locals, request.Table) });
+
+    /// <param name="Game">The game as the open page would apply it.</param>
+    /// <param name="Name">The name being typed.</param>
+    /// <param name="Kind">One of <see cref="NameKinds"/>: what is being named (null: told by ExceptAt).</param>
+    /// <param name="Of">A column's table, a choice's variable (null: told by ExceptAt).</param>
+    /// <param name="ExceptAt">Where the thing is or goes in the file ("/variables/3", a new one "/tables/2/columns/-"): it is not counted.</param>
+    public record FreeRequest(JsonObject? Game, string? Name, string? Kind, string? Of, string? ExceptAt, VariableScopeEnum? Scope = null);
+
+    /// <summary>
+    /// v0.49, one name one thing (<see cref="OneName"/>): whether the name is free for that kind of thing, and if not
+    /// what has it ("the player variable Score") and where. The builder's pages and its create form ask here, so they
+    /// refuse a name by the same rule as the checker and a rename.
+    /// </summary>
+    [HttpPost("free")]
+    public IActionResult Free([FromBody] FreeRequest request)
+    {
+        if (request.Game == null) return BadRequest("No game was sent.");
+        return Ok(OneName.Free(request.Game, request.Name ?? "", string.IsNullOrWhiteSpace(request.Kind) ? null : request.Kind, request.Of, request.ExceptAt, request.Scope));
     }
 
     /// <summary>The game with a copy of the variable or function, named To, right after it.</summary>

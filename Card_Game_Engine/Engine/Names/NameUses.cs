@@ -29,6 +29,15 @@ public static class NameKinds
     public const string Cell = "cell";
 
     public static readonly string[] All = { Variable, Function, Table, Column, Choice, Player, Team, Button, Cell };
+
+    /// <summary>Whose a variable is, in the words <see cref="NamedThing.Scope"/> and messages use: game, player, team or card.</summary>
+    public static string ScopeOf(VariableScopeEnum scope) => scope switch
+    {
+        VariableScopeEnum.Player => "player",
+        VariableScopeEnum.Team => "team",
+        VariableScopeEnum.Card => "card",
+        _ => "game",
+    };
 }
 
 /// <summary>One place a thing is used: in words, and where it is in the game file (a JSON pointer to the value).</summary>
@@ -38,7 +47,12 @@ public sealed record NamePlace(string Where, string Pointer);
 /// <param name="Of">What it belongs to: a column's table, a choice's variable (null for the rest).</param>
 /// <param name="Id">Its id, for the things that have one (variables, choices among their variable's, players, sides, buttons, cells).</param>
 /// <param name="At">Where it is defined, as a pointer into the game file ("/variables/3"): where "go to definition" goes.</param>
-public sealed record NamedThing(string Kind, string Name, string? Of, int? Id, List<NamePlace> Places, string At = "");
+/// <param name="Scope">
+/// v0.49, variables only: whose it is, "game", "player", "team" or "card" (null for the rest). All variables are in
+/// the file's "variables", but a card variable is shown on the Deck page, not the Variables page: the builder opens
+/// the page by this (and so do the places inside a card variable, /variables/3/exceptions/0/when).
+/// </param>
+public sealed record NamedThing(string Kind, string Name, string? Of, int? Id, List<NamePlace> Places, string At = "", string? Scope = null);
 
 /// <summary>
 /// Where each named thing of a game is used (v0.48): variables, functions, tables and columns, choices, players,
@@ -57,7 +71,7 @@ public sealed class NameUses : GameWalker
         _multiWord = FormulaNames;
         foreach (var (variable, v) in VariableList.Select((x, i) => (x, i)).Where(x => x.x.Name.Trim().Length > 0))
         {
-            Add(NameKinds.Variable, variable.Name, null, variable.Id, $"/variables/{v}");
+            Add(NameKinds.Variable, variable.Name, null, variable.Id, $"/variables/{v}", NameKinds.ScopeOf(variable.Scope));
             if (variable.Type == VariableTypeEnum.Enum)
                 foreach (var (option, o) in variable.Options.Select((x, i) => (x, i)).Where(x => x.x.Name.Trim().Length > 0))
                     Add(NameKinds.Choice, option.Name, variable.Name.Trim(), option.Id, $"/variables/{v}/options/{o}");
@@ -82,9 +96,9 @@ public sealed class NameUses : GameWalker
                 Add(NameKinds.Button, Text(button["name"]) ?? $"Button {id}", null, id, $"/manualTriggers/{b}");
     }
 
-    private void Add(string kind, string name, string? of, int? id, string at)
+    private void Add(string kind, string name, string? of, int? id, string at, string? scope = null)
     {
-        var thing = new NamedThing(kind, name.Trim(), of, id, new(), at);
+        var thing = new NamedThing(kind, name.Trim(), of, id, new(), at, scope);
         _things.Add(thing);
         _byName.TryAdd((kind, of?.ToLowerInvariant() ?? "", name.Trim().ToLowerInvariant()), thing);
         if (id != null && of == null) _byId.TryAdd((kind, id.Value), thing); // a choice's id is its place among its variable's

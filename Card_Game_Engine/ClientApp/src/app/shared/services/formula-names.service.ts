@@ -2,17 +2,21 @@ import {Injectable, inject} from '@angular/core';
 import {SignalRService} from "./signalr.service";
 import {FormulaNames, formulaNamesOf} from "../functions/formula-parts";
 
-/** The names formulas of the game being built can read (its variables, what its cards have), kept until they change. */
+/**
+ * The names formulas of the game being built can read (its variables and whose they are, what its cards have, its
+ * tables' columns, functions, and the players, teams and choices that are values), kept until they change.
+ */
 @Injectable({providedIn: 'root'})
 export class FormulaNamesService {
   private signalr = inject(SignalRService);
-  private memo: { variables: unknown, columns: unknown, tables: unknown, functions: unknown, names: FormulaNames } | null = null;
+  private static readonly PARTS = ['variables', 'cardColumns', 'tables', 'functions', 'players', 'teams'] as const;
+  private memo: { parts: unknown[], names: FormulaNames } | null = null;
 
   get names(): FormulaNames {
     const game = this.signalr.createGameForm?.value ?? {};
-    if (!this.memo || this.memo.variables !== game.variables || this.memo.columns !== game.cardColumns || this.memo.tables !== game.tables
-      || this.memo.functions !== game.functions) {
-      this.memo = {variables: game.variables, columns: game.cardColumns, tables: game.tables, functions: game.functions, names: formulaNamesOf(game)};
+    const parts = FormulaNamesService.PARTS.map(key => game[key]);
+    if (!this.memo || parts.some((part, i) => part !== this.memo!.parts[i])) {
+      this.memo = {parts, names: formulaNamesOf(game)};
     }
     return this.memo.names;
   }

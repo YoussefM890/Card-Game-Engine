@@ -339,11 +339,15 @@
     <div class="variables-list">
       @for (key of keys; track key) {
         @let col = column(key);
-        <div [class.off]="col.off" class="variable-card">
+        <div [class.off]="col.off" [attr.data-focus]="'cardColumn:' + key" class="variable-card owner-edge owner-card">
           <div class="variable-head">
-            <mat-form-field appearance="fill" class="name">
+            @let colTaken = col.off ? null : nameClash(col);
+            <mat-form-field [subscriptSizing]="colTaken ? 'dynamic' : 'fixed'" appearance="fill" class="name">
               <mat-label>Name</mat-label>
-              <input [ngModel]="col.name" (ngModelChange)="col.name = $event; emit()" [disabled]="col.off" matInput>
+              <input [attr.aria-invalid]="!!colTaken" [ngModel]="col.name" (ngModelChange)="col.name = $event; emit()" [disabled]="col.off" matInput>
+              @if (colTaken) {
+                <mat-hint class="value-warning" role="alert">{{ colTaken }}</mat-hint>
+              }
             </mat-form-field>
             <div class="head-toggles">
               <mat-checkbox (change)="setOff(key, !$event.checked)" [checked]="!col.off"
@@ -431,11 +435,15 @@
 
       <!-- The game's own card variables -->
       @for (variable of cardVariables; track variable.id; let i = $index) {
-        <div class="variable-card">
+        <div [attr.data-focus]="'variable:' + variable.id" class="variable-card owner-edge owner-card">
           <div class="variable-head">
-            <mat-form-field appearance="fill" class="name">
+            @let taken = nameClash(variable);
+            <mat-form-field [subscriptSizing]="taken ? 'dynamic' : 'fixed'" appearance="fill" class="name">
               <mat-label>Name</mat-label>
-              <input [ngModel]="variable.name" (ngModelChange)="variable.name = $event; emit()" matInput>
+              <input [attr.aria-invalid]="!!taken" [ngModel]="variable.name" (ngModelChange)="variable.name = $event; emit()" matInput>
+              @if (taken) {
+                <mat-hint class="value-warning" role="alert">{{ taken }}</mat-hint>
+              }
             </mat-form-field>
             <div class="head-toggles">
               <mat-checkbox (change)="setPlayersSee(variable, $event.checked)" [checked]="playersSee(variable)"

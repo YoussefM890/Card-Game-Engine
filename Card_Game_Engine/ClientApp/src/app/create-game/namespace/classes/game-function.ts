@@ -24,6 +24,8 @@ export interface GameFunction {
   inputs: FunctionInput[];
   with?: FunctionWith[];
   formula: string;
+  /** v0.49: made at once for a missing name, until someone approves it (absent = as before). */
+  madeForYou?: boolean;
 }
 
 export interface TypeOption {

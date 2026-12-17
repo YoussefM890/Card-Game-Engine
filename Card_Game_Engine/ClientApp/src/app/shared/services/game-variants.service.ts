@@ -1,6 +1,6 @@
 import {Injectable, inject, signal} from '@angular/core';
 import {FormArray, FormBuilder, FormControl, FormGroup} from '@angular/forms';
-import {applyGameToForm, gameLoaded, parseGameJson} from '../../create-game/import-rules/game-json';
+import {applyGameToForm, gameLoaded, parseGameJson, withoutEmptySteps} from '../../create-game/import-rules/game-json';
 import {ConfigService} from './config.service';
 
 /** One other way to play a game: its changes hold only what differs from the game (the server works them out). */
@@ -53,6 +53,43 @@ export interface NameChangeResult {
   problems: string[];
   unsure: string[];
   changed: number;
+}
+
+/**
+ * Renames one after the other that never land on a name still in use (v0.49 review). Swapping two names (Bid to
+ * Bet, Bet to Bid) or a chain (Bid to Bet, Bet to Wager) in one Apply was refused at its first step ("there is
+ * already a variable named Bet") while the page still took the new names, so the formulas silently named the
+ * other thing. Where renames of one kind meet, each first takes a passing name, then its new one. Uncounted: the
+ * passing steps (each place is counted once, at its last step).
+ */
+export function renameSteps(changes: NameChange[]): { steps: (NameChange & { uncounted?: boolean })[], temps: Map<string, string> } {
+  const key = (c: NameChange) => `${c.kind}|${(c.of ?? '').trim().toLowerCase()}`;
+  const low = (s: string) => (s ?? '').trim().toLowerCase();
+  const groups = new Map<string, NameChange[]>();
+  for (const c of changes) groups.set(key(c), [...(groups.get(key(c)) ?? []), c]);
+  const steps: (NameChange & { uncounted?: boolean })[] = [];
+  const temps = new Map<string, string>();
+  const done = new Set<string>();
+  let n = 0;
+  for (const c of changes) {
+    const k = key(c);
+    if (done.has(k)) continue;
+    done.add(k);
+    const group = groups.get(k)!;
+    const meets = group.some(a => group.some(b => a !== b && low(a.to) === low(b.from)));
+    if (!meets) {
+      steps.push(...group);
+      continue;
+    }
+    // One word of letters only, so it is a legal name for every kind (a function's too)
+    const passing = group.map(g => ({g, temp: `${g.from.replace(/[^\p{L}\p{N}_]/gu, '')}zzrenaming${++n}`}));
+    for (const {g, temp} of passing) steps.push({...g, to: temp, uncounted: true});
+    for (const {g, temp} of passing) {
+      steps.push({...g, from: temp});
+      temps.set(temp, g.to);
+    }
+  }
+  return {steps, temps};
 }
 
 const VARIANT_KEYS = ['variants', 'variantsLabel', 'baseName'];
@@ -149,6 +186,16 @@ export class GameVariantsService {
    * differences. Null when the open variant's differences could not be worked out (see `problems`).
    */
   async file(form: FormGroup): Promise<any | null> {
+    // v0.49: a step or trigger still being set up (nothing chosen yet) stays on screen but is never saved or sent
+    const file = await this.fileAsIs(form);
+    return file && withoutEmptySteps(file);
+  }
+
+  /**
+   * The whole file as the builder holds it, steps being set up included: for the round trips that load the game
+   * back into the builder (opening a way to play, moving cells, renames), so a half-made step stays on screen.
+   */
+  private async fileAsIs(form: FormGroup): Promise<any | null> {
     const variants = this.list(form);
     if (variants.length === 0) return without(form.value, VARIANT_KEYS);
     this.stampIds(form);
@@ -174,7 +221,7 @@ export class GameVariantsService {
     if (id === this.editing() || this.busy()) return false;
     this.busy.set(true);
     try {
-      const file = await this.file(form);
+      const file = await this.fileAsIs(form);
       if (!file) return false;
       let game = file;
       let warnings: string[] = [];
@@ -213,7 +260,7 @@ export class GameVariantsService {
     // What is on screen becomes the new variant: its differences from the game (none, when the game is on screen)
     let changes: any = {};
     if (this.editing() !== '') {
-      const file = await this.file(form);
+      const file = await this.fileAsIs(form);
       if (!file) return false;
       changes = structuredClone(this.list(form).find(v => v.id === this.editing())?.changes ?? {});
     }
@@ -240,7 +287,7 @@ export class GameVariantsService {
   async backToTheGames(form: FormGroup, part?: string): Promise<boolean> {
     const id = this.editing();
     if (id === '') return false;
-    const file = await this.file(form);
+    const file = await this.fileAsIs(form);
     if (!file) return false;
     const variants = (file.variants as GameVariant[]).map(v => {
       if (v.id !== id) return v;
@@ -268,7 +315,7 @@ export class GameVariantsService {
   /** What the open variant changes, in words, one line per part of the game. Null when it can't be worked out. */
   async whatDiffers(form: FormGroup): Promise<{ part: string, text: string }[] | null> {
     const id = this.editing();
-    const file = await this.file(form);
+    const file = await this.fileAsIs(form);
     if (!file || id === '') return null;
     return describeChanges((file.variants as GameVariant[]).find(v => v.id === id)?.changes ?? {});
   }
@@ -281,7 +328,7 @@ export class GameVariantsService {
     // The game itself with variants: the whole file goes, so the server keeps every variant right (one on the
     // game's own board gets the same move, one on a board of its own stays as it was)
     const whole = this.editing() === '' && this.list(form).length > 0;
-    const game = whole ? await this.file(form) : this.shown(form);
+    const game = whole ? await this.fileAsIs(form) : this.shown(form);
     const result: CellMoveResult | null = await this.post('cells/move', {game, moves, width, height});
     if (!result?.game) return result;
     this.load(form, result.game, true);
@@ -315,7 +362,15 @@ export class GameVariantsService {
    * other, then loads the game. The game itself with variants goes whole, so its ways to play follow too.
    */
   async renameNames(form: FormGroup, changes: NameChange[]): Promise<NameChangeResult> {
-    return this.changeNames(form, changes.map(c => ({path: 'names/rename', ...c})));
+    const {steps, temps} = renameSteps(changes);
+    const result = await this.changeNames(form, steps.map(s => ({path: 'names/rename', ...s})));
+    // A name only passed through on its way never shows: "Bidzzrenaming1" reads as the name it became
+    let back = (text: string) => text;
+    for (const [temp, final] of temps) {
+      const previous = back;
+      back = text => previous(text).split(temp).join(final);
+    }
+    return {...result, unsure: result.unsure.map(back), problems: result.problems.map(back)};
   }
 
   /** Adds a copy of a variable or function right after it (POST api/names/duplicate) and loads the game. */
@@ -323,23 +378,44 @@ export class GameVariantsService {
     return this.changeNames(form, [{path: 'names/duplicate', kind, from, to}]);
   }
 
-  private async changeNames(form: FormGroup, steps: (NameChange & { path: string })[]): Promise<NameChangeResult> {
+  private async changeNames(form: FormGroup, steps: (NameChange & { path: string, uncounted?: boolean })[]): Promise<NameChangeResult> {
     const whole = this.editing() === '' && this.list(form).length > 0;
-    let game = whole ? await this.file(form) : this.shown(form);
+    let game = whole ? await this.fileAsIs(form) : this.shown(form);
     const unsure: string[] = [];
     let changed = 0;
-    for (const {path, ...change} of steps) {
+    for (const {path, uncounted, ...change} of steps) {
       const result: NameChangeResult | null = await this.post(path, {game, ...change});
       if (!result) return {game: null, problems: ['The server could not be reached, so nothing was changed.'], unsure: [], changed: 0};
       if (!result.game) return result;
       game = result.game;
       unsure.push(...(result.unsure ?? []));
-      changed += result.changed ?? 0;
+      if (!uncounted) changed += result.changed ?? 0;
     }
     if (steps.length === 0) return {game, problems: [], unsure, changed};
     this.load(form, game, true);
     if (whole && Array.isArray(game.variants)) form.get('variants')!.setValue(game.variants);
     return {game, problems: [], unsure, changed};
+  }
+
+  // ---- v0.49: a thing made for a missing name while a way to play is open goes into the whole game
+
+  /**
+   * While a way to play is open the builder shows its full game, and what is changed there is saved as the way's
+   * differences. A thing made for a missing name belongs to the whole game (a rule naming it in one way would
+   * break the others): it is put into the game itself too, so the way's differences don't hold it and every way
+   * has it. `change` writes it into a game file (JSON, in place). Nothing to do while the game itself is open.
+   */
+  alsoInGame(change: (game: any) => void) {
+    if (this.editing() !== '' && this.base) change(this.base);
+  }
+
+  /** The ids a list's parts have in the game itself and in every way to play's changes (a new part takes none). */
+  idsElsewhere(form: FormGroup, list: string): number[] {
+    const parts = [
+      ...(this.editing() !== '' && Array.isArray(this.base?.[list]) ? this.base[list] : []),
+      ...this.list(form).flatMap(v => Array.isArray(v.changes?.[list]) ? v.changes[list] : []),
+    ];
+    return parts.map(p => Number(p?.id)).filter(id => Number.isFinite(id));
   }
 
   // ---- inside

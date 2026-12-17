@@ -10,6 +10,13 @@ public class Team
     public int Id { get; set; }
     public string Name { get; set; } = "";
 
+    /// <summary>
+    /// v0.49: made by "Create automatically" and not looked at yet: the checker warns until the person approves it.
+    /// The engine ignores it when playing; false is left out of the file (absent = as before v0.49).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MadeForYou { get; set; }
+
     /// <summary>True for the automatic one-player team of a player who is in no creator-made team.</summary>
     public bool Solo { get; set; }
 

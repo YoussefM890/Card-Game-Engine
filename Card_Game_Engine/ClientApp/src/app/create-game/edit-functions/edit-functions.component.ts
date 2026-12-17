@@ -13,6 +13,9 @@ import {UsedInComponent} from '../../shared/components/used-in/used-in.component
 import {NameUsesService} from '../../shared/services/name-uses.service';
 import {NameChange} from '../../shared/services/game-variants.service';
 import {copyName} from '../namespace/classes/name-changes';
+import {DraftPage, indexOfThing, unchangedSince} from '../namespace/classes/draft-page';
+import {blankFunction, NAME_CREATORS} from '../namespace/classes/name-creators';
+import {MadeForYouComponent} from '../../shared/components/made-for-you/made-for-you.component';
 
 export interface EditFunctionsData {
   functions: GameFunction[];
@@ -71,11 +74,12 @@ const EXAMPLES: GameFunction[] = [
  */
 @Component({
   selector: 'app-edit-functions',
-  imports: [FormsModule, MatIcon, MatTooltip, MatSelect, MatOption, MatOptgroup, DialogHeaderComponent, FormulaInkDirective, UsedInComponent],
+  imports: [FormsModule, MatIcon, MatTooltip, MatSelect, MatOption, MatOptgroup, DialogHeaderComponent, FormulaInkDirective, UsedInComponent,
+    MadeForYouComponent],
   templateUrl: './edit-functions.component.html',
   styleUrl: './edit-functions.component.scss',
 })
-export class EditFunctionsComponent implements DoCheck, OnDestroy {
+export class EditFunctionsComponent implements DoCheck, OnDestroy, DraftPage {
   data = inject<EditFunctionsData>(MAT_DIALOG_DATA);
   private dialogRef = inject<MatDialogRef<EditFunctionsComponent, EditFunctionsResult>>(MatDialogRef);
   private checker = inject(GameCheckService);
@@ -155,9 +159,8 @@ export class EditFunctionsComponent implements DoCheck, OnDestroy {
   }
 
   add(example?: GameFunction) {
-    const fn: GameFunction = example
-      ? JSON.parse(JSON.stringify(example))
-      : {name: '', inputs: [{name: 'cards', type: 'list of card'}], formula: ''};
+    // (an empty one is the same blank a function made where its name is typed starts from, v0.49)
+    const fn: GameFunction = example ? JSON.parse(JSON.stringify(example)) : blankFunction('');
     fn.id = this.nextId();
     if (example && this.functions.some(f => f.name.trim().toLowerCase() === fn.name.toLowerCase())) fn.name += '2';
     this.functions.push(fn);
@@ -173,7 +176,9 @@ export class EditFunctionsComponent implements DoCheck, OnDestroy {
   duplicate(fn: GameFunction) {
     const copy: GameFunction = JSON.parse(JSON.stringify(fn));
     copy.id = this.nextId();
-    copy.name = copyName(fn.name, this.functions.map(f => f.name), '_');
+    copy.name = copyName(fn.name, [...this.functions.map(f => f.name), ...this.uses.namesInUse(this.layNames)], '_');
+    // A copy is the person's own: never made for you
+    delete copy.madeForYou;
     this.functions.splice(this.functions.indexOf(fn) + 1, 0, copy);
   }
 
@@ -201,10 +206,16 @@ export class EditFunctionsComponent implements DoCheck, OnDestroy {
     const name = (fn.name ?? '').trim();
     if (!name) return 'Give it a name formulas can call it by.';
     if (!isFunctionName(name)) return 'One word: letters, digits and _, starting with a letter (isSet, points_left).';
-    if (this.functions.filter(f => (f.name ?? '').trim().toLowerCase() === name.toLowerCase()).length > 1)
-      return 'Another function has this name.';
-    return null;
+    return this.nameTaken(fn);
   }
+
+  /** v0.49, one name, one thing: what already has this function's name (another function, a variable, a table...). */
+  nameTaken(fn: GameFunction): string | null {
+    return this.uses.nameTakenBy(fn.name, `/functions/${this.functions.indexOf(fn)}`, this.layNames);
+  }
+
+  /** Lays the page's functions over the game, as they stand (every one, in the page's order), for the name rule. */
+  private readonly layNames = (game: any) => game.functions = this.functions.map(f => ({name: f.name}));
 
   /** How the function is called, as formulas write it: isSet(cards). */
   signature(fn: GameFunction): string {
@@ -215,9 +226,65 @@ export class EditFunctionsComponent implements DoCheck, OnDestroy {
     return Math.max(0, ...this.functions.map(f => f.id ?? 0)) + 1;
   }
 
+  /**
+   * v0.49: the names a formula of this function may read besides the game's: its inputs, and the parts worked out
+   * before it (`upTo`: the part's index; none: the answer, which reads every part). Never offered as missing.
+   */
+  localsOf(fn: GameFunction, upTo?: number): string[] {
+    const parts = (fn.with ?? []).slice(0, upTo ?? (fn.with ?? []).length);
+    return [...fn.inputs.map(i => (i.name ?? '').trim()), ...parts.map(w => (w.name ?? '').trim())].filter(n => n);
+  }
+
+  private localsKept = new Map<string, string[]>();
+
+  /** The same list while the names are the same (a new list each check would make every field ask again). */
+  locals(fn: GameFunction, upTo?: number): string[] {
+    const now = this.localsOf(fn, upTo);
+    const key = now.join('\u0001');
+    const kept = this.localsKept.get(key);
+    if (kept) return kept;
+    this.localsKept.set(key, now);
+    return now;
+  }
+
+  // ---- v0.49: the page's draft for things made where their name is typed
+
+  draftGame(game: any) {
+    game.functions = this.result().functions;
+    if (!game.functions.length) delete game.functions;
+  }
+
+  addDraft(kind: string, item: any): string | null {
+    if (kind !== 'function') return null;
+    const fn: GameFunction = JSON.parse(JSON.stringify(item));
+    fn.inputs ??= [];
+    this.functions.push(fn);
+    return 'function:' + (this.functions.length - 1);
+  }
+
+  removeDraft(kind: string, item: any): boolean {
+    if (kind !== 'function') return false;
+    const index = indexOfThing(this.functions, item);
+    if (index < 0 || !unchangedSince(this.functions[index], item, NAME_CREATORS['function'].essence!)) return false;
+    this.functions.splice(index, 1);
+    return true;
+  }
+
   // ---- apply ----
 
+  /** v0.49: a function has a name another thing of the game has (the builder greys Apply). */
+  nameClash(): boolean {
+    return this.functions.some(f => (f.name ?? '').trim() && !!this.nameTaken(f));
+  }
+
   save() {
+    // v0.49: a name another thing of the game has is refused (the function's field says which)
+    if (this.functions.some(f => (f.name ?? '').trim() && this.nameTaken(f))) return;
+    this.dialogRef.close(this.result());
+  }
+
+  /** What Apply gives: the functions as the game keeps them, and the ones that got another name. */
+  private result(): EditFunctionsResult {
     const functions = this.functions.map(f => {
       const fn: GameFunction = {
         ...(f.id != null ? {id: f.id} : {}),
@@ -226,6 +293,7 @@ export class EditFunctionsComponent implements DoCheck, OnDestroy {
         inputs: f.inputs.map(i => ({name: (i.name ?? '').trim(), type: i.type})).filter(i => i.name),
         ...(f.with?.some(w => w.name?.trim()) ? {with: f.with.filter(w => w.name?.trim()).map(w => ({name: w.name.trim(), formula: (w.formula ?? '').trim()}))} : {}),
         formula: (f.formula ?? '').trim(),
+        ...(f.madeForYou ? {madeForYou: true} : {}),
       };
       return fn;
     }).filter(f => f.name || f.formula);
@@ -235,6 +303,6 @@ export class EditFunctionsComponent implements DoCheck, OnDestroy {
       const to = (f.name ?? '').trim();
       if (from && to && from !== to) renamed.push({kind: 'function', from, to});
     });
-    this.dialogRef.close({functions, renamed});
+    return {functions, renamed};
   }
 }

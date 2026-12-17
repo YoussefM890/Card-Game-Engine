@@ -112,6 +112,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   cachedTriggerLists: CdkDropList[] = [];
   cachedActionLists: CdkDropList[] = [];
   cachedRuleLists: CdkDropList[] = [];
+  private destroyed = false;
 
   private listsSub: Subscription;
 
@@ -157,12 +158,14 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   ngAfterViewInit(): void {
     // The drop lists registered themselves as they appeared (the @ViewChild setters). Use setTimeout to avoid ExpressionChangedAfterItHasBeenCheckedError
     setTimeout(() => {
+      if (this.destroyed) return;
       this.updateCachedLists();
       this.cdr.detectChanges();
     });
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.triggersSub?.unsubscribe();
     // Stop listening first: a rule being removed must not redraw itself for the lists it removes.
     this.listsSub?.unsubscribe();
@@ -351,9 +354,10 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   getConnectedRuleLists(): CdkDropList[] {
-    // FIX: Always get fresh list during drag operation
-    // This prevents stale connections when rules are nested
-    return this.dragDropService.getRuleLists().filter(list => list !== this.ruleDropList);
+    // The cached lists, as for triggers and actions: they follow every change of the lists (listsChanged$, which a
+    // rule moved between rules also sends). Read fresh from the service, a rule drawn before others unfolded saw
+    // the lists grow while the page was still being drawn (NG0100 when many rules unfolded at once).
+    return this.cachedRuleLists;
   }
 
   private duplicateRuleRecursive(ruleValue: any): FormGroup {

@@ -7,6 +7,10 @@ import {cellText} from '../../create-game/namespace/classes/game-table';
 import {NameUsesService} from '../../shared/services/name-uses.service';
 import {GoToNameDirective} from '../../shared/directives/go-to-name.directive';
 import {NamedThing} from '../../shared/services/game-variants.service';
+import {MissingNameService} from '../../shared/services/missing-name.service';
+
+/** The value of the list's last row, "+ New table…" (never a table's name: names can't hold this character). */
+const NEW_TABLE = '\u0001new-table';
 
 /**
  * "For each row of <table>" (v0.45) on a rule, a step, a player action, a permission line or a test: written once,
@@ -36,7 +40,7 @@ import {NamedThing} from '../../shared/services/game-variants.service';
       <label [class.on]="!!current" [class.quiet]="quiet() && !current" class="each-row" [appGoToName]="tableThing"
              matTooltip="Repeat this for every row of a table. Written once, it works as if you had written it once per row (once per seat), each time with that row's hand, spot and so on.">
         <mat-icon>table_rows</mat-icon>
-        <select (change)="pick($any($event.target).value)" aria-label="For each row of a table">
+        <select (change)="choose($any($event.target))" aria-label="For each row of a table">
           <option [selected]="!current" value="">{{ once() }}</option>
           @for (name of names; track name) {
             <option [selected]="same(name)" [value]="name">For each row of {{ name }}{{ count(name) ? ' (' + count(name) + ' times)' : '' }}</option>
@@ -44,6 +48,7 @@ import {NamedThing} from '../../shared/services/game-variants.service';
           @if (current && !known) {
             <option [value]="current" selected>For each row of {{ current }} (no such table)</option>
           }
+          <option [value]="newTable">+ New table…</option>
         </select>
         @if (tableThing; as thing) {
           <!-- Go to the table (a middle click or Ctrl+click on the box too); Back returns here -->
@@ -162,6 +167,21 @@ import {NamedThing} from '../../shared/services/game-variants.service';
 export class EachRowComponent {
   private signalr = inject(SignalRService);
   private uses = inject(NameUsesService);
+  private missingNames = inject(MissingNameService);
+  readonly newTable = NEW_TABLE;
+
+  /**
+   * A table picked, or v0.49's "+ New table…": the small form (as for a name typed in a formula), and the new
+   * table is picked once it is made.
+   */
+  choose(select: HTMLSelectElement) {
+    if (select.value !== NEW_TABLE) {
+      this.pick(select.value);
+      return;
+    }
+    select.value = this.known ? this.names.find(n => this.same(n)) ?? '' : this.current;
+    this.missingNames.openNew('table', select.closest('label') ?? select, {}, created => this.pick(created.item.name));
+  }
 
   /** The chosen table as the game knows it (v0.48): where its ↗ and a middle click go. */
   get tableThing(): NamedThing | undefined {

@@ -15,6 +15,9 @@ import {FormulaTextComponent} from '../../shared/components/formula-text/formula
 import {UsedInComponent} from '../../shared/components/used-in/used-in.component';
 import {NameUsesService} from '../../shared/services/name-uses.service';
 import {NameChange} from '../../shared/services/game-variants.service';
+import {MadeForYouComponent} from '../../shared/components/made-for-you/made-for-you.component';
+import {DraftPage, indexOfThing, unchangedSince} from '../namespace/classes/draft-page';
+import {blankColumn, blankTable, NAME_CREATORS} from '../namespace/classes/name-creators';
 import {VariableDefinition, VariableScopeEnum, VariableTypeEnum} from '../namespace/classes/variable';
 import {CardColumnSettings, COLUMN_KEYS, resolveColumns} from '../namespace/classes/card-columns';
 import {
@@ -59,12 +62,12 @@ interface Choice {
   selector: 'app-edit-tables',
   imports: [
     NgTemplateOutlet, MatIcon, MatTooltip, MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger, MatSelect, MatOption, MatCheckbox,
-    DialogHeaderComponent, FormulaInkDirective, FormulaTextComponent, UsedInComponent,
+    DialogHeaderComponent, FormulaInkDirective, FormulaTextComponent, UsedInComponent, MadeForYouComponent,
   ],
   templateUrl: './edit-tables.component.html',
   styleUrl: './edit-tables.component.scss',
 })
-export class EditTablesComponent {
+export class EditTablesComponent implements DraftPage {
   data = inject<EditTablesData>(MAT_DIALOG_DATA);
   private dialogRef = inject<MatDialogRef<EditTablesComponent, EditTablesResult>>(MatDialogRef);
   private dialog = inject(MatDialog);
@@ -77,6 +80,11 @@ export class EditTablesComponent {
   /** The name each column had when the page opened. */
   private readonly columnCameAs = new Map<TableColumn, string>();
   private readonly uses = inject(NameUsesService);
+
+  /** v0.49: the name of the table a row is in (a name typed in its cell may be one of its columns). */
+  tableNameOf(row: TableRow): string | null {
+    return this.settings.tables.find(t => t.rows?.includes(row))?.name?.trim() || null;
+  }
 
   /** The names a table and a column had when the page opened (their uses are listed under them until Apply). */
   tableAtOpen(table: GameTable): string | undefined {
@@ -131,9 +139,26 @@ export class EditTablesComponent {
   }
 
   private freeName(wanted: string, taken: string[]): string {
-    const names = taken.map(n => (n ?? '').trim().toLowerCase());
-    if (!names.includes(wanted.toLowerCase())) return wanted;
-    for (let n = 2; ; n++) if (!names.includes(`${wanted} ${n}`.toLowerCase())) return `${wanted} ${n}`;
+    // v0.49: nor a name anything else of the game has (compared as the name rule compares: case and spaces aside)
+    const flat = (n: string) => (n ?? '').replace(/\s+/g, '').toLowerCase();
+    const names = [...taken, ...this.uses.namesInUse(this.layNames)].map(flat);
+    if (!names.includes(flat(wanted))) return wanted;
+    for (let n = 2; ; n++) if (!names.includes(flat(`${wanted} ${n}`))) return `${wanted} ${n}`;
+  }
+
+  // ---- v0.49: one name, one thing
+
+  /** Lays the page's tables over the game, as they stand, for the name rule. */
+  private readonly layNames = (game: any) => game.tables = this.tables;
+
+  /** What already has this table's name (a variable, a function, another table...), or null. */
+  tableNameTaken(table: GameTable): string | null {
+    return this.uses.nameTakenBy(table.name, `/tables/${this.tables.indexOf(table)}`, this.layNames);
+  }
+
+  /** What already has this column's name (a variable, a column of its own table...), or null. */
+  columnNameTaken(table: GameTable, column: TableColumn): string | null {
+    return this.uses.nameTakenBy(column.name, `/tables/${this.tables.indexOf(table)}/columns/${table.columns.indexOf(column)}`, this.layNames);
   }
 
   private nextId(used: { id?: number | null }[]): number {
@@ -156,12 +181,8 @@ export class EditTablesComponent {
   }
 
   addEmpty() {
-    const table: GameTable = {
-      id: this.nextId(this.tables),
-      name: this.freeName('Table', this.tables.map(t => t.name)),
-      columns: [{name: 'Name', type: 'text'}],
-      rows: [{id: 1}],
-    };
+    // (the same blank a table made where its name is typed starts from, v0.49)
+    const table: GameTable = {...blankTable(this.freeName('Table', this.tables.map(t => t.name))), id: this.nextId(this.tables)};
     this.tables.push(table);
     this.opened = table;
     this.column = table.columns[0];
@@ -213,7 +234,7 @@ export class EditTablesComponent {
   }
 
   addColumn(table: GameTable) {
-    const column: TableColumn = {name: this.freeName('Column', table.columns.map(c => c.name)), type: 'number'};
+    const column: TableColumn = blankColumn(this.freeName('Column', table.columns.map(c => c.name)));
     table.columns.push(column);
     this.column = column;
   }
@@ -522,7 +543,72 @@ export class EditTablesComponent {
 
   // ---- apply ----
 
+  // ---- v0.49: the page's draft for things made where their name is typed
+
+  draftGame(game: any) {
+    game.tables = JSON.parse(JSON.stringify(this.tables));
+    if (!game.tables.length) delete game.tables;
+  }
+
+  addDraft(kind: string, item: any, of: string | null): string | null {
+    const named = (name: string | null) => this.tables.find(t => (t.name ?? '').trim().toLowerCase() === (name ?? '').trim().toLowerCase());
+    if (kind === 'table') {
+      const table: GameTable = JSON.parse(JSON.stringify(item));
+      table.columns ??= [];
+      table.rows ??= [];
+      this.tables.push(table);
+      this.opened = table;
+      this.column = null;
+      return 'table:' + (this.tables.length - 1);
+    }
+    if (kind === 'column') {
+      const table = named(of);
+      if (!table) return null;
+      const column: TableColumn = JSON.parse(JSON.stringify(item));
+      table.columns.push(column);
+      this.opened = table;
+      this.column = column;
+      return 'table:' + this.tables.indexOf(table);
+    }
+    return null;
+  }
+
+  removeDraft(kind: string, item: any, of: string | null): boolean {
+    const creator = NAME_CREATORS[kind];
+    if (kind === 'table') {
+      const index = indexOfThing(this.tables, item);
+      if (index < 0 || !unchangedSince(this.tables[index], item, creator.essence!)) return false;
+      if (this.opened === this.tables[index]) this.opened = null;
+      this.tables.splice(index, 1);
+      return true;
+    }
+    if (kind === 'column') {
+      const table = this.tables.find(t => (t.name ?? '').trim().toLowerCase() === (of ?? '').trim().toLowerCase());
+      const index = table ? table.columns.findIndex(c => (c.name ?? '').trim().toLowerCase() === (item.name ?? '').trim().toLowerCase()) : -1;
+      if (!table || index < 0 || !unchangedSince(table.columns[index], item, creator.essence!)) return false;
+      if (this.column === table.columns[index]) this.column = null;
+      table.columns.splice(index, 1);
+      return true;
+    }
+    return false;
+  }
+
+  /** v0.49: a table or column has a name another thing of the game has (the builder greys Apply). */
+  nameClash(): boolean {
+    return this.tables.some(t => (t.name ?? '').trim() && !!this.tableNameTaken(t)
+      || t.columns.some(c => (c.name ?? '').trim() && !!this.columnNameTaken(t, c)));
+  }
+
   save() {
+    // v0.49: a name another thing of the game has is refused: its table (and column) opens, its field says why
+    for (const table of this.tables) {
+      const column = table.columns.find(c => (c.name ?? '').trim() && this.columnNameTaken(table, c));
+      if ((table.name ?? '').trim() && this.tableNameTaken(table) || column) {
+        this.opened = table;
+        if (column) this.column = column;
+        return;
+      }
+    }
     const columns: NameChange[] = [];
     const tables: NameChange[] = [];
     for (const table of this.tables) {

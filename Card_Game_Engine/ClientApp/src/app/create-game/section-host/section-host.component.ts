@@ -107,6 +107,8 @@ export class SectionHostComponent implements OnChanges, DoCheck {
   readonly track = input(false);
   /** The page has edits that were not applied (true), or none (false). */
   readonly dirty = output<boolean>();
+  /** v0.49: the page has a name another thing of the game has, so Apply waits (the page's `nameClash()`). */
+  readonly blocked = output<boolean>();
 
   injector: Injector | null = null;
 
@@ -114,6 +116,8 @@ export class SectionHostComponent implements OnChanges, DoCheck {
   private baseline: string | null = null;
   private touched = false;
   private isDirty = false;
+  private lastSeen: string | null = null;
+  private isBlocked = false;
   private gone = false;
 
   constructor() {
@@ -128,6 +132,11 @@ export class SectionHostComponent implements OnChanges, DoCheck {
     this.touched = true;
   }
 
+  /** v0.49: the page shown (the builder asks it for its draft, and puts things made for a missing name in it). */
+  page(): unknown {
+    return this.outlet()?.componentInstance ?? null;
+  }
+
   /** Press the page's own Apply (it checks its form, and closes with the result when all is well). */
   apply() {
     const page = this.outlet()?.componentInstance as Record<string, unknown> | null | undefined;
@@ -139,6 +148,12 @@ export class SectionHostComponent implements OnChanges, DoCheck {
   private tell(dirty: boolean) {
     Promise.resolve().then(() => {
       if (!this.gone) this.dirty.emit(dirty);
+    });
+  }
+
+  private tellBlocked(blocked: boolean) {
+    Promise.resolve().then(() => {
+      if (!this.gone) this.blocked.emit(blocked);
     });
   }
 
@@ -159,6 +174,15 @@ export class SectionHostComponent implements OnChanges, DoCheck {
       this.isDirty = changed;
       this.tell(changed);
     }
+    // Asked only when the page changed: the name rule reads the whole game
+    if (now !== this.lastSeen) {
+      this.lastSeen = now;
+      const blocked = changed && !!page.nameClash?.();
+      if (blocked !== this.isBlocked) {
+        this.isBlocked = blocked;
+        this.tellBlocked(blocked);
+      }
+    }
   }
 
   ngOnChanges(): void {
@@ -167,6 +191,11 @@ export class SectionHostComponent implements OnChanges, DoCheck {
     if (this.isDirty) {
       this.isDirty = false;
       this.tell(false);
+    }
+    this.lastSeen = null;
+    if (this.isBlocked) {
+      this.isBlocked = false;
+      this.tellBlocked(false);
     }
     // A new injector makes the outlet build a fresh component.
     this.injector = Injector.create({

@@ -61,11 +61,18 @@ public static partial class GameChecker
             // Types, and the formulas as any formula is checked (unknown variables, tables read without a row)
             foreach (var problem in Expression.FunctionProblems(function, c.Schema, c.FormulaNames)) Error(problem);
             if (checks.Count == before)
-                foreach (var formula in (function.With ?? new()).Select(w => w.Formula).Append(function.Formula))
+            {
+                // Each formula with where it is in the file (v0.49: the missing-name error gets "Go to")
+                var at = $"/functions/{functions.IndexOf(function)}";
+                var formulas = (function.With ?? new()).Select((w, i) => (w.Formula, At: $"{at}/with/{i}/formula"))
+                    .Append((function.Formula, At: $"{at}/formula"));
+                foreach (var (formula, place) in formulas)
                 foreach (var variable in Expression.Check(formula, c.FormulaNames, c.Schema.FunctionNames, locals.Select(l => l.Name)))
                     if (!c.VariableNames.Contains(variable.ToLowerInvariant()) && !c.ColumnNames.Contains(variable.ToLowerInvariant()))
-                        Error($"{title}: formula \"{formula}\" uses [{variable}], which is not a variable" +
-                              (c.ColumnNames.Count > 0 ? " or a column of a table." : "."));
+                        checks.Add(new(CheckSeverityEnum.Error, $"{title}: formula \"{formula}\" uses [{variable}], which is not a variable" +
+                                                                (c.ColumnNames.Count > 0 ? " or a column of a table." : ".") +
+                                                                Names.CloseNames.DidYouMean(variable, c.ReferenceNames()), place));
+            }
             if (checks.Count == before) sound.Add(function);
         }
 

@@ -81,6 +81,13 @@ public class ManualTrigger
 {
     public int Id { get; set; }
     public string Name { get; set; }
+
+    /// <summary>
+    /// v0.49: made by "Create automatically" and not looked at yet: the checker warns until the person approves it.
+    /// The engine ignores it when playing; false is left out of the file (absent = as before v0.49).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MadeForYou { get; set; }
     public string? Description { get; set; }
     public Card_Game_Engine.Engine.Tables.RefList VisibleTo { get; set; }
 

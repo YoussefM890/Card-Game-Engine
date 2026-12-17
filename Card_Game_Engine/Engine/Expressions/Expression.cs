@@ -1265,6 +1265,12 @@ public static partial class Expression
                     return context.Room.Tables.Single(column.Table, column.Column, Owner, context);
                 def = Definition(context);
             }
+            // v0.49: a card, player or side variable may share a column's name, but then [Side] alone says neither
+            // (UnclearNames refuses such a game before it starts; this stops one that got past)
+            else if (Owner == null && def.Scope != VariableScopeEnum.Game && context.Room.Tables.HasColumn(Name) &&
+                     context.Room.Tables.Find(Name, context.Row?.Table) is { } shared)
+                throw new ExpressionException(
+                    $"[{Name}] could be the {def.Scope.ToString().ToLowerInvariant()} variable {def.Name} or the column {shared.Column.Name} of {shared.Table.Name}: write which.");
 
             if (def.Scope == VariableScopeEnum.Card) return EvaluateCard(def, context);
             // Cards and Cell variables stand where a cell number goes: cards([Taken]), [Rank:Played], Move Cards to [Pile]

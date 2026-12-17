@@ -300,6 +300,18 @@ public static partial class Expression
         /// <summary>What is asked after a dot: it must be something that kind of value has.</summary>
         public FormulaType OfMember(Node member, Node on, string name, string key, IReadOnlyList<Node> args)
         {
+            // v0.49: a plain word before a dot (row.Side, Seats.Side, game.Turn, North.Score) is text when playing,
+            // and text has nothing after a dot: said where it is written, not found only by a bot game
+            if (on is Literal { Value: { Number: null, Bool: null } word } && word.Text is { } text)
+            {
+                var table = Schema.Tables.FirstOrDefault(t => string.Equals(t.Name.Trim(), text.Trim(), StringComparison.OrdinalIgnoreCase)) ??
+                            (string.Equals(text.Trim(), "row", StringComparison.OrdinalIgnoreCase) ? Schema.Tables.FirstOrDefault(t => t.Column(name) != null) : null);
+                Problems.Add($"\"{text}.{name}\": \"{text}\" is a plain word, and nothing is asked of it after a dot." +
+                             (table?.Column(name) is { } column
+                                 ? $" For the column {column.Name} write [{table.Name}.{column.Name}:me] (a player's row), or [{table.Name}.{column.Name}] in a rule for each row of {table.Name}."
+                                 : $" A value someone has is written [{name}:{text}], a game variable [{name}]."));
+                return FormulaType.Unknown;
+            }
             var of = Typed(on);
             if (of.Kind == FormulaKind.List) return OfList(of.Item ?? FormulaType.Unknown, name, key, args);
             foreach (var arg in args)

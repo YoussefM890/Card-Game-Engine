@@ -820,7 +820,7 @@
             },
             {
               "id": 9,
-              "value": "Trump"
+              "value": "Trump call"
             }
           ]
         }
@@ -4983,7 +4983,7 @@
         -4
       ],
       "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Trump",
+      "shownWhen": "[Phase] = Trump call",
       "whenUnavailable": 0
     },
     {
@@ -4997,7 +4997,7 @@
         -4
       ],
       "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Trump",
+      "shownWhen": "[Phase] = Trump call",
       "whenUnavailable": 0
     },
     {
@@ -5011,7 +5011,7 @@
         -4
       ],
       "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Trump",
+      "shownWhen": "[Phase] = Trump call",
       "whenUnavailable": 0
     },
     {
@@ -5025,7 +5025,7 @@
         -4
       ],
       "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Trump",
+      "shownWhen": "[Phase] = Trump call",
       "whenUnavailable": 0
     },
     {
@@ -5194,7 +5194,7 @@
         },
         {
           "id": 4,
-          "name": "Trump"
+          "name": "Trump call"
         },
         {
           "id": 5,

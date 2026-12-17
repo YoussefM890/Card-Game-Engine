@@ -21,6 +21,12 @@ import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive
 import {GoToNameDirective} from "../../shared/directives/go-to-name.directive";
 import {NameUsesService} from "../../shared/services/name-uses.service";
 import {NamedThing} from "../../shared/services/game-variants.service";
+import {MissingNameService, Takes} from "../../shared/services/missing-name.service";
+
+/** The texts a step shows players (a message, a title, a question): words, with formulas only inside {...}. */
+const MESSAGE_KEYS = new Set(['text', 'title', 'question', 'message', 'prompt', 'label']);
+/** The value of a list's last row "+ New variable…" (never a variable's id). */
+const NEW_VARIABLE = '\u0001new-variable';
 
 @Component({
   selector: 'app-parameter',
@@ -44,7 +50,9 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   private signalRService = inject(SignalRService);
   private boardHighlight = inject(BoardHighlightService);
   private nameUses = inject(NameUsesService);
+  private missingNames = inject(MissingNameService);
   private host = inject(ElementRef<HTMLElement>);
+  readonly newVariable = NEW_VARIABLE;
 
   protected readonly Array = Array;
   readonly parameterForm = input<FormGroup>(undefined);
@@ -227,14 +235,16 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
     return this.parameterForm().get('value');
   }
 
-  /** A variable picked from a list wears its colour (a card's value has its own): the name in the sentence does too. */
-  get pickKind(): 'variable' | 'card' | null {
+  /** A variable picked from a list wears the colour of whose it is (v0.49: game, player or card), as in the sentence. */
+  get pickKind(): 'game' | 'player' | 'card' | null {
     if (this.selectedParameter?.optionSource !== 'variables') return null;
     const picked = this.valueControl?.value;
     if (picked == null || picked === '') return null;
     const variables: VariableDefinition[] = this.signalRService.createGameForm.value.variables ?? [];
     const variable = variables.find(v => String(v.id) === String(picked));
-    return variable?.scope === VariableScopeEnum.Card ? 'card' : 'variable';
+    const scope = Number(variable?.scope);
+    return scope === VariableScopeEnum.Card ? 'card'
+      : scope === VariableScopeEnum.Player || scope === VariableScopeEnum.Team ? 'player' : 'game';
   }
 
   /**
@@ -270,6 +280,64 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
       if (variable?.type === VariableTypeEnum.Player) return named(['player', 'team'], String(value).replace(/^\[|\]$/g, ''));
     }
     return undefined;
+  }
+
+  /**
+   * v0.49: what the value's box takes, the engine's first clue to the type of a name it doesn't know: a Number
+   * variable's value a number, a Yes/No value or a condition a condition, a Player value a player... 'text' for
+   * the texts players read (the engine reads only their {...} parts as formulas).
+   */
+  get inkTakes(): Takes | 'none' | null {
+    const parameter = this.selectedParameter;
+    if (!parameter) return null;
+    switch (parameter.type) {
+      case ParameterValueTypeEnum.Text:
+        return MESSAGE_KEYS.has(parameter.key ?? '') ? 'text' : null;
+      case ParameterValueTypeEnum.Formula:
+        return parameter.key === 'condition' || parameter.key === 'which' ? 'condition' : null;
+      case ParameterValueTypeEnum.VariableValue:
+        switch (this.variable?.type) {
+          case VariableTypeEnum.Number:
+            return 'number';
+          case VariableTypeEnum.Boolean:
+            return 'condition';
+          case VariableTypeEnum.Player:
+            return 'player';
+          case VariableTypeEnum.PlayerList:
+            return 'players';
+          case VariableTypeEnum.Cards:
+            return 'cards';
+          case VariableTypeEnum.Cell:
+            return 'cells';
+          default:
+            return null;
+        }
+      default:
+        return null;
+    }
+  }
+
+  /** The value before a list was opened: "+ New variable…" puts it back while its form is open. */
+  private pickedBefore: unknown = null;
+
+  rememberPicked(opened: boolean) {
+    if (opened) this.pickedBefore = this.valueControl?.value;
+  }
+
+  /**
+   * v0.49: the last row of a variable list, "+ New variable…": the small form (starting at a type the list takes),
+   * and the new variable is picked once it is made.
+   */
+  onSelectValue(value: unknown) {
+    if (value !== NEW_VARIABLE) return;
+    this.valueControl.setValue(this.pickedBefore ?? null);
+    const types = this.selectedParameter?.variableTypes ?? [];
+    const scopes = this.selectedParameter?.variableScopes ?? [];
+    const start: any = {};
+    if (types.length) start.type = types[0];
+    if (scopes.length) start.scope = scopes[0];
+    const anchor = (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('.value-field') ?? this.host.nativeElement;
+    this.missingNames.openNew('variable', anchor, start, created => this.valueControl.setValue(created.item.id));
   }
 
   /** Goes to where the picked thing is defined; Back returns to this rule. */

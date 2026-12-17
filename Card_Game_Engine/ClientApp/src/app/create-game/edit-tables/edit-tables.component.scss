@@ -549,7 +549,7 @@ select option {
   padding: 5px 8px;
   border: 0;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--var-ink, var(--accent)) 10%, transparent);
+  background: color-mix(in srgb, var(--column-ink, var(--accent)) 10%, transparent);
   font-family: var(--font-mono, monospace);
   font-size: 13px;
   text-align: inherit;
@@ -557,7 +557,7 @@ select option {
 }
 
 select.who-player, select.who-team, .who-players {
-  color: var(--card-ink, var(--info-light, #7fc0ff));
+  color: var(--player-ink, var(--info-light, #7fc0ff));
   font-weight: 700;
 
   &.none {
@@ -589,5 +589,25 @@ select.who-choice {
 }
 
 .who-players {
-  --mat-select-enabled-trigger-text-color: var(--card-ink, var(--info-light, #7fc0ff));
+  --mat-select-enabled-trigger-text-color: var(--player-ink, var(--info-light, #7fc0ff));
+}
+
+// v0.49, one name, one thing: a table's or a column's name another thing of the game has, said under the field
+.name-taken {
+  flex: 1 1 100%;
+  order: 6;
+  margin: 0;
+  padding-left: 36px;
+  color: var(--mat-sys-error, #ff8a80);
+  font-size: 12px;
+  white-space: normal;
+}
+
+.column-editor .name-taken {
+  padding-left: 0;
+}
+
+input.taken {
+  border-color: var(--mat-sys-error, #ff8a80) !important;
+  outline-color: var(--mat-sys-error, #ff8a80);
 }

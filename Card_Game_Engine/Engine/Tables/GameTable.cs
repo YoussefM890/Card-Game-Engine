@@ -24,6 +24,13 @@ public class TableColumn
 {
     public string Name { get; set; } = "";
 
+    /// <summary>
+    /// v0.49: made by "Create automatically" and not looked at yet: the checker warns until the person approves it.
+    /// The engine ignores it when playing; false is left out of the file (absent = as before v0.49).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MadeForYou { get; set; }
+
     /// <summary>number, yesNo, text, player, players, team, cell, cells or choice (see <see cref="ColumnTypeEnum"/>).</summary>
     public string Type { get; set; } = "number";
 
@@ -104,6 +111,13 @@ public class GameTable
     public int? Id { get; set; }
 
     public string Name { get; set; } = "";
+
+    /// <summary>
+    /// v0.49: made by "Create automatically" and not looked at yet: the checker warns until the person approves it.
+    /// The engine ignores it when playing; false is left out of the file (absent = as before v0.49).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MadeForYou { get; set; }
 
     /// <summary>Optional: the column a row is found by ([Hand:me] finds the row whose key is me).</summary>
     public string? Key { get; set; }

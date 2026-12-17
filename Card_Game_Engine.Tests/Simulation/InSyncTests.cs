@@ -41,7 +41,7 @@ public class InSyncTests
     private static void BothReady(TestGame game)
     {
         // Only a player who holds cards gets Ready (an empty hand counts as ready)
-        Assert.Equal("Ready", game.Shown("Phase"));
+        Assert.Equal("Get ready", game.Shown("Phase"));
         if (Hand(game, South).Count > 0) game.Room.RuleService.FireTriggerIfFound(ReadySouth, User(South));
         if (Hand(game, North).Count > 0) game.Room.RuleService.FireTriggerIfFound(ReadyNorth, User(North));
         Assert.Equal("Play", game.Shown("Phase"));
@@ -68,7 +68,7 @@ public class InSyncTests
     {
         for (var moves = 0; !game.Room.Ended && moves < 2000; moves++)
         {
-            if (game.Shown("Phase") == "Ready") BothReady(game);
+            if (game.Shown("Phase") == "Get ready") BothReady(game);
             else Play(game, Next(game, ebb));
         }
     }
@@ -140,7 +140,7 @@ public class InSyncTests
         Play(game, South); // 20, while North still holds 15
         Assert.Equal("2", game.Shown("Lives"));
         Assert.Equal(new[] { "15" }, game.Room.Grid[Out].Cards.Select(c => c.Name));
-        Assert.Equal("Ready", game.Shown("Phase")); // Easy: the level goes on after Ready
+        Assert.Equal("Get ready", game.Shown("Phase")); // Easy: the level goes on after Ready
         Assert.Equal("3", game.Shown("Level"));
         BothReady(game);
         Play(game, North); // 25
@@ -159,7 +159,7 @@ public class InSyncTests
         Play(game, North); // 15, while South still holds 10
         Assert.Equal("2", game.Shown("Lives"));
         Assert.Equal(level, game.Shown("Level"));
-        Assert.Equal("Ready", game.Shown("Phase"));
+        Assert.Equal("Get ready", game.Shown("Phase"));
         Assert.Equal(int.Parse(level), Hand(game, South).Count); // dealt again
     }
 
@@ -214,7 +214,7 @@ public class InSyncTests
         game.Set("Level", "2");
         BothReady(game);
         Play(game, North); // 20 while South holds 10: a mistake, North's hand is empty
-        Assert.Equal("Ready", game.Shown("Phase"));
+        Assert.Equal("Get ready", game.Shown("Phase"));
         Assert.Empty(Hand(game, North));
         Assert.False(game.Room.IsManualTriggerAvailable(game.Room.ManualTriggers.First(t => t.Id == ReadyNorth), North));
         game.Room.RuleService.FireTriggerIfFound(ReadySouth, User(South));

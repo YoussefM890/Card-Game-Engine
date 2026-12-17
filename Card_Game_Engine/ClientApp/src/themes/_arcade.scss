@@ -33,9 +33,13 @@ body.theme-arcade {
   --cat-condition-word: #2ad4c0;
   --cat-action-word: #ff9a80;
   --cat-word-opacity: 1;
-  // The game's own names in formulas and sentences: its variables, and what its cards have
-  --var-ink: #ff9ecb;
-  --card-ink: #6fd3ff;
+  // The game's own names in formulas and sentences, by whose they are (v0.49): the game's variables, a player's
+  // (and a team's), a card's, a table's columns; values (choices, players, me) grey. AA on fields, chips and rules.
+  --game-ink: #f5c842;
+  --player-ink: #f57fb2;
+  --card-ink: #82a0fa;
+  --column-ink: #7ef0a8;
+  --value-ink: #b3aecb;
   --font-display: 'Baloo 2', 'Nunito', sans-serif;
   --font-body: 'Nunito', 'Segoe UI', sans-serif;
   --radius-control: 22px;

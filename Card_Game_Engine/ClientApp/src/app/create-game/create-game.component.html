@@ -427,7 +427,7 @@
         @default {
           @if (sectionComponents[section] && sectionData) {
             <div [class.whole-width]="section === 'tables'" class="section-page">
-              <app-section-host #sectionHost (closed)="onSectionClosed($event)" (dirty)="sectionDirty = $event"
+              <app-section-host #sectionHost (closed)="onSectionClosed($event)" (dirty)="sectionDirty = $event" (blocked)="sectionBlocked = $event"
                                 [component]="sectionComponents[section]" [data]="sectionData"
                                 [track]="applyPages.includes(section)"></app-section-host>
             </div>
@@ -443,7 +443,9 @@
       @if (hasApplyBar) {
         <div class="apply-bar" role="group" aria-label="Apply or discard this page's changes">
           <span [class.shown]="sectionDirty" aria-live="polite" class="apply-note">
-            @if (sectionDirty) {
+            @if (sectionDirty && sectionBlocked) {
+              <span class="dirty-dot"></span> A name is taken: change it to apply
+            } @else if (sectionDirty) {
               <span class="dirty-dot"></span> Not applied yet
             } @else {
               Nothing to apply
@@ -454,13 +456,16 @@
             <mat-icon>undo</mat-icon>
             Discard changes
           </button>
-          <button (click)="pressApply()" [disabled]="!sectionDirty" class="bar-btn primary apply-main">
+          <button (click)="pressApply()" [disabled]="!sectionDirty || sectionBlocked" class="bar-btn primary apply-main">
             <mat-icon>check</mat-icon>
             <span>Apply</span>
           </button>
         </div>
       }
     </main>
+
+    <!-- v0.49: a name typed in a formula that the game doesn't have: the offers above the field, the small form, Back -->
+    <app-missing-name></app-missing-name>
 
     @if (aiOpen) {
       <aside (keydown.escape)="toggleAi()" aria-label="Ask AI" class="ai-panel">
