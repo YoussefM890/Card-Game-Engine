@@ -2,7 +2,8 @@
 // and a value a card has each get the theme's colour for them, so they read apart from the engine's words.
 // Global: the copy over a formula field is built outside any component.
 
-.fx-variable {
+// v0.48: the game's own functions and choices read as its names too, in the variables' colour
+.fx-variable, .fx-function, .fx-choice {
   color: var(--var-ink, var(--accent));
 }
 

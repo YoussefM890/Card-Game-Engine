@@ -24,7 +24,7 @@ import {MatDialog} from "@angular/material/dialog";
 import {MatCheckbox} from "@angular/material/checkbox";
 
 import {CardComponent} from "../_reusable-components/card/card.component";
-import {Router} from "@angular/router";
+import {ActivatedRoute, ParamMap, Router} from "@angular/router";
 import {RuleComponent} from "../_reusable-components/rule/rule.component";
 import {CdkDragDrop, CdkDropList, DragDropModule, moveItemInArray} from '@angular/cdk/drag-drop';
 import {RuleDragDropService} from "../_reusable-components/rule/rule-drag-drop.service";
@@ -86,6 +86,9 @@ import {eachField, setFunctions, setTables} from "./import-rules/game-json";
 import {EditFunctionsComponent, EditFunctionsData, EditFunctionsResult} from "./edit-functions/edit-functions.component";
 import {EditTablesComponent, EditTablesData, EditTablesResult} from "./edit-tables/edit-tables.component";
 import {countTableUses} from "./namespace/classes/game-table";
+import {NameUsesService} from "../shared/services/name-uses.service";
+import {NameChange} from "../shared/services/game-variants.service";
+import {renamesBetween} from "./namespace/classes/name-changes";
 
 /** The builder's pages, in menu order. */
 export type BuilderSection =
@@ -128,12 +131,14 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   private dialog = inject(MatDialog);
   library = inject(LibraryService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   dragDropService = inject(RuleDragDropService);
   private cdr = inject(ChangeDetectorRef);
   private catalogService = inject(CatalogService);
   private checker = inject(GameCheckService);
   private snackBar = inject(MatSnackBar);
   readonly variants = inject(GameVariantsService);
+  private nameUses = inject(NameUsesService);
 
   gameForm: FormGroup;
   visibilityOptions: VisibilityOption[] = visibilityOptions;
@@ -357,7 +362,105 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** A page link of the menu: asks first when the page has edits that were not applied. */
   chooseSection(section: BuilderSection) {
-    this.afterUnapplied('leave this page', () => this.openSection(section));
+    this.afterUnapplied('leave this page', () => {
+      this.openSection(section);
+      // The address follows quietly (no step in history), so Back after a jump comes here
+      if (this.route.snapshot.queryParamMap.has('page')) this.setAddress(section, null, true);
+    });
+  }
+
+  // ---- Going to a place (v0.48): a page and the spot on it, as a step in the browser's history
+
+  /**
+   * Goes to a place in the game file (a JSON pointer from "used in"): opens its page, unfolds what holds it,
+   * scrolls to it and lights it up for a moment. It is a step in the browser's history: Back, Alt+Left, mouse
+   * button 4 and the phone's back gesture come back to where it was asked.
+   */
+  goToPlace(pointer: string, from?: string) {
+    const section = sectionOfPlace(pointer);
+    if (!section) return;
+    this.afterUnapplied('go there', () => {
+      // Where we are becomes a step of its own (without one, Back would leave the builder); "from" is the thing
+      // the jump was asked on, so Back shows it again
+      const here = from && sectionOfPlace(from) === this.section ? from : null;
+      this.markingHere = true;
+      this.setAddress(this.section, here, true).finally(() => {
+        this.markingHere = false;
+        this.setAddress(section, pointer, false);
+      });
+    });
+  }
+
+  private setAddress(page: BuilderSection, at: string | null, replace: boolean): Promise<boolean> {
+    return this.router.navigate([], {relativeTo: this.route, queryParams: {page, at}, replaceUrl: replace});
+  }
+
+  /** The address changed (a jump, Back, Forward): show its page and its place. The builder is never reloaded. */
+  /** The address is being set to where we are, before a jump: nothing to show for it. */
+  private markingHere = false;
+
+  private followAddress(params: ParamMap) {
+    if (this.markingHere) return;
+    const page = params.get('page') as BuilderSection | null;
+    if (!page || !this.isPage(page)) return;
+    const at = params.get('at');
+    const show = () => {
+      if (page !== this.section) this.openSection(page);
+      this.focusOn(at);
+    };
+    if (page !== this.section) this.afterUnapplied('go back', show);
+    else show();
+  }
+
+  private isPage(page: string): page is BuilderSection {
+    return [...this.sectionGroups.flatMap(g => g.links), ...this.bottomLinks].some(l => l.id === page) || page === 'import' || page === 'checks';
+  }
+
+  /** Opens what holds the place on its page, then scrolls to the deepest element that shows it and lights it up. */
+  private focusOn(pointer: string | null) {
+    this.nameUses.focus.set(pointer ? {pointer, key: this.focusKey(pointer)} : null);
+    if (!pointer) return;
+    let tries = 0;
+    const look = () => {
+      const element = findFocus(pointer, this.nameUses.focus()?.key ?? '');
+      if (element) {
+        element.scrollIntoView({block: 'center', behavior: 'smooth'});
+        element.classList.remove('place-flash');
+        void element.offsetWidth; // so the light starts again on a second jump to the same place
+        element.classList.add('place-flash');
+        setTimeout(() => element.classList.remove('place-flash'), 2800);
+        return;
+      }
+      if (++tries < 30) setTimeout(look, 100); // the page and what it unfolds come first
+    };
+    setTimeout(look, 30);
+  }
+
+  /** What a dialog page marks its item with (data-focus): its id where it keeps one, else its place in the list. */
+  private focusKey(pointer: string): string {
+    const parts = pointer.split('/').slice(1);
+    const game = this.gameForm.value;
+    switch (parts[0]) {
+      case 'variables':
+        return `variable:${game.variables?.[Number(parts[1])]?.id}`;
+      case 'functions':
+      case 'tables':
+      case 'tests':
+        return `${parts[0].replace(/s$/, '')}:${parts[1]}`;
+      case 'manualTriggers':
+        return `button:${parts[1]}`;
+      case 'permissions':
+        return `permission:${parts[2]}`;
+      case 'grid':
+        return `cell:${parts[1]}`;
+      case 'players':
+      case 'teams':
+        return `${parts[0].replace(/s$/, '')}:${parts[1]}`;
+      case 'startingPosition':
+        return `cell:${game.startingPosition ?? 0}`;
+      default:
+        return '';
+    }
   }
 
   /** Given to the top bar: its Play switch and Leave ask about unapplied edits first, like the menu does. */
@@ -406,7 +509,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** A dialog-based page closed: apply its result to the game (undefined = discard, just reload). */
-  onSectionClosed(result: unknown) {
+  async onSectionClosed(result: unknown) {
     const section = this.section;
     if (section === 'import' && result === 'imported') {
       this.fillDisplay(this.gameForm);
@@ -416,8 +519,11 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     if (result !== undefined && result !== null) {
+      // v0.48: what the page renamed is renamed everywhere first (every formula that names it follows)
+      const renamed = await this.renameFirst(section, result);
       this.applySection(section, result);
-      if (section !== 'checks' && section !== 'import')
+      if (renamed) this.showRenamed(renamed);
+      else if (section !== 'checks' && section !== 'import')
         this.snackBar.open('Applied to the game. Save to send it to the table.', '', {duration: 2500});
     }
     if (section === 'import') this.fillDisplay(this.gameForm);
@@ -598,6 +704,54 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  /** The things a page renamed (by their ids, or as the page tracked them). */
+  private renamesOf(section: BuilderSection, result: any): NameChange[] {
+    const game = this.gameForm.value;
+    switch (section) {
+      case 'variables':
+        return renamesBetween({variables: game.variables}, {variables: (result as EditVariablesResult).variables});
+      case 'players':
+        return renamesBetween({players: game.players, teams: game.teams}, {players: result.players, teams: result.teams});
+      case 'tables':
+        return (result as EditTablesResult).renamed ?? [];
+      case 'functions':
+        return (result as EditFunctionsResult).renamed ?? [];
+      default:
+        return [];
+    }
+  }
+
+  /**
+   * v0.48: renames what the page renamed in the whole game, on the server, before the page's own result is put in
+   * (it holds the new names already). Null: nothing was renamed.
+   */
+  private async renameFirst(section: BuilderSection, result: any): Promise<{ changes: NameChange[], changed: number, unsure: string[], problems: string[] } | null> {
+    const changes = this.renamesOf(section, result);
+    if (!changes.length) return null;
+    // Every place that uses them follows: the formulas that name them are rewritten, the rest keep them by id
+    const used = changes.reduce((sum, c) =>
+      sum + this.nameUses.places({kind: c.kind, name: c.from, of: c.of}).length, 0);
+    const done = await this.variants.renameNames(this.gameForm, changes);
+    return {changes, changed: Math.max(used, done.changed), unsure: done.unsure, problems: done.game ? [] : done.problems};
+  }
+
+  /** Says what a rename did: how many places follow, and the ones to look at. */
+  private showRenamed(renamed: { changes: NameChange[], changed: number, unsure: string[], problems: string[] }) {
+    const names = renamed.changes.map(c => `"${c.from}" is now "${c.to}"`).join(', ');
+    if (renamed.problems.length) {
+      alert(`${names} on this page, but the formulas that name ${renamed.changes.length === 1 ? 'it' : 'them'} could not follow:\n` +
+        renamed.problems.join('\n') + '\n\nThe Checks page lists the places to fix.');
+      return;
+    }
+    const followed = renamed.changed ? `the ${renamed.changed} ${renamed.changed === 1 ? 'place that uses it follows' : 'places that use it follow'}` : 'nothing used it';
+    if (!renamed.unsure.length) {
+      this.snackBar.open(`${names}: ${followed}. Save to send it to the table.`, '', {duration: 4000});
+      return;
+    }
+    this.snackBar.open(`${names}: ${followed}. ${renamed.unsure.length} to look at.`, 'Show', {duration: 10000})
+      .onAction().subscribe(() => alert(renamed.unsure.join('\n\n')));
+  }
+
   private applySection(section: BuilderSection, result: any) {
     switch (section) {
       case 'players':
@@ -614,8 +768,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'tables': {
         const r = result as EditTablesResult;
         setTables(this.gameForm, this.fb, r.tables);
-        // A table that got another name: what runs "for each row" of it follows
-        for (const {from, to} of r.renamed) renameEach(this.gameForm, from, to);
         break;
       }
       case 'functions':
@@ -647,6 +799,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       // The game itself is checked with its variants; an open variant is checked as the one game it is
       const game = (this.variants.editing() ? this.variants.shown(this.gameForm) : this.gameForm.value) as Game;
       game.grid = filterDictBySize<number, GridItem>(game.grid, game.width * game.height);
+      // v0.48: where each named thing is used, asked beside the checks (the pages show it)
+      this.variants.nameUses(this.gameForm).then(things => this.nameUses.things.set(things ?? []));
       this.checks = await this.checker.check(game);
     } catch {
       this.checks = null;
@@ -809,6 +963,9 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     const start = (this.signalrService.lastBuilderPage() as BuilderSection | null)
       ?? (this.rules.length === 0 ? 'board' : 'rules');
     if (start !== this.section) this.openSection(start);
+    // v0.48: "used in" asks to go to a place; the address holds the page and the place (Back comes here too)
+    this.nameUses.goTo$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(jump => this.goToPlace(jump.pointer, jump.from));
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => this.followAddress(params));
   }
 
   ngAfterViewInit(): void {
@@ -1314,26 +1471,31 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
 }
 
-/** Every "for each row of <from>" in the game now names <to> (the table was renamed). */
-function renameEach(control: AbstractControl, from: string, to: string) {
-  const same = (name: unknown) => typeof name === 'string' && name.trim().toLowerCase() === from.trim().toLowerCase();
-  const inValue = (value: any): boolean => {
-    if (!value || typeof value !== 'object') return false;
-    let changed = false;
-    for (const key of Object.keys(value)) {
-      if (key === 'each' && same(value[key])) {
-        value[key] = to;
-        changed = true;
-      } else if (inValue(value[key])) changed = true;
-    }
-    return changed;
+/** The builder page that shows a place of the game file (null: none does). */
+export function sectionOfPlace(pointer: string): BuilderSection | null {
+  const first = pointer.split('/')[1] ?? '';
+  const pages: Record<string, BuilderSection> = {
+    rules: 'rules', manualTriggers: 'buttons', permissions: 'permissions', variables: 'variables', tests: 'test',
+    functions: 'functions', tables: 'tables', grid: 'board', startingPosition: 'board', players: 'players', teams: 'players',
   };
-  if (control instanceof FormGroup || control instanceof FormArray) {
-    const each = control instanceof FormGroup ? control.get('each') : null;
-    if (each && same(each.value)) each.setValue(to);
-    for (const child of Object.values(control.controls)) renameEach(child, from, to);
-  } else if (control.value && typeof control.value === 'object') {
-    const copy = JSON.parse(JSON.stringify(control.value));
-    if (inValue(copy)) control.setValue(copy);
+  return pages[first] ?? null;
+}
+
+/**
+ * The element that shows a place best: the deepest one marked with a part of its pointer (data-focus="/rules/2",
+ * "/rules/2/actions/1"), else the one marked with the page's key for it ("variable:12").
+ */
+function findFocus(pointer: string, key: string): HTMLElement | null {
+  let best: HTMLElement | null = null;
+  let length = -1;
+  for (const element of Array.from(document.querySelectorAll<HTMLElement>('[data-focus]'))) {
+    const mark = element.dataset['focus'] ?? '';
+    if (!mark || element.offsetParent === null && element.getClientRects().length === 0) continue;
+    const fits = mark === key || mark === pointer || pointer.startsWith(mark + '/');
+    if (fits && mark.length > length) {
+      best = element;
+      length = mark.length;
+    }
   }
+  return best;
 }

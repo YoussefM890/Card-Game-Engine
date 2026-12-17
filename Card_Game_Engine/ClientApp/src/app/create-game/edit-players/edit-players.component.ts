@@ -24,10 +24,13 @@ import {MatOption} from "@angular/material/autocomplete";
 import {MatSelect} from "@angular/material/select";
 import {perspectiveOptions} from "../namespace/constants/perspective-options";
 import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/dialog-header.component";
+import {UsedInComponent} from "../../shared/components/used-in/used-in.component";
+import {NameUsesService} from "../../shared/services/name-uses.service";
 
 @Component({
   selector: 'app-edit-players',
   imports: [
+    UsedInComponent,
     FormsModule,
     MatButton,
     MatCell,
@@ -56,6 +59,7 @@ import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/di
 export class EditPlayersComponent {
   data = inject(MAT_DIALOG_DATA);
   private fb = inject(FormBuilder);
+  private uses = inject(NameUsesService);
   private dialogRef = inject<MatDialogRef<AddEditManualTriggerComponent>>(MatDialogRef);
 
   form: FormGroup;
@@ -123,6 +127,7 @@ export class EditPlayersComponent {
   /** Removes a team; its players go back to playing on their own. */
   removeTeam(index: number) {
     const id = this.teamsArray.at(index).value.id;
+    if (!this.uses.confirmRemove({kind: 'team', id}, `The team "${this.teamsArray.at(index).value.name}"`)) return;
     this.teamsArray.removeAt(index);
     for (const player of this.playersArray.controls) {
       if (player.get('teamId').value === id) player.get('teamId').setValue(null);
@@ -130,6 +135,8 @@ export class EditPlayersComponent {
   }
 
   removePlayer(index: number) {
+    const player = this.playersArray.at(index).value;
+    if (!this.uses.confirmRemove({kind: 'player', id: player.id}, `The player "${player.role}"`)) return;
     this.playersArray.removeAt(index);
     this.dataSource = [...this.playersArray.controls];
   }

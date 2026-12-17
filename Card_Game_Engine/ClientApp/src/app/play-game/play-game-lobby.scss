@@ -44,6 +44,9 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  // It still scrolls (wheel, finger, keys), without a bar beside the seats (PO, v0.48)
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 }
 
 .lobby-cards {

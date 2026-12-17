@@ -21,7 +21,7 @@ import {
   ResolvedColumns, STANDARD_COLOR_RULE, STANDARD_OPTIONS, cardNameOf, columnsToSettings, resolveColumn, resolveColumns,
 } from "../namespace/classes/card-columns";
 import {
-  GamePictureSettings, PICTURE_LIMITS, pictureNamedLike, pictureSlug, pictureWords, picturesSize, readPictureFile
+  GamePictureSettings, PICTURE_LIMITS, PictureCard, PictureMatch, pictureFor, pictureSlug, picturesSize, readPictureFile
 } from "../namespace/classes/card-pictures";
 import {GameCards} from "../namespace/classes/decks";
 import {
@@ -171,6 +171,9 @@ export class EditDeckComponent implements OnChanges {
     rows: [] as CardRow[],
     problems: [] as string[],
   };
+
+  /** What is being typed in a card's own value box, by variable id (checked while typing). */
+  typing: Record<number, string | undefined> = {};
 
   private otherVariables: VariableDefinition[] = [];
   private players: { id: number, role: string }[] = [];
@@ -495,7 +498,7 @@ export class EditDeckComponent implements OnChanges {
    * decide), else the game's picture named like it. Undefined: its standard picture.
    */
   private pictureForNew(card: DeckCard): string | undefined {
-    const named = pictureNamedLike(cardNameOf(card, this.columns), Object.keys(this.pictures.items));
+    const named = this.pictureMatch(card).id;
     const twins = this.deck.filter(other => other.value === card.value && other.suit === card.suit
       && (other.name?.trim() ?? '') === (card.name?.trim() ?? ''));
     if (twins.length === 0) return named ? 'pic:' + named : undefined;
@@ -658,23 +661,61 @@ export class EditDeckComponent implements OnChanges {
       (matched ? `, on ${matched} ${matched === 1 ? 'card' : 'cards'} named like ${added.length === 1 ? 'it' : 'them'}` : '') +
       (added.includes('back') ? ', "back" is now the back of every card' : '') + '.' +
       (unmatched.length ? ` No card is named like ${unmatched.slice(0, 6).join(', ')}${unmatched.length > 6 ? ', ...' : ''}: ` +
-        'click a card and pick its picture.' : '');
+        'click a card and pick its picture.' : '') + this.tiesNote();
     this.emit();
   }
 
   /**
-   * Puts pictures on the cards named like them: exactly, or made of the same words in another order
-   * ("7_crimson.png" on Crimson 7). Returns how many cards got one.
+   * Puts these pictures on the cards they fit best (`pictureFor`: named exactly like the card, else every word of
+   * the picture found on the card, its name first: "recruit.svg" on Recruit $1 ⚔1 ♥2). A card goes by the best of
+   * all the game's pictures, so a new picture never replaces a better one it already has. Returns how many cards
+   * got one; `pictureTies` says where two pictures fitted equally well (those cards are left for the creator).
    */
   private matchPictures(ids: string[]): number {
     let matched = 0;
+    const offered = new Set(ids);
+    const ties = new Map<string, string>();
     for (const card of this.deck) {
-      const id = pictureNamedLike(cardNameOf(card, this.columns), ids);
-      if (!id) continue;
-      card.face = 'pic:' + id;
-      matched++;
+      const match = this.pictureMatch(card);
+      if (match.id && offered.has(match.id)) {
+        card.face = 'pic:' + match.id;
+        matched++;
+      } else if (!match.id && match.tied.some(id => offered.has(id))) {
+        ties.set(cardNameOf(card, this.columns), match.tied.join(', '));
+      }
     }
+    this.pictureTies = [...ties].map(([card, tied]) => `${card}: ${tied}`);
     return matched;
+  }
+
+  /** " Two pictures fit Cannon equally well (a, b): pick one." for the note under the buttons. */
+  private tiesNote(): string {
+    if (!this.pictureTies.length) return '';
+    const shown = this.pictureTies.slice(0, 4).join('; ') + (this.pictureTies.length > 4 ? '; ...' : '');
+    return ` Pictures that fit equally well, so no card got one: ${shown}. Click the card and pick its picture.`;
+  }
+
+  /** Cards two pictures fitted equally well at the last matching ("Cannon: cannon-a, cannon-b"). */
+  pictureTies: string[] = [];
+
+  /** The picture this card fits best among the game's faces (its back left out). */
+  private pictureMatch(card: DeckCard): PictureMatch {
+    const ids = Object.keys(this.pictures.items).filter(id => id !== this.pictures.back);
+    return pictureFor(this.pictureCard(card), ids);
+  }
+
+  /**
+   * What a card tells a picture: its name, and its other values in words (rank and suit names, and every card
+   * variable as the Card values table shows it; until that is loaded, the name alone).
+   */
+  private pictureCard(card: DeckCard): PictureCard {
+    const values: string[] = [];
+    for (const [column, id] of [[this.columns.rank, card.value], [this.columns.suit, card.suit]] as const)
+      if (!column.off) values.push(column.options.find(o => o.id === id)?.name ?? '');
+    const index = this.deck.indexOf(card);
+    const row = this.cardTable.rows.find(r => r.index === index);
+    if (row) values.push(...Object.values(row.values));
+    return {name: cardNameOf(card, this.columns), ownName: !!card.name?.trim(), values: values.filter(v => v)};
   }
 
   /**
@@ -687,18 +728,19 @@ export class EditDeckComponent implements OnChanges {
   private namePicturesLikeTheirCards(): Map<string, string> {
     const renamed = new Map<string, string>();
     const shownOn = new Map<string, Set<string>>();
-    const cardNames = new Set<string>();
+    const found = new Map<string, boolean>(); // the matcher puts it on every card that shows it
     for (const card of this.deck) {
       const name = pictureSlug(cardNameOf(card, this.columns));
-      cardNames.add(pictureWords(name));
       if (!card.face?.startsWith('pic:')) continue;
       const id = card.face.slice(4);
       if (!shownOn.has(id)) shownOn.set(id, new Set());
       shownOn.get(id)!.add(name);
+      found.set(id, (found.get(id) ?? true) && this.pictureMatch(card).id === id);
     }
     for (const [id, names] of shownOn) {
       const [name] = names;
-      if (names.size !== 1 || !name || cardNames.has(pictureWords(id))) continue;
+      // A picture its cards find as it is ("recruit" on Recruit $1 ⚔1 ♥2) keeps the name the creator gave it
+      if (names.size !== 1 || !name || found.get(id)) continue;
       if (!this.pictures.items[id] || this.pictures.items[name]) continue;
       this.pictures.items[name] = this.pictures.items[id];
       delete this.pictures.items[id];
@@ -713,7 +755,8 @@ export class EditDeckComponent implements OnChanges {
   matchAllPictures() {
     const matched = this.matchPictures(Object.keys(this.pictures.items));
     this.pictureProblems = [];
-    this.pictureNote = `${matched} ${matched === 1 ? 'card has' : 'cards have'} a picture named like ${matched === 1 ? 'it' : 'them'}.`;
+    this.pictureNote = `${matched} ${matched === 1 ? 'card has' : 'cards have'} a picture named like ${matched === 1 ? 'it' : 'them'}.` +
+      this.tiesNote();
     this.emit();
   }
 
@@ -825,10 +868,10 @@ export class EditDeckComponent implements OnChanges {
     if (this.isOtherPicture(current))
       options.push({choice: current, label: 'Kept', hint: this.pictureLabel(current), card: view(current)});
     const ids = Object.keys(this.pictures.items);
-    const own = pictureNamedLike(name, ids);
+    const own = this.pictureMatch(card).id;
     ids.sort((a, b) => Number(b === own) - Number(a === own) || a.localeCompare(b, undefined, {numeric: true}));
     for (const id of ids)
-      options.push({choice: 'pic:' + id, label: id, hint: id === own ? `${id}: the picture named like this card` : id, card: view('pic:' + id)});
+      options.push({choice: 'pic:' + id, label: id, hint: id === own ? `${id}: the picture that fits this card` : id, card: view('pic:' + id)});
     if (this.showStandardPictures) {
       // Every standard card's picture: a card may show any of them, drawn in each player's own face style
       const offered = new Set(options.map(o => o.choice === 'standard' ? standardFace(card.value, card.suit) : o.choice));
@@ -866,6 +909,69 @@ export class EditDeckComponent implements OnChanges {
 
   pin(card: DeckCard, variable: VariableDefinition): string {
     return card.values?.[variable.id] ?? '';
+  }
+
+  // ---- a card's own values (v0.48, the PO's deck page notes)
+
+  /** Choice and Yes / No values are picked on a card, never typed: a card's own value is one of its answers. */
+  isPicked(variable: VariableDefinition | undefined): boolean {
+    return variable?.type === VariableTypeEnum.Enum || variable?.type === VariableTypeEnum.Boolean;
+  }
+
+  variableOf(id: number): VariableDefinition | undefined {
+    return this.cardVariables.find(v => v.id === id);
+  }
+
+  /** The answers a card may pick, and a value typed before (a formula, an old spelling) so it is not lost. */
+  pickOptions(variable: VariableDefinition, pinned = ''): string[] {
+    const answers = variable.type === VariableTypeEnum.Boolean ? ['Yes', 'No']
+      : (variable.options ?? []).map(o => o.name.trim()).filter(n => n);
+    const typed = this.pickValue(pinned, variable);
+    return typed && !answers.includes(typed) ? [...answers, typed] : answers;
+  }
+
+  /** A pin as its answer reads ("true" is Yes, "fire" is Fire); '' for none. */
+  pickValue(pinned: string, variable: VariableDefinition): string {
+    const text = (pinned ?? '').trim();
+    if (!text) return '';
+    if (variable.type === VariableTypeEnum.Boolean) {
+      if (['yes', 'true', '1', 'on'].includes(text.toLowerCase())) return 'Yes';
+      if (['no', 'false', '0', 'off'].includes(text.toLowerCase())) return 'No';
+      return text;
+    }
+    return (variable.options ?? []).find(o => o.name.trim().toLowerCase() === text.toLowerCase())?.name.trim() ?? text;
+  }
+
+  /** A card's own value that is none of its answers (written before, or by hand in the JSON), else ''. */
+  notAnAnswer(card: DeckCard, variable: VariableDefinition): string {
+    const typed = this.pickValue(this.pin(card, variable), variable);
+    return typed && !this.pickOptions(variable).includes(typed) ? typed : '';
+  }
+
+  /** The value a card gets from the shared value (its variable's formula and exceptions), as the table shows it. */
+  shared(card: DeckCard, variable: VariableDefinition): string {
+    if (this.pin(card, variable)) return '';
+    const index = this.deck.indexOf(card);
+    return this.cardTable.rows.find(r => r.index === index)?.values[variable.id] ?? '';
+  }
+
+  /**
+   * What is wrong with a value, said at its box. A card's own value (card given): its whole-number check while
+   * typing, then the Card values problem about it. The shared value (no card): the problem the variable's
+   * formula or exceptions gave.
+   */
+  valueProblem(variable: VariableDefinition | undefined, card?: DeckCard, typing?: string): string {
+    if (!variable) return '';
+    const text = (typing ?? (card ? this.pin(card, variable) : '')).trim();
+    if (card && text && variable.type === VariableTypeEnum.Number && !/^-?\d+$/.test(text) && !/[\[\]()+\-*\/<>=]/.test(text))
+      return `"${text}" is not a whole number or a formula (e.g. 3, or [Strength] * 2).`;
+    const pins = new Set(this.deck.map(c => this.pin(c, variable).trim()).filter(p => p));
+    const about = this.cardTable.problems.find(p => p.startsWith(`Card variable "${variable.name}"`));
+    if (!about) return '';
+    // Whose problem: a value typed on a card names it in quotes; otherwise the shared value failed
+    const typed = [...pins].some(pin => about.includes(`"${pin}"`));
+    if (!card) return typed ? '' : about;
+    return text && about.includes(`"${text}"`) && about.includes(` for the ${cardNameOf(card, this.columns)}:`) ? about : '';
   }
 
   /** Types a value for one card (pins it); an empty value lets the variable's formula decide again. */

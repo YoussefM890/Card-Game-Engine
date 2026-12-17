@@ -540,6 +540,21 @@ The same `"changes"` form, without `"variantName"`, is how you change a game tha
 (its rules carry an `"id"`): `{ "changes": { "rules": [{ "id": 6, "description": "..." }] } }`. Never send such a
 game back whole.
 
+**Renaming and copying** (a game from the builder). To give a variable, function, table, column, choice, player or
+side another name, or to copy a variable or function, never rewrite the places that use it yourself. Send a
+` ```commands ` list first and stop; the engine renames it in every formula and setting (and in the game's other
+ways to play), then sends CURRENT GAME again with the new names:
+
+```commands
+[{"do": "rename", "kind": "variable", "from": "Bid", "to": "Contract"},
+ {"do": "rename", "kind": "choice", "of": "Phase", "from": "Bidding", "to": "Calling"},
+ {"do": "rename", "kind": "column", "of": "Seats", "from": "Hand", "to": "Cards"},
+ {"do": "duplicate", "kind": "function", "from": "points", "to": "points_2"}]
+```
+
+`"of"` is a column's table or a choice's variable. A function's name is one word. Board commands and these may
+share the one list. Then write only the changes still left, with the new names.
+
 ## 2.10 Tables: write a rule once for every seat
 
 When every seat has the same things (a hand, a spot on the table, a pile of won cards), **do not write one rule,

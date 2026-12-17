@@ -10,11 +10,12 @@
       </div>
       <div class="teams-list">
         @for (team of teamsArray.controls; track team; let t = $index) {
-          <div class="team-item" [formGroupName]="t">
+          <div class="team-item" [formGroupName]="t" [attr.data-focus]="'team:' + t">
             <mat-form-field appearance="fill" class="team-name">
               <mat-label>Team name</mat-label>
               <input formControlName="name" matInput>
             </mat-form-field>
+            <app-used-in kind="team" [thingId]="team.value.id"></app-used-in>
             <button (click)="removeTeam(t)" color="warn" mat-icon-button [attr.aria-label]="'Remove ' + team.value.name">
               <mat-icon>delete</mat-icon>
             </button>
@@ -38,6 +39,7 @@
           <mat-label>Role</mat-label>
           <input [formControl]="element.get('role')" matInput>
         </mat-form-field>
+        <app-used-in kind="player" [thingId]="element.value.id"></app-used-in>
       </td>
     </ng-container>
 
@@ -90,7 +92,7 @@
     </ng-container>
 
     <tr *matHeaderRowDef="displayedColumns" mat-header-row></tr>
-    <tr *matRowDef="let row; columns: displayedColumns" mat-row></tr>
+    <tr *matRowDef="let row; columns: displayedColumns; let r = index" mat-row [attr.data-focus]="'player:' + r"></tr>
   </table>
   </div>
   <div class="w-100 d-flex justify-content-between">

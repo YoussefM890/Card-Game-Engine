@@ -12,6 +12,9 @@ import {
 } from '../../_reusable-components/parameter/positions-selector-modal/positions-selector-modal.component';
 import {FormulaInkDirective} from '../../shared/directives/formula-ink.directive';
 import {FormulaTextComponent} from '../../shared/components/formula-text/formula-text.component';
+import {UsedInComponent} from '../../shared/components/used-in/used-in.component';
+import {NameUsesService} from '../../shared/services/name-uses.service';
+import {NameChange} from '../../shared/services/game-variants.service';
 import {VariableDefinition, VariableScopeEnum, VariableTypeEnum} from '../namespace/classes/variable';
 import {CardColumnSettings, COLUMN_KEYS, resolveColumns} from '../namespace/classes/card-columns';
 import {
@@ -35,7 +38,8 @@ export interface EditTablesData {
 /** What the page closes with: the tables, and the tables that got another name (their "for each row" follows). */
 export interface EditTablesResult {
   tables: GameTable[];
-  renamed: { from: string, to: string }[];
+  /** Tables and columns that got another name (v0.48: columns first): every formula that names them follows. */
+  renamed: NameChange[];
 }
 
 /** How one cell is edited: typed, picked from a list, picked on the board. */
@@ -55,7 +59,7 @@ interface Choice {
   selector: 'app-edit-tables',
   imports: [
     NgTemplateOutlet, MatIcon, MatTooltip, MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger, MatSelect, MatOption, MatCheckbox,
-    DialogHeaderComponent, FormulaInkDirective, FormulaTextComponent,
+    DialogHeaderComponent, FormulaInkDirective, FormulaTextComponent, UsedInComponent,
   ],
   templateUrl: './edit-tables.component.html',
   styleUrl: './edit-tables.component.scss',
@@ -70,6 +74,18 @@ export class EditTablesComponent {
   readonly settings: { tables: GameTable[] };
   /** The name each table came with (a table made here has none). */
   private readonly cameAs = new Map<GameTable, string>();
+  /** The name each column had when the page opened. */
+  private readonly columnCameAs = new Map<TableColumn, string>();
+  private readonly uses = inject(NameUsesService);
+
+  /** The names a table and a column had when the page opened (their uses are listed under them until Apply). */
+  tableAtOpen(table: GameTable): string | undefined {
+    return this.cameAs.get(table)?.trim() || undefined;
+  }
+
+  columnAtOpen(column: TableColumn): string | undefined {
+    return this.columnCameAs.get(column) || undefined;
+  }
   /** The page is narrow (a phone upright): a row is shown as a card. */
   readonly narrow = signal(false);
   /** The table that is open (the others show one line). */
@@ -92,8 +108,11 @@ export class EditTablesComponent {
       table.columns ??= [];
       table.rows ??= [];
       this.cameAs.set(table, table.name ?? '');
+      for (const column of table.columns) this.columnCameAs.set(column, (column.name ?? '').trim());
     }
-    this.opened = this.settings.tables[0] ?? null;
+    // A jump here opens its table
+    const focus = /^table:(\d+)$/.exec(this.uses.focus()?.key ?? '');
+    this.opened = (focus ? this.settings.tables[Number(focus[1])] : null) ?? this.settings.tables[0] ?? null;
 
     const host: HTMLElement = inject(ElementRef).nativeElement;
     const zone = inject(NgZone);
@@ -149,8 +168,8 @@ export class EditTablesComponent {
   }
 
   removeTable(table: GameTable) {
-    const used = usesText(this.usesOf(table));
-    if (!confirm(`Remove the table "${table.name}"?` + (used ? ` It is used for each row by ${used}: those will stop working.` : ''))) return;
+    const name = this.tableAtOpen(table);
+    if (name ? !this.uses.confirmRemove({kind: 'table', name}, `The table "${name}"`) : !confirm(`Remove the table "${table.name}"?`)) return;
     this.tables.splice(this.tables.indexOf(table), 1);
     if (this.opened === table) this.opened = this.tables[0] ?? null;
     this.column = null;
@@ -241,6 +260,8 @@ export class EditTablesComponent {
   }
 
   removeColumn(table: GameTable, column: TableColumn) {
+    const name = this.columnAtOpen(column);
+    if (name && !this.uses.confirmRemove({kind: 'column', name, of: this.tableAtOpen(table)}, `The column "${name}"`)) return;
     for (const row of table.rows) delete row[rowKey(row, column.name)];
     if (this.keyColumn(table) === column) table.key = null;
     table.columns.splice(table.columns.indexOf(column), 1);
@@ -502,15 +523,21 @@ export class EditTablesComponent {
   // ---- apply ----
 
   save() {
-    const renamed: { from: string, to: string }[] = [];
+    const columns: NameChange[] = [];
+    const tables: NameChange[] = [];
     for (const table of this.tables) {
       table.name = (table.name ?? '').trim();
       for (const column of table.columns) column.name = (column.name ?? '').trim();
       if (!table.key) delete table.key;
       const from = (this.cameAs.get(table) ?? '').trim();
-      if (from && table.name && from.toLowerCase() !== table.name.toLowerCase()) renamed.push({from, to: table.name});
+      // A column is found under its table's name as it was: columns are renamed before tables
+      for (const column of table.columns) {
+        const was = this.columnCameAs.get(column);
+        if (from && was && column.name && was !== column.name) columns.push({kind: 'column', from: was, to: column.name, of: from});
+      }
+      if (from && table.name && from !== table.name) tables.push({kind: 'table', from, to: table.name});
     }
-    this.dialogRef.close({tables: JSON.parse(JSON.stringify(this.tables)), renamed});
+    this.dialogRef.close({tables: JSON.parse(JSON.stringify(this.tables)), renamed: [...columns, ...tables]});
   }
 }
 

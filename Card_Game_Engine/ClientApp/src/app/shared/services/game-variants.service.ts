@@ -19,6 +19,42 @@ export interface CellMoveResult {
   places: Record<number, number>;
 }
 
+/** One place a named thing is used (v0.48): in words, and where it is in the game file (a JSON pointer). */
+export interface NamePlace {
+  where: string;
+  pointer: string;
+}
+
+/**
+ * A named thing of the game (POST api/names/uses): kind is variable, function, table, column, choice, player,
+ * team, button or cell; of is a column's table or a choice's variable.
+ */
+export interface NamedThing {
+  kind: string;
+  name: string;
+  of?: string | null;
+  id?: number | null;
+  places: NamePlace[];
+  /** Where it is defined in the game file ("/variables/3"): where "go to definition" goes. */
+  at?: string;
+}
+
+/** A rename: the thing of that kind named from takes the name to (of: a column's table, a choice's variable). */
+export interface NameChange {
+  kind: string;
+  from: string;
+  to: string;
+  of?: string | null;
+}
+
+/** What a rename or a duplicate gave (game null: nothing was changed, problems say why). */
+export interface NameChangeResult {
+  game: any | null;
+  problems: string[];
+  unsure: string[];
+  changed: number;
+}
+
 const VARIANT_KEYS = ['variants', 'variantsLabel', 'baseName'];
 
 function without(game: any, keys: string[]): any {
@@ -265,6 +301,45 @@ export class GameVariantsService {
   /** Where each cell is named (POST api/cells/uses), by cell number. */
   async cellUses(form: FormGroup): Promise<Record<number, string[]>> {
     return await this.post('cells/uses', this.shown(form)) ?? {};
+  }
+
+  // ---- Named things (v0.48): where each is used, renaming one everywhere, duplicating one
+
+  /** Every named thing of the game shown, with the places that use it (POST api/names/uses). Null: not reached. */
+  async nameUses(form: FormGroup): Promise<NamedThing[] | null> {
+    return await this.post('names/uses', this.shown(form));
+  }
+
+  /**
+   * Gives things new names and every formula that names them follows (POST api/names/rename), one after the
+   * other, then loads the game. The game itself with variants goes whole, so its ways to play follow too.
+   */
+  async renameNames(form: FormGroup, changes: NameChange[]): Promise<NameChangeResult> {
+    return this.changeNames(form, changes.map(c => ({path: 'names/rename', ...c})));
+  }
+
+  /** Adds a copy of a variable or function right after it (POST api/names/duplicate) and loads the game. */
+  async duplicate(form: FormGroup, kind: string, from: string, to: string): Promise<NameChangeResult> {
+    return this.changeNames(form, [{path: 'names/duplicate', kind, from, to}]);
+  }
+
+  private async changeNames(form: FormGroup, steps: (NameChange & { path: string })[]): Promise<NameChangeResult> {
+    const whole = this.editing() === '' && this.list(form).length > 0;
+    let game = whole ? await this.file(form) : this.shown(form);
+    const unsure: string[] = [];
+    let changed = 0;
+    for (const {path, ...change} of steps) {
+      const result: NameChangeResult | null = await this.post(path, {game, ...change});
+      if (!result) return {game: null, problems: ['The server could not be reached, so nothing was changed.'], unsure: [], changed: 0};
+      if (!result.game) return result;
+      game = result.game;
+      unsure.push(...(result.unsure ?? []));
+      changed += result.changed ?? 0;
+    }
+    if (steps.length === 0) return {game, problems: [], unsure, changed};
+    this.load(form, game, true);
+    if (whole && Array.isArray(game.variants)) form.get('variants')!.setValue(game.variants);
+    return {game, problems: [], unsure, changed};
   }
 
   // ---- inside

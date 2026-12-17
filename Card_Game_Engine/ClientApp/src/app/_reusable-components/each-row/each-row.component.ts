@@ -4,6 +4,9 @@ import {MatIcon} from '@angular/material/icon';
 import {MatTooltip} from '@angular/material/tooltip';
 import {SignalRService} from '../../shared/services/signalr.service';
 import {cellText} from '../../create-game/namespace/classes/game-table';
+import {NameUsesService} from '../../shared/services/name-uses.service';
+import {GoToNameDirective} from '../../shared/directives/go-to-name.directive';
+import {NamedThing} from '../../shared/services/game-variants.service';
 
 /**
  * "For each row of <table>" (v0.45) on a rule, a step, a player action, a permission line or a test: written once,
@@ -12,7 +15,7 @@ import {cellText} from '../../create-game/namespace/classes/game-table';
  */
 @Component({
   selector: 'app-each-row',
-  imports: [MatIcon, MatTooltip],
+  imports: [MatIcon, MatTooltip, GoToNameDirective],
   template: `
     @if (note()) {
       @if (current) {
@@ -30,7 +33,7 @@ import {cellText} from '../../create-game/namespace/classes/game-table';
         </p>
       }
     } @else if (names.length || current) {
-      <label [class.on]="!!current" [class.quiet]="quiet() && !current" class="each-row"
+      <label [class.on]="!!current" [class.quiet]="quiet() && !current" class="each-row" [appGoToName]="tableThing"
              matTooltip="Repeat this for every row of a table. Written once, it works as if you had written it once per row (once per seat), each time with that row's hand, spot and so on.">
         <mat-icon>table_rows</mat-icon>
         <select (change)="pick($any($event.target).value)" aria-label="For each row of a table">
@@ -42,6 +45,12 @@ import {cellText} from '../../create-game/namespace/classes/game-table';
             <option [value]="current" selected>For each row of {{ current }} (no such table)</option>
           }
         </select>
+        @if (tableThing; as thing) {
+          <!-- Go to the table (a middle click or Ctrl+click on the box too); Back returns here -->
+          <button (click)="goTo($event, thing)" [attr.aria-label]="'Go to the table ' + thing.name"
+                  [matTooltip]="'Go to the table ' + thing.name + ' (or a middle click / Ctrl+click on the box)'"
+                  class="each-go" type="button"><mat-icon>north_east</mat-icon></button>
+        }
       </label>
     }
   `,
@@ -72,6 +81,27 @@ import {cellText} from '../../create-game/namespace/classes/game-table';
       strong, code {
         color: var(--text);
       }
+    }
+
+    .each-go {
+      display: inline-grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+
+      &:hover, &:focus-visible { background: rgba(127, 127, 127, .15); }
+
+      mat-icon { width: 14px; height: 14px; font-size: 14px; }
+    }
+
+    @media (pointer: coarse) {
+      .each-go { width: 32px; height: 32px; }
     }
 
     .each-row {
@@ -131,6 +161,19 @@ import {cellText} from '../../create-game/namespace/classes/game-table';
 })
 export class EachRowComponent {
   private signalr = inject(SignalRService);
+  private uses = inject(NameUsesService);
+
+  /** The chosen table as the game knows it (v0.48): where its ↗ and a middle click go. */
+  get tableThing(): NamedThing | undefined {
+    return this.current && this.known ? this.uses.find({kind: 'table', name: this.current}) : undefined;
+  }
+
+  goTo(event: Event, thing: NamedThing) {
+    event.preventDefault();
+    event.stopPropagation();
+    const from = (event.target as HTMLElement).closest('[data-focus]')?.getAttribute('data-focus') ?? undefined;
+    this.uses.goToDefinition(thing, from?.startsWith('/') ? from : undefined);
+  }
 
   /** The part's form: its "each" control is made, set and removed here. */
   readonly group = input<FormGroup | null>(null);

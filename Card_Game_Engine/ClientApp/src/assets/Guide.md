@@ -219,10 +219,10 @@ A deck is a whole set of cards for any game: the cards, their choices (ranks, su
 
 A card's picture has nothing to do with its values. Standard cards (Ace to King, the Joker) come with their pictures; a card without a picture shows its name.
 
-- **Add pictures**: SVG, PNG or JPG files, many at once. A file named like a card goes on that card by itself (`crimson-7.svg` on every card named Crimson 7); the words may be in another order or joined differently (`7_Crimson.png`, `Queen-Spades.png` for Queen of Spades), but must be spelled the same. A file named `back` becomes the back of every card of the game. Photos are made smaller when you add them. `Match to cards by name` puts every picture on the cards named like it again.
+- **Add pictures**: SVG, PNG or JPG files, many at once. A file goes on the cards it names by itself. Every word of the file's name must be found on the card: in its name (that counts most) or in its other values (rank, suit, Color, a card value such as the Ability "Cavalry"), with at least one word in the name when the card has a name of its own. The card may have more words than the file: `recruit.svg` goes on a card named Recruit $1 ⚔1 ♥2, a lone `crimson.svg` on every Crimson card, while `crimson-1.svg` never goes on Crimson 7. The words may be in another order or joined differently (`7_Crimson.png`, `Queen-Spades.png` for Queen of Spades), but must be spelled the same (no plurals). A file named exactly like the card fits best; otherwise the one that says the most about the card, then the one that leaves fewer words of its name unsaid. Two that fit equally well go on no card: the note under the buttons names them, and you pick by hand. A file named `back` becomes the back of every card of the game. Photos are made smaller when you add them. `Match to cards by name` puts every picture on the cards named like it again.
 - **From the app**: the card pictures that come with the app, in sets and groups (today the Colour deck's 55 and the Chkobba cards: 40 faces in a Tunisian look and their back). Click single pictures, `Select all` of a group or `Select the whole set`; they join your pictures like uploaded ones and take no room in the game.
 - **Standard cards** (in a card's Picture box): also offers the picture of every standard card, so any card can show the Queen of Spades. Standard pictures follow each player's own face style; your own pictures look the same for everyone.
-- **A card you add later** finds its picture by itself: the one the cards like it already show, else the picture named like it. So a new Crimson 7 isn't a blank card when Crimson 7 already has a picture.
+- **A card you add later** finds its picture by itself: the one the cards like it already show, else the picture that fits it best. So a new Crimson 7 isn't a blank card when Crimson 7 already has a picture.
 - **One card**: click a card. Under `Picture` every picture it can show is drawn on the card: click one (`None` shows the name; type in `Find a picture` when there are many). Only this card changes. `Upload its picture` adds a new file and puts it on every card of the same name.
 - **A file called anything** (`IMG_2041.png`): put it on a card this way and it is called like that card from then on, so cards of that name added later get it too. It keeps its own name while cards with different names show it. Renaming a card or a choice (Crimson to Red) takes the picture's name along.
 - **Fit, Fill or Stretch**: what happens when a picture doesn't have the card's shape (a card is 3 wide and 4 high). `Fit` shows the whole picture and fills the rest with a colour you choose, `Fill` covers the card and cuts off what sticks out, `Stretch` pulls the picture to the card's shape. The cards on the page show the result as you choose.
@@ -324,6 +324,20 @@ Since v0.47 a formula reads like a sentence: your variables are in brackets, and
 A function changes nothing in the game. It may ask other functions and itself (with `if` to stop), and it reads its inputs and the game's variables, not `me`, `here` or `this`: hand those in (`isPlus(this)`). The Checks page tries every function on a few sample values and says if one fails or never stops. **isSet** and **points** under the list are examples to start from.
 
 The sample game **Rummy 51 with its own functions** (Import page, v0.47) is the Library's Rummy 51 written with six functions: a tenth of its old size.
+
+### Where a Name Is Used: Go There, Rename, Duplicate
+
+Every named thing of the game (a variable and its choices, a function, a table and its columns, a player or side, a player action) shows where it is used.
+
+- **Used in N**: the chip next to its name opens the list of places in plain words (`Rule 2 (Deal): Set Variable: value`). Click a line to go there.
+- **Go to**: going to a place opens its page, unfolds its rule, scrolls to it and lights it up for a moment.
+- **From a formula to a name**: names of the game are coloured in formulas (also after a dot, like `this.Side`, your own functions and your choices), and the pointer turns into a hand over them. Put the caret on one and press **Go to <name>** under the field, or **Ctrl+click** or **middle click** it to go at once. A name picked from a list (a rule's variable, a choice, a player, "For each row of", "Visible to") has a small ↗ button, and Ctrl+click or a middle click on the box works too.
+- **Back**: every jump is a step in the browser's history. The browser's Back, Alt+Left, the mouse's back button or a phone's back gesture return to where you were, without reloading the builder.
+- **Removing** something that is used asks first and lists the places that use it.
+- **Renaming** a variable, choice, function, table, column, player or side renames it in every formula and every variant. A word that may mean something else too (a choice `None` that is also a card Color) is renamed and listed as "to look at".
+- **Duplicate** (Variables and Functions): the copy (`Bid 2`) is used nowhere yet.
+
+The sample game **Spades: where is each name used?** (Import page, v0.48) has names used in many places to try this on.
 
 ### Checking Your Game
 

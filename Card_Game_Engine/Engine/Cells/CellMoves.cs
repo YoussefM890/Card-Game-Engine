@@ -166,14 +166,18 @@ public static class CellMoves
     /// Where each cell is named, by cell number: "Rule 3 (Deal): Move Cards, To Positions". For showing how much
     /// hangs on a cell before it is removed.
     /// </summary>
-    public static Dictionary<int, List<string>> Uses(JsonObject game)
+    public static Dictionary<int, List<string>> Uses(JsonObject game) =>
+        UsesAt(game).ToDictionary(u => u.Key, u => u.Value.Select(p => p.Where).Distinct().ToList());
+
+    /// <summary>Where each cell is named, by cell number, in words and as a place in the game file (v0.48).</summary>
+    public static Dictionary<int, List<Names.NamePlace>> UsesAt(JsonObject game)
     {
-        var uses = new Dictionary<int, List<string>>();
+        var uses = new Dictionary<int, List<Names.NamePlace>>();
         Mentions? mentions = null;
         mentions = new Mentions((JsonObject)game.DeepClone(), id =>
         {
             if (!uses.TryGetValue(id, out var list)) uses[id] = list = new();
-            if (!list.Contains(mentions!.Where)) list.Add(mentions.Where);
+            if (!list.Any(p => p.Pointer == mentions!.Pointer)) list.Add(new Names.NamePlace(mentions!.Where, mentions.Pointer));
             return id;
         }, new(), new());
         mentions.Walk();
@@ -212,36 +216,25 @@ public static class CellMoves
     private static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
     /// <summary>
-    /// Every place a game names a cell, each given the number <c>newNumber</c> answers. New kinds of mention go
-    /// here and nowhere else: a rule setting says what it holds in its definition
-    /// (<see cref="ParameterDefinition.NamesCells"/>, <see cref="ParameterHoldsEnum"/>), a formula function in
-    /// Expression's Call.TakesCellAt.
+    /// Every place a game names a cell, each given the number <c>newNumber</c> answers. The places come from
+    /// <see cref="Names.GameWalker"/>; a formula function that takes a cell says so in Expression's Call.TakesCellAt.
     /// </summary>
-    private sealed class Mentions
+    private sealed class Mentions : Names.GameWalker
     {
-        private readonly JsonObject _game;
         private readonly Func<int, int> _newNumber;
         private readonly List<string> _problems, _unsure;
         private readonly FormulaCells _formulas;
-        private readonly Dictionary<int, VariableDefinition> _variables;
-        private readonly List<Tables.GameTable> _tables;
 
-        /// <summary>The place being read, in words.</summary>
-        public string Where { get; private set; } = "";
-
-        public Mentions(JsonObject game, Func<int, int> newNumber, List<string> problems, List<string> unsure)
+        public Mentions(JsonObject game, Func<int, int> newNumber, List<string> problems, List<string> unsure) : base(game)
         {
-            (_game, _newNumber, _problems, _unsure) = (game, newNumber, problems, unsure);
-            var variables = Read<List<VariableDefinition>>("variables") ?? new();
-            _variables = variables.GroupBy(v => v.Id).ToDictionary(g => g.Key, g => g.First());
-            var notCards = variables.Where(v => v.Scope != VariableScopeEnum.Card).Select(v => v.Name)
+            (_newNumber, _problems, _unsure) = (newNumber, problems, unsure);
+            var notCards = VariableList.Where(v => v.Scope != VariableScopeEnum.Card).Select(v => v.Name)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var cells = variables.Where(v => v.Type == VariableTypeEnum.Cell).Select(v => v.Name)
+            var cells = VariableList.Where(v => v.Type == VariableTypeEnum.Cell).Select(v => v.Name)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             // A table's column (v0.45): the number after its colon names a row ([Reward:3]), not a cell, unless
             // the table's rows are found by a cell; a column of cells stands where a cell goes, like a Cell variable
-            _tables = Read<List<Tables.GameTable>>("tables") ?? new();
-            foreach (var table in _tables)
+            foreach (var table in TableList)
             foreach (var column in table.Columns)
             foreach (var name in new[] { column.Name.Trim(), $"{table.Name.Trim()}.{column.Name.Trim()}" })
             {
@@ -251,168 +244,14 @@ public static class CellMoves
 
             _formulas = new FormulaCells
             {
-                Names = Expression.MultiWordNames(Read<List<Player>>("players") ?? new(), Read<List<Team>>("teams") ?? new(), variables),
+                Names = FormulaNames,
                 ReadsACard = name => !notCards.Contains(name),
                 HoldsACell = cells.Contains,
                 NewNumber = newNumber,
             };
         }
 
-        private T? Read<T>(string key) where T : class
-        {
-            try
-            {
-                return _game[key]?.Deserialize<T>(Options);
-            }
-            catch (JsonException)
-            {
-                return null; // the checker says what is wrong with it
-            }
-        }
-
-        public void Walk()
-        {
-            Where = "The deck's starting cell";
-            Number(_game, "startingPosition");
-
-            var rules = _game["rules"] as JsonArray ?? new JsonArray();
-            for (var i = 0; i < rules.Count; i++) Rule(rules[i] as JsonObject, (i + 1).ToString(CultureInfo.InvariantCulture));
-
-            foreach (var button in Objects(_game["manualTriggers"]))
-            {
-                var name = $"Button \"{Text(button["name"])}\"";
-                Where = $"{name}: Available when";
-                Formula(button, "availableWhen");
-                Where = $"{name}: Shown when";
-                Formula(button, "shownWhen");
-                Where = $"{name}: Ready when";
-                Formula(button, "readyWhen");
-                foreach (var (pick, index) in Objects(button["picks"]).Select((p, i) => (p, i)))
-                {
-                    Where = $"{name}: pick {index + 1}, From";
-                    Numbers(pick, "from");
-                    Where = $"{name}: pick {index + 1}, Which";
-                    Formula(pick, "which");
-                }
-            }
-
-            foreach (var (entry, index) in Objects((_game["permissions"] as JsonObject)?["entries"]).Select((e, i) => (e, i)))
-            {
-                var name = Text(entry["description"]) is { Length: > 0 } description ? $"Permission \"{description}\"" : $"Permission {index + 1}";
-                Where = $"{name}: cells";
-                Numbers(entry, "cells");
-                Where = $"{name}: When";
-                Formula(entry, "when");
-            }
-
-            foreach (var variable in Objects(_game["variables"]))
-            {
-                var name = $"Variable \"{Text(variable["name"])}\"";
-                Where = $"{name}: starting value";
-                if (_variables.GetValueOrDefault(Int(variable["id"]) ?? int.MinValue)?.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell)
-                    Cells(variable, "initialValue");
-                else
-                    Formula(variable, "initialValue");
-                foreach (var exception in Objects(variable["exceptions"]))
-                {
-                    Where = $"{name}: exception";
-                    Formula(exception, "when");
-                    Formula(exception, "value");
-                }
-            }
-
-            foreach (var (test, index) in Objects(_game["tests"]).Select((t, i) => (t, i)))
-            {
-                Where = Text(test["name"]) is { Length: > 0 } name ? $"Test \"{name}\"" : $"Test {index + 1}";
-                Formula(test, "formula");
-            }
-
-            // A game's own functions (v0.47): their formula and their worked-out names may name cells (cell(49))
-            foreach (var function in Objects(_game["functions"]))
-            {
-                var name = $"Function \"{Text(function["name"])}\"";
-                Where = name;
-                Formula(function, "formula");
-                foreach (var with in Objects(function["with"]))
-                {
-                    Where = $"{name}: \"{Text(with["name"])}\"";
-                    Formula(with, "formula");
-                }
-            }
-
-            // Tables (v0.45): a column of cells holds cell numbers; any cell may hold a formula that names one
-            foreach (var table in Objects(_game["tables"]))
-            {
-                var read = _tables.FirstOrDefault(t => string.Equals(t.Name, Text(table["name"]), StringComparison.OrdinalIgnoreCase));
-                if (read == null) continue;
-                foreach (var column in Objects(table["columns"]))
-                {
-                    if (read.Column(Text(column["name"])) is not { } kind) continue;
-                    Where = $"Table \"{read.Name}\": column {kind.Name}";
-                    Cell(column, "formula", kind);
-                }
-
-                foreach (var (row, index) in Objects(table["rows"]).Select((r, i) => (r, i)))
-                foreach (var (key, _) in row.ToList())
-                {
-                    if (read.Column(key) is not { } kind) continue;
-                    Where = $"Table \"{read.Name}\": row {index + 1}, {kind.Name}";
-                    Cell(row, key, kind);
-                }
-            }
-        }
-
-        /// <summary>One cell of a table (or a column's formula), read as its column's type says.</summary>
-        private void Cell(JsonObject holder, string key, Tables.TableColumn column)
-        {
-            if (column.Kind is Tables.ColumnTypeEnum.Cell or Tables.ColumnTypeEnum.Cells)
-            {
-                if (holder[key] is JsonArray) Numbers(holder, key);
-                else Cells(holder, key);
-            }
-            else if (column.Kind == Tables.ColumnTypeEnum.Text) Message(holder, key);
-            else Formula(holder, key);
-        }
-
-        private void Rule(JsonObject? rule, string number)
-        {
-            if (rule == null) return;
-            var name = Text(rule["description"]) is { Length: > 0 } description ? $"Rule {number} ({description})" : $"Rule {number}";
-            foreach (var trigger in Objects(rule["triggers"]))
-                Element(name, trigger, EngineRegistry.GetTrigger(Int(trigger["id"]) ?? -1)?.Definition);
-            foreach (var action in Objects(rule["actions"]))
-                Element(name, action, EngineRegistry.GetAction(Int(action["id"]) ?? -1)?.Definition);
-            var inner = rule["rules"] as JsonArray ?? new JsonArray();
-            for (var i = 0; i < inner.Count; i++) Rule(inner[i] as JsonObject, $"{number}.{i + 1}");
-        }
-
-        private void Element(string rule, JsonObject element, ElementDefinition? definition)
-        {
-            if (definition == null) return;
-            var settings = Objects(element["parameters"]).ToList();
-            foreach (var setting in settings)
-            {
-                if (definition.Parameters.FirstOrDefault(p => p.Id == Int(setting["id"])) is not { } parameter) continue;
-                Where = $"{rule}: {definition.Display}, {parameter.Display}";
-
-                // The value of a Cards or Cell variable is a cells setting (Set Variable, the Variable trigger, Ask)
-                var variable = parameter.Type == ParameterTypeEnum.VariableValue && parameter.DependsOn is { } dependsOn
-                    ? settings.FirstOrDefault(s => Int(s["id"]) == dependsOn)?["value"]
-                    : null;
-                var variableId = Int(variable) ?? (int.TryParse(Text(variable), out var parsed) ? parsed : int.MinValue);
-
-                if (parameter.NamesCells || _variables.GetValueOrDefault(variableId)?.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell)
-                    Cells(setting, "value");
-                else if (parameter.Holds == ParameterHoldsEnum.Message)
-                    Message(setting, "value");
-                else if (parameter.Type is ParameterTypeEnum.Text or ParameterTypeEnum.Formula or ParameterTypeEnum.VariableValue)
-                    Formula(setting, "value");
-            }
-        }
-
         // ---- the kinds of value
-
-        private static IEnumerable<JsonObject> Objects(JsonNode? list) => (list as JsonArray ?? new JsonArray()).OfType<JsonObject>();
 
         private int Moved(int cell)
         {
@@ -428,13 +267,13 @@ public static class CellMoves
         }
 
         /// <summary>One cell, as a number.</summary>
-        private void Number(JsonObject holder, string key)
+        protected override void Number(JsonObject holder, string key)
         {
             if (Int(holder[key]) is { } cell) holder[key] = Moved(cell);
         }
 
         /// <summary>A list of cells, as numbers.</summary>
-        private void Numbers(JsonObject holder, string key)
+        protected override void Numbers(JsonObject holder, string key)
         {
             if (holder[key] is not JsonArray list) return;
             for (var i = 0; i < list.Count; i++)
@@ -451,7 +290,7 @@ public static class CellMoves
         }
 
         /// <summary>A cells setting: numbers, or formulas that give a cell, with commas between ("23, 2", "[Taken]").</summary>
-        private void Cells(JsonObject holder, string key)
+        protected override void Cells(JsonObject holder, string key)
         {
             if (Int(holder[key]) is { } single)
             {
@@ -483,13 +322,13 @@ public static class CellMoves
         }
 
         /// <summary>A formula, or a plain value that names no cell (a count, a name).</summary>
-        private void Formula(JsonObject holder, string key)
+        protected override void Formula(JsonObject holder, string key)
         {
             if (Text(holder[key]) is { } text && Expression.LooksLikeFormula(text)) holder[key] = InFormula(text, isCell: false);
         }
 
         /// <summary>A text whose {...} parts are formulas.</summary>
-        private void Message(JsonObject holder, string key)
+        protected override void Message(JsonObject holder, string key)
         {
             if (Text(holder[key]) is not { } text || !text.Contains('{')) return;
             holder[key] = System.Text.RegularExpressions.Regex.Replace(text, @"\{([^{}]*)\}",

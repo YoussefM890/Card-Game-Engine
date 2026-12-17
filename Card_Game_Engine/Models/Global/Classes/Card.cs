@@ -18,11 +18,13 @@ public class Card
     }
 
     /// <summary>
-    /// The picture of a standard card: "std:12:4" is the Queen of Spades. Empty when the value or the suit is one
-    /// of a game's own (no standard picture exists): the card then shows its name.
+    /// The picture of a standard card: "std:12:4" is the Queen of Spades. Empty when the card is not a real
+    /// standard one (Ace to King of the four suits, or a Joker): a value or suit of a game's own, or an Ace of no
+    /// suit (what a game with Rank and Suit off keeps under its cards). The card then shows its name.
     /// </summary>
     public static string StandardFace(int value, int suit) =>
-        value is >= 1 and <= 14 && suit is >= 1 and <= 5 ? $"std:{value}:{suit}" : "";
+        (value is >= 1 and <= 13 && suit is >= 1 and <= 4) || (value == 14 && suit is >= 1 and <= 5)
+            ? $"std:{value}:{suit}" : "";
 
     public int Id { get; set; }
 

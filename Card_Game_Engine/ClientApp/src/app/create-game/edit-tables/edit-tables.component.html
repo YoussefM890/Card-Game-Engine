@@ -30,8 +30,8 @@
     </div>
   }
 
-  @for (table of tables; track table) {
-    <section [class.full]="full === table && opened === table && !narrow()" [class.shut]="opened !== table" class="table-card">
+  @for (table of tables; track table; let t = $index) {
+    <section [attr.data-focus]="'table:' + t" [class.full]="full === table && opened === table && !narrow()" [class.shut]="opened !== table" class="table-card">
       <header class="table-head">
         <button (click)="toggle(table)" [attr.aria-expanded]="opened === table"
                 [attr.aria-label]="opened === table ? 'Fold table' : 'Open table'" class="mini" type="button">
@@ -48,6 +48,7 @@
             for each row: {{ used }}
           }
         </span>
+        <app-used-in kind="table" [name]="tableAtOpen(table)"></app-used-in>
         @if (opened === table) {
           @if (!narrow()) {
             <button (click)="addColumn(table)" class="pill" type="button"><mat-icon>add</mat-icon> Column</button>
@@ -278,6 +279,7 @@
       <span>Name</span>
       <input (change)="renameColumn(table, c, $any($event.target).value)" [value]="c.name" autocomplete="off" spellcheck="false" type="text">
     </label>
+    <app-used-in kind="column" [name]="columnAtOpen(c)" [of]="tableAtOpen(table)"></app-used-in>
     <label>
       <span>Holds</span>
       <select (change)="setType(table, c, $any($event.target).value)">

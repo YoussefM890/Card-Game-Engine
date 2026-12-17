@@ -57,9 +57,15 @@ export interface ManualTriggersResult {
 /** The two "New..." entries of a pick's Name list. */
 const NEW_CARDS = 'new-cards';
 const NEW_CELL = 'new-cell';
+import {UsedInComponent} from "../../shared/components/used-in/used-in.component";
+import {NameUsesService} from "../../shared/services/name-uses.service";
+import {GoToNameDirective} from "../../shared/directives/go-to-name.directive";
+import {MatTooltip} from "@angular/material/tooltip";
+import {NamedThing} from "../../shared/services/game-variants.service";
+
 @Component({
   selector: 'app-add-edit-button',
-  imports: [FormulaInkDirective, EachRowComponent,
+  imports: [UsedInComponent, FormulaInkDirective, GoToNameDirective, MatTooltip, EachRowComponent,
     MatTable,
     ReactiveFormsModule,
     MatFormField,
@@ -96,6 +102,32 @@ export class AddEditManualTriggerComponent implements OnInit {
   private dialogRef = inject<MatDialogRef<AddEditManualTriggerComponent>>(MatDialogRef);
   private signalrService = inject(SignalRService);
   private dialog = inject(MatDialog);
+  private uses = inject(NameUsesService);
+
+  /** The variable a pick fills, as the game knows it (v0.48): where its ↗ and a middle click go. */
+  pickedVariable(pick: AbstractControl): NamedThing | undefined {
+    const id = Number(pick.get('variable')?.value);
+    return Number.isInteger(id) && id > 0 ? this.uses.find({kind: 'variable', id}) : undefined;
+  }
+
+  /** The first player (or side) a button is shown to, as the game knows it: where its ↗ goes. */
+  visibleThing(row: AbstractControl): NamedThing | undefined {
+    const picked = row.get('visibleTo')?.value;
+    const first = Array.isArray(picked) ? picked[0] : picked;
+    if (first == null || first === '') return undefined;
+    if (typeof first === 'number' || /^-?\d+$/.test(String(first))) {
+      const player = this.players.find(p => String(p.id) === String(first));
+      return player ? this.uses.find({kind: 'player', name: player.role ?? String(player.id)}) : undefined;
+    }
+    const name = String(first).replace(/^\[|\]$/g, '');
+    return this.uses.find({kind: 'player', name}) ?? this.uses.find({kind: 'team', name});
+  }
+
+  goToPicked(event: Event, thing: NamedThing) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.uses.goToDefinition(thing);
+  }
 
   form: FormGroup;
   readonly maxTriggers = MAX_MANUAL_TRIGGERS;
@@ -338,6 +370,8 @@ export class AddEditManualTriggerComponent implements OnInit {
   }
 
   removeManualTrigger(index: number) {
+    const button = this.manualTriggersArray.at(index).value;
+    if (!this.uses.confirmRemove({kind: 'button', id: button.id}, `"${button.name}"`)) return;
     this.manualTriggersArray.removeAt(index);
     this.dataSource = [...this.manualTriggersArray.controls];
   }

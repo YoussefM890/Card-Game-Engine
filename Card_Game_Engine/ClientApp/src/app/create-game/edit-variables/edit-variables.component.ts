@@ -25,6 +25,9 @@ import {
 } from "../../_reusable-components/parameter/positions-selector-modal/positions-selector-modal.component";
 import {CdkDragDrop, DragDropModule} from "@angular/cdk/drag-drop";
 import {MatCheckbox} from "@angular/material/checkbox";
+import {UsedInComponent} from "../../shared/components/used-in/used-in.component";
+import {NameUsesService} from "../../shared/services/name-uses.service";
+import {copyName} from "../namespace/classes/name-changes";
 
 export interface EditVariablesData {
   /** The game, player and team variables (the ones that belong to each card are edited on the Deck page). */
@@ -48,13 +51,14 @@ export interface EditVariablesResult {
   selector: 'app-edit-variables',
   imports: [
     ReactiveFormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatError, MatHint, MatLabel, MatInput, MatSelect,
-    MatOption, MatTooltip, MatSuffix, DialogHeaderComponent, DragDropModule, MatCheckbox,
+    MatOption, MatTooltip, MatSuffix, DialogHeaderComponent, DragDropModule, MatCheckbox, UsedInComponent,
   ],
   templateUrl: './edit-variables.component.html',
   styleUrl: './edit-variables.component.scss'
 })
 export class EditVariablesComponent {
   data = inject<EditVariablesData>(MAT_DIALOG_DATA);
+  private uses = inject(NameUsesService);
   private fb = inject(FormBuilder);
   private dialogRef = inject<MatDialogRef<EditVariablesComponent, EditVariablesResult>>(MatDialogRef);
   private dialog = inject(MatDialog);
@@ -79,8 +83,11 @@ export class EditVariablesComponent {
 
     this.form = this.fb.group({variables: this.fb.array([])});
     for (const variable of this.data.variables) this.variablesArray.push(this.variableGroup(variable));
-    // A short list opens its first variable; a long one starts as an overview.
+    // A short list opens its first variable; a long one starts as an overview. A jump here opens its variable.
     if (this.variablesArray.length && this.variablesArray.length <= 8) this.opened = this.variablesArray.at(0);
+    const focus = this.uses.focus()?.key;
+    const focused = this.variablesArray.controls.find(v => focus === 'variable:' + v.value.id);
+    if (focused) this.opened = focused;
     for (const variable of this.variablesArray.controls) {
       const audiences = variable.get('visibility.audiences');
       this.lastAudiences.set(audiences, audiences.value ?? []);
@@ -204,8 +211,27 @@ export class EditVariablesComponent {
   }
 
   removeVariable(index: number) {
+    const variable = this.variablesArray.at(index).value as VariableDefinition;
+    if (!this.uses.confirmRemove({kind: 'variable', id: variable.id}, `[${this.cameAs(this.variablesArray.at(index)) || variable.name}]`)) return;
     if (this.opened === this.variablesArray.at(index)) this.opened = null;
     this.variablesArray.removeAt(index);
+  }
+
+  /** v0.48: a copy right after it, with the next free id and a name of its own ("Bid 2"), used nowhere yet. */
+  duplicateVariable(index: number) {
+    const value = JSON.parse(JSON.stringify(this.definitionOf(this.variablesArray.at(index)))) as VariableDefinition;
+    const ids = [...this.variablesArray.value.map((v: VariableDefinition) => v.id), ...(this.data.takenIds ?? [])];
+    value.id = Math.max(0, ...ids) + 1;
+    value.name = copyName(value.name, this.variablesArray.value.map((v: VariableDefinition) => v.name));
+    const group = this.variableGroup(value);
+    this.lastAudiences.set(group.get('visibility.audiences'), value.visibility?.audiences ?? []);
+    this.variablesArray.insert(index + 1, group);
+    this.opened = group;
+  }
+
+  /** The name a variable had when the page opened (its uses are listed under it until Apply). */
+  cameAs(variable: AbstractControl): string | undefined {
+    return this.data.variables.find(v => v.id === variable.value.id)?.name;
   }
 
   /** Cards and Cell variables always hold one value for the whole game: no "Belongs to" choice. */
@@ -274,6 +300,8 @@ export class EditVariablesComponent {
 
   removeOption(variable: AbstractControl, index: number) {
     const options = this.options(variable);
+    const option = options.at(index).value;
+    if (!this.uses.confirmRemove({kind: 'choice', id: option.id, of: this.cameAs(variable)}, `The choice "${option.name}"`)) return;
     const removedId = String(options.at(index).value.id);
     options.removeAt(index);
     if (variable.get('initialValue').value === removedId) {
@@ -333,32 +361,36 @@ export class EditVariablesComponent {
   save() {
     if (!validateForm(this.form)) return;
     if (this.variablesArray.controls.some(v => this.showsLimits(v) && this.limitsProblem(v))) return;
-    const variables = this.variablesArray.controls.map(control => {
-      const v = control.value;
-      const result: VariableDefinition = {...v};
-      // What a choice counts as: a whole number, or a formula worked out when the game is loaded
-      result.options = (v.options ?? []).map((o: any) => {
-        const counts = String(o.counts ?? '').trim();
-        return {
-          id: o.id, name: o.name,
-          ...(/^-?\d+$/.test(counts) ? {number: Number(counts)} : counts ? {formula: counts} : {}),
-        };
-      });
-      delete result.askAtStart;
-      delete result.choices;
-      delete result.min;
-      delete result.max;
-      if (this.isOption(control)) result.askAtStart = true;
-      if (v.type === VariableTypeEnum.Number) {
-        const list = String(v.choices ?? '').split(',').map((p: string) => p.trim()).filter((p: string) => p !== '')
-          .map(Number);
-        if (list.length) result.choices = list;
-        if (v.min !== '' && v.min != null) result.min = Number(v.min);
-        if (v.max !== '' && v.max != null) result.max = Number(v.max);
-      }
-      return result;
-    });
+    const variables = this.variablesArray.controls.map(control => this.definitionOf(control));
     this.dialogRef.close({variables});
+  }
+
+
+  /** One variable as the game keeps it (what the page edits in other shapes, such as choices' "counts as", put back). */
+  private definitionOf(control: AbstractControl): VariableDefinition {
+    const v = control.value;
+    const result: VariableDefinition = {...v};
+    // What a choice counts as: a whole number, or a formula worked out when the game is loaded
+    result.options = (v.options ?? []).map((o: any) => {
+      const counts = String(o.counts ?? '').trim();
+      return {
+        id: o.id, name: o.name,
+        ...(/^-?\d+$/.test(counts) ? {number: Number(counts)} : counts ? {formula: counts} : {}),
+      };
+    });
+    delete result.askAtStart;
+    delete result.choices;
+    delete result.min;
+    delete result.max;
+    if (this.isOption(control)) result.askAtStart = true;
+    if (v.type === VariableTypeEnum.Number) {
+      const list = String(v.choices ?? '').split(',').map((p: string) => p.trim()).filter((p: string) => p !== '')
+        .map(Number);
+      if (list.length) result.choices = list;
+      if (v.min !== '' && v.min != null) result.min = Number(v.min);
+      if (v.max !== '' && v.max != null) result.max = Number(v.max);
+    }
+    return result;
   }
 
   private variableGroup(v: VariableDefinition): FormGroup {

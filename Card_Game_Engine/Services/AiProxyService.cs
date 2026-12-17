@@ -174,6 +174,16 @@ public class AiProxyService
         through a ```commands block first (step 2 below). No brief, no Cells, no How to play. The app lays
         your changes over the game, so everything you do not mention stays as it is: its look, its pictures,
         its tests, its other ways to play (`"otherWaysToPlay"` only lists them; never send it back).
+        To RENAME a variable, function, table, column, choice, player or side, or to COPY a variable or
+        function, never rewrite the places that use it: send a ```commands block first (ONE JSON list, then
+        STOP; guide 2.9, "Renaming and copying"):
+        [{"do": "rename", "kind": "variable", "from": "Bid", "to": "Contract"},
+         {"do": "rename", "kind": "column", "of": "Seats", "from": "Hand", "to": "Cards"},
+         {"do": "duplicate", "kind": "variable", "from": "Score", "to": "Round Score"}]
+        "kind" is variable, function, table, column ("of": its table), choice ("of": its variable), player
+        or team. The engine renames it everywhere (every formula and setting, and the game's other ways to
+        play) and sends the request again with the result; then send only the changes still left, using
+        the new names. Board commands (step 2 below) and these may share the one list.
         Checker findings to fix on such a game are answered the same way: only the parts you correct.
         A question about the game is answered in words ONLY: no ```json block, even when you see something
         worth changing (say it in words; the user will ask for it).

@@ -1,4 +1,4 @@
-<div [class.collapsed]="collapsed" [class.inner]="inner()" [formGroup]="ruleForm()" class="rule">
+<div [class.collapsed]="collapsed" [class.inner]="inner()" [formGroup]="ruleForm()" [attr.data-focus]="place() || null" class="rule">
   <div class="rule-head">
     @if (!inner()) {
       <button (click)="collapsed = !collapsed" [attr.aria-expanded]="!collapsed"
@@ -44,7 +44,7 @@
            class="drop-list"
            formArrayName="triggers">
         @for (triggerCtrl of triggers.controls; let i = $index; track i) {
-          <div [cdkDragData]="triggerCtrl" cdkDrag class="step">
+          <div [cdkDragData]="triggerCtrl" cdkDrag class="step" [attr.data-focus]="place() ? place() + '/triggers/' + i : null">
             <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">
               <mat-icon>drag_indicator</mat-icon>
             </div>
@@ -80,7 +80,7 @@
            class="drop-list"
            formArrayName="actions">
         @for (actionCtrl of actions.controls; let j = $index; track j) {
-          <div [cdkDragData]="actionCtrl" cdkDrag class="step">
+          <div [cdkDragData]="actionCtrl" cdkDrag class="step" [attr.data-focus]="place() ? place() + '/actions/' + j : null">
             <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">
               <mat-icon>drag_indicator</mat-icon>
             </div>
@@ -117,7 +117,7 @@
             <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">
               <mat-icon>drag_indicator</mat-icon>
             </div>
-            <app-rule [inner]="true" [ruleForm]="convertToFormGroup(ruleCtrl)" class="step-main"></app-rule>
+            <app-rule [inner]="true" [ruleForm]="convertToFormGroup(ruleCtrl)" [place]="place() ? place() + '/rules/' + i : ''" class="step-main"></app-rule>
             <div class="step-buttons">
               <button (click)="duplicateInnerRule(i)" aria-label="Duplicate inner rule" class="mini-btn" matTooltip="Duplicate inner rule" type="button">
                 <mat-icon>content_copy</mat-icon>

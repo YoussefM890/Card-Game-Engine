@@ -44,9 +44,15 @@ export type CardPicture =
   | { kind: 'own', src: string }
   | { kind: 'name', name: string };
 
-/** "std:12:4" for a card whose value and suit are both standard, else "" (the server makes the same default). */
+/**
+ * "std:12:4" for a real standard card (Ace to King of one of the four suits, or a Joker), else "" (the server
+ * makes the same default). An Ace of no suit has no standard picture: a game with Rank and Suit off keeps
+ * value 1, suit 5 under every card, and those must not be drawn as an Ace.
+ */
 export function standardFace(value: number, suit: number): string {
-  return value >= 1 && value <= 14 && suit >= 1 && suit <= 5 ? `std:${value}:${suit}` : '';
+  const card = value >= 1 && value <= 13 && suit >= 1 && suit <= 4;
+  const joker = value === 14 && suit >= 1 && suit <= 5;
+  return card || joker ? `std:${value}:${suit}` : '';
 }
 
 export function cardPicture(card: CardLook, pictures: GamePictures = gamePictures()): CardPicture {

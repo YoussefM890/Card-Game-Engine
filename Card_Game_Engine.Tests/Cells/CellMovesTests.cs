@@ -226,7 +226,7 @@ public class CellMovesTests
         var uses = CellMoves.Uses(Parsed());
 
         Assert.Contains("The deck's starting cell", uses[0]);
-        Assert.Contains("Rule 1 (Deal): Shuffle Deck, At Positions", uses[0]);
+        Assert.Contains("Rule 1 (Deal): Shuffle Deck: at positions", uses[0]);
         Assert.Contains("Button \"Take\": pick 1, From", uses[4]);
         Assert.Contains("Permission \"Higher only\": When", uses[1]);
         Assert.False(uses.ContainsKey(7));

@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.48-spades-names.json",
+    "version": "v0.48",
+    "title": "Spades: where is each name used? Go there, rename it",
+    "description": "Spades as the Library has it: 15 variables, three tables (Seats, Sides, Bids) and rules that name them everywhere. On Variables, Tables, Functions, Players & teams and Player actions every name shows \"used in N\": tap it for the list of places and pick one to go there (the rule opens and lights up; the browser's Back comes back). In a formula, put the caret on a coloured name for \"Go to\" (Ctrl+click on a desktop). Rename a variable, a choice, a table or a column and apply: every formula that names it follows. Duplicate copies a variable or a function. Removing something that is used asks first. The AI can rename and copy too (\"rename Bid to Contract\")."
+  },
+  {
     "file": "v0.47-rummy-51-functions.json",
     "version": "v0.47",
     "title": "Rummy 51 with its own functions: typed formulas and lists",

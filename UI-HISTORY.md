@@ -5,6 +5,19 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.48</b>: Find Where Names Are Used: Go There, Rename and Duplicate</summary>
+
+
+## Builder: where a name is used (Spades' Score: "used in 10" opens the places, each one goes there)
+![Builder: used in](screenshots/v0.48/used-in.png)
+## Builder: Go to a name from a formula (the caret on [Score] offers "Go to Score"; Ctrl+click or a middle click goes at once)
+![Builder: Go to a name](screenshots/v0.48/go-to-name.png)
+## Builder: Import (this version's sample: Spades, where is each name used?)
+![Builder: Import](screenshots/v0.48/import-sample.png)
+
+</details>
+
+<details>
 <summary><b>v0.47</b>: Your Own Functions: Formulas With Dots and Lists</summary>
 
 

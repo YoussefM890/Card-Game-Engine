@@ -395,13 +395,17 @@
     }
   }
 
+  // The keyword (WHEN, IF, DO) goes above its steps: beside them it took a column at every level, and a rule
+  // inside a rule was left about 100 px for its steps (v0.48)
   .step-group {
-    gap: 8px;
-    padding: 8px 8px 8px 10px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 6px 8px 8px;
   }
 
   .keyword {
-    width: 36px;
+    width: auto;
+    padding-top: 0;
   }
 
   .step, .inner-rule {

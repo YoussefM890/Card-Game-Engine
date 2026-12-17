@@ -7,7 +7,7 @@
       <td *matCellDef="let element" mat-cell>
         <mat-form-field appearance="fill">
           <mat-label>Name</mat-label>
-          <input [formControl]="element.get('name')" matInput>
+          <input appFormulaInk [formControl]="element.get('name')" matInput>
         </mat-form-field>
         <mat-form-field appearance="fill">
           <mat-label>Starts with</mat-label>
@@ -26,7 +26,7 @@
       <td *matCellDef="let element" mat-cell>
         <mat-form-field appearance="fill">
           <mat-label>Description</mat-label>
-          <input [formControl]="element.get('description')" matInput>
+          <input appFormulaInk [formControl]="element.get('description')" matInput>
         </mat-form-field>
       </td>
     </ng-container>
@@ -34,7 +34,7 @@
     <ng-container matColumnDef="visibleTo">
       <th *matHeaderCellDef mat-header-cell>Visible&nbsp;to / bots</th>
       <td *matCellDef="let row" mat-cell>
-        <mat-form-field appearance="fill" class="w-100">
+        <mat-form-field appearance="fill" class="w-100" [appGoToName]="visibleThing(row)">
           <mat-label>Visible to</mat-label>
           <mat-select
             [formControl]="row.get('visibleTo')"
@@ -49,6 +49,14 @@
               <mat-option [value]="text">{{ text }}</mat-option>
             }
           </mat-select>
+          @if (visibleThing(row); as thing) {
+            <!-- Go to the (first) player picked: a middle click or Ctrl+click on the box too -->
+            <button (click)="goToPicked($event, thing)" [attr.aria-label]="'Go to ' + thing.name"
+                    [matTooltip]="'Go to ' + thing.name + ((row.get('visibleTo').value?.length ?? 0) > 1 ? ', the first picked' : '') + ' (or a middle click / Ctrl+click on the box)'"
+                    mat-icon-button matSuffix type="button">
+              <mat-icon>north_east</mat-icon>
+            </button>
+          }
         </mat-form-field>
         <mat-form-field appearance="fill" class="w-100">
           <mat-label>Bots press it</mat-label>
@@ -94,6 +102,7 @@
       <th *matHeaderCellDef mat-header-cell> Actions</th>
       <!-- dataIndex: with a detail row under each action, index would count the detail rows too -->
       <td *matCellDef="let element; let i = dataIndex" mat-cell>
+        <app-used-in kind="button" [thingId]="element.value.id"></app-used-in>
         <button (click)="duplicateManualTrigger(i)" aria-label="Duplicate" class="row-icon-btn"
                 mat-icon-button title="Duplicate">
           <mat-icon>content_copy</mat-icon>
@@ -144,7 +153,7 @@
                     <mat-icon>close</mat-icon>
                   </button>
                 } @else {
-                  <mat-form-field appearance="fill" class="pick-what">
+                  <mat-form-field appearance="fill" class="pick-what" [appGoToName]="pickedVariable(pick)">
                     <mat-label>Name</mat-label>
                     <mat-select (selectionChange)="onPickVariableChange(pick, $event.value)" formControlName="variable"
                                 title="The variable this pick fills: a Cards variable (the player picks cards) or a Cell variable (the player picks a cell). The rules read the pick by this name.">
@@ -165,6 +174,14 @@
                       <mat-option [value]="newCards">New cards pick…</mat-option>
                       <mat-option [value]="newCell">New cell pick…</mat-option>
                     </mat-select>
+                    @if (pickedVariable(pick); as thing) {
+                      <!-- Go to the variable this pick fills (a middle click or Ctrl+click on the box too) -->
+                      <button (click)="goToPicked($event, thing)" [attr.aria-label]="'Go to ' + thing.name"
+                              [matTooltip]="'Go to ' + thing.name + ' (or a middle click / Ctrl+click on the box)'"
+                              mat-icon-button matSuffix type="button">
+                        <mat-icon>north_east</mat-icon>
+                      </button>
+                    }
                   </mat-form-field>
                 }
                 <mat-form-field appearance="fill" class="pick-from">
@@ -245,7 +262,7 @@
     </ng-container>
 
     <tr *matHeaderRowDef="displayedColumns" mat-header-row></tr>
-    <tr *matRowDef="let row; columns: displayedColumns" class="action-row" mat-row></tr>
+    <tr *matRowDef="let row; columns: displayedColumns; let r = dataIndex" class="action-row" mat-row [attr.data-focus]="'button:' + r"></tr>
     <tr *matRowDef="let row; columns: detailColumns" class="picks-row" mat-row></tr>
   </table>
   <div class="w-100 d-flex justify-content-between">

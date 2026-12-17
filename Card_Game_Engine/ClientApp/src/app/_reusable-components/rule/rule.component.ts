@@ -1,4 +1,4 @@
-import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, input, inject} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, effect, input, inject} from '@angular/core';
 
 import {AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {ActionComponent} from "../action/action.component";
@@ -17,6 +17,7 @@ import {Trigger} from '../trigger/namespace/classes/trigger';
 import {cellLabelsOf, renderSentence} from '../_namespace/sentence';
 import {SignalRService} from '../../shared/services/signalr.service';
 import {FormulaTextComponent} from '../../shared/components/formula-text/formula-text.component';
+import {NameUsesService} from '../../shared/services/name-uses.service';
 
 @Component({
   selector: 'app-rule',
@@ -42,6 +43,21 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   private signalr = inject(SignalRService);
 
   readonly ruleForm = input<FormGroup>(undefined);
+  /**
+   * v0.48: where the rule is in the game file ("/rules/2", "/rules/2/rules/0"), so a jump to a place inside it
+   * opens it, and its steps can be found to scroll to (data-focus).
+   */
+  readonly place = input<string>('');
+  private uses = inject(NameUsesService);
+  private readonly opensOnFocus = effect(() => {
+    const focus = this.uses.focus();
+    const place = this.place();
+    if (!focus || !place || !(focus.pointer === place || focus.pointer.startsWith(place + '/'))) return;
+    if (this.collapsed) {
+      this.collapsed = false;
+      this.cdr.markForCheck();
+    }
+  });
   /** An inner rule (inside another rule): it reads "IF" and can't fold. */
   readonly inner = input(false);
   /** A folded rule shows one summary line. Rules that already have steps start folded. */

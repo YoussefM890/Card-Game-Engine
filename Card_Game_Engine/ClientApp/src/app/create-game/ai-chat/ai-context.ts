@@ -40,16 +40,28 @@ export function extractPlan(text: string): string | null {
   return blocks.length ? blocks[blocks.length - 1][1].trim() || null : null;
 }
 
-/** One thing the AI asks the engine to do to the board before it writes the rest of a way to play. */
+/**
+ * One thing the AI asks the engine to do before it writes the rest: to the board (size, move, swap), or to a
+ * named thing (v0.48: rename it everywhere it is used, or duplicate a variable or function).
+ */
 export interface BoardCommand {
-  do: 'size' | 'move' | 'swap';
+  do: 'size' | 'move' | 'swap' | 'rename' | 'duplicate';
   width?: number;
   height?: number;
   cell?: number;
   toRow?: number;
   toColumn?: number;
   with?: number;
+  /** rename and duplicate: what kind of thing (variable, function, table, column, choice, player, team). */
+  kind?: string;
+  from?: string;
+  to?: string;
+  /** A column's table, a choice's variable. */
+  of?: string;
 }
+
+/** The commands that change names (v0.48), not the board. */
+export const NAME_COMMANDS = ['rename', 'duplicate'];
 
 /**
  * The board commands a reply ends with (a ```commands block holding a JSON list), or null when it has none.
@@ -87,7 +99,7 @@ export function movesOf(commands: BoardCommand[], width: number, height: number)
   const onBoard = (cell: any) => Number.isInteger(cell) && cell >= 0 && cell < width * height;
   const moves: Record<number, number> = {};
   for (const c of commands) {
-    if (c?.do === 'size') continue;
+    if (c?.do === 'size' || NAME_COMMANDS.includes(c?.do)) continue;
     if (c?.do === 'move') {
       if (!onBoard(c.cell)) throw new Error(`"move": cell ${c.cell} is not on the board as it is (${width} wide, ${height} high).`);
       if (!Number.isInteger(c.toRow) || !Number.isInteger(c.toColumn) || c.toRow! < 0 || c.toColumn! < 0
@@ -103,7 +115,7 @@ export function movesOf(commands: BoardCommand[], width: number, height: number)
       moves[c.cell!] = theirs;
       moves[c.with!] = mine;
     } else {
-      throw new Error(`Unknown command "${(c as any)?.do}": the commands are "size", "move" and "swap".`);
+      throw new Error(`Unknown command "${(c as any)?.do}": the commands are "size", "move", "swap", "rename" and "duplicate".`);
     }
   }
   return {moves, width: newWidth, height: newHeight};

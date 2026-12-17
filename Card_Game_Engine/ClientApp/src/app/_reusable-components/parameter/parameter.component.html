@@ -10,7 +10,8 @@
 
   @if (selectedParameter) {
     <mat-form-field [class.pick-card]="pickKind === 'card'" [class.pick-variable]="pickKind === 'variable'"
-                    [style.width]="valueWidth" appearance="outline" class="compact-field value-field">
+                    [style.width]="valueWidth" appearance="outline" class="compact-field value-field"
+                    [appGoToName]="pickedThing">
       @switch (selectedParameter.type) {
         @case (types.Text) {
           <input appFormulaInk formControlName="value" matInput [placeholder]="selectedParameter.description || 'Value...'"
@@ -134,6 +135,14 @@
             }
           </mat-select>
         }
+      }
+      @if (pickedThing; as thing) {
+        <!-- A name picked from a list: go to where it is defined (Back returns here) -->
+        <button (click)="goToPicked($event, thing)" (mousedown)="$event.stopPropagation()"
+                [attr.aria-label]="'Go to ' + thing.name" [matTooltip]="'Go to ' + thing.name + ' (or a middle click / Ctrl+click on the box)'"
+                class="suffix-btn go-to-picked" mat-icon-button matSuffix type="button">
+          <mat-icon>north_east</mat-icon>
+        </button>
       }
     </mat-form-field>
   }

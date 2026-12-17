@@ -916,12 +916,13 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
     this.openJson.has(message) ? this.openJson.delete(message) : this.openJson.add(message);
   }
 
-  loadGame(message: AiMessage) {
+  async loadGame(message: AiMessage) {
     const json = this.gameJson(message);
     if (!json) return;
     try {
       // A change written as changes: the game the app made of it. Otherwise the game as the AI wrote it
-      const made = this.ways.work(message)?.result;
+      const work = this.ways.work(message);
+      const made = work?.result;
       const data = made?.kind === 'change' && made.full ? structuredClone(made.full) : this.aiGame.read(json);
       // A changed version of what is on screen in the builder (the game itself, or the variant that is open):
       // it keeps what the AI was never sent (its pictures) and the game's other ways to play stay as they are
@@ -929,6 +930,11 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
       const same = this.chat.about === 'this' && !!base?.fromBuilder;
       if (same) data.pictures ??= base!.game.pictures ?? null;
       else data.description ||= extractBrief(message.content) ?? ''; // an AI game is described by its brief
+      // v0.48: what the AI renamed is renamed in the builder first, so the game's other ways to play follow too
+      if (same && made?.kind === 'change' && work?.renames?.length) {
+        const renamed = await this.variants.renameNames(this.signalr.createGameForm, work.renames);
+        if (!renamed.game) throw new Error(renamed.problems.join(' '));
+      }
       applyGameToForm(this.signalr.createGameForm, this.fb,
         this.checker.removeDefaultsOnImport ? dropDefaultParameters(data, this.catalog.latest) : data, same);
       if (!same) this.myGames.startNew('ai'); // a new AI game is a new entry in My games

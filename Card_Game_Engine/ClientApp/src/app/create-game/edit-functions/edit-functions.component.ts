@@ -9,6 +9,10 @@ import {FormulaInkDirective} from '../../shared/directives/formula-ink.directive
 import {VariableDefinition} from '../namespace/classes/variable';
 import {functionTypeOptions, GameFunction, isFunctionName} from '../namespace/classes/game-function';
 import {GameCheckService} from '../../shared/services/game-check.service';
+import {UsedInComponent} from '../../shared/components/used-in/used-in.component';
+import {NameUsesService} from '../../shared/services/name-uses.service';
+import {NameChange} from '../../shared/services/game-variants.service';
+import {copyName} from '../namespace/classes/name-changes';
 
 export interface EditFunctionsData {
   functions: GameFunction[];
@@ -41,6 +45,8 @@ function typeWords(words: string): string {
 
 export interface EditFunctionsResult {
   functions: GameFunction[];
+  /** v0.48: functions that got another name: every formula that calls them follows. */
+  renamed?: NameChange[];
 }
 
 /** Ready-made examples a maker can start from (each is plain formula text they can change). */
@@ -65,7 +71,7 @@ const EXAMPLES: GameFunction[] = [
  */
 @Component({
   selector: 'app-edit-functions',
-  imports: [FormsModule, MatIcon, MatTooltip, MatSelect, MatOption, MatOptgroup, DialogHeaderComponent, FormulaInkDirective],
+  imports: [FormsModule, MatIcon, MatTooltip, MatSelect, MatOption, MatOptgroup, DialogHeaderComponent, FormulaInkDirective, UsedInComponent],
   templateUrl: './edit-functions.component.html',
   styleUrl: './edit-functions.component.scss',
 })
@@ -73,11 +79,18 @@ export class EditFunctionsComponent implements DoCheck, OnDestroy {
   data = inject<EditFunctionsData>(MAT_DIALOG_DATA);
   private dialogRef = inject<MatDialogRef<EditFunctionsComponent, EditFunctionsResult>>(MatDialogRef);
   private checker = inject(GameCheckService);
+  private uses = inject(NameUsesService);
 
   readonly types = functionTypeOptions(this.data.variables ?? []);
   /** What the page edits (the bar under the page watches it for changes that are not applied). */
   readonly settings: { functions: GameFunction[] } = {functions: JSON.parse(JSON.stringify(this.data.functions ?? []))};
   readonly examples = EXAMPLES;
+  /** The name each function had when the page opened (its uses are listed under it until Apply). */
+  private readonly cameAs = new Map<GameFunction, string>(this.settings.functions.map(f => [f, (f.name ?? '').trim()]));
+
+  nameAtOpen(fn: GameFunction): string | undefined {
+    return this.cameAs.get(fn);
+  }
 
   get functions() {
     return this.settings.functions;
@@ -151,7 +164,17 @@ export class EditFunctionsComponent implements DoCheck, OnDestroy {
   }
 
   remove(fn: GameFunction) {
+    const name = this.cameAs.get(fn);
+    if (name && !this.uses.confirmRemove({kind: 'function', name}, `${name}()`)) return;
     this.functions.splice(this.functions.indexOf(fn), 1);
+  }
+
+  /** v0.48: a copy right after it, named fits_2, used nowhere yet. */
+  duplicate(fn: GameFunction) {
+    const copy: GameFunction = JSON.parse(JSON.stringify(fn));
+    copy.id = this.nextId();
+    copy.name = copyName(fn.name, this.functions.map(f => f.name), '_');
+    this.functions.splice(this.functions.indexOf(fn) + 1, 0, copy);
   }
 
   move(fn: GameFunction, by: number) {
@@ -206,6 +229,12 @@ export class EditFunctionsComponent implements DoCheck, OnDestroy {
       };
       return fn;
     }).filter(f => f.name || f.formula);
-    this.dialogRef.close({functions});
+    const renamed: NameChange[] = [];
+    this.functions.forEach(f => {
+      const from = this.cameAs.get(f);
+      const to = (f.name ?? '').trim();
+      if (from && to && from !== to) renamed.push({kind: 'function', from, to});
+    });
+    this.dialogRef.close({functions, renamed});
   }
 }

@@ -19,7 +19,7 @@
     @if (tests.length) {
       <ul class="tests">
         @for (test of tests; track test; let i = $index) {
-          <li class="test">
+          <li class="test" [attr.data-focus]="'test:' + i">
             <select (ngModelChange)="test.kind = $event; changed()" [ngModel]="test.kind" aria-label="When it is checked"
                     class="kind" [matTooltip]="kindHint(test.kind)">
               @for (kind of kindOptions; track kind.value) {

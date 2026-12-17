@@ -85,6 +85,92 @@ export function pictureNamedLike(name: string, ids: string[]): string | null {
   return ids.find(id => pictureWords(id) === words) ?? null;
 }
 
+/** What a card tells a picture about itself: its name, and its other values in words. */
+export interface PictureCard {
+  /** Its name: its own, or the one made from its rank and suit. */
+  name: string;
+  /** The name is the card's own (a card named "Recruit"), not made from its rank and suit. */
+  ownName: boolean;
+  /** Its other values as shown: rank and suit names, Color, every card variable ("Cavalry", "3"). */
+  values: string[];
+}
+
+/** The picture a card gets, and the pictures that fitted it equally well when none could be picked. */
+export interface PictureMatch {
+  id: string | null;
+  tied: string[];
+}
+
+/** A text's words as pictures compare them: lower case, no symbols, no leading zeros, no "of/the/and". */
+function wordsOf(text: string): string[] {
+  const words = pictureSlug(text).split('-').filter(Boolean).map(word => word.replace(/^0+(?=\d)/, ''));
+  const telling = words.filter(word => !JOINING_WORDS.has(word));
+  return telling.length ? telling : words;
+}
+
+/** Points for a word of a picture found in the card's name, and in another of its values. */
+const IN_NAME = 10, IN_VALUE = 1;
+
+/**
+ * How well a picture fits a card (null: it doesn't). A picture's words are what it claims about its card: every
+ * one must be found on the card (its name counts most, another value a little), and at least one in its name when
+ * the card has a name of its own. The card may have more words than the picture. `left`: the card name's words
+ * the picture doesn't say (the fewer, the more exact).
+ */
+export function pictureFit(id: string, card: PictureCard): { score: number, left: number } | null {
+  return fitOf(id, cardWords(card), card.ownName);
+}
+
+function cardWords(card: PictureCard): { name: Set<string>, values: Set<string> } {
+  return {name: new Set(wordsOf(card.name)), values: new Set(card.values.flatMap(wordsOf))};
+}
+
+function fitOf(id: string, {name, values}: { name: Set<string>, values: Set<string> }, ownName: boolean):
+  { score: number, left: number } | null {
+  const words = wordsOf(id);
+  if (!words.length) return null;
+  let score = 0, inName = 0;
+  for (const word of words) {
+    if (name.has(word)) {
+      score += IN_NAME;
+      inName++;
+    } else if (values.has(word)) {
+      score += IN_VALUE;
+    } else {
+      return null; // a word the card doesn't have: not this card's picture ("crimson-1" on Crimson 7)
+    }
+  }
+  if (ownName && inName === 0) return null; // "2" on every card worth 2
+  const said = new Set(words);
+  return {score, left: [...name].filter(word => !said.has(word)).length};
+}
+
+/**
+ * The picture for a card (v0.48, the PO's tolerant matcher): the one named exactly like it (as before), else the
+ * one that fits best (`pictureFit`): the highest score, then the fewest words of the name left unsaid. Two that fit
+ * equally well: none, and both are named so the creator picks. Spelling stays strict (no typos, no plurals).
+ */
+export function pictureFor(card: PictureCard, ids: string[]): PictureMatch {
+  // (the caller leaves out the game's card back: it is never a face)
+  const exact = pictureNamedLike(card.name, ids);
+  if (exact) return {id: exact, tied: []};
+  let best: { score: number, left: number } | null = null;
+  let top: string[] = [];
+  const words = cardWords(card);
+  for (const id of ids) {
+    const fit = fitOf(id, words, card.ownName);
+    if (!fit) continue;
+    const better = !best || fit.score > best.score || (fit.score === best.score && fit.left < best.left);
+    if (better) {
+      best = fit;
+      top = [id];
+    } else if (fit.score === best!.score && fit.left === best!.left) {
+      top.push(id);
+    }
+  }
+  return top.length === 1 ? {id: top[0], tied: []} : {id: null, tied: top};
+}
+
 /** A game without its pictures: what the AI, Simulate and the checks get (they never need them). */
 export function withoutPictures<T extends { pictures?: unknown }>(game: T): T {
   if (!game?.pictures) return game;

@@ -1,5 +1,5 @@
 import {extractJsonBlock} from "../import-rules/json-block";
-import {BoardCommand, RequestParts, changesOnly, extractCommands, extractPlan, movesOf, variantNameIn} from "./ai-context";
+import {BoardCommand, NAME_COMMANDS, RequestParts, changesOnly, extractCommands, extractPlan, movesOf, variantNameIn} from "./ai-context";
 import {spellOutCells} from "./ai-deck";
 
 /**
@@ -74,6 +74,11 @@ export interface WayWork {
   fixes: number;
   /** The last list of commands the engine ran (as JSON). */
   ran?: string;
+  /**
+   * v0.48: what the AI's commands renamed, in order. A change to the game is laid over the builder's game after
+   * the same renames ran there, so the game's other ways to play follow them too.
+   */
+  renames?: { kind: string, from: string, to: string, of?: string | null }[];
   /** What the engine did, in the order it did it. */
   steps: string[];
   /** The AI's newest plan (it may write the plan again in a later round). */
@@ -149,7 +154,7 @@ export async function afterAnswer(work: WayWork, text: string, engine: WayEngine
   // board changed, so the AI is asked for them again. The same list sent twice was run once: it is not run again.
   let commands = extractCommands(text);
   if (Array.isArray(commands) && (commands.length === 0 || JSON.stringify(commands) === work.ran)) commands = null;
-  const early = commands !== null && variantNameIn(text) !== null;
+  const early = commands !== null && (variantNameIn(text) !== null || changesOnly(text));
   if (commands !== null) {
     if (work.rounds >= MAX_ROUNDS) {
       work.stage = 'stopped';
@@ -160,12 +165,14 @@ export async function afterAnswer(work: WayWork, text: string, engine: WayEngine
     work.rounds++;
     work.stage = 'board';
     changed();
+    // Board commands belong to a way to play; renames and copies alone may come before a change to the game
+    const way = work.asked || variantNameIn(text) !== null || (Array.isArray(commands) && commands.some(c => !NAME_COMMANDS.includes(c?.do)));
     let done = await runCommands(work, commands, engine);
-    if (early) done += '\nThe changes you sent together with the commands were not used: they were written before the board changed.';
+    if (early) done += '\nThe changes you sent together with the commands were not used: they were written before the game changed.';
     work.stage = 'changes';
     changed();
     return {
-      game: engine.forAi({...work.start, variants: work.others}), lead: WAY_LEAD, about: work.about,
+      game: engine.forAi({...work.start, variants: work.others}), lead: way ? WAY_LEAD : undefined, about: work.about,
       done: (work.plan ? `Your plan:\n${work.plan}\n\n` : '') + done,
     };
   }
@@ -274,30 +281,96 @@ async function fixRound(work: WayWork, text: string, engine: WayEngine): Promise
   };
 }
 
-/** Runs one list of board commands on the game the AI works on. Returns what to tell the AI. */
+/** What the AI's rename and duplicate commands did to a game (nothing is kept until every command ran). */
+interface NamesRun {
+  game: any;
+  told: string[];
+  renames: NonNullable<WayWork['renames']>;
+  steps: string[];
+}
+
+/** Runs the AI's rename and duplicate commands (v0.48), in order, on a game. Returns what they did, or what stopped them. */
+async function runNameCommands(game: any, commands: BoardCommand[], engine: WayEngine): Promise<NamesRun | { failed: string }> {
+  const run: NamesRun = {game, told: [], renames: [], steps: []};
+  for (const c of commands) {
+    const what = `"${c.do}" of ${c.kind ?? '?'} "${c.from ?? '?'}"`;
+    if (typeof c.kind !== 'string' || typeof c.from !== 'string' || typeof c.to !== 'string') {
+      return {failed: `${what}: a "${c.do}" command needs "kind", "from" and "to" (and "of" for a column or a choice).`};
+    }
+    let done: any;
+    try {
+      done = await engine.post(c.do === 'rename' ? 'names/rename' : 'names/duplicate',
+        {game: run.game, kind: c.kind, from: c.from, to: c.to, of: c.of ?? null});
+    } catch (e: any) {
+      return {failed: `${what}: ${e?.message ?? e}`};
+    }
+    if (!done?.game) return {failed: `${what}: ${(done?.problems ?? []).join(' ') || 'the engine could not do it.'}`};
+    run.game = done.game;
+    if (c.do === 'rename') {
+      run.renames.push({kind: c.kind, from: c.from, to: c.to, of: c.of ?? null});
+      run.steps.push(`Renamed ${c.kind} "${c.from}" to "${c.to}"`);
+      run.told.push(`The ${c.kind} "${c.from}" is now "${c.to}": every place that used it says "${c.to}" already.`);
+    } else {
+      run.steps.push(`Copied ${c.kind} "${c.from}" as "${c.to}"`);
+      run.told.push(`"${c.to}" is a copy of the ${c.kind} "${c.from}" (nothing uses it yet).`);
+    }
+    for (const line of done.unsure ?? []) run.told.push(`Look at this, the engine was not sure: ${line}`);
+  }
+  return run;
+}
+
+/**
+ * Runs one list of commands on the game the AI works on: names first (rename, duplicate), then the board. All of
+ * them run or none (the game stays as it was). Returns what to tell the AI.
+ */
 async function runCommands(work: WayWork, commands: BoardCommand[] | string, engine: WayEngine): Promise<string> {
-  const failed = (why: string) => `Your commands were NOT run, the board is as it was: ${why}\nSend corrected commands, ` +
-    'or the changes if the board can stay as it is.';
+  const failed = (why: string) => `Your commands were NOT run, the game is as it was: ${why}\nSend corrected commands, ` +
+    'or the changes if the game can stay as it is.';
   if (typeof commands === 'string') return failed(commands);
-  let asked: ReturnType<typeof movesOf>;
-  let moved: any;
+  const named = commands.filter(c => NAME_COMMANDS.includes(c?.do));
+  const board = commands.filter(c => !NAME_COMMANDS.includes(c?.do));
+  let asked: ReturnType<typeof movesOf> | null = null;
   try {
-    asked = movesOf(commands, work.start.width, work.start.height);
-    moved = await engine.post('cells/move', {game: work.start, moves: asked.moves, width: asked.width, height: asked.height});
+    if (board.length) asked = movesOf(board, work.start.width, work.start.height); // one that can't be read stops all
   } catch (e: any) {
     return failed(e?.message ?? String(e));
   }
-  if (!moved?.game || moved.problems?.length) {
-    const problems: string[] = moved?.problems ?? [];
-    const more = problems.length > 5 ? ` (and ${problems.length - 5} more like these)` : '';
-    // A smaller board can't cut cells the rules use, and the rules can't change before the board: say the way out
-    const smaller = asked.width < work.start.width || asked.height < work.start.height
-      ? ' A board can only get smaller over cells that no rule, button, permission or test names. To drop a seat or a ' +
-        'pile, keep the board as it is and write its cells as unused in the changes ("grid": {"48": {"unused": true}}).'
-      : '';
-    return failed((problems.slice(0, 5).join(' ') || 'the engine could not move the cells.') + more + smaller);
+  let names: NamesRun = {game: work.start, told: [], renames: [], steps: []};
+  if (named.length) {
+    const ran = await runNameCommands(work.start, named, engine);
+    if ('failed' in ran) return failed(ran.failed);
+    names = ran;
   }
+  const lines = names.told.length ? `\n- ${names.told.join('\n- ')}` : '';
+  let moved: any = null;
+  if (asked) {
+    try {
+      moved = await engine.post('cells/move', {game: names.game, moves: asked.moves, width: asked.width, height: asked.height});
+    } catch (e: any) {
+      return failed(e?.message ?? String(e));
+    }
+    if (!moved?.game || moved.problems?.length) {
+      const problems: string[] = moved?.problems ?? [];
+      const more = problems.length > 5 ? ` (and ${problems.length - 5} more like these)` : '';
+      // A smaller board can't cut cells the rules use, and the rules can't change before the board: say the way out
+      const smaller = asked.width < work.start.width || asked.height < work.start.height
+        ? ' A board can only get smaller over cells that no rule, button, permission or test names. To drop a seat or a ' +
+          'pile, keep the board as it is and write its cells as unused in the changes ("grid": {"48": {"unused": true}}).'
+        : '';
+      return failed((problems.slice(0, 5).join(' ') || 'the engine could not move the cells.') + more + smaller);
+    }
+  }
+
+  // Everything ran: it is kept
   work.ran = JSON.stringify(commands);
+  work.renames = [...(work.renames ?? []), ...names.renames];
+  work.steps.push(...names.steps);
+  const now = '\nNow send the rest: the ```json block with "changes" (and "variantName" for a way to play), written ' +
+    'against CURRENT GAME as it is now.';
+  if (!asked) {
+    work.start = engine.asBuilt(names.game);
+    return `The engine ran your commands. CURRENT GAME above is the result:${lines}\nDo not change those places again.` + now;
+  }
   work.places = compose(work.places, moved.places ?? {});
   work.moved = compose(work.moved ?? null, moved.places ?? {});
   work.start = engine.asBuilt(moved.game);
@@ -306,14 +379,14 @@ async function runCommands(work: WayWork, commands: BoardCommand[] | string, eng
   const unsure: string[] = moved.unsure ?? [];
   // What a bigger board or a moved cell leaves behind: the AI marks what the game still does not use
   const plain: number[] = moved.plain ?? [];
-  return `The engine ran your commands. The board is now ${asked.width} wide and ${asked.height} high (cells 0 to ${asked.width * asked.height - 1})` +
+  return `The engine ran your commands.${lines}\nThe board is now ${asked.width} wide and ${asked.height} high (cells 0 to ${asked.width * asked.height - 1})` +
     (count ? ` and ${count} ${count === 1 ? 'cell was' : 'cells were'} moved` : '') + '. CURRENT GAME above is the result: every rule, ' +
     'button, permission and test that named a moved cell already names its new number, so do not change those again.' +
     (unsure.length ? `\nLook at these, the engine was not sure about them:\n- ${unsure.join('\n- ')}` : '') +
     (plain.length ? `\n${plain.length === 1 ? 'Cell' : 'Cells'} ${plain.join(', ')} ${plain.length === 1 ? 'is a plain cell' : 'are plain cells'} ` +
       'now (no label, nothing names them): in "changes" give every one you use its label and "visibility", and write ' +
       `every one the game still does not use as unused ("grid": {"${plain[0]}": {"unused": true}}).` : '') +
-    '\nNow send the rest: the ```json block with "variantName" and "changes" (written against CURRENT GAME as it is now).';
+    now;
 }
 
 /** The AI's finished way to play becomes a variant of the game itself. */

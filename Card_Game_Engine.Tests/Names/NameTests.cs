@@ -1,0 +1,270 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Card_Game_Engine.Engine.Checks;
+using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Names;
+using Card_Game_Engine.Engine.Simulation;
+using Xunit.Abstractions;
+
+namespace Card_Game_Engine.Tests.Names;
+
+/// <summary>v0.48: where each named thing is used, renaming it everywhere, duplicating it.</summary>
+public class NameTests(ITestOutputHelper output)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private const string Game = """
+        {
+          "width": 3, "height": 1, "startingPosition": 2,
+          "modules": ["variables"],
+          "players": [{"id": 1, "role": "North"}, {"id": 2, "role": "South"}],
+          "grid": {"0": {"id": 0, "visibility": 4, "visibleTo": [1], "label": "Hand"}},
+          "variables": [
+            {"id": 1, "name": "Bid", "type": 0, "scope": 1, "initialValue": "0"},
+            {"id": 2, "name": "Bidder", "type": 0, "scope": 0, "initialValue": "0"},
+            {"id": 3, "name": "Phase", "type": 2, "scope": 0, "initialValue": "Bidding",
+             "options": [{"id": 1, "name": "Bidding"}, {"id": 2, "name": "Round over"}]}
+          ],
+          "functions": [{"name": "best", "inputs": [{"name": "x", "type": "number"}], "formula": "max(x, [Bid:me])"}],
+          "tables": [{"name": "Seats", "columns": [{"name": "Hand", "type": "cell"}, {"name": "Points", "type": "number"}],
+                      "rows": [{"Hand": "0", "Points": "1"}]}],
+          "manualTriggers": [{"id": -1, "name": "Pass", "visibleTo": [], "availableWhen": "[Phase] = Bidding and best([Bid:North]) > 0"}],
+          "rules": [
+            {"description": "Bid", "triggers": [{"id": -1, "parameters": []}],
+             "actions": [{"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "[Bid:me] + [Seats.Points:#1]"}]},
+                         {"id": 6, "parameters": [{"id": 12, "value": "3"}, {"id": 9, "value": "Round over"}]}]}
+          ],
+          "startingDeck": [], "tests": [{"name": "ends", "formula": "[Phase] = \"Round over\""}]
+        }
+        """;
+
+    private static JsonObject Parsed(string json = Game) => JsonNode.Parse(json)!.AsObject();
+
+    /// <summary>The game as JSON text with nothing escaped that needs no escaping (+, quotes inside text stay \").</summary>
+    private static string Plain(JsonNode game) =>
+        game.ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+
+    private static NamedThing Thing(List<NamedThing> things, string kind, string name) =>
+        things.Single(t => t.Kind == kind && t.Name == name);
+
+    [Fact]
+    public void Names_in_a_formula_are_read_by_their_words()
+    {
+        var names = Expression.NamesIn("[Bid:North] + [Bidder] + best(2) + me.Score + \"Bid\" + Round over",
+            new[] { "Round over" });
+
+        Assert.Equal(new[] { "Bid", "North", "Bidder", "best", "Score", "Bid", "Round over" }, names.Select(n => n.Name));
+        Assert.Equal(new[] { NameKindEnum.Reference, NameKindEnum.Owner, NameKindEnum.Reference, NameKindEnum.Call,
+            NameKindEnum.Member, NameKindEnum.Text, NameKindEnum.Text }, names.Select(n => n.Kind));
+        var text = "[Bid:North] + [Bidder] + best(2) + me.Score + \"Bid\" + Round over";
+        Assert.All(names, n => Assert.Equal(n.Name, text[n.Start..n.End]));
+    }
+
+    [Fact]
+    public void A_list_place_and_a_lambda_item_are_not_names()
+    {
+        var names = Expression.NamesIn("[Hand][0].rank + [Hand].where(c => c.rank > [Bid]).count", null);
+        Assert.Equal(new[] { "Hand", "rank", "Hand", "rank", "Bid", "count" }, names.Select(n => n.Name));
+    }
+
+    [Fact]
+    public void Each_thing_lists_the_places_that_use_it()
+    {
+        var things = NameUses.Of(Parsed());
+
+        var bid = Thing(things, NameKinds.Variable, "Bid");
+        Assert.Contains(bid.Places, p => p.Where == "Rule 1 (Bid): Set Variable: value");
+        Assert.Contains(bid.Places, p => p.Where == "Rule 1 (Bid): Set Variable: variable" &&
+                                         p.Pointer == "/rules/0/actions/0/parameters/0/value");
+        Assert.Contains(bid.Places, p => p.Where == "Function \"best\"");
+        Assert.DoesNotContain(Thing(things, NameKinds.Variable, "Bidder").Places, p => p.Where.StartsWith("Rule"));
+
+        Assert.Contains(Thing(things, NameKinds.Function, "best").Places, p => p.Where == "Button \"Pass\": Available when");
+        Assert.Contains(Thing(things, NameKinds.Button, "Pass").Places, p => p.Where == "Rule 1 (Bid): when \"Pass\" is pressed");
+        Assert.Contains(Thing(things, NameKinds.Player, "North").Places, p => p.Where == "Button \"Pass\": Available when");
+        Assert.Contains(Thing(things, NameKinds.Player, "North").Places, p => p.Where == "Cell 0 (Hand): visible to");
+        Assert.Equal(2, Thing(things, NameKinds.Choice, "Round over").Places.Count); // the Set Variable and the test, never the definition
+        Assert.Contains(Thing(things, NameKinds.Column, "Points").Places, p => p.Pointer == "/rules/0/actions/0/parameters/1/value");
+        Assert.Contains(Thing(things, NameKinds.Table, "Seats").Places, p => p.Pointer == "/rules/0/actions/0/parameters/1/value");
+        Assert.Contains(Thing(things, NameKinds.Cell, "2").Places, p => p.Where == "The deck's starting cell");
+    }
+
+    [Fact]
+    public void A_renamed_variable_is_renamed_in_every_formula_and_nowhere_else()
+    {
+        var result = NameChanges.Rename(Parsed(), NameKinds.Variable, "Bid", "Offer");
+
+        Assert.Empty(result.Problems);
+        var game = Plain(result.Game!);
+        Assert.Contains("[Offer:me] + [Seats.Points:#1]", game);
+        Assert.Contains("best([Offer:North])", game);
+        Assert.Contains("max(x, [Offer:me])", game);
+        Assert.Contains("\"name\":\"Bidder\"", game);
+        Assert.Contains("\"name\":\"Offer\"", game);
+    }
+
+    [Fact]
+    public void A_renamed_choice_follows_in_plain_values_quotes_and_words()
+    {
+        var result = NameChanges.Rename(Parsed(), NameKinds.Choice, "Round over", "Hand done", "Phase");
+
+        Assert.Empty(result.Problems);
+        var game = Plain(result.Game!);
+        Assert.Contains("\"value\":\"Hand done\"", game);
+        Assert.Contains("[Phase] = \\\"Hand done\\\"", game);
+        Assert.Equal(2, result.Changed);
+    }
+
+    [Fact]
+    public void A_renamed_column_keeps_its_rows_values()
+    {
+        var result = NameChanges.Rename(Parsed(), NameKinds.Column, "Points", "Score", "Seats");
+
+        Assert.Empty(result.Problems);
+        Assert.Equal("1", result.Game!["tables"]![0]!["rows"]![0]!["Score"]!.GetValue<string>());
+        Assert.Contains("[Seats.Score:#1]", Plain(result.Game));
+    }
+
+    [Fact]
+    public void A_name_that_is_taken_is_refused()
+    {
+        var result = NameChanges.Rename(Parsed(), NameKinds.Variable, "Bid", "bidder");
+        Assert.Null(result.Game);
+        Assert.Contains("There is already a variable named \"bidder\".", result.Problems);
+        Assert.Contains("one of the functions every game has", NameChanges.Rename(Parsed(), NameKinds.Function, "best", "max").Problems[0]);
+    }
+
+    [Fact]
+    public void A_duplicate_is_a_copy_with_a_new_name_and_id_right_after_it()
+    {
+        var result = NameChanges.Duplicate(Parsed(), NameKinds.Variable, "Bid", "Bid 2");
+
+        var variables = result.Game!["variables"]!.AsArray();
+        Assert.Equal(4, variables.Count);
+        Assert.Equal("Bid 2", variables[1]!["name"]!.GetValue<string>());
+        Assert.Equal(4, variables[1]!["id"]!.GetValue<int>());
+        Assert.Empty(Thing(NameUses.Of(result.Game), NameKinds.Variable, "Bid 2").Places);
+    }
+
+    // ---------------------------------------------------------------- every Library game
+
+    private static JsonNode WithoutPrints(JsonNode game)
+    {
+        var copy = game.DeepClone();
+        void Strip(JsonNode? node)
+        {
+            if (node is JsonObject o)
+            {
+                o.Remove("was");
+                foreach (var (_, value) in o.ToList()) Strip(value);
+            }
+            else if (node is JsonArray a)
+            {
+                foreach (var item in a) Strip(item);
+            }
+        }
+
+        Strip(copy["variants"]);
+        return copy;
+    }
+
+    private static string FirstDifference(JsonNode? a, JsonNode? b, string at)
+    {
+        if (JsonNode.DeepEquals(a, b)) return "";
+        if (a is JsonObject x && b is JsonObject y)
+        {
+            foreach (var key in x.Select(p => p.Key).Union(y.Select(p => p.Key)))
+                if (!JsonNode.DeepEquals(x[key], y[key]))
+                    return FirstDifference(x[key], y[key], $"{at}/{key}");
+        }
+        else if (a is JsonArray l && b is JsonArray m && l.Count == m.Count)
+        {
+            for (var i = 0; i < l.Count; i++)
+                if (!JsonNode.DeepEquals(l[i], m[i]))
+                    return FirstDifference(l[i], m[i], $"{at}/{i}");
+        }
+
+        return $"{at}: {a?.ToJsonString()} became {b?.ToJsonString()}";
+    }
+
+    private static string LibraryFolder([System.Runtime.CompilerServices.CallerFilePath] string source = "")
+    {
+        var dir = new DirectoryInfo(Path.GetDirectoryName(source)!);
+        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "Card_Game_Engine", "ClientApp")))
+            dir = dir.Parent;
+        return Path.Combine(dir!.FullName, "Card_Game_Engine", "ClientApp", "src", "assets", "library");
+    }
+
+    public static IEnumerable<object[]> Games() =>
+        Directory.GetFiles(LibraryFolder(), "*.json")
+            .Where(f => Path.GetFileName(f) != "index.json")
+            .OrderBy(f => f)
+            .Select(f => new object[] { Path.GetFileNameWithoutExtension(f) });
+
+    /// <summary>
+    /// Every variable, function, table, column, choice, player and side of the game gets a new name: the game must
+    /// check and play as before, and the same renames backwards must give the file back as it was.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Games))]
+    public void A_Library_game_with_every_name_changed_plays_the_same_and_renames_back(string name)
+    {
+        var original = Parsed(File.ReadAllText(Path.Combine(LibraryFolder(), name + ".json")));
+        var order = new[] { NameKinds.Column, NameKinds.Choice, NameKinds.Variable, NameKinds.Function, NameKinds.Table, NameKinds.Player, NameKinds.Team };
+        var things = NameUses.Of(original).Where(t => order.Contains(t.Kind)).OrderBy(t => Array.IndexOf(order, t.Kind)).ToList();
+
+        var game = original;
+        var done = new List<(NamedThing Thing, string To)>();
+        var unsure = 0;
+        foreach (var thing in things)
+        {
+            var to = $"Zq{done.Count + 1}";
+            var renamed = NameChanges.Rename(game, thing.Kind, thing.Name, to, thing.Of);
+            if (renamed.Problems.Count > 0)
+            {
+                output.WriteLine($"  {thing.Kind} \"{thing.Name}\": {string.Join(" ", renamed.Problems)}");
+                continue; // a name the game itself has twice (the checker says so): left as it is
+            }
+
+            foreach (var line in renamed.Unsure) output.WriteLine($"  unsure: {line}");
+            unsure += renamed.Unsure.Count;
+            game = renamed.Game!;
+            done.Add((thing, to));
+        }
+
+        // The ones a thing belongs to were renamed after it: back in the other order, with the new names
+        var back = game;
+        foreach (var (thing, to) in Enumerable.Reverse(done))
+        {
+            var result = NameChanges.Rename(back, thing.Kind, to, thing.Name, thing.Of);
+            Assert.Empty(result.Problems);
+            back = result.Game!;
+        }
+
+        // A way to play is written again from the renamed game, so its "was" prints (what the game's part looked like
+        // when the variant was made) are printed afresh: In Sync's are older than its rules. Everything else is the same.
+        Assert.True(JsonNode.DeepEquals(WithoutPrints(original), WithoutPrints(back)),
+            $"renaming back did not give the same game: {FirstDifference(WithoutPrints(original), WithoutPrints(back), "")}");
+
+        var before = GameChecker.Check(original.Deserialize<global::CreateGame>(Json)!);
+        var changed = game.Deserialize<global::CreateGame>(Json)!;
+        var after = GameChecker.Check(changed);
+        foreach (var check in after) output.WriteLine($"  check {check.Severity}: {check.Message}");
+        Assert.Equal(before.Select(c => c.Severity).OrderBy(s => s), after.Select(c => c.Severity).OrderBy(s => s));
+
+        // The bots play the game with the renames that need no person: a word that is also another thing's name
+        // may be copied from one to the other by name (a variable takes a card's suit), and a person decides those
+        var safe = original;
+        foreach (var (thing, to) in done)
+        {
+            var result = NameChanges.Rename(safe, thing.Kind, thing.Name, to, thing.Of);
+            if (result.Unsure.Count == 0) safe = result.Game!;
+        }
+
+        changed = safe.Deserialize<global::CreateGame>(Json)!;
+        var games = name == "rummy-51" ? 1 : 10;
+        var report = Simulator.Run(changed, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true));
+        foreach (var problem in report.Problems) output.WriteLine($"  problem {JsonSerializer.Serialize(problem)}");
+        Assert.Equal(games, report.Finished);
+    }
+}

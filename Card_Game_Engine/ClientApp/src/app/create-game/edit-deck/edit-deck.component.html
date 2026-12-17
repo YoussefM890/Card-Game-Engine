@@ -129,12 +129,37 @@
                 </mat-form-field>
               }
               @for (variable of cardVariables; track variable.id) {
-                <mat-form-field appearance="fill">
-                  <mat-label>{{ variable.name }}</mat-label>
-                  <input (change)="setPin(card, variable.id, $any($event.target).value)" [value]="pin(card, variable)"
-                         matInput placeholder="From its formula">
-                  <mat-hint>Empty: the variable's formula decides</mat-hint>
-                </mat-form-field>
+                @if (isPicked(variable)) {
+                  <!-- Choice and Yes / No: picked, never typed; the first entry follows the shared value -->
+                  <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                    <mat-label>{{ variable.name }}</mat-label>
+                    <mat-select (ngModelChange)="setPin(card, variable.id, $event)" [ngModel]="pickValue(pin(card, variable), variable)">
+                      <mat-option value="">{{ shared(card, variable) ? 'Shared: ' + shared(card, variable) : 'The shared value' }}</mat-option>
+                      @for (answer of pickOptions(variable, pin(card, variable)); track answer) {
+                        <mat-option [value]="answer">{{ answer }}</mat-option>
+                      }
+                    </mat-select>
+                    @if (notAnAnswer(card, variable); as typed) {
+                      <mat-hint class="value-warning">"{{ typed }}" is not one of its {{ variable.type === types.Enum ? 'choices' : 'answers (Yes or No)' }}: pick one.</mat-hint>
+                    } @else {
+                      <mat-hint>{{ pin(card, variable) ? 'This card\'s own' : 'Shared value' }}</mat-hint>
+                    }
+                  </mat-form-field>
+                } @else {
+                  <!-- Empty: the shared value decides, shown greyed so the card never looks as if it had none -->
+                  <mat-form-field appearance="fill" floatLabel="always" subscriptSizing="dynamic">
+                    <mat-label>{{ variable.name }}</mat-label>
+                    <input #own (change)="setPin(card, variable.id, own.value)" (input)="typing[variable.id] = own.value"
+                           (blur)="typing[variable.id] = undefined" [value]="pin(card, variable)"
+                           [placeholder]="shared(card, variable) || 'Shared value'" matInput
+                           matTooltip="Empty: the card follows the shared value (shown greyed). Type to give this card its own.">
+                    @if (valueProblem(variable, card, typing[variable.id]); as problem) {
+                      <mat-hint class="value-warning">{{ problem }}</mat-hint>
+                    } @else {
+                      <mat-hint>{{ pin(card, variable) ? 'This card\'s own' : 'Greyed: shared value' }}</mat-hint>
+                    }
+                  </mat-form-field>
+                }
               }
             </div>
             <div class="picture-picker">
@@ -195,9 +220,11 @@
     <div class="area-head">
       <h3>Pictures</h3>
       <p class="intro">
-        Give cards pictures of your own: SVG, PNG or JPG files. A file named like a card goes on that card by itself
-        (<code>crimson-7.svg</code> or <code>7_Crimson.png</code> on every card named Crimson 7), and a file named
-        <code>back</code> becomes the back of every card. Any other file: click a card and pick it there; it is then
+        Give cards pictures of your own: SVG, PNG or JPG files. A file goes on the cards it names by itself: every
+        word of the file's name must be on the card, its name first (<code>crimson-7.svg</code> or
+        <code>7_Crimson.png</code> on Crimson 7, <code>recruit.svg</code> on a card named Recruit $1 ⚔1 ♥2, a lone
+        <code>crimson.svg</code> on every Crimson card). The closest fit wins; two that fit as well go on no card. A
+        file named <code>back</code> becomes the back of every card. Any other file: click a card and pick it there; it is then
         called like that card, and cards of that name added later get it by themselves. A card without a picture
         shows its name. <b>From the app</b> offers the pictures that come with the app; they mix with yours.
       </p>
@@ -347,7 +374,7 @@
             } @else {
               @if (key === 'color') {
                 <div class="field-row">
-                  <mat-form-field appearance="fill" class="card-value">
+                  <mat-form-field appearance="fill" class="card-value" subscriptSizing="dynamic">
                     <mat-label>Value for every card</mat-label>
                     <input appFormulaInk [ngModel]="col.initialValue" (ngModelChange)="col.initialValue = $event; emit()" matInput>
                     <mat-hint>One of the choices below, or a formula about the card</mat-hint>
@@ -431,11 +458,15 @@
                 }
               </mat-select>
             </mat-form-field>
-            <mat-form-field appearance="fill" class="card-value">
+            <mat-form-field appearance="fill" class="card-value" subscriptSizing="dynamic">
               <mat-label>Value for every card</mat-label>
               <input appFormulaInk [ngModel]="variable.initialValue" (ngModelChange)="variable.initialValue = $event; emit()" matInput placeholder="min([Rank], 10)"
                      matTooltip="A value, or a formula about the card: [Rank], [Suit], [Color], [Name] and other card variables. E.g. min([Rank], 10) or [Color] = Red">
-              <mat-hint>A value or a formula about the card</mat-hint>
+              @if (valueProblem(variable); as problem) {
+                <mat-hint class="value-warning">{{ problem }}</mat-hint>
+              } @else {
+                <mat-hint>A value or a formula about the card</mat-hint>
+              }
             </mat-form-field>
           </div>
 
@@ -483,9 +514,9 @@
           }
         </div>
         <p class="intro">
-          Worked out from each card variable's value and exceptions, and updated as you edit. Type in a box to give
+          Worked out from each card variable's value and exceptions, and updated as you edit. Type or pick in a box to give
           that card its own value (pinned <mat-icon class="inline-icon">push_pin</mat-icon>); formulas no longer
-          change it. Clear the box to let the formula decide again.
+          change it. Clear the box (or pick the first entry) to let the formula decide again.
         </p>
         @for (problem of cardTable.problems; track problem) {
           <p class="card-problem">{{ problem }}</p>
@@ -510,9 +541,20 @@
                     @for (column of cardTable.columns; track column.id) {
                       <td [class.pinned]="isPinned(row, column.id)">
                         <div class="value-box">
+                          @if (isPicked(variableOf(column.id))) {
+                            <select (change)="setRowPin(row, column.id, $any($event.target).value)"
+                                    [attr.aria-label]="column.name + ' of ' + row.name" class="value-input">
+                              <option [selected]="!isPinned(row, column.id)" value="">{{ isPinned(row, column.id) ? 'From the shared value' : (row.values[column.id] ?? '') }}</option>
+                              @for (answer of pickOptions(variableOf(column.id)!, deck[row.index]?.values?.[column.id] ?? ''); track answer) {
+                                <option [selected]="isPinned(row, column.id) && pickValue(deck[row.index]?.values?.[column.id] ?? '', variableOf(column.id)!) === answer"
+                                        [value]="answer">{{ answer }}</option>
+                              }
+                            </select>
+                          } @else {
                           <input (change)="setRowPin(row, column.id, $any($event.target).value)"
                                  [attr.aria-label]="column.name + ' of ' + row.name" [value]="row.values[column.id] ?? ''"
                                  class="value-input">
+                          }
                           @if (isPinned(row, column.id)) {
                             <button (click)="setRowPin(row, column.id, '')"
                                     [attr.aria-label]="'Unpin ' + column.name + ' of ' + row.name" class="unpin"

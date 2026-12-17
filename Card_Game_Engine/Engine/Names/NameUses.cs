@@ -1,0 +1,297 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Cells;
+using Card_Game_Engine.Engine.Variables;
+
+namespace Card_Game_Engine.Engine.Names;
+
+/// <summary>The kinds of named things a game has (v0.48), as the builder and the AI's commands write them.</summary>
+public static class NameKinds
+{
+    public const string Variable = "variable";
+    public const string Function = "function";
+    public const string Table = "table";
+
+    /// <summary>A table's column: its table is <see cref="NamedThing.Of"/>.</summary>
+    public const string Column = "column";
+
+    /// <summary>One choice of a choice variable: the variable is <see cref="NamedThing.Of"/>.</summary>
+    public const string Choice = "choice";
+
+    /// <summary>A player (seat), by its name (role).</summary>
+    public const string Player = "player";
+
+    /// <summary>A side (team).</summary>
+    public const string Team = "team";
+
+    public const string Button = "button";
+    public const string Cell = "cell";
+
+    public static readonly string[] All = { Variable, Function, Table, Column, Choice, Player, Team, Button, Cell };
+}
+
+/// <summary>One place a thing is used: in words, and where it is in the game file (a JSON pointer to the value).</summary>
+public sealed record NamePlace(string Where, string Pointer);
+
+/// <summary>A named thing of a game and every place that uses it.</summary>
+/// <param name="Of">What it belongs to: a column's table, a choice's variable (null for the rest).</param>
+/// <param name="Id">Its id, for the things that have one (variables, choices among their variable's, players, sides, buttons, cells).</param>
+/// <param name="At">Where it is defined, as a pointer into the game file ("/variables/3"): where "go to definition" goes.</param>
+public sealed record NamedThing(string Kind, string Name, string? Of, int? Id, List<NamePlace> Places, string At = "");
+
+/// <summary>
+/// Where each named thing of a game is used (v0.48): variables, functions, tables and columns, choices, players,
+/// sides, buttons and cells. Formulas are read by their words (<see cref="Expression.NamesIn"/>); settings that
+/// keep a thing by its id (a Set Variable's variable, a rule's button, a message's players) count too.
+/// </summary>
+public sealed class NameUses : GameWalker
+{
+    private readonly List<NamedThing> _things = new();
+    private readonly Dictionary<(string Kind, string Of, string Name), NamedThing> _byName = new();
+    private readonly Dictionary<(string Kind, int Id), NamedThing> _byId = new();
+    private readonly IReadOnlyList<string> _multiWord;
+
+    private NameUses(JsonObject game) : base(game)
+    {
+        _multiWord = FormulaNames;
+        foreach (var (variable, v) in VariableList.Select((x, i) => (x, i)).Where(x => x.x.Name.Trim().Length > 0))
+        {
+            Add(NameKinds.Variable, variable.Name, null, variable.Id, $"/variables/{v}");
+            if (variable.Type == VariableTypeEnum.Enum)
+                foreach (var (option, o) in variable.Options.Select((x, i) => (x, i)).Where(x => x.x.Name.Trim().Length > 0))
+                    Add(NameKinds.Choice, option.Name, variable.Name.Trim(), option.Id, $"/variables/{v}/options/{o}");
+        }
+
+        foreach (var (function, f) in Indexed(Game["functions"]))
+            if (Text(function["name"]) is { } name && name.Trim().Length > 0)
+                Add(NameKinds.Function, name, null, Int(function["id"]), $"/functions/{f}");
+        foreach (var (table, t) in TableList.Select((x, i) => (x, i)).Where(x => x.x.Name.Trim().Length > 0))
+        {
+            Add(NameKinds.Table, table.Name, null, null, $"/tables/{t}");
+            foreach (var (column, c) in table.Columns.Select((x, i) => (x, i)).Where(x => x.x.Name.Trim().Length > 0))
+                Add(NameKinds.Column, column.Name, table.Name.Trim(), null, $"/tables/{t}/columns/{c}");
+        }
+
+        foreach (var (player, p) in PlayerList.Select((x, i) => (x, i)))
+            Add(NameKinds.Player, player.Role ?? $"Player {player.Id}", null, player.Id, $"/players/{p}");
+        foreach (var (team, t) in TeamList.Select((x, i) => (x, i)))
+            Add(NameKinds.Team, team.Name ?? $"Side {team.Id}", null, team.Id, $"/teams/{t}");
+        foreach (var (button, b) in Indexed(Game["manualTriggers"]))
+            if (Int(button["id"]) is { } id)
+                Add(NameKinds.Button, Text(button["name"]) ?? $"Button {id}", null, id, $"/manualTriggers/{b}");
+    }
+
+    private void Add(string kind, string name, string? of, int? id, string at)
+    {
+        var thing = new NamedThing(kind, name.Trim(), of, id, new(), at);
+        _things.Add(thing);
+        _byName.TryAdd((kind, of?.ToLowerInvariant() ?? "", name.Trim().ToLowerInvariant()), thing);
+        if (id != null && of == null) _byId.TryAdd((kind, id.Value), thing); // a choice's id is its place among its variable's
+    }
+
+    /// <summary>Every named thing of the game, each with the places that use it (cells too, by number).</summary>
+    public static List<NamedThing> Of(JsonObject game)
+    {
+        var uses = new NameUses((JsonObject)game.DeepClone());
+        uses.Walk();
+        foreach (var (cell, places) in CellMoves.UsesAt(game))
+            uses._things.Add(new NamedThing(NameKinds.Cell, cell.ToString(CultureInfo.InvariantCulture), null, cell, places, $"/grid/{cell}"));
+        return uses._things;
+    }
+
+    // ---- finding things
+
+    private NamedThing? Named(string kind, string name, string? of = null) =>
+        _byName.GetValueOrDefault((kind, of?.ToLowerInvariant() ?? "", name.Trim().ToLowerInvariant()));
+
+    private IEnumerable<NamedThing> AllNamed(string kind, string name) =>
+        _things.Where(t => t.Kind == kind && string.Equals(t.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private void Used(NamedThing? thing)
+    {
+        if (thing == null) return;
+        if (!thing.Places.Any(p => p.Pointer == Pointer)) thing.Places.Add(new NamePlace(Where, Pointer));
+    }
+
+    /// <summary>What a name written inside [ ] or after a colon stands for: a variable, else a table's column.</summary>
+    private void Bracketed(string name)
+    {
+        if (Named(NameKinds.Variable, name) is { } variable)
+        {
+            Used(variable);
+            return;
+        }
+
+        var dot = name.IndexOf('.');
+        if (dot > 0 && Named(NameKinds.Table, name[..dot]) is { } table)
+        {
+            Used(table);
+            Used(Named(NameKinds.Column, name[(dot + 1)..], table.Name));
+            return;
+        }
+
+        foreach (var column in AllNamed(NameKinds.Column, name)) Used(column);
+    }
+
+    /// <summary>
+    /// A word on its own: a choice, a player's or a side's name. Compared with a [reference] (<paramref name="about"/>),
+    /// it is that variable's choice or player, and none of the cards' own words ([Suit:here] = Hearts).
+    /// </summary>
+    private void Word(string name, string? about = null)
+    {
+        if (about != null)
+        {
+            var variable = VariableList.FirstOrDefault(v => string.Equals(v.Name.Trim(), about, StringComparison.OrdinalIgnoreCase));
+            if (variable?.Type == VariableTypeEnum.Enum)
+            {
+                Used(Named(NameKinds.Choice, name, variable.Name.Trim()));
+                return;
+            }
+
+            if (variable?.Type is VariableTypeEnum.Player or VariableTypeEnum.PlayerList)
+            {
+                Used(Named(NameKinds.Player, name));
+                return;
+            }
+
+            if (variable != null || CardColumnList.All.Any(c => string.Equals(c.Name.Trim(), about, StringComparison.OrdinalIgnoreCase))) return;
+        }
+
+        foreach (var choice in AllNamed(NameKinds.Choice, name)) Used(choice);
+        foreach (var player in AllNamed(NameKinds.Player, name)) Used(player);
+        foreach (var team in AllNamed(NameKinds.Team, name)) Used(team);
+    }
+
+    private void InFormula(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        List<NameAt> names;
+        try
+        {
+            names = Expression.NamesIn(text, _multiWord, Locals);
+        }
+        catch (ExpressionException)
+        {
+            return; // not a formula the engine can read: the checker says so
+        }
+
+        foreach (var name in names)
+        {
+            switch (name.Kind)
+            {
+                case NameKindEnum.Reference:
+                    Bracketed(name.Name);
+                    break;
+                case NameKindEnum.Owner:
+                    Bracketed(name.Name);
+                    Word(name.Name);
+                    break;
+                case NameKindEnum.Member:
+                    if (Named(NameKinds.Variable, name.Name) is { } variable && variable.Id is { } id &&
+                        VariablesById.GetValueOrDefault(id)?.Scope != VariableScopeEnum.Game)
+                        Used(variable);
+                    break;
+                case NameKindEnum.Call:
+                    Used(Named(NameKinds.Function, name.Name));
+                    break;
+                default:
+                    Word(name.Name, name.About);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>A value that is not a formula: one of the variable's choices, or a player's or side's name.</summary>
+    private void Plain(string text)
+    {
+        var value = text.Trim();
+        if (value.Length == 0) return;
+        if (ValueOf is { Type: VariableTypeEnum.Enum } choice)
+            Used(Named(NameKinds.Choice, value, choice.Name.Trim()));
+        else if (ValueOf is { Type: VariableTypeEnum.Player or VariableTypeEnum.PlayerList })
+            Used(Named(NameKinds.Player, value));
+        else if (ValueOf == null)
+            Word(value);
+    }
+
+    // ---- the kinds of value
+
+    protected override void Formula(JsonObject holder, string key)
+    {
+        if (Text(holder[key]) is not { } text) return;
+        if (Expression.LooksLikeFormula(text)) InFormula(text);
+        else Plain(text);
+    }
+
+    protected override void Cells(JsonObject holder, string key)
+    {
+        if (Text(holder[key]) is not { } text) return;
+        foreach (var (part, _) in Parts(text))
+            if (!int.TryParse(part.Trim(), out _))
+                InFormula(part);
+    }
+
+    protected override void Numbers(JsonObject holder, string key)
+    {
+        if (holder[key] is JsonArray list)
+            foreach (var item in list)
+                if (Text(item) is { } text)
+                    Cells(new JsonObject { ["value"] = text }, "value");
+    }
+
+    protected override void Message(JsonObject holder, string key)
+    {
+        if (Text(holder[key]) is { } text) MapMessage(text, part => { InFormula(part); return part; });
+    }
+
+    protected override void VariableId(JsonObject holder, string key)
+    {
+        var id = Int(holder[key]) ?? (int.TryParse(Text(holder[key]), out var parsed) ? parsed : null);
+        if (id != null) Used(_byId.GetValueOrDefault((NameKinds.Variable, id.Value)));
+    }
+
+    protected override void Players(JsonObject holder, string key) => People(holder, key, NameKinds.Player);
+
+    protected override void Teams(JsonObject holder, string key) => People(holder, key, NameKinds.Team);
+
+    /// <summary>Players or sides: ids, names, "me" and formulas.</summary>
+    private void People(JsonObject holder, string key, string kind)
+    {
+        IEnumerable<JsonNode?> items = holder[key] is JsonArray list ? list : new[] { holder[key] };
+        foreach (var item in items)
+        {
+            if (Int(item) is { } id)
+            {
+                Used(_byId.GetValueOrDefault((kind, id)));
+                continue;
+            }
+
+            if (Text(item) is not { } text) continue;
+            foreach (var (part, _) in Parts(text))
+            {
+                var trimmed = part.Trim();
+                if (int.TryParse(trimmed, out var number)) Used(_byId.GetValueOrDefault((kind, number)));
+                else if (Named(kind, trimmed) is { } named) Used(named);
+                else if (Expression.LooksLikeFormula(trimmed)) InFormula(trimmed);
+            }
+        }
+    }
+
+    protected override void Button(JsonObject holder, string key)
+    {
+        if (Int(holder[key]) is { } id) Used(_byId.GetValueOrDefault((NameKinds.Button, id)));
+    }
+
+    protected override void Each(JsonObject holder, string key)
+    {
+        if (Text(holder[key]) is { Length: > 0 } table) Used(Named(NameKinds.Table, table));
+    }
+
+    protected override void Filter(JsonObject holder, string key)
+    {
+        if (Text(holder[key]) is not { } text) return;
+        foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(text, @"(?<![\p{L}\p{N}])v(\d+)(?![\p{L}\p{N}])"))
+            Used(_byId.GetValueOrDefault((NameKinds.Variable, int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))));
+    }
+}

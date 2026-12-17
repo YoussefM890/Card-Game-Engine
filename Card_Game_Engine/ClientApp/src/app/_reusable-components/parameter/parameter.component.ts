@@ -1,4 +1,4 @@
-import {Component, OnChanges, OnDestroy, OnInit, SimpleChanges, input, output, inject} from '@angular/core';
+import {Component, ElementRef, OnChanges, OnDestroy, OnInit, SimpleChanges, input, output, inject} from '@angular/core';
 import {FormArray, FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {MatFormFieldModule} from "@angular/material/form-field";
 import {MatSelectModule} from "@angular/material/select";
@@ -18,6 +18,9 @@ import {VariableDefinition, VariableScopeEnum, VariableTypeEnum} from "../../cre
 import {BoardHighlightService} from "../../shared/services/board-highlight.service";
 import {cellsInValue} from "../../shared/functions/formula-cells";
 import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
+import {GoToNameDirective} from "../../shared/directives/go-to-name.directive";
+import {NameUsesService} from "../../shared/services/name-uses.service";
+import {NamedThing} from "../../shared/services/game-variants.service";
 
 @Component({
   selector: 'app-parameter',
@@ -31,6 +34,7 @@ import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive
     MatButtonModule,
     MatTooltipModule,
     FormulaInkDirective,
+    GoToNameDirective,
   ],
   templateUrl: './parameter.component.html',
   styleUrl: './parameter.component.scss'
@@ -39,6 +43,8 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   private dialog = inject(MatDialog);
   private signalRService = inject(SignalRService);
   private boardHighlight = inject(BoardHighlightService);
+  private nameUses = inject(NameUsesService);
+  private host = inject(ElementRef<HTMLElement>);
 
   protected readonly Array = Array;
   readonly parameterForm = input<FormGroup>(undefined);
@@ -229,6 +235,49 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
     const variables: VariableDefinition[] = this.signalRService.createGameForm.value.variables ?? [];
     const variable = variables.find(v => String(v.id) === String(picked));
     return variable?.scope === VariableScopeEnum.Card ? 'card' : 'variable';
+  }
+
+  /**
+   * The game's thing a value picked from a list names (v0.48): the variable of Add To Variable, a choice, a player,
+   * a button... Typed values have the formula's own "Go to" link; this is for the lists, which have no caret.
+   */
+  get pickedThing(): NamedThing | undefined {
+    const value = this.valueControl?.value;
+    if (value == null || value === '' || Array.isArray(value)) return undefined;
+    const things = this.nameUses.things();
+    const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+    const named = (kinds: string[], name: string, of?: string) => kinds
+      .map(kind => things.find(t => t.kind === kind && same(t.name, name) && (of == null || same(t.of ?? '', of))))
+      .find(t => t?.at);
+    const type = this.selectedParameter?.type;
+    if (type === ParameterValueTypeEnum.Select) {
+      const options = Array.isArray(this.selectedParameter.args) ? this.selectedParameter.args as any[] : [];
+      const option = options.find(o => String(o?.value) === String(value));
+      const text = String(option?.display ?? value);
+      if (this.selectedParameter.optionSource === 'variables') {
+        const variables: VariableDefinition[] = this.signalRService.createGameForm.value.variables ?? [];
+        const variable = variables.find(v => String(v.id) === String(value));
+        return named(['variable'], variable?.name ?? text);
+      }
+      return named(['variable', 'table', 'function', 'button', 'player', 'team'], text);
+    }
+    if (type === ParameterValueTypeEnum.VariableValue && !this.isFormula) {
+      const variable = this.variable;
+      if (variable?.type === VariableTypeEnum.Enum) {
+        const choice = variable.options?.find(o => String(o.id) === String(value) || same(o.name, String(value)));
+        return choice ? named(['choice'], choice.name, variable.name) : undefined;
+      }
+      if (variable?.type === VariableTypeEnum.Player) return named(['player', 'team'], String(value).replace(/^\[|\]$/g, ''));
+    }
+    return undefined;
+  }
+
+  /** Goes to where the picked thing is defined; Back returns to this rule. */
+  goToPicked(event: Event, thing: NamedThing) {
+    event.stopPropagation();
+    event.preventDefault();
+    const from = (this.host.nativeElement as HTMLElement).closest('[data-focus]')?.getAttribute('data-focus') ?? undefined;
+    this.nameUses.goToDefinition(thing, from?.startsWith('/') ? from : undefined);
   }
 
   /** A long formula gets a wider field so the whole of it can be read; short values keep the usual width. */

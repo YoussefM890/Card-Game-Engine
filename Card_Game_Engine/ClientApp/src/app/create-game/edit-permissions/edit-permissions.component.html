@@ -21,7 +21,7 @@
 
   <div (cdkDropListDropped)="drop($event)" cdkDropList class="entries">
     @for (entry of settings.entries; track entry; let i = $index) {
-      <div cdkDrag class="entry" [class.allow]="entry.effect === effects.Allow"
+      <div cdkDrag class="entry" [attr.data-focus]="'permission:' + i" [class.allow]="entry.effect === effects.Allow"
            [class.deny]="entry.effect === effects.Deny">
         <div class="entry-header">
           <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>

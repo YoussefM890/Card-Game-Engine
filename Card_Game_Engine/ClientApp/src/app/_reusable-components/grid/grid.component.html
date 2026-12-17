@@ -14,7 +14,7 @@
              [style.grid-column]="areaCol(gridItem)"></div>
       } @else {
       <div class="grid-item disable-text-selection" (click)="onCellClick(gridItem)"
-           [attr.data-cell-id]="gridItem.id"
+           [attr.data-cell-id]="gridItem.id" [attr.data-focus]="'cell:' + gridItem.id"
            [class.blocked]="blockedCells()?.has(gridItem.id)"
            [class.target]="isTarget(gridItem)"
            [class.empty]="!gridItem.topCard"

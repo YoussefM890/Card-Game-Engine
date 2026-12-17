@@ -15,13 +15,16 @@
   }
 
   @for (fn of functions; track fn; let i = $index) {
-    <section class="fn-card">
+    <section class="fn-card" [attr.data-focus]="'function:' + i">
       <div class="fn-head">
         <input [(ngModel)]="fn.name" [ngModelOptions]="{standalone: true}" aria-label="Function name" class="fn-name"
                placeholder="name" spellcheck="false">
         @let returns = gives(fn);
         <span class="sig">{{ signature(fn) }}@if (returns.state === 'known') {<span class="returns"> {{ returns.text }}</span>}</span>
         <span class="spacer"></span>
+        <app-used-in kind="function" [name]="nameAtOpen(fn)"></app-used-in>
+        <button (click)="duplicate(fn)" aria-label="Duplicate the function" class="round" matTooltip="Duplicate" type="button">
+          <mat-icon>content_copy</mat-icon></button>
         <button (click)="move(fn, -1)" [disabled]="i === 0" aria-label="Move up" class="round" matTooltip="Move up" type="button">
           <mat-icon>arrow_upward</mat-icon></button>
         <button (click)="move(fn, 1)" [disabled]="i === functions.length - 1" aria-label="Move down" class="round" matTooltip="Move down" type="button">

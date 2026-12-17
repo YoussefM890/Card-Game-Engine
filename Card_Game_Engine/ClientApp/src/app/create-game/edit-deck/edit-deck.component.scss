@@ -584,6 +584,20 @@
     font-weight: 600;
   }
 
+  // Choice and Yes / No: picked from their answers (v0.48)
+  select.value-input {
+    width: auto;
+    min-width: 72px;
+    max-width: 140px;
+    text-align: left;
+    color: inherit;
+    background: transparent;
+  }
+
+  td:not(.pinned) select.value-input {
+    color: var(--mat-sys-on-surface-variant, #aaa);
+  }
+
   .unpin {
     width: 28px;
     height: 28px;
@@ -612,4 +626,11 @@
 
 .cdk-drop-list-dragging .choice:not(.cdk-drag-placeholder) {
   transition: transform 200ms ease;
+}
+
+
+// v0.48: what is wrong with a value, at its box
+.value-warning {
+  color: var(--mat-sys-error, #ff8a80);
+  white-space: normal;
 }

@@ -130,7 +130,7 @@
                     <mat-icon>drag_indicator</mat-icon>
                   </div>
                   <div class="rule-content">
-                    <app-rule [ruleForm]="convertToFormGroup(ruleCtrl)"></app-rule>
+                    <app-rule [ruleForm]="convertToFormGroup(ruleCtrl)" [place]="'/rules/' + i"></app-rule>
                     <div class="rule-action-buttons">
                       <button (click)="duplicateRule(i)" aria-label="Duplicate rule" class="row-icon-btn" mat-icon-button
                               matTooltip="Duplicate rule">
