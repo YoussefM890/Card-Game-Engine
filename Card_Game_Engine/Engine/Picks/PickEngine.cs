@@ -108,7 +108,7 @@ public static class PickEngine
     }
 
     /// <summary>
-    /// The cells a pick takes from, for this player now: its numbers, and what is worked out (v0.45: "[Hand:me]",
+    /// The cells a pick takes from, for this player now: its numbers, and what is worked out (v0.45: "me.Hand",
     /// a Cell variable). Empty with <see cref="Tables.RefLists.Names"/> false: any cell.
     /// </summary>
     public static IReadOnlyList<int> From(Room room, int player, ManualTrigger action, int i)

@@ -6,7 +6,7 @@ namespace Card_Game_Engine.Tests.Rules;
 /// </summary>
 public class RepeatedActionTests
 {
-    // Cell 0: the deck, cell 1: a hand. Game Start sets Go, and the rule on [Go] moves one card, twice.
+    // Cell 0: the deck, cell 1: a hand. Game Start sets Go, and the rule on game.Go moves one card, twice.
     private const string Game = """
         {
           "width": 2, "height": 1, "startingPosition": 0,
@@ -17,7 +17,7 @@ public class RepeatedActionTests
           "rules": [
             {"description": "Start", "triggers": [{"id": 0, "parameters": []}], "actions": [
               {"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "Yes"}]}], "rules": []},
-            {"description": "Two cards", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Go] = Yes"}]}], "actions": [
+            {"description": "Two cards", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Go = Yes"}]}], "actions": [
               {"id": 2, "parameters": [{"id": 1, "value": "0"}, {"id": 2, "value": "1"}]},
               {"id": 2, "parameters": [{"id": 1, "value": "0"}, {"id": 2, "value": "1"}]}], "rules": []}]
         }

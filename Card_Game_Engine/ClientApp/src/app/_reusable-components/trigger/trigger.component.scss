@@ -2,3 +2,10 @@
   display: block;
   min-width: 0;
 }
+
+// v0.50: the note that an On change trigger waiting for a variable's starting value won't fire at the start
+.start-hint {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}

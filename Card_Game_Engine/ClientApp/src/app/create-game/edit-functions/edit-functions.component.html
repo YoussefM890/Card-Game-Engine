@@ -17,7 +17,7 @@
   @for (fn of functions; track fn; let i = $index) {
     <section class="fn-card" [attr.data-focus]="'function:' + i">
       <div class="fn-head">
-        <input [(ngModel)]="fn.name" [ngModelOptions]="{standalone: true}" aria-label="Function name" class="fn-name"
+        <input appNameForm [(ngModel)]="fn.name" [ngModelOptions]="{standalone: true}" aria-label="Function name" class="fn-name"
                placeholder="name" spellcheck="false">
         @let returns = gives(fn);
         <span class="sig">{{ signature(fn) }}@if (returns.state === 'known') {<span class="returns"> {{ returns.text }}</span>}</span>
@@ -42,7 +42,7 @@
       <h3>Inputs</h3>
       @for (input of fn.inputs; track input) {
         <div class="fn-row input-row">
-          <input [(ngModel)]="input.name" [ngModelOptions]="{standalone: true}" aria-label="Input name" class="word"
+          <input appNameForm [(ngModel)]="input.name" [ngModelOptions]="{standalone: true}" aria-label="Input name" class="word"
                  placeholder="name" spellcheck="false">
           <mat-select [(value)]="input.type" aria-label="Input type" class="type" panelWidth="">
             @for (t of types.one; track t.value) {
@@ -69,7 +69,7 @@
         <h3>Worked out first <span class="hint">(a name for a part, read by the names below it and the answer)</span></h3>
         @for (w of fn.with; track w) {
           <div class="fn-row part">
-            <input [(ngModel)]="w.name" [ngModelOptions]="{standalone: true}" aria-label="Name" class="word"
+            <input appNameForm [(ngModel)]="w.name" [ngModelOptions]="{standalone: true}" aria-label="Name" class="word"
                    placeholder="name" spellcheck="false">
             <span aria-hidden="true" class="eq">=</span>
             @let part = gives(fn, $index);

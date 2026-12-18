@@ -21,7 +21,7 @@ public static class TableCells
         var wanted = (text ?? "").Trim().Trim('"');
         if (wanted.Length == 0) return null;
         var list = players as IReadOnlyList<Player> ?? players.ToList();
-        return list.FirstOrDefault(p => string.Equals(p.Role?.Trim(), wanted, StringComparison.OrdinalIgnoreCase))
+        return list.FirstOrDefault(p => Names.OneName.SameWords(p.Role, wanted))
                ?? (int.TryParse(wanted, out var id) ? list.FirstOrDefault(p => p.Id == id) : null);
     }
 
@@ -31,7 +31,7 @@ public static class TableCells
         var wanted = (text ?? "").Trim().Trim('"');
         if (wanted.Length == 0) return null;
         var list = teams as IReadOnlyList<Team> ?? teams.ToList();
-        return list.FirstOrDefault(t => string.Equals(t.Name?.Trim(), wanted, StringComparison.OrdinalIgnoreCase))
+        return list.FirstOrDefault(t => Names.OneName.SameWords(t.Name, wanted))
                ?? (int.TryParse(wanted, out var id) ? list.FirstOrDefault(t => t.Id == id) : null);
     }
 
@@ -102,6 +102,46 @@ public static class TableCells
         }
     }
 
+    /// <summary>
+    /// v0.50: a fixed cell as a formula part that means it, also before a dot: 43, cell(43), list(cell(16), cell(18)),
+    /// South, "Seat 1", yes. Null: the cell is to be worked out (a variable, a formula) or holds text or a choice,
+    /// which are read from the row.
+    /// </summary>
+    public static string? FormulaText(TableColumn column, string? text, IEnumerable<Player> players, IEnumerable<Team> teams)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        string Listed(List<string> parts) => parts.Count == 1 && !column.IsList ? parts[0] : $"list({string.Join(", ", parts)})";
+        switch (column.Kind)
+        {
+            case ColumnTypeEnum.Number or ColumnTypeEnum.YesNo:
+                return FixedText(column, text, players, teams);
+            case ColumnTypeEnum.Cell or ColumnTypeEnum.Cells:
+                return FixedNumbers(column, text, players, teams) is { } cells
+                    ? Listed(cells.Select(n => $"cell({n.ToString(CultureInfo.InvariantCulture)})").ToList())
+                    : null;
+            case ColumnTypeEnum.Player or ColumnTypeEnum.Players:
+            {
+                var parts = Parts(column, text).Select(p => PlayerOf(p, players)).ToList();
+                return parts.Any(p => p == null) ? null : Listed(parts.Select(p => Named(p!.Role)).ToList());
+            }
+            case ColumnTypeEnum.Team:
+                return TeamOf(text, teams) is { } team ? Named(team.Name) : null;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>
+    /// A player's or side's name as a formula writes it: as it is when it reads as words (a formula reads a name of
+    /// several words as one: Seat 1.Score), else in quotes.
+    /// </summary>
+    private static string Named(string? name)
+    {
+        name = (name ?? "").Trim();
+        return SafeWord.IsMatch(name) && !Expressions.Expression.IsEngineWord(name) ? name
+            : name.Contains('"') ? $"'{name}'" : $"\"{name}\"";
+    }
+
     /// <summary>A name as a formula reads it, or the fallback when the name would read as something else.</summary>
     private static string Word(string? name, string fallback)
     {
@@ -124,7 +164,7 @@ public static class TableCells
 
     /// <summary>
     /// How a row is named after the colon of a reference: its key when that is fixed, plain and no other row's
-    /// ([Power:South]), else its number ([Power:#2]).
+    /// (South.Power), else its number (tables.Seats.at(1).Power).
     /// </summary>
     public static string RowTag(GameTable table, int row, IEnumerable<Player> players, IEnumerable<Team> teams)
     {

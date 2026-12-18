@@ -1,8 +1,8 @@
-<div [formGroup]="actionForm()" class="action step-body">
+<div [formGroup]="actionForm()" [attr.data-row-table]="rowTableMark(actionForm().get('each')?.value)" class="action step-body">
   <div class="sentence"><app-clamped-sentence [text]="sentence || 'Choose what happens…'"></app-clamped-sentence></div>
   <div class="controls">
   <mat-form-field appearance="outline" class="compact-field action-select">
-    <mat-select (selectionChange)="onActionChange()" formControlName="id" placeholder="Select action...">
+    <mat-select appSelectSearch (selectionChange)="onActionChange()" formControlName="id" placeholder="Select action...">
       @for (action of actions; track action.id) {
         <mat-option [value]="action.id">{{ action.display }}</mat-option>
       }

@@ -40,7 +40,8 @@ export interface MissingName {
   /** Its place in the text as written (end one past). */
   start: number;
   end: number;
-  writtenAs: 'reference' | 'owner' | 'member' | 'call' | 'word' | 'text';
+  /** v0.50: reference = after game., table = after tables., member = after any other dot. */
+  writtenAs: 'reference' | 'table' | 'member' | 'call' | 'word' | 'text';
   close: CloseName[];
   /** The name exists as another kind: one line saying how to write it ("Total is a function: write Total(...)"). */
   otherKind?: string | null;
@@ -515,7 +516,8 @@ export class MissingNameService {
   }
 
   /** The parts of a game that hold names: answers kept for a text stay right while these stay the same. */
-  private stampOf(game: any): string {
+  /** What of the game a formula's names depend on (its names, types and choices): the same stamp, the same answers. */
+  stampOf(game: any): string {
     const names = (list: any[] | undefined, more: (x: any) => unknown = () => null) =>
       (list ?? []).map(x => [x?.name ?? x?.role, more(x)]);
     return JSON.stringify([

@@ -134,7 +134,7 @@ public static class VariableValues
     private static int ParsePlayer(VariableDefinition def, string text, IReadOnlyList<Player> players)
     {
         var player = players.FirstOrDefault(p => p.Id.ToString() == text)
-                     ?? players.FirstOrDefault(p => string.Equals(p.Role, text, StringComparison.OrdinalIgnoreCase));
+                     ?? players.FirstOrDefault(p => Names.OneName.SameWords(p.Role, text));
         return player?.Id ?? throw new ArgumentException($"\"{text}\" is not a player (variable {def.Name}).");
     }
 }

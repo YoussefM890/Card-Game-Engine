@@ -17,8 +17,8 @@ public class EndAndRestartTests
                {"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "1"}]},
                {"id": 2, "parameters": [{"id": 1, "value": "0"}, {"id": 2, "value": "1"}]}
              ], "rules": []},
-            {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Score] = 2"}]}],
-             "actions": [{"id": 12, "parameters": [{"id": 18, "value": "Victory!"}, {"id": 9, "value": "You scored {[Score]}"}]}],
+            {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Score = 2"}]}],
+             "actions": [{"id": 12, "parameters": [{"id": 18, "value": "Victory!"}, {"id": 9, "value": "You scored {game.Score}"}]}],
              "rules": []}
           ]
         }
@@ -53,10 +53,10 @@ public class EndAndRestartTests
               "rules": [
                 {"triggers": [{"id": -1, "parameters": []}],
                  "actions": [{"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "1"}]}], "rules": []},
-                {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Score] = 1"}]}],
+                {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Score = 1"}]}],
                  "actions": [{"id": 12, "parameters": [{"id": 18, "value": "Victory!"}, {"id": 9, "value": "Done"}]},
                              {"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "50"}]}], "rules": []},
-                {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Score] = 1"}]}],
+                {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Score = 1"}]}],
                  "actions": [{"id": 2, "parameters": [{"id": 1, "value": "0"}, {"id": 2, "value": "1"}]}], "rules": []}
               ]
             }

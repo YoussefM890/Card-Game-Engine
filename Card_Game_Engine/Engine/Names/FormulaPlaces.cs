@@ -7,7 +7,7 @@ namespace Card_Game_Engine.Engine.Names;
 /// Where each formula of a game is written (v0.49), so a checker finding about a formula can say where to go
 /// (<see cref="Checks.GameCheck.At"/>). The checker reads the game as objects and names places in words; this walks
 /// the file once (<see cref="GameWalker"/>, so every place a formula can be is known here the day the walker knows
-/// it) and finds a formula's field by its text: a whole field, else one part of it (a cell list's "[Hand:me]", a
+/// it) and finds a formula's field by its text: a whole field, else one part of it (a cell list's "me.Hand", a
 /// message's {...}), else the first field that holds it.
 /// </summary>
 public sealed class FormulaPlaces : GameWalker
@@ -78,7 +78,7 @@ public sealed class FormulaPlaces : GameWalker
 
     protected override void Numbers(JsonObject holder, string key) => List(holder, key);
 
-    /// <summary>A list written as a list (["[Hand]", 43]) or as one text with commas.</summary>
+    /// <summary>A list written as a list (["me.Hand", 43]) or as one text with commas.</summary>
     private void List(JsonObject holder, string key)
     {
         if (holder[key] is not JsonArray list)

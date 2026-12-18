@@ -11,6 +11,13 @@ public record AiChatRequest
     public string AskMode { get; init; } = "light";
 
     /// <summary>
+    /// v0.50 (n-ai-guide-on-demand): the guide sections the AI asked for in this chat (GuideSections keys). Null: the
+    /// whole guide, as before (a caller that doesn't know about sections); a list, even empty: the core guide, its
+    /// table of contents, and these sections plus those the conversation plainly uses.
+    /// </summary>
+    public List<string>? GuideSections { get; init; }
+
+    /// <summary>
     /// The user's own API key for the chosen provider (pasted in AI settings, kept in their browser). Used for
     /// this request only: never stored or logged. Null: the server's key, if it has one.
     /// </summary>

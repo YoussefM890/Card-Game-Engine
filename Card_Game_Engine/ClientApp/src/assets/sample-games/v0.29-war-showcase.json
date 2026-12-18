@@ -100,7 +100,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(17) > 0 and cards(7) > 0 and [Strength:17] > [Strength:7]"
+              "value": "cards(17) > 0 and cards(7) > 0 and cell(17).top.Strength > cell(7).top.Strength"
             }
           ]
         }
@@ -111,7 +111,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Name:17]} beats {[Name:7]}: Player 1 takes the cards"
+              "value": "{cell(17).top.Name} beats {cell(7).top.Name}: Player 1 takes the cards"
             },
             {
               "id": 19,
@@ -160,7 +160,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(17) > 0 and cards(7) > 0 and [Strength:7] > [Strength:17]"
+              "value": "cards(17) > 0 and cards(7) > 0 and cell(7).top.Strength > cell(17).top.Strength"
             }
           ]
         }
@@ -171,7 +171,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Name:7]} beats {[Name:17]}: Player 2 takes the cards"
+              "value": "{cell(7).top.Name} beats {cell(17).top.Name}: Player 2 takes the cards"
             },
             {
               "id": 19,
@@ -220,7 +220,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(17) > 0 and cards(7) > 0 and [Strength:17] = [Strength:7]"
+              "value": "cards(17) > 0 and cards(7) > 0 and cell(17).top.Strength = cell(7).top.Strength"
             }
           ]
         }
@@ -231,7 +231,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "Two {[Rank:17]}s: 3 cards each go face down, then battle again"
+              "value": "Two {cell(17).top.Rank}s: 3 cards each go face down, then battle again"
             },
             {
               "id": 19,
@@ -391,7 +391,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Play and cards(6, 7, 8) = 0"
+              "value": "game.Phase = Play and cards(6, 7, 8) = 0"
             }
           ]
         }
@@ -438,7 +438,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Play and cards(16, 17, 18) = 0"
+              "value": "game.Phase = Play and cards(16, 17, 18) = 0"
             }
           ]
         }
@@ -781,7 +781,7 @@
         -1,
         -2
       ],
-      "availableWhen": "[Phase] = Play and cards(18) > 0 and cards(6) > 0 and cards(17) = 0 and cards(7) = 0",
+      "availableWhen": "game.Phase = Play and cards(18) > 0 and cards(6) > 0 and cards(17) = 0 and cards(7) = 0",
       "whenUnavailable": 0
     },
     {
@@ -792,7 +792,7 @@
         -1,
         -2
       ],
-      "availableWhen": "[Phase] = Over",
+      "availableWhen": "game.Phase = Over",
       "whenUnavailable": 1
     }
   ],
@@ -918,11 +918,11 @@
       "name": "Strength",
       "type": 0,
       "scope": 3,
-      "initialValue": "[Rank]",
+      "initialValue": "this.Rank",
       "options": [],
       "exceptions": [
         {
-          "when": "[Rank] = Ace",
+          "when": "this.Rank = Ace",
           "value": "14"
         }
       ],

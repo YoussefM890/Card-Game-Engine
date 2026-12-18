@@ -128,29 +128,9 @@ public sealed class NameUses : GameWalker
         if (!thing.Places.Any(p => p.Pointer == Pointer)) thing.Places.Add(new NamePlace(Where, Pointer));
     }
 
-    /// <summary>What a name written inside [ ] or after a colon stands for: a variable, else a table's column.</summary>
-    private void Bracketed(string name)
-    {
-        if (Named(NameKinds.Variable, name) is { } variable)
-        {
-            Used(variable);
-            return;
-        }
-
-        var dot = name.IndexOf('.');
-        if (dot > 0 && Named(NameKinds.Table, name[..dot]) is { } table)
-        {
-            Used(table);
-            Used(Named(NameKinds.Column, name[(dot + 1)..], table.Name));
-            return;
-        }
-
-        foreach (var column in AllNamed(NameKinds.Column, name)) Used(column);
-    }
-
     /// <summary>
-    /// A word on its own: a choice, a player's or a side's name. Compared with a [reference] (<paramref name="about"/>),
-    /// it is that variable's choice or player, and none of the cards' own words ([Suit:here] = Hearts).
+    /// A word on its own: a choice, a player's or a side's name. Compared with a named value (<paramref name="about"/>),
+    /// it is that variable's choice or player, and none of the cards' own words (this.Suit = Hearts).
     /// </summary>
     private void Word(string name, string? about = null)
     {
@@ -195,16 +175,27 @@ public sealed class NameUses : GameWalker
             switch (name.Kind)
             {
                 case NameKindEnum.Reference:
-                    Bracketed(name.Name);
+                    Used(Named(NameKinds.Variable, name.Name));
                     break;
-                case NameKindEnum.Owner:
-                    Bracketed(name.Name);
-                    Word(name.Name);
+                case NameKindEnum.Table:
+                    Used(Named(NameKinds.Table, name.Name));
                     break;
                 case NameKindEnum.Member:
-                    if (Named(NameKinds.Variable, name.Name) is { } variable && variable.Id is { } id &&
+                    // tables.Seats.Hand, row.Hand: a column; me.Score, this.Points: a variable of that value, else a
+                    // column of that name
+                    // (row.X in a part for each row: the column of that part's table, v0.50)
+                    if (name.Column is { } table)
+                        foreach (var column in AllNamed(NameKinds.Column, name.Name)
+                                     .Where(col => table == "row"
+                                         ? RowTableOf(name.Name) is not { } rowTable || string.Equals(col.Of, rowTable.Name.Trim(), StringComparison.OrdinalIgnoreCase)
+                                         : string.Equals(col.Of, table.Trim(), StringComparison.OrdinalIgnoreCase)))
+                            Used(column);
+                    else if (Named(NameKinds.Variable, name.Name) is { } variable && variable.Id is { } id &&
                         VariablesById.GetValueOrDefault(id)?.Scope != VariableScopeEnum.Game)
                         Used(variable);
+                    else
+                        foreach (var column in AllNamed(NameKinds.Column, name.Name))
+                            Used(column);
                     break;
                 case NameKindEnum.Call:
                     Used(Named(NameKinds.Function, name.Name));

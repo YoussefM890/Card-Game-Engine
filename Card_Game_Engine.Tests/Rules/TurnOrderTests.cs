@@ -1,13 +1,13 @@
 namespace Card_Game_Engine.Tests.Rules;
 
 /// <summary>
-/// Players who are out of a round leave the Turn order list and "next turn" follows it (v0.46, the AI guide's way to
+/// Players who are out of a round leave the Turn_order list and "next turn" follows it (v0.46, the AI guide's way to
 /// skip them). A player taken out on their own turn hands it on to the next seat still in the list, not to the
 /// first of the list.
 /// </summary>
 public class TurnOrderTests
 {
-    // Four seats. Game Start sets the Turn order; "Out" takes the player in Turn out, then advances Turn along the order.
+    // Four seats. Game Start sets the Turn_order; "Out" takes the player in Turn out, then advances Turn along the order.
     private static TestGame Started(string turn, string order)
     {
         var game = new TestGame("""
@@ -17,13 +17,13 @@ public class TurnOrderTests
                           {"id": -3, "role": "Seat 3"}, {"id": -4, "role": "Seat 4"}],
               "variables": [
                 {"id": 1, "name": "Turn", "type": 3, "scope": 0, "initialValue": "TURN"},
-                {"id": 2, "name": "Turn order", "type": 4, "scope": 0, "initialValue": "ORDER"}],
+                {"id": 2, "name": "Turn_order", "type": 4, "scope": 0, "initialValue": "ORDER"}],
               "startingDeck": [],
               "manualTriggers": [{"id": -1, "name": "Out", "visibleTo": [-1, -2, -3, -4]},
                                  {"id": -2, "name": "Next", "visibleTo": [-1, -2, -3, -4]}],
               "rules": [
                 {"description": "Out", "triggers": [{"id": -1, "parameters": []}], "actions": [
-                  {"id": 9, "parameters": [{"id": 12, "value": "2"}, {"id": 15, "value": "1"}, {"id": 16, "value": "[Turn]"}]},
+                  {"id": 9, "parameters": [{"id": 12, "value": "2"}, {"id": 15, "value": "1"}, {"id": 16, "value": "game.Turn"}]},
                   {"id": 8, "parameters": [{"id": 12, "value": "1"}, {"id": 14, "value": "2"}]}]},
                 {"description": "Next", "triggers": [{"id": -2, "parameters": []}], "actions": [
                   {"id": 8, "parameters": [{"id": 12, "value": "1"}, {"id": 14, "value": "2"}]}]}
@@ -42,7 +42,7 @@ public class TurnOrderTests
         game.Room.RuleService.FireTriggerIfFound(-1);
 
         Assert.Equal("Seat 3", game.Shown("Turn"));
-        Assert.Equal("Seat 1, Seat 3, Seat 4", game.Shown("Turn order"));
+        Assert.Equal("Seat 1, Seat 3, Seat 4", game.Shown("Turn_order"));
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class TurnOrderTests
             {
               "width": 1, "height": 1, "startingPosition": 0, "modules": ["variables"],
               "players": [{"id": -1, "role": "Seat 1"}, {"id": -2, "role": "Seat 2"}, {"id": -3, "role": "Seat 3"}],
-              "variables": [{"id": 2, "name": "Turn order", "type": 4, "scope": 0, "initialValue": "-1,-2,-3"}],
+              "variables": [{"id": 2, "name": "Turn_order", "type": 4, "scope": 0, "initialValue": "-1,-2,-3"}],
               "startingDeck": [],
               "manualTriggers": [{"id": -1, "name": "Set", "visibleTo": [-1, -2, -3]}],
               "rules": [{"triggers": [{"id": -1, "parameters": []}], "actions": [
@@ -88,6 +88,6 @@ public class TurnOrderTests
 
         game.Room.RuleService.FireTriggerIfFound(-1);
 
-        Assert.Equal("Seat 3, Seat 1", game.Shown("Turn order"));
+        Assert.Equal("Seat 3, Seat 1", game.Shown("Turn_order"));
     }
 }

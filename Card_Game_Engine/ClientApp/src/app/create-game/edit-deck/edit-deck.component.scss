@@ -326,6 +326,11 @@
   color: var(--text-muted);
 }
 
+// v0.50: under the Shown as field (its hint is there), the help is not pulled up into it
+.field-row + .column-help {
+  margin-top: 8px;
+}
+
 .standard-note {
   display: flex;
   flex-wrap: wrap;
@@ -633,4 +638,37 @@
 .value-warning {
   color: var(--mat-sys-error, #ff8a80);
   white-space: normal;
+}
+
+// v0.50: the ? after "Shown as": a tap (or hover) says what it is, instead of a line of hint under the field
+.shown-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: help;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover, &:focus-visible {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+}
+
+@media (pointer: coarse) {
+  .shown-help {
+    width: 40px;
+    height: 40px;
+  }
 }

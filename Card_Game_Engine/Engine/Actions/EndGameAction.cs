@@ -14,14 +14,14 @@ public class EndGameAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.EndGame, Key = "endGame", Display = "End Game", Sentence = "End the game:[ “{title}”] “{text}”",
-        Description = "Ends the game with a win card for everyone (e.g. Victory! / {[Winner]} wins). Buttons and moves " +
+        Description = "Ends the game with a win card for everyone (e.g. Victory! / {game.Winner} wins). Buttons and moves " +
                       "stop; the host can press Play again to start over from the saved game.",
         Parameters = new()
         {
             new()
             {
                 Id = (int)P.Value, Key = "text", Holds = ParameterHoldsEnum.Message, Display = "Message",
-                Description = "What everyone reads, e.g. Team Gold wins {[Score:Gold]} to {[Score:Shadow]}.",
+                Description = "What everyone reads, e.g. Team Gold wins {Gold.Score} to {Shadow.Score}.",
             },
             new()
             {

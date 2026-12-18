@@ -12,11 +12,10 @@ public sealed record TableRowRef(GameTable Table, int Index);
 /// <summary>
 /// A loaded game's tables as formulas read them. A cell is worked out each time it is read and never stored, so
 /// it always shows what its variables hold now.
-/// - [Hand:me], [Hand:South], [Hand:Turn]: the row found by the table's key column;
-/// - [Hand:#2]: the second row;
-/// - [Hand] where a list goes (cards([Hand]), Move Cards to [Hand], max([Power])): every row's;
-/// - [Hand:all]: every row's, said outright (in a formula column, [Hand] alone is the row being worked out);
-/// - [Seats.Hand]: the same with the table's name, for a column name two tables share.
+/// - me.Hand, South.Hand, game.Turn.Hand: the row found by the table's key column (a player's or side's);
+/// - tables.Seats.at(1).Hand: the second row;
+/// - tables.Seats.Hand: every row's (cards(tables.Seats.Hand), max(tables.Seats.Power));
+/// - row.Hand: the row a part "for each row" (or a formula column) is at.
 /// </summary>
 public sealed class GameTables
 {
@@ -48,7 +47,7 @@ public sealed class GameTables
 
     /// <summary>
     /// The column a name means: "Seats.Hand", or "Hand" when one table has it (the row's own table first).
-    /// Null: no table has it. A name two tables share must say which.
+    /// Null: no table has it. For a name two tables share, the first such table.
     /// </summary>
     public (GameTable Table, TableColumn Column)? Find(string name, GameTable? first = null)
     {
@@ -63,61 +62,16 @@ public sealed class GameTables
         {
             0 => null,
             1 => (found[0], found[0].Column(name)!),
-            _ => throw new ExpressionException($"[{name}] is a column of {string.Join(" and ", found.Select(t => t.Name))}: " +
-                                               $"say which, e.g. [{found[0].Name}.{name}]."),
+            _ => (found[0], found[0].Column(name)!), // (only for a hint: tables.T.X always says which)
         };
     }
 
-    /// <summary>One cell's value. <paramref name="owner"/> names the row (null: the row being worked out).</summary>
-    public ExprValue Single(GameTable table, TableColumn column, string? owner, ExpressionContext context)
-    {
-        var what = $"[{column.Name}{(owner == null ? "" : ":" + owner)}]";
-        if (IsAll(owner))
-        {
-            var every = Many(table, column, owner, context);
-            return every.Count == 1
-                ? every[0]
-                : throw new ExpressionException($"{what} is every row's {column.Name} ({every.Count} values): use it where a list goes, e.g. count({what}).");
-        }
-
-        int row;
-        if (owner != null) row = Row(table, owner, context);
-        else if (context.Row is { } current && ReferenceEquals(current.Table, table)) row = current.Index;
-        else
-            throw new ExpressionException($"{what} is a column of {table.Name}: say which row, e.g. " +
-                                          (table.KeyColumn != null ? $"[{column.Name}:me] or " : "") + $"[{column.Name}:#1].");
-
-        var values = Cell(table, column, row, context);
-        if (values.Count == 1) return values[0];
-        throw new ExpressionException(values.Count == 0
-            ? $"{what}: that cell of {table.Name} is empty."
-            : $"{what} holds {values.Count} values: use it where a list goes, e.g. cards({what}).");
-    }
-
-    /// <summary>The values a column gives where a list goes: one row's, or every row's (empty cells give none).</summary>
-    public List<ExprValue> Many(GameTable table, TableColumn column, string? owner, ExpressionContext context)
-    {
-        // [Hand:all]: every row's, also where [Hand] alone would mean the row being worked out
-        if (IsAll(owner)) return Enumerable.Range(0, table.Rows.Count).SelectMany(row => Cell(table, column, row, context)).ToList();
-        if (owner != null) return Cell(table, column, Row(table, owner, context), context);
-        if (context.Row is { } current && ReferenceEquals(current.Table, table)) return Cell(table, column, current.Index, context);
-        return Enumerable.Range(0, table.Rows.Count).SelectMany(row => Cell(table, column, row, context)).ToList();
-    }
-
-    private static bool IsAll(string? owner) => string.Equals(owner?.Trim(), "all", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>The row an owner names: "#2", or the row whose key is that player, team, cell, number or text.</summary>
+    /// <summary>The row whose key is that player, team, cell, number or text.</summary>
     public int Row(GameTable table, string owner, ExpressionContext context)
     {
         owner = owner.Trim();
-        if (owner.StartsWith('#'))
-        {
-            if (int.TryParse(owner[1..], out var number) && number >= 1 && number <= table.Rows.Count) return number - 1;
-            throw new ExpressionException($"{table.Name} has no row {owner} (it has {table.Rows.Count}).");
-        }
-
         if (table.KeyColumn is not { } key)
-            throw new ExpressionException($"{table.Name} has no key column, so a row is named by its number, e.g. #1, not \"{owner}\".");
+            throw new ExpressionException($"{table.Name} has no key column, so a row is read by its place, e.g. tables.{table.Name.Trim()}.at(0), not by \"{owner}\".");
 
         var wanted = Wanted(key, owner, context);
         for (var row = 0; row < table.Rows.Count; row++)
@@ -131,7 +85,7 @@ public sealed class GameTables
             }
         }
 
-        // (asked by a variable that holds nothing yet, e.g. [Hand:Turn] before anyone has the turn)
+        // (asked by a variable that holds nothing yet, e.g. game.Turn.Hand before anyone has the turn)
         if (string.IsNullOrWhiteSpace(wanted.ToString()))
             throw new NothingYetException($"\"{owner}\" holds nothing yet, so it names no row of {table.Name}.");
         throw new ExpressionException($"No row of {table.Name} has {key.Name} = {Shown(key, wanted)}.");
@@ -153,10 +107,6 @@ public sealed class GameTables
                 return ExprValue.Of(context.Cell ?? throw new ExpressionException("\"here\" only has a meaning where a cell is being checked."));
             if (double.TryParse(owner, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var number))
                 return ExprValue.Of(number);
-            // A variable by its name, as [Score:Turn] names a Player variable; or another column ([Pile:Seats.Team:me])
-            if (_room.Variables.Any(v => v.Scope == VariableScopeEnum.Game && string.Equals(v.Name, owner, StringComparison.OrdinalIgnoreCase)) ||
-                Expression.NamesColumn(owner, context))
-                return Expression.Evaluate($"[{owner}]", context);
             return ExprValue.OfText(owner);
         }
 

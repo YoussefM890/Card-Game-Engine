@@ -4,7 +4,7 @@ namespace Card_Game_Engine.Tests.Rules;
 
 /// <summary>
 /// v0.47: rule steps and lists. Change List has the same steps for every list (a Player list, a Cards variable), and
-/// Move Cards, Turn Cards and Set Variable take cards a formula answers with ([Hand:me].cards.where(...)).
+/// Move Cards, Turn Cards and Set Variable take cards a formula answers with (me.Hand.cards.where(...)).
 /// </summary>
 public class ListStepTests
 {
@@ -28,7 +28,7 @@ public class ListStepTests
         $$"""{"id": 9, "parameters": [{"id": 12, "value": "{{variable}}"}, {"id": 15, "value": "{{operation}}"}, {"id": 16, "value": "{{items}}"}]}""";
 
     private static string[] Taken(TestGame game) =>
-        game.Eval("[Taken].map(c => c.name)").Items!.Select(i => i.ToString()).ToArray();
+        game.Eval("game.Taken.map(c => c.name)").Items!.Select(i => i.ToString()).ToArray();
 
     [Fact]
     public void Move_Cards_moves_the_cards_a_formula_picks()
@@ -45,36 +45,36 @@ public class ListStepTests
     {
         var game = Pressed(SetTaken("cell(0).cards.where(c => c.suit = Hearts)"));
 
-        Assert.Equal(2, game.Eval("[Taken].count").AsNumber());
-        Assert.True(game.Eval("[Taken].all(c => c.cell = cell(0))").AsBool());
+        Assert.Equal(2, game.Eval("game.Taken.count").AsNumber());
+        Assert.True(game.Eval("game.Taken.all(c => c.cell = cell(0))").AsBool());
     }
 
     [Fact]
     public void Change_List_adds_removes_and_empties_cards()
     {
         var added = Pressed(SetTaken("0") + "," + Change("5", 2, "1"));
-        Assert.Equal(5, added.Eval("[Taken].count").AsNumber());
+        Assert.Equal(5, added.Eval("game.Taken.count").AsNumber());
 
-        var removed = Pressed(SetTaken("0, 1") + "," + Change("5", 1, "[Taken].where(c => c.suit = Hearts)"));
+        var removed = Pressed(SetTaken("0, 1") + "," + Change("5", 1, "game.Taken.where(c => c.suit = Hearts)"));
         Assert.Equal(new[] { "7 of Spades", "9 of Clubs" }, Taken(removed).OrderBy(n => n).ToArray());
 
         var atStart = Pressed(SetTaken("1") + "," + Change("5", 6, "cell(0).cards.first"));
-        Assert.Equal(3, atStart.Eval("[Taken].count").AsNumber());
+        Assert.Equal(3, atStart.Eval("game.Taken.count").AsNumber());
         Assert.Equal(atStart.Eval("cell(0).cards.first.name").ToString(), Taken(atStart)[0]);
 
         var emptied = Pressed(SetTaken("0") + "," + Change("5", 5));
-        Assert.Equal(0, emptied.Eval("[Taken].count").AsNumber());
+        Assert.Equal(0, emptied.Eval("game.Taken.count").AsNumber());
     }
 
     [Fact]
     public void Change_List_with_a_change_it_does_not_know_leaves_the_list_as_it_was() =>
-        Assert.Equal(3, Pressed(SetTaken("0") + "," + Change("5", 9)).Eval("[Taken].count").AsNumber());
+        Assert.Equal(3, Pressed(SetTaken("0") + "," + Change("5", 9)).Eval("game.Taken.count").AsNumber());
 
     [Fact]
     public void Change_List_reverses_cards_and_an_item_already_there_is_not_added_twice()
     {
         var game = Pressed(SetTaken("0") + "," + Change("5", 2, "0"));
-        Assert.Equal(3, game.Eval("[Taken].count").AsNumber());
+        Assert.Equal(3, game.Eval("game.Taken.count").AsNumber());
 
         var before = Taken(Pressed(SetTaken("0")));
         var reversed = Taken(Pressed(SetTaken("0") + "," + Change("5", 0)));

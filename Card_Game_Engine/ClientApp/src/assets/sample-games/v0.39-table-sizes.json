@@ -96,11 +96,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         },
@@ -113,11 +113,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         },
@@ -130,11 +130,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         },
@@ -147,11 +147,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         },
@@ -203,11 +203,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         }
@@ -246,11 +246,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         }
@@ -289,11 +289,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         }
@@ -332,11 +332,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         }

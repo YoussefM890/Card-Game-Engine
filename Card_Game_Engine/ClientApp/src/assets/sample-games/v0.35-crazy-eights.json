@@ -58,11 +58,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         },
@@ -75,7 +75,7 @@
             },
             {
               "id": 9,
-              "value": "[Suit:16]"
+              "value": "cell(16).top.Suit"
             }
           ]
         },
@@ -120,7 +120,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Playing and [Rank:16] = 8"
+                  "value": "game.Phase = Playing and cell(16).top.Rank = 8"
                 }
               ]
             }
@@ -151,7 +151,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Playing and [Rank:16] <> 8"
+                  "value": "game.Phase = Playing and cell(16).top.Rank <> 8"
                 }
               ]
             }
@@ -166,7 +166,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Suit:16]"
+                  "value": "cell(16).top.Suit"
                 }
               ]
             },
@@ -239,7 +239,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Seat 1"
+                  "value": "game.Turn = Seat 1"
                 }
               ]
             }
@@ -270,7 +270,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Seat 2"
+                  "value": "game.Turn = Seat 2"
                 }
               ]
             }
@@ -301,7 +301,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Seat 3"
+                  "value": "game.Turn = Seat 3"
                 }
               ]
             }
@@ -332,7 +332,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Seat 4"
+                  "value": "game.Turn = Seat 4"
                 }
               ]
             }
@@ -453,7 +453,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Turn]} calls Hearts"
+              "value": "{game.Turn} calls Hearts"
             }
           ]
         },
@@ -527,7 +527,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Turn]} calls Diamonds"
+              "value": "{game.Turn} calls Diamonds"
             }
           ]
         },
@@ -601,7 +601,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Turn]} calls Clubs"
+              "value": "{game.Turn} calls Clubs"
             }
           ]
         },
@@ -675,7 +675,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Turn]} calls Spades"
+              "value": "{game.Turn} calls Spades"
             }
           ]
         },
@@ -748,7 +748,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(43) = 0 and ([Phase] = Playing or [Phase] = Calling)"
+              "value": "cards(43) = 0 and (game.Phase = Playing or game.Phase = Calling)"
             }
           ]
         }
@@ -792,7 +792,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(7) = 0 and ([Phase] = Playing or [Phase] = Calling)"
+              "value": "cards(7) = 0 and (game.Phase = Playing or game.Phase = Calling)"
             }
           ]
         }
@@ -836,7 +836,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(1) = 0 and ([Phase] = Playing or [Phase] = Calling)"
+              "value": "cards(1) = 0 and (game.Phase = Playing or game.Phase = Calling)"
             }
           ]
         }
@@ -880,7 +880,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(13) = 0 and ([Phase] = Playing or [Phase] = Calling)"
+              "value": "cards(13) = 0 and (game.Phase = Playing or game.Phase = Calling)"
             }
           ]
         }
@@ -1140,7 +1140,7 @@
         -3,
         -4
       ],
-      "availableWhen": "[Phase] = Playing and [Turn] = me and [Drew:me] = No and cards(0) > 0",
+      "availableWhen": "game.Phase = Playing and game.Turn = me and me.Drew = No and cards(0) > 0",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -1154,7 +1154,7 @@
         -3,
         -4
       ],
-      "availableWhen": "[Phase] = Playing and [Turn] = me and ([Drew:me] = Yes or cards(0) = 0)",
+      "availableWhen": "game.Phase = Playing and game.Turn = me and (me.Drew = Yes or cards(0) = 0)",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -1168,8 +1168,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Calling",
+      "availableWhen": "game.Turn = me",
+      "shownWhen": "game.Phase = Calling",
       "whenUnavailable": 1
     },
     {
@@ -1182,8 +1182,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Calling",
+      "availableWhen": "game.Turn = me",
+      "shownWhen": "game.Phase = Calling",
       "whenUnavailable": 1
     },
     {
@@ -1196,8 +1196,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Calling",
+      "availableWhen": "game.Turn = me",
+      "shownWhen": "game.Phase = Calling",
       "whenUnavailable": 1
     },
     {
@@ -1210,8 +1210,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Calling",
+      "availableWhen": "game.Turn = me",
+      "shownWhen": "game.Phase = Calling",
       "whenUnavailable": 1
     }
   ],
@@ -1298,7 +1298,7 @@
     },
     {
       "id": 3,
-      "name": "Current Suit",
+      "name": "Current_Suit",
       "type": 2,
       "scope": 0,
       "initialValue": "1",
@@ -1359,7 +1359,7 @@
           43
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and ([Rank:here] = 8 or [Suit:here] = [Current Suit] or [Rank:here] = [Rank:16])",
+        "when": "game.Phase = Playing and game.Turn = me and (this.Rank = 8 or this.Suit = game.Current_Suit or this.Rank = cell(16).top.Rank)",
         "visibilities": [],
         "description": "Seat 1: play a card that matches (or an 8)"
       },
@@ -1373,7 +1373,7 @@
           7
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and ([Rank:here] = 8 or [Suit:here] = [Current Suit] or [Rank:here] = [Rank:16])",
+        "when": "game.Phase = Playing and game.Turn = me and (this.Rank = 8 or this.Suit = game.Current_Suit or this.Rank = cell(16).top.Rank)",
         "visibilities": [],
         "description": "Seat 2: play a card that matches (or an 8)"
       },
@@ -1387,7 +1387,7 @@
           1
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and ([Rank:here] = 8 or [Suit:here] = [Current Suit] or [Rank:here] = [Rank:16])",
+        "when": "game.Phase = Playing and game.Turn = me and (this.Rank = 8 or this.Suit = game.Current_Suit or this.Rank = cell(16).top.Rank)",
         "visibilities": [],
         "description": "Seat 3: play a card that matches (or an 8)"
       },
@@ -1401,7 +1401,7 @@
           13
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and ([Rank:here] = 8 or [Suit:here] = [Current Suit] or [Rank:here] = [Rank:16])",
+        "when": "game.Phase = Playing and game.Turn = me and (this.Rank = 8 or this.Suit = game.Current_Suit or this.Rank = cell(16).top.Rank)",
         "visibilities": [],
         "description": "Seat 4: play a card that matches (or an 8)"
       },
@@ -1418,7 +1418,7 @@
           16
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me",
+        "when": "game.Phase = Playing and game.Turn = me",
         "visibilities": [],
         "description": "Play onto the discard"
       }
@@ -1437,7 +1437,7 @@
     {
       "name": "Someone wins",
       "kind": 3,
-      "formula": "[Phase] = Over"
+      "formula": "game.Phase = Over"
     },
     {
       "name": "Every card is somewhere",

@@ -5,7 +5,7 @@ using Card_Game_Engine.Engine.Expressions;
 namespace Card_Game_Engine.Tests.Tables;
 
 /// <summary>
-/// Tables of the game's own (v0.45) as formulas read them: a row by its key ([Hand:me]), by its number, a column
+/// Tables of the game's own (v0.45) as formulas read them: a row by its key (me.Hand), by its number, a column
 /// where a list goes, formula columns, a row's own value over the column's formula, and what is refused.
 /// </summary>
 public class TableFormulaTests
@@ -34,21 +34,21 @@ public class TableFormulaTests
                {"name": "Hand", "type": "cell"},
                {"name": "Spot", "type": "cell"},
                {"name": "Extra", "type": "cells"},
-               {"name": "Held", "type": "number", "formula": "cards([Hand])"},
-               {"name": "Double", "type": "number", "formula": "[Held] * 2"},
+               {"name": "Held", "type": "number", "formula": "cards(row.Hand)"},
+               {"name": "Double", "type": "number", "formula": "row.Held * 2"},
                {"name": "Reward", "type": "number"},
                {"name": "Trump", "type": "choice", "of": "Lead"},
                {"name": "Says", "type": "text"}],
              "rows": [
-               {"id": 1, "Player": "South", "Hand": 0, "Spot": 4, "Extra": "8, 9", "Reward": "[Bonus]", "Trump": "Hearts",
-                "Says": "{[Player]} holds {[Held]}"},
-               {"id": 2, "Player": "West", "Hand": 1, "Spot": 5, "Held": "7", "Reward": 1, "Trump": "[Lead]"},
+               {"id": 1, "Player": "South", "Hand": 0, "Spot": 4, "Extra": "8, 9", "Reward": "game.Bonus", "Trump": "Hearts",
+                "Says": "{row.Player} holds {row.Held}"},
+               {"id": 2, "Player": "West", "Hand": 1, "Spot": 5, "Held": "7", "Reward": 1, "Trump": "game.Lead"},
                {"id": 3, "Player": -3, "Hand": 2, "Spot": 6, "Extra": [10]}]},
             {"id": 2, "name": "Sides", "key": "Team",
              "columns": [{"name": "Team", "type": "team"}, {"name": "Won", "type": "cell"}],
              "rows": [{"Team": "Gold", "Won": 7}, {"Team": "Shadow", "Won": 11}]},
             {"id": 3, "name": "Loop",
-             "columns": [{"name": "A", "type": "number", "formula": "[B] + 1"}, {"name": "B", "type": "number", "formula": "[A] + 1"}],
+             "columns": [{"name": "A", "type": "number", "formula": "row.B + 1"}, {"name": "B", "type": "number", "formula": "row.A + 1"}],
              "rows": [{}]}
           ],
           "manualTriggers": [], "rules": []
@@ -74,144 +74,144 @@ public class TableFormulaTests
     {
         // v0.46, for the AI guide: Opus typed eight cell numbers for "every hand and every spot" instead
         var game = NewGame();
-        Assert.Equal(4, game.Eval("cards([Hand], [Spot])").AsNumber());
-        Assert.Equal(game.Eval("cards(0, 1, 2, 4, 5, 6)").AsNumber(), game.Eval("cards([Hand], [Spot])").AsNumber());
-        Assert.Equal(2, game.Eval("cards([Hand:me], [Spot:me])", me: -2).AsNumber());
+        Assert.Equal(4, game.Eval("cards(tables.Seats.Hand, tables.Seats.Spot)").AsNumber());
+        Assert.Equal(game.Eval("cards(0, 1, 2, 4, 5, 6)").AsNumber(), game.Eval("cards(tables.Seats.Hand, tables.Seats.Spot)").AsNumber());
+        Assert.Equal(2, game.Eval("cards(me.Hand, me.Spot)", me: -2).AsNumber());
     }
 
     [Fact]
     public void A_row_is_found_by_its_key_like_a_players_variable()
     {
         var game = NewGame();
-        Assert.Equal(1, game.Eval("[Hand:me]", me: -2).AsNumber());
-        Assert.Equal(0, game.Eval("[Hand:South]").AsNumber());
-        Assert.Equal(2, game.Eval("[Hand:-3]").AsNumber());
-        Assert.Equal(1, game.Eval("[Hand:Turn]").AsNumber()); // a Player variable by its name, as in [Score:Turn]
-        Assert.Equal(6, game.Eval("[Seats.Spot:North]").AsNumber());
+        Assert.Equal(1, game.Eval("me.Hand", me: -2).AsNumber());
+        Assert.Equal(0, game.Eval("South.Hand").AsNumber());
+        Assert.Equal(2, game.Eval("North.Hand").AsNumber());
+        Assert.Equal(1, game.Eval("game.Turn.Hand").AsNumber()); // a Player variable by its name, as in game.Turn.Score
+        Assert.Equal(6, game.Eval("North.Spot").AsNumber());
     }
 
     [Fact]
     public void A_row_is_found_by_its_number()
     {
         var game = NewGame();
-        Assert.Equal(2, game.Eval("[Hand:#3]").AsNumber());
-        Assert.Contains("no row #4", Refused(game, "[Hand:#4]"));
+        Assert.Equal(2, game.Eval("tables.Seats.at(2).Hand").AsNumber());
+        Assert.Contains("past the end of its list", Refused(game, "tables.Seats.at(3).Hand"));
     }
 
     [Fact]
     public void A_team_table_finds_the_row_of_a_players_team()
     {
         var game = NewGame();
-        Assert.Equal(11, game.Eval("[Won:me]", me: -2).AsNumber());
-        Assert.Equal(7, game.Eval("[Won:Gold]").AsNumber());
-        Assert.Equal(7, game.Eval("[Won:North]").AsNumber());
+        Assert.Equal(11, game.Eval("me.team.Won", me: -2).AsNumber());
+        Assert.Equal(7, game.Eval("Gold.Won").AsNumber());
+        Assert.Equal(7, game.Eval("North.team.Won").AsNumber());
     }
 
     [Fact]
     public void A_column_where_a_list_goes_is_every_rows_cell()
     {
         var game = NewGame();
-        Assert.Equal(3, game.Eval("cards([Hand])").AsNumber());
-        Assert.Equal(3, game.Eval("count([Hand])").AsNumber()); // how many seats
-        Assert.Equal(15, game.Eval("sum([Spot])").AsNumber());
-        Assert.Equal(2, game.Eval("suit([Hand], Hearts)").AsNumber());
-        Assert.Equal(9, game.Eval("total([Rank], [Hand])").AsNumber());
+        Assert.Equal(3, game.Eval("cards(tables.Seats.Hand)").AsNumber());
+        Assert.Equal(3, game.Eval("count(tables.Seats.Hand)").AsNumber()); // how many seats
+        Assert.Equal(15, game.Eval("sum(tables.Seats.Spot)").AsNumber());
+        Assert.Equal(2, game.Eval("suit(tables.Seats.Hand, Hearts)").AsNumber());
+        Assert.Equal(9, game.Eval("total(c => c.Rank, tables.Seats.Hand)").AsNumber());
     }
 
     [Fact]
     public void A_list_column_holds_several_cells_in_one_row()
     {
         var game = NewGame();
-        Assert.Equal(1, game.Eval("cards([Extra:South])").AsNumber());
-        Assert.Equal(3, game.Eval("count([Extra])").AsNumber()); // 8, 9 and 10; West's is empty
-        Assert.Contains("holds 2 values", Refused(game, "[Extra:South] + 1"));
-        Assert.Contains("empty", Refused(game, "[Extra:West] + 1"));
+        Assert.Equal(1, game.Eval("cards(South.Extra)").AsNumber());
+        Assert.Equal(3, game.Eval("count(tables.Seats.Extra)").AsNumber()); // 8, 9 and 10; West's is empty
+        Assert.Contains("A list is not a number", Refused(game, "South.Extra + 1")); // was "holds 2 values"
+        Assert.Contains("A list is not a number", Refused(game, "West.Extra + 1")); // was "empty"
     }
 
     [Fact]
     public void A_formula_column_is_worked_out_for_its_row_each_time_it_is_read()
     {
         var game = NewGame();
-        Assert.Equal(2, game.Eval("[Held:South]").AsNumber());
-        Assert.Equal(4, game.Eval("[Double:South]").AsNumber());
+        Assert.Equal(2, game.Eval("South.Held").AsNumber());
+        Assert.Equal(4, game.Eval("South.Double").AsNumber());
         game.Place("7 of Hearts", 0);
-        Assert.Equal(6, game.Eval("[Double:South]").AsNumber());
-        Assert.Equal(0, game.Eval("[Held:North]").AsNumber());
+        Assert.Equal(6, game.Eval("South.Double").AsNumber());
+        Assert.Equal(0, game.Eval("North.Held").AsNumber());
     }
 
     [Fact]
     public void A_row_may_give_its_own_value_over_the_columns_formula()
     {
         var game = NewGame();
-        Assert.Equal(7, game.Eval("[Held:West]").AsNumber());
-        Assert.Equal(14, game.Eval("[Double:West]").AsNumber());
-        Assert.Equal(7, game.Eval("max([Held])").AsNumber());
-        Assert.Equal(7, game.Eval("max([Held:all])").AsNumber()); // as the trick-taking recipe writes it
+        Assert.Equal(7, game.Eval("West.Held").AsNumber());
+        Assert.Equal(14, game.Eval("West.Double").AsNumber());
+        Assert.Equal(7, game.Eval("max(tables.Seats.Held)").AsNumber());
+        Assert.Equal(7, game.Eval("max(tables.Seats.Held)").AsNumber()); // as the trick-taking recipe writes it
     }
 
     [Fact]
     public void A_cell_that_points_at_a_variable_reads_what_the_variable_holds_now()
     {
         var game = NewGame();
-        Assert.Equal(5, game.Eval("[Reward:South]").AsNumber());
+        Assert.Equal(5, game.Eval("South.Reward").AsNumber());
         game.Set("Bonus", "9");
-        Assert.Equal(9, game.Eval("[Reward:South]").AsNumber());
-        Assert.Equal(1, game.Eval("[Reward:West]").AsNumber());
-        Assert.Contains("empty", Refused(game, "[Reward:North]"));
+        Assert.Equal(9, game.Eval("South.Reward").AsNumber());
+        Assert.Equal(1, game.Eval("West.Reward").AsNumber());
+        Assert.Contains("empty", Refused(game, "North.Reward"));
     }
 
     [Fact]
     public void A_player_cell_is_a_player_and_a_choice_cell_a_choice()
     {
         var game = NewGame();
-        Assert.True(game.Eval("[Player:#2] = [Turn]").AsBool());
-        Assert.False(game.Eval("[Player:#1] = [Turn]").AsBool());
-        Assert.True(game.Eval("[Trump:South] = Hearts").AsBool());
+        Assert.True(game.Eval("tables.Seats.at(1).Player = game.Turn").AsBool());
+        Assert.False(game.Eval("tables.Seats.at(0).Player = game.Turn").AsBool());
+        Assert.True(game.Eval("South.Trump = Hearts").AsBool());
         game.Set("Lead", "Spades");
-        Assert.True(game.Eval("[Trump:West] = Spades").AsBool());
+        Assert.True(game.Eval("West.Trump = Spades").AsBool());
         var context = new ExpressionContext(game.Room, GameSnapshot.LiveOf(game.Room));
-        Assert.Equal("West and Spades", ShowMessageAction.Fill("{[Player:#2]} and {[Trump:West]}", context));
+        Assert.Equal("West and Spades", ShowMessageAction.Fill("{tables.Seats.at(1).Player} and {West.Trump}", context));
     }
 
     [Fact]
     public void A_text_cell_fills_in_its_formulas_for_its_row()
     {
         var game = NewGame();
-        Assert.Equal("South holds 2", game.Eval("[Says:South]").ToString());
+        Assert.Equal("South holds 2", game.Eval("South.Says").ToString());
     }
 
     [Fact]
-    public void A_column_after_a_colon_names_the_card_or_the_owner()
+    public void A_column_after_a_dot_names_the_card_or_the_owner()
     {
         var game = NewGame();
-        Assert.Equal(5, game.Eval("[Rank:Spot:me]", me: -2).AsNumber());   // the card at my spot
-        Assert.Equal(5, game.Eval("[Rank:Seats.Spot:#2]").AsNumber());
+        Assert.Equal(5, game.Eval("me.Spot.top.Rank", me: -2).AsNumber());   // the card at my spot
+        Assert.Equal(5, game.Eval("tables.Seats.at(1).Spot.top.Rank").AsNumber());
         var score = game.Var("Score");
         game.Room.VariableValues.Set(score.Id, -2, "12");
-        Assert.Equal(12, game.Eval("[Score:Seats.Player:#2]").AsNumber());
+        Assert.Equal(12, game.Eval("tables.Seats.at(1).Player.Score").AsNumber());
     }
 
     [Fact]
     public void A_column_read_as_one_value_must_say_which_row()
     {
         var game = NewGame();
-        Assert.Contains("say which row", Refused(game, "[Hand] + 1"));
-        Assert.Contains("No row of Seats has Player = West", Refused(new TestGame(Game.Replace("\"Player\": \"West\"", "\"Player\": \"South\"")), "[Hand:West]"));
-        Assert.Contains("not a player", Refused(game, "[Hand:East]"));
+        Assert.Contains("A list is not a number", Refused(game, "tables.Seats.Hand + 1"));
+        Assert.Contains("No row of Seats has Player = West", Refused(new TestGame(Game.Replace("\"Player\": \"West\"", "\"Player\": \"South\"")), "West.Hand"));
+        Assert.Contains("is not a player's or a side's name", Refused(game, "East.Hand"));
     }
 
     [Fact]
     public void Columns_that_need_each_other_in_a_circle_are_refused_not_run_forever()
     {
         var game = NewGame();
-        Assert.Contains("circle", Refused(game, "[A:#1]"));
-        Assert.Equal(2, game.Eval("[Held:South]").AsNumber()); // and the next formula works as always
+        Assert.Contains("circle", Refused(game, "tables.Loop.at(0).A"));
+        Assert.Equal(2, game.Eval("South.Held").AsNumber()); // and the next formula works as always
     }
 
     [Fact]
     public void A_table_without_a_key_names_its_rows_by_number_only()
     {
         var game = NewGame();
-        Assert.Contains("no key column", Refused(game, "[A:South]"));
+        Assert.Contains("A player has no \".A\"", Refused(game, "South.A"));
     }
 }

@@ -20,7 +20,8 @@ namespace Card_Game_Engine.Engine.Simulation;
 /// v0.41: each game draws its own allowed value for every option (a free number field keeps its default) and bots
 /// answer Ask at random, so a run covers every mode; the report names the options of the games that went wrong.
 /// </param>
-public record SimulationOptions(int Games = 200, int MaxMoves = 2000, int TimeLimitSeconds = 60, bool VaryOptions = false);
+/// <param name="Seed">The same seed plays the same games (v0.50): each game gets its own random from it. Null: random.</param>
+public record SimulationOptions(int Games = 200, int MaxMoves = 2000, int TimeLimitSeconds = 60, bool VaryOptions = false, int? Seed = null);
 
 /// <summary>
 /// Simulate: plays a game many times on the server only, with a random bot in every seat, no animations, pauses or
@@ -62,7 +63,7 @@ public static class Simulator
             }, i =>
             {
                 var copy = JsonSerializer.Deserialize<global::CreateGame>(json, Json)!;
-                results.Add(PlayOne(i + 1, copy, tests, maxMoves, options.VaryOptions, timeout.Token));
+                results.Add(PlayOne(i + 1, copy, tests, maxMoves, options.VaryOptions, timeout.Token, options.Seed));
             });
         }
         catch (OperationCanceledException)
@@ -75,10 +76,11 @@ public static class Simulator
     }
 
     private static GameResult PlayOne(int number, global::CreateGame game, List<GameTest> tests, int maxMoves,
-        bool varyOptions, CancellationToken cancel)
+        bool varyOptions, CancellationToken cancel, int? seed = null)
     {
         var result = new GameResult(number, tests.Count);
         var room = new Room($"sim-{number}") { Log = new GameLog(LogLinesPerGame), Observer = result };
+        if (seed is { } s) room.Random = new Random(unchecked(s * 1_000_003 + number)); // (HashCode differs per run)
         try
         {
             room.LoadGame(game);
@@ -159,7 +161,7 @@ public static class Simulator
     /// <summary>Simulate's Vary the options: a random allowed value per option, and bots answering Ask at random.</summary>
     private static void VaryOptions(Room room, GameResult result)
     {
-        var random = new Random(HashCode.Combine(result.Number, Environment.TickCount));
+        var random = room.Random == Random.Shared ? new Random(HashCode.Combine(result.Number, Environment.TickCount)) : room.Random;
         room.BotsAnswerAtRandom = true;
         var shown = new List<string>();
         foreach (var def in room.Variables.Where(Asking.IsOption))
@@ -334,7 +336,7 @@ public static class Simulator
                     else if (room.IsManualTriggerAvailable(button, player.Id) != true)
                         state = string.IsNullOrWhiteSpace(button.AvailableWhen) ? "not available" : $"not available: {button.AvailableWhen}";
                     else if (button.Picks.Count > 0 && !Enumerable.Range(0, 8).Any(_ =>
-                                 PickEngine.RandomSelection(room, player.Id, button, Random.Shared) != null))
+                                 PickEngine.RandomSelection(room, player.Id, button, room.Random) != null))
                         state = "available, but there are no cards to pick for it" + PickCells(room, button);
                     else
                         state = "available";

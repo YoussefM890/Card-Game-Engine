@@ -228,24 +228,12 @@ public static class CellMoves
         public Mentions(JsonObject game, Func<int, int> newNumber, List<string> problems, List<string> unsure) : base(game)
         {
             (_newNumber, _problems, _unsure) = (newNumber, problems, unsure);
-            var notCards = VariableList.Where(v => v.Scope != VariableScopeEnum.Card).Select(v => v.Name)
+            // game.Pile = 12: a Cell variable compared with a number names that cell
+            var cells = VariableList.Where(v => v.Type == VariableTypeEnum.Cell).Select(v => v.Name.Trim())
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var cells = VariableList.Where(v => v.Type == VariableTypeEnum.Cell).Select(v => v.Name)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            // A table's column (v0.45): the number after its colon names a row ([Reward:3]), not a cell, unless
-            // the table's rows are found by a cell; a column of cells stands where a cell goes, like a Cell variable
-            foreach (var table in TableList)
-            foreach (var column in table.Columns)
-            foreach (var name in new[] { column.Name.Trim(), $"{table.Name.Trim()}.{column.Name.Trim()}" })
-            {
-                if (table.KeyColumn?.Kind is not (Tables.ColumnTypeEnum.Cell or Tables.ColumnTypeEnum.Cells)) notCards.Add(name);
-                if (column.Kind is Tables.ColumnTypeEnum.Cell or Tables.ColumnTypeEnum.Cells) cells.Add(name);
-            }
-
             _formulas = new FormulaCells
             {
                 Names = FormulaNames,
-                ReadsACard = name => !notCards.Contains(name),
                 HoldsACell = cells.Contains,
                 NewNumber = newNumber,
             };
@@ -281,7 +269,7 @@ public static class CellMoves
                 if (Int(list[i]) is { } cell) list[i] = Moved(cell);
                 else if (Text(list[i]) is { Length: > 0 } written)
                 {
-                    // A part that is worked out (v0.45: "[Hand:me]", "from([Played])"): the cells its formula names
+                    // A part that is worked out (v0.45: "me.Hand", "from(game.Played)"): the cells its formula names
                     var part = new JsonObject { ["value"] = written };
                     Cells(part, "value");
                     list[i] = part["value"]?.DeepClone();
@@ -289,7 +277,7 @@ public static class CellMoves
             }
         }
 
-        /// <summary>A cells setting: numbers, or formulas that give a cell, with commas between ("23, 2", "[Taken]").</summary>
+        /// <summary>A cells setting: numbers, or formulas that give a cell, with commas between ("23, 2", "game.Taken").</summary>
         protected override void Cells(JsonObject holder, string key)
         {
             if (Int(holder[key]) is { } single)

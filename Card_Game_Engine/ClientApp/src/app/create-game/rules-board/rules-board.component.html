@@ -13,7 +13,17 @@
     <mat-icon>close</mat-icon>
   </button>
 </div>
+<!-- v0.50: floating (a phone, a small window), one thing at a time: the board or one of the tables -->
+@if (tables.length) {
+  <div class="chips" role="tablist" aria-label="Show the board or a table">
+    <button (click)="show('board')" [attr.aria-selected]="view() === 'board'" [class.on]="view() === 'board'" role="tab" type="button">Board</button>
+    @for (table of tables; track $index; let t = $index) {
+      <button (click)="show(t)" [attr.aria-selected]="view() === t" [class.on]="view() === t" [class.part]="isPartTable(table)" role="tab" type="button">{{ table.name }}</button>
+    }
+  </div>
+}
 <app-grid
+  [class.off]="view() !== 'board'"
   [cols]="cols"
   [deckCell]="deckCell"
   [displayCellIndex]="true"
@@ -24,3 +34,38 @@
   [unusedCells]="unusedCells"
   class="grid"
 ></app-grid>
+<!-- v0.50: the game's tables, read-only, so a rule's row.Hand can be read without leaving the rules -->
+@for (table of tables; track $index; let t = $index) {
+  <div [class.off]="view() !== t" class="table-block">
+    <div class="table-head">
+      <span class="table-name">{{ table.name }}</span>
+      @if (isPartTable(table)) {
+        <span class="part-mark" matTooltip="The part you are writing runs once for each row of this table: row. is its row">this part's rows</span>
+      }
+      <button (click)="openTables.emit()" class="edit-table" type="button">Edit on Tables<mat-icon>north_east</mat-icon></button>
+    </div>
+    <div class="table-wrap">
+      <table [class.part]="isPartTable(table)" class="mini-table">
+        <thead>
+          <tr>
+            @for (column of table.columns; track $index) {
+              <th (mouseenter)="pointCell(table, column, null)" (mouseleave)="unpoint()" [class.key]="column.name === table.key"
+                  [class.lit]="isLit(table, column)">{{ column.name }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of table.rows; track $index) {
+            <tr>
+              @for (column of table.columns; track $index) {
+                @let value = cellValue(row, column);
+                <td (mouseenter)="pointCell(table, column, row)" (mouseleave)="unpoint()" [class.formula]="value === null"
+                    [class.lit]="isLit(table, column)">{{ value ?? 'formula' }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}

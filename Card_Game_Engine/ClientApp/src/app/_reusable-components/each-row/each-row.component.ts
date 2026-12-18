@@ -28,7 +28,7 @@ const NEW_TABLE = '\u0001new-table';
           @if (rows.length) {
             <span>Written once, this runs <strong>{{ rows.length }} times</strong>, once for each row of {{ current }}:
               <strong>{{ rows.join(', ') }}</strong>.
-              A column's name in [ ], like <code>[{{ sample }}]</code>, means that row's {{ sample }}.</span>
+              row. and a column's name, like <code>row.{{ sample }}</code>, means that row's {{ sample }}.</span>
           } @else if (known) {
             <span>The table {{ current }} has no rows yet, so this never runs.</span>
           } @else {

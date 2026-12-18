@@ -169,7 +169,6 @@ const nameProblem = (draft: any, taken: string[], what: string): string | null =
 const ruleProblem = (draft: any, game: any, place: string): string | null => {
   const name = clean(draft?.name);
   if (!name) return 'Give it a name.';
-  if (/[\[\]:"]/.test(name)) return 'A name can\'t hold [ ] : or ".';
   return nameTakenProblem(game, name, place, draft?.scope);
 };
 

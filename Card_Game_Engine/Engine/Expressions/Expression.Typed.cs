@@ -15,7 +15,7 @@ public class FunctionException : ExpressionException
 }
 
 /// <summary>
-/// Typed formulas (v0.47): what comes after a dot (card.rank, [Hand:me].cards.count), one list for every type
+/// Typed formulas (v0.47): what comes after a dot (card.rank, me.Hand.cards.count), one list for every type
 /// with one set of methods, a named item for going through a list (where(c =&gt; c.rank &gt; 5)), and a game's own
 /// functions. Everything written before v0.47 reads and means the same.
 /// </summary>
@@ -99,8 +99,6 @@ public static partial class Expression
 
     // ---------------------------------------------------------------- values
 
-    private static bool IsAllRows(string? owner) => string.Equals(owner?.Trim(), "all", StringComparison.OrdinalIgnoreCase);
-
     /// <summary>What a table's column holds, one value of it.</summary>
     internal static FormulaType ColumnType(TableColumn column) => column.Kind switch
     {
@@ -127,19 +125,14 @@ public static partial class Expression
         _ => FormulaType.Unknown,
     };
 
-    /// <summary>
-    /// A part worked out where a typed value goes (before a dot, as a function's input): a table's column is a
-    /// list when it is a list column ([Melds:me]) or means every row ([Hand], [Hand:all]), else its one value
-    /// (an empty cell: nothing). Anything else is worked out as always.
-    /// </summary>
-    private static ExprValue EvalTyped(Node node, ExpressionContext context)
+    /// <summary>A part worked out where a typed value goes (before a dot, as a function's input).</summary>
+    private static ExprValue EvalTyped(Node node, ExpressionContext context) => node.Evaluate(context);
+
+    /// <summary>A column's cell (or, with a key, the row's of that key) as one value: a list column's cells as a list, an empty cell nothing.</summary>
+    internal static ExprValue ColumnValue(List<ExprValue> values, TableColumn column)
     {
-        if (node is not Reference reference || reference.Column(context) is not { } found) return node.Evaluate(context);
-        var values = context.Room.Tables.Many(found.Table, found.Column, reference.Owner, context);
-        var type = ColumnType(found.Column);
-        var everyRow = IsAllRows(reference.Owner) ||
-                       (reference.Owner == null && !(context.Row is { } row && ReferenceEquals(row.Table, found.Table)));
-        if (found.Column.IsList || everyRow || values.Count > 1) return ExprValue.OfList(values, type);
+        var type = ColumnType(column);
+        if (column.IsList || values.Count > 1) return ExprValue.OfList(values, type);
         return values.Count == 1 ? values[0] : ExprValue.Nothing(type);
     }
 
@@ -153,12 +146,14 @@ public static partial class Expression
     }
 
     /// <summary>A card, or a list that is nothing but a list (a Cards variable still compares as it did).</summary>
-    private static bool OnlyTyped(ExprValue value) => value.Kind == ValueKind.Card || value is { Kind: ValueKind.List, Number: null };
+    private static bool OnlyTyped(ExprValue value) => value.Kind is ValueKind.Card or ValueKind.Row || value is { Kind: ValueKind.List, Number: null };
 
     /// <summary>Two values are the same one: the same card, lists with the same items in order, else as = says.</summary>
     private static bool Same(ExprValue a, ExprValue b, ExpressionContext context)
     {
         if (a.Kind == ValueKind.Card || b.Kind == ValueKind.Card) return a.Kind == b.Kind && a.Card?.Id == b.Card?.Id;
+        if (a.Kind == ValueKind.Row || b.Kind == ValueKind.Row)
+            return a.Kind == b.Kind && ReferenceEquals(a.Row!.Table, b.Row!.Table) && a.Row.Index == b.Row.Index;
         if (a.Kind == ValueKind.List && b.Kind == ValueKind.List)
         {
             var (left, right) = (a.Items!, b.Items!);
@@ -172,6 +167,7 @@ public static partial class Expression
     /// <summary>A value as a key: equal values of one type give the same text.</summary>
     private static string KeyOf(ExprValue value) =>
         value.Kind == ValueKind.Card ? "c" + (value.Card?.Id.ToString(CultureInfo.InvariantCulture) ?? "-")
+        : value.Kind == ValueKind.Row ? "r" + value.Row!.Table.Name + ":" + value.Row.Index.ToString(CultureInfo.InvariantCulture)
         : value.Kind == ValueKind.List ? "[" + string.Join(",", value.Items!.Select(KeyOf)) + "]"
         : value.Number is { } n ? "n" + n.ToString("R", CultureInfo.InvariantCulture)
         : value.Bool is { } b ? (b ? "b1" : "b0")
@@ -289,12 +285,15 @@ public static partial class Expression
         public override ExprValue Evaluate(ExpressionContext context) => throw new ExpressionException(Misplaced);
 
         public string Misplaced => $"\"{Item} => ...\" names each item of a list: it goes inside a list's where(), any(), all(), " +
-                                   "count(), sum(), max(), min(), map(), sort() or distinct().";
+                                   "count(), sum(), max(), min(), map(), sort() or distinct(), or first in total() and adds().";
 
         public override FormulaType Infer(TypeEnv env) => env.Misplaced(this);
     }
 
-    /// <summary>What is asked of a value after a dot: card.rank, [Hand:me].cards, list.where(c =&gt; ...), list[0].</summary>
+    /// <summary>
+    /// What is asked of a value after a dot: card.rank, me.Hand.cards, list.where(c =&gt; ...), cell(17).top, row.next.
+    /// A name that is not a list's own (count, where...) asked of a list is asked of every item (game.players.Score).
+    /// </summary>
     private sealed class Member : Node
     {
         public const string ListHas = "count, first, last, at(n), has(x), where(x => ...), any(x => ...), all(x => ...), " +
@@ -317,26 +316,50 @@ public static partial class Expression
         }
 
         public Node On => _on;
+        public string Name => _name;
         public IReadOnlyList<Node> Args => _args;
         public override IReadOnlyList<Node> Parts => _parts;
 
-        public override ExprValue Evaluate(ExpressionContext context)
+        /// <summary>The name after the dot as written.</summary>
+        public Token? Source { get; init; }
+
+        /// <summary>The names every list has (count, where...): never asked of each item.</summary>
+        public static readonly IReadOnlySet<string> ListOwn = ListHas.Split(',').Select(m => m.Trim().Split('(')[0].Trim())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        public override ExprValue Evaluate(ExpressionContext context) => Ask(EvalTyped(_on, context), context);
+
+        private ExprValue Ask(ExprValue on, ExpressionContext context)
         {
-            var on = EvalTyped(_on, context);
             if (ItemsOf(on, context) is { } items) return OfList(on, items, context);
             return on.Kind switch
             {
                 ValueKind.Card => OfCard(on, context),
                 ValueKind.Cell => OfCell(on, context),
                 ValueKind.Team => OfTeam(on, context),
+                ValueKind.Row => OfRow(on, context),
                 _ when on.IsPlayer => OfPlayer(on, context),
+                // v0.50: a player's or a side's name before a dot (North.Score, "Seat 1".Score)
+                _ when on is { Kind: ValueKind.Plain, Def: null, Number: null, Bool: null, Text: { Length: > 0 } text } && Named(text, context) is { } named =>
+                    Ask(named, context),
+                // v0.50: nothing (a list's item past its end, at(3) of 3) has nothing after its dot
+                _ when on is { IsNothing: true, Kind: ValueKind.Plain } => throw new ExpressionException(
+                    $"\".{_name}\" is asked of nothing: an item past the end of its list (at() counts from 0: at(0) is the first) " +
+                    "or a value that is empty."),
                 _ => throw new ExpressionException(NothingAfter(on.Type, on.Described())),
             };
         }
 
+        /// <summary>A player (first) or a side by its name; null: neither.</summary>
+        private static ExprValue? Named(string text, ExpressionContext context) =>
+            TableCells.PlayerOf(text, context.Room.Players.Where(p => !int.TryParse(text, out _))) is { } player ? ExprValue.OfPlayer(player.Id)
+            : TableCells.TeamOf(text, context.Room.Teams.Where(t => !int.TryParse(text, out _))) is { } team ? ExprValue.OfTeam(team.Name)
+            : null;
+
         private string NothingAfter(FormulaType type, string what) =>
-            $"\".{_name}\" can't be asked of {what}: only a list, a card, a cell, a player or a team has something after a dot." +
-            (_key == "cards" && type.Kind == FormulaKind.Number ? " For the cards of a cell by its number write cell(17).cards." : "");
+            $"\".{_name}\" can't be asked of {what}: only a list, a card, a cell, a row, a player or a side has something after a dot" +
+            (type.Kind == FormulaKind.Unknown && what.StartsWith('"') ? $" (and {what} is not a player's or a side's name)." : ".") +
+            (_key is "cards" or "top" && type.Kind == FormulaKind.Number ? $" For a cell by its number write cell(17).{_key}." : "");
 
         // ---- a list
 
@@ -466,7 +489,13 @@ public static partial class Expression
                     Nothing();
                     return ExprValue.OfList(items.SelectMany(i => CardsOf(i, context)).ToList(), FormulaType.Card);
                 default:
-                    throw new ExpressionException($"A list has no \".{_name}\". A list has: {ListHas}.");
+                {
+                    // v0.50: asked of every item (game.players.Score, tables.Seats.Hand); lists it gives are put
+                    // together (every row's cells of a list column)
+                    var each = items.Select(i => Ask(i, context)).ToList();
+                    var flat = each.SelectMany(v => v is { Kind: ValueKind.List, Number: null } ? v.Items! : new[] { v }).ToList();
+                    return ExprValue.OfList(flat, flat.Count > 0 ? flat[0].Type : null);
+                }
             }
         }
 
@@ -512,17 +541,39 @@ public static partial class Expression
             }
 
             var has = context.Room.Columns.All.Concat(context.Room.Variables.Where(v => v.Scope == VariableScopeEnum.Card)).Select(v => v.Name);
-            throw new ExpressionException($"A card has no \".{_name}\". A card has: {string.Join(", ", has.Append("cell"))}.");
+            throw new ExpressionException($"A card has no \".{_name}\"." +
+                                          (CardBuiltIns.Find(_name) != null ? $" This game switched the card variable {_name} off." : "") +
+                                          $" A card has: {string.Join(", ", has.Append("cell"))}.");
         }
 
         private ExprValue OfCell(ExprValue cell, ExpressionContext context)
         {
             Nothing();
             if (_key == "cards") return ExprValue.OfList(CardsOf(cell, context), FormulaType.Card);
+            // v0.50: the top card (an empty cell: no card, whose values are 0, no or nothing)
+            if (_key == "top") return CardsOf(cell, context) is { Count: > 0 } cards ? cards[0] : ExprValue.OfCard(null);
             if (cell.Number is { } number &&
                 Keyed(context, number.ToString(CultureInfo.InvariantCulture), ColumnTypeEnum.Cell, ColumnTypeEnum.Cells) is { } column)
                 return column;
-            throw new ExpressionException($"A cell has no \".{_name}\". A cell has: cards{KeyedNames(context, ColumnTypeEnum.Cell, ColumnTypeEnum.Cells)}.");
+            throw new ExpressionException($"A cell has no \".{_name}\". A cell has: cards, top{KeyedNames(context, ColumnTypeEnum.Cell, ColumnTypeEnum.Cells)}.");
+        }
+
+        /// <summary>row.Hand: that row's cell; row.next, row.previous(2): another row, going round.</summary>
+        private ExprValue OfRow(ExprValue row, ExpressionContext context)
+        {
+            var (table, index) = (row.Row!.Table, row.Row.Index);
+            if (_key is "next" or "previous")
+            {
+                var step = _args.Count == 0 ? 1 : (int)Math.Round(One(context).AsNumber());
+                var count = table.Rows.Count;
+                var at = ((index + (_key == "next" ? step : -step)) % count + count) % count;
+                return ExprValue.OfRow(new TableRowRef(table, at));
+            }
+
+            Nothing();
+            if (table.Column(_name) is { } column) return CellValue(table, column, index, context);
+            throw new ExpressionException($"A row of {table.Name.Trim()} has no \".{_name}\". It has: " +
+                                          string.Join(", ", table.Columns.Select(c => c.Name.Trim()).Append("next").Append("previous")) + ".");
         }
 
         private ExprValue OfPlayer(ExprValue player, ExpressionContext context)
@@ -561,6 +612,18 @@ public static partial class Expression
                                                     Names(context, VariableScopeEnum.Team) + KeyedNames(context, ColumnTypeEnum.Team) + ".");
         }
 
+        /// <summary>
+        /// One row's cell. One value read from an empty cell is a mistake to see, as in v0.49 (a list column gives
+        /// an empty list).
+        /// </summary>
+        private ExprValue CellValue(GameTable table, TableColumn column, int index, ExpressionContext context)
+        {
+            var values = context.Room.Tables.Cell(table, column, index, context);
+            if (values.Count == 0 && !column.IsList)
+                throw new ExpressionException($"{table.Name.Trim()}, row {index + 1}: its {column.Name.Trim()} is empty, so .{_name} has no value.");
+            return ColumnValue(values, column);
+        }
+
         private bool Named(string name) => string.Equals(name.Trim(), _name, StringComparison.OrdinalIgnoreCase);
 
         private static string Names(ExpressionContext context, params VariableScopeEnum[] scopes) =>
@@ -579,10 +642,7 @@ public static partial class Expression
             foreach (var table in context.Room.Tables.All)
             {
                 if (table.KeyColumn?.Kind is not { } kind || !keys.Contains(kind) || table.Column(_name) is not { } column) continue;
-                var values = context.Room.Tables.Many(table, column, owner, context);
-                var type = ColumnType(column);
-                if (column.IsList || values.Count > 1) return ExprValue.OfList(values, type);
-                return values.Count == 1 ? values[0] : ExprValue.Nothing(type);
+                return CellValue(table, column, context.Room.Tables.Row(table, owner, context), context);
             }
 
             return null;
@@ -735,7 +795,7 @@ public static partial class Expression
         }
     }
 
-    /// <summary>isSet([Meld:me].cards): one of the game's own functions asked in a formula.</summary>
+    /// <summary>isSet(me.Meld.cards): one of the game's own functions asked in a formula.</summary>
     private sealed class OwnCall : Node
     {
         private readonly string _name;

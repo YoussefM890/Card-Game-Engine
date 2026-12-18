@@ -13,8 +13,8 @@ public class FinishFirstTests
           "players": [{"id": -1, "role": "Seat 1"}],
           "variables": [
             {"id": 1, "name": "Passes", "type": 0, "scope": 0, "initialValue": "3"},
-            {"id": 2, "name": "High Bid", "type": 0, "scope": 0, "initialValue": "0"},
-            {"id": 3, "name": "Bidding Over", "type": 1, "scope": 0, "initialValue": "false"}
+            {"id": 2, "name": "High_Bid", "type": 0, "scope": 0, "initialValue": "0"},
+            {"id": 3, "name": "Bidding_Over", "type": 1, "scope": 0, "initialValue": "false"}
           ],
           "rules": [
             {"description": "Bid 15", "finishFirst": {{(finishFirst ? "true" : "false")}},
@@ -24,7 +24,7 @@ public class FinishFirstTests
                {"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "0"}]}
              ], "rules": []},
             {"description": "Bidding ends after 3 passes and a bid",
-             "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Passes] = 3 and [High Bid] > 0"}]}],
+             "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Passes = 3 and game.High_Bid > 0"}]}],
              "actions": [{"id": 6, "parameters": [{"id": 12, "value": "3"}, {"id": 9, "value": "true"}]}],
              "rules": []}
           ]
@@ -36,7 +36,7 @@ public class FinishFirstTests
     {
         var game = NewGame(finishFirst: false);
         game.Room.RuleService.FireTriggerIfFound(-1);
-        Assert.Equal("Yes", game.Shown("Bidding Over"));
+        Assert.Equal("Yes", game.Shown("Bidding_Over"));
     }
 
     [Fact]
@@ -44,8 +44,8 @@ public class FinishFirstTests
     {
         var game = NewGame(finishFirst: true);
         game.Room.RuleService.FireTriggerIfFound(-1);
-        Assert.Equal("No", game.Shown("Bidding Over"));
-        Assert.Equal("15", game.Shown("High Bid"));
+        Assert.Equal("No", game.Shown("Bidding_Over"));
+        Assert.Equal("15", game.Shown("High_Bid"));
         Assert.Equal("0", game.Shown("Passes"));
     }
 
@@ -57,6 +57,6 @@ public class FinishFirstTests
         game.Room.Rules[0].Actions.RemoveAt(1); // the bid no longer resets the passes
         game.Set("Passes", "3");
         game.Room.RuleService.FireTriggerIfFound(-1);
-        Assert.Equal("Yes", game.Shown("Bidding Over"));
+        Assert.Equal("Yes", game.Shown("Bidding_Over"));
     }
 }

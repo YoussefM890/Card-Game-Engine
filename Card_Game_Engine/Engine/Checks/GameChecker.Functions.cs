@@ -59,7 +59,11 @@ public static partial class GameChecker
             if (checks.Count > before) continue;
 
             // Types, and the formulas as any formula is checked (unknown variables, tables read without a row)
-            foreach (var problem in Expression.FunctionProblems(function, c.Schema, c.FormulaNames)) Error(problem);
+            // Each with the formula it is in (v0.50: the missing-name error keeps its "Go to")
+            var fnAt = $"/functions/{functions.IndexOf(function)}";
+            foreach (var (problem, piece) in Expression.FunctionProblemsAt(function, c.Schema, c.FormulaNames))
+                checks.Add(new(CheckSeverityEnum.Error, problem,
+                    piece is { } p ? p < 0 ? $"{fnAt}/formula" : $"{fnAt}/with/{p}/formula" : null));
             if (checks.Count == before)
             {
                 // Each formula with where it is in the file (v0.49: the missing-name error gets "Go to")
@@ -69,9 +73,9 @@ public static partial class GameChecker
                 foreach (var (formula, place) in formulas)
                 foreach (var variable in Expression.Check(formula, c.FormulaNames, c.Schema.FunctionNames, locals.Select(l => l.Name)))
                     if (!c.VariableNames.Contains(variable.ToLowerInvariant()) && !c.ColumnNames.Contains(variable.ToLowerInvariant()))
-                        checks.Add(new(CheckSeverityEnum.Error, $"{title}: formula \"{formula}\" uses [{variable}], which is not a variable" +
-                                                                (c.ColumnNames.Count > 0 ? " or a column of a table." : ".") +
-                                                                Names.CloseNames.DidYouMean(variable, c.ReferenceNames()), place));
+                        checks.Add(new(CheckSeverityEnum.Error, $"{title}: formula \"{formula}\" uses game.{variable}, which is not a variable of the game." +
+                                                                Names.CloseNames.DidYouMean(variable, (c.Game.Variables ?? new())
+                                                                    .Where(v => v.Scope == VariableScopeEnum.Game).Select(v => v.Name.Trim())), place));
             }
             if (checks.Count == before) sound.Add(function);
         }

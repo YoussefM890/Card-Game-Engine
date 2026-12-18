@@ -6,7 +6,7 @@ namespace Card_Game_Engine.Engine.Tables;
 
 /// <summary>
 /// What a list of cells, players or teams stands for right now (v0.45): its numbers, plus what the parts written
-/// as text work out to ("[Hand:me]", "[Dealer]", "[Seats.Player:#2]"). A list of numbers only is given back as it
+/// as text work out to ("me.Hand", "game.Dealer", "tables.Seats.at(1).Player"). A list of numbers only is given back as it
 /// is. A part that can't be worked out is told to the host once and adds nothing, so the game goes on.
 /// </summary>
 public static class RefLists
@@ -105,7 +105,7 @@ public static class RefLists
 
     /// <summary>
     /// The teams one written part names: an id, a team's name, or a formula that gives a team. A player where a
-    /// team goes means that player's team ("Tricks Won of [Player]" for a variable kept per team), as [Score:me]
+    /// team goes means that player's team ("Tricks Won of game.Player" for a variable kept per team), as me.Score
     /// already reads it. Throws with a readable message.
     /// </summary>
     public static List<int> TeamsOf(string part, ExpressionContext context)

@@ -18,6 +18,9 @@ public enum FormulaKind
 
     /// <summary>A list of one type (<see cref="FormulaType.Item"/>), never mixed.</summary>
     List,
+
+    /// <summary>A row of a table (v0.50; <see cref="FormulaType.Of"/>: the table's name, when known).</summary>
+    Row,
 }
 
 /// <summary>
@@ -43,6 +46,7 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
 
     public static FormulaType ChoiceOf(string? variable) => new(FormulaKind.Choice, string.IsNullOrWhiteSpace(variable) ? null : variable.Trim());
     public static FormulaType ListOf(FormulaType item) => new(FormulaKind.List, null, item);
+    public static FormulaType RowOf(string? table) => new(FormulaKind.Row, string.IsNullOrWhiteSpace(table) ? null : table.Trim());
 
     /// <summary>Every type as it is written, for messages.</summary>
     public const string Known = "number, yesNo, text, player, team, cell, card, choice of <variable>, list of <type>";
@@ -78,6 +82,7 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
     public string Written => Kind switch
     {
         FormulaKind.List => $"list of {(Item ?? Unknown).Written}",
+        FormulaKind.Row => "row",
         FormulaKind.Choice => Of == null ? "choice" : $"choice of {Of}",
         FormulaKind.YesNo => "yesNo",
         FormulaKind.Unknown => "anything",
@@ -96,6 +101,7 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
         FormulaKind.Cell => "a cell",
         FormulaKind.Card => "a card",
         FormulaKind.List => $"a list of {(Item ?? Unknown).Plural}",
+        FormulaKind.Row => Of == null ? "a row" : $"a row of {Of}",
         _ => "a value",
     };
 
@@ -110,19 +116,21 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
         FormulaKind.Cell => "cells",
         FormulaKind.Card => "cards",
         FormulaKind.List => $"lists of {(Item ?? Unknown).Plural}",
+        FormulaKind.Row => Of == null ? "rows" : $"rows of {Of}",
         _ => "values",
     };
 
     /// <summary>
     /// Whether a value of another type may stand where this one is expected. What is not known fits anywhere; a
-    /// choice and a cell count as numbers (as [Rank] + 1 always did); a name (text) may mean a choice, a player or
+    /// choice and a cell count as numbers (as this.Rank + 1 always did); a name (text) may mean a choice, a player or
     /// a team; a card and a list only fit their own kind.
     /// </summary>
     public bool Takes(FormulaType given)
     {
         if (Kind == FormulaKind.Unknown || given.Kind == FormulaKind.Unknown) return true;
-        if (given.Kind is FormulaKind.Card or FormulaKind.List || Kind is FormulaKind.Card or FormulaKind.List)
-            return Kind == given.Kind && (Kind != FormulaKind.List || (Item ?? Unknown).Takes(given.Item ?? Unknown));
+        if (given.Kind is FormulaKind.Card or FormulaKind.List or FormulaKind.Row || Kind is FormulaKind.Card or FormulaKind.List or FormulaKind.Row)
+            return Kind == given.Kind && (Kind != FormulaKind.List || (Item ?? Unknown).Takes(given.Item ?? Unknown)) &&
+                   (Kind != FormulaKind.Row || Of == null || given.Of == null || string.Equals(Of, given.Of, StringComparison.OrdinalIgnoreCase));
         if (Kind == given.Kind)
             return Kind != FormulaKind.Choice || Of == null || given.Of == null || string.Equals(Of, given.Of, StringComparison.OrdinalIgnoreCase);
         return Kind switch

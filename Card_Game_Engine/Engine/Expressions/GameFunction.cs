@@ -18,7 +18,7 @@ public class FunctionName
 
 /// <summary>
 /// A function of the game's own (v0.47, <c>functions</c> in the game file): a question written once and asked
-/// anywhere a formula goes, e.g. isSet([Meld:me].cards). It takes typed inputs, gives one answer (its type worked out from
+/// anywhere a formula goes, e.g. isSet(me.Meld.cards). It takes typed inputs, gives one answer (its type worked out from
 /// the formula, <see cref="FormulaSchema.AnswerOf"/>) and never
 /// changes the game. It reads its inputs and the game (variables, tables, cells), not "here", the current card or
 /// the current player of the place that asks: those are passed in as inputs. It may call other functions and

@@ -6,13 +6,13 @@ namespace Card_Game_Engine.Tests.Rules;
 /// </summary>
 public class CardCountFormulaTests
 {
-    // Cell 0: the deck (5 cards), cell 1: a hand. The button moves [To Draw] cards from the deck to the hand.
-    private static string Game(string toDraw, string count = "[To Draw]") => """
+    // Cell 0: the deck (5 cards), cell 1: a hand. The button moves game.To_Draw cards from the deck to the hand.
+    private static string Game(string toDraw, string count = "game.To_Draw") => """
         {
           "width": 2, "height": 1, "startingPosition": 0,
           "modules": ["variables"],
           "players": [{"id": -1, "role": "Seat 1"}],
-          "variables": [{"id": 1, "name": "To Draw", "type": 0, "scope": 0, "initialValue": "TODRAW"}],
+          "variables": [{"id": 1, "name": "To_Draw", "type": 0, "scope": 0, "initialValue": "TODRAW"}],
           "startingDeck": [{"value": 2, "suit": 1}, {"value": 3, "suit": 1}, {"value": 4, "suit": 1},
                            {"value": 5, "suit": 1}, {"value": 6, "suit": 1}],
           "manualTriggers": [{"id": -1, "name": "Take", "visibleTo": [-1]}],
@@ -23,7 +23,7 @@ public class CardCountFormulaTests
         }
         """.Replace("TODRAW", toDraw).Replace("COUNT", count);
 
-    private static TestGame Taken(string toDraw, string count = "[To Draw]")
+    private static TestGame Taken(string toDraw, string count = "game.To_Draw")
     {
         var game = new TestGame(Game(toDraw, count));
         game.Room.RuleService.FireTriggerIfFound(-1);
@@ -51,7 +51,7 @@ public class CardCountFormulaTests
     [Fact]
     public void A_formula_can_do_sums()
     {
-        Assert.Equal(3, Taken("1", "[To Draw] + 2").Room.Grid[1].Cards.Count);
+        Assert.Equal(3, Taken("1", "game.To_Draw + 2").Room.Grid[1].Cards.Count);
     }
 
     /// <summary>v0.46: "deal every card to the hands" (count 0, several cells) shares them out; before, the first

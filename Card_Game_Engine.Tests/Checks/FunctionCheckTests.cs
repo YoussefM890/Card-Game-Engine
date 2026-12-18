@@ -28,19 +28,19 @@ public class FunctionCheckTests
     public void Sound_functions_and_formulas_get_no_finding()
     {
         var checks = Check(TypedGame.RummyFunctions + "," + TypedGame.CountingFunctions,
-            "[Hand:me].cards.all(c => [Melds:me].any(m => fits(c, m.cards))) and isSet([Melds:me][0].cards) and fact(3) = 6");
+            "me.Hand.cards.all(c => me.Melds.any(m => fits(c, m.cards))) and isSet(me.Melds.at(0).cards) and fact(3) = 6");
         Assert.Empty(About(checks, "Function"));
         Assert.Empty(About(checks, "formula \""));
     }
 
     [Theory]
-    [InlineData("[Hand:me].cards.first.colour = Red", "A card has no \".colour\"")]
-    [InlineData("[Hand:me].cards.size > 3", "A list has no \".size\"")]
-    [InlineData("[Hand:me].cards.first + 1 > 3", "needs a number, and it is given a card")]
-    [InlineData("isSet([Round])", "isSet(cards): \"cards\" takes a list of cards, and it is given a number.")]
-    [InlineData("fits([Hand:me].cards.first)", "fits(card, meld) takes 2 values, and it is given 1.")]
-    [InlineData("isSat([Hand:me].cards)", "Unknown function isSat()")]
-    [InlineData("[Hand:me].cards.where(c => [Nope] = c.rank).count > 0", "uses [Nope], which is not a variable")]
+    [InlineData("me.Hand.cards.first.colour = Red", "A card has no \".colour\"")]
+    [InlineData("me.Hand.cards.size > 3", "A card has no \".size\"")]
+    [InlineData("me.Hand.cards.first + 1 > 3", "needs a number, and it is given a card")]
+    [InlineData("isSet(game.Round)", "isSet(cards): \"cards\" takes a list of cards, and it is given a number.")]
+    [InlineData("fits(me.Hand.cards.first)", "fits(card, meld) takes 2 values, and it is given 1.")]
+    [InlineData("isSat(me.Hand.cards)", "Unknown function isSat()")]
+    [InlineData("me.Hand.cards.where(c => game.Nope = c.rank).count > 0", "uses game.Nope, which is not a variable")]
     public void A_formula_with_wrong_types_is_an_error(string condition, string expected)
     {
         var found = Assert.Single(About(Check(TypedGame.RummyFunctions, condition), expected));
@@ -50,13 +50,13 @@ public class FunctionCheckTests
 
     [Fact]
     public void A_place_in_a_list_is_not_taken_for_a_variable() =>
-        Assert.Empty(About(Check(TypedGame.RummyFunctions, "[Melds:me][0].cards.count > 0 and [Order][1] = me"), "not a variable"));
+        Assert.Empty(About(Check(TypedGame.RummyFunctions, "me.Melds.at(0).cards.count > 0 and game.Order.at(1) = me"), "not a variable"));
 
     [Fact]
     public void A_named_item_compared_with_a_choice_variable_is_not_an_unknown_choice()
     {
-        Assert.Empty(About(Check("", "[Hand:me].cards.map(c => c.suit).any(s => [Lead] = s)"), "choices"));
-        Assert.NotEmpty(About(Check("", "[Hand:me].cards.count > 0 and [Lead] = Clubs"), "\"Clubs\" is not one of Lead's choices"));
+        Assert.Empty(About(Check("", "me.Hand.cards.map(c => c.suit).any(s => game.Lead = s)"), "choices"));
+        Assert.NotEmpty(About(Check("", "me.Hand.cards.count > 0 and game.Lead = Clubs"), "\"Clubs\" is not one of Lead's choices"));
     }
 
     [Theory]
@@ -72,7 +72,7 @@ public class FunctionCheckTests
     [InlineData("""{"name": "f", "inputs": [{"name": "n", "type": "number"}], "formula": "n +"}""", "Function f(n): formula \"n +\"")]
     [InlineData("""{"name": "f", "inputs": [{"name": "c", "type": "card"}], "formula": "c.colour"}""", "Function f(c): A card has no \".colour\"")]
     [InlineData("""{"name": "f", "inputs": [{"name": "c", "type": "card"}], "formula": "g(c)"}, {"name": "g", "inputs": [{"name": "n", "type": "number"}], "formula": "n"}""", "Function f(c): g(n): \"n\" takes a number, and it is given a card.")]
-    [InlineData("""{"name": "f", "inputs": [], "formula": "[Nope] + 1"}""", "Function f(): formula \"[Nope] + 1\" uses [Nope], which is not a variable")]
+    [InlineData("""{"name": "f", "inputs": [], "formula": "game.Nope + 1"}""", "Function f(): formula \"game.Nope + 1\" uses game.Nope, which is not a variable")]
     [InlineData("""{"name": "f", "inputs": [], "formula": "here"}""", "\"here\" has no meaning inside a function")]
     [InlineData("""{"name": "f", "inputs": [], "with": [{"name": "x", "formula": "y + 1"}, {"name": "y", "formula": "2"}], "formula": "x"}""", "can't answer")]
     public void A_function_that_cannot_work_is_told(string functions, string expected) =>
@@ -132,8 +132,8 @@ public class FunctionCheckTests
     }
 
     [Theory]
-    [InlineData("last([Hand:me].cards) + 1 > 3", "needs a number, and it is given a card")]
-    [InlineData("isSet(hearts([Hand:me].cards).first)", "isSet(cards): \"cards\" takes a list of cards, and it is given a card.")]
+    [InlineData("last(me.Hand.cards) + 1 > 3", "needs a number, and it is given a card")]
+    [InlineData("isSet(hearts(me.Hand.cards).first)", "isSet(cards): \"cards\" takes a list of cards, and it is given a card.")]
     public void A_functions_worked_out_answer_is_checked_where_it_is_used(string condition, string expected) =>
         Assert.Single(About(Check(TypedGame.RummyFunctions + "," + TypedGame.CountingFunctions + "," + Last, condition), expected));
 

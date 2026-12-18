@@ -924,7 +924,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
       // A change written as changes: the game the app made of it. Otherwise the game as the AI wrote it
       const work = this.ways.work(message);
       const made = work?.result;
-      const data = made?.kind === 'change' && made.full ? structuredClone(made.full) : this.aiGame.read(json);
+      const data = await this.aiGame.spelled(made?.kind === 'change' && made.full ? structuredClone(made.full) : this.aiGame.read(json));
       // A changed version of what is on screen in the builder (the game itself, or the variant that is open):
       // it keeps what the AI was never sent (its pictures) and the game's other ways to play stay as they are
       const base = this.chat.bases.get(message);

@@ -62,11 +62,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         },
@@ -101,7 +101,7 @@
           "parameters": [
             {
               "id": 5,
-              "value": "[Card]"
+              "value": "game.Card"
             }
           ]
         }
@@ -123,7 +123,7 @@
           "parameters": [
             {
               "id": 5,
-              "value": "[Card]"
+              "value": "game.Card"
             },
             {
               "id": 4,
@@ -145,7 +145,7 @@
           "parameters": [
             {
               "id": 5,
-              "value": "[Card]"
+              "value": "game.Card"
             },
             {
               "id": 4,
@@ -171,11 +171,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Set]"
+              "value": "game.Set"
             },
             {
               "id": 2,
-              "value": "[Pile]"
+              "value": "game.Pile"
             }
           ]
         }
@@ -197,7 +197,7 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Card]"
+              "value": "game.Card"
             },
             {
               "id": 2,
@@ -223,11 +223,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Card]"
+              "value": "game.Card"
             },
             {
               "id": 2,
-              "value": "from([Other])"
+              "value": "from(game.Other)"
             }
           ]
         },
@@ -236,11 +236,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Other]"
+              "value": "game.Other"
             },
             {
               "id": 2,
-              "value": "from([Card])"
+              "value": "from(game.Card)"
             }
           ]
         },
@@ -253,11 +253,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         }
@@ -296,11 +296,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         }
@@ -467,10 +467,10 @@
           "from": [
             10
           ],
-          "which": "cards([Set]) = 0 or [Suit:here] = [Suit:Set]",
+          "which": "cards(game.Set) = 0 or this.Suit = game.Set.first.Suit",
           "min": 2,
           "max": 0,
-          "prompt": "Click 2 or more cards of one suit, then an empty pile ({cards([Set])} picked)"
+          "prompt": "Click 2 or more cards of one suit, then an empty pile ({cards(game.Set)} picked)"
         },
         {
           "variable": 4,

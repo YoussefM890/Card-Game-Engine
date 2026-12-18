@@ -1,7 +1,7 @@
 <div (focusin)="showCells()" (focusout)="hideCells()" (input)="showCells()" (mouseenter)="showCells()"
      (mouseleave)="hideCells()" [class.wide]="!!valueWidth" [formGroup]="parameterForm()" class="parameter">
   <mat-form-field appearance="outline" class="compact-field param-select">
-    <mat-select (selectionChange)="onParameterChange($event.value)" formControlName="id" placeholder="Parameter...">
+    <mat-select appSelectSearch (selectionChange)="onParameterChange($event.value)" formControlName="id" placeholder="Parameter...">
       @for (parameter of availableParameters(); track parameter.id) {
         <mat-option matTooltipPosition="right" [matTooltip]="parameter.description" [value]="parameter.id">{{ parameter.display }}</mat-option>
       }
@@ -18,7 +18,7 @@
                  [matTooltip]="selectedParameter.description">
         }
         @case (types.Select) {
-          <mat-select (openedChange)="rememberPicked($event)" (selectionChange)="onSelectValue($event.value)"
+          <mat-select appSelectSearch (openedChange)="rememberPicked($event)" (selectionChange)="onSelectValue($event.value)"
                       [compareWith]="sameValue" formControlName="value" placeholder="Value...">
             @if (Array.isArray(selectedParameter.args)) {
               @for (option of selectedParameter.args; track option.value) {
@@ -26,7 +26,7 @@
               }
             }
             @if (unmatchedTexts.length) {
-              <!-- A value the list doesn't have, such as [Player] or [Spot]: shown as written and kept -->
+              <!-- A value the list doesn't have, such as me.Hand or game.Spot: shown as written and kept -->
               @for (text of unmatchedTexts; track text) {
                 <mat-option [value]="text">{{ text }}</mat-option>
               }
@@ -38,9 +38,10 @@
           </mat-select>
         }
         @case (types.Positions) {
-          <!-- Kept as typed: cell numbers, Cards or Cell variables ([Taken], [Pile], from([Played])) or a formula -->
-          <input formControlName="value" matInput placeholder="Cells, or a Cards variable like [Taken]"
-                 matTooltip="Cell numbers (8, 9), Cards variables ([Taken] or [Played], [Taken]), a Cell variable ([Pile]) or from([Played])">
+          <!-- Kept as typed: cell numbers, Cards or Cell variables (game.Taken, game.Pile, from(game.Played)) or a formula -->
+          <!-- v0.50: a formula field like the others (colours, the list, Go to, missing names); it had none before -->
+          <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Cells, or a Cards variable like game.Taken"
+                 matTooltip="Cell numbers (8, 9), Cards variables (game.Taken or game.Played, game.Taken), a Cell variable (game.Pile) or from(game.Played)">
           <button (click)="openPositionsSelectorModal($event)" class="suffix-btn" mat-icon-button matSuffix>
             <mat-icon>grid_on</mat-icon>
           </button>
@@ -52,18 +53,18 @@
           </button>
         }
         @case (types.Formula) {
-          <!-- Typed like every other formula ([Points:here], [Rank] + 1): the game check explains a mistake -->
+          <!-- Typed like every other formula (this.Points, this.Rank + 1): the game check explains a mistake -->
           <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Formula..." [matTooltip]="selectedParameter.description">
         }
         @case (types.VariableValue) {
           @switch (variable?.type) {
             @case (variableTypes.Number) {
-              <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Number or formula, e.g. [Round] + 1"
-                     matTooltip="A number, or a formula: [Variable], [Score:me], + - * /, max([Score]), cards(5), a card value [Points:17] or total([Points], 9, 10)">
+              <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Number or formula, e.g. game.Round + 1"
+                     matTooltip="A number, or a formula: game.Variable, me.Score, + - * /, max(game.players.Score), cards(5), a card value cell(17).top.Points or total(c => c.Points, 9, 10)">
             }
             @case (variableTypes.Boolean) {
               @if (isFormula) {
-                <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Formula, e.g. [Score:me] > 10">
+                <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Formula, e.g. me.Score > 10">
               } @else {
               <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Yes / No...">
                 <mat-option value="true">Yes</mat-option>
@@ -73,9 +74,9 @@
             }
             @case (variableTypes.Enum) {
               @if (isFormula) {
-                <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Formula, e.g. [Suit:82]">
+                <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Formula, e.g. cell(82).top.Suit">
               } @else {
-                <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Choice...">
+                <mat-select appSelectSearch [compareWith]="sameVariableValue" formControlName="value" placeholder="Choice...">
                   @for (option of variable.options; track option.id) {
                     <mat-option [value]="'' + option.id">{{ option.name }}</mat-option>
                   }
@@ -84,9 +85,9 @@
             }
             @case (variableTypes.Player) {
               @if (isFormula) {
-                <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Formula, e.g. [Dealer]">
+                <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Formula, e.g. game.Dealer">
               } @else {
-                <mat-select [compareWith]="sameVariableValue" formControlName="value" placeholder="Player...">
+                <mat-select appSelectSearch [compareWith]="sameVariableValue" formControlName="value" placeholder="Player...">
                   <mat-option matTooltip="The player who pressed the button or moved the card" matTooltipPosition="right"
                               value="me">me (who acted)</mat-option>
                   @for (player of players; track player.id) {
@@ -96,14 +97,17 @@
               }
             }
             @case (variableTypes.Cards) {
-              <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Cells, or Cards variables like [Taken]"
-                     matTooltip="The cards lying in these cells now (8, 9) and/or other Cards variables ([Played], [Taken]). Empty clears it.">
+              <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Cells, or Cards variables like game.Taken"
+                     matTooltip="The cards lying in these cells now (8, 9) and/or other Cards variables (game.Played, game.Taken). Empty clears it.">
             }
             @case (variableTypes.Cell) {
-              <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="A cell, [Pile] or from([Played])"
-                     matTooltip="One cell: a cell number (7), a Cell variable ([Pile]) or from([Played]). Empty clears it.">
+              <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="A cell, game.Pile or from(game.Played)"
+                     matTooltip="One cell: a cell number (7), a Cell variable (game.Pile) or from(game.Played). Empty clears it.">
             }
             @case (variableTypes.PlayerList) {
+              @if (isFormula) {
+                <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Players, e.g. game.Turn, row.Player">
+              } @else {
               <mat-select (selectionChange)="onPlayerListChange($event.value)" [value]="playerListValue" multiple
                           placeholder="Players...">
                 @for (player of players; track player.id) {
@@ -113,21 +117,19 @@
                   <mat-option [value]="text">{{ text }}</mat-option>
                 }
               </mat-select>
+              }
             }
             @default {
               <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Choose a variable first...">
             }
           }
-          @if (canBeFormula) {
-            <!-- Yes/No, Choice and Player values: pick from the list, or write a formula ([Dealer], [Suit:82]) -->
-            <button (click)="toggleFormula($event)" [attr.aria-pressed]="isFormula"
-                    [matTooltip]="isFormula ? 'Pick from the list instead' : 'Write a formula instead, e.g. [Dealer]'"
-                    class="suffix-btn" mat-icon-button matSuffix type="button">
-              <mat-icon>{{ isFormula ? 'list' : 'functions' }}</mat-icon>
-            </button>
-          }
         }
         @case (types.MultiSelect) {
+          @if (isFormula) {
+            <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput
+                   [placeholder]="selectedParameter.optionSource === 'teams' ? 'Sides, e.g. me.Side' : 'Players, e.g. game.Turn, row.Player'"
+                   [matTooltip]="selectedParameter.description">
+          } @else {
           <mat-select (selectionChange)="onMultiSelectChange($event.value)" [value]="displayValue" multiple
                       placeholder="Values...">
             @if (Array.isArray(selectedParameter.args)) {
@@ -139,7 +141,13 @@
               <mat-option [value]="text">{{ text }}</mat-option>
             }
           </mat-select>
+          }
         }
+      }
+      @if (canBeFormula) {
+        <!-- Pick from the list, or write a formula (game.Dealer, cell(82).top.Suit, game.Turn, row.Player) -->
+        <app-formula-switch (switched)="toggleFormula()" [formula]="isFormula" class="suffix-btn" matSuffix
+                            [writeTip]="writesList ? 'Write a formula instead, e.g. game.Turn or row.Player' : 'Write a formula instead, e.g. game.Dealer'"/>
       }
       @if (pickedThing; as thing) {
         <!-- A name picked from a list: go to where it is defined (Back returns here) -->

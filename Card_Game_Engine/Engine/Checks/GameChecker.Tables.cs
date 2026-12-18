@@ -12,10 +12,8 @@ namespace Card_Game_Engine.Engine.Checks;
 /// </summary>
 public static partial class GameChecker
 {
-    /// <summary>Names a row can't have as a column: they mean something else in a row or after a colon.</summary>
-    private static readonly string[] ReservedColumnNames = { "id", "remove", "after", "was", "me", "here" };
-
-    private static readonly Regex BadName = new(@"[\[\]{}:.,#""]|^[+-]|^\d+$");
+    /// <summary>Names a row can't have as a column: a row of a way to play uses them for itself.</summary>
+    private static readonly string[] ReservedColumnNames = { "id", "remove", "after", "was" };
 
     private static void CheckTables(Context c, List<GameCheck> checks)
     {
@@ -30,8 +28,8 @@ public static partial class GameChecker
             var name = $"Table \"{table.Name.Trim()}\"";
             if (string.IsNullOrWhiteSpace(table.Name))
                 checks.Add(new(CheckSeverityEnum.Error, "A table has no name. Give each table a short name (\"Seats\")."));
-            else if (BadName.IsMatch(table.Name.Trim()))
-                checks.Add(new(CheckSeverityEnum.Error, $"{name}: a table's name is letters, digits and spaces only."));
+            else if (Expression.NameProblem(table.Name, readFromLists: false) is { } problem)
+                checks.Add(new(CheckSeverityEnum.Error, $"{name}: {problem}"));
             if (table.Columns.Count == 0)
                 checks.Add(new(CheckSeverityEnum.Error, $"{name} has no columns."));
 
@@ -40,19 +38,15 @@ public static partial class GameChecker
                 var plain = column.Name.Trim();
                 if (plain.Length == 0)
                     checks.Add(new(CheckSeverityEnum.Error, $"{name}: a column has no name."));
-                else if (BadName.IsMatch(plain) || ReservedColumnNames.Contains(plain.ToLowerInvariant()))
-                    checks.Add(new(CheckSeverityEnum.Error,
-                        $"{name}: \"{plain}\" can't be a column's name (letters, digits and spaces only; not id, me or here)."));
-                // v0.49: a card, player or side variable may share a column's name (this.Side, [Side:me] and
-                // [Seats.Side] say which; [Side] alone is refused where it is written); a game variable, written
-                // [Phase] and nothing else, may not
-                else if (c.GameVariableNames.Contains(plain.ToLowerInvariant()))
-                    checks.Add(new(CheckSeverityEnum.Error,
-                        $"{name}: column {plain} has the name of a game variable, which is written [{plain}] and nothing else. Give the column another name."));
-                // A table found by its key is read [Hand:me], as a player or side variable is: both would be [X:me]
+                else if (Expression.NameProblem(plain) is { } problem)
+                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: {problem}"));
+                else if (ReservedColumnNames.Contains(plain.ToLowerInvariant()))
+                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{plain}\" can't be a column's name (a row of a way to play uses id, remove, after and was)."));
+                // v0.50: a variable may share a column's name (game.Side, this.Side, row.Side say which), except a
+                // player or side variable and a column of a table found by its key: both are written me.Side
                 else if (table.KeyColumn != null && c.OwnerVariableNames.TryGetValue(plain.ToLowerInvariant(), out var scope))
                     checks.Add(new(CheckSeverityEnum.Error,
-                        $"{name}: column {plain} has the name of a {(scope == VariableScopeEnum.Team ? "side" : "player")} variable, and both are written [{plain}:me]. Give the column another name."));
+                        $"{name}: column {plain} has the name of a {(scope == VariableScopeEnum.Team ? "side" : "player")} variable, and both are written me.{plain}. Give the column another name."));
                 if (table.Columns.Count(other => string.Equals(other.Name.Trim(), plain, StringComparison.OrdinalIgnoreCase)) > 1)
                     checks.Add(new(CheckSeverityEnum.Error, $"{name} has two columns named {plain}."));
 
@@ -172,17 +166,17 @@ public static partial class GameChecker
                 else
                     foreach (var part in parts.Where(p => TableCells.PlayerOf(p, c.Game.Players) == null))
                     {
-                        if (part.Contains('[') || part.Contains('(')) Formula(part, list: column.Kind == ColumnTypeEnum.Players);
+                        if (Expression.LooksLikeFormula(part)) Formula(part, list: column.Kind == ColumnTypeEnum.Players);
                         else
                             checks.Add(new(CheckSeverityEnum.Error,
-                                $"{name}: \"{part}\" is not a player ({string.Join(", ", c.Game.Players.Select(p => p.Role))}). A cell that is worked out names a variable in brackets, e.g. [Turn]."));
+                                $"{name}: \"{part}\" is not a player ({string.Join(", ", c.Game.Players.Select(p => p.Role))}). A cell that is worked out is a formula, e.g. game.Turn."));
                     }
 
                 break;
 
             case ColumnTypeEnum.Team:
                 if (TableCells.TeamOf(text, c.Game.Teams ?? new()) != null) break;
-                if (text.Contains('[') || text.Contains('(')) Formula(text);
+                if (Expression.LooksLikeFormula(text)) Formula(text);
                 else
                     checks.Add(new(CheckSeverityEnum.Error,
                         $"{name}: \"{text}\" is not a team ({string.Join(", ", (c.Game.Teams ?? new()).Select(t => t.Name))})."));
@@ -191,7 +185,7 @@ public static partial class GameChecker
             case ColumnTypeEnum.Choice:
                 if (ChoicesOf(c, column) is not { } choices) break; // said once, on the column
                 if (choices.Options.Any(o => string.Equals(o.Name.Trim(), text.Trim('"'), StringComparison.OrdinalIgnoreCase) || o.Id.ToString() == text)) break;
-                if (text.Contains('[') || text.Contains('(')) Formula(text);
+                if (Expression.LooksLikeFormula(text)) Formula(text);
                 else
                     checks.Add(new(CheckSeverityEnum.Error,
                         $"{name}: \"{text}\" is not one of {choices.Name}'s choices ({string.Join(", ", choices.Options.Select(o => o.Name))})."));
@@ -202,9 +196,9 @@ public static partial class GameChecker
     // ---------------------------------------------------------------- columns that need each other
 
     /// <summary>
-    /// Cells that need each other in a circle can never be worked out. Followed cell by cell: a column named
-    /// without a row means the same row (in its own table) or any row; [Held:#2] means that row; a row named
-    /// any other way may be any row.
+    /// Cells that need each other in a circle can never be worked out. Followed cell by cell: row.X means the same
+    /// row; tables.T.at(1).X that row; tables.T.X every row; a column read any other way (me.X, game.Turn.X) any row
+    /// of a table that has it.
     /// </summary>
     private static void CheckColumnCircles(Context c, List<GameTable> tables, List<GameCheck> checks)
     {
@@ -213,21 +207,37 @@ public static partial class GameChecker
         for (var row = 0; row < table.Rows.Count; row++)
         foreach (var column in table.Columns)
         {
-            if (table.CellText(row, column) is not { } text || !text.Contains('[')) continue;
-            var list = needs[(table, row, column)] = new();
-            foreach (Match m in Regex.Matches(text, @"\[([^\]]+)\]"))
+            if (table.CellText(row, column) is not { } text || !text.Contains('.')) continue;
+            List<NameAt> names;
+            try
             {
-                // Every name in the reference, before and after its colons: [Rank:Spot], [Score:Seats.Player:#2]
-                var segments = m.Groups[1].Value.Split(':').Select(s => s.Trim()).ToList();
-                for (var i = 0; i < segments.Count; i++)
+                names = Expression.NamesIn(text, c.FormulaNames);
+            }
+            catch (ExpressionException)
+            {
+                continue; // said where the cell is checked
+            }
+
+            var list = needs[(table, row, column)] = new();
+            foreach (var name in names.Where(n => n.Kind == NameKindEnum.Member))
+            {
+                if (name.Column == "row")
                 {
-                    if (c.VariableNames.Contains(segments[i].ToLowerInvariant()) || c.Column(segments[i], table) is not { } named) continue;
-                    var owner = i + 1 < segments.Count ? segments[i + 1] : null;
-                    IEnumerable<int> rows =
-                        owner == null && ReferenceEquals(named.Table, table) ? new[] { row }
-                        : owner is { Length: > 1 } && owner[0] == '#' && int.TryParse(owner[1..], out var k) ? new[] { k - 1 }
-                        : Enumerable.Range(0, named.Table.Rows.Count);
-                    list.AddRange(rows.Where(r => r >= 0 && r < named.Table.Rows.Count).Select(r => (named.Table, r, named.Column)));
+                    if (table.Column(name.Name) is { } own) list.Add((table, row, own));
+                    continue;
+                }
+
+                var at = Regex.Match(text[..name.Start], @"\.\s*at\s*\(\s*(\d+)\s*\)\s*\.\s*$");
+                foreach (var other in tables.Where(t => name.Column == null || string.Equals(t.Name.Trim(), name.Column.Trim(), StringComparison.OrdinalIgnoreCase)))
+                {
+                    if (other.Column(name.Name) is not { } named) continue;
+                    // (a card, player or side variable of that name, read after this or me: not a column)
+                    if (name.Column == null && (name.Subject == "this" || (c.Game.Variables ?? new()).Any(v =>
+                            v.Scope != VariableScopeEnum.Game && string.Equals(v.Name.Trim(), name.Name.Trim(), StringComparison.OrdinalIgnoreCase))))
+                        continue;
+                    IEnumerable<int> rows = name.Column != null && at.Success ? new[] { int.Parse(at.Groups[1].Value) }
+                        : Enumerable.Range(0, other.Rows.Count);
+                    list.AddRange(rows.Where(r => r >= 0 && r < other.Rows.Count).Select(r => (other, r, named)));
                 }
             }
         }
@@ -263,69 +273,24 @@ public static partial class GameChecker
     // ---------------------------------------------------------------- columns in any formula
 
     /// <summary>
-    /// How a formula reads the game's tables: a column read as one value must say which row, a row named by
-    /// its number must be there, and a name two tables share must say which table.
+    /// v0.50: "row" has a meaning only in a table's formula column (the row being worked out) and in a part written
+    /// for each row (put in when the game is loaded, so the checker never meets it there). What a row or a table
+    /// has after its dot is told with the formula's types.
     /// </summary>
-    /// <param name="listPlace">The whole formula stands where a list goes (a part of a cells setting).</param>
-    /// <param name="row">The table whose cell the formula is: its own columns mean the row being worked out.</param>
+    /// <param name="row">The table whose cell the formula is.</param>
     private static void CheckColumnReads(Context c, string name, string formula, List<GameCheck> checks, bool listPlace, GameTable? row)
     {
-        if ((c.Game.Tables ?? new()).Count == 0) return;
-        foreach (var reference in Expression.References(formula, c.FormulaNames, listPlace))
+        if (row == null && Expression.UsesRow(formula) && !c.NotColumns.Contains(formula))
+            checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {Expression.NoRow}", c.PlaceOf(formula)));
+        // tables.Seats.at(6) written with a number: a row the table has (rows count from 0)
+        foreach (Match m in Regex.Matches(formula, @"\btables\s*\.\s*([\p{L}_][\p{L}\p{N}_]*)\s*\.\s*at\s*\(\s*(-?\d+)\s*\)"))
         {
-            Read(reference.Name, reference.Owner, reference.ListPlace);
-            // After the colon: [Rank:Spot:me], [Score:Seats.Player:#2]
-            if (reference.Owner is { } owner && c.VariableNames.Contains(reference.Name.Trim().ToLowerInvariant()))
-            {
-                var colon = owner.IndexOf(':');
-                Read(colon < 0 ? owner : owner[..colon], colon < 0 ? null : owner[(colon + 1)..], false);
-            }
-        }
-
-        void Read(string written, string? owner, bool list)
-        {
-            var plain = written.Trim();
-            if (c.VariableNames.Contains(plain.ToLowerInvariant())) return;
-            var shared = (c.Game.Tables ?? new()).Where(t => t.Column(plain) != null).ToList();
-            if (!plain.Contains('.') && shared.Count > 1 && !(row != null && shared.Contains(row)))
-            {
-                checks.Add(new(CheckSeverityEnum.Error,
-                    $"{name}: formula \"{formula}\": [{plain}] is a column of {string.Join(" and ", shared.Select(t => t.Name.Trim()))}: say which, e.g. [{shared[0].Name.Trim()}.{plain}]."));
-                return;
-            }
-
-            if (c.Column(plain, row) is not { } column) return;
-            owner = owner?.Trim();
-            if (owner == null)
-            {
-                if (!list && !ReferenceEquals(column.Table, row))
-                    checks.Add(new(CheckSeverityEnum.Error,
-                        $"{name}: formula \"{formula}\": [{plain}] is a column of {column.Table.Name.Trim()}, so say which row: " +
-                        (column.Table.KeyColumn != null ? $"[{plain}:me], " : "") + $"[{plain}:#1]" +
-                        ", or write the part once for each row (\"each\": \"" + column.Table.Name.Trim() + "\")."));
-                return;
-            }
-
-            if (string.Equals(owner, "all", StringComparison.OrdinalIgnoreCase))
-            {
-                if (!list && column.Table.Rows.Count != 1)
-                    checks.Add(new(CheckSeverityEnum.Error,
-                        $"{name}: formula \"{formula}\": [{plain}:all] is every row's {column.Column.Name.Trim()}, so it goes where a list goes: " +
-                        $"cards([{plain}:all]), max([{plain}:all]), a rule's cells."));
-            }
-            else if (owner.StartsWith('#'))
-            {
-                if (!int.TryParse(owner[1..], out var number) || number < 1 || number > column.Table.Rows.Count)
-                    checks.Add(new(CheckSeverityEnum.Error,
-                        $"{name}: formula \"{formula}\": {column.Table.Name.Trim()} has no row {owner} (it has {column.Table.Rows.Count})."));
-            }
-            else if (column.Table.KeyColumn == null)
-                checks.Add(new(CheckSeverityEnum.Error,
-                    $"{name}: formula \"{formula}\": {column.Table.Name.Trim()} has no key column, so a row is named by its number ([{plain}:#1]), not \"{owner}\"."));
-            else if (Regex.IsMatch(owner, @"^\+\d+$") ||
-                     (Regex.IsMatch(owner, @"^-\d+$") && column.Table.KeyColumn.Kind != ColumnTypeEnum.Number))
-                checks.Add(new(CheckSeverityEnum.Error,
-                    $"{name}: formula \"{formula}\": [{plain}:{owner}] (a row further on) only has a meaning in a part written for each row of {column.Table.Name.Trim()}."));
+            if (c.Schema.Table(m.Groups[1].Value) is not { } table) continue;
+            var at = int.Parse(m.Groups[2].Value);
+            var count = table.Rows.Count;
+            if (at >= count || at < -count)
+                checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {m.Value} is no row: {table.Name.Trim()} has " +
+                                                        $"{count} {(count == 1 ? "row" : "rows")}, at(0) to at({count - 1}) (rows count from 0).", c.PlaceOf(formula)));
         }
     }
 }

@@ -103,7 +103,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Dealing"
+              "value": "game.Phase = Dealing"
             }
           ]
         }
@@ -131,7 +131,7 @@
             },
             {
               "id": 0,
-              "value": "14 * (not [Out:South])"
+              "value": "14 * (not South.Out)"
             }
           ]
         },
@@ -148,7 +148,7 @@
             },
             {
               "id": 0,
-              "value": "14 * (not [Out:East])"
+              "value": "14 * (not East.Out)"
             }
           ]
         },
@@ -165,7 +165,7 @@
             },
             {
               "id": 0,
-              "value": "14 * (not [Out:North])"
+              "value": "14 * (not North.Out)"
             }
           ]
         },
@@ -182,7 +182,7 @@
             },
             {
               "id": 0,
-              "value": "14 * (not [Out:West])"
+              "value": "14 * (not West.Out)"
             }
           ]
         },
@@ -195,7 +195,7 @@
             },
             {
               "id": 2,
-              "value": "[Hand:Starter]"
+              "value": "game.Starter.Hand"
             }
           ]
         },
@@ -208,11 +208,11 @@
             },
             {
               "id": 24,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             },
             {
               "id": 25,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             }
           ]
         },
@@ -225,7 +225,7 @@
             },
             {
               "id": 9,
-              "value": "[Starter]"
+              "value": "game.Starter"
             }
           ]
         },
@@ -251,7 +251,7 @@
             },
             {
               "id": 9,
-              "value": "[Open With]"
+              "value": "game.Open_With"
             }
           ]
         },
@@ -429,11 +429,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Drawn]"
+              "value": "game.Drawn"
             },
             {
               "id": 2,
-              "value": "[Hand:me]"
+              "value": "me.Hand"
             }
           ]
         },
@@ -446,7 +446,7 @@
             },
             {
               "id": 9,
-              "value": "cell([Hand:me]).cards.all(c => isPlus(c))"
+              "value": "cell(me.Hand).cards.all(c => isPlus(c))"
             }
           ]
         },
@@ -481,11 +481,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Drawn]"
+              "value": "game.Drawn"
             },
             {
               "id": 2,
-              "value": "[Hand:me]"
+              "value": "me.Hand"
             }
           ]
         },
@@ -498,7 +498,7 @@
             },
             {
               "id": 9,
-              "value": "cell([Hand:me]).cards.all(c => isPlus(c))"
+              "value": "cell(me.Hand).cards.all(c => isPlus(c))"
             }
           ]
         },
@@ -526,7 +526,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not [Opened:Turn]"
+                  "value": "not game.Turn.Opened"
                 }
               ]
             }
@@ -554,7 +554,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Drawn]"
+                  "value": "game.Drawn"
                 }
               ]
             }
@@ -578,11 +578,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Meld]"
+              "value": "game.Meld"
             },
             {
               "id": 2,
-              "value": "[Spot]"
+              "value": "game.Spot"
             }
           ]
         },
@@ -591,11 +591,11 @@
           "parameters": [
             {
               "id": 5,
-              "value": "[Spot]"
+              "value": "game.Spot"
             },
             {
               "id": 24,
-              "value": "(total(([Rank] <> Joker) * (rank(here, [Rank]) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker))) * ([Suit:here] + 0) + (1 - (total(([Rank] <> Joker) * (rank(here, [Rank]) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker)))) * (([Rank:here] = Joker) * ((total(([Rank] <> Joker) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) = 0) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) > 0), here) > 0) * total(([Rank] <> Joker) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) = 0) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) > 0) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1), here) / max(total(([Rank] <> Joker) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) = 0) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) > 0), here), 1) + (total(([Rank] <> Joker) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) = 0) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) > 0), here) = 0) * (1 - (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * 15) + ([Rank:here] <> Joker) * ([Rank:here] + 13 * ([Rank:here] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)))"
+              "value": "(total(c => (c.Rank <> Joker) * (rank(here, c.Rank) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker))) * (this.Suit + 0) + (1 - (total(c => (c.Rank <> Joker) * (rank(here, c.Rank) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker)))) * ((this.Rank = Joker) * ((total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here) > 0) * total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1), here) / max(total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here), 1) + (total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here) = 0) * (1 - (rank(here, Ace) > 0 and total(c => (c.Rank <> Joker) * (c.Rank <> Ace) * (c.Rank > cards(here)), here) > 0)) * 15) + (this.Rank <> Joker) * (this.Rank + 13 * (this.Rank = Ace) * (rank(here, Ace) > 0 and total(c => (c.Rank <> Joker) * (c.Rank <> Ace) * (c.Rank > cards(here)), here) > 0)))"
             }
           ]
         },
@@ -608,7 +608,7 @@
             },
             {
               "id": 9,
-              "value": "((not [Opened:me]) or [Opening]) * ((rank([Meld], [Rank:Meld]) + rank([Meld], Joker) = cards([Meld])) * cards([Meld]) * (min([Rank:Meld], 10) + 9 * ([Rank:Meld] = Ace)) + (1 - (rank([Meld], [Rank:Meld]) + rank([Meld], Joker) = cards([Meld]))) * (cards([Meld]) * [Rank:Meld] + cards([Meld]) * (cards([Meld]) - 1) / 2 - ((max([Rank:Meld] + cards([Meld]) - 1, 10) - 10) * ((max([Rank:Meld] + cards([Meld]) - 1, 10) - 10) + 1) - (max([Rank:Meld] - 1, 10) - 10) * ((max([Rank:Meld] - 1, 10) - 10) + 1)) / 2))"
+              "value": "((not me.Opened) or game.Opening) * ((rank(game.Meld, game.Meld.first.Rank) + rank(game.Meld, Joker) = cards(game.Meld)) * cards(game.Meld) * (min(game.Meld.first.Rank, 10) + 9 * (game.Meld.first.Rank = Ace)) + (1 - (rank(game.Meld, game.Meld.first.Rank) + rank(game.Meld, Joker) = cards(game.Meld))) * (cards(game.Meld) * game.Meld.first.Rank + cards(game.Meld) * (cards(game.Meld) - 1) / 2 - ((max(game.Meld.first.Rank + cards(game.Meld) - 1, 10) - 10) * ((max(game.Meld.first.Rank + cards(game.Meld) - 1, 10) - 10) + 1) - (max(game.Meld.first.Rank - 1, 10) - 10) * ((max(game.Meld.first.Rank - 1, 10) - 10) + 1)) / 2))"
             }
           ]
         },
@@ -621,7 +621,7 @@
             },
             {
               "id": 9,
-              "value": "[This Turn], [Meld]"
+              "value": "game.This_Turn, game.Meld"
             }
           ]
         },
@@ -634,7 +634,7 @@
             },
             {
               "id": 9,
-              "value": "[Opened:me] or [Turn Points] >= [Target]"
+              "value": "me.Opened or game.Turn_Points >= game.Target"
             },
             {
               "id": 10,
@@ -651,7 +651,7 @@
             },
             {
               "id": 9,
-              "value": "cell([Hand:me]).cards.all(c => isPlus(c))"
+              "value": "cell(me.Hand).cards.all(c => isPlus(c))"
             }
           ]
         }
@@ -667,7 +667,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Turn Points] >= [Target]"
+              "value": "game.Turn_Points >= game.Target"
             }
           ]
         }
@@ -717,7 +717,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Turn]} opens with {[Turn Points]} points"
+              "value": "{game.Turn} opens with {game.Turn_Points} points"
             },
             {
               "id": 19,
@@ -743,11 +743,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Card]"
+              "value": "game.Card"
             },
             {
               "id": 2,
-              "value": "[Spot]"
+              "value": "game.Spot"
             }
           ]
         },
@@ -756,11 +756,11 @@
           "parameters": [
             {
               "id": 5,
-              "value": "[Spot]"
+              "value": "game.Spot"
             },
             {
               "id": 24,
-              "value": "(total(([Rank] <> Joker) * (rank(here, [Rank]) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker))) * ([Suit:here] + 0) + (1 - (total(([Rank] <> Joker) * (rank(here, [Rank]) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker)))) * (([Rank:here] = Joker) * ((total(([Rank] <> Joker) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) = 0) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) > 0), here) > 0) * total(([Rank] <> Joker) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) = 0) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) > 0) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1), here) / max(total(([Rank] <> Joker) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) = 0) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) > 0), here), 1) + (total(([Rank] <> Joker) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) = 0) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) > 0), here) = 0) * (1 - (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * 15) + ([Rank:here] <> Joker) * ([Rank:here] + 13 * ([Rank:here] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)))"
+              "value": "(total(c => (c.Rank <> Joker) * (rank(here, c.Rank) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker))) * (this.Suit + 0) + (1 - (total(c => (c.Rank <> Joker) * (rank(here, c.Rank) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker)))) * ((this.Rank = Joker) * ((total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here) > 0) * total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1), here) / max(total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here), 1) + (total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here) = 0) * (1 - (rank(here, Ace) > 0 and total(c => (c.Rank <> Joker) * (c.Rank <> Ace) * (c.Rank > cards(here)), here) > 0)) * 15) + (this.Rank <> Joker) * (this.Rank + 13 * (this.Rank = Ace) * (rank(here, Ace) > 0 and total(c => (c.Rank <> Joker) * (c.Rank <> Ace) * (c.Rank > cards(here)), here) > 0)))"
             }
           ]
         },
@@ -773,7 +773,7 @@
             },
             {
               "id": 9,
-              "value": "cell([Hand:me]).cards.all(c => isPlus(c))"
+              "value": "cell(me.Hand).cards.all(c => isPlus(c))"
             }
           ]
         }
@@ -795,11 +795,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Table Joker]"
+              "value": "game.Table_Joker"
             },
             {
               "id": 2,
-              "value": "[Hand:me]"
+              "value": "me.Hand"
             }
           ]
         },
@@ -808,11 +808,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Card]"
+              "value": "game.Card"
             },
             {
               "id": 2,
-              "value": "from([Table Joker])"
+              "value": "from(game.Table_Joker)"
             }
           ]
         },
@@ -821,11 +821,11 @@
           "parameters": [
             {
               "id": 5,
-              "value": "from([Table Joker])"
+              "value": "from(game.Table_Joker)"
             },
             {
               "id": 24,
-              "value": "(total(([Rank] <> Joker) * (rank(here, [Rank]) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker))) * ([Suit:here] + 0) + (1 - (total(([Rank] <> Joker) * (rank(here, [Rank]) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker)))) * (([Rank:here] = Joker) * ((total(([Rank] <> Joker) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) = 0) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) > 0), here) > 0) * total(([Rank] <> Joker) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) = 0) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) > 0) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1), here) / max(total(([Rank] <> Joker) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) = 0) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) > 0), here), 1) + (total(([Rank] <> Joker) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) = 0) * ((rank(here, ([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * (([Rank] + 13 * ([Rank] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) > 0), here) = 0) * (1 - (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)) * 15) + ([Rank:here] <> Joker) * ([Rank:here] + 13 * ([Rank:here] = Ace) * (rank(here, Ace) > 0 and total(([Rank] <> Joker) * ([Rank] <> Ace) * ([Rank] > cards(here)), here) > 0)))"
+              "value": "(total(c => (c.Rank <> Joker) * (rank(here, c.Rank) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker))) * (this.Suit + 0) + (1 - (total(c => (c.Rank <> Joker) * (rank(here, c.Rank) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker)))) * ((this.Rank = Joker) * ((total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here) > 0) * total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1), here) / max(total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here), 1) + (total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here) = 0) * (1 - (rank(here, Ace) > 0 and total(c => (c.Rank <> Joker) * (c.Rank <> Ace) * (c.Rank > cards(here)), here) > 0)) * 15) + (this.Rank <> Joker) * (this.Rank + 13 * (this.Rank = Ace) * (rank(here, Ace) > 0 and total(c => (c.Rank <> Joker) * (c.Rank <> Ace) * (c.Rank > cards(here)), here) > 0)))"
             }
           ]
         },
@@ -838,7 +838,7 @@
             },
             {
               "id": 9,
-              "value": "cell([Hand:me]).cards.all(c => isPlus(c))"
+              "value": "cell(me.Hand).cards.all(c => isPlus(c))"
             }
           ]
         }
@@ -860,11 +860,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[This Turn]"
+              "value": "game.This_Turn"
             },
             {
               "id": 2,
-              "value": "[Hand:me]"
+              "value": "me.Hand"
             }
           ]
         },
@@ -916,7 +916,7 @@
             },
             {
               "id": 9,
-              "value": "cell([Hand:me]).cards.all(c => isPlus(c))"
+              "value": "cell(me.Hand).cards.all(c => isPlus(c))"
             }
           ]
         },
@@ -925,7 +925,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Turn]} gives back"
+              "value": "{game.Turn} gives back"
             },
             {
               "id": 19,
@@ -944,7 +944,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Took Discard]"
+                  "value": "game.Took_Discard"
                 }
               ]
             }
@@ -955,7 +955,7 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "[From Pile]"
+                  "value": "game.From_Pile"
                 },
                 {
                   "id": 2,
@@ -1022,7 +1022,7 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Thrown]"
+              "value": "game.Thrown"
             },
             {
               "id": 2,
@@ -1054,7 +1054,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Mistakes] = Penalty and not [Opened:Turn] and [Turn Points] = 0 and [Took Discard]"
+                  "value": "game.Mistakes = Penalty and not game.Turn.Opened and game.Turn_Points = 0 and game.Took_Discard"
                 }
               ]
             }
@@ -1082,7 +1082,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} took the pile's card and didn't open: +50"
+                  "value": "{game.Turn} took the pile's card and didn't open: +50"
                 },
                 {
                   "id": 19,
@@ -1102,7 +1102,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Mistakes] = Penalty and cards([Hand:Turn]) > 1 and isPlus([Thrown].first)"
+                  "value": "game.Mistakes = Penalty and cards(game.Turn.Hand) > 1 and isPlus(game.Thrown.first)"
                 }
               ]
             }
@@ -1130,7 +1130,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} discarded a card that fits a meld: +50"
+                  "value": "{game.Turn} discarded a card that fits a meld: +50"
                 },
                 {
                   "id": 19,
@@ -1152,7 +1152,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Discarded"
+              "value": "game.Phase = Discarded"
             }
           ]
         }
@@ -1168,7 +1168,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Opened:Turn] and cards([Hand:Turn]) = 1 and rank([Hand:Turn], Joker) = 1"
+                  "value": "game.Turn.Opened and cards(game.Turn.Hand) = 1 and rank(game.Turn.Hand, Joker) = 1"
                 }
               ]
             }
@@ -1192,7 +1192,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} may put the joker on a meld to win"
+                  "value": "{game.Turn} may put the joker on a meld to win"
                 },
                 {
                   "id": 19,
@@ -1212,7 +1212,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not ([Opened:Turn] and cards([Hand:Turn]) = 1 and rank([Hand:Turn], Joker) = 1)"
+                  "value": "not (game.Turn.Opened and cards(game.Turn.Hand) = 1 and rank(game.Turn.Hand, Joker) = 1)"
                 }
               ]
             }
@@ -1245,7 +1245,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Last Joker and cards([Hand:Turn]) = 0"
+              "value": "game.Phase = Last Joker and cards(game.Turn.Hand) = 0"
             }
           ]
         }
@@ -1302,7 +1302,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Turn End"
+              "value": "game.Phase = Turn End"
             }
           ]
         }
@@ -1318,7 +1318,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Opening]"
+                  "value": "game.Opening"
                 }
               ]
             }
@@ -1333,7 +1333,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "max([Target], [Turn Points] + 1)"
+                  "value": "max(game.Target, game.Turn_Points + 1)"
                 }
               ]
             },
@@ -1342,7 +1342,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "The next opening needs {[Target]} points"
+                  "value": "The next opening needs {game.Target} points"
                 },
                 {
                   "id": 19,
@@ -1362,7 +1362,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "cards([Hand:Turn]) = 0"
+                  "value": "cards(game.Turn.Hand) = 0"
                 }
               ]
             }
@@ -1377,7 +1377,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Turn]"
+                  "value": "game.Turn"
                 }
               ]
             },
@@ -1406,7 +1406,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "cards([Hand:Turn]) > 0 and [Mistakes] = Penalty and not [Opened:Turn] and [Turn Points] > 0"
+                  "value": "cards(game.Turn.Hand) > 0 and game.Mistakes = Penalty and not game.Turn.Opened and game.Turn_Points > 0"
                 }
               ]
             }
@@ -1421,7 +1421,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Turn]"
+                  "value": "game.Turn"
                 }
               ]
             },
@@ -1450,7 +1450,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "cards([Hand:Turn]) > 0 and not ([Mistakes] = Penalty and not [Opened:Turn] and [Turn Points] > 0)"
+                  "value": "cards(game.Turn.Hand) > 0 and not (game.Mistakes = Penalty and not game.Turn.Opened and game.Turn_Points > 0)"
                 }
               ]
             }
@@ -1596,7 +1596,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Round Won"
+              "value": "game.Phase = Round Won"
             }
           ]
         }
@@ -1611,7 +1611,7 @@
             },
             {
               "id": 9,
-              "value": "(not [Out:South]) * (([Round Winner] = South) * [Winner Points] + ([Round Winner] <> South) * ([Opened:South] * total([Hand Points], 57) + (not [Opened:South]) * 100))"
+              "value": "(not South.Out) * ((game.Round_Winner = South) * game.Winner_Points + (game.Round_Winner <> South) * (South.Opened * total(c => c.Hand_Points, 57) + (not South.Opened) * 100))"
             },
             {
               "id": 10,
@@ -1628,7 +1628,7 @@
             },
             {
               "id": 9,
-              "value": "(not [Out:East]) * (([Round Winner] = East) * [Winner Points] + ([Round Winner] <> East) * ([Opened:East] * total([Hand Points], 15) + (not [Opened:East]) * 100))"
+              "value": "(not East.Out) * ((game.Round_Winner = East) * game.Winner_Points + (game.Round_Winner <> East) * (East.Opened * total(c => c.Hand_Points, 15) + (not East.Opened) * 100))"
             },
             {
               "id": 10,
@@ -1645,7 +1645,7 @@
             },
             {
               "id": 9,
-              "value": "(not [Out:North]) * (([Round Winner] = North) * [Winner Points] + ([Round Winner] <> North) * ([Opened:North] * total([Hand Points], 1) + (not [Opened:North]) * 100))"
+              "value": "(not North.Out) * ((game.Round_Winner = North) * game.Winner_Points + (game.Round_Winner <> North) * (North.Opened * total(c => c.Hand_Points, 1) + (not North.Opened) * 100))"
             },
             {
               "id": 10,
@@ -1662,7 +1662,7 @@
             },
             {
               "id": 9,
-              "value": "(not [Out:West]) * (([Round Winner] = West) * [Winner Points] + ([Round Winner] <> West) * ([Opened:West] * total([Hand Points], 8) + (not [Opened:West]) * 100))"
+              "value": "(not West.Out) * ((game.Round_Winner = West) * game.Winner_Points + (game.Round_Winner <> West) * (West.Opened * total(c => c.Hand_Points, 8) + (not West.Opened) * 100))"
             },
             {
               "id": 10,
@@ -1679,7 +1679,7 @@
             },
             {
               "id": 9,
-              "value": "[Round Points:South]"
+              "value": "South.Round_Points"
             },
             {
               "id": 10,
@@ -1696,7 +1696,7 @@
             },
             {
               "id": 9,
-              "value": "[Round Points:East]"
+              "value": "East.Round_Points"
             },
             {
               "id": 10,
@@ -1713,7 +1713,7 @@
             },
             {
               "id": 9,
-              "value": "[Round Points:North]"
+              "value": "North.Round_Points"
             },
             {
               "id": 10,
@@ -1730,7 +1730,7 @@
             },
             {
               "id": 9,
-              "value": "[Round Points:West]"
+              "value": "West.Round_Points"
             },
             {
               "id": 10,
@@ -1743,11 +1743,11 @@
           "parameters": [
             {
               "id": 9,
-              "value": "**{[Round Winner]}** wins the round\n**South** +{[Round Points:South]}, total {[Score:South]}\n**East** +{[Round Points:East]}, total {[Score:East]}\n**North** +{[Round Points:North]}, total {[Score:North]}\n**West** +{[Round Points:West]}, total {[Score:West]}"
+              "value": "**{game.Round_Winner}** wins the round\n**South** +{South.Round_Points}, total {South.Score}\n**East** +{East.Round_Points}, total {East.Score}\n**North** +{North.Round_Points}, total {North.Score}\n**West** +{West.Round_Points}, total {West.Score}"
             },
             {
               "id": 18,
-              "value": "Round {[Round]}"
+              "value": "Round {game.Round}"
             },
             {
               "id": 19,
@@ -1780,7 +1780,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Failed"
+              "value": "game.Phase = Failed"
             }
           ]
         }
@@ -1808,11 +1808,11 @@
           "parameters": [
             {
               "id": 9,
-              "value": "**{[Round Winner]}** laid down under {[Target]}: +100\n**South** {[Score:South]}\n**East** {[Score:East]}\n**North** {[Score:North]}\n**West** {[Score:West]}"
+              "value": "**{game.Round_Winner}** laid down under {game.Target}: +100\n**South** {South.Score}\n**East** {East.Score}\n**North** {North.Score}\n**West** {West.Score}"
             },
             {
               "id": 18,
-              "value": "Round {[Round]}"
+              "value": "Round {game.Round}"
             },
             {
               "id": 19,
@@ -1844,7 +1844,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round Winner] = South"
+                  "value": "game.Round_Winner = South"
                 }
               ]
             }
@@ -1896,7 +1896,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round Winner] = East"
+                  "value": "game.Round_Winner = East"
                 }
               ]
             }
@@ -1948,7 +1948,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round Winner] = North"
+                  "value": "game.Round_Winner = North"
                 }
               ]
             }
@@ -2000,7 +2000,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round Winner] = West"
+                  "value": "game.Round_Winner = West"
                 }
               ]
             }
@@ -2054,7 +2054,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Scored"
+              "value": "game.Phase = Scored"
             }
           ]
         }
@@ -2106,7 +2106,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not [Out:South] and [Score:South] >= [Lose At]"
+                  "value": "not South.Out and South.Score >= game.Lose_At"
                 }
               ]
             }
@@ -2164,7 +2164,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "South reaches {[Lose At]} and is out"
+                  "value": "South reaches {game.Lose_At} and is out"
                 },
                 {
                   "id": 19,
@@ -2184,7 +2184,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not [Out:East] and [Score:East] >= [Lose At]"
+                  "value": "not East.Out and East.Score >= game.Lose_At"
                 }
               ]
             }
@@ -2242,7 +2242,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "East reaches {[Lose At]} and is out"
+                  "value": "East reaches {game.Lose_At} and is out"
                 },
                 {
                   "id": 19,
@@ -2262,7 +2262,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not [Out:North] and [Score:North] >= [Lose At]"
+                  "value": "not North.Out and North.Score >= game.Lose_At"
                 }
               ]
             }
@@ -2320,7 +2320,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "North reaches {[Lose At]} and is out"
+                  "value": "North reaches {game.Lose_At} and is out"
                 },
                 {
                   "id": 19,
@@ -2340,7 +2340,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not [Out:West] and [Score:West] >= [Lose At]"
+                  "value": "not West.Out and West.Score >= game.Lose_At"
                 }
               ]
             }
@@ -2398,7 +2398,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "West reaches {[Lose At]} and is out"
+                  "value": "West reaches {game.Lose_At} and is out"
                 },
                 {
                   "id": 19,
@@ -2420,7 +2420,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Next"
+              "value": "game.Phase = Next"
             }
           ]
         }
@@ -2436,7 +2436,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Out:Starter]"
+                  "value": "game.Starter.Out"
                 }
               ]
             }
@@ -2467,7 +2467,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Players In] <= 2"
+                  "value": "game.Players_In <= 2"
                 }
               ]
             }
@@ -2495,7 +2495,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "The players under {[Lose At]} win. South {[Score:South]}, East {[Score:East]}, North {[Score:North]}, West {[Score:West]}"
+                  "value": "The players under {game.Lose_At} win. South {South.Score}, East {East.Score}, North {North.Score}, West {West.Score}"
                 }
               ]
             }
@@ -2511,7 +2511,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Players In] > 2"
+                  "value": "game.Players_In > 2"
                 }
               ]
             }
@@ -3031,7 +3031,7 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [Phase] = Draw",
+      "availableWhen": "game.Turn = me and game.Phase = Draw",
       "shownWhen": "",
       "whenUnavailable": 0,
       "startsWith": 1,
@@ -3055,7 +3055,7 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [Phase] = Draw and [Turns] >= [Players In] and not [Pile Closed]",
+      "availableWhen": "game.Turn = me and game.Phase = Draw and game.Turns >= game.Players_In and not game.Pile_Closed",
       "shownWhen": "",
       "whenUnavailable": 0,
       "botsPress": 1,
@@ -3079,7 +3079,7 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [Phase] = Play and [Turns] >= [Players In] and ([Opened:me] or not [Gave Back])",
+      "availableWhen": "game.Turn = me and game.Phase = Play and game.Turns >= game.Players_In and (me.Opened or not game.Gave_Back)",
       "shownWhen": "",
       "whenUnavailable": 0,
       "startsWith": 1,
@@ -3092,10 +3092,10 @@
             1,
             8
           ],
-          "which": "here = [Hand:me] and ((cards([Meld]) = 0 and [Rank:here] <> Joker) or (cards([Meld]) > 0 and (((rank([Meld], [Rank:Meld]) + rank([Meld], Joker) = cards([Meld])) and cards([Meld]) < 4 and [Rank:here] = [Rank:Meld] and suit([Meld], [Suit:here]) = 0) or ((suit([Meld], [Suit:Meld]) + rank([Meld], Joker) = cards([Meld])) and [Suit:here] = [Suit:Meld] and ((([Rank:Meld] + cards([Meld])) <= 13 and [Rank:here] = ([Rank:Meld] + cards([Meld]))) or ([Rank:here] = Ace and ([Rank:Meld] + cards([Meld])) = 14))) or ([Rank:here] = Joker and (((rank([Meld], [Rank:Meld]) + rank([Meld], Joker) = cards([Meld])) and cards([Meld]) < 4) or ((suit([Meld], [Suit:Meld]) + rank([Meld], Joker) = cards([Meld])) and ([Rank:Meld] + cards([Meld])) <= 14))))))",
+          "which": "here = me.Hand and ((cards(game.Meld) = 0 and this.Rank <> Joker) or (cards(game.Meld) > 0 and (((rank(game.Meld, game.Meld.first.Rank) + rank(game.Meld, Joker) = cards(game.Meld)) and cards(game.Meld) < 4 and this.Rank = game.Meld.first.Rank and suit(game.Meld, this.Suit) = 0) or ((suit(game.Meld, game.Meld.first.Suit) + rank(game.Meld, Joker) = cards(game.Meld)) and this.Suit = game.Meld.first.Suit and (((game.Meld.first.Rank + cards(game.Meld)) <= 13 and this.Rank = (game.Meld.first.Rank + cards(game.Meld))) or (this.Rank = Ace and (game.Meld.first.Rank + cards(game.Meld)) = 14))) or (this.Rank = Joker and (((rank(game.Meld, game.Meld.first.Rank) + rank(game.Meld, Joker) = cards(game.Meld)) and cards(game.Meld) < 4) or ((suit(game.Meld, game.Meld.first.Suit) + rank(game.Meld, Joker) = cards(game.Meld)) and (game.Meld.first.Rank + cards(game.Meld)) <= 14))))))",
           "min": 3,
           "max": 0,
-          "prompt": "A set, or a run from its lowest card: {cards([Meld])} cards, worth {((rank([Meld], [Rank:Meld]) + rank([Meld], Joker) = cards([Meld])) * cards([Meld]) * (min([Rank:Meld], 10) + 9 * ([Rank:Meld] = Ace)) + (1 - (rank([Meld], [Rank:Meld]) + rank([Meld], Joker) = cards([Meld]))) * (cards([Meld]) * [Rank:Meld] + cards([Meld]) * (cards([Meld]) - 1) / 2 - ((max([Rank:Meld] + cards([Meld]) - 1, 10) - 10) * ((max([Rank:Meld] + cards([Meld]) - 1, 10) - 10) + 1) - (max([Rank:Meld] - 1, 10) - 10) * ((max([Rank:Meld] - 1, 10) - 10) + 1)) / 2))}"
+          "prompt": "A set, or a run from its lowest card: {cards(game.Meld)} cards, worth {((rank(game.Meld, game.Meld.first.Rank) + rank(game.Meld, Joker) = cards(game.Meld)) * cards(game.Meld) * (min(game.Meld.first.Rank, 10) + 9 * (game.Meld.first.Rank = Ace)) + (1 - (rank(game.Meld, game.Meld.first.Rank) + rank(game.Meld, Joker) = cards(game.Meld))) * (cards(game.Meld) * game.Meld.first.Rank + cards(game.Meld) * (cards(game.Meld) - 1) / 2 - ((max(game.Meld.first.Rank + cards(game.Meld) - 1, 10) - 10) * ((max(game.Meld.first.Rank + cards(game.Meld) - 1, 10) - 10) + 1) - (max(game.Meld.first.Rank - 1, 10) - 10) * ((max(game.Meld.first.Rank - 1, 10) - 10) + 1)) / 2))}"
         },
         {
           "variable": 23,
@@ -3117,11 +3117,11 @@
             33,
             34
           ],
-          "which": "cards(here) = 0 and (([Hand:me] = 57 and (here = 49 or here = 51 or here = 53 or here = 43)) or ([Hand:me] = 15 and (here = 21 or here = 22 or here = 37 or here = 38)) or ([Hand:me] = 1 and (here = 9 or here = 11 or here = 13 or here = 19)) or ([Hand:me] = 8 and (here = 17 or here = 18 or here = 33 or here = 34)))",
+          "which": "cards(here) = 0 and ((me.Hand = 57 and (here = 49 or here = 51 or here = 53 or here = 43)) or (me.Hand = 15 and (here = 21 or here = 22 or here = 37 or here = 38)) or (me.Hand = 1 and (here = 9 or here = 11 or here = 13 or here = 19)) or (me.Hand = 8 and (here = 17 or here = 18 or here = 33 or here = 34)))",
           "prompt": "Now pick one of your empty meld spots"
         }
       ],
-      "readyWhen": "cards([Hand:me]) - cards([Meld]) >= 1 or (cards([Hand:me]) = cards([Meld]) and (cards([Meld]) >= 4 or ([Hand:me] = 57 and (cards(49) >= 4 or cards(51) >= 4 or cards(53) >= 4 or cards(43) >= 4)) or ([Hand:me] = 15 and (cards(21) >= 4 or cards(22) >= 4 or cards(37) >= 4 or cards(38) >= 4)) or ([Hand:me] = 1 and (cards(9) >= 4 or cards(11) >= 4 or cards(13) >= 4 or cards(19) >= 4)) or ([Hand:me] = 8 and (cards(17) >= 4 or cards(18) >= 4 or cards(33) >= 4 or cards(34) >= 4))))"
+      "readyWhen": "cards(me.Hand) - cards(game.Meld) >= 1 or (cards(me.Hand) = cards(game.Meld) and (cards(game.Meld) >= 4 or (me.Hand = 57 and (cards(49) >= 4 or cards(51) >= 4 or cards(53) >= 4 or cards(43) >= 4)) or (me.Hand = 15 and (cards(21) >= 4 or cards(22) >= 4 or cards(37) >= 4 or cards(38) >= 4)) or (me.Hand = 1 and (cards(9) >= 4 or cards(11) >= 4 or cards(13) >= 4 or cards(19) >= 4)) or (me.Hand = 8 and (cards(17) >= 4 or cards(18) >= 4 or cards(33) >= 4 or cards(34) >= 4))))"
     },
     {
       "id": -4,
@@ -3133,7 +3133,7 @@
         -3,
         -4
       ],
-      "availableWhen": "([Turn] = me and [Phase] = Play or [Turn] = me and [Phase] = Last Joker) and [Opened:me]",
+      "availableWhen": "(game.Turn = me and game.Phase = Play or game.Turn = me and game.Phase = Last Joker) and me.Opened",
       "shownWhen": "",
       "whenUnavailable": 0,
       "picks": [
@@ -3145,7 +3145,7 @@
             1,
             8
           ],
-          "which": "here = [Hand:me]",
+          "which": "here = me.Hand",
           "prompt": "Pick the card to add"
         },
         {
@@ -3168,11 +3168,11 @@
             33,
             34
           ],
-          "which": "cards(here) > 0 and isMeld(here.cards.plus([Card]))",
+          "which": "cards(here) > 0 and isMeld(here.cards.plus(game.Card))",
           "prompt": "Now pick the meld it goes to"
         }
       ],
-      "readyWhen": "cards([Hand:me]) >= 2 or [Phase] = Last Joker or (([Hand:me] = 57 and (cards(49) >= 4 or cards(51) >= 4 or cards(53) >= 4 or cards(43) >= 4)) or ([Hand:me] = 15 and (cards(21) >= 4 or cards(22) >= 4 or cards(37) >= 4 or cards(38) >= 4)) or ([Hand:me] = 1 and (cards(9) >= 4 or cards(11) >= 4 or cards(13) >= 4 or cards(19) >= 4)) or ([Hand:me] = 8 and (cards(17) >= 4 or cards(18) >= 4 or cards(33) >= 4 or cards(34) >= 4))) or (cards([Spot]) >= 3 and (([Hand:me] = 57 and ([Spot] = 49 or [Spot] = 51 or [Spot] = 53 or [Spot] = 43)) or ([Hand:me] = 15 and ([Spot] = 21 or [Spot] = 22 or [Spot] = 37 or [Spot] = 38)) or ([Hand:me] = 1 and ([Spot] = 9 or [Spot] = 11 or [Spot] = 13 or [Spot] = 19)) or ([Hand:me] = 8 and ([Spot] = 17 or [Spot] = 18 or [Spot] = 33 or [Spot] = 34))))"
+      "readyWhen": "cards(me.Hand) >= 2 or game.Phase = Last Joker or ((me.Hand = 57 and (cards(49) >= 4 or cards(51) >= 4 or cards(53) >= 4 or cards(43) >= 4)) or (me.Hand = 15 and (cards(21) >= 4 or cards(22) >= 4 or cards(37) >= 4 or cards(38) >= 4)) or (me.Hand = 1 and (cards(9) >= 4 or cards(11) >= 4 or cards(13) >= 4 or cards(19) >= 4)) or (me.Hand = 8 and (cards(17) >= 4 or cards(18) >= 4 or cards(33) >= 4 or cards(34) >= 4))) or (cards(game.Spot) >= 3 and ((me.Hand = 57 and (game.Spot = 49 or game.Spot = 51 or game.Spot = 53 or game.Spot = 43)) or (me.Hand = 15 and (game.Spot = 21 or game.Spot = 22 or game.Spot = 37 or game.Spot = 38)) or (me.Hand = 1 and (game.Spot = 9 or game.Spot = 11 or game.Spot = 13 or game.Spot = 19)) or (me.Hand = 8 and (game.Spot = 17 or game.Spot = 18 or game.Spot = 33 or game.Spot = 34))))"
     },
     {
       "id": -5,
@@ -3184,7 +3184,7 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [Phase] = Play and [Opened:me]",
+      "availableWhen": "game.Turn = me and game.Phase = Play and me.Opened",
       "shownWhen": "",
       "whenUnavailable": 0,
       "picks": [
@@ -3196,7 +3196,7 @@
             1,
             8
           ],
-          "which": "here = [Hand:me] and [Rank:here] <> Joker",
+          "which": "here = me.Hand and this.Rank <> Joker",
           "min": 1,
           "max": 2,
           "prompt": "Pick the card the joker stands for (a set: the missing cards)"
@@ -3221,7 +3221,7 @@
             33,
             34
           ],
-          "which": "[Rank:here] = Joker and ((isSet(here.cards) and here.cards.count < 4 and here.cards.count(c => c.rank = Joker) = 1 and here.cards.without(this).plus([Card]).count = 4 and isSet(here.cards.without(this).plus([Card]))) or (not isSet(here.cards) and [Card].count = 1 and isRun(here.cards.without(this).plus([Card]))))",
+          "which": "this.Rank = Joker and ((isSet(here.cards) and here.cards.count < 4 and here.cards.count(c => c.rank = Joker) = 1 and here.cards.without(this).plus(game.Card).count = 4 and isSet(here.cards.without(this).plus(game.Card))) or (not isSet(here.cards) and game.Card.count = 1 and isRun(here.cards.without(this).plus(game.Card))))",
           "prompt": "Now pick the joker it replaces"
         }
       ]
@@ -3236,7 +3236,7 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [Phase] = Play and ([Mistakes] = Penalty or [Opened:me] or cards([Hand:me]) <= 1 or ([Turn Points] = 0 and not [Took Discard]))",
+      "availableWhen": "game.Turn = me and game.Phase = Play and (game.Mistakes = Penalty or me.Opened or cards(me.Hand) <= 1 or (game.Turn_Points = 0 and not game.Took_Discard))",
       "shownWhen": "",
       "whenUnavailable": 0,
       "botsPress": 1,
@@ -3266,7 +3266,7 @@
             33,
             34
           ],
-          "which": "(here = [Hand:me] and ([Mistakes] = Penalty or cards([Hand:me]) = 1 or [All Plus] or not isPlus(this))) or (cards([Hand:me]) = 0 and (([Hand:me] = 57 and (here = 49 or here = 51 or here = 53 or here = 43)) or ([Hand:me] = 15 and (here = 21 or here = 22 or here = 37 or here = 38)) or ([Hand:me] = 1 and (here = 9 or here = 11 or here = 13 or here = 19)) or ([Hand:me] = 8 and (here = 17 or here = 18 or here = 33 or here = 34))) and cards(here) >= 4 and this.rank <> Joker and isMeld(here.cards.without(this)))"
+          "which": "(here = me.Hand and (game.Mistakes = Penalty or cards(me.Hand) = 1 or game.All_Plus or not isPlus(this))) or (cards(me.Hand) = 0 and ((me.Hand = 57 and (here = 49 or here = 51 or here = 53 or here = 43)) or (me.Hand = 15 and (here = 21 or here = 22 or here = 37 or here = 38)) or (me.Hand = 1 and (here = 9 or here = 11 or here = 13 or here = 19)) or (me.Hand = 8 and (here = 17 or here = 18 or here = 33 or here = 34))) and cards(here) >= 4 and this.rank <> Joker and isMeld(here.cards.without(this)))"
         }
       ]
     },
@@ -3280,8 +3280,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [Phase] = Play and [Mistakes] = Tolerant and not [Opened:me] and ([Turn Points] > 0 or [Took Discard])",
-      "shownWhen": "[Mistakes] = Tolerant",
+      "availableWhen": "game.Turn = me and game.Phase = Play and game.Mistakes = Tolerant and not me.Opened and (game.Turn_Points > 0 or game.Took_Discard)",
+      "shownWhen": "game.Mistakes = Tolerant",
       "whenUnavailable": 1,
       "botsPress": 1
     },
@@ -3295,7 +3295,7 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [Phase] = Last Joker",
+      "availableWhen": "game.Turn = me and game.Phase = Last Joker",
       "shownWhen": "",
       "whenUnavailable": 1,
       "botsPress": 1
@@ -3429,7 +3429,7 @@
     },
     {
       "id": 4,
-      "name": "In Play",
+      "name": "In_Play",
       "type": 4,
       "scope": 0,
       "initialValue": "-1,-2,-3,-4",
@@ -3487,7 +3487,7 @@
     },
     {
       "id": 8,
-      "name": "Turn Points",
+      "name": "Turn_Points",
       "type": 0,
       "scope": 0,
       "initialValue": "0",
@@ -3530,7 +3530,7 @@
     },
     {
       "id": 33,
-      "name": "All Plus",
+      "name": "All_Plus",
       "type": 1,
       "scope": 0,
       "initialValue": "No",
@@ -3543,7 +3543,7 @@
     },
     {
       "id": 9,
-      "name": "Took Discard",
+      "name": "Took_Discard",
       "type": 1,
       "scope": 0,
       "initialValue": "No",
@@ -3556,7 +3556,7 @@
     },
     {
       "id": 10,
-      "name": "Pile Closed",
+      "name": "Pile_Closed",
       "type": 1,
       "scope": 0,
       "initialValue": "No",
@@ -3569,7 +3569,7 @@
     },
     {
       "id": 11,
-      "name": "Gave Back",
+      "name": "Gave_Back",
       "type": 1,
       "scope": 0,
       "initialValue": "No",
@@ -3595,7 +3595,7 @@
     },
     {
       "id": 13,
-      "name": "Players In",
+      "name": "Players_In",
       "type": 0,
       "scope": 0,
       "initialValue": "4",
@@ -3623,7 +3623,7 @@
     },
     {
       "id": 15,
-      "name": "Round Winner",
+      "name": "Round_Winner",
       "type": 3,
       "scope": 0,
       "initialValue": "-1",
@@ -3661,7 +3661,7 @@
     },
     {
       "id": 17,
-      "name": "Winner Points",
+      "name": "Winner_Points",
       "type": 0,
       "scope": 0,
       "initialValue": "-10",
@@ -3679,7 +3679,7 @@
     },
     {
       "id": 18,
-      "name": "Lose At",
+      "name": "Lose_At",
       "type": 0,
       "scope": 0,
       "initialValue": "801",
@@ -3701,7 +3701,7 @@
     },
     {
       "id": 19,
-      "name": "Open With",
+      "name": "Open_With",
       "type": 0,
       "scope": 0,
       "initialValue": "51",
@@ -3723,10 +3723,10 @@
     },
     {
       "id": 20,
-      "name": "Hand Points",
+      "name": "Hand_Points",
       "type": 0,
       "scope": 3,
-      "initialValue": "[Rank]",
+      "initialValue": "this.Rank",
       "options": [],
       "visibility": {
         "audiences": [],
@@ -3735,22 +3735,22 @@
       },
       "exceptions": [
         {
-          "when": "[Rank] = Ace",
+          "when": "this.Rank = Ace",
           "value": "10"
         },
         {
-          "when": "[Rank] = Jack or [Rank] = Queen or [Rank] = King",
+          "when": "this.Rank = Jack or this.Rank = Queen or this.Rank = King",
           "value": "10"
         },
         {
-          "when": "[Rank] = Joker",
+          "when": "this.Rank = Joker",
           "value": "50"
         }
       ]
     },
     {
       "id": 21,
-      "name": "Round Points",
+      "name": "Round_Points",
       "type": 0,
       "scope": 1,
       "initialValue": "0",
@@ -3802,7 +3802,7 @@
     },
     {
       "id": 25,
-      "name": "Table Joker",
+      "name": "Table_Joker",
       "type": 5,
       "scope": 0,
       "initialValue": "",
@@ -3841,7 +3841,7 @@
     },
     {
       "id": 28,
-      "name": "This Turn",
+      "name": "This_Turn",
       "type": 5,
       "scope": 0,
       "initialValue": "",
@@ -3854,7 +3854,7 @@
     },
     {
       "id": 29,
-      "name": "From Pile",
+      "name": "From_Pile",
       "type": 5,
       "scope": 0,
       "initialValue": "",
@@ -3901,12 +3901,12 @@
     {
       "name": "The game ends",
       "kind": 3,
-      "formula": "[Phase] = Over"
+      "formula": "game.Phase = Over"
     },
     {
       "name": "Two players are out at the end",
       "kind": 3,
-      "formula": "[Players In] <= 2"
+      "formula": "game.Players_In <= 2"
     },
     {
       "name": "A meld spot never holds one or two cards",
@@ -3916,7 +3916,7 @@
     {
       "name": "Someone opens",
       "kind": 2,
-      "formula": "[Opened:South] or [Opened:East] or [Opened:North] or [Opened:West]"
+      "formula": "South.Opened or East.Opened or North.Opened or West.Opened"
     }
   ],
   "grid": {
@@ -4214,7 +4214,7 @@
           "type": "card"
         }
       ],
-            "formula": "if(card.rank = Ace, 14, card.rank)"
+      "formula": "if(card.rank = Ace, 14, card.rank)"
     },
     {
       "id": 2,
@@ -4226,7 +4226,7 @@
           "type": "list of card"
         }
       ],
-            "with": [
+      "with": [
         {
           "name": "plain",
           "formula": "cards.where(c => c.rank <> Joker)"
@@ -4244,7 +4244,7 @@
           "type": "list of card"
         }
       ],
-            "with": [
+      "with": [
         {
           "name": "plain",
           "formula": "cards.where(c => c.rank <> Joker)"
@@ -4270,14 +4270,14 @@
           "type": "list of card"
         }
       ],
-            "formula": "isSet(cards) or isRun(cards)"
+      "formula": "isSet(cards) or isRun(cards)"
     },
     {
       "id": 5,
       "name": "melds",
       "description": "Every meld spot on the table",
       "inputs": [],
-            "formula": "list(cell(49), cell(51), cell(53), cell(43), cell(21), cell(22), cell(37), cell(38), cell(9), cell(11), cell(13), cell(19), cell(17), cell(18), cell(33), cell(34))"
+      "formula": "list(cell(49), cell(51), cell(53), cell(43), cell(21), cell(22), cell(37), cell(38), cell(9), cell(11), cell(13), cell(19), cell(17), cell(18), cell(33), cell(34))"
     },
     {
       "id": 6,
@@ -4289,7 +4289,7 @@
           "type": "card"
         }
       ],
-            "formula": "card.rank <> Joker and melds().any(m => m.cards.count > 0 and isMeld(m.cards.plus(card)))"
+      "formula": "card.rank <> Joker and melds().any(m => m.cards.count > 0 and isMeld(m.cards.plus(card)))"
     }
   ],
   "board": {

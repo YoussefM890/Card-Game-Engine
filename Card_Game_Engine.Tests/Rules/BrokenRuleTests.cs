@@ -75,7 +75,7 @@ public class BrokenRuleTests
     [Fact]
     public void The_formula_trigger_understands_new_style_formulas()
     {
-        var game = FormulaGame("[Phase] = 1 and cards(1) = 0");
+        var game = FormulaGame("game.Phase = 1 and cards(1) = 0");
         game.Room.RuleService.FireTriggerIfFound(0);
         Assert.Single(game.Room.Grid[1].Cards);
         Assert.Empty(game.Room.PendingProblems);

@@ -32,13 +32,13 @@ public class GameTest
 
     /// <summary>
     /// "For each row" (v0.45): the name of a table. When the game is loaded this part is written once for every
-    /// row, with the row's values where it names a column ([Hand]). See Engine/Tables/TableOpening.
+    /// row, with the row's values where it names a column (row.Hand). See Engine/Tables/TableOpening.
     /// </summary>
     public string? Each { get; set; }
 
     public string? Name { get; set; }
     public GameTestKindEnum Kind { get; set; }
 
-    /// <summary>A formula, e.g. <c>cards(60) + cards(72) &lt;= 52</c> or <c>[TeamScore:Team Gold] &gt; [TeamScore:Team Shadow]</c>.</summary>
+    /// <summary>A formula, e.g. <c>cards(60) + cards(72) &lt;= 52</c> or <c>Team Gold.TeamScore &gt; Team Shadow.TeamScore</c>.</summary>
     public string Formula { get; set; } = "";
 }

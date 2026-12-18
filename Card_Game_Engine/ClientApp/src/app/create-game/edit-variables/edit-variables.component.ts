@@ -5,6 +5,7 @@ import {MAT_DIALOG_DATA, MatDialog, MatDialogRef} from "@angular/material/dialog
 import {MatButton, MatIconButton} from "@angular/material/button";
 import {MatIcon} from "@angular/material/icon";
 import {MatError, MatFormField, MatHint, MatLabel, MatSuffix} from "@angular/material/form-field";
+import {NameFormDirective} from "../../shared/directives/name-form.directive";
 import {MatInput} from "@angular/material/input";
 import {MatOption, MatSelect} from "@angular/material/select";
 import {MatTooltip} from "@angular/material/tooltip";
@@ -55,7 +56,7 @@ export interface EditVariablesResult {
   selector: 'app-edit-variables',
   imports: [
     ReactiveFormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatError, MatHint, MatLabel, MatInput, MatSelect,
-    MatOption, MatTooltip, MatSuffix, DialogHeaderComponent, DragDropModule, MatCheckbox, UsedInComponent, MadeForYouComponent,
+    MatOption, MatTooltip, MatSuffix, DialogHeaderComponent, DragDropModule, MatCheckbox, UsedInComponent, MadeForYouComponent, NameFormDirective,
   ],
   templateUrl: './edit-variables.component.html',
   styleUrl: './edit-variables.component.scss'
@@ -132,6 +133,11 @@ export class EditVariablesComponent implements DraftPage {
     if (index < 0) return null;
     const problem = this.uses.nameTakenBy(control.value, `/variables/${index}`, game => this.draftGame(game));
     return problem ? {taken: problem} : null;
+  }
+
+  /** v0.50: what players see when "Shown as" is empty: the name, with _ as spaces. */
+  shownPlaceholder(variable: AbstractControl): string {
+    return String(variable.get('name')?.value ?? '').replace(/_/g, ' ');
   }
 
   /** The variable open in its full editor (the others show one line). */
@@ -250,7 +256,7 @@ export class EditVariablesComponent implements DraftPage {
 
   removeVariable(index: number) {
     const variable = this.variablesArray.at(index).value as VariableDefinition;
-    if (!this.uses.confirmRemove({kind: 'variable', id: variable.id}, `[${this.cameAs(this.variablesArray.at(index)) || variable.name}]`)) return;
+    if (!this.uses.confirmRemove({kind: 'variable', id: variable.id}, `${this.cameAs(this.variablesArray.at(index)) || variable.name}`)) return;
     if (this.opened === this.variablesArray.at(index)) this.opened = null;
     this.variablesArray.removeAt(index);
   }
@@ -465,6 +471,8 @@ export class EditVariablesComponent implements DraftPage {
       };
     });
     if (!result.madeForYou) delete result.madeForYou;
+    const shownAs = String(v.shownAs ?? '').trim();
+    if (shownAs) result.shownAs = shownAs; else delete result.shownAs;
     delete result.askAtStart;
     delete result.choices;
     delete result.min;
@@ -486,6 +494,7 @@ export class EditVariablesComponent implements DraftPage {
       name: [v.name, [Validators.required, (control: AbstractControl) => this.nameTaken(control)]],
       type: [v.type],
       scope: [v.scope],
+      shownAs: [v.shownAs ?? ''],
       initialValue: [v.initialValue ?? ''],
       askAtStart: [!!v.askAtStart],
       choices: [(v.choices ?? []).join(', ')],

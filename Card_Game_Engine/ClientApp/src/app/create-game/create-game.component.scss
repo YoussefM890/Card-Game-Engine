@@ -463,6 +463,14 @@
   margin: 18px 0 0 40px;
 }
 
+// v0.50: the board floats over the page's corner here (rules-board): room under the last rule, so it can always be
+// scrolled clear of the Board button
+@media (max-width: 1500px) {
+  .add-rule-btn {
+    margin-bottom: 72px;
+  }
+}
+
 // ---------- import / dialog pages ----------
 .section-page {
   max-width: 1100px;

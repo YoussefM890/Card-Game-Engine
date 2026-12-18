@@ -56,10 +56,10 @@ public static class EngineModules
                       "4 SpecificTeams] (empty = hidden), \"playerIds\": [], \"teamIds\": []}}. Values reset " +
                       "to initialValue at Game Start. Rule values may use choice names and player roles. " +
                       "Scores are variables: a Number variable per player named \"Score\". Formulas: " +
-                      "[Variable], [Score:Alice], [Score:me], [Score:Current] (owner = player, team or Player " +
-                      "variable), + - * /, = <> < > <= >=, and/or/not, max/min/sum/avg/count([Score]), " +
+                      "game.Variable, Alice.Score, me.Score, game.Current.Score (owner = player, team or Player " +
+                      "variable), + - * /, = <> < > <= >=, and/or/not, max/min/sum/avg/count(game.players.Score), " +
                       "cards(position). Manual triggers may have \"availableWhen\": a formula such as " +
-                      "\"[Current] = me\" (me = the pressing player); unavailable buttons are greyed out.",
+                      "\"game.Current = me\" (me = the pressing player); unavailable buttons are greyed out.",
         },
         new()
         {
@@ -69,7 +69,7 @@ public static class EngineModules
             AiNotes = "Game JSON: a top-level \"permissions\": {\"denyByDefault\": false, \"entries\": [{" +
                       "\"effect\": 0 Allow | 1 Deny, \"playerIds\": [] and \"teamIds\": [] (both empty = " +
                       "every player), \"cells\": [] (empty = every cell), \"direction\": 0 TakeFrom | 1 DropOnto | " +
-                      "2 Both, \"when\": \"[Current] <> me\" (optional formula, me = the player moving), " +
+                      "2 Both, \"when\": \"game.Current <> me\" (optional formula, me = the player moving), " +
                       "\"visibilities\": [1] (Allow entries that cover dropping: the visibility choices offered " +
                       "when putting a card there, 0 Keep | 1 Cell | 2 Visible | 3 Hidden | 4 Only the mover | " +
                       "5 Mover's team; empty = any), \"description\": \"...\"}]}. Only moves made by hand are " +
@@ -77,7 +77,7 @@ public static class EngineModules
                       "denyByDefault, denied) unless an entry matches; when several entries match, the LOWEST " +
                       "one in the list wins. A hand move takes the top card of one cell and puts it on another. " +
                       "Turns: a player whose moves are all denied is waiting; e.g. deny taking from a player's " +
-                      "hand when [Current] <> me. Spectators can't move cards when this feature is on.",
+                      "hand when game.Current <> me. Spectators can't move cards when this feature is on.",
         },
     };
 

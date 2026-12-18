@@ -34,7 +34,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Count] = Ebb"
+                  "value": "game.Count = Ebb"
                 }
               ]
             }
@@ -69,7 +69,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Deal"
+              "value": "game.Phase = Deal"
             }
           ]
         }
@@ -114,7 +114,7 @@
             },
             {
               "id": 0,
-              "value": "[Level]"
+              "value": "game.Level"
             }
           ]
         },
@@ -175,7 +175,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "Level {[Level]}"
+              "value": "Level {game.Level}"
             },
             {
               "id": 19,
@@ -194,7 +194,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Count] = Up"
+                  "value": "game.Count = Up"
                 }
               ]
             }
@@ -209,7 +209,7 @@
                 },
                 {
                   "id": 24,
-                  "value": "[Rank:here]"
+                  "value": "this.Rank"
                 },
                 {
                   "id": 26,
@@ -256,7 +256,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Count] = Ebb"
+                  "value": "game.Count = Ebb"
                 }
               ]
             }
@@ -271,7 +271,7 @@
                 },
                 {
                   "id": 24,
-                  "value": "[Rank:here]"
+                  "value": "this.Rank"
                 }
               ]
             },
@@ -352,7 +352,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Ready and ([Ready:South] or cards(10) = 0) and ([Ready:North] or cards(0) = 0)"
+              "value": "game.Phase = Ready and (South.Ready or cards(10) = 0) and (North.Ready or cards(0) = 0)"
             }
           ]
         }
@@ -546,7 +546,7 @@
             },
             {
               "id": 9,
-              "value": "[Shells] - 1"
+              "value": "game.Shells - 1"
             }
           ]
         },
@@ -572,7 +572,7 @@
             },
             {
               "id": 23,
-              "value": "[Rank:here] = [Rank:0]"
+              "value": "this.Rank = cell(0).top.Rank"
             }
           ]
         },
@@ -585,7 +585,7 @@
             },
             {
               "id": 23,
-              "value": "[Rank:here] = [Rank:10]"
+              "value": "this.Rank = cell(10).top.Rank"
             }
           ]
         },
@@ -625,7 +625,7 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Played]"
+              "value": "game.Played"
             },
             {
               "id": 2,
@@ -691,7 +691,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Check"
+              "value": "game.Phase = Check"
             }
           ]
         }
@@ -707,7 +707,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0 and [Lives] <= 1"
+                  "value": "total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0 and game.Lives <= 1"
                 }
               ]
             }
@@ -743,7 +743,7 @@
                 },
                 {
                   "id": 23,
-                  "value": "([Rank:here] - [Rank:7]) * [Dir] < 0"
+                  "value": "(this.Rank - cell(7).top.Rank) * game.Dir < 0"
                 }
               ]
             },
@@ -769,7 +769,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "A lower card was still in a hand. The team reached level {[Level]}."
+                  "value": "A lower card was still in a hand. The team reached level {game.Level}."
                 }
               ]
             }
@@ -786,7 +786,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0 and [Lives] > 1"
+                  "value": "total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0 and game.Lives > 1"
                 }
               ]
             }
@@ -801,7 +801,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Lives] - 1"
+                  "value": "game.Lives - 1"
                 }
               ]
             },
@@ -835,7 +835,7 @@
                 },
                 {
                   "id": 23,
-                  "value": "([Rank:here] - [Rank:7]) * [Dir] < 0"
+                  "value": "(this.Rank - cell(7).top.Rank) * game.Dir < 0"
                 }
               ]
             },
@@ -844,7 +844,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Mistake! A lower card was still held: it goes to Out. {[Lives]} Lives left"
+                  "value": "Mistake! A lower card was still held: it goes to Out. {game.Lives} Lives left"
                 },
                 {
                   "id": 19,
@@ -863,7 +863,7 @@
                   "parameters": [
                     {
                       "id": 13,
-                      "value": "[Mistakes] = Easy and not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) = (cards(0) + cards(10)))"
+                      "value": "game.Mistakes = Easy and not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) = (cards(0) + cards(10)))"
                     }
                   ]
                 }
@@ -908,7 +908,7 @@
                   "parameters": [
                     {
                       "id": 13,
-                      "value": "[Mistakes] = Hard"
+                      "value": "game.Mistakes = Hard"
                     }
                   ]
                 }
@@ -923,7 +923,7 @@
                     },
                     {
                       "id": 9,
-                      "value": "max(1, [Level] - 1)"
+                      "value": "max(1, game.Level - 1)"
                     }
                   ]
                 },
@@ -953,7 +953,7 @@
                   "parameters": [
                     {
                       "id": 13,
-                      "value": "[Mistakes] = Very hard"
+                      "value": "game.Mistakes = Very hard"
                     }
                   ]
                 }
@@ -1001,7 +1001,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0) and [Rank:7] = [Last Number] + [Dir] and [Last Player] <> [Mover]"
+                  "value": "not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0) and cell(7).top.Rank = game.Last_Number + game.Dir and game.Last_Player <> game.Mover"
                 }
               ]
             }
@@ -1016,7 +1016,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "min(3, [Shells] + 1)"
+                  "value": "min(3, game.Shells + 1)"
                 }
               ]
             },
@@ -1042,7 +1042,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0) and (cards(0) + cards(10)) > 0"
+                  "value": "not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0) and (cards(0) + cards(10)) > 0"
                 }
               ]
             }
@@ -1074,7 +1074,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "(not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0) and (cards(0) + cards(10)) = 0) or (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0 and [Lives] > 1 and [Mistakes] = Easy and total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) = (cards(0) + cards(10)))"
+                  "value": "(not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0) and (cards(0) + cards(10)) = 0) or (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0 and game.Lives > 1 and game.Mistakes = Easy and total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) = (cards(0) + cards(10)))"
                 }
               ]
             }
@@ -1090,7 +1090,7 @@
                   "parameters": [
                     {
                       "id": 13,
-                      "value": "not [Mistake Made] and not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 10) > 0)"
+                      "value": "not game.Mistake_Made and not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0)"
                     }
                   ]
                 }
@@ -1105,7 +1105,7 @@
                     },
                     {
                       "id": 9,
-                      "value": "min(3, [Shells] + 1)"
+                      "value": "min(3, game.Shells + 1)"
                     }
                   ]
                 },
@@ -1131,7 +1131,7 @@
                   "parameters": [
                     {
                       "id": 13,
-                      "value": "[Level] >= [Goal] + 0"
+                      "value": "game.Level >= game.Goal + 0"
                     }
                   ]
                 }
@@ -1159,7 +1159,7 @@
                     },
                     {
                       "id": 9,
-                      "value": "You finished level {[Level]} together."
+                      "value": "You finished level {game.Level} together."
                     }
                   ]
                 }
@@ -1176,7 +1176,7 @@
                   "parameters": [
                     {
                       "id": 13,
-                      "value": "[Level] < [Goal] + 0"
+                      "value": "game.Level < game.Goal + 0"
                     }
                   ]
                 }
@@ -1235,7 +1235,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Rank:7]"
+                  "value": "cell(7).top.Rank"
                 }
               ]
             },
@@ -1248,7 +1248,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Mover]"
+                  "value": "game.Mover"
                 }
               ]
             }
@@ -1873,8 +1873,8 @@
       "visibleTo": [
         -1
       ],
-      "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(10) > 0",
-      "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(10) > 0",
+      "availableWhen": "game.Phase = Ready and not me.Ready and cards(10) > 0",
+      "shownWhen": "game.Phase = Ready and not me.Ready and cards(10) > 0",
       "whenUnavailable": 1
     },
     {
@@ -1884,8 +1884,8 @@
       "visibleTo": [
         -2
       ],
-      "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(0) > 0",
-      "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(0) > 0",
+      "availableWhen": "game.Phase = Ready and not me.Ready and cards(0) > 0",
+      "shownWhen": "game.Phase = Ready and not me.Ready and cards(0) > 0",
       "whenUnavailable": 1
     },
     {
@@ -1895,7 +1895,7 @@
       "visibleTo": [
         -1
       ],
-      "availableWhen": "[Phase] = Play",
+      "availableWhen": "game.Phase = Play",
       "shownWhen": "",
       "whenUnavailable": 1,
       "startsWith": 2,
@@ -1905,7 +1905,7 @@
           "from": [
             10
           ],
-          "which": "[Rank:here] = [Rank:10]"
+          "which": "this.Rank = cell(10).top.Rank"
         }
       ]
     },
@@ -1916,7 +1916,7 @@
       "visibleTo": [
         -2
       ],
-      "availableWhen": "[Phase] = Play",
+      "availableWhen": "game.Phase = Play",
       "shownWhen": "",
       "whenUnavailable": 1,
       "startsWith": 2,
@@ -1926,7 +1926,7 @@
           "from": [
             0
           ],
-          "which": "[Rank:here] = [Rank:0]"
+          "which": "this.Rank = cell(0).top.Rank"
         }
       ]
     },
@@ -1937,8 +1937,8 @@
       "visibleTo": [
         -1
       ],
-      "availableWhen": "[Phase] = Play and cards(10) > 0",
-      "shownWhen": "[Phase] = Play",
+      "availableWhen": "game.Phase = Play and cards(10) > 0",
+      "shownWhen": "game.Phase = Play",
       "whenUnavailable": 1,
       "botsPress": 1
     },
@@ -1949,8 +1949,8 @@
       "visibleTo": [
         -2
       ],
-      "availableWhen": "[Phase] = Play and cards(0) > 0",
-      "shownWhen": "[Phase] = Play",
+      "availableWhen": "game.Phase = Play and cards(0) > 0",
+      "shownWhen": "game.Phase = Play",
       "whenUnavailable": 1,
       "botsPress": 1
     },
@@ -1962,8 +1962,8 @@
         -1,
         -2
       ],
-      "availableWhen": "[Phase] = Play and [Shells] > 0 and not [Low Tide]",
-      "shownWhen": "[Phase] = Play",
+      "availableWhen": "game.Phase = Play and game.Shells > 0 and not game.Low_Tide",
+      "shownWhen": "game.Phase = Play",
       "whenUnavailable": 1
     }
   ],
@@ -2194,7 +2194,7 @@
     },
     {
       "id": 10,
-      "name": "Last Number",
+      "name": "Last_Number",
       "type": 0,
       "scope": 0,
       "initialValue": "-10",
@@ -2207,7 +2207,7 @@
     },
     {
       "id": 11,
-      "name": "Last Player",
+      "name": "Last_Player",
       "type": 3,
       "scope": 0,
       "initialValue": "",
@@ -2233,7 +2233,7 @@
     },
     {
       "id": 13,
-      "name": "Mistake Made",
+      "name": "Mistake_Made",
       "type": 1,
       "scope": 0,
       "initialValue": "No",
@@ -2246,7 +2246,7 @@
     },
     {
       "id": 14,
-      "name": "Low Tide",
+      "name": "Low_Tide",
       "type": 1,
       "scope": 0,
       "initialValue": "No",
@@ -2284,7 +2284,7 @@
           10
         ],
         "direction": 0,
-        "when": "[Phase] = Play",
+        "when": "game.Phase = Play",
         "visibilities": [],
         "description": "South plays their next card",
         "id": 1
@@ -2299,7 +2299,7 @@
           0
         ],
         "direction": 0,
-        "when": "[Phase] = Play",
+        "when": "game.Phase = Play",
         "visibilities": [],
         "description": "North plays their next card",
         "id": 2
@@ -2315,7 +2315,7 @@
           7
         ],
         "direction": 1,
-        "when": "[Phase] = Play",
+        "when": "game.Phase = Play",
         "visibilities": [
           1
         ],
@@ -2337,7 +2337,7 @@
     {
       "name": "Lives and Shells stay in bounds",
       "kind": 0,
-      "formula": "[Lives] >= 0 and [Lives] <= 5 and [Shells] >= 0 and [Shells] <= 3",
+      "formula": "game.Lives >= 0 and game.Lives <= 5 and game.Shells >= 0 and game.Shells <= 3",
       "id": 1
     },
     {
@@ -2349,25 +2349,25 @@
     {
       "name": "A hand never holds more than the level",
       "kind": 0,
-      "formula": "cards(0) <= [Level] and cards(10) <= [Level]",
+      "formula": "cards(0) <= game.Level and cards(10) <= game.Level",
       "id": 3
     },
     {
       "name": "Shells reach 3",
       "kind": 2,
-      "formula": "[Shells] = 3",
+      "formula": "game.Shells = 3",
       "id": 4
     },
     {
       "name": "Level 3 is reached",
       "kind": 2,
-      "formula": "[Level] >= 3",
+      "formula": "game.Level >= 3",
       "id": 5
     },
     {
       "name": "Level reached",
       "kind": 4,
-      "formula": "[Level]",
+      "formula": "game.Level",
       "id": 6
     }
   ],
@@ -3085,7 +3085,7 @@
         "rules": [
           {
             "id": 3,
-            "was": "6a27741b",
+            "was": "90346023",
             "actions": [
               {
                 "id": 2,
@@ -3126,7 +3126,7 @@
                   },
                   {
                     "id": 0,
-                    "value": "[Level]"
+                    "value": "game.Level"
                   }
                 ]
               },
@@ -3187,7 +3187,7 @@
                 "parameters": [
                   {
                     "id": 9,
-                    "value": "Level {[Level]}"
+                    "value": "Level {game.Level}"
                   },
                   {
                     "id": 19,
@@ -3199,7 +3199,7 @@
             "rules": [
               {
                 "id": 4,
-                "was": "75c959e2",
+                "was": "9adc3907",
                 "actions": [
                   {
                     "id": 13,
@@ -3210,7 +3210,7 @@
                       },
                       {
                         "id": 24,
-                        "value": "[Rank:here]"
+                        "value": "this.Rank"
                       },
                       {
                         "id": 26,
@@ -3248,7 +3248,7 @@
               },
               {
                 "id": 5,
-                "was": "ae007dce",
+                "was": "29cc7aca",
                 "actions": [
                   {
                     "id": 13,
@@ -3259,7 +3259,7 @@
                       },
                       {
                         "id": 24,
-                        "value": "[Rank:here]"
+                        "value": "this.Rank"
                       }
                     ]
                   },
@@ -3295,7 +3295,7 @@
           },
           {
             "id": 6,
-            "was": "eb64a2aa",
+            "was": "7810ba6b",
             "triggers": [
               {
                 "id": -1,
@@ -3313,7 +3313,7 @@
           },
           {
             "id": 7,
-            "was": "80bf9180",
+            "was": "1aa675f7",
             "description": "Everyone ready: 3, 2, 1, play",
             "triggers": [
               {
@@ -3321,7 +3321,7 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "[Phase] = Ready and ([Ready:South] or cards(15) = 0) and ([Ready:West] or cards(0) = 0) and ([Ready:East] or cards(4) = 0)"
+                    "value": "game.Phase = Ready and (South.Ready or cards(15) = 0) and (West.Ready or cards(0) = 0) and (East.Ready or cards(4) = 0)"
                   }
                 ]
               }
@@ -3427,7 +3427,7 @@
           },
           {
             "id": 10,
-            "was": "703a0902",
+            "was": "acbef6bf",
             "actions": [
               {
                 "id": 6,
@@ -3438,7 +3438,7 @@
                   },
                   {
                     "id": 9,
-                    "value": "[Shells] - 1"
+                    "value": "game.Shells - 1"
                   }
                 ]
               },
@@ -3464,7 +3464,7 @@
                   },
                   {
                     "id": 23,
-                    "value": "[Rank:here] = [Rank:0]"
+                    "value": "this.Rank = cell(0).top.Rank"
                   }
                 ]
               },
@@ -3477,7 +3477,7 @@
                   },
                   {
                     "id": 23,
-                    "value": "[Rank:here] = [Rank:4]"
+                    "value": "this.Rank = cell(4).top.Rank"
                   }
                 ]
               },
@@ -3490,7 +3490,7 @@
                   },
                   {
                     "id": 23,
-                    "value": "[Rank:here] = [Rank:15]"
+                    "value": "this.Rank = cell(15).top.Rank"
                   }
                 ]
               },
@@ -3511,7 +3511,7 @@
           },
           {
             "id": 11,
-            "was": "b039a567",
+            "was": "f0bbcc27",
             "triggers": [
               {
                 "id": -6,
@@ -3529,18 +3529,18 @@
           },
           {
             "id": 13,
-            "was": "edff6107",
+            "was": "29183dca",
             "rules": [
               {
                 "id": 14,
-                "was": "d873902a",
+                "was": "86584b2c",
                 "triggers": [
                   {
                     "id": 8,
                     "parameters": [
                       {
                         "id": 13,
-                        "value": "total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0 and [Lives] <= 1"
+                        "value": "total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0 and game.Lives <= 1"
                       }
                     ]
                   }
@@ -3576,7 +3576,7 @@
                       },
                       {
                         "id": 23,
-                        "value": "([Rank:here] - [Rank:7]) * [Dir] < 0"
+                        "value": "(this.Rank - cell(7).top.Rank) * game.Dir < 0"
                       }
                     ]
                   },
@@ -3602,7 +3602,7 @@
                       },
                       {
                         "id": 9,
-                        "value": "A lower card was still in a hand. The team reached level {[Level]}."
+                        "value": "A lower card was still in a hand. The team reached level {game.Level}."
                       }
                     ]
                   }
@@ -3610,14 +3610,14 @@
               },
               {
                 "id": 15,
-                "was": "6118cc2f",
+                "was": "f1c1edbc",
                 "triggers": [
                   {
                     "id": 8,
                     "parameters": [
                       {
                         "id": 13,
-                        "value": "total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0 and [Lives] > 1"
+                        "value": "total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0 and game.Lives > 1"
                       }
                     ]
                   }
@@ -3632,7 +3632,7 @@
                       },
                       {
                         "id": 9,
-                        "value": "[Lives] - 1"
+                        "value": "game.Lives - 1"
                       }
                     ]
                   },
@@ -3666,7 +3666,7 @@
                       },
                       {
                         "id": 23,
-                        "value": "([Rank:here] - [Rank:7]) * [Dir] < 0"
+                        "value": "(this.Rank - cell(7).top.Rank) * game.Dir < 0"
                       }
                     ]
                   },
@@ -3675,7 +3675,7 @@
                     "parameters": [
                       {
                         "id": 9,
-                        "value": "Mistake! A lower card was still held: it goes to Out. {[Lives]} Lives left"
+                        "value": "Mistake! A lower card was still held: it goes to Out. {game.Lives} Lives left"
                       },
                       {
                         "id": 19,
@@ -3687,14 +3687,14 @@
                 "rules": [
                   {
                     "id": 16,
-                    "was": "a21f921f",
+                    "was": "5ae034fa",
                     "triggers": [
                       {
                         "id": 8,
                         "parameters": [
                           {
                             "id": 13,
-                            "value": "[Mistakes] = Easy and not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) = (cards(0) + cards(15) + cards(4)))"
+                            "value": "game.Mistakes = Easy and not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) = (cards(0) + cards(15) + cards(4)))"
                           }
                         ]
                       }
@@ -3704,7 +3704,7 @@
               },
               {
                 "id": 19,
-                "was": "05bbb9ed",
+                "was": "38700521",
                 "description": "A Wave: the next number, by another player",
                 "triggers": [
                   {
@@ -3712,7 +3712,7 @@
                     "parameters": [
                       {
                         "id": 13,
-                        "value": "not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0) and [Rank:7] = [Last Number] + [Dir] and [Last Player] <> [Mover]"
+                        "value": "not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0) and cell(7).top.Rank = game.Last_Number + game.Dir and game.Last_Player <> game.Mover"
                       }
                     ]
                   }
@@ -3720,14 +3720,14 @@
               },
               {
                 "id": 20,
-                "was": "a0c73b12",
+                "was": "ecaabbe1",
                 "triggers": [
                   {
                     "id": 8,
                     "parameters": [
                       {
                         "id": 13,
-                        "value": "not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0) and (cards(0) + cards(15) + cards(4)) > 0"
+                        "value": "not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0) and (cards(0) + cards(15) + cards(4)) > 0"
                       }
                     ]
                   }
@@ -3735,7 +3735,7 @@
               },
               {
                 "id": 21,
-                "was": "7df3f112",
+                "was": "4b1d9004",
                 "description": "Every hand empty: the level is done",
                 "triggers": [
                   {
@@ -3743,7 +3743,7 @@
                     "parameters": [
                       {
                         "id": 13,
-                        "value": "(not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0) and (cards(0) + cards(15) + cards(4)) = 0) or (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0 and [Lives] > 1 and [Mistakes] = Easy and total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) = (cards(0) + cards(15) + cards(4)))"
+                        "value": "(not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0) and (cards(0) + cards(15) + cards(4)) = 0) or (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0 and game.Lives > 1 and game.Mistakes = Easy and total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) = (cards(0) + cards(15) + cards(4)))"
                       }
                     ]
                   }
@@ -3751,14 +3751,14 @@
                 "rules": [
                   {
                     "id": 22,
-                    "was": "88783d88",
+                    "was": "6673dcdd",
                     "triggers": [
                       {
                         "id": 8,
                         "parameters": [
                           {
                             "id": 13,
-                            "value": "not [Mistake Made] and not (total(([Rank] - [Rank:7]) * [Dir] < 0, 0, 15, 4) > 0)"
+                            "value": "not game.Mistake_Made and not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0)"
                           }
                         ]
                       }
@@ -3772,12 +3772,12 @@
         "manualTriggers": [
           {
             "id": -1,
-            "was": "b3fb2b7f",
+            "was": "9bd1c23a",
             "description": "Ready for the count: play opens when everyone is ready"
           },
           {
             "id": -5,
-            "was": "793bd761",
+            "was": "d4757f86",
             "description": "Ready for the count: play opens when everyone is ready"
           },
           {
@@ -3787,8 +3787,8 @@
             "visibleTo": [
               -3
             ],
-            "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(4) > 0",
-            "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(4) > 0",
+            "availableWhen": "game.Phase = Ready and not me.Ready and cards(4) > 0",
+            "shownWhen": "game.Phase = Ready and not me.Ready and cards(4) > 0",
             "whenUnavailable": 1,
             "was": "new",
             "after": -5
@@ -3800,7 +3800,7 @@
             "visibleTo": [
               -3
             ],
-            "availableWhen": "[Phase] = Play",
+            "availableWhen": "game.Phase = Play",
             "shownWhen": "",
             "whenUnavailable": 1,
             "startsWith": 2,
@@ -3810,7 +3810,7 @@
                 "from": [
                   4
                 ],
-                "which": "[Rank:here] = [Rank:4]"
+                "which": "this.Rank = cell(4).top.Rank"
               }
             ],
             "was": "new",
@@ -3818,12 +3818,12 @@
           },
           {
             "id": -2,
-            "was": "2ac28806",
+            "was": "727f9587",
             "description": "Stop play: everyone gets ready again (it costs nothing)"
           },
           {
             "id": -3,
-            "was": "c627b80d",
+            "was": "cdf903ab",
             "description": "Stop play: everyone gets ready again (it costs nothing)"
           },
           {
@@ -3833,8 +3833,8 @@
             "visibleTo": [
               -3
             ],
-            "availableWhen": "[Phase] = Play and cards(4) > 0",
-            "shownWhen": "[Phase] = Play",
+            "availableWhen": "game.Phase = Play and cards(4) > 0",
+            "shownWhen": "game.Phase = Play",
             "whenUnavailable": 1,
             "botsPress": 1,
             "was": "new",
@@ -3842,7 +3842,7 @@
           },
           {
             "id": -4,
-            "was": "95046869",
+            "was": "77ef0c6e",
             "visibleTo": [
               -1,
               -2,
@@ -3898,7 +3898,7 @@
           "entries": [
             {
               "id": 2,
-              "was": "17cd8ed5",
+              "was": "a5dc7701",
               "description": "West plays their next card"
             },
             {
@@ -3911,7 +3911,7 @@
                 4
               ],
               "direction": 0,
-              "when": "[Phase] = Play",
+              "when": "game.Phase = Play",
               "visibilities": [],
               "description": "East plays their next card",
               "id": 4,
@@ -3920,7 +3920,7 @@
             },
             {
               "id": 3,
-              "was": "6c77bf5b",
+              "was": "21bd15c9",
               "playerIds": [
                 -1,
                 -2,
@@ -3937,14 +3937,14 @@
           },
           {
             "id": 3,
-            "was": "2f83787e",
-            "formula": "cards(0) <= [Level] and cards(15) <= [Level] and cards(4) <= [Level]"
+            "was": "f1cb4fbc",
+            "formula": "cards(0) <= game.Level and cards(15) <= game.Level and cards(4) <= game.Level"
           },
           {
             "id": 4,
-            "was": "ca5cc683",
+            "was": "25f15db3",
             "name": "Shells reach 2",
-            "formula": "[Shells] >= 2"
+            "formula": "game.Shells >= 2"
           }
         ],
         "grid": {
@@ -4028,7 +4028,7 @@
         "rules": [
           {
             "id": 3,
-            "was": "9a794933",
+            "was": "248e911f",
             "actions": [
               {
                 "id": 2,
@@ -4069,7 +4069,7 @@
                   },
                   {
                     "id": 0,
-                    "value": "[Level]"
+                    "value": "game.Level"
                   }
                 ]
               },
@@ -4130,7 +4130,7 @@
                 "parameters": [
                   {
                     "id": 9,
-                    "value": "Level {[Level]}"
+                    "value": "Level {game.Level}"
                   },
                   {
                     "id": 19,
@@ -4142,7 +4142,7 @@
             "rules": [
               {
                 "id": 4,
-                "was": "2ccf228f",
+                "was": "9736370d",
                 "actions": [
                   {
                     "id": 13,
@@ -4153,7 +4153,7 @@
                       },
                       {
                         "id": 24,
-                        "value": "[Rank:here]"
+                        "value": "this.Rank"
                       },
                       {
                         "id": 26,
@@ -4191,7 +4191,7 @@
               },
               {
                 "id": 5,
-                "was": "0988533a",
+                "was": "5dd9d027",
                 "actions": [
                   {
                     "id": 13,
@@ -4202,7 +4202,7 @@
                       },
                       {
                         "id": 24,
-                        "value": "[Rank:here]"
+                        "value": "this.Rank"
                       }
                     ]
                   },
@@ -4238,7 +4238,7 @@
           },
           {
             "id": 6,
-            "was": "eb64a2aa",
+            "was": "7810ba6b",
             "triggers": [
               {
                 "id": -1,
@@ -4260,7 +4260,7 @@
           },
           {
             "id": 7,
-            "was": "7e816750",
+            "was": "bba719b4",
             "description": "Everyone ready: 3, 2, 1, play",
             "triggers": [
               {
@@ -4268,7 +4268,7 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "[Phase] = Ready and ([Ready:South] or cards(20) = 0) and ([Ready:North] or cards(0) = 0) and ([Ready:West] or cards(5) = 0) and ([Ready:East] or cards(9) = 0)"
+                    "value": "game.Phase = Ready and (South.Ready or cards(20) = 0) and (North.Ready or cards(0) = 0) and (West.Ready or cards(5) = 0) and (East.Ready or cards(9) = 0)"
                   }
                 ]
               }
@@ -4388,7 +4388,7 @@
           },
           {
             "id": 10,
-            "was": "d0a4c5ae",
+            "was": "7acd0365",
             "actions": [
               {
                 "id": 6,
@@ -4399,7 +4399,7 @@
                   },
                   {
                     "id": 9,
-                    "value": "[Shells] - 1"
+                    "value": "game.Shells - 1"
                   }
                 ]
               },
@@ -4425,7 +4425,7 @@
                   },
                   {
                     "id": 23,
-                    "value": "[Rank:here] = [Rank:0]"
+                    "value": "this.Rank = cell(0).top.Rank"
                   }
                 ]
               },
@@ -4438,7 +4438,7 @@
                   },
                   {
                     "id": 23,
-                    "value": "[Rank:here] = [Rank:5]"
+                    "value": "this.Rank = cell(5).top.Rank"
                   }
                 ]
               },
@@ -4451,7 +4451,7 @@
                   },
                   {
                     "id": 23,
-                    "value": "[Rank:here] = [Rank:9]"
+                    "value": "this.Rank = cell(9).top.Rank"
                   }
                 ]
               },
@@ -4464,7 +4464,7 @@
                   },
                   {
                     "id": 23,
-                    "value": "[Rank:here] = [Rank:20]"
+                    "value": "this.Rank = cell(20).top.Rank"
                   }
                 ]
               },
@@ -4485,7 +4485,7 @@
           },
           {
             "id": 11,
-            "was": "f2059ffa",
+            "was": "0d872cc5",
             "triggers": [
               {
                 "id": -6,
@@ -4507,18 +4507,18 @@
           },
           {
             "id": 13,
-            "was": "edff6107",
+            "was": "29183dca",
             "rules": [
               {
                 "id": 14,
-                "was": "b83f23d1",
+                "was": "a95e13fe",
                 "triggers": [
                   {
                     "id": 8,
                     "parameters": [
                       {
                         "id": 13,
-                        "value": "total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0 and [Lives] <= 1"
+                        "value": "total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0 and game.Lives <= 1"
                       }
                     ]
                   }
@@ -4554,7 +4554,7 @@
                       },
                       {
                         "id": 23,
-                        "value": "([Rank:here] - [Rank:12]) * [Dir] < 0"
+                        "value": "(this.Rank - cell(12).top.Rank) * game.Dir < 0"
                       }
                     ]
                   },
@@ -4580,7 +4580,7 @@
                       },
                       {
                         "id": 9,
-                        "value": "A lower card was still in a hand. The team reached level {[Level]}."
+                        "value": "A lower card was still in a hand. The team reached level {game.Level}."
                       }
                     ]
                   }
@@ -4588,14 +4588,14 @@
               },
               {
                 "id": 15,
-                "was": "8402cf3f",
+                "was": "11250271",
                 "triggers": [
                   {
                     "id": 8,
                     "parameters": [
                       {
                         "id": 13,
-                        "value": "total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0 and [Lives] > 1"
+                        "value": "total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0 and game.Lives > 1"
                       }
                     ]
                   }
@@ -4610,7 +4610,7 @@
                       },
                       {
                         "id": 9,
-                        "value": "[Lives] - 1"
+                        "value": "game.Lives - 1"
                       }
                     ]
                   },
@@ -4644,7 +4644,7 @@
                       },
                       {
                         "id": 23,
-                        "value": "([Rank:here] - [Rank:12]) * [Dir] < 0"
+                        "value": "(this.Rank - cell(12).top.Rank) * game.Dir < 0"
                       }
                     ]
                   },
@@ -4653,7 +4653,7 @@
                     "parameters": [
                       {
                         "id": 9,
-                        "value": "Mistake! A lower card was still held: it goes to Out. {[Lives]} Lives left"
+                        "value": "Mistake! A lower card was still held: it goes to Out. {game.Lives} Lives left"
                       },
                       {
                         "id": 19,
@@ -4665,14 +4665,14 @@
                 "rules": [
                   {
                     "id": 16,
-                    "was": "5bdea94d",
+                    "was": "8c804e43",
                     "triggers": [
                       {
                         "id": 8,
                         "parameters": [
                           {
                             "id": 13,
-                            "value": "[Mistakes] = Easy and not (total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) = (cards(0) + cards(20) + cards(5) + cards(9)))"
+                            "value": "game.Mistakes = Easy and not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) = (cards(0) + cards(20) + cards(5) + cards(9)))"
                           }
                         ]
                       }
@@ -4682,7 +4682,7 @@
               },
               {
                 "id": 19,
-                "was": "45b425d9",
+                "was": "f7023e52",
                 "description": "A Wave: the next number, by another player",
                 "triggers": [
                   {
@@ -4690,7 +4690,7 @@
                     "parameters": [
                       {
                         "id": 13,
-                        "value": "not (total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0) and [Rank:12] = [Last Number] + [Dir] and [Last Player] <> [Mover]"
+                        "value": "not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0) and cell(12).top.Rank = game.Last_Number + game.Dir and game.Last_Player <> game.Mover"
                       }
                     ]
                   }
@@ -4698,14 +4698,14 @@
               },
               {
                 "id": 20,
-                "was": "798ba3bd",
+                "was": "d4cb22c8",
                 "triggers": [
                   {
                     "id": 8,
                     "parameters": [
                       {
                         "id": 13,
-                        "value": "not (total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0) and (cards(0) + cards(20) + cards(5) + cards(9)) > 0"
+                        "value": "not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0) and (cards(0) + cards(20) + cards(5) + cards(9)) > 0"
                       }
                     ]
                   }
@@ -4713,7 +4713,7 @@
               },
               {
                 "id": 21,
-                "was": "e5eef3de",
+                "was": "d7d496db",
                 "description": "Every hand empty: the level is done",
                 "triggers": [
                   {
@@ -4721,7 +4721,7 @@
                     "parameters": [
                       {
                         "id": 13,
-                        "value": "(not (total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0) and (cards(0) + cards(20) + cards(5) + cards(9)) = 0) or (total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0 and [Lives] > 1 and [Mistakes] = Easy and total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) = (cards(0) + cards(20) + cards(5) + cards(9)))"
+                        "value": "(not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0) and (cards(0) + cards(20) + cards(5) + cards(9)) = 0) or (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0 and game.Lives > 1 and game.Mistakes = Easy and total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) = (cards(0) + cards(20) + cards(5) + cards(9)))"
                       }
                     ]
                   }
@@ -4729,14 +4729,14 @@
                 "rules": [
                   {
                     "id": 22,
-                    "was": "163435eb",
+                    "was": "83363856",
                     "triggers": [
                       {
                         "id": 8,
                         "parameters": [
                           {
                             "id": 13,
-                            "value": "not [Mistake Made] and not (total(([Rank] - [Rank:12]) * [Dir] < 0, 0, 20, 5, 9) > 0)"
+                            "value": "not game.Mistake_Made and not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0)"
                           }
                         ]
                       }
@@ -4750,12 +4750,12 @@
         "manualTriggers": [
           {
             "id": -1,
-            "was": "e407e101",
+            "was": "75acee63",
             "description": "Ready for the count: play opens when everyone is ready"
           },
           {
             "id": -5,
-            "was": "793bd761",
+            "was": "d4757f86",
             "description": "Ready for the count: play opens when everyone is ready"
           },
           {
@@ -4765,8 +4765,8 @@
             "visibleTo": [
               -3
             ],
-            "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(5) > 0",
-            "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(5) > 0",
+            "availableWhen": "game.Phase = Ready and not me.Ready and cards(5) > 0",
+            "shownWhen": "game.Phase = Ready and not me.Ready and cards(5) > 0",
             "whenUnavailable": 1,
             "was": "new",
             "after": -5
@@ -4778,8 +4778,8 @@
             "visibleTo": [
               -4
             ],
-            "availableWhen": "[Phase] = Ready and not [Ready:me] and cards(9) > 0",
-            "shownWhen": "[Phase] = Ready and not [Ready:me] and cards(9) > 0",
+            "availableWhen": "game.Phase = Ready and not me.Ready and cards(9) > 0",
+            "shownWhen": "game.Phase = Ready and not me.Ready and cards(9) > 0",
             "whenUnavailable": 1,
             "was": "new",
             "after": -8
@@ -4791,7 +4791,7 @@
             "visibleTo": [
               -3
             ],
-            "availableWhen": "[Phase] = Play",
+            "availableWhen": "game.Phase = Play",
             "shownWhen": "",
             "whenUnavailable": 1,
             "startsWith": 2,
@@ -4801,7 +4801,7 @@
                 "from": [
                   5
                 ],
-                "which": "[Rank:here] = [Rank:5]"
+                "which": "this.Rank = cell(5).top.Rank"
               }
             ],
             "was": "new",
@@ -4814,7 +4814,7 @@
             "visibleTo": [
               -4
             ],
-            "availableWhen": "[Phase] = Play",
+            "availableWhen": "game.Phase = Play",
             "shownWhen": "",
             "whenUnavailable": 1,
             "startsWith": 2,
@@ -4824,7 +4824,7 @@
                 "from": [
                   9
                 ],
-                "which": "[Rank:here] = [Rank:9]"
+                "which": "this.Rank = cell(9).top.Rank"
               }
             ],
             "was": "new",
@@ -4832,12 +4832,12 @@
           },
           {
             "id": -2,
-            "was": "5e3e1099",
+            "was": "acafc6a3",
             "description": "Stop play: everyone gets ready again (it costs nothing)"
           },
           {
             "id": -3,
-            "was": "c627b80d",
+            "was": "cdf903ab",
             "description": "Stop play: everyone gets ready again (it costs nothing)"
           },
           {
@@ -4847,8 +4847,8 @@
             "visibleTo": [
               -3
             ],
-            "availableWhen": "[Phase] = Play and cards(5) > 0",
-            "shownWhen": "[Phase] = Play",
+            "availableWhen": "game.Phase = Play and cards(5) > 0",
+            "shownWhen": "game.Phase = Play",
             "whenUnavailable": 1,
             "botsPress": 1,
             "was": "new",
@@ -4861,8 +4861,8 @@
             "visibleTo": [
               -4
             ],
-            "availableWhen": "[Phase] = Play and cards(9) > 0",
-            "shownWhen": "[Phase] = Play",
+            "availableWhen": "game.Phase = Play and cards(9) > 0",
+            "shownWhen": "game.Phase = Play",
             "whenUnavailable": 1,
             "botsPress": 1,
             "was": "new",
@@ -4870,7 +4870,7 @@
           },
           {
             "id": -4,
-            "was": "95046869",
+            "was": "77ef0c6e",
             "visibleTo": [
               -1,
               -2,
@@ -4935,7 +4935,7 @@
                 5
               ],
               "direction": 0,
-              "when": "[Phase] = Play",
+              "when": "game.Phase = Play",
               "visibilities": [],
               "description": "West plays their next card",
               "id": 4,
@@ -4952,7 +4952,7 @@
                 9
               ],
               "direction": 0,
-              "when": "[Phase] = Play",
+              "when": "game.Phase = Play",
               "visibilities": [],
               "description": "East plays their next card",
               "id": 5,
@@ -4961,7 +4961,7 @@
             },
             {
               "id": 3,
-              "was": "99d80b58",
+              "was": "ca759796",
               "playerIds": [
                 -1,
                 -2,
@@ -4979,14 +4979,14 @@
           },
           {
             "id": 3,
-            "was": "27c26881",
-            "formula": "cards(0) <= [Level] and cards(20) <= [Level] and cards(5) <= [Level] and cards(9) <= [Level]"
+            "was": "c5a8bf9e",
+            "formula": "cards(0) <= game.Level and cards(20) <= game.Level and cards(5) <= game.Level and cards(9) <= game.Level"
           },
           {
             "id": 4,
-            "was": "ca5cc683",
+            "was": "25f15db3",
             "name": "Shells reach 2",
-            "formula": "[Shells] >= 2"
+            "formula": "game.Shells >= 2"
           }
         ],
         "grid": {
@@ -4996,8 +4996,8 @@
             "visibleTo": [
               -3
             ],
-            "label": "West",
             "unused": false,
+            "label": "West",
             "mergeTo": 15,
             "layout": "fan"
           },
@@ -5006,8 +5006,8 @@
             "visibleTo": [
               -4
             ],
-            "label": "East",
             "unused": false,
+            "label": "East",
             "mergeTo": 19,
             "layout": "fan"
           },

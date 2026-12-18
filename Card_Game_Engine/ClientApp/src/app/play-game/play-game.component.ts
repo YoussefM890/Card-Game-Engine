@@ -1090,6 +1090,10 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       // Cards the player already picked for an action stay lifted while others move (the server keeps the
       // pick); dropping them here and lifting them again after the moves made them flicker.
       this.chosen = this.chosenOf(gameObject.picking ?? null);
+      // v0.50: the first Start. The lobby is on screen, not the table, so the deal had no board to fly over and the
+      // cards just appeared dealt (Restart animated, as the table was already there). The table is shown first, with
+      // the cards as the lobby had them (the deck), and the deal plays over it.
+      if (gameObject.started && this.game && !this.game.started) this.game = {...this.game, started: true};
       this.cdr.detectChanges();
       // Remember how the touched piles look now, before the board switches to the new state.
       this.motionPlayer.captureStandIns(motions);

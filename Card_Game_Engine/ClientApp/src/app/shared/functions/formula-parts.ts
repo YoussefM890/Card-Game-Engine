@@ -9,11 +9,11 @@ export type NameOwner = 'game' | 'player' | 'card' | 'column';
 /**
  * A piece of a formula or of a rule sentence: plain text, a name of the game's (by whose it is), a function of the
  * game's (neutral: not a name's colour), or a value (a choice, a player or team, "me": grey).
- * v0.49: `missing` is a name written in a formula field that names nothing of the game (the engine says which);
- * `unclear` is [Side] alone where a variable and a table column share the name (it means neither: no owner's colour,
- * a dotted line, and the hint says what to write).
+ * v0.49: `missing` is a name written in a formula field that names nothing of the game (the engine says which).
+ * v0.50: the words a name is reached from (game, me, this, row, tables, owner, here) are values too, each with a
+ * hint saying what it means.
  */
-export type FormulaPartKind = 'plain' | NameOwner | 'function' | 'value' | 'missing' | 'unclear';
+export type FormulaPartKind = 'plain' | NameOwner | 'function' | 'value' | 'missing';
 
 export interface FormulaPart {
   text: string;
@@ -35,10 +35,14 @@ export interface NameInfo {
 
 /** The game's names a formula can read, in lower case: its variables, and what its cards have. */
 export interface FormulaNames {
-  /** v0.49: every name a formula reads in brackets or after a dot (lower case), with whose it is. */
+  /** v0.49: every name a formula reads after a dot (lower case), with whose it is. */
   owners: Map<string, NameInfo>;
   /** Variables of the game, players and teams, and table columns (lower case). */
   variables: Set<string>;
+  /** v0.50: the game's own variables (lower case), read after game. */
+  gameVariables: Map<string, NameInfo>;
+  /** v0.50: player and side variables (lower case), read after me., owner., a player's name or game.Turn. */
+  ownerVariables: Map<string, NameInfo>;
   /** What cards have: card variables, Rank, Suit and Color (lower case). */
   cards: Set<string>;
   /** v0.48: the game's own functions, called by name before "(". */
@@ -48,15 +52,7 @@ export interface FormulaNames {
   /** v0.49: its players' and teams' names, as written (values, like choices). */
   players: Set<string>;
   teams: Set<string>;
-  /**
-   * v0.49: names a card, player or side variable shares with a table column (lower case), with what to write
-   * instead: [Side] alone is unclear (the engine refuses it), this.Side, [Side:me] and [Seats.Side] are not.
-   */
-  unclear: Map<string, string>;
-  /**
-   * v0.49: each column's name (lower case, the first table that has it) with its colour, and the tables' names:
-   * a name after row. or a table's name is not a card's or player's (formulas don't read those yet: no colour).
-   */
+  /** v0.49: each column's name (lower case, the first table that has it) with its colour, and the tables' names. */
   columns: Map<string, NameInfo>;
   tables: Set<string>;
 }
@@ -80,12 +76,13 @@ export function formulaNamesOf(game: {
 } | null | undefined): FormulaNames {
   const names: FormulaNames = {
     owners: new Map(), variables: new Set(), cards: new Set(), functions: new Set(), choices: new Set(),
-    players: new Set(), teams: new Set(), unclear: new Map(), columns: new Map(), tables: new Set(),
+    players: new Set(), teams: new Set(), columns: new Map(), tables: new Set(), gameVariables: new Map(),
+    ownerVariables: new Map(),
   };
   /** Each column's name (lower case): the first table that has it, as written. */
   const columnOf = new Map<string, {column: string, table: string}>();
-  // v0.45: a table's columns read like variables ([Hand:me], [Seats.Hand]). First, so a variable of the same
-  // name wins, as it does in the engine.
+  // v0.45: a table's columns (row.Hand, me.Hand, tables.Seats.Hand). First, so a variable of the same name wins
+  // where nothing before the dot says which.
   for (const table of game?.tables ?? []) {
     const shown = String(table?.name ?? '').trim();
     const tableName = shown.toLowerCase();
@@ -110,7 +107,10 @@ export function formulaNamesOf(game: {
       const scope = Number(variable.scope);
       const owner: NameOwner = scope === CARD_SCOPE ? 'card' : scope === PLAYER_SCOPE || scope === TEAM_SCOPE ? 'player' : 'game';
       (owner === 'card' ? names.cards : names.variables).add(name);
-      names.owners.set(name, {owner, hint: ownerHint(owner, null, scope === TEAM_SCOPE)});
+      const info: NameInfo = {owner, hint: ownerHint(owner, null, scope === TEAM_SCOPE)};
+      names.owners.set(name, info);
+      if (owner === 'game') names.gameVariables.set(name, info);
+      if (owner === 'player') names.ownerVariables.set(name, info);
     }
     for (const option of variable?.options ?? []) {
       const choice = String(option?.name ?? '').trim();
@@ -137,28 +137,6 @@ export function formulaNamesOf(game: {
     names.cards.add(name);
     names.owners.set(name, {owner: 'card', hint: ownerHint('card')});
   }
-  // A card, player or side variable that has a column's name: [Name] alone says neither (a game variable can't
-  // have a column's name at all: the name rule refuses it)
-  const scoped = [
-    ...(game?.variables ?? []).filter(v => Number(v?.scope ?? 0) !== 0)
-      .map(v => ({name: String(v?.name ?? '').trim(), scope: Number(v.scope)})),
-    ...[columns.rank, columns.suit, columns.color].filter(c => !c.off && c.name).map(c => ({name: c.name.trim(), scope: CARD_SCOPE})),
-    // The other names the engine reads a card by (OneName.CardReadNames): its Name, and Rank, Suit and Color when
-    // the game calls them something else
-    {name: 'Name', scope: CARD_SCOPE},
-    ...[{standard: 'Rank', c: columns.rank}, {standard: 'Suit', c: columns.suit}, {standard: 'Color', c: columns.color}]
-      .filter(({standard, c}) => !c.off && c.name && c.name.trim().toLowerCase() !== standard.toLowerCase())
-      .map(({standard}) => ({name: standard, scope: CARD_SCOPE})),
-  ];
-  for (const {name, scope} of scoped) {
-    const shared = columnOf.get(name.toLowerCase());
-    if (!shared || !name) continue;
-    const written = scope === CARD_SCOPE ? `this.${/^[A-Za-z_]\w*$/.test(name) ? name : `[${name}]`}`
-      : scope === TEAM_SCOPE ? `[${name}:a side]` : `[${name}:me]`;
-    names.unclear.set(name.toLowerCase(),
-      `could be ${scope === CARD_SCOPE ? "a card's" : scope === TEAM_SCOPE ? "a side's" : "a player's"} ${name} or the column ` +
-      `${shared.column} of ${shared.table}: write ${written}, or [${shared.table}.${shared.column}:me] ([${shared.table}.${shared.column}] in a rule for each row of ${shared.table})`);
-  }
   return names;
 }
 
@@ -171,14 +149,15 @@ const OWNERS = new Set<FormulaPartKind>(['game', 'player', 'card', 'column']);
 
 /**
  * Splits a formula or a sentence so the names of the game's own things can be shown apart from the engine's words:
- * [Phase], [Score:me] and [Value:13] give their name (not the brackets or the owner), and so does a name wrapped
- * with asName(). v0.48: so do a name after a dot (this.Side, me.Score, .cards.first.Points), a function of the
- * game's before "(", and a word or quoted text that is one of its choices (P1, "Passed"). Anything that names
- * nothing of this game stays plain.
+ * a name after a dot (game.Phase, me.Score, this.Side, row.Hand, tables.Seats.Hand), a name wrapped with asName(),
+ * a function of the game's before "(", and a word or quoted text that is one of its choices (P1, "Passed"). Anything
+ * that names nothing of this game stays plain.
  *
  * v0.49: each name is marked by whose it is (game, player, card, column); a path takes its last name's
- * (game.Turn.Morale is a player's, this.Side a card's, [Seats.Hand] a column's), while dots, brackets, ":" and
- * operators stay plain. Choices, players, teams and "me" are values; the game's functions are their own kind.
+ * (game.Turn.Morale is a player's, this.Side a card's, row.Hand a column's), while dots and operators stay plain.
+ * v0.50: what comes before the dot says whose a name is (game. a game variable, row. and tables.T. a column, this. a
+ * card's value, me. / owner. / a player's name a player's or side's variable or a column found by them). Choices,
+ * players, teams and the words a name is reached from are values; the game's functions are their own kind.
  */
 export function formulaParts(text: string | null | undefined, names: FormulaNames): FormulaPart[] {
   const pieces = split(text ?? '', names);
@@ -193,6 +172,44 @@ export function formulaParts(text: string | null | undefined, names: FormulaName
   return parts;
 }
 
+/** v0.50: the words a name is reached from, and what each means (the hover note says it). */
+export const SUBJECT_WORDS: Record<string, string> = {
+  game: "the game: game.Round is the game's variable, game.players every player",
+  me: 'the player acting or looking: me.Score is their score',
+  owner: 'the player or side this step works through, one after another',
+  this: 'the card asked about (picked, taken, or being worked out)',
+  row: 'the row a part "for each row" is at: row.Hand is its Hand',
+  tables: "the game's tables: tables.Seats is its rows, tables.Seats.Hand every row's Hand",
+  here: 'the cell being decided (a move permission)',
+};
+
+/**
+ * The words of the chain before a dot at `at` (the dot's place), first to last: "tables.Seats.at(0)." gives
+ * tables, Seats, at; a call counts by its name. Empty when no word stands before the dot.
+ */
+function chainBefore(source: string, at: number): string[] {
+  const words: string[] = [];
+  let k = at;
+  while (k > 0 && source[k] === '.') {
+    k--;
+    while (k >= 0 && source[k] === ' ') k--;
+    if (source[k] === ')') {
+      let depth = 0;
+      for (; k >= 0; k--) {
+        if (source[k] === ')') depth++;
+        else if (source[k] === '(' && --depth === 0) break;
+      }
+      k--;
+    }
+    const word = /([A-Za-z_][A-Za-z0-9_]*)$/.exec(source.slice(0, k + 1))?.[1];
+    if (!word) break;
+    words.unshift(word);
+    k -= word.length;
+    while (k >= 0 && source[k] === ' ') k--;
+  }
+  return words;
+}
+
 function split(source: string, names: FormulaNames): Piece[] {
   const pieces: Piece[] = [];
   const plain = (piece: string) => piece && pieces.push({text: piece, kind: 'plain', word: false});
@@ -200,10 +217,29 @@ function split(source: string, names: FormulaNames): Piece[] {
   const push = (piece: string, info: NameInfo | undefined) =>
     pieces.push(info ? {text: piece, kind: info.owner, hint: info.hint, word: true} : {text: piece, kind: 'plain', word: true});
   const value = (word: string): string | null =>
-    names.choices.has(word) ? 'a choice' : names.players.has(word) ? 'a player'
-      : names.teams.has(word) ? 'a team' : word.toLowerCase() === 'me' ? 'the player acting or looking' : null;
-  // asName | a quoted text | [name:owner] | .name after a name, ")" or "]" | a word (a function before "(")
-  const pattern = /([^]*)|"([^"]*)"|\[([^\[\]:]+)(:[^\[\]]*)?]|(?<=[\w\])])\.([A-Za-z_]\w*)|\b([A-Za-z_]\w*)\b/g;
+    names.choices.has(word) ? 'a choice' : names.players.has(word) ? 'a player' : names.teams.has(word) ? 'a team' : null;
+  const cardInfo: NameInfo = {owner: 'card', hint: ownerHint('card')};
+  // The names a lambda gives (c in c => c.Points): each is a card or another item, never a value of the game's
+  const locals = new Set([...source.matchAll(/\b([A-Za-z_]\w*)\s*=>/g)].map(m => m[1].toLowerCase()));
+  /** Whose the name after the dot is, by what comes before it (v0.50). */
+  const afterDot = (name: string, chain: string[]): NameInfo | undefined => {
+    const lower = name.toLowerCase();
+    const first = chain[0]?.toLowerCase();
+    const last = chain[chain.length - 1]?.toLowerCase();
+    if (first === 'game' && chain.length === 1) return names.gameVariables.get(lower);
+    if (first === 'tables' && chain.length === 1) return undefined; // a table's name
+    if (first === 'row' && chain.every((w, i) => i === 0 || ['next', 'previous'].includes(w.toLowerCase())))
+      return names.columns.get(lower);
+    if (first === 'tables' && (chain.length === 2 || (chain.length === 3 && last === 'at'))) return names.columns.get(lower);
+    if (last === 'top' || last === 'first' || last === 'last' || first === 'this' || (chain.length === 1 && locals.has(first!)))
+      return names.cards.has(lower) ? cardInfo : named(name);
+    if (last === 'players' || last === 'teams' || first === 'me' || first === 'owner' ||
+      (chain.length === 1 && [...names.players, ...names.teams].some(n => n.toLowerCase() === first)))
+      return names.ownerVariables.get(lower) ?? names.columns.get(lower);
+    return named(name);
+  };
+  // asName | a quoted text | .name after a word or ")" | a word (a function before "(")
+  const pattern = /\uE000([^\uE001]*)\uE001|"([^"]*)"|(?<=[\w)])\s*\.\s*([A-Za-z_]\w*)|\b([A-Za-z_]\w*)\b/g;
   let at = 0;
   for (const match of source.matchAll(pattern)) {
     plain(source.slice(at, match.index));
@@ -221,43 +257,18 @@ function split(source: string, names: FormulaNames): Piece[] {
         plain(match[0]);
       }
     } else if (match[3] !== undefined) {
-      const info = named(match[3]);
-      const unclear = !match[4] && !match[3].includes('.') ? names.unclear.get(match[3].trim().toLowerCase()) : undefined;
-      if (unclear) {
-        // [Side] where a variable and a column share the name: neither's colour
-        plain('[');
-        pieces.push({text: match[3], kind: 'unclear', hint: `[${match[3].trim()}] ${unclear}`, word: false});
-        plain(']');
-      } else if (!info) {
-        plain(match[0]);
-      } else {
-        plain('[');
-        // [Seats.Hand]: each name of the path in its colour, the dots plain
-        match[3].split('.').forEach((segment, i) => {
-          if (i) plain('.');
-          push(segment, info);
-        });
-        if (match[4]) {
-          // [Score:me]: the colon plain, a value after it grey
-          plain(':');
-          for (const piece of split(match[4].slice(1), names)) pieces.push({...piece, word: false});
-        }
-        plain(']');
-      }
-    } else if (match[5] !== undefined) {
-      plain('.');
-      // row.Side, Seats.Side, game.Turn, North.Score: a plain word before the dot is text to the engine, so nothing
-      // after it is read (a column is [Seats.Side], a player's [Score:North]): no colour says it is
-      const before = /([A-Za-z_]\w*)$/.exec(source.slice(0, match.index))?.[1];
-      const lower = before?.toLowerCase();
-      const unread = !!before && (lower === 'row' || lower === 'game' || names.tables.has(lower!) ||
-        [...names.players, ...names.teams].some(n => n.toLowerCase() === lower));
-      push(match[5], unread ? undefined : named(match[5]));
-    } else {
-      const word = match[6];
+      const dot = match.index! + match[0].indexOf('.');
+      plain(match[0].slice(0, match[0].length - match[3].length));
       const call = /^\s*\(/.test(source.slice(at));
+      push(match[3], call ? undefined : afterDot(match[3], chainBefore(source, dot)));
+    } else {
+      const word = match[4];
+      const call = /^\s*\(/.test(source.slice(at));
+      const lower = word.toLowerCase();
       const isValue = call ? null : value(word);
-      if (call && names.functions.has(word.toLowerCase())) pieces.push({text: word, kind: 'function', hint: "the game's function", word: false});
+      const subject = !call && !locals.has(lower) && /^\s*\./.test(source.slice(at)) ? SUBJECT_WORDS[lower] : undefined;
+      if (call && names.functions.has(lower)) pieces.push({text: word, kind: 'function', hint: "the game's function", word: false});
+      else if (subject || (lower === 'me' && !call)) pieces.push({text: word, kind: 'value', hint: subject ?? SUBJECT_WORDS['me'], word: false});
       else if (isValue) pieces.push({text: word, kind: 'value', hint: isValue, word: true});
       else pieces.push({text: word, kind: 'plain', word: !call});
     }
@@ -267,15 +278,15 @@ function split(source: string, names: FormulaNames): Piece[] {
 }
 
 /**
- * v0.49: a path (names joined by dots: game.Turn.Morale, this.Side, [Turn].Score, [Seats.Hand]) takes the colour
+ * v0.49: a path (names joined by dots: game.Turn.Morale, this.Side, row.Hand) takes the colour
  * of its last name of the game's: the words before it get its kind; words after it (.count) stay as they are.
  */
 function readPaths(pieces: Piece[]) {
   const words = pieces.map((piece, i) => piece.word ? i : -1).filter(i => i >= 0);
-  // Two words are on one path when only a dot (or "]." after a bracket) of plain text lies between them
+  // Two words are on one path when only a dot of plain text lies between them
   const joined = (a: number, b: number) => {
     const between = pieces.slice(a + 1, b);
-    return between.every(piece => piece.kind === 'plain') && ['.', '].'].includes(between.map(p => p.text).join(''));
+    return between.every(piece => piece.kind === 'plain') && between.map(p => p.text).join('').trim() === '.';
   };
   let first = 0;
   while (first < words.length) {

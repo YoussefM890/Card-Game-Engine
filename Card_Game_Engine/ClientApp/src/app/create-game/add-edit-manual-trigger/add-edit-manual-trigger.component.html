@@ -37,19 +37,26 @@
       <td *matCellDef="let row" mat-cell>
         <mat-form-field appearance="fill" class="w-100" [appGoToName]="visibleThing(row)">
           <mat-label>Visible to</mat-label>
-          <mat-select
-            [formControl]="row.get('visibleTo')"
-            multiple
-          >
-            @for (player of players; track player.id) {
-              <mat-option [value]="player.id">
-                {{ player.role ?? player.id }}
-              </mat-option>
-            }
-            @for (text of textEntries(row.get('visibleTo').value); track text) {
-              <mat-option [value]="text">{{ text }}</mat-option>
-            }
-          </mat-select>
+          @if (writesVisible(row)) {
+            <input (input)="writeVisible(row, $any($event.target).value)" [value]="visibleWritten(row)" appFormulaInk
+                   inkTakes="players" matInput placeholder="Everyone, or e.g. game.Turn">
+          } @else {
+            <mat-select
+              [formControl]="row.get('visibleTo')"
+              multiple
+            >
+              @for (player of players; track player.id) {
+                <mat-option [value]="player.id">
+                  {{ player.role ?? player.id }}
+                </mat-option>
+              }
+              @for (text of textEntries(row.get('visibleTo').value); track text) {
+                <mat-option [value]="text">{{ text }}</mat-option>
+              }
+            </mat-select>
+          }
+          <app-formula-switch (switched)="switchVisible(row)" [formula]="writesVisible(row)" matSuffix
+                              writeTip="Write a formula instead, e.g. game.Turn or row.Player"/>
           @if (visibleThing(row); as thing) {
             <!-- Go to the (first) player picked: a middle click or Ctrl+click on the box too -->
             <button (click)="goToPicked($event, thing)" [attr.aria-label]="'Go to ' + thing.name"
@@ -78,13 +85,13 @@
         @if (row.get('shownWhen')) {
           <mat-form-field appearance="fill" class="w-100">
             <mat-label>Shown: always</mat-label>
-            <input appFormulaInk [formControl]="row.get('shownWhen')" inkTakes="condition" matInput placeholder="e.g. [Phase] = Bidding"
+            <input appFormulaInk [formControl]="row.get('shownWhen')" inkTakes="condition" matInput placeholder="e.g. game.Phase = Bidding"
                    title="A formula; the button is only shown while it is true (hidden otherwise). Then 'available when' greys it out or not.">
           </mat-form-field>
         }
         <mat-form-field appearance="fill" class="w-100">
           <mat-label>Usable: always</mat-label>
-          <input appFormulaInk [formControl]="row.get('availableWhen')" inkTakes="condition" matInput placeholder="e.g. [Current] = me"
+          <input appFormulaInk [formControl]="row.get('availableWhen')" inkTakes="condition" matInput placeholder="e.g. game.Current = me"
                  title="A formula; the button can't be used while it is false. me = the player pressing it.">
         </mat-form-field>
         @if (row.get('availableWhen').value) {
@@ -121,7 +128,7 @@
         @if (picksOf(element).length === 0) {
           <div class="picks-empty">
             <button (click)="addPick(element)" mat-button type="button"
-                    title="The player picks cards (or a cell) first; the rules read each pick by its name, e.g. [Played]">
+                    title="The player picks cards (or a cell) first; the rules read each pick by its name, e.g. game.Played">
               <mat-icon>add</mat-icon>
               Ask for cards
             </button>
@@ -141,7 +148,7 @@
                     <input #newName (keydown.enter)="createPickVariable(newName.value); $event.preventDefault()"
                            (keydown.escape)="cancelNaming()" matInput
                            [placeholder]="naming.type === variableTypes.Cell ? 'e.g. Pile' : 'e.g. Played'"
-                           title="The rules read the pick by this name, e.g. [Played]. It is added to the game's variables, hidden from players.">
+                           title="The rules read the pick by this name, e.g. game.Played. It is added to the game's variables, hidden from players.">
                     <button (click)="createPickVariable(newName.value)" mat-icon-button matSuffix title="Add this name"
                             type="button">
                       <mat-icon>check</mat-icon>
@@ -156,7 +163,7 @@
                 } @else {
                   <mat-form-field appearance="fill" class="pick-what" [appGoToName]="pickedVariable(pick)">
                     <mat-label>Name</mat-label>
-                    <mat-select (selectionChange)="onPickVariableChange(pick, $event.value)" formControlName="variable"
+                    <mat-select appSelectSearch (selectionChange)="onPickVariableChange(pick, $event.value)" formControlName="variable"
                                 title="The variable this pick fills: a Cards variable (the player picks cards) or a Cell variable (the player picks a cell). The rules read the pick by this name.">
                       @if (cardsVariables.length) {
                         <mat-optgroup label="Cards">
@@ -187,8 +194,9 @@
                 }
                 <mat-form-field appearance="fill" class="pick-from">
                   <mat-label>From cells</mat-label>
-                  <input formControlName="from" matInput placeholder="Any cell"
-                         title="Cell numbers, separated by commas. Empty = any cell.">
+                  <!-- v0.50 (PO finding 23): a formula field like every other cells box (row.Hand, me.Hand, 8, 9) -->
+                  <input appFormulaInk formControlName="from" inkTakes="cells" matInput placeholder="Any cell"
+                         title="Cell numbers, Cell or Cards variables, or a formula (row.Hand, me.Hand), separated by commas. Empty = any cell.">
                   <button (click)="openPickCells(pick, $event)" mat-icon-button matSuffix title="Choose on the board"
                           type="button">
                     <mat-icon>grid_on</mat-icon>
@@ -214,7 +222,8 @@
                 }
                 <mat-form-field appearance="fill" class="pick-prompt">
                   <mat-label>Prompt</mat-label>
-                  <input formControlName="prompt" matInput placeholder="e.g. Pick the card to play"
+                  <!-- v0.50: its {formula} parts are filled in while playing, so it is a formula field like a message's -->
+                  <input appFormulaInk formControlName="prompt" inkTakes="text" matInput placeholder="e.g. Pick the card to play"
                          [title]="promptTitle(element)">
                 </mat-form-field>
                 <mat-checkbox formControlName="glow" class="pick-glow"
@@ -250,7 +259,7 @@
               <mat-form-field appearance="fill" class="ready-when">
                 <mat-label>Ready when</mat-label>
                 <input appFormulaInk [formControl]="element.get('readyWhen')" inkTakes="condition" matInput placeholder="Every pick has enough"
-                       title="A formula over the picks, e.g. total([Rank], [Taken]) = [Rank:Played]. The action can only be done while it is true, and it is done by itself as soon as it is. Empty: ready as soon as every pick has its minimum.">
+                       title="A formula over the picks, e.g. total(c => c.Rank, game.Taken) = game.Played.first.Rank. The action can only be done while it is true, and it is done by itself as soon as it is. Empty: ready as soon as every pick has its minimum.">
               </mat-form-field>
               <mat-checkbox [formControl]="element.get('alwaysConfirm')"
                             title="Off: the action is done by itself when its last pick is full, or when Ready when is filled in and holds. Otherwise the player presses a confirm button once every pick has its minimum. On: the player always confirms.">
@@ -263,8 +272,8 @@
     </ng-container>
 
     <tr *matHeaderRowDef="displayedColumns" mat-header-row></tr>
-    <tr *matRowDef="let row; columns: displayedColumns; let r = dataIndex" class="action-row" mat-row [attr.data-focus]="'button:' + r"></tr>
-    <tr *matRowDef="let row; columns: detailColumns" class="picks-row" mat-row></tr>
+    <tr *matRowDef="let row; columns: displayedColumns; let r = dataIndex" class="action-row" mat-row [attr.data-focus]="'button:' + r" [attr.data-row-table]="rowTableMark(row.get('each')?.value)"></tr>
+    <tr *matRowDef="let row; columns: detailColumns" class="picks-row" mat-row [attr.data-row-table]="rowTableMark(row.get('each')?.value)"></tr>
   </table>
   <div class="w-100 d-flex justify-content-between">
     <button (click)="addManualTrigger()" [disabled]="manualTriggersArray.length >= maxTriggers"

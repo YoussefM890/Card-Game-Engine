@@ -1,3 +1,4 @@
+import {NameFormDirective} from "../../shared/directives/name-form.directive";
 import {Component, DestroyRef, ElementRef, NgZone, inject, signal} from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
 import {MAT_DIALOG_DATA, MatDialog, MatDialogRef} from '@angular/material/dialog';
@@ -62,7 +63,7 @@ interface Choice {
   selector: 'app-edit-tables',
   imports: [
     NgTemplateOutlet, MatIcon, MatTooltip, MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger, MatSelect, MatOption, MatCheckbox,
-    DialogHeaderComponent, FormulaInkDirective, FormulaTextComponent, UsedInComponent, MadeForYouComponent,
+    DialogHeaderComponent, FormulaInkDirective, FormulaTextComponent, UsedInComponent, MadeForYouComponent, NameFormDirective,
   ],
   templateUrl: './edit-tables.component.html',
   styleUrl: './edit-tables.component.scss',
@@ -140,10 +141,10 @@ export class EditTablesComponent implements DraftPage {
 
   private freeName(wanted: string, taken: string[]): string {
     // v0.49: nor a name anything else of the game has (compared as the name rule compares: case and spaces aside)
-    const flat = (n: string) => (n ?? '').replace(/\s+/g, '').toLowerCase();
+    const flat = (n: string) => (n ?? '').replace(/[\s_]+/g, '').toLowerCase();
     const names = [...taken, ...this.uses.namesInUse(this.layNames)].map(flat);
     if (!names.includes(flat(wanted))) return wanted;
-    for (let n = 2; ; n++) if (!names.includes(flat(`${wanted} ${n}`))) return `${wanted} ${n}`;
+    for (let n = 2; ; n++) if (!names.includes(flat(`${wanted}_${n}`))) return `${wanted}_${n}`;
   }
 
   // ---- v0.49: one name, one thing
@@ -151,14 +152,20 @@ export class EditTablesComponent implements DraftPage {
   /** Lays the page's tables over the game, as they stand, for the name rule. */
   private readonly layNames = (game: any) => game.tables = this.tables;
 
+  /**
+   * v0.50 (PO finding 30): a table's or column's name as it is being typed, before it is applied, so its problem
+   * (taken, a word formulas use) shows as you type, not only once the field is left.
+   */
+  readonly typing = new Map<GameTable | TableColumn, string>();
+
   /** What already has this table's name (a variable, a function, another table...), or null. */
-  tableNameTaken(table: GameTable): string | null {
-    return this.uses.nameTakenBy(table.name, `/tables/${this.tables.indexOf(table)}`, this.layNames);
+  tableNameTaken(table: GameTable, typed?: string): string | null {
+    return this.uses.nameTakenBy(typed ?? table.name, `/tables/${this.tables.indexOf(table)}`, this.layNames);
   }
 
   /** What already has this column's name (a variable, a column of its own table...), or null. */
-  columnNameTaken(table: GameTable, column: TableColumn): string | null {
-    return this.uses.nameTakenBy(column.name, `/tables/${this.tables.indexOf(table)}/columns/${table.columns.indexOf(column)}`, this.layNames);
+  columnNameTaken(table: GameTable, column: TableColumn, typed?: string): string | null {
+    return this.uses.nameTakenBy(typed ?? column.name, `/tables/${this.tables.indexOf(table)}/columns/${table.columns.indexOf(column)}`, this.layNames);
   }
 
   private nextId(used: { id?: number | null }[]): number {
@@ -423,7 +430,15 @@ export class EditTablesComponent implements DraftPage {
 
   /** A cell that is worked out while playing: it names a variable, a column or a function. */
   isDynamic(row: TableRow, column: TableColumn): boolean {
-    return /[\[(]/.test(this.text(row, column));
+    const text = this.text(row, column);
+    if (/\(/.test(text)) return true;
+    // v0.50: a name after a dot (game.Round, North.Score). In a text column only what a formula starts with counts,
+    // so words such as "Dr.Who" stay text
+    if (column.type !== 'text') return /[\p{L}_][\p{L}\p{N}_]*\.[\p{L}_]/u.test(text);
+    const names = [...(this.data.players ?? []).map(p => p.role), ...(this.data.teams ?? []).map(t => t.name)]
+      .map((n: unknown) => String(n ?? '').trim().replace(/\s+/g, '_').toLowerCase()).filter(n => n);
+    return [...text.matchAll(/([\p{L}_][\p{L}\p{N}_]*)\.[\p{L}_]/gu)]
+      .some(m => ['game', 'me', 'row', 'tables', 'this', 'here', 'owner'].includes(m[1].toLowerCase()) || names.includes(m[1].toLowerCase()));
   }
 
   isEditing(row: TableRow, column: TableColumn): boolean {
@@ -534,9 +549,9 @@ export class EditTablesComponent implements DraftPage {
     const type = kind ? wanted[kind] : undefined;
     const variable = type === undefined ? undefined
       : this.data.variables.find(v => Number(v.type) === type && v.scope === VariableScopeEnum.Game && v.name?.trim());
-    if (kind === 'number') return variable ? `12 or [${variable.name.trim()}]` : '12 or a formula';
+    if (kind === 'number') return variable ? `12 or game.${variable.name.trim()}` : '12 or a formula';
     if (kind === 'text') return 'text';
-    return variable ? `[${variable.name.trim()}] or a formula` : 'a variable or formula';
+    return variable ? `game.${variable.name.trim()} or a formula` : 'a variable or formula';
   }
 
   readonly WRITE = WRITE;

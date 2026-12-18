@@ -90,10 +90,10 @@ public class StressTestCheckTests
             "modules": ["variables"],
             "variables": [{"id": 1, "name": "Round", "type": 0, "scope": 0, "initialValue": "1"}],
             "rules": [{"description": "Start", "triggers": [{"id": 0, "parameters": []}],
-                       "actions": [{"id": 10, "parameters": [{"id": 9, "value": "Round [Round] of {[Round]}"}]}],
+                       "actions": [{"id": 10, "parameters": [{"id": 9, "value": "Round game.Round of {game.Round}"}]}],
                        "rules": []}]}
             """);
-        Assert.Contains(checks, c => c.Message.Contains("\"[Round]\" in rule \"Start\""));
+        Assert.Contains(checks, c => c.Message.Contains("\"game.Round\" in rule \"Start\""));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class StressTestCheckTests
             "modules": ["variables"],
             "variables": [{"id": 1, "name": "Round", "type": 0, "scope": 0, "initialValue": "1"}],
             "rules": [{"description": "Start", "triggers": [{"id": 0, "parameters": []}],
-                       "actions": [{"id": 10, "parameters": [{"id": 9, "value": "Round {[Round]} [bonus]"}]}],
+                       "actions": [{"id": 10, "parameters": [{"id": 9, "value": "Round {game.Round} [bonus]"}]}],
                        "rules": []}]}
             """);
         Assert.DoesNotContain(checks, c => c.Message.Contains("as plain text"));
@@ -115,11 +115,11 @@ public class StressTestCheckTests
         var checks = Check("{" + Board + """
             "modules": ["permissions"],
             "permissions": {"denyByDefault": true, "entries": [
-              {"effect": 0, "playerIds": [-1], "cells": [7], "direction": 0, "when": "[Suit:here] = Hearts"}]},
+              {"effect": 0, "playerIds": [-1], "cells": [7], "direction": 0, "when": "this.Suit = Hearts"}]},
             "rules": [{"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "cards(here) = 0"}]}],
                        "actions": [{"id": 3, "parameters": [{"id": 5, "value": "4"}]}], "rules": []}]}
             """);
         Assert.Single(checks, c => c.Message.Contains("uses \"here\""));
-        Assert.DoesNotContain(checks, c => c.Message.Contains("[Suit:here]"));
+        Assert.DoesNotContain(checks, c => c.Message.Contains("this.Suit"));
     }
 }

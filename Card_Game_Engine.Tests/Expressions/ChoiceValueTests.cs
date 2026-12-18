@@ -8,7 +8,7 @@ public class ChoiceValueTests
 {
     private const string Suits = """["None", "Spades", "Hearts", "Diamonds", "Clubs"]""";
 
-    // A 3x1 board; the deck starts on cell 0. Lead Suit and Trump list the suits in a different order than the
+    // A 3x1 board; the deck starts on cell 0. Lead_Suit and Trump list the suits in a different order than the
     // card's built-in Suit (Hearts, Diamonds, Clubs, Spades), so ids differ and only names line up.
     private static TestGame NewGame() => new($$"""
         {
@@ -16,14 +16,14 @@ public class ChoiceValueTests
           "modules": ["variables"],
           "players": [{"id": -1, "role": "Seat 1"}, {"id": -2, "role": "Seat 2"}],
           "variables": [
-            {"id": 1, "name": "Strength", "type": 0, "scope": 3, "initialValue": "[Rank]",
-             "exceptions": [{"when": "[Rank] = Ace", "value": "14"}]},
-            {"id": 2, "name": "Lead Suit", "type": 2, "scope": 0, "initialValue": "None",
+            {"id": 1, "name": "Strength", "type": 0, "scope": 3, "initialValue": "this.Rank",
+             "exceptions": [{"when": "this.Rank = Ace", "value": "14"}]},
+            {"id": 2, "name": "Lead_Suit", "type": 2, "scope": 0, "initialValue": "None",
              "options": {{Options(Suits)}}},
             {"id": 3, "name": "Trump", "type": 2, "scope": 0, "initialValue": "Spades",
              "options": {{Options(Suits)}}},
             {"id": 4, "name": "Round", "type": 0, "scope": 0, "initialValue": "1"},
-            {"id": 5, "name": "Asked For", "type": 2, "scope": 0, "initialValue": "1",
+            {"id": 5, "name": "Asked_For", "type": 2, "scope": 0, "initialValue": "1",
              "options": {{Options("""["Nothing", "Ace", "7", "8", "9", "10", "Jack", "Queen"]""")}}}
           ],
           "startingDeck": [
@@ -46,7 +46,7 @@ public class ChoiceValueTests
     {
         var game = NewGame();
         game.Place(card, 1);
-        Assert.Equal(strength, game.Eval("[Strength:1]").AsNumber());
+        Assert.Equal(strength, game.Eval("cell(1).top.Strength").AsNumber());
     }
 
     [Fact]
@@ -54,9 +54,9 @@ public class ChoiceValueTests
     {
         var game = NewGame();
         game.Place("Jack of Hearts", 1);
-        Assert.Equal(12, game.Eval("[Rank:1] + 1").AsNumber());
-        Assert.Equal(10, game.Eval("min([Rank:1], 10)").AsNumber());
-        Assert.True(game.Eval("[Rank:1] = Jack").AsBool());
+        Assert.Equal(12, game.Eval("cell(1).top.Rank + 1").AsNumber());
+        Assert.Equal(10, game.Eval("min(cell(1).top.Rank, 10)").AsNumber());
+        Assert.True(game.Eval("cell(1).top.Rank = Jack").AsBool());
     }
 
     [Fact]
@@ -64,8 +64,8 @@ public class ChoiceValueTests
     {
         var game = NewGame();
         game.Place("Queen of Spades", 1);
-        game.Set("Lead Suit", "[Suit:1]");
-        Assert.Equal("Spades", game.Shown("Lead Suit"));
+        game.Set("Lead_Suit", "cell(1).top.Suit");
+        Assert.Equal("Spades", game.Shown("Lead_Suit"));
     }
 
     [Theory]
@@ -75,7 +75,7 @@ public class ChoiceValueTests
     {
         var game = NewGame(); // Trump = Spades
         game.Place(card, 1);
-        Assert.Equal(isTrump, game.Eval("[Suit:1] = [Trump]").AsBool());
+        Assert.Equal(isTrump, game.Eval("cell(1).top.Suit = game.Trump").AsBool());
     }
 
     [Fact]
@@ -84,17 +84,17 @@ public class ChoiceValueTests
         var game = NewGame();
         game.Place("Queen of Spades", 1);
         game.Place("9 of Spades", 2);
-        game.Set("Lead Suit", "Spades");
-        Assert.Equal(2, game.Eval("suit(1, 2, [Lead Suit])").AsNumber());
-        game.Set("Lead Suit", "Hearts");
-        Assert.Equal(0, game.Eval("suit(1, 2, [Lead Suit])").AsNumber());
+        game.Set("Lead_Suit", "Spades");
+        Assert.Equal(2, game.Eval("suit(1, 2, game.Lead_Suit)").AsNumber());
+        game.Set("Lead_Suit", "Hearts");
+        Assert.Equal(0, game.Eval("suit(1, 2, game.Lead_Suit)").AsNumber());
     }
 
     [Fact]
     public void Or_stops_before_a_part_that_would_fail()
     {
-        var game = NewGame(); // Lead Suit = None, which suit() can't count
-        Assert.True(game.Eval("[Lead Suit] = None or suit(1, [Lead Suit]) > 0").AsBool());
+        var game = NewGame(); // Lead_Suit = None, which suit() can't count
+        Assert.True(game.Eval("game.Lead_Suit = None or suit(1, game.Lead_Suit) > 0").AsBool());
     }
 
     [Theory]
@@ -105,7 +105,7 @@ public class ChoiceValueTests
     {
         var game = NewGame();
         game.Set("Round", round);
-        Assert.Equal(odd, game.Eval("[Round] / 2 * 2 < [Round]").AsBool());
+        Assert.Equal(odd, game.Eval("game.Round / 2 * 2 < game.Round").AsBool());
     }
 
     [Fact]
@@ -113,22 +113,22 @@ public class ChoiceValueTests
     {
         var game = NewGame();
         game.Place("Queen of Spades", 1);
-        game.Set("Lead Suit", "[Suit:1]");
+        game.Set("Lead_Suit", "cell(1).top.Suit");
         var context = new Card_Game_Engine.Engine.Expressions.ExpressionContext(game.Room,
             Card_Game_Engine.Engine.GameSnapshot.LiveOf(game.Room));
         Assert.Equal("Follow Spades with the Queen of Spades",
-            Card_Game_Engine.Engine.Actions.ShowMessageAction.Fill("Follow {[Lead Suit]} with the {[Name:1]}", context));
+            Card_Game_Engine.Engine.Actions.ShowMessageAction.Fill("Follow {game.Lead_Suit} with the {cell(1).top.Name}", context));
     }
 
     [Fact]
     public void A_choice_named_like_a_number_is_set_by_its_name_not_by_the_id_with_that_number()
     {
-        // "7" is option 3 and "Jack" option 7: setting [Rank] 7 must give "7", not option 7 (Jack). (Go Fish, v0.35)
+        // "7" is option 3 and "Jack" option 7: setting the rank 7 must give "7", not option 7 (Jack). (Go Fish, v0.35)
         var game = NewGame();
-        Assert.Equal("Nothing", game.Shown("Asked For")); // a stored id still works when no option has that name
+        Assert.Equal("Nothing", game.Shown("Asked_For")); // a stored id still works when no option has that name
         game.Place("7 of Diamonds", 1);
-        game.Set("Asked For", "[Rank:1]");
-        Assert.Equal("7", game.Shown("Asked For"));
-        Assert.True(game.Eval("[Rank:1] = [Asked For]").AsBool());
+        game.Set("Asked_For", "cell(1).top.Rank");
+        Assert.Equal("7", game.Shown("Asked_For"));
+        Assert.True(game.Eval("cell(1).top.Rank = game.Asked_For").AsBool());
     }
 }

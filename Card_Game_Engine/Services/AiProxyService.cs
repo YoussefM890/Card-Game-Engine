@@ -30,10 +30,11 @@ public class AiProxyService
             throw new ArgumentException($"Unknown model for {provider.Label}: {model}");
         // v0.46: the "what if" table's two steps get their own short instructions (no guide, no catalog): they
         // are about the game's rules, never the engine
-        var system = request.Phase is "facts" or "settle" ? LoadWhatIf(_env.ContentRootPath, request.Phase)
-            : BuildSystemPrompt(request.AskMode);
+        var whatIf = request.Phase is "facts" or "settle";
+        var sections = request.GuideSections == null ? null : GuideSections.Needed(request.GuideSections, request.Messages);
+        var system = whatIf ? LoadWhatIf(_env.ContentRootPath, request.Phase) : BuildSystemPrompt(request.AskMode, sections);
         var providerRequest = new AiProviderRequest(request.Messages, system,
-            GetTemperature(request.Phase), model, request.ApiKey);
+            GetTemperature(request.Phase), model, request.ApiKey, whatIf ? system.Length : SharedPrompt(sections != null).Length);
 
         await foreach (var chunk in provider.StreamAsync(providerRequest, ct))
         {
@@ -50,10 +51,24 @@ public class AiProxyService
     /// Everything the AI is told before the conversation: how to behave, the question mode, the reference guide
     /// and the engine catalog. "Use your own AI" copies exactly this, so any chat gets what the built-in one gets.
     /// </summary>
-    public string BuildSystemPrompt(string askMode)
+    /// <remarks>
+    /// v0.50: what is the same in every request comes first and word for word the same (instructions, guide, decks,
+    /// catalog), so a provider caches it; then the guide sections this chat needs, and the question mode, which a chat
+    /// may change, last. <paramref name="sections"/> null: the whole guide ("Use your own AI", a caller that doesn't
+    /// know about sections); a list: the core guide with its table of contents, and those sections.
+    /// </remarks>
+    public string BuildSystemPrompt(string askMode, IReadOnlyList<string>? sections = null)
     {
-        return ConversationInstructions + "\n\n" + AskModeInstructions(askMode) +
-               "\n\n# CGE REFERENCE GUIDE\n\n" + LoadGuide(_env.ContentRootPath)
+        var shared = SharedPrompt(sections != null);
+        var asked = sections == null ? "" : GuideSections.Sent(LoadGuide(_env.ContentRootPath), sections);
+        return shared + (asked.Length > 0 ? "\n\n" + asked : "") + "\n\n" + AskModeInstructions(askMode);
+    }
+
+    private string SharedPrompt(bool onDemand)
+    {
+        var guide = LoadGuide(_env.ContentRootPath);
+        return ConversationInstructions +
+               "\n\n# CGE REFERENCE GUIDE\n\n" + (onDemand ? GuideSections.Split(guide).Core : guide)
                + "\n\n" + DeckSheets.Build(_env.ContentRootPath)
                + "\n\n# ENGINE CATALOG (GENERATED)\n\n" + CatalogMarkdown.Build();
     }
@@ -115,7 +130,7 @@ public class AiProxyService
         - Every game with 2+ players has move permissions: each player may take only from their own cells and
           shared ones, on their turn in turn-based games; every entry names its players or teams. "Which card
           may I play" (follow suit) is one permission per seat over its hand cells, using "here" (the cell being
-          checked) and "this" (the card): this.suit = [Lead Suit]; one card per turn is "cell(SLOT).cards.count = 0".
+          checked) and "this" (the card): this.suit = game.Lead_Suit; one card per turn is "cell(SLOT).cards.count = 0".
         - Conditions are checked after every single action: order a rule's actions so a half-done state can't
           match another rule (reset counters first), or give the rule "finishFirst": true. Multi-step automatic
           sequences are a chain of phases.
@@ -281,7 +296,7 @@ public class AiProxyService
           grid keys naming several cells ("111-119", "11,22,33") with no "id" and no empty lists; parameters as
           an object {"12": "4", "9": "Spades"}; leave out empty "rules", "actions" and "parameters". Never make
           the game smaller (fewer hand cells, shared cells) to save space.
-        - Parameter values are always strings. In message text, {[Var]} shows a value; [Var] alone is shown as is.
+        - Parameter values are always strings. In message text, {game.Round} shows a value; game.Round outside { } is shown as written.
         - Every grid position referenced by a rule exists in "grid" (0 to width*height-1), with its "visibility" set
           (also 2, everyone). Every cell the game does not use is marked: "0-6,8": {"unused": true}.
         - Give every cell that matters a short "label" in "grid" ("Draw pile", "Table", "Alice's hand") and every

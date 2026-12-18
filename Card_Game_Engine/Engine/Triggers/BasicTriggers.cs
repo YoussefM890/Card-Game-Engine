@@ -30,8 +30,8 @@ public class CardMovedTrigger : ITriggerHandler
                       "(any of them), or worked out: a Cell variable, a table's column, a formula.",
         Parameters = new()
         {
-            new() { Id = (int)P.FromPosition, Key = "fromPosition", Holds = ParameterHoldsEnum.Cells, Display = "From Position", TakesSeveral = true },
-            new() { Id = (int)P.ToPosition, Key = "toPosition", Holds = ParameterHoldsEnum.Cells, Display = "To Position", TakesSeveral = true },
+            new() { Id = (int)P.FromPosition, Key = "fromPosition", Type = ParameterTypeEnum.Positions, Holds = ParameterHoldsEnum.Cells, Display = "From Positions", TakesSeveral = true },
+            new() { Id = (int)P.ToPosition, Key = "toPosition", Type = ParameterTypeEnum.Positions, Holds = ParameterHoldsEnum.Cells, Display = "To Positions", TakesSeveral = true },
             new()
             {
                 Id = (int)P.CardCount, Key = "cardCount", Display = "Card Count", Default = "1",
@@ -48,14 +48,14 @@ public class CardMovedTrigger : ITriggerHandler
 
         if ((string.IsNullOrWhiteSpace(fromPosition) && string.IsNullOrWhiteSpace(toPosition)) || !int.TryParse(cardCount, out var count))
             return false;
-        if (!Cells(fromPosition, context, "From Position", out var from) || !Cells(toPosition, context, "To Position", out var to))
+        if (!Cells(fromPosition, context, "From Positions", out var from) || !Cells(toPosition, context, "To Positions", out var to))
             return false;
 
         return TriggerFunctions.IsCardMoved(context.Before.Grid, context.After.Grid, from, to, count);
     }
 
     /// <summary>
-    /// The cells a setting names now (v0.45): one number as always, several ("31, 23"), or worked out ("[Pile]",
+    /// The cells a setting names now (v0.45): one number as always, several ("31, 23"), or worked out ("game.Pile",
     /// a table's column, a formula). Null: the setting is not used. False: it can't be worked out, or names no
     /// cell of the board; the host is told once and the trigger does not fire.
     /// </summary>
@@ -177,7 +177,7 @@ public class FormulaTrigger : ITriggerHandler
     {
         var condition = RetrievalUtils.GetStringParameterValue(trigger.Parameters, P.Condition);
         ExceptionHandlingUtils.ThrowExceptionIfAnyNullOrEmpty("Invalid Formula trigger parameters.", condition);
-        // Old games write {...} chains; anything else is a formula like the Condition trigger's ([Phase] = Play and
+        // Old games write {...} chains; anything else is a formula like the Condition trigger's (game.Phase = Play and
         // cards(4) = 0), worked out the same way (true after every action while it holds).
         return TriggerFunctions.IsLegacyChain(condition!)
             ? TriggerFunctions.IsFormulaMatching(condition!, context.After.Grid, context.After.Players)

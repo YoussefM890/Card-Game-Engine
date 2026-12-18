@@ -1,4 +1,4 @@
-<div [class.collapsed]="collapsed" [class.inner]="inner()" [formGroup]="ruleForm()" [attr.data-focus]="place() || null" class="rule">
+<div [class.collapsed]="collapsed" [class.inner]="inner()" [formGroup]="ruleForm()" [attr.data-focus]="place() || null" [attr.data-row-table]="rowTableMark(ruleForm().get('each')?.value)" class="rule">
   <div class="rule-head">
     @if (!inner()) {
       <button (click)="collapsed = !collapsed" [attr.aria-expanded]="!collapsed"
@@ -43,7 +43,7 @@
            cdkDropList
            class="drop-list"
            formArrayName="triggers">
-        @for (triggerCtrl of triggers.controls; let i = $index; track i) {
+        @for (triggerCtrl of triggers.controls; let i = $index; track triggerCtrl) {
           <div [cdkDragData]="triggerCtrl" cdkDrag class="step" [attr.data-focus]="place() ? place() + '/triggers/' + i : null">
             <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">
               <mat-icon>drag_indicator</mat-icon>
@@ -79,7 +79,7 @@
            cdkDropList
            class="drop-list"
            formArrayName="actions">
-        @for (actionCtrl of actions.controls; let j = $index; track j) {
+        @for (actionCtrl of actions.controls; let j = $index; track actionCtrl) {
           <div [cdkDragData]="actionCtrl" cdkDrag class="step" [attr.data-focus]="place() ? place() + '/actions/' + j : null">
             <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">
               <mat-icon>drag_indicator</mat-icon>
@@ -112,7 +112,7 @@
            cdkDropList
            class="drop-list inner-list"
            formArrayName="rules">
-        @for (ruleCtrl of rules.controls; let i = $index; track i) {
+        @for (ruleCtrl of rules.controls; let i = $index; track ruleCtrl) {
           <div [cdkDragData]="ruleCtrl" cdkDrag class="inner-rule">
             <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">
               <mat-icon>drag_indicator</mat-icon>

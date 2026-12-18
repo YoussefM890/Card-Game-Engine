@@ -20,7 +20,7 @@ public enum PermissionDirectionEnum
 }
 
 /// <summary>
-/// One line of a game's move permissions, e.g. "Deny Player 2 taking from cells 3, 4 when [Round] &lt; 2".
+/// One line of a game's move permissions, e.g. "Deny Player 2 taking from cells 3, 4 when game.Round &lt; 2".
 /// Only moves players make by hand are checked; rule actions are never restricted.
 /// </summary>
 public class MovePermission
@@ -44,7 +44,7 @@ public class MovePermission
 
     /// <summary>
     /// "For each row" (v0.45): the name of a table. When the game is loaded this part is written once for every
-    /// row, with the row's values where it names a column ([Hand]). See Engine/Tables/TableOpening.
+    /// row, with the row's values where it names a column (row.Hand). See Engine/Tables/TableOpening.
     /// </summary>
     public string? Each { get; set; }
 
@@ -234,7 +234,7 @@ public static class MovePermissionEngine
 
     /// <summary>
     /// One player's view of the entries. A condition is worked out once, except one that mentions "here" (the
-    /// cell being decided, e.g. [Suit:here] = [LeadSuit]) or asks adds() (about the card being taken): that one
+    /// cell being decided, e.g. this.Suit = game.Lead_Suit) or asks adds() (about the card being taken): that one
     /// is worked out for each cell and card it covers.
     /// </summary>
     private class Evaluator
@@ -263,7 +263,7 @@ public static class MovePermissionEngine
 
             var team = room.GetTeamOf(player);
             var settings = room.Permissions;
-            // A line's players, teams and cells may be worked out (v0.45: "[Hand:me]", "[Dealer]"): once for
+            // A line's players, teams and cells may be worked out (v0.45: "me.Hand", "game.Dealer"): once for
             // this player, as the game stands now
             ExpressionContext? formulas = null;
             ExpressionContext Formulas() => formulas ??= new ExpressionContext(room, GameSnapshot.LiveOf(room), player);

@@ -195,7 +195,8 @@ function withGameNames(text: string | null | undefined, theirs: ResolvedColumns,
   for (const key of ['rank', 'suit', 'color'] as const) {
     if (same(theirs[key].name, mine[key].name)) continue;
     const name = theirs[key].name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    out = out.replace(new RegExp(`\\[\\s*${name}\\s*(?=[\\]:])`, 'gi'), `[${mine[key].name}`);
+    // v0.50: a card variable is read after a dot (this.Rank, c.Rank, cell(3).top.Rank, game.Played.first.Rank)
+    out = out.replace(new RegExp(`(?<=\\.)${name}(?![\\p{L}\\p{N}_])`, 'giu'), () => mine[key].name);
   }
   return out;
 }

@@ -63,7 +63,7 @@ import {TestGameComponent, TestGameData} from "./test-game/test-game.component";
 import {GameTest} from "./namespace/classes/game-test";
 import {EditModulesComponent, EditModulesData, EditModulesResult} from "./edit-modules/edit-modules.component";
 import {CatalogService} from "../shared/services/catalog.service";
-import {combineLatest, distinctUntilChanged, map, take} from "rxjs";
+import {combineLatest, debounceTime, distinctUntilChanged, map, take} from "rxjs";
 import {Team} from "./namespace/classes/team";
 import {CheckSeverityEnum, GameCheckService} from "../shared/services/game-check.service";
 import {GameCards} from "./namespace/classes/decks";
@@ -203,6 +203,12 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   /** v0.39: players who see the cards may drag them into their own order (a spread layout only). */
   reorderChoice = false;
   readonly layoutChoices = LAYOUT_CHOICES;
+
+  /** v0.50: a Pile shows only its top card, so "Any card" makes no sense for it: choosing Pile goes back to the top card. */
+  chooseLayout(layout: string) {
+    this.layoutChoice = layout;
+    if (layout === 'pile') this.takeChoice = 'top';
+  }
 
   /** What the chosen layout looks like, in words. */
   get layoutHint(): string {
@@ -793,7 +799,9 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         this.sectionData = {
           game,
           tests: game.tests ?? [],
-          variables: (game.variables ?? []).map(v => v.name).filter(n => !!n),
+          // v0.50: each written as a formula reads it (game.Round, game.players.Score, game.teams.Points)
+          variables: (game.variables ?? []).filter(v => !!v.name?.trim() && v.scope !== VariableScopeEnum.Card)
+            .map(v => (v.scope === VariableScopeEnum.Player ? 'game.players.' : v.scope === VariableScopeEnum.Team ? 'game.teams.' : 'game.') + v.name.trim()),
           // Tests are kept as you type, like rules (the page has no Apply).
           onTestsChange: (tests: GameTest[]) => this.gameForm.get('tests').setValue(tests),
         } as TestGameData;
@@ -911,8 +919,12 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  private checkRun = 0;
+
   /** Checks the game being built against the engine's rules, for the status pill and the Checks page. */
   async refreshChecks() {
+    // v0.50: checks can overlap (a change and Apply close together): only the newest answer is shown
+    const mine = ++this.checkRun;
     this.checking = true;
     try {
       // The game itself is checked with its variants; an open variant is checked as the one game it is
@@ -920,11 +932,12 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       game.grid = filterDictBySize<number, GridItem>(game.grid, game.width * game.height);
       // v0.48: where each named thing is used, asked beside the checks (the pages show it)
       this.variants.nameUses(this.gameForm).then(things => this.nameUses.things.set(things ?? []));
-      this.checks = await this.checker.check(game);
+      const result = await this.checker.check(game);
+      if (mine === this.checkRun) this.checks = result;
     } catch {
-      this.checks = null;
+      if (mine === this.checkRun) this.checks = null;
     } finally {
-      this.checking = false;
+      if (mine === this.checkRun) this.checking = false;
     }
   }
 
@@ -1074,6 +1087,10 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       this.permissionsEnabled = enabled.has('permissions');
     });
     this.listenToPlayers();
+    // v0.50: the top-bar check follows every change in the builder (a rule, the board...) shortly after it stops, so
+    // one quick edit or a key typed in a formula doesn't send a check each. Before, only Apply on a page refreshed it.
+    this.gameForm.valueChanges.pipe(debounceTime(500), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshChecks());
     this.fillDisplay(this.gameForm);
     this.listenToUserInfo();
     this.refreshChecks();
@@ -1419,7 +1436,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
     const cell = grid[index] ?? newCell(index);
     if (this.layoutChoice === 'pile') delete cell.layout; else cell.layout = this.layoutChoice;
-    if (this.takeChoice === 'top') delete cell.take; else cell.take = this.takeChoice;
+    if (this.takeChoice === 'top' || this.layoutChoice === 'pile') delete cell.take; else cell.take = this.takeChoice;
     if (this.reorderChoice && this.layoutChoice !== 'pile') cell.reorder = true; else delete cell.reorder;
     if (isPlainCell(cell)) delete grid[index]; else grid[index] = cell;
     this.saveGrid(grid);

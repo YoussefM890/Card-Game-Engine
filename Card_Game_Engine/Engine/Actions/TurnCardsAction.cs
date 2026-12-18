@@ -13,7 +13,7 @@ namespace Card_Game_Engine.Engine.Actions;
 /// <summary>
 /// Changes who sees cards where they lie (v0.38): flip a card face up or down, show it to one player, peek
 /// (Turn Cards for the mover, Pause, Turn Cards back). The cards don't move and keep their order. At takes cells
-/// (every card there) or Cards variables ([Played]: exactly those cards, a player action's pick). On the board each
+/// (every card there) or Cards variables (game.Played: exactly those cards, a player action's pick). On the board each
 /// card turns over in place, for the viewers whose view of it changes.
 /// </summary>
 public class TurnCardsAction : IActionHandler
@@ -31,7 +31,7 @@ public class TurnCardsAction : IActionHandler
             new()
             {
                 Id = (int)P.AtPositions, Key = "atPositions", Display = "At Positions",
-                Description = "Cells (every card there), or Cards variables such as [Played] (exactly those cards).",
+                Description = "Cells (every card there), or Cards variables such as game.Played (exactly those cards).",
                 Type = ParameterTypeEnum.Positions,
             },
             new()
@@ -59,7 +59,7 @@ public class TurnCardsAction : IActionHandler
             {
                 Id = (int)P.VisibleTo, Key = "visibleTo", Display = "Visible To Players",
                 Description = "Players who see the cards afterwards (hidden to others): ids, names, me, or a Player " +
-                              "variable such as [Player]. Adds up with Visible To " +
+                              "variable such as game.Player. Adds up with Visible To " +
                               "Teams; both replace Visibility.",
                 Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Players,
                 CannotBeUsedWith = new() { (int)P.Visibility },
@@ -85,7 +85,7 @@ public class TurnCardsAction : IActionHandler
         var visibility = (VisibilityOptionEnum)(RetrievalUtils.GetIntParameterValue(parameters, P.Visibility,
             (int)VisibilityOptionEnum.Visible) ?? (int)VisibilityOptionEnum.Visible);
         if (visibility == VisibilityOptionEnum.Keep) visibility = VisibilityOptionEnum.Cell;
-        // v0.46: ids, names, "me" or worked out ([Player], a table's column), as Set Variable's players
+        // v0.46: ids, names, "me" or worked out (game.Player, a table's column), as Set Variable's players
         var visibleTo = VariableActionParams.PlayerIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo), room, context);
         var visibleToTeams = VariableActionParams.TeamIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams), context);
         var which = RetrievalUtils.GetStringParameterValue(parameters, P.Which);

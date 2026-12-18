@@ -164,7 +164,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Cards up] = Yes"
+              "value": "game.Cards_up = Yes"
             }
           ]
         }
@@ -180,7 +180,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Strength:11] > [Strength:1]"
+                  "value": "cell(11).top.Strength > cell(1).top.Strength"
                 }
               ]
             }
@@ -191,7 +191,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Name:11]} beats {[Name:1]}: Player 1 takes the cards"
+                  "value": "{cell(11).top.Name} beats {cell(1).top.Name}: Player 1 takes the cards"
                 },
                 {
                   "id": 19,
@@ -292,7 +292,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Strength:1] > [Strength:11]"
+                  "value": "cell(1).top.Strength > cell(11).top.Strength"
                 }
               ]
             }
@@ -303,7 +303,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Name:1]} beats {[Name:11]}: Player 2 takes the cards"
+                  "value": "{cell(1).top.Name} beats {cell(11).top.Name}: Player 2 takes the cards"
                 },
                 {
                   "id": 19,
@@ -404,7 +404,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Strength:11] = [Strength:1]"
+                  "value": "cell(11).top.Strength = cell(1).top.Strength"
                 }
               ]
             }
@@ -415,7 +415,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Two {[Rank:11]}s: 3 cards each go face down, then battle again"
+                  "value": "Two {cell(11).top.Rank}s: 3 cards each go face down, then battle again"
                 },
                 {
                   "id": 18,
@@ -592,7 +592,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Cards up] = No and cards(0, 4) = 0 and cards(14, 10) > 0"
+              "value": "game.Cards_up = No and cards(0, 4) = 0 and cards(14, 10) > 0"
             }
           ]
         }
@@ -623,7 +623,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Cards up] = No and cards(14, 10) = 0 and cards(0, 4) > 0"
+              "value": "game.Cards_up = No and cards(14, 10) = 0 and cards(0, 4) > 0"
             }
           ]
         }
@@ -654,7 +654,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Cards up] = No and cards(14,10,0,4) = 0"
+              "value": "game.Cards_up = No and cards(14,10,0,4) = 0"
             }
           ]
         }
@@ -899,7 +899,7 @@
         -1,
         -2
       ],
-      "availableWhen": "[Cards up] = No and cards(14) > 0 and cards(0) > 0",
+      "availableWhen": "game.Cards_up = No and cards(14) > 0 and cards(0) > 0",
       "shownWhen": "",
       "whenUnavailable": 0
     }
@@ -925,7 +925,8 @@
   "variables": [
     {
       "id": 1,
-      "name": "Cards",
+      "name": "Cards_Left",
+      "shownAs": "Cards",
       "type": 0,
       "scope": 1,
       "initialValue": "0",
@@ -940,7 +941,7 @@
     },
     {
       "id": 2,
-      "name": "Cards up",
+      "name": "Cards_up",
       "type": 1,
       "scope": 0,
       "initialValue": "No",
@@ -956,7 +957,7 @@
       "name": "Strength",
       "type": 0,
       "scope": 3,
-      "initialValue": "[Rank]",
+      "initialValue": "this.Rank",
       "options": [],
       "visibility": {
         "audiences": [],
@@ -965,7 +966,7 @@
       },
       "exceptions": [
         {
-          "when": "[Rank] = Ace",
+          "when": "this.Rank = Ace",
           "value": "14"
         }
       ]

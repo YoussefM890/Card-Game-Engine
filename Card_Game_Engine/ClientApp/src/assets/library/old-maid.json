@@ -36,7 +36,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Dealing"
+              "value": "game.Phase = Dealing"
             }
           ]
         }
@@ -47,7 +47,7 @@
           "parameters": [
             {
               "id": 7,
-              "value": "[Hand], [Offer], 9"
+              "value": "tables.Seats.Hand, tables.Seats.Offer, 9"
             },
             {
               "id": 2,
@@ -77,7 +77,7 @@
             },
             {
               "id": 8,
-              "value": "[Hand]"
+              "value": "tables.Seats.Hand"
             },
             {
               "id": 0,
@@ -124,7 +124,7 @@
             },
             {
               "id": 16,
-              "value": "[Player]"
+              "value": "row.Player"
             }
           ],
           "each": "Seats"
@@ -138,7 +138,7 @@
             },
             {
               "id": 9,
-              "value": "[Starter]"
+              "value": "game.Starter"
             }
           ]
         },
@@ -151,7 +151,7 @@
             },
             {
               "id": 9,
-              "value": "[Starter]"
+              "value": "game.Starter"
             }
           ]
         },
@@ -190,7 +190,7 @@
             },
             {
               "id": 18,
-              "value": "Round {[Round]}"
+              "value": "Round {game.Round}"
             },
             {
               "id": 19,
@@ -211,7 +211,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[In play] = Yes and [Held] = 0 and cards([Hand:all], [Offer:all]) > 1"
+              "value": "game.In_play = Yes and row.Held = 0 and cards(tables.Seats.Hand, tables.Seats.Offer) > 1"
             }
           ]
         }
@@ -230,7 +230,7 @@
             },
             {
               "id": 16,
-              "value": "[Player]"
+              "value": "row.Player"
             }
           ]
         },
@@ -239,7 +239,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "[Player] has no cards left: safe this round."
+              "value": "{row.Player} has no cards left: safe this round."
             }
           ]
         }
@@ -254,7 +254,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Get ready and [Ready:Player] = No"
+                  "value": "game.Phase = Get ready and row.Player.Ready = No"
                 }
               ]
             }
@@ -273,7 +273,7 @@
                 },
                 {
                   "id": 10,
-                  "value": "[Player]"
+                  "value": "row.Player"
                 }
               ]
             }
@@ -290,7 +290,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Taker] = [Player] and ([Phase] = Offering or [Phase] = Taking)) or ([Giver] = [Player] and [Phase] = Offering)"
+                  "value": "(game.Taker = row.Player and (game.Phase = Offering or game.Phase = Taking)) or (game.Giver = row.Player and game.Phase = Offering)"
                 }
               ]
             }
@@ -326,7 +326,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[In play] = Yes and cards([Hand], [Offer]) = 1"
+              "value": "game.In_play = Yes and cards(tables.Seats.Hand, tables.Seats.Offer) = 1"
             }
           ]
         }
@@ -356,7 +356,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Held] = 1"
+                  "value": "row.Held = 1"
                 }
               ]
             }
@@ -375,7 +375,7 @@
                 },
                 {
                   "id": 10,
-                  "value": "[Player]"
+                  "value": "row.Player"
                 }
               ]
             },
@@ -388,7 +388,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Player]"
+                  "value": "row.Player"
                 }
               ]
             },
@@ -401,7 +401,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Hand], [Offer]"
+                  "value": "row.Hand, row.Offer"
                 }
               ]
             },
@@ -435,7 +435,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Scored"
+              "value": "game.Phase = Scored"
             }
           ]
         }
@@ -446,7 +446,7 @@
           "parameters": [
             {
               "id": 5,
-              "value": "[Last card]"
+              "value": "game.Last_card"
             }
           ]
         },
@@ -455,7 +455,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Loser]} is left with the Queen and loses a life ({[Lives:Loser]} left)."
+              "value": "{game.Loser} is left with the Queen and loses a life ({game.Loser.Lives} left)."
             },
             {
               "id": 18,
@@ -487,7 +487,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "min([Lives]) = 0"
+                  "value": "min(game.players.Lives) = 0"
                 }
               ]
             }
@@ -511,11 +511,11 @@
               "parameters": [
                 {
                   "id": 18,
-                  "value": "{[Loser]} is the Old Maid!"
+                  "value": "{game.Loser} is the Old Maid!"
                 },
                 {
                   "id": 9,
-                  "value": "{[Loser]} has no lives left. Everyone else wins."
+                  "value": "{game.Loser} has no lives left. Everyone else wins."
                 }
               ]
             }
@@ -532,7 +532,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "min([Lives]) > 0"
+                  "value": "min(game.players.Lives) > 0"
                 }
               ]
             }
@@ -599,7 +599,7 @@
             },
             {
               "id": 10,
-              "value": "[Player]"
+              "value": "row.Player"
             }
           ]
         }
@@ -617,7 +617,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Get ready and sum([Ready]) = players()"
+              "value": "game.Phase = Get ready and sum(game.players.Ready) = players()"
             }
           ]
         }
@@ -668,7 +668,7 @@
           "parameters": [
             {
               "id": 7,
-              "value": "[First], [Second]"
+              "value": "game.First, game.Second"
             },
             {
               "id": 2,
@@ -694,7 +694,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Choose"
+              "value": "game.Phase = Choose"
             }
           ]
         }
@@ -710,7 +710,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Held:Taker] = 0"
+                  "value": "game.Taker.Held = 0"
                 }
               ]
             }
@@ -742,7 +742,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Held:Taker] > 0"
+                  "value": "game.Taker.Held > 0"
                 }
               ]
             }
@@ -757,7 +757,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Taker]"
+                  "value": "game.Taker"
                 }
               ]
             },
@@ -807,7 +807,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Chosen"
+              "value": "game.Phase = Chosen"
             }
           ]
         }
@@ -823,7 +823,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Giver] = [Taker]"
+                  "value": "game.Giver = game.Taker"
                 }
               ]
             }
@@ -834,11 +834,11 @@
               "parameters": [
                 {
                   "id": 7,
-                  "value": "[Offer]"
+                  "value": "tables.Seats.Offer"
                 },
                 {
                   "id": 2,
-                  "value": "[Hand:Taker]"
+                  "value": "game.Taker.Hand"
                 },
                 {
                   "id": 0,
@@ -872,7 +872,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Giver] <> [Taker] and cards([Offer:Giver]) > 0"
+                  "value": "game.Giver <> game.Taker and cards(game.Giver.Offer) > 0"
                 }
               ]
             }
@@ -904,7 +904,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Giver] <> [Taker] and cards([Offer:Giver]) = 0"
+                  "value": "game.Giver <> game.Taker and cards(game.Giver.Offer) = 0"
                 }
               ]
             }
@@ -939,7 +939,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Offering and cards([Hand:Giver]) = 1 and cards([Offer:Giver]) = 0 and cards([Hand], [Offer]) > 1"
+              "value": "game.Phase = Offering and cards(game.Giver.Hand) = 1 and cards(game.Giver.Offer) = 0 and cards(tables.Seats.Hand, tables.Seats.Offer) > 1"
             }
           ]
         }
@@ -950,11 +950,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Hand:Giver]"
+              "value": "game.Giver.Hand"
             },
             {
               "id": 2,
-              "value": "[Offer:Giver]"
+              "value": "game.Giver.Offer"
             },
             {
               "id": 0,
@@ -994,11 +994,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Offered]"
+              "value": "game.Offered"
             },
             {
               "id": 2,
-              "value": "[Offer]"
+              "value": "row.Offer"
             }
           ]
         },
@@ -1029,7 +1029,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Taking and cards([Hand:Giver]) = 0 and cards([Offer:Giver]) > 0 and cards([Hand], [Offer]) > 1"
+              "value": "game.Phase = Taking and cards(game.Giver.Hand) = 0 and cards(game.Giver.Offer) > 0 and cards(tables.Seats.Hand, tables.Seats.Offer) > 1"
             }
           ]
         }
@@ -1049,11 +1049,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Offer:Giver]"
+              "value": "game.Giver.Offer"
             },
             {
               "id": 2,
-              "value": "[Hand:Taker]"
+              "value": "game.Taker.Hand"
             },
             {
               "id": 0,
@@ -1093,11 +1093,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Took]"
+              "value": "game.Took"
             },
             {
               "id": 2,
-              "value": "[Hand]"
+              "value": "row.Hand"
             }
           ]
         },
@@ -1134,11 +1134,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Took]"
+              "value": "game.Took"
             },
             {
               "id": 2,
-              "value": "[Hand]"
+              "value": "row.Hand"
             }
           ]
         },
@@ -1147,11 +1147,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Offer:Giver]"
+              "value": "game.Giver.Offer"
             },
             {
               "id": 2,
-              "value": "[Hand:Giver]"
+              "value": "game.Giver.Hand"
             },
             {
               "id": 0,
@@ -1186,7 +1186,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Advance"
+              "value": "game.Phase = Advance"
             }
           ]
         }
@@ -1202,7 +1202,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Held] = 0"
+                  "value": "row.Held = 0"
                 }
               ]
             }
@@ -1221,7 +1221,7 @@
                 },
                 {
                   "id": 16,
-                  "value": "[Player]"
+                  "value": "row.Player"
                 }
               ]
             }
@@ -1494,9 +1494,9 @@
       "name": "Throw a pair",
       "description": "Click a card, then another of the same rank: the pair goes to the Pairs",
       "visibleTo": [
-        "[Player]"
+        "row.Player"
       ],
-      "availableWhen": "[In play] = Yes",
+      "availableWhen": "game.In_play = Yes",
       "shownWhen": "",
       "whenUnavailable": 0,
       "startsWith": 1,
@@ -1504,18 +1504,18 @@
         {
           "variable": 10,
           "from": [
-            "[Hand]"
+            "row.Hand"
           ],
-          "which": "rank([Hand], [Rank:here]) >= 2",
+          "which": "rank(row.Hand, this.Rank) >= 2",
           "prompt": "Click a card of a pair",
           "glow": false
         },
         {
           "variable": 11,
           "from": [
-            "[Hand]"
+            "row.Hand"
           ],
-          "which": "[Rank:here] = [Rank:First]",
+          "which": "this.Rank = game.First.first.Rank",
           "prompt": "Click a second card of the same rank",
           "glow": false
         }
@@ -1527,10 +1527,10 @@
       "name": "Ready",
       "description": "You have thrown your pairs (you can still throw more later)",
       "visibleTo": [
-        "[Player]"
+        "row.Player"
       ],
       "availableWhen": "",
-      "shownWhen": "[Phase] = Get ready and [Ready:me] = No",
+      "shownWhen": "game.Phase = Get ready and me.Ready = No",
       "whenUnavailable": 1,
       "botsPress": 1,
       "each": "Seats"
@@ -1540,9 +1540,9 @@
       "name": "Offer a card",
       "description": "Double-click a card of your hand to offer it face down",
       "visibleTo": [
-        "[Player]"
+        "row.Player"
       ],
-      "availableWhen": "[Phase] = Offering and [Giver] = me",
+      "availableWhen": "game.Phase = Offering and game.Giver = me",
       "shownWhen": "",
       "whenUnavailable": 0,
       "startsWith": 2,
@@ -1550,7 +1550,7 @@
         {
           "variable": 12,
           "from": [
-            "[Hand]"
+            "row.Hand"
           ],
           "prompt": "Double-click the card you offer"
         }
@@ -1562,9 +1562,9 @@
       "name": "Take the offered card",
       "description": "Double-click the card on offer to take it",
       "visibleTo": [
-        "[Player]"
+        "row.Player"
       ],
-      "availableWhen": "[Phase] = Taking and [Taker] = me",
+      "availableWhen": "game.Phase = Taking and game.Taker = me",
       "shownWhen": "",
       "whenUnavailable": 0,
       "startsWith": 2,
@@ -1572,7 +1572,7 @@
         {
           "variable": 13,
           "from": [
-            "[Offer:Giver]"
+            "game.Giver.Offer"
           ],
           "prompt": "Double-click the offered card to take it"
         }
@@ -1584,9 +1584,9 @@
       "name": "Take from the hand",
       "description": "Double-click any card of the giver's hand instead",
       "visibleTo": [
-        "[Player]"
+        "row.Player"
       ],
-      "availableWhen": "[Phase] = Taking and [Taker] = me and cards([Hand:Giver]) > 0",
+      "availableWhen": "game.Phase = Taking and game.Taker = me and cards(game.Giver.Hand) > 0",
       "shownWhen": "",
       "whenUnavailable": 0,
       "startsWith": 2,
@@ -1594,7 +1594,7 @@
         {
           "variable": 13,
           "from": [
-            "[Hand:Giver]"
+            "game.Giver.Hand"
           ],
           "prompt": "Double-click a card of the giver's hand to take it"
         }
@@ -1734,7 +1734,7 @@
     },
     {
       "id": 5,
-      "name": "Turn order",
+      "name": "Turn_order",
       "type": 4,
       "scope": 0,
       "initialValue": "",
@@ -1792,7 +1792,7 @@
     },
     {
       "id": 9,
-      "name": "In play",
+      "name": "In_play",
       "type": 1,
       "scope": 0,
       "initialValue": "No",
@@ -1870,7 +1870,7 @@
     },
     {
       "id": 15,
-      "name": "Last card",
+      "name": "Last_card",
       "type": 5,
       "scope": 0,
       "initialValue": "",
@@ -1899,43 +1899,43 @@
     {
       "name": "Every card is somewhere (hands, offers, deck, pairs)",
       "kind": 0,
-      "formula": "cards([Hand], [Offer], 29, 9) = 51",
+      "formula": "cards(tables.Seats.Hand, tables.Seats.Offer, 29, 9) = 51",
       "id": 1
     },
     {
       "name": "Each round ends with one card left: the Queen",
       "kind": 0,
-      "formula": "cards([Last card]) = 0 or (cards([Last card]) = 1 and rank([Last card], Queen) = 1)",
+      "formula": "cards(game.Last_card) = 0 or (cards(game.Last_card) = 1 and rank(game.Last_card, Queen) = 1)",
       "id": 2
     },
     {
       "name": "At the end one card is left: the Queen",
       "kind": 3,
-      "formula": "cards([Hand], [Offer]) = 1 and rank([Hand], [Offer], Queen) = 1",
+      "formula": "cards(tables.Seats.Hand, tables.Seats.Offer) = 1 and rank(tables.Seats.Hand, tables.Seats.Offer, Queen) = 1",
       "id": 3
     },
     {
       "name": "Lives never go below 0",
       "kind": 1,
-      "formula": "min([Lives]) < 0",
+      "formula": "min(game.players.Lives) < 0",
       "id": 4
     },
     {
       "name": "The game ends when someone has no lives",
       "kind": 3,
-      "formula": "min([Lives]) = 0",
+      "formula": "min(game.players.Lives) = 0",
       "id": 5
     },
     {
       "name": "Taker and giver both have cards and are not the same",
       "kind": 1,
-      "formula": "([Phase] = Offering or [Phase] = Taking) and ([Held:Taker] = 0 or [Held:Giver] = 0 or [Giver] = [Taker])",
+      "formula": "(game.Phase = Offering or game.Phase = Taking) and (game.Taker.Held = 0 or game.Giver.Held = 0 or game.Giver = game.Taker)",
       "id": 6
     },
     {
       "name": "Only the giver has a card on offer, never more than one",
       "kind": 1,
-      "formula": "[In play] = Yes and cards([Offer]) > 0 and ([Giver] <> [Player] or cards([Offer]) > 1)",
+      "formula": "game.In_play = Yes and cards(row.Offer) > 0 and (game.Giver <> row.Player or cards(row.Offer) > 1)",
       "each": "Seats",
       "id": 7
     }
@@ -2150,7 +2150,7 @@
         {
           "name": "Held",
           "type": "number",
-          "formula": "cards([Hand], [Offer])"
+          "formula": "cards(row.Hand, row.Offer)"
         }
       ],
       "rows": [
@@ -2223,12 +2223,28 @@
             "visibleTo": [
               -3
             ],
-            "label": "Seat 3 hand",
             "unused": false,
+            "label": "Seat 3 hand",
             "mergeTo": 6,
             "layout": "fan",
             "take": "any",
             "reorder": true
+          },
+          "13": {
+            "visibleTo": [
+              -4
+            ],
+            "label": "Seat 4 hand",
+            "mergeTo": 48
+          },
+          "26": {
+            "visibleTo": [
+              -4
+            ],
+            "label": "Seat 4 offer"
+          },
+          "42": {
+            "mergeTo": 47
           },
           "10": {
             "id": 10,
@@ -2250,19 +2266,6 @@
             "visibleToTeams": [],
             "unused": true
           },
-          "13": {
-            "visibleTo": [
-              -4
-            ],
-            "label": "Seat 4 hand",
-            "mergeTo": 48
-          },
-          "26": {
-            "visibleTo": [
-              -4
-            ],
-            "label": "Seat 4 offer"
-          },
           "37": {
             "id": 37,
             "visibility": 3,
@@ -2283,15 +2286,12 @@
             "visibleTo": [],
             "visibleToTeams": [],
             "unused": true
-          },
-          "42": {
-            "mergeTo": 47
           }
         },
         "tables": [
           {
             "id": 1,
-            "was": "541495c2",
+            "was": "bcf49a96",
             "rows": [
               {
                 "id": 3,

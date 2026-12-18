@@ -35,7 +35,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Dealing"
+              "value": "game.Phase = Dealing"
             }
           ]
         }
@@ -115,7 +115,7 @@
             },
             {
               "id": 9,
-              "value": "total([Card Value], 7) + 10 * (rank(7, Ace) > 0 and total([Card Value], 7) <= 11)"
+              "value": "total(c => c.Card_Value, 7) + 10 * (rank(7, Ace) > 0 and total(c => c.Card_Value, 7) <= 11)"
             }
           ]
         },
@@ -167,7 +167,7 @@
             },
             {
               "id": 9,
-              "value": "total([Card Value], 7) + 10 * (rank(7, Ace) > 0 and total([Card Value], 7) <= 11)"
+              "value": "total(c => c.Card_Value, 7) + 10 * (rank(7, Ace) > 0 and total(c => c.Card_Value, 7) <= 11)"
             }
           ]
         }
@@ -183,7 +183,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Playing and [Your total] > 21"
+              "value": "game.Phase = Playing and game.Your_total > 21"
             }
           ]
         }
@@ -211,7 +211,7 @@
             },
             {
               "id": 9,
-              "value": "You went over 21 with {[Your total]}. The dealer wins."
+              "value": "You went over 21 with {game.Your_total}. The dealer wins."
             }
           ]
         }
@@ -258,7 +258,7 @@
             },
             {
               "id": 9,
-              "value": "total([Card Value], 1) + 10 * (rank(1, Ace) > 0 and total([Card Value], 1) <= 11)"
+              "value": "total(c => c.Card_Value, 1) + 10 * (rank(1, Ace) > 0 and total(c => c.Card_Value, 1) <= 11)"
             }
           ]
         },
@@ -287,7 +287,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Dealer turn"
+              "value": "game.Phase = Dealer turn"
             }
           ]
         }
@@ -303,7 +303,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Dealer total] < 17"
+                  "value": "game.Dealer_total < 17"
                 }
               ]
             }
@@ -335,7 +335,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "total([Card Value], 1) + 10 * (rank(1, Ace) > 0 and total([Card Value], 1) <= 11)"
+                  "value": "total(c => c.Card_Value, 1) + 10 * (rank(1, Ace) > 0 and total(c => c.Card_Value, 1) <= 11)"
                 }
               ]
             },
@@ -364,7 +364,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Dealer total] >= 17"
+                  "value": "game.Dealer_total >= 17"
                 }
               ]
             }
@@ -397,7 +397,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Dealer draws"
+              "value": "game.Phase = Dealer draws"
             }
           ]
         }
@@ -428,7 +428,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Settle"
+              "value": "game.Phase = Settle"
             }
           ]
         }
@@ -449,7 +449,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Dealer total] > 21"
+                  "value": "game.Dealer_total > 21"
                 }
               ]
             }
@@ -464,7 +464,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "The dealer went over with {[Dealer total]}. Your total: {[Your total]}."
+                  "value": "The dealer went over with {game.Dealer_total}. Your total: {game.Your_total}."
                 }
               ]
             }
@@ -480,7 +480,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Dealer total] <= 21 and [Your total] > [Dealer total]"
+                  "value": "game.Dealer_total <= 21 and game.Your_total > game.Dealer_total"
                 }
               ]
             }
@@ -495,7 +495,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "Your {[Your total]} beats the dealer's {[Dealer total]}."
+                  "value": "Your {game.Your_total} beats the dealer's {game.Dealer_total}."
                 }
               ]
             }
@@ -511,7 +511,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Dealer total] <= 21 and [Dealer total] > [Your total]"
+                  "value": "game.Dealer_total <= 21 and game.Dealer_total > game.Your_total"
                 }
               ]
             }
@@ -526,7 +526,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "The dealer's {[Dealer total]} beats your {[Your total]}."
+                  "value": "The dealer's {game.Dealer_total} beats your {game.Your_total}."
                 }
               ]
             }
@@ -542,7 +542,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Dealer total] = [Your total]"
+                  "value": "game.Dealer_total = game.Your_total"
                 }
               ]
             }
@@ -557,7 +557,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "Both have {[Your total]}. Nobody wins."
+                  "value": "Both have {game.Your_total}. Nobody wins."
                 }
               ]
             }
@@ -788,7 +788,7 @@
       "visibleTo": [
         -1
       ],
-      "availableWhen": "[Phase] = Playing",
+      "availableWhen": "game.Phase = Playing",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -799,7 +799,7 @@
       "visibleTo": [
         -1
       ],
-      "availableWhen": "[Phase] = Playing",
+      "availableWhen": "game.Phase = Playing",
       "shownWhen": "",
       "whenUnavailable": 0
     }
@@ -863,7 +863,7 @@
     },
     {
       "id": 2,
-      "name": "Your total",
+      "name": "Your_total",
       "type": 0,
       "scope": 0,
       "initialValue": "0",
@@ -878,7 +878,7 @@
     },
     {
       "id": 3,
-      "name": "Dealer total",
+      "name": "Dealer_total",
       "type": 0,
       "scope": 0,
       "initialValue": "0",
@@ -891,10 +891,10 @@
     },
     {
       "id": 4,
-      "name": "Card Value",
+      "name": "Card_Value",
       "type": 0,
       "scope": 3,
-      "initialValue": "[Rank]",
+      "initialValue": "this.Rank",
       "options": [],
       "visibility": {
         "audiences": [],
@@ -903,7 +903,7 @@
       },
       "exceptions": [
         {
-          "when": "[Rank] = Jack or [Rank] = Queen or [Rank] = King",
+          "when": "this.Rank = Jack or this.Rank = Queen or this.Rank = King",
           "value": "10"
         }
       ]
@@ -926,12 +926,12 @@
     {
       "name": "The dealer stands on 17 or more",
       "kind": 1,
-      "formula": "[Phase] = Settle and [Dealer total] < 17"
+      "formula": "game.Phase = Settle and game.Dealer_total < 17"
     },
     {
       "name": "A hand over 21 never stays in play",
       "kind": 1,
-      "formula": "[Phase] = Dealer turn and [Your total] > 21"
+      "formula": "game.Phase = Dealer turn and game.Your_total > 21"
     }
   ],
   "grid": {

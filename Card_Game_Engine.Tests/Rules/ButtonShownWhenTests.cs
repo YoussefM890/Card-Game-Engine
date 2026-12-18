@@ -15,8 +15,8 @@ public class ButtonShownWhenTests
              "options": [{"id": 1, "name": "Bidding"}, {"id": 2, "name": "Playing"}]},
             {"id": 2, "name": "Turn", "type": 3, "scope": 0, "initialValue": "-1"}
           ],
-          "manualTriggers": [{"id": -1, "name": "Bid 15", "visibleTo": [-1, -2], "shownWhen": "[Phase] = Bidding",
-                              "availableWhen": "[Turn] = me", "whenUnavailable": 0}],
+          "manualTriggers": [{"id": -1, "name": "Bid 15", "visibleTo": [-1, -2], "shownWhen": "game.Phase = Bidding",
+                              "availableWhen": "game.Turn = me", "whenUnavailable": 0}],
           "rules": []
         }
         """);

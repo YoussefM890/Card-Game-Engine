@@ -5,8 +5,8 @@ using Card_Game_Engine.Models.Global.Classes;
 namespace Card_Game_Engine.Engine.Picks;
 
 /// <summary>
-/// A rule action's cells setting that isn't just numbers (v0.38): a Cards or Cell variable ("[Taken]",
-/// "[Played], [Taken]", "[Pile]"), "from([Played])" or any formula that gives a cell. Worked out when the action runs.
+/// A rule action's cells setting that isn't just numbers (v0.38): a Cards or Cell variable ("game.Taken",
+/// "game.Played, game.Taken", "game.Pile"), "from(game.Played)" or any formula that gives a cell. Worked out when the action runs.
 /// </summary>
 public static class PickCells
 {
@@ -27,13 +27,13 @@ public static class PickCells
         var (numbers, cards) = Mixed(text, formulas, label, nothingYet);
         if (cards.Count > 0)
             throw new ArgumentException($"{label} \"{text}\" gives cards, and this setting takes cells. For the cell a card " +
-                                        "lies in write .cell after it (e.g. [Taken].first.cell).");
+                                        "lies in write .cell after it (e.g. game.Taken.first.cell).");
         return numbers;
     }
 
     /// <summary>
     /// The setting's parts: numbers (cells, and the numbers of Cards variables) and, since v0.47, cards a formula
-    /// answers with ([Hand:me].cards.where(c => c.rank = Joker), a function giving a list of card), in order.
+    /// answers with (me.Hand.cards.where(c => c.rank = Joker), a function giving a list of card), in order.
     /// </summary>
     public static (List<int> Numbers, List<Card> Cards) Mixed(string? text, ExpressionContext formulas, string label,
         bool nothingYet = false)
@@ -50,7 +50,7 @@ public static class PickCells
 
             try
             {
-                // A table's column gives every row's cell ([Hand]); anything else its one value
+                // A list gives each of its cells (tables.Seats.Hand); anything else its one value
                 foreach (var value in Expression.EvaluateMany(part, formulas)) Add(value);
             }
             catch (NothingYetException) when (nothingYet)
@@ -83,7 +83,7 @@ public static class PickCells
 
     /// <summary>
     /// A setting that takes cells only (Shuffle Deck, Sort Cards): cell numbers, a Cell variable or
-    /// from([Played]). A Cards variable is refused with a readable message.
+    /// from(game.Played). A Cards variable is refused with a readable message.
     /// </summary>
     public static List<int> Cells(string? text, ExpressionContext formulas, string label, bool nothingYet = false)
     {
@@ -93,9 +93,9 @@ public static class PickCells
         return numbers;
     }
 
-    /// <summary>"For the cell ... write from([Played])", naming the Cards variable that was given.</summary>
+    /// <summary>"For the cell ... write from(game.Played)", naming the Cards variable that was given.</summary>
     public static string CellHint(ExpressionContext formulas, int cardsNumber) =>
-        $"For the cell a card was picked from write from([{CardLists.VariableOf(formulas.Room, cardsNumber)?.Name ?? "Cards variable"}]).";
+        $"For the cell a card was picked from write from(game.{CardLists.VariableOf(formulas.Room, cardsNumber)?.Name.Trim() ?? "Cards_variable"}).";
 
     /// <summary>
     /// The cards a setting names, each with the cell to remember for it: the cards lying in a cell now (that cell),

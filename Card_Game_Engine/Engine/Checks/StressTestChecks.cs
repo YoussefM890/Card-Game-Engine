@@ -34,13 +34,21 @@ internal static class StressTestChecks
         string Name(int player) => players.FirstOrDefault(p => p.Id == player)?.Role ?? player.ToString();
 
         var permissions = game.Permissions?.Entries ?? new();
+        // A line written for each row of a table is one line, as the builder numbers it (v0.50)
+        int LineNo(int index)
+        {
+            var line = 0;
+            for (var i = 0; i <= index; i++)
+                if (i == 0 || string.IsNullOrEmpty(permissions[i].Family) || permissions[i].Family != permissions[i - 1].Family) line++;
+            return line;
+        }
         for (var i = 0; i < permissions.Count; i++)
         {
             var entry = permissions[i];
             if (entry.Effect != PermissionEffectEnum.Allow || !entry.Covers(PermissionDirectionEnum.TakeFrom)) continue;
             var label = string.IsNullOrWhiteSpace(entry.Description)
-                ? $"Move permission {i + 1}"
-                : $"Move permission {i + 1} ({entry.Description})";
+                ? $"Move permission {LineNo(i)}"
+                : $"Move permission {LineNo(i)} ({entry.Description})";
             var privateCells = entry.Cells.Where(c => Owners(c).Count > 0).ToList();
             if (privateCells.Count == 0) continue;
 
@@ -69,8 +77,8 @@ internal static class StressTestChecks
             if (entry.Effect != PermissionEffectEnum.Allow || !entry.Covers(PermissionDirectionEnum.DropOnto) ||
                 entry.ForEveryone) continue;
             var label = string.IsNullOrWhiteSpace(entry.Description)
-                ? $"Move permission {i + 1}"
-                : $"Move permission {i + 1} ({entry.Description})";
+                ? $"Move permission {LineNo(i)}"
+                : $"Move permission {LineNo(i)} ({entry.Description})";
             var foreign = players.Where(p => entry.IsAbout(p.Id, TeamOf(p.Id)))
                 .SelectMany(p => entry.Cells.Where(c => Owners(c) is { Count: > 0 } o && !o.Contains(p.Id))
                     .Select(c => (Player: p.Id, Cell: c)))
@@ -158,7 +166,7 @@ internal static class StressTestChecks
             }
         }
 
-        // [Var] in a message is shown as written; {[Var]} shows its value
+        // game.Score in a message is shown as written; {game.Score} shows its value
         var variableNames = (game.Variables ?? new()).Select(v => v.Name.ToLowerInvariant()).ToHashSet();
         var messageTexts = rules.SelectMany(r => (r.Actions ?? new())
                 .Where(a => a.Id is (int)ActionEnum.ShowMessage or (int)ActionEnum.EndGame)
@@ -168,7 +176,7 @@ internal static class StressTestChecks
             .ToList();
         var bareRefs = messageTexts
             .Select(m => (m.Rule, Match: System.Text.RegularExpressions.Regex
-                .Matches(System.Text.RegularExpressions.Regex.Replace(m.Text, @"\{[^}]*\}", ""), @"\[([^\]:]+)(:[^\]]*)?\]")
+                .Matches(System.Text.RegularExpressions.Regex.Replace(m.Text, @"\{[^}]*\}", ""), @"\b(?:game|me|owner|this)\.([\p{L}_][\p{L}\p{N}_]*)")
                 .FirstOrDefault(x => variableNames.Contains(x.Groups[1].Value.Trim().ToLowerInvariant()))))
             .Where(m => m.Match != null)
             .ToList();
@@ -176,10 +184,17 @@ internal static class StressTestChecks
         {
             var first = bareRefs[0];
             checks.Add(new(CheckSeverityEnum.Warning,
-                $"{(bareRefs.Count == 1 ? "A message" : $"{bareRefs.Count} messages")} show variables as plain text, " +
+                $"{(bareRefs.Count == 1 ? "A message shows" : $"{bareRefs.Count} messages show")} variables as plain text, " +
                 $"like \"{first.Match!.Value}\" in rule \"{first.Rule}\". Put each in braces, {{{first.Match.Value}}}, " +
                 "to show its value."));
         }
+
+        // v0.50: a { never closed: the rest of the message would show as written, its formula never read
+        var unclosed = messageTexts.FirstOrDefault(m => m.Text.LastIndexOf('{') > m.Text.LastIndexOf('}'));
+        if (unclosed.Text != null)
+            checks.Add(new(CheckSeverityEnum.Warning,
+                $"A message in rule \"{unclosed.Rule}\" has a {{ with no }} after it (\"{unclosed.Text}\"): close it, as in {{game.Score}}, " +
+                "to show the value."));
 
         // Too much on show
         var shown = (game.Variables ?? new()).Count(v => v.Scope != VariableScopeEnum.Card &&

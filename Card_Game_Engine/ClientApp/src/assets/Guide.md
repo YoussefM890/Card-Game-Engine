@@ -166,7 +166,7 @@ A cell's number is its place on the board, and rules, buttons, permissions and t
 - **An empty or unused square**: the cell moves there. The square it left becomes Not used.
 - **A square that holds a cell**: choose `Swap them` (the two change places), `Use ... instead` (the first cell takes the place and the name of the second: what named the second now means the first, and the second's settings go) or `Cancel`.
 - **Width and Height** work the same way: every cell keeps its row and column, and what names it follows. A size that would drop a cell a rule still names is refused, with the places that name it.
-- Now and then a formula works a cell number out (`10 + [Seat]`) or compares cells by order (`here < 12`). Those are listed under "Check these yourself" after the move.
+- Now and then a formula works a cell number out (`10 + game.Seat`) or compares cells by order (`here < 12`). Those are listed under "Check these yourself" after the move.
 - **In a game with variants**: a move made in `The game` is also made in every variant that uses the game's own board. A variant with a board of its own (another size, cells in other places) keeps its board exactly as it was. Either way no variant is left naming an old cell number.
 
 #### Hands and Piles: Merge Cells and Card Layouts
@@ -230,31 +230,31 @@ A card's picture has nothing to do with its values. Standard cards (Ace to King,
 
 **What a card has**
 
-Every card has a value for each card variable. Rules read them as `[Rank:here]`, `[Suit:16]` or `total([Points], 17)`.
+Every card has a value for each card variable. Rules read them as `this.Rank`, `cell(16).top.Suit` or `cell(17).cards.sum(c => c.Points)`.
 
 - **Rank, Suit and Color** come with every game. Rename them (`Rank` → `Number`, `Suit` → `Colour`), change their choices (add `Skip` or `Crimson`, rename, reorder, remove), or switch one off. Each Rank choice counts as a number in formulas and when sorting: make the Ace count 14 by changing its number. Removing a choice removes the cards that have it (you are asked first). The ↺ button ("Back to the standard Rank") undoes your changes.
 - **Color** is Red for Hearts and Diamonds, Black for Clubs and Spades. `Change how it's worked out` turns that into a value and exceptions you can edit.
-- **Your own card variables**: `Add a card variable` for anything else a card has, e.g. Blackjack points or Hearts penalties. It is a Number, a Yes / No or a Choice. Its value is a value or a formula about the card (`min([Rank], 10)`); add **Exceptions** to give some cards another value ("Cards where [Rank] = Ace get 14"), the first one that matches wins. A card variable can use other card variables (`[Points] * 2`), as long as they don't use each other in a loop.
+- **Your own card variables**: `Add a card variable` for anything else a card has, e.g. Blackjack points or Hearts penalties. It is a Number, a Yes / No or a Choice. Its value is a value or a formula about the card (`min(this.Rank, 10)`); add **Exceptions** to give some cards another value ("Cards where this.Rank = Ace get 14"), the first one that matches wins. A card variable can use other card variables (`this.Points * 2`), as long as they don't use each other in a loop.
 - **Card values** (the table at the bottom) lists every card with each card variable's value. Type in a box to give that one card its own value: it is pinned (📌) and the formula no longer changes it, so even two copies of the same card can differ. Clear the box, or click the pin, to let the formula decide again.
 - **Players can see it**: when ticked, players read the value by pointing at a face-up card. In a game that changed Rank, Suit or Color, those show too.
 
-Card values never change during the game. The sample game **Chkobba** (Import page, v0.37) uses the ready-made 40 cards and gives Rank its own numbers on the Deck page (Queen counts 8, Jack 9, King 10), so its formulas read `[Rank]`; it is played with the Chkobba cards, pictures that come with the app. The sample game **Mau** (Import page, v0.36) is played with cards of its own: four colours, numbers, Skip, Turn Around, Draw Two and Wild cards, each with its own picture.
+Card values never change during the game. The sample game **Chkobba** (Import page, v0.37) uses the ready-made 40 cards and gives Rank its own numbers on the Deck page (Queen counts 8, Jack 9, King 10), so its formulas read `this.Rank`; it is played with the Chkobba cards, pictures that come with the app. The sample game **Mau** (Import page, v0.36) is played with cards of its own: four colours, numbers, Skip, Turn Around, Draw Two and Wild cards, each with its own picture.
 
 ### Move Permissions
 
 Turn on **Move Permissions** on the `Features` page, then click `Move permissions` in the builder menu to decide who may move cards by hand. Buttons and rules can always move cards. Click `Apply` to keep the changes.
 
 1. **Default**: choose what happens when no line matches a move: `Allow every move` or `Deny every move`.
-2. **Lines**: click `Add Line`. Each line reads as a sentence, e.g. "Deny Bob taking from Hand B when [Current] <> me":
+2. **Lines**: click `Add Line`. Each line reads as a sentence, e.g. "Deny Bob taking from Hand B when game.Current <> me":
     - **Effect**: Allow or Deny.
     - **Players / Teams**: who the line is about (nobody picked = everyone).
     - **Moving**: taking a card from the cells, putting a card onto them, or both.
     - **Cells**: click the button to pick cells on the board (none picked = every cell).
-    - **Only when** (optional): a formula; `me` is the player moving and `here` is the card being taken from the cell (the top card, or the card picked where players may take any card) or, for a cell cards are dropped on, its top card, so one line can cover a whole hand and still judge each card: `[Suit:here] = [Lead Suit]` (follow suit), `cards(here) = 0` (only empty cells).
+    - **Only when** (optional): a formula; `me` is the player moving, `here` the cell, and `this` the card being taken from the cell (the top card, or the card picked where players may take any card) or, for a cell cards are dropped on, its top card, so one line can cover a whole hand and still judge each card: `this.Suit = game.Lead_Suit` (follow suit), `cards(here) = 0` (only empty cells).
     - **Visibility choices** (Allow lines that cover putting cards down): the visibility options a player gets there. Only `Cell` means no choice is asked: the card takes the cell's visibility.
 3. **Order matters**: when several lines match a move, the **lowest** one wins. Drag lines to reorder them.
 
-**Turns come from permissions**: a player whose moves are all denied is waiting. For example, start from `Deny every move` and allow each player to take from their hand and put onto the table only when `[Current] = me`; your rules decide when the turn passes (e.g. an "End turn" button).
+**Turns come from permissions**: a player whose moves are all denied is waiting. For example, start from `Deny every move` and allow each player to take from their hand and put onto the table only when `game.Current = me`; your rules decide when the turn passes (e.g. an "End turn" button).
 
 When this feature is on, spectators can't move cards.
 
@@ -262,7 +262,8 @@ When this feature is on, spectators can't move cards.
 
 Turn on **Variables** on the `Features` page, then click `Variables` in the builder menu to define values your rules can change and react to: rounds, phases, whose turn it is, bids, scores. Click `Apply` to keep the changes.
 
-- **Name**: what players see and what formulas use, e.g. `[Round]`.
+- **Name**: the one word formulas use, e.g. `Round` (written `game.Round`). Letters, digits and `_` only: a space you type becomes `_`.
+- **Shown as** (optional): what players see. Empty: the name with `_` shown as spaces (`Lead_Suit` is seen as "Lead Suit").
 - **Type**: Number, Yes / No, Choice (an ordered list such as Deal, Bid, Play; drag to reorder), Player, Player list (e.g. a turn order), Cards or Cell.
     - **Cards**: a list of cards, in order. Each card remembers the cell it was taken from. It starts empty. Player actions fill it with the cards a player picks, and **Set Variable** can keep cards in it for later.
     - **Cell**: one cell of the board, or none. It can have a starting cell.
@@ -282,23 +283,22 @@ A table ties things together, so a rule can be written once for all of them. The
 
 - **Add one**: `New table`, then `Seats: a row per player` (a first table made from the game's players) or `An empty table`.
 - **Columns**: each has a name and a type: Number, Yes / No, Text, Player, Players, Team, Cell, Cells, or one of a Choice variable's choices (or a card's Rank or Suit).
-- **Cells**: a cell holds a fixed value picked from what the game has (a player, a team, a cell of the board), a variable in brackets (`[Turn]`), or a formula. Rules never write into a table: to change what a cell says, point it at a variable and let a rule change the variable.
-- **A column worked out by a formula**: write the formula once on the column and every row gets it, e.g. a Power of `[Rank:Spot] + 20 * ([Suit:Spot] = [Lead Suit])`, where `[Spot]` is the row's own Spot. A row may still hold a value of its own.
-- **Rows are found by this column** (a tick on one column, e.g. Player): the table's key. Then `[Hand:me]` is the hand of the row whose player is me.
+- **Cells**: a cell holds a fixed value picked from what the game has (a player, a team, a cell of the board), a variable (`game.Turn`), or a formula. Rules never write into a table: to change what a cell says, point it at a variable and let a rule change the variable.
+- **A column worked out by a formula**: write the formula once on the column and every row gets it, e.g. a Power of `row.Spot.top.Rank + 20 * (row.Spot.top.Suit = game.Lead_Suit)`, where `row.Spot` is the row's own Spot. A row may still hold a value of its own.
+- **Rows are found by this column** (a tick on one column, e.g. Player): the table's key. Then `me.Hand` is the hand of the row whose player is me.
 - On a desktop a table is a grid (with a full screen button); on a phone each row is a card.
 
-**For each row of** (on a rule, an inner rule, a step, a player action, a permission line and a test): pick a table and the part is written once and runs once for every row. Inside it a column's name in brackets stands for that row's own: "When a card is moved from `[Hand]` to `[Spot]`" is one rule for every seat, and one permission line "Allow `[Player]` taking from `[Hand]`" covers every hand. A button made for each row of a table of bids becomes one button per bid ("Bid `[Tricks]`"). With `Finish first` on, the rows that fire together run as one group.
+**For each row of** (on a rule, an inner rule, a step, a player action, a permission line and a test): pick a table and the part is written once and runs once for every row. Inside it `row.` before a column's name stands for that row's own: "When a card is moved from `row.Hand` to `row.Spot`" is one rule for every seat, and one permission line "Allow `row.Player` taking from `row.Hand`" covers every hand. A button made for each row of a table of bids becomes one button per bid ("Bid `row.Tricks`"). With `Finish first` on, the rows that fire together run as one group.
 
 **Reading a table in a formula**:
 
-- `[Hand:me]`, `[Hand:South]`, `[Hand:Turn]`: the row found by the table's key (a player, a Player variable).
-- `[Hand:#2]`: the second row.
-- `[Hand]` where a list goes, and `[Hand:all]` anywhere: every row's, e.g. `cards([Hand])`, `max([Power:all])`, Move Cards from `[Spot:all]`.
-- `[Hand:+1]` inside a part written for each row: the next row's, going round.
-- `[Rank:Spot]`, `[Score:Player]`: a card or player variable of what the row's cell names.
-- `[Seats.Hand]`: with the table's name, when two tables have a column of the same name.
+- `me.Hand`, `South.Hand`, `game.Turn.Hand`: the row found by the table's key (a player, a Player variable).
+- `tables.Seats.at(1).Hand`: the second row (rows count from 0, so `at(0)` is the first).
+- `tables.Seats.Hand`: every row's, anywhere a list goes, e.g. `cards(tables.Seats.Hand)`, `max(tables.Seats.Power)`, Move Cards from `tables.Seats.Spot`.
+- `row.next.Hand` inside a part written for each row: the next row's, going round (`row.previous`, `row.next(2)`).
+- `row.Spot.top.Rank`, `row.Player.Score`: a card or player variable of what the row's cell or player names.
 
-Lists can be worked out too: a permission line's players, teams and cells, where a player action picks from and who sees a button may hold `[Hand:me]` or `[Dealer]` beside fixed entries, and **Card Moved** takes several cells or a formula in From and To.
+Lists can be worked out too: a permission line's players, teams and cells, where a player action picks from and who sees a button may hold `me.Hand` or `game.Dealer` beside fixed entries, and **Card Moved** takes several cells or a formula in From and To.
 
 `players()` and `teams()` give how many players and sides the game has, in any formula; a choice of a Choice variable may count as a formula such as `100 / players()` instead of a fixed number.
 
@@ -306,15 +306,38 @@ The sample game **Old Maid with offers** (Import page, v0.46) is the Library's n
 
 ### Formulas: Dots, Lists and Your Own Functions
 
-Since v0.47 a formula reads like a sentence: your variables are in brackets, and everything else comes after a dot.
+A formula reads like a sentence, one step at a time, and **what comes before the dot says whose it is**.
 
-- **What comes after a dot**: a cell has `.cards`; a card has `.rank`, `.suit`, `.color`, `.name` and your card variables (`.Points`); a player has its variables (`me.Score`) and its table columns (`me.Hand`). `cell(12).cards.first.suit` is the suit of the top card of cell 12, `[Hand:me].cards.count` how many cards are in your hand.
+**How to write a name**
+
+| You want | Write |
+|---|---|
+| a game variable | `game.Round` |
+| your own (the player acting or looking) | `me.Score` |
+| one player's or side's | `North.Score`, `game.Turn.Score` |
+| every player's | `game.players.Score` (e.g. `max(game.players.Score)`) |
+| the card being asked about | `this.Rank` |
+| the top card of a cell | `cell(17).top.Points` |
+| a picked card | `game.Played.first.Rank` |
+| a table's column, in a part for each row | `row.Hand` (`row.next.Hand`: the next row) |
+| a table's row by its place | `tables.Seats.at(0).Hand` (counted from 0) |
+| every row's | `tables.Seats.Hand` |
+| a value in a message | `{me.Score}` |
+
+A plain word is a value: a choice, a player, a side, `yes` or `no` (`game.Phase = Bidding`).
+
+**Names.** A name is one word of letters, digits and `_` (a space typed in a name field becomes `_`: `Lead_Suit`). It can't be one of the words formulas use: `game`, `me`, `this`, `row`, `tables`, `owner`, `here`, `and`, `or`, `not`, `true`, `false`, `yes`, `no`, `top`. A player's, side's or card's variable, or a column, can't be a list word either (`count`, `first`, `last`...). **Shown as** (optional, on the Variables and Deck pages) is what players see; empty, it is the name with `_` shown as spaces.
+
+**Typing a formula.** As you type, a list under the field offers what fits: after `game.` the game's variables, after `me.` a player's, after `this.` a card's, each with a note. **Tab** or **Enter** takes the one you are on, the arrows move, **Esc** closes the list, and the rest of the first one shows in grey.
+
+Games written with `[ ]` before v0.50 are refused: Checks shows one error that says how to write names now.
+
+- **What comes after a dot**: a cell has `.cards` and `.top`; a card has `.rank`, `.suit`, `.color`, `.name` and your card variables (`.Points`); a player has its variables (`me.Score`) and its table columns (`me.Hand`). `cell(12).top.suit` is the suit of the top card of cell 12, `me.Hand.cards.count` how many cards are in your hand.
 - **Lists**: every list (cards, players, cells) has the same words: `count`, `first`, `last`, `at(2)` (`at(0)` is the first, `at(-1)` the last), `has`, `sum`, `max`, `min`, `sort`, `reverse`, `take`, `skip`, `distinct`, `plus`, `without`. A list holds one kind of thing.
-- **Asking about each item**: give the item a name and say what to ask, e.g. `[Hand:me].cards.count(c => c.suit = Hearts)` (how many hearts), `.where(c => c.rank > 10)`, `.any(...)`, `.all(...)`, `.map(c => c.rank)`, `.sort(c => c.rank)`.
-- **`this`** is the card a condition is about: the card being moved in a permission's Only when (`this.suit = [Lead Suit]`, follow suit), each card in Move Cards' Which Cards and in Sort Cards' Sort By.
-- Formulas written before v0.47 (`cards(8)`, `[Rank:12]`, `total(...)`) still work as they did.
+- **Asking about each item**: give the item a name and say what to ask, e.g. `me.Hand.cards.count(c => c.suit = Hearts)` (how many hearts), `.where(c => c.rank > 10)`, `.any(...)`, `.all(...)`, `.map(c => c.rank)`, `.sort(c => c.rank)`.
+- **`this`** is the card a condition is about: the card being moved in a permission's Only when (`this.suit = game.Lead_Suit`, follow suit), each card in Move Cards' Which Cards and in Sort Cards' Sort By.
 
-**Your own functions** (`Functions` in the builder menu, with **Variables**): a question you ask in several places, written once and asked by its name in any formula, like `max()`: `isSet([Hand:me].cards)`. Each function has:
+**Your own functions** (`Functions` in the builder menu, with **Variables**): a question you ask in several places, written once and asked by its name in any formula, like `max()`: `isSet(me.Hand.cards)`. Each function has:
 
 - a **name** (one word) and what it answers, in plain words;
 - **inputs**, each with a name and a type (Number, Yes / No, Text, Player, Team, Cell, Card, a choice, or a list of any of them);
@@ -336,16 +359,16 @@ Every named thing of the game (a variable and its choices, a function, a table a
 - **Removing** something that is used asks first and lists the places that use it.
 - **Renaming** a variable, choice, function, table, column, player or side renames it in every formula and every variant. A word that may mean something else too (a choice `None` that is also a card Color) is renamed and listed as "to look at".
 - **Duplicate** (Variables and Functions): the copy (`Bid 2`) is used nowhere yet.
-- **One name, one thing**: a variable (of the game, a player, a side or the cards), a table, a column and a function never share a name, ignoring case and spaces, so a formula always means one thing. A name already taken is refused where you type it, saying what has it ("The player variable Score already has this name"), and Checks finds it in imported or AI-made games. Two tables may each have a column of one name (`[Seats.Team]`, `[Sides.Team]` say which), and choices may repeat across choice variables. A column may also have the name of a card's variable, because each is written so it says whose it is: `this.Side` for the card's, `[Seats.Side:me]` for the column's, or `[Seats.Side]` in a rule for each row of Seats. Then `[Side]` alone means neither: it shows without a colour, underlined, Go to offers both, Checks lists every place, and the game won't start until each says which. A player's or a side's variable may share a column's name only in a table without a key, since a keyed table's column is also read `[Score:me]`. A game variable is written `[Phase]` and nothing else, so no column may take its name. A name after a dot is read only after a card, a player, a side or a list (`this.Side`, `me.Score`): `row.Side` or `Seats.Side` is an error in Checks, as is anything after a plain word.
+- **One name, one thing**: a variable (of the game, a player, a side or the cards), a table, a column and a function never share a name, ignoring case, so a formula always means one thing. A name already taken is refused where you type it, saying what has it ("The player variable Score already has this name"), and Checks finds it in imported or AI-made games. Two tables may each have a column of one name (`tables.Seats.Team`, `tables.Sides.Team` say which), and choices may repeat across choice variables. A column may also have the name of a card's variable, because each is written so it says whose it is: `this.Side` for the card's, `me.Side` or `row.Side` for the column's. A game variable is written `game.Phase` and nothing else, so no column may take its name.
 
 The sample game **Spades: where is each name used?** (Import page, v0.48) has names used in many places to try this on.
 
 ### Make a Missing Name Where You Type It
 
-Write a formula with a name the game doesn't have yet (`[Bonus:me] > 2`): the name gets a dotted line and a short bar above the box says **Bonus is not in this game**, with what you can do:
+Write a formula with a name the game doesn't have yet (`me.Bonus > 2`): the name gets a dotted line and a short bar above the box says **Bonus is not in this game**, with what you can do:
 
 - **Did you mean ...?** when a name of the game is close (`Biding` → `Bidding`): it fixes the word.
-- **Create...** makes it right there in a small form, filled in from how you wrote it (`[Bonus:me] > 2` is a number each player has, starting at 0). Change what you like and press Create. A value in a table's row (`Create column of Seats...`) is offered too when it fits.
+- **Create...** makes it right there in a small form, filled in from how you wrote it (`me.Bonus > 2` is a number each player has, starting at 0). Change what you like and press Create. A value in a table's row (`Create column of Seats...`) is offered too when it fits.
 - **On its page** opens the page that makes it (Variables, Tables, Functions, Player actions) with it already added, and a **Back to Rule 6** button that brings you back to the same place in the box.
 - **Create automatically** appears when the guess is sure: it makes the thing at once and marks it **made for you**. Checks lists each thing made for you until you look at it: **It's right** (or **Approve all**) on the Checks page, or change it on its page.
 - **Undo** takes back what the bar just made or changed, while you are still in the box. × or Esc hides the bar for that name.
@@ -363,7 +386,7 @@ Click the check pill in the top bar (`All good` or `N checks to look at`) to che
     - an action that starts with a click or double click but asks for no cards, or whose first pick is a cell
     - a pick without a Cards or Cell variable, or two picks of one action with the same variable
     - a pick whose cells are outside the board, whose At least / At most can't be met, or whose formulas are wrong
-    - a Cards variable given where a cell is needed (the check suggests `from([Played])`)
+    - a Cards variable given where a cell is needed (the check suggests `from(game.Played)`)
     - Set Variable changing a pick of the very action that starts the rule
     - a Cards or Cell variable that is not one for the whole game
     - a button's Shown when / Available when reading a pick (it is always empty there)
@@ -409,19 +432,19 @@ A player action is something a player does during the game: a button they press,
 - **Name**: Enter a name for the action. For a button, it is the button's name.
 - **Description**: Provide a brief description of what the action does.
 - **Visible To**: Multi-select which players can see and use the action. You can select multiple players, making it visible only to those players.
-- **Shown When** (optional): a formula; the button only appears while it is true, e.g. `[Phase] = Bidding` for bid buttons. Without it the button is always shown.
-- **Available When** (optional): a formula that must be true for the action to work, e.g. `[Current] = me` (only on your turn) or `[Phase] = Bid`. An action with an Available When formula also gets an **Otherwise** choice: **Greyed out** (as before, the button stays visible but can't be used) or **Hidden** (the button only appears while it can be used, e.g. "Play again" only at game over). While the formula is false the server refuses the action.
+- **Shown When** (optional): a formula; the button only appears while it is true, e.g. `game.Phase = Bidding` for bid buttons. Without it the button is always shown.
+- **Available When** (optional): a formula that must be true for the action to work, e.g. `game.Current = me` (only on your turn) or `game.Phase = Bid`. An action with an Available When formula also gets an **Otherwise** choice: **Greyed out** (as before, the button stays visible but can't be used) or **Hidden** (the button only appears while it can be used, e.g. "Play again" only at game over). While the formula is false the server refuses the action.
 - **Bots press it**: only for test bots and Simulate; it changes nothing for people. **Any time** (a bot presses the button like anything else it could do) or **Only when stuck** (a bot presses it only when it has no card to move and no other button). Choose Only when stuck for a button players may press but rarely do, such as a `Draw` that is always there: bots play at random and would press it all game long, so their games would hardly ever end.
 - **Starts with**: `A button` (as before), `A click on a card` or `A double click on a card`. Click and double-click actions show no button on the table. Their first pick must be cards (the card that is clicked).
 - **Ask for cards**: adds a **pick**, something the player chooses before the action's rules run. An action can have several picks, in order. Each pick fills a variable, and rules read the pick by that variable's name. A button can ask for cards too: pressing it starts the picking. Each pick has:
     - **Name**: the variable the pick fills. Choose a Cards variable (the player picks cards) or a Cell variable (the player picks a cell), or choose `New cards pick…` / `New cell pick…` and type a name: that creates the variable, and it then shows on the `Variables` page. The variable's type says what is picked. Two picks of one action need different variables; different actions may share them (both players' Capture fill the same Played and Taken).
     - **From cells**: the cells to pick from. Type numbers or use the board button. Empty means any cell.
-    - **Which**: a condition checked for each card (or cell). `here` is the one being clicked, e.g. `[Suit:here] = [Suit:Played]`. Empty means any.
+    - **Which**: a condition checked for each card (or cell). `this` is the one being clicked, e.g. `this.Suit = game.Played.first.Suit`. Empty means any.
     - **At least / At most** (cards only): how many cards. At most `0` means any number.
-    - **Prompt**: what the player reads while this pick is open. Parts in `{ }` are formulas, e.g. `Pick cards that add up to {[Rank:Played]}`.
+    - **Prompt**: what the player reads while this pick is open. Parts in `{ }` are formulas, e.g. `Pick cards that add up to {game.Played.first.Rank}`.
     - **Show what can be picked**: the cards that fit glow. Switch it off when finding the right cards is part of the game.
     - **Move up**, **Move down** and **Remove** change the order or drop the pick.
-- **Ready when**: a formula over the picks, e.g. `total([Rank], [Taken]) = [Rank:Played]`. The action can only be done while it is true. Empty means ready as soon as every pick has its minimum.
+- **Ready when**: a formula over the picks, e.g. `game.Taken.sum(c => c.Rank) = game.Played.first.Rank`. The action can only be done while it is true. Empty means ready as soon as every pick has its minimum.
 - **Always ask to confirm**: on, the player always presses the confirm button (named after the action).
 
 How an action finishes:
@@ -448,16 +471,16 @@ The rules of an action run once, when it is done. Picking is private: nothing ha
 
 - Add an action named `Capture` that **Starts with** `A click on a card`.
 - Pick **Played**: one card from your hand (From cells: your hand, At least 1, At most 1).
-- Pick **Taken**: any number of table cards (From cells: the table cells, At most `0`), Which `[Rank:here] <= [Rank:Played] - total([Rank], [Taken])` (a card only fits while the cards taken so far leave room for it), Prompt `Pick cards that add up to {[Rank:Played]}`.
-- **Ready when**: `total([Rank], [Taken]) = [Rank:Played]`.
-- In Rules, add a rule with the trigger "Capture is done" and the action Move Cards from `[Played], [Taken]` to your pile.
+- Pick **Taken**: any number of table cards (From cells: the table cells, At most `0`), Which `this.Rank <= game.Played.first.Rank - game.Taken.sum(c => c.Rank)` (a card only fits while the cards taken so far leave room for it), Prompt `Pick cards that add up to {game.Played.first.Rank}`.
+- **Ready when**: `game.Taken.sum(c => c.Rank) = game.Played.first.Rank`.
+- In Rules, add a rule with the trigger "Capture is done" and the action Move Cards from `game.Played, game.Taken` to your pile.
 
 ### Using Player Actions in Rules
 
 - Each action you create appears as a trigger option in your rules. A plain button shows its name followed by "(Manual)". An action that asks for cards or starts with a click shows "(Player action)" instead.
 - In the rule it reads "... is pressed" for a plain button and "... is done" for an action that asks for cards or starts with a click.
 - You can select these actions when setting up your game rules, allowing assigned players to start specific rules by pressing buttons or clicking cards during gameplay.
-- In the action's rules (and in its Which, Prompt and Ready when), a pick is read by its variable, written like any variable: `cards([Taken])`, `[Rank:Played]`, `from([Played])`. See "Formulas" and "Move Cards" below.
+- In the action's rules (and in its Which, Prompt and Ready when), a pick is read by its variable, written like any variable: `cards(game.Taken)`, `game.Played.first.Rank`, `from(game.Played)`. See "Formulas" and "Move Cards" below.
 - A pick is empty in a button's Shown When or Available When, and in rules that this action doesn't start.
 
 ### Variants of a Game
@@ -556,8 +579,8 @@ An open rule reads as sentences in coloured groups:
 
 Each step shows a sentence, such as "Move all cards from P2 Battle to P1 Won cards" or "Move 1 card from Draw deck to each of 36 cells: Seat 1 hand (9), …". Under it, the step's name (Move Cards, Card Moved) has a line of its own, and each of its values a line below it; `+ Option` beside the name adds an optional value.
 
-- **A value or a formula**: a value chip has a `Σ` switch. Pick from the list (player lists include `me`, the player who acted), or switch to a formula such as `[Score:me] + 2`. Variable pickers list only the variables that step can use.
-- **The board beside the rules**: a small board shows every cell's number and name. Point at a position or at a formula and the cells it names light up (`23,2`, `[Rank:13]`, `cards(8)`). **Board** at the top of the page hides or shows it; on a small window it floats over the corner.
+- **A value or a formula**: a value chip has a `Σ` switch. Pick from the list (player lists include `me`, the player who acted), or switch to a formula such as `me.Score + 2`. Every box of players or sides has it too (For players, Visible To, a message's To, a move permission line's Players and Teams, a player action's Visible to), and so do a permission line's Cells: pick, or write `game.Turn`, `row.Player` or `me.Hand`; picked players become their names (`Player_1`). A step's cells (Move Cards, Card Moved's From and To Positions) are formula fields with a board button. Variable pickers list only the variables that step can use.
+- **The board beside the rules**: a small board shows every cell's number and name. Point at a position or at a formula and the cells it names light up (`23,2`, `cell(13).top.Rank`, `cards(8)`). **Board** at the top of the page hides or shows it; on a small window it floats over the corner.
 - **Your names stand out**: wherever a formula or a step is shown (Rules, Player actions, Move permissions, Test, the Deck's values), the names you made are coloured by whose they are: the game's variables, a player's (and a team's), what a card has (Rank, Suit, Color and your own card values) and a table's columns each have a colour of their own, in every theme. A path takes the colour of its last name (`game.Turn.Score` is a player's, `this.Side` a card's); dots, brackets and signs stay plain. Values (your choices, players, teams, `me`) are grey; your own functions keep the text's colour. The same colour marks each kind where you make it: a dot beside each variable on the Variables page and each column on the Tables page, an edge on the Deck page's card values. Point at a name in a step to read what it is ("a player's variable"), and **Go to** under a formula field says it too. Words that stay plain belong to the engine (`total`, `cards`, `here`, `and`).
 
 ### Managing Rules
@@ -586,7 +609,7 @@ Within each rule, triggers and actions can also be managed:
     - **Card Moved**: Triggered when a card is moved.
     - **Deck Card Count**: Triggered based on the number of cards in specific positions.
     - **Variable**: Triggered when a variable meets a comparison (=, <>, <, >).
-    - **Condition**: Triggered when a formula is true, e.g. `max([Score]) >= 21`.
+    - **Condition**: Triggered when a formula is true, e.g. `max(game.players.Score) >= 21`.
     - **Formula Trigger**: Triggers after every action while a formula is true (old games' `{…}` card chains still work).
     - **Player actions**: Any buttons and card actions you've added will appear here (e.g., "Draw Card (Manual)" for a button, "Capture (Player action)" for an action that asks for cards or starts with a click).
 
@@ -602,7 +625,7 @@ Within each rule, triggers and actions can also be managed:
     - **Advance Variable**: Move to the next player, the next phase, or +1.
     - **Change List**: Reverse, rotate, shuffle or empty a player list or a Cards variable, or remove/add a player or a card.
     - **Pause**: Hold the board still so players can see what just happened.
-    - **End Game**: End the game with a win card for everyone (e.g. "Victory!" / "{[Winner]} wins"); buttons and moves stop.
+    - **End Game**: End the game with a win card for everyone (e.g. "Victory!" / "{game.Winner} wins"); buttons and moves stop.
 
 ### Using Inner Rules
 
@@ -624,15 +647,15 @@ Within each rule, triggers and actions can also be managed:
 ### Card Moved
 
 - **Parameters**:
-    - **From Position**: Specify where the card was moved from.
-    - **To Position**: Specify where the card was moved to.
+    - **From Positions**: Specify where the card was moved from.
+    - **To Positions**: Specify where the card was moved to.
     - **Card Count**: Specify how many cards were moved (0: any number).
 
 ### Deck Card Count
 
 - **Parameters**:
     - **Positions**: Select the positions (e.g., specific grid cells or decks) to monitor.
-    - **Card Filter**: (Optional) Apply a filter to count only specific cards within the selected positions. Click the button in the field to open a user-friendly interface for creating the filter. The filter can also test card variables, e.g. `[Penalty] > 0` or `[Color] = Red`.
+    - **Card Filter**: (Optional) Apply a filter to count only specific cards within the selected positions. Click the button in the field to open a user-friendly interface for creating the filter. The filter can also test card variables, e.g. `this.Penalty > 0` or `this.Color = Red`.
     - **Comparison**: Choose a comparison operator and provide a value:
         - **Equal To**: Trigger when the count is equal to the specified value.
         - **Not Equal To**: Trigger when the count is not equal to the specified value.
@@ -655,37 +678,37 @@ Within each rule, triggers and actions can also be managed:
 ### Condition
 
 - **Parameters**:
-    - **Condition**: A formula that must be true, e.g. `max([Score]) >= 21`, `[Score:Alice] - [Score:Bob] > 10`, `[Phase] = Play and cards(4) = 0`.
+    - **Condition**: A formula that must be true, e.g. `max(game.players.Score) >= 21`, `Alice.Score - Bob.Score > 10`, `game.Phase = Play and cards(4) = 0`.
     - **Trigger Behavior**: **On Change** (when it becomes true) or **Continuous** (while it is true).
 
 ### Formula Trigger
 
 - **Parameter:**
-    - **Condition**: A formula, the same as in the Condition trigger, e.g. `[Phase] = Scoring and cards(24) > cards(34)`. It matches after every action while it is true (the Condition trigger can also match only when it becomes true).
+    - **Condition**: A formula, the same as in the Condition trigger, e.g. `game.Phase = Scoring and cards(24) > cards(34)`. It matches after every action while it is true (the Condition trigger can also match only when it becomes true).
     - Games made before formulas existed use `{…}` card chains, e.g. `{root.positions.at(9).cards.at(0).rank.biggerThan(root.positions.at(14).cards.at(0).rank)}`; they still work.
 
 ### Formulas
 
 Formulas are used in Condition triggers, variable values and comparisons, and buttons' "Available When":
 
-- **Variables**: `[Round]`; a player's or team's value: `[Score:Alice]`, `[Score:North-South]`; the acting player's: `[Score:me]`; the value of whoever a Player variable holds: `[Score:Current]`.
+- **Variables**: `game.Round`; a player's or side's value: `Alice.Score`, `North-South.Score`; the acting player's: `me.Score`; the value of whoever a Player variable holds: `game.Current.Score`. See "How to write a name" under "Formulas: Dots, Lists and Your Own Functions".
 - **Cards**: `cards(16)` = number of cards at cell 16; `rank(16, 7)` = how many 7s; `suit(16, Diamonds)` = how many diamonds.
-- **Card values**: `[Points:17]` = the value of the top card at cell 17 (0 when the cell is empty); `total([Points], 9, 10, 11)` = the values of every card at those cells added up. For example, War compares `[Strength:17] > [Strength:7]`, and Blackjack busts when `total([Points], 15, 16, 17, 18, 19) > 21`. `adds([Value], 7, 8)` = yes when some of the cards at cell 8 add up to exactly 7 (capture games: a 7 takes a 4 and a 3). In a move permission for taking a card from that cell it asks about the card being taken, so players can pick only cards that are part of such a group.
+- **Card values**: `cell(17).top.Points` = the value of the top card at cell 17 (0 when the cell is empty); `total(c => c.Points, 9, 10, 11)` = the values of every card at those cells added up. For example, War compares `cell(17).top.Strength > cell(7).top.Strength`, and Blackjack busts when `total(c => c.Points, 15, 16, 17, 18, 19) > 21`. `adds(c => c.Value, 7, 8)` = yes when some of the cards at cell 8 add up to exactly 7 (capture games: a 7 takes a 4 and a 3). In a move permission for taking a card from that cell it asks about the card being taken, so players can pick only cards that are part of such a group.
 - **Maths and logic**: `+ - * /`, `= <> < > <= >=`, `and`, `or`, `not`, parentheses.
-- **Across players or teams**: `max([Score])`, `min`, `sum`, `avg`, `count`; `abs(x)`; `odd([Round])` and `even([Round])` (yes/no); `mod(a, b)` = what's left after dividing, e.g. `mod([Turn Count], 4)`.
+- **Across players or sides**: `max(game.players.Score)`, `min`, `sum`, `avg`, `count`; `abs(x)`; `odd(game.Round)` and `even(game.Round)` (yes/no); `mod(a, b)` = what's left after dividing, e.g. `mod(game.Turn_Count, 4)`.
 - `me` is the player who pressed the button or moved the card.
 - **Picks** (in a player action's rules, Which, Prompt and Ready when): a pick is a variable, written like any variable.
-    - A Cards variable stands where a cell number goes: `cards([Taken])` is how many cards it holds, `total([Rank], [Taken])` adds up their ranks.
-    - `[Rank:Played]` is a card variable of the first card of Played (the bare name after the colon).
-    - `from([Played])` is the cell its first card was picked from.
-    - `[Pile]`, a Cell variable, is that cell's number.
+    - A Cards variable stands where a cell number goes: `cards(game.Taken)` is how many cards it holds, `game.Taken.sum(c => c.Rank)` adds up their ranks.
+    - `game.Played.first.Rank` is a card variable of the first card of Played.
+    - `from(game.Played)` is the cell its first card was picked from.
+    - `game.Pile`, a Cell variable, is that cell's number.
 
 ### Player Actions (Manual Triggers)
 
 - **Parameters**:
     - **Trigger Name**: Select the action you've created (e.g., "Draw Card (Manual)" for a plain button, "Capture (Player action)" for an action that asks for cards or starts with a click).
     - **Description**: A button activates when it is clicked during gameplay by a user assigned to a player that can see it; the rules read "... is pressed". A card action activates when it is done (all picks made and ready); the rules read "... is done".
-- **Picks in the rules**: a pick is read by its variable: `cards([Taken])`, `total([Rank], [Taken])`, `[Rank:Played]`, `from([Played])`, `[Pile]`. See "Formulas" and "Move Cards".
+- **Picks in the rules**: a pick is read by its variable: `cards(game.Taken)`, `game.Taken.sum(c => c.Rank)`, `game.Played.first.Rank`, `from(game.Played)`, `game.Pile`. See "Formulas" and "Move Cards".
 
 ---
 
@@ -694,14 +717,14 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
 ### Shuffle Deck
 
 - **Parameter**:
-    - **At Positions**: Specify positions to shuffle. In a player action's rules this can be a Cell variable (`[Pile]`) or `from([Played])`.
+    - **At Positions**: Specify positions to shuffle. In a player action's rules this can be a Cell variable (`game.Pile`) or `from(game.Played)`.
 
 ### Move Cards
 
 - **Parameters**:
     - **From Position/Positions**: Specify where to move cards from.
     - **To Position/Positions**: Specify where to move cards to.
-    - **Card Count**: Indicate how many cards to move (0 for all), or a formula such as `[To Draw]` (draw as many cards as have piled up). A formula that gives 0 moves nothing.
+    - **Card Count**: Indicate how many cards to move (0 for all), or a formula such as `game.To_Draw` (draw as many cards as have piled up). A formula that gives 0 moves nothing.
     - **Visibility**:
         - **Keep**: The card retains its current visibility state.
         - **Cell**: The card adopts the visibility setting of the destination cell.
@@ -711,20 +734,20 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
         - **Hidden (Red)**: The card is hidden from all players.
     - **Visible To Players / Visible To Teams**: Instead of Visibility, name exactly which players or teams see the cards. Players and teams add up.
     - Leave Visibility out to use **Cell**: the card simply takes the destination cell's visibility.
-    - **Which Cards** (optional): a condition; only the cards it holds for are moved, the others stay. `here` is each card in turn: `[Rank:here] = [Asked For]` moves every card of the asked rank (Go Fish), `rank(12, [Rank:here]) = 4` moves every rank the cell holds all four of. With Card Count 0, all matching cards move.
+    - **Which Cards** (optional): a condition; only the cards it holds for are moved, the others stay. `this` is each card in turn: `this.Rank = game.Asked_For` moves every card of the asked rank (Go Fish), `rank(12, this.Rank) = 4` moves every rank the cell holds all four of. With Card Count 0, all matching cards move.
     - **Leave On Top** (optional): how many top cards stay where they are; the cards moved come from under them. `1` with Card Count 0 turns a discard pile back into the draw pile but its top card.
-    - **Picks** (in a player action's rules): From can be `[Taken]` or `[Played], [Taken]`: exactly those cards, all of them, wherever they lie (when several are listed, put them in From Positions). To can be `[Pile]` or `from([Played])`, the cell the first card of Played came from. Swapping two cards is two Move Cards: `[Card]` to `from([Other])`, then `[Other]` to `from([Card])`.
+    - **Picks** (in a player action's rules): From can be `game.Taken` or `game.Played, game.Taken`: exactly those cards, all of them, wherever they lie (when several are listed, put them in From Positions). To can be `game.Pile` or `from(game.Played)`, the cell the first card of Played came from. Swapping two cards is two Move Cards: `game.Card` to `from(game.Other)`, then `game.Other` to `from(game.Card)`.
 
 ### Sort Cards
 
 Puts the cards of one or more cells in order, e.g. Hearts sorts every hand by suit, then by rank, after the deal.
 
 - **Parameters**:
-    - **At Positions**: the cells to sort. Each cell is sorted on its own. In a player action's rules this can be a Cell variable or `from([Played])`.
-    - **Sort By**: a formula worked out for each card. `[Rank:here]`, `[Suit:here]` and other card variables read that card.
-    - **Then By** (optional): orders the cards that Sort By leaves equal, e.g. `[Rank:here]` inside each suit.
+    - **At Positions**: the cells to sort. Each cell is sorted on its own. In a player action's rules this can be a Cell variable or `from(game.Played)`.
+    - **Sort By**: a formula worked out for each card. `this.Rank`, `this.Suit` and other card variables read that card.
+    - **Then By** (optional): orders the cards that Sort By leaves equal, e.g. `this.Rank` inside each suit.
     - **Direction**: `Low to high` (the default: the lowest card first, which is the left of a fan and the bottom of a pile, with the highest on top) or `High to low`.
-- The new order is the real order of the cell, kept by the server. Every player sees the same order, `Undo` restores the old one, and a rule that reads one card of the cell (like `[Rank:12]`) reads the top one.
+- The new order is the real order of the cell, kept by the server. Every player sees the same order, `Undo` restores the old one, and a rule that reads one card of the cell (like `cell(12).top.Rank`) reads the top one.
 - Cards that tie keep the order they had.
 - On the table the cards slide to their new places together, and a card passing over others lifts a little. Players cannot drag cards to reorder a hand (yet).
 
@@ -733,7 +756,7 @@ Puts the cards of one or more cells in order, e.g. Hearts sorts every hand by su
 Changes who sees cards where they lie. The cards don't move.
 
 - **Parameters**:
-    - **At Positions**: the cells (every card there), or a card variable such as `[Card]`.
+    - **At Positions**: the cells (every card there), or a card variable such as `game.Card`.
     - **Which Cards** (optional): a condition checked for each card; only cards it holds for are turned.
     - **Visibility**: `Visible`, `Hidden`, `Cell` (as the cell says), `Only the mover` or `Mover's team`. The default is `Visible`.
     - **Visible To Players / Teams**: instead of Visibility, name exactly who sees the cards.
@@ -745,17 +768,17 @@ Changes who sees cards where they lie. The cards don't move.
 - **Parameters**:
     - **Variable**: The variable to set.
     - **For players / For teams** (optional): Whose value to set (default: everyone's). `Me` is the player who pressed the button. Picking a player for a team variable means their team.
-    - **Value**: A value matching the variable's type, or a formula such as `[Round] + 1`.
-    - **Cards variable**: the value is cells (the cards lying there now) and/or other Cards variables: `[Played]`, `[Played], [Taken]`, `12`. Empty clears it.
-    - **Cell variable**: the value is one cell: `7`, `[Pile]`, `from([Played])`. Empty clears it.
-    - Example: a rule of "Play" sets `Led` to `[Played]`, and later rules read `[Suit:Led]`.
+    - **Value**: A value matching the variable's type, or a formula such as `game.Round + 1`.
+    - **Cards variable**: the value is cells (the cards lying there now) and/or other Cards variables: `game.Played`, `game.Played, game.Taken`, `12`. Empty clears it.
+    - **Cell variable**: the value is one cell: `7`, `game.Pile`, `from(game.Played)`. Empty clears it.
+    - Example: a rule of "Play" sets `Led` to `game.Played`, and later rules read `game.Led.first.Suit`.
 
 ### Add To Variable
 
 - **Parameters**:
     - **Variable**: A number variable (e.g. Score).
     - **For players / For teams** (optional): Whose value to change (default: everyone's).
-    - **Amount**: How much to add (default 1; can be negative or a formula like `[Bid] * 10`).
+    - **Amount**: How much to add (default 1; can be negative or a formula like `game.Bid * 10`).
 
 ### Advance Variable
 
@@ -769,17 +792,17 @@ Changes who sees cards where they lie. The cards don't move.
 - **Parameters**:
     - **Variable**: A Player list or a Cards variable.
     - **Change**: Reverse, Remove, Add at the end, Add at the start, Rotate, Shuffle, or Empty.
-    - **Player / Cards**: For remove/add: a player (`me`, `[Current]`), or cards (`cell(8).cards.first`).
+    - **Player / Cards**: For remove/add: a player (`me`, `game.Current`), or cards (`cell(8).cards.first`).
 
 ### Show Message
 
 - **Parameters**:
-    - **Message text**: what players see. Parts in {braces} are formulas, e.g. `{Current} wins with {[Score:Current]} points`.
+    - **Message text**: what players see. Parts in {braces} are formulas, e.g. `{game.Current} wins with {game.Current.Score} points`.
     - **Title** (optional): a heading above the message.
     - **Style**: **Toast** (small, fades away), **Banner** (a slim ribbon at the top of the board until the next banner or until closed; a banner with no text clears it), **Big title** (centred, stays until closed), **Big, in the middle** (very big text in the middle of the table for a moment, then it goes away: new round, your turn, well done), or **Speech bubble** (a small bubble at a player's seat for a moment, as if that player said it: "Mau!", "Blue!"). Toasts take turns: two show at a time and the rest wait.
-    - **Said by** (Speech bubble only): the player who says it: a name, `me`, or a formula like `[Current]`. Empty: the player who pressed or moved. With no seat on the table it shows as a toast "Name: text".
+    - **Said by** (Speech bubble only): the player who says it: a name, `me`, or a formula like `game.Current`. Empty: the player who pressed or moved. With no seat on the table it shows as a toast "Name: text".
     - **Formatting** (every style): a new line in the text starts a new line on screen (so does typing `\n`), and `**words**` between two pairs of stars are shown bold. Nothing else.
-    - **To players / To teams / To player (formula)** (optional): who sees the message: players (or `me`), teams, or a player from a formula like `[Current]`. Nobody chosen = everyone.
+    - **To players / To teams / To player (formula)** (optional): who sees the message: players (or `me`), teams, or a player from a formula like `game.Current`. Nobody chosen = everyone.
 
 ### Pause
 
@@ -792,14 +815,14 @@ Changes who sees cards where they lie. The cards don't move.
 
 - **Parameters**:
     - **Variable**: what the answer fills: a Number, Yes / No, Choice or Player variable of the game or of each player (not of a team).
-    - **Player**: who is asked, as a formula (e.g. `[Turn]`); empty: the player who moved or pressed the button.
+    - **Player**: who is asked, as a formula (e.g. `game.Turn`); empty: the player who moved or pressed the button.
     - **Answered by**: that player, or **every player** (only for a variable of each player: each one answers for themselves).
     - **Question**: the text they see, with `{formulas}` like Show Message (e.g. `Choose the colour to play next`).
     - **Default**: the value bots answer and the field starts at (the variable's own value when empty).
 - The rules stop here until the answer comes: the asked player gets the question on the table and clicks `OK`, the others see "Waiting for North: ...", and nobody can move or press buttons. Then the rest of the rule runs, with the answer in the variable. A value that isn't allowed is refused (a number keeps its limits from the Variables page).
 - Bots answer at once with the default. A seat nobody plays waits until the host puts a bot in it.
 - **A round's scores that wait for everyone**: ask **every player** a Choice variable (one of each player) that has a single choice, e.g. `Continue`, and write the scores as the question. A question with one choice shows no field, only a button with the choice's name; the question may have several lines and `**bold**` words like a message (its first line is the heading). The game goes on when every player pressed it (Chkobba does this at the end of a round).
-- **Example**: a wild card asks its player for the next colour: `Ask [Turn] to choose Colour: "Choose the colour to play next"`.
+- **Example**: a wild card asks its player for the next colour: `Ask game.Turn to choose Colour: "Choose the colour to play next"`.
 
 ---
 
@@ -871,11 +894,11 @@ Click `Test` in the builder menu. **Simulate** plays your game many times on the
 
 **Tests** are your own checks, written as formulas like rule conditions, and kept with the game:
 
-- **Always true**: checked after every move, e.g. `[Cards Played] <= 4`.
-- **Never true**: fails if it is ever true, e.g. `[High Bid] > 24`.
+- **Always true**: checked after every move, e.g. `game.Cards_Played <= 4`.
+- **Never true**: fails if it is ever true, e.g. `game.High_Bid > 24`.
 - **Happens**: true at least once in some game, e.g. a special card's effect.
 - **True at the end**: checked when each game ends.
-- **Measure**: not pass or fail; its value at the end of each game is counted, e.g. `[Score:Gold] > [Score:Shadow]` shows how often Gold wins.
+- **Measure**: not pass or fail; its value at the end of each game is counted, e.g. `Gold.Score > Shadow.Score` shows how often Gold wins.
 
 **Options**: a game with options shows them above the report with their defaults; a run plays with what you pick there. Tick **Vary the options** and every game is played with options picked at random (and questions answered at random); the report then lists the options of the games that went wrong.
 

@@ -1,0 +1,67 @@
+import {Injectable, inject} from '@angular/core';
+import {ConfigService} from './config.service';
+import {MissingNameService} from './missing-name.service';
+import {withoutPictures} from '../../create-game/namespace/classes/card-pictures';
+
+/** One thing a formula field offers where the caret is (POST api/names/complete, v0.50). */
+export interface Completion {
+  text: string;
+  /** game, player, card, column, table, list, function, value, word: the colour it is shown in. */
+  kind: string;
+  note: string;
+  /** Written with "(" after it. */
+  call: boolean;
+}
+
+export interface Completions {
+  /** The word being typed: a pick replaces from..to. */
+  from: number;
+  to: number;
+  items: Completion[];
+}
+
+/**
+ * v0.50 (n-formula-autocomplete): asks the engine what fits where the caret is, by the same types its checks use
+ * (game. its variables, me. a player's, this. a card's, row. the columns...). The last answers are kept per game
+ * state, so moving back and forth costs nothing. Unreached engine: nothing is offered.
+ */
+@Injectable({providedIn: 'root'})
+export class FormulaCompleteService {
+  private config = inject(ConfigService);
+  private missingNames = inject(MissingNameService);
+  private kept = new Map<string, Completions>();
+  private keptFor = '';
+
+  /** `open`: asked with nothing typed (Ctrl+Space): every word a name may start with there. */
+  async at(text: string, caret: number, table: string | null, locals: string[] | null, open = false): Promise<Completions | null> {
+    const host = this.missingNames.host;
+    if (!host) return null;
+    const stamp = this.missingNames.stampOf(host.namesGame());
+    if (stamp !== this.keptFor) {
+      this.kept.clear();
+      this.keptFor = stamp;
+    }
+    const key = `${open ? 'open' : ''}\u0001${caret}\u0001${table ?? ''}\u0001${(locals ?? []).join(',')}\u0001${text}`;
+    const kept = this.kept.get(key);
+    if (kept) return kept;
+    try {
+      const game = host.game();
+      const response = await fetch(`${this.config.baseUrl}/api/names/complete`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({game: withoutPictures(game), text, caret, table: table || null, locals: locals?.length ? locals : null, open}),
+      });
+      if (!response.ok) return null;
+      const answer = await response.json();
+      const found: Completions = {
+        from: Number(answer?.from) || 0, to: Number(answer?.to) || 0,
+        items: Array.isArray(answer?.items) ? answer.items.filter((i: any) => typeof i?.text === 'string') : [],
+      };
+      if (this.kept.size > 300) this.kept.clear();
+      this.kept.set(key, found);
+      return found;
+    } catch {
+      return null;
+    }
+  }
+}

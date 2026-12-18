@@ -1,6 +1,6 @@
 namespace Card_Game_Engine.Tests.Expressions;
 
-/// <summary>odd(), even() and mod() (v0.30): "round is odd" used to need [Round] / 2 * 2 &lt; [Round].</summary>
+/// <summary>odd(), even() and mod() (v0.30): "round is odd" used to need game.Round / 2 * 2 &lt; game.Round.</summary>
 public class FunctionTests
 {
     private static readonly TestGame Game = new("""

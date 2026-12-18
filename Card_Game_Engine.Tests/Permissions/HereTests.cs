@@ -15,11 +15,11 @@ public class HereTests
           "width": 5, "height": 1, "startingPosition": 4,
           "modules": ["variables", "permissions"],
           "players": [{"id": -1, "role": "Seat 1"}],
-          "variables": [{"id": 1, "name": "Lead Suit", "type": 2, "scope": 0, "initialValue": "Hearts",
+          "variables": [{"id": 1, "name": "Lead_Suit", "type": 2, "scope": 0, "initialValue": "Hearts",
                          "options": [{"id": 1, "name": "None"}, {"id": 2, "name": "Hearts"}, {"id": 3, "name": "Spades"}]}],
           "permissions": {"denyByDefault": true, "entries": [
             {"effect": 0, "playerIds": [-1], "cells": [0, 1, 2], "direction": 0,
-             "when": "[Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(0, 1, 2, [Lead Suit]) = 0"},
+             "when": "game.Lead_Suit = None or this.Suit = game.Lead_Suit or suit(0, 1, 2, game.Lead_Suit) = 0"},
             {"effect": 0, "playerIds": [-1], "cells": [3], "direction": 1, "when": "cards(here) = 0"}]},
           "startingDeck": [{"value": 5, "suit": 1}, {"value": 6, "suit": 4}, {"value": 7, "suit": 4}],
           "rules": []
@@ -66,14 +66,14 @@ public class HereTests
     {
         var game = NewGame();
         Assert.Throws<ExpressionException>(() => game.Eval("cards(here)"));
-        Assert.Throws<ExpressionException>(() => game.Eval("[Suit:here] = Hearts"));
+        Assert.Throws<ExpressionException>(() => game.Eval("cell(here).top.Suit = Hearts"));
     }
 
     [Theory]
-    [InlineData("[Suit:here] = Hearts", true)]
+    [InlineData("cell(here).top.Suit = Hearts", true)]
     [InlineData("cards(here) = 0", true)]
-    [InlineData("[Phase] = \"here we go\"", false)]
-    [InlineData("[Where] = 1", false)]
+    [InlineData("game.Phase = \"here we go\"", false)]
+    [InlineData("game.Where = 1", false)]
     public void Formulas_that_mention_here_are_recognised(string formula, bool usesHere) =>
         Assert.Equal(usesHere, Expression.UsesHere(formula));
 }

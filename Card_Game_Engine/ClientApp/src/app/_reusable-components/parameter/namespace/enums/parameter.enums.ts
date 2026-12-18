@@ -18,6 +18,8 @@ export enum TriggerParameterEnum {
   Aggregate = 16,
   Player = 17,
   Players = 18,
+  Variable = 19,
+  Team = 20,
 }
 
 export enum ActionParameterEnum {

@@ -81,8 +81,7 @@ export class MissingNameComponent {
 
   /** A player's or a side's name: only "Did you mean" and the Players page. */
   isSeat(missing: MissingName): boolean {
-    return !this.makeable(missing).length && (missing.writtenAs === 'owner'
-      || missing.close.some(c => c.kind === 'player' || c.kind === 'team'));
+    return !this.makeable(missing).length && (missing.close.some(c => c.kind === 'player' || c.kind === 'team'));
   }
 
   createLabel(candidate: NameCandidate, first: boolean): string {

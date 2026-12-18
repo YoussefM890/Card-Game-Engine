@@ -1,3 +1,4 @@
+import {NameFormDirective} from "../../shared/directives/name-form.directive";
 import {Component, DoCheck, inject, OnDestroy} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
@@ -75,7 +76,7 @@ const EXAMPLES: GameFunction[] = [
 @Component({
   selector: 'app-edit-functions',
   imports: [FormsModule, MatIcon, MatTooltip, MatSelect, MatOption, MatOptgroup, DialogHeaderComponent, FormulaInkDirective, UsedInComponent,
-    MadeForYouComponent],
+    MadeForYouComponent, NameFormDirective],
   templateUrl: './edit-functions.component.html',
   styleUrl: './edit-functions.component.scss',
 })

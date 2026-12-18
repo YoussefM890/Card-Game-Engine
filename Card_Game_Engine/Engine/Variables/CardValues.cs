@@ -5,9 +5,9 @@ using Card_Game_Engine.Models.Global.Enums;
 namespace Card_Game_Engine.Engine.Variables;
 
 /// <summary>
-/// The card variables every game starts with, as the standard deck has them: [Rank], [Suit], [Color] and [Name].
-/// Rank, Suit and Color are Choice variables so the usual formula rules apply: <c>[Rank] = Queen</c>,
-/// <c>[Rank] &gt; 10</c> (by order) and <c>min([Rank], 10)</c> (by number). A game may change them
+/// The card variables every game starts with, as the standard deck has them: Rank, Suit, Color and Name.
+/// Rank, Suit and Color are Choice variables so the usual formula rules apply: <c>this.Rank = Queen</c>,
+/// <c>this.Rank &gt; 10</c> (by order) and <c>min(this.Rank, 10)</c> (by number). A game may change them
 /// (<see cref="CardColumns"/>): these are the defaults and the ids they keep.
 /// </summary>
 public static class CardBuiltIns
@@ -19,7 +19,7 @@ public static class CardBuiltIns
     public const int NameId = -104;
 
     // Ranks count their place (Ace 1 ... King 13, Joker 14), as a game's own Rank does by default: so
-    // [Rank:here] <> 0 or [Rank] = 15 compare as numbers instead of failing as "not a choice" (v0.46)
+    // this.Rank <> 0 or this.Rank = 15 compare as numbers instead of failing as "not a choice" (v0.46)
     public static readonly VariableDefinition Rank = Numbered(Def(RankId, "Rank",
         new[] { "Ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Queen", "King", "Joker" }));
 
@@ -110,7 +110,7 @@ public class CardColumns
 
     /// <summary>
     /// By the game's name for it, else by its standard name (a game that calls Suit "Colour" still understands
-    /// [Suit]; the caller looks at the creator's own variables first, so one of those named Suit wins).
+    /// this.Suit; the caller looks at the creator's own variables first, so one of those named Suit wins).
     /// </summary>
     public VariableDefinition? Find(string name)
     {
@@ -185,6 +185,7 @@ public class CardColumns
         {
             Id = standard.Id,
             Name = string.IsNullOrWhiteSpace(column.Name) ? standard.Name : column.Name.Trim(),
+            ShownAs = string.IsNullOrWhiteSpace(column.ShownAs) ? null : column.ShownAs.Trim(),
             Type = VariableTypeEnum.Enum,
             Scope = VariableScopeEnum.Card,
             Options = options,
@@ -272,7 +273,7 @@ public static class CardValueOrder
             List<string> names;
             try
             {
-                names = Expression.Check(text!);
+                names = Expression.NamesRead(text!).ToList(); // this.Points, cell(3).top.Points: names after a dot
             }
             catch (ExpressionException)
             {

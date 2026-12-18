@@ -1,8 +1,11 @@
 <div [formGroup]="triggerForm()" class="trigger step-body">
   <div class="sentence"><app-clamped-sentence [text]="sentence || 'Choose when…'"></app-clamped-sentence></div>
+  @if (startHint; as hint) {
+    <p class="start-hint">{{ hint }}</p>
+  }
   <div class="controls">
   <mat-form-field appearance="outline" class="compact-field trigger-select">
-    <mat-select (openedChange)="rememberTrigger($event)" (selectionChange)="onTriggerChange()" formControlName="id"
+    <mat-select appSelectSearch (openedChange)="rememberTrigger($event)" (selectionChange)="onTriggerChange()" formControlName="id"
                 placeholder="Select trigger...">
       @for (trigger of triggers; track trigger.id) {
         <mat-option [value]="trigger.id">{{ trigger.display }}</mat-option>

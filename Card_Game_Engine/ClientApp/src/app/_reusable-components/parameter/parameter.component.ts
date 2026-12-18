@@ -1,4 +1,5 @@
 import {Component, ElementRef, OnChanges, OnDestroy, OnInit, SimpleChanges, input, output, inject} from '@angular/core';
+import {SelectSearchDirective} from '../../shared/directives/select-search.directive';
 import {FormArray, FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {MatFormFieldModule} from "@angular/material/form-field";
 import {MatSelectModule} from "@angular/material/select";
@@ -16,12 +17,16 @@ import {FilterModalComponent} from "./filter-modal/filter-modal.component";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {VariableDefinition, VariableScopeEnum, VariableTypeEnum} from "../../create-game/namespace/classes/variable";
 import {BoardHighlightService} from "../../shared/services/board-highlight.service";
-import {cellsInValue} from "../../shared/functions/formula-cells";
+import {cellsInValue, tableLights} from "../../shared/functions/formula-cells";
+import {rowTableAt} from "../../shared/functions/row-table";
 import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
 import {GoToNameDirective} from "../../shared/directives/go-to-name.directive";
 import {NameUsesService} from "../../shared/services/name-uses.service";
 import {NamedThing} from "../../shared/services/game-variants.service";
 import {MissingNameService, Takes} from "../../shared/services/missing-name.service";
+import {FormulaSwitchComponent} from "../../shared/components/formula-switch/formula-switch.component";
+import {listParts, needsFormula, Pickable, pickedAsWritten, writtenAsPicked} from "../../shared/functions/pick-or-formula";
+import {OptionSources} from "../../shared/models/classes/engine-catalog";
 
 /** The texts a step shows players (a message, a title, a question): words, with formulas only inside {...}. */
 const MESSAGE_KEYS = new Set(['text', 'title', 'question', 'message', 'prompt', 'label']);
@@ -30,7 +35,7 @@ const NEW_VARIABLE = '\u0001new-variable';
 
 @Component({
   selector: 'app-parameter',
-  imports: [
+  imports: [SelectSearchDirective, FormulaSwitchComponent, 
     ReactiveFormsModule,
     MatFormFieldModule,
     MatSelectModule,
@@ -93,10 +98,31 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
     return (choice?.name ?? player?.role ?? '').toLowerCase() === name && name !== '';
   };
 
-  /** Yes/No, Choice and Player values can be picked from a list or written as a formula. */
+  /** Yes/No, Choice and Player values, and lists of players or sides, can be picked or written as a formula. */
   get canBeFormula(): boolean {
     const type = this.variable?.type;
-    return type === VariableTypeEnum.Boolean || type === VariableTypeEnum.Enum || type === VariableTypeEnum.Player;
+    if (this.writesList) return true;
+    return this.selectedParameter?.type === ParameterValueTypeEnum.VariableValue &&
+      (type === VariableTypeEnum.Boolean || type === VariableTypeEnum.Enum || type === VariableTypeEnum.Player);
+  }
+
+  /**
+   * v0.50 (PO finding 10): a list of players or sides the engine works out part by part (For players, Visible to,
+   * To players, a Player list value): it may name game.Turn, row.Player or any formula giving players.
+   */
+  get writesList(): boolean {
+    const parameter = this.selectedParameter;
+    if (parameter?.type === ParameterValueTypeEnum.MultiSelect)
+      return [OptionSources.Players, OptionSources.PlayersOrMe, OptionSources.Teams].includes(parameter.optionSource as any);
+    return parameter?.type === ParameterValueTypeEnum.VariableValue && this.variable?.type === VariableTypeEnum.PlayerList;
+  }
+
+  /** What such a list offers to pick. */
+  private get listOptions(): Pickable[] {
+    if (this.selectedParameter?.type === ParameterValueTypeEnum.MultiSelect)
+      return (Array.isArray(this.selectedParameter.args) ? this.selectedParameter.args as any[] : [])
+        .map(o => ({value: o.value, display: String(o.display ?? o.value)}));
+    return this.players.map(p => ({value: p.id, display: p.role}));
   }
 
   /** The user switched list/formula by hand; null = decide from the value (an imported formula shows as one). */
@@ -111,6 +137,7 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Whether a value is one of the list's choices (by id or name), or "me" for a player. */
   private isListValue(value: any): boolean {
+    if (this.writesList) return !needsFormula(listParts(value), this.listOptions);
     const text = String(value).trim().toLowerCase();
     switch (this.variable?.type) {
       case VariableTypeEnum.Boolean:
@@ -124,11 +151,15 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  toggleFormula(event: Event) {
-    event.stopPropagation();
+  toggleFormula() {
     const toFormula = !this.isFormula;
     const value = this.valueControl.value;
-    if (toFormula && value != null && this.isListValue(value)) {
+    if (this.writesList) {
+      // The picks written by name (Player_1, me), or the formula's parts back as picks where the list has them
+      this.valueControl.setValue(toFormula
+        ? pickedAsWritten(listParts(value), this.listOptions)
+        : writtenAsPicked(value, this.listOptions).join(','));
+    } else if (toFormula && value != null && this.isListValue(value)) {
       // Start the formula from the picked value, written as players read it
       const option = this.variable?.options?.find(o => String(o.id) === String(value));
       const player = this.players.find(p => String(p.id) === String(value));
@@ -146,25 +177,24 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
 
   /** A player list value as an array of ids, for the multi-select. */
   get playerListValue(): string[] {
-    const value: string = this.valueControl.value ?? '';
-    return value ? String(value).split(',').map(v => v.trim()) : [];
+    // (split at the commas outside brackets: from(game.Turn, 1) is one entry)
+    return listParts(this.valueControl.value ?? '');
   }
 
-  /** The entries of a player list that are no player's id (such as [Player]): shown as written and kept. */
+  /** The entries of a player list that are no player's id (such as me.Hand): shown as written and kept. */
   get playerListTexts(): string[] {
     return this.playerListValue.filter(v => !this.players.some(p => String(p.id) === v));
   }
 
   /**
-   * The values of a Select or Multi-select that the list has no option for (such as [Player] or [Spot], which
+   * The values of a Select or Multi-select that the list has no option for (such as me.Hand or [Spot], which
    * the engine reads): offered as options of their own text, so they show and are kept when the list is shown.
    */
   get unmatchedTexts(): string[] {
     const args = Array.isArray(this.selectedParameter?.args) ? this.selectedParameter.args as any[] : [];
     const value = this.valueControl?.value;
     if (value === null || value === undefined || value === '') return [];
-    const parts = this.selectedParameter?.type === ParameterValueTypeEnum.MultiSelect
-      ? String(value).split(',').map(v => v.trim()).filter(v => v !== '') : [String(value)];
+    const parts = this.selectedParameter?.type === ParameterValueTypeEnum.MultiSelect ? listParts(value) : [String(value)];
     // eslint-disable-next-line eqeqeq
     return parts.filter(v => !args.some(o => o?.value == v));
   }
@@ -182,8 +212,7 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
       if (!value || value.trim() === '') {
         return [];
       }
-      return value.split(',').map(v => v.trim()).filter(v => v !== '')
-        .map(v => isNaN(Number(v)) ? v : Number(v));
+      return listParts(value).map(v => isNaN(Number(v)) ? v : Number(v));
     }
     return value;
   }
@@ -291,10 +320,14 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
     const parameter = this.selectedParameter;
     if (!parameter) return null;
     switch (parameter.type) {
+      case ParameterValueTypeEnum.Positions:
+        return 'cells';
       case ParameterValueTypeEnum.Text:
         return MESSAGE_KEYS.has(parameter.key ?? '') ? 'text' : null;
       case ParameterValueTypeEnum.Formula:
         return parameter.key === 'condition' || parameter.key === 'which' ? 'condition' : null;
+      case ParameterValueTypeEnum.MultiSelect:
+        return parameter.optionSource === OptionSources.Teams ? null : 'players';
       case ParameterValueTypeEnum.VariableValue:
         switch (this.variable?.type) {
           case VariableTypeEnum.Number:
@@ -363,7 +396,13 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
     // From Position, To Positions, At Positions...: plain numbers there are cells; anywhere else only a formula's cells
     const positions = this.selectedParameter?.type === ParameterValueTypeEnum.Positions
       || /positions?$/i.test(this.selectedParameter?.key ?? '');
-    this.boardHighlight.show(this, positions && /^[\d,\s]+$/.test(text) ? CsvToIntSet(text) : cellsInValue(text));
+    const cells = positions && /^[\d,\s]+$/.test(text) ? CsvToIntSet(text) : cellsInValue(text);
+    // v0.50: row.Hand, tables.Seats.Hand: the column lights under the board, and its cells on the board
+    const partTable = rowTableAt(this.host.nativeElement);
+    const tables = this.signalRService.createGameForm?.value?.tables ?? [];
+    const lit = tableLights(text, tables, partTable);
+    for (const cell of lit.cells) cells.add(cell);
+    this.boardHighlight.show(this, cells, lit.columns, partTable);
   }
 
   hideCells() {
@@ -384,7 +423,7 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
         positions: CsvToIntSet(typed)
       }
     }).afterClosed().subscribe((positionsString) => {
-      // The value may name Cards or Cell variables ([Taken], from([Played])) or be a formula: the board shows only its plain cell
+      // The value may name Cards or Cell variables (game.Taken, from(game.Played)) or be a formula: the board shows only its plain cell
       // numbers, and closing it without changing them keeps the text as typed. Choosing cells replaces it.
       if (positionsString == null) return;
       if (positionsString === shown && !/^[\d,\s]*$/.test(typed)) return;

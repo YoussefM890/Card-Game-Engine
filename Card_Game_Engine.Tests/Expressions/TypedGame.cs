@@ -28,12 +28,12 @@ public static class TypedGame
         {"id": 12, "name": "fib", "inputs": [{"name": "n", "type": "number"}], "formula": "if(n < 2, n, fib(n - 1) + fib(n - 2))"},
         {"id": 13, "name": "points", "description": "What a list of cards is worth",
          "inputs": [{"name": "cards", "type": "list of card"}], "formula": "if(cards.count = 0, 0, cards.first.Points + points(cards.skip(1)))"},
-        {"id": 14, "name": "scoreOf", "inputs": [{"name": "who", "type": "player"}], "formula": "who.Score + [Round]"},
+        {"id": 14, "name": "scoreOf", "inputs": [{"name": "who", "type": "player"}], "formula": "who.Score + game.Round"},
         {"id": 15, "name": "hearts", "description": "The hearts of a list of cards",
          "inputs": [{"name": "cards", "type": "list of card"}], "formula": "cards.where(c => c.suit = Hearts)"}
         """;
 
-    /// <param name="functions">The game's own functions, as written between [ ] (empty: the game has none).</param>
+    /// <param name="functions">The game's own functions, as written between the [ ] of the list (empty: the game has none).</param>
     public static string Json(string functions = "", string rules = "") => $$"""
         {
           "width": 5, "height": 2, "startingPosition": 9, "modules": ["variables"],
@@ -46,8 +46,8 @@ public static class TypedGame
             {"id": 5, "name": "Taken", "type": 5, "scope": 0},
             {"id": 6, "name": "Spot", "type": 6, "scope": 0, "initialValue": "1"},
             {"id": 7, "name": "Points", "type": 0, "scope": 3, "initialValue": "1",
-             "exceptions": [{"when": "[Rank] = 7", "value": "5"}]},
-            {"id": 8, "name": "Trick Points", "type": 0, "scope": 3, "initialValue": "2"},
+             "exceptions": [{"when": "this.Rank = 7", "value": "5"}]},
+            {"id": 8, "name": "Trick_Points", "type": 0, "scope": 3, "initialValue": "2"},
             {"id": 9, "name": "Lead", "type": 2, "scope": 0, "initialValue": "1",
              "options": [{"id": 1, "name": "None"}, {"id": 2, "name": "Hearts"}]}
           ],

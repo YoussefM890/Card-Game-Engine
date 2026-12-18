@@ -100,6 +100,13 @@ export class AiChatService {
   bases = new Map<AiMessage, { game: any, fromBuilder: boolean, variantOpen?: boolean }>();
   /** The maker was asked once in this chat to describe a game that says nothing about itself. */
   askedToDescribe = false;
+  /**
+   * v0.50 (n-ai-guide-on-demand): the guide sections the AI asked for in this chat (it gets the core of the guide and
+   * a table of contents; the server adds those the game plainly uses). Kept for every later request of the chat.
+   */
+  guideSections = new Set<string>();
+  /** The text the last request carried (the server adds a section it plainly uses: GuideSections.Needed). */
+  private lastSent = '';
   /** "Use your own AI" has sent its instructions in this conversation (later steps only carry new text). */
   private ownStarted = false;
   private abort?: AbortController;
@@ -214,6 +221,7 @@ export class AiChatService {
     this.loadedReply = null;
     this.bases.clear();
     this.askedToDescribe = false;
+    this.guideSections.clear();
   }
 
   /** "Use your own AI": the user pasted their AI's reply into a waiting step. */
@@ -270,6 +278,38 @@ export class AiChatService {
     this.messages.push(reply);
     onUpdate();
     await this.stream(reply, text, onUpdate, phase, parts);
+    await this.readGuide(reply, text, onUpdate, phase, parts);
+  }
+
+  /**
+   * v0.50: a reply that only asks for guide sections (a ```guide block, no game) is not shown: the sections are
+   * added to the chat's and the same request goes again, at most twice (a model that keeps asking gets on with it).
+   * So does a game written with what a section it never had explains (row.Hand with no tables section: cheap models
+   * build at once rather than ask), since it was written without the rules for it.
+   */
+  private async readGuide(reply: AiMessage, text: string, onUpdate: () => void, phase: 'gathering' | 'generating',
+                          parts: RequestParts) {
+    for (let round = 0; round < 2; round++) {
+      if (reply.error || reply.cut || reply.handoff !== undefined) return;
+      const had = new Set([...this.guideSections, ...guideUsed(this.lastSent)]);
+      const wanted = /```json/.test(reply.content) ? guideUsed(reply.content, true) : guideAsked(reply.content);
+      const asked = wanted.filter(key => !had.has(key));
+      if (!asked.length) return;
+      asked.forEach(key => this.guideSections.add(key));
+      this.busy = true;
+      this.zone.run(() => {
+        reply.shown ??= 'Reading the guide…';
+        reply.content = '';
+        reply.streaming = true;
+        reply.thinkingSince = undefined;
+        onUpdate();
+      });
+      await this.stream(reply, text, onUpdate, phase, parts);
+      this.zone.run(() => {
+        if (reply.shown === 'Reading the guide…') reply.shown = undefined;
+        onUpdate();
+      });
+    }
   }
 
   /**
@@ -291,6 +331,7 @@ export class AiChatService {
     reply.workingSince ??= Date.now();
     onUpdate();
     await this.stream(reply, asked.content, onUpdate, 'generating', parts);
+    await this.readGuide(reply, asked.content, onUpdate, 'generating', parts);
   }
 
   /**
@@ -337,11 +378,14 @@ export class AiChatService {
         this.zone.run(() => reply.handoff = handoff);
         return;
       }
+      const sent = messages ?? requestFor(history, parts);
+      this.lastSent = sent.map(m => m.content).join('\n');
       const response = await fetch(`${this.apiBase}/chat`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
-          messages: messages ?? requestFor(history, parts), provider: choice.provider, model: choice.model, phase, askMode: this.askMode,
+          messages: sent, provider: choice.provider, model: choice.model, phase, askMode: this.askMode,
+          guideSections: [...this.guideSections],
           apiKey: this.keyFor(choice.provider) || undefined,
         }),
         signal: this.abort.signal,
@@ -400,4 +444,27 @@ export class AiChatService {
       });
     }
   }
+}
+
+/** v0.50: the guide's sections sent on demand (the server's GuideSections.OnDemand keys). */
+const GUIDE_KEYS = ['own-cards', 'variants', 'tables', 'functions', 'trick-taking', 'capture', 'shedding'];
+
+/** v0.50: the guide sections a reply asks for in a ```guide block (the server's GuideSections.AskedIn). */
+export function guideAsked(reply: string): string[] {
+  const block = /```guide\s*\n([\s\S]*?)```/.exec(reply ?? '');
+  if (!block) return [];
+  return [...new Set(block[1].split(/[\n,]/).map(k => k.trim().replace(/^[-\s]+/, '').toLowerCase()).filter(k => GUIDE_KEYS.includes(k)))];
+}
+
+/**
+ * v0.50: the guide sections a text plainly uses, as the server finds them (GuideSections.Needed). In a game the AI
+ * wrote, only what it wrote counts (`written`), not words about it.
+ */
+export function guideUsed(text: string, written = false): string[] {
+  const used: string[] = [];
+  if (/"cardColumns"\s*:|"cards"\s*:\s*\[\s*\{/.test(text)) used.push('own-cards');
+  if (/"variants"\s*:\s*\[\s*\{|"variant"\s*:/.test(text) || (!written && /\bway to play\b|\bVariant "/i.test(text))) used.push('variants');
+  if (/"tables"\s*:\s*\[\s*\{|\btables\s*\.\s*\w|\brow\s*\.\s*\w/.test(text) || (!written && /Table "/.test(text))) used.push('tables');
+  if (/"functions"\s*:\s*\[\s*\{/.test(text) || (!written && /\bFunction \w+\(/.test(text))) used.push('functions');
+  return used;
 }

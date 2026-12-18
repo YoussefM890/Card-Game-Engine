@@ -1,4 +1,5 @@
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {SelectSearchDirective} from '../../shared/directives/select-search.directive';
 import {Component, OnInit, input, inject, DestroyRef, ElementRef} from '@angular/core';
 
 import {ParameterComponent} from "../parameter/parameter.component";
@@ -9,10 +10,12 @@ import {MatSelectModule} from "@angular/material/select";
 import {Trigger} from "./namespace/classes/trigger";
 import {Parameter} from "../parameter/namespace/classes/parameter";
 import {TriggerParameterEnum} from "../parameter/namespace/enums/parameter.enums";
+import {TriggerEnum} from "./namespace/enums/trigger.enum";
+import {VariableDefinition, VariableScopeEnum} from "../../create-game/namespace/classes/variable";
 import {getAvailableParameters} from "../_namespace/functions";
 import {clearFormArray, ListToObject} from "../../shared/functions/global";
 import {TriggerService} from "./namespace/trigger.service";
-import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
+import {cellLabelsOf, renderSentence, valueOfVariable} from "../_namespace/sentence";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
 import {MissingNameService} from "../../shared/services/missing-name.service";
@@ -22,7 +25,7 @@ const NEW_BUTTON = 'new-player-action';
 
 @Component({
   selector: 'app-trigger',
-  imports: [
+  imports: [SelectSearchDirective, 
     ParameterComponent,
     ClampedSentenceComponent,
     ReactiveFormsModule,
@@ -61,7 +64,32 @@ export class TriggerComponent implements OnInit {
   /** The trigger read as a sentence, with the values chosen so far. */
   get sentence(): string {
     return renderSentence(this.triggersObject[this.triggerForm().value.id], this.parametersArray.value,
-      cellLabelsOf(this.signalr.createGameForm?.value?.grid), true);
+      cellLabelsOf(this.signalr.createGameForm?.value?.grid), true, this.signalr.createGameForm?.value);
+  }
+
+  /**
+   * v0.50: "Turn = Player 1, On change" while Turn starts as Player 1 never fires at the start of the game, because
+   * a starting value is not a change. Said on the trigger, so the creator isn't left wondering (the game check says
+   * it too). No setting for it: starting as nobody and setting it at Game Start does the same.
+   */
+  get startHint(): string | null {
+    const form = this.triggerForm();
+    if (Number(form?.value?.id) !== TriggerEnum.Variable) return null;
+    const params: { id: number, value: any }[] = this.parametersArray.value;
+    const valueOf = (id: number) => params.find(p => p.id === id)?.value;
+    const behaviour = valueOf(TriggerParameterEnum.TriggerBehavior);
+    if (behaviour != null && behaviour !== '' && Number(behaviour) !== 0) return null;
+    const wanted = String(valueOf(TriggerParameterEnum.EqualTo) ?? '').trim();
+    if (!wanted) return null;
+    const variables: VariableDefinition[] = this.signalr.createGameForm?.value?.variables ?? [];
+    const variable = variables.find(v => String(v.id) === String(valueOf(TriggerParameterEnum.Variable)));
+    if (!variable || Number(variable.scope) === VariableScopeEnum.Card) return null;
+    const start = String(variable.initialValue ?? '').trim();
+    const same = start === wanted || (start !== '' && !isNaN(Number(start)) && Number(start) === Number(wanted));
+    if (!same) return null;
+    const equalTo = this.triggersObject[Number(form.value.id)]?.parameters.find(d => d.id === TriggerParameterEnum.EqualTo);
+    const shown = (equalTo && valueOfVariable(equalTo, wanted, params, this.signalr.createGameForm?.value)) || wanted;
+    return `${variable.name} starts as ${shown}, so this doesn't fire at the start of the game. Start it as nobody and set it at Game Start.`;
   }
 
   get parametersArray(): FormArray {

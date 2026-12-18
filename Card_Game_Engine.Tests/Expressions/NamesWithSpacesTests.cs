@@ -2,7 +2,7 @@ namespace Card_Game_Engine.Tests.Expressions;
 
 /// <summary>
 /// Names with spaces work in formulas without quotes when they are a known player, team or choice option. Both
-/// Opus and the hand build wrote [Phase] = Round over without quotes; the formula broke and the game froze.
+/// Opus and the hand build wrote game.Phase = Round over without quotes; the formula broke and the game froze.
 /// </summary>
 public class NamesWithSpacesTests
 {
@@ -25,38 +25,38 @@ public class NamesWithSpacesTests
     public void A_choice_option_with_a_space_needs_no_quotes()
     {
         var game = NewGame();
-        Assert.True(game.Eval("[Phase] = Round over").AsBool());
-        Assert.False(game.Eval("[Phase] = Bidding or [Phase] <> Round over").AsBool());
+        Assert.True(game.Eval("game.Phase = Round over").AsBool());
+        Assert.False(game.Eval("game.Phase = Bidding or game.Phase <> Round over").AsBool());
     }
 
     [Fact]
     public void The_longest_known_name_wins()
     {
         var game = NewGame(); // Bidder = Seat 10
-        Assert.True(game.Eval("[Bidder] = Seat 10").AsBool());
-        Assert.False(game.Eval("[Bidder] = Seat 1").AsBool());
+        Assert.True(game.Eval("game.Bidder = Seat 10").AsBool());
+        Assert.False(game.Eval("game.Bidder = Seat 1").AsBool());
     }
 
     [Fact]
     public void Team_names_with_spaces_work_as_owners_and_values()
     {
         var game = NewGame();
-        Assert.Equal(5, game.Eval("[Score:Team Gold]").AsNumber());
+        Assert.Equal(5, game.Eval("Team Gold.Score").AsNumber());
     }
 
     [Fact]
     public void Quotes_still_work_and_text_in_quotes_is_left_alone()
     {
         var game = NewGame();
-        Assert.True(game.Eval("[Phase] = \"Round over\"").AsBool());
+        Assert.True(game.Eval("game.Phase = \"Round over\"").AsBool());
         Assert.Equal("say Round over", game.Eval("\"say Round over\"").ToString());
     }
 
     [Fact]
     public void Part_of_a_longer_word_is_not_a_name()
     {
-        Assert.Equal("[Phase] = \"Round over\" and Round overtime",
-            Card_Game_Engine.Engine.Expressions.Expression.QuoteKnownNames("[Phase] = Round over and Round overtime",
+        Assert.Equal("game.Phase = \"Round over\" and Round overtime",
+            Card_Game_Engine.Engine.Expressions.Expression.QuoteKnownNames("game.Phase = Round over and Round overtime",
                 new[] { "Round over" }));
     }
 }

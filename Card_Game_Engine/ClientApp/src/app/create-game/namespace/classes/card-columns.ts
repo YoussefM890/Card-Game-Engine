@@ -17,6 +17,8 @@ export interface CardOption {
 /** A game's changes to one default card variable. Everything left out stays standard. */
 export interface CardColumn {
   name?: string | null;
+  /** v0.50: what players see instead of the name (optional). Empty: the name, with _ as spaces. */
+  shownAs?: string | null;
   /** The whole list of choices, in order. Left out or empty = the standard ones. */
   options?: CardOption[] | null;
   /** The game doesn't use this variable. */
@@ -60,8 +62,8 @@ export const JOKER_ID = 14;
 export const STANDARD_COLOR_RULE = {
   initialValue: 'None',
   exceptions: [
-    {when: '[Suit] = Hearts or [Suit] = Diamonds', value: 'Red'},
-    {when: '[Suit] = Clubs or [Suit] = Spades', value: 'Black'},
+    {when: 'this.Suit = Hearts or this.Suit = Diamonds', value: 'Red'},
+    {when: 'this.Suit = Clubs or this.Suit = Spades', value: 'Black'},
   ] as CardValueException[],
 };
 
@@ -71,6 +73,8 @@ export interface ResolvedColumn {
   id: number;
   standardName: string;
   name: string;
+  /** v0.50: what players see instead of the name ('' = the name, with _ as spaces). */
+  shownAs: string;
   /** Every choice with its number. */
   options: CardOption[];
   off: boolean;
@@ -106,6 +110,7 @@ export function resolveColumn(key: ColumnKey, column: CardColumn | null | undefi
     id: COLUMN_IDS[key],
     standardName: STANDARD_NAMES[key],
     name: column?.name?.trim() || STANDARD_NAMES[key],
+    shownAs: column?.shownAs?.trim() ?? '',
     options: withNumbers(key, ownOptions ? column.options : STANDARD_OPTIONS[key]),
     off: !!column?.off,
     hidden: !!column?.hidden,
@@ -148,6 +153,7 @@ function sameOptions(a: CardOption[], b: CardOption[]): boolean {
 export function columnToSettings(column: ResolvedColumn): CardColumn | null {
   const out: CardColumn = {};
   if (column.name !== column.standardName) out.name = column.name;
+  if (column.shownAs.trim()) out.shownAs = column.shownAs.trim();
   const options = withNumbers(column.key, column.options);
   if (!sameOptions(options, STANDARD_OPTIONS[column.key])) out.options = options;
   if (column.off) out.off = true;
@@ -183,6 +189,7 @@ export function normalizeCardColumns(value: any): CardColumnSettings | null {
       : [];
     const resolved = resolveColumn(key, {
       name: typeof column.name === 'string' ? column.name : null,
+      shownAs: typeof column.shownAs === 'string' ? column.shownAs : null,
       options,
       off: column.off === true,
       hidden: column.hidden === true,

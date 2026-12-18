@@ -30,7 +30,7 @@ public class VisibleToPlayersTests
     }
 
     [Theory]
-    [InlineData("[Who]")]
+    [InlineData("game.Who")]
     [InlineData("Seat 2")]
     [InlineData("-2")]
     public void Turn_cards_shows_them_to_a_player_given_by_variable_name_or_id(string players)
@@ -45,7 +45,7 @@ public class VisibleToPlayersTests
     [Fact]
     public void Move_cards_shows_them_to_a_player_given_by_a_variable()
     {
-        var game = Game("-2", "[Who], Seat 3");
+        var game = Game("-2", "game.Who, Seat 3");
 
         game.Room.RuleService.FireTriggerIfFound(-2);
 

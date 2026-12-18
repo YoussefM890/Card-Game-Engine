@@ -33,14 +33,14 @@ public class CellMovesTests
         { "id": 1, "name": "Spot", "type": 6, "scope": 0, "initialValue": "1" },
         { "id": 2, "name": "Taken", "type": 5, "scope": 0, "initialValue": "" },
         { "id": 3, "name": "Score", "type": 0, "scope": 1, "initialValue": "cards(4)" },
-        { "id": 4, "name": "Points", "type": 0, "scope": 3, "initialValue": "0", "exceptions": [{ "when": "[Rank:1] = 7", "value": "2" }] }
+        { "id": 4, "name": "Points", "type": 0, "scope": 3, "initialValue": "0", "exceptions": [{ "when": "cell(1).top.Rank = 7", "value": "2" }] }
       ],
       "manualTriggers": [{
-        "id": -1, "name": "Take", "visibleTo": [-1], "availableWhen": "cards(0) > 0 and [Rank:1] = [Rank: 4 ]", "shownWhen": "",
-        "picks": [{ "variable": 2, "from": [1, 4], "which": "[Suit] = [Suit:1]" }]
+        "id": -1, "name": "Take", "visibleTo": [-1], "availableWhen": "cards(0) > 0 and cell(1).top.Rank = cell(4).top.Rank", "shownWhen": "",
+        "picks": [{ "variable": 2, "from": [1, 4], "which": "this.Suit = cell(1).top.Suit" }]
       }],
       "permissions": { "denyByDefault": false, "entries": [
-        { "effect": 0, "cells": [1, 4], "when": "here = 1 or [Rank:here] > [Rank:1]", "description": "Higher only" }
+        { "effect": 0, "cells": [1, 4], "when": "here = 1 or this.Rank > cell(1).top.Rank", "description": "Higher only" }
       ] },
       "rules": [{
         "description": "Deal", "triggers": [{ "id": 0, "parameters": [] }],
@@ -49,14 +49,14 @@ public class CellMovesTests
           { "id": 3, "parameters": [{ "id": 5, "value": "0, 1" }] },
           { "id": 6, "parameters": [{ "id": 12, "value": 1 }, { "id": 9, "value": "4" }] },
           { "id": 6, "parameters": [{ "id": 12, "value": 3 }, { "id": 9, "value": "4" }] },
-          { "id": 10, "parameters": [{ "id": 9, "value": "Cell 1 holds {cards(1)} cards, total {total([Points], 0, 1)}." }] }
+          { "id": 10, "parameters": [{ "id": 9, "value": "Cell 1 holds {cards(1)} cards, total {total(c => c.Points, 0, 1)}." }] }
         ],
         "rules": [{
-          "description": "Pile full", "triggers": [{ "id": 8, "parameters": [{ "id": 13, "value": "rank(1, 4, 7) > 0 and [Spot] = 4 and [Score:-1] > 1" }] }],
-          "actions": [{ "id": 2, "parameters": [{ "id": 7, "value": "[Taken], 1" }, { "id": 8, "value": "from([Taken])" }] }]
+          "description": "Pile full", "triggers": [{ "id": 8, "parameters": [{ "id": 13, "value": "rank(1, 4, 7) > 0 and game.Spot = 4 and Seat 1.Score > 1" }] }],
+          "actions": [{ "id": 2, "parameters": [{ "id": 7, "value": "game.Taken, 1" }, { "id": 8, "value": "from(game.Taken)" }] }]
         }]
       }],
-      "tests": [{ "name": "Deck is dealt", "kind": 0, "formula": "cards(0) = 0 and adds([Points], 7, 1, 4)" }]
+      "tests": [{ "name": "Deck is dealt", "kind": 0, "formula": "cards(0) = 0 and adds(c => c.Points, 7, 1, 4)" }]
     }
     """;
 
@@ -93,24 +93,24 @@ public class CellMovesTests
         Assert.Equal("cards(1) - 1", Setting(game, 0, "actions", 0, 2));
         Assert.Equal("1, 0", Setting(game, 0, "actions", 1, 0));
         // a message's {...} parts; the words around them stay as written
-        Assert.Equal("Cell 1 holds {cards(0)} cards, total {total([Points], 1, 0)}.", Setting(game, 0, "actions", 4, 0));
-        // rank(cell, cell, rank): the last number is a rank, not a cell; [Score:-1] is a player's value
-        Assert.Equal("rank(0, 4, 7) > 0 and [Spot] = 4 and [Score:-1] > 1", Setting(game, 0, "triggers", 0, 0, inner: 0));
-        Assert.Equal("[Taken], 0", Setting(game, 0, "actions", 0, 0, inner: 0));
+        Assert.Equal("Cell 1 holds {cards(0)} cards, total {total(c => c.Points, 1, 0)}.", Setting(game, 0, "actions", 4, 0));
+        // rank(cell, cell, rank): the last number is a rank, not a cell; Seat 1.Score is a player's value
+        Assert.Equal("rank(0, 4, 7) > 0 and game.Spot = 4 and Seat 1.Score > 1", Setting(game, 0, "triggers", 0, 0, inner: 0));
+        Assert.Equal("game.Taken, 0", Setting(game, 0, "actions", 0, 0, inner: 0));
 
         var button = game["manualTriggers"]![0]!;
-        Assert.Equal("cards(1) > 0 and [Rank:0] = [Rank: 4 ]", button["availableWhen"]!.ToString());
+        Assert.Equal("cards(1) > 0 and cell(0).top.Rank = cell(4).top.Rank", button["availableWhen"]!.ToString());
         Assert.Equal("[0,4]", button["picks"]![0]!["from"]!.ToJsonString());
-        Assert.Equal("[Suit] = [Suit:0]", button["picks"]![0]!["which"]!.ToString());
+        Assert.Equal("this.Suit = cell(0).top.Suit", button["picks"]![0]!["which"]!.ToString());
 
         var permission = game["permissions"]!["entries"]![0]!;
         Assert.Equal("[0,4]", permission["cells"]!.ToJsonString());
-        Assert.Equal("here = 0 or [Rank:here] > [Rank:0]", permission["when"]!.ToString());
+        Assert.Equal("here = 0 or this.Rank > cell(0).top.Rank", permission["when"]!.ToString());
 
         Assert.Equal("0", game["variables"]![0]!["initialValue"]!.ToString()); // a Cell variable starts at a cell
-        Assert.Equal("[Rank:0] = 7", game["variables"]![3]!["exceptions"]![0]!["when"]!.ToString());
+        Assert.Equal("cell(0).top.Rank = 7", game["variables"]![3]!["exceptions"]![0]!["when"]!.ToString());
         Assert.Equal("2", game["variables"]![3]!["exceptions"]![0]!["value"]!.ToString());
-        Assert.Equal("cards(1) = 0 and adds([Points], 7, 0, 4)", game["tests"]![0]!["formula"]!.ToString());
+        Assert.Equal("cards(1) = 0 and adds(c => c.Points, 7, 0, 4)", game["tests"]![0]!["formula"]!.ToString());
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public class CellMovesTests
         Assert.Equal("2", Setting(game, 0, "actions", 2, 1)); // Set Variable Spot (a Cell variable) to 4
         Assert.Equal("4", Setting(game, 0, "actions", 3, 1)); // Set Variable Score (a number) to 4
         Assert.Equal("cards(2)", game["variables"]![2]!["initialValue"]!.ToString());
-        Assert.Equal("rank(1, 2, 7) > 0 and [Spot] = 2 and [Score:-1] > 1", Setting(game, 0, "triggers", 0, 0, inner: 0));
+        Assert.Equal("rank(1, 2, 7) > 0 and game.Spot = 2 and Seat 1.Score > 1", Setting(game, 0, "triggers", 0, 0, inner: 0));
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public class CellMovesTests
         Assert.Equal(7, (int)game["grid"]!["6"]!["mergeTo"]!);
         Assert.True((bool)game["grid"]!["9"]!["unused"]!);
         Assert.Equal("6", Setting(game, 0, "actions", 0, 1));
-        Assert.Equal("cards(0) > 0 and [Rank:1] = [Rank: 6 ]", game["manualTriggers"]![0]!["availableWhen"]!.ToString());
+        Assert.Equal("cards(0) > 0 and cell(1).top.Rank = cell(6).top.Rank", game["manualTriggers"]![0]!["availableWhen"]!.ToString());
 
         // and back: the same game
         var back = Moved(new(), width: 4, height: 2, json: game.ToJsonString());
@@ -210,8 +210,8 @@ public class CellMovesTests
     [Fact]
     public void A_cell_that_is_worked_out_or_compared_by_order_is_listed_for_a_person()
     {
-        var json = Game.Replace("\"here = 1 or [Rank:here] > [Rank:1]\"", "\"here < 4\"")
-            .Replace("\"from([Taken])\"", "\"1 + [Score:-1]\"");
+        var json = Game.Replace("\"here = 1 or this.Rank > cell(1).top.Rank\"", "\"here < 4\"")
+            .Replace("\"from(game.Taken)\"", "\"1 + Seat 1.Score\"");
         var result = CellMoves.Apply(Parsed(json), new Dictionary<int, int> { [0] = 1, [1] = 0 });
 
         Assert.Empty(result.Problems);

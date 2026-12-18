@@ -337,7 +337,7 @@ function createManualTriggerFormGroup(fb: FormBuilder, trigger: any, variables: 
     id: trigger.id,
     name: trigger.name,
     description: trigger.description,
-    // (a list entry may be text such as "[Player]": kept as written)
+    // (a list entry may be text such as "me.Hand": kept as written)
     visibleTo: fb.array(trigger.visibleTo || []),
     ...eachField(trigger),
     availableWhen: trigger.availableWhen ?? '',
@@ -379,7 +379,7 @@ export function compactPick(pick: any, variables: any[] = []): any {
     ? NaN : Number(pick.variable);
   if (Number.isInteger(variable)) out.variable = variable;
   const isCell = (variables ?? []).some((v: any) => Number(v?.id) === variable && Number(v?.type) === 6);
-  // A source may be text such as "[Hand]" (kept as written, in place); anything else must be a whole number
+  // A source may be text such as "me.Hand" (kept as written, in place); anything else must be a whole number
   const from = (Array.isArray(pick?.from) ? pick.from : [])
     .map((f: any) => typeof f === 'string' && f.trim() && isNaN(Number(f)) ? f : Number(f)).filter((f: any) => typeof f === 'string' || Number.isInteger(f));
   if (from.length) out.from = from;

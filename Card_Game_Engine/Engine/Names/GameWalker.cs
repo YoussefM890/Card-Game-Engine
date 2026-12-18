@@ -54,6 +54,38 @@ public abstract class GameWalker
     /// <summary>The names the formula being read may use as they are: a function's inputs and names.</summary>
     protected IReadOnlyList<string> Locals { get; private set; } = Array.Empty<string>();
 
+    /// <summary>
+    /// v0.50 (found by the PO's finding 18 check): the tables of the "for each row" parts around what is read,
+    /// outermost first. An outer part puts its row.X in first (TableOpening), so row.X is the first of these tables
+    /// that has a column X.
+    /// </summary>
+    private readonly List<string> _rowTables = new();
+
+    /// <summary>The tables of the "for each row" parts around what is read, outermost first.</summary>
+    protected IReadOnlyList<string> RowTables => _rowTables;
+
+    /// <summary>The table row.X names here, or null when no part around it (or table) has a column X.</summary>
+    protected Tables.GameTable? RowTableOf(string column) =>
+        _rowTables.Select(name => TableList.FirstOrDefault(t => string.Equals(t.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)))
+            .FirstOrDefault(t => t?.Column(column.Trim()) != null);
+
+    /// <summary>Reads what a part holds with its table, if it is written for each row of one, among the row tables.</summary>
+    private void InPart(JsonObject? part, System.Action read) => InTable(part == null ? null : Text(part["each"]), read);
+
+    private void InTable(string? table, System.Action read)
+    {
+        var has = table?.Trim() is { Length: > 0 };
+        if (has) _rowTables.Add(table!.Trim());
+        try
+        {
+            read();
+        }
+        finally
+        {
+            if (has) _rowTables.RemoveAt(_rowTables.Count - 1);
+        }
+    }
+
     protected GameWalker(JsonObject game)
     {
         Game = game;
@@ -85,12 +117,12 @@ public abstract class GameWalker
     {
     }
 
-    /// <summary>A list of cells: numbers, and parts written as formulas ([43, "[Hand:me]"]).</summary>
+    /// <summary>A list of cells: numbers, and parts written as formulas ([43, "me.Hand"]).</summary>
     protected virtual void Numbers(JsonObject holder, string key)
     {
     }
 
-    /// <summary>A cells setting: numbers, or formulas that give a cell, with commas between ("23, 2", "[Taken]").</summary>
+    /// <summary>A cells setting: numbers, or formulas that give a cell, with commas between ("23, 2", "game.Taken").</summary>
     protected virtual void Cells(JsonObject holder, string key)
     {
     }
@@ -110,7 +142,7 @@ public abstract class GameWalker
     {
     }
 
-    /// <summary>Players: ids, names ("North", "me") and formulas ("[Dealer]"), in a list or a text with commas.</summary>
+    /// <summary>Players: ids, names ("North", "me") and formulas ("game.Dealer"), in a list or a text with commas.</summary>
     protected virtual void Players(JsonObject holder, string key)
     {
     }
@@ -164,32 +196,38 @@ public abstract class GameWalker
 
         foreach (var (button, b) in Indexed(Game["manualTriggers"]))
         {
-            var name = $"Button \"{Text(button["name"])}\"";
-            var at = $"/manualTriggers/{b}";
-            Visit(button, at, "availableWhen", $"{name}: Available when", Formula);
-            Visit(button, at, "shownWhen", $"{name}: Shown when", Formula);
-            Visit(button, at, "readyWhen", $"{name}: Ready when", Formula);
-            Visit(button, at, "visibleTo", $"{name}: Who has it", Players);
-            Visit(button, at, "each", $"{name}: for each row of", Each);
-            foreach (var (pick, index) in Indexed(button["picks"]))
+            InPart(button, () =>
             {
-                var pickAt = $"{at}/picks/{index}";
-                Visit(pick, pickAt, "from", $"{name}: pick {index + 1}, From", Numbers);
-                Visit(pick, pickAt, "which", $"{name}: pick {index + 1}, Which", Formula);
-                Visit(pick, pickAt, "variable", $"{name}: pick {index + 1}, kept in", VariableId);
-                Visit(pick, pickAt, "prompt", $"{name}: pick {index + 1}, Prompt", Message);
-            }
+                var name = $"Button \"{Text(button["name"])}\"";
+                var at = $"/manualTriggers/{b}";
+                Visit(button, at, "availableWhen", $"{name}: Available when", Formula);
+                Visit(button, at, "shownWhen", $"{name}: Shown when", Formula);
+                Visit(button, at, "readyWhen", $"{name}: Ready when", Formula);
+                Visit(button, at, "visibleTo", $"{name}: Who has it", Players);
+                Visit(button, at, "each", $"{name}: for each row of", Each);
+                foreach (var (pick, index) in Indexed(button["picks"]))
+                {
+                    var pickAt = $"{at}/picks/{index}";
+                    Visit(pick, pickAt, "from", $"{name}: pick {index + 1}, From", Numbers);
+                    Visit(pick, pickAt, "which", $"{name}: pick {index + 1}, Which", Formula);
+                    Visit(pick, pickAt, "variable", $"{name}: pick {index + 1}, kept in", VariableId);
+                    Visit(pick, pickAt, "prompt", $"{name}: pick {index + 1}, Prompt", Message);
+                }
+            });
         }
 
         foreach (var (entry, index) in Indexed((Game["permissions"] as JsonObject)?["entries"]))
         {
             var name = Text(entry["description"]) is { Length: > 0 } description ? $"Permission \"{description}\"" : $"Permission {index + 1}";
             var at = $"/permissions/entries/{index}";
-            Visit(entry, at, "cells", $"{name}: cells", Numbers);
-            Visit(entry, at, "when", $"{name}: When", Formula);
-            Visit(entry, at, "playerIds", $"{name}: players", Players);
-            Visit(entry, at, "teamIds", $"{name}: sides", Teams);
-            Visit(entry, at, "each", $"{name}: for each row of", Each);
+            InPart(entry, () =>
+            {
+                Visit(entry, at, "cells", $"{name}: cells", Numbers);
+                Visit(entry, at, "when", $"{name}: When", Formula);
+                Visit(entry, at, "playerIds", $"{name}: players", Players);
+                Visit(entry, at, "teamIds", $"{name}: sides", Teams);
+                Visit(entry, at, "each", $"{name}: for each row of", Each);
+            });
         }
 
         foreach (var (variable, index) in Indexed(Game["variables"]))
@@ -211,8 +249,11 @@ public abstract class GameWalker
         foreach (var (test, index) in Indexed(Game["tests"]))
         {
             var name = Text(test["name"]) is { Length: > 0 } testName ? $"Test \"{testName}\"" : $"Test {index + 1}";
-            Visit(test, $"/tests/{index}", "formula", name, Formula);
-            Visit(test, $"/tests/{index}", "each", $"{name}: for each row of", Each);
+            InPart(test, () =>
+            {
+                Visit(test, $"/tests/{index}", "formula", name, Formula);
+                Visit(test, $"/tests/{index}", "each", $"{name}: for each row of", Each);
+            });
         }
 
         // A game's own functions (v0.47): their formula and their worked-out names; inputs and names are read as they are
@@ -232,6 +273,7 @@ public abstract class GameWalker
         {
             var read = TableList.FirstOrDefault(x => string.Equals(x.Name, Text(table["name"]), StringComparison.OrdinalIgnoreCase));
             if (read == null) continue;
+            _rowTables.Add(read.Name.Trim());
             foreach (var (column, c) in Indexed(table["columns"]))
             {
                 if (read.Column(Text(column["name"])) is not { } kind) continue;
@@ -244,6 +286,8 @@ public abstract class GameWalker
                 if (read.Column(key) is not { } kind) continue;
                 Visit(row, $"/tables/{t}/rows/{index}", key, $"Table \"{read.Name}\": row {index + 1}, {kind.Name}", (h, k) => TableCell(h, k, kind));
             }
+
+            _rowTables.RemoveAt(_rowTables.Count - 1);
         }
 
         // The board: who sees a cell
@@ -283,6 +327,11 @@ public abstract class GameWalker
     private void Rule(JsonObject? rule, string number, string at)
     {
         if (rule == null) return;
+        InPart(rule, () => RuleItself(rule, number, at));
+    }
+
+    private void RuleItself(JsonObject rule, string number, string at)
+    {
         var name = Text(rule["description"]) is { Length: > 0 } description ? $"Rule {number} ({description})" : $"Rule {number}";
         Visit(rule, at, "each", $"{name}: for each row of", Each);
         foreach (var (trigger, i) in Indexed(rule["triggers"]))
@@ -300,7 +349,7 @@ public abstract class GameWalker
         {
             var definition = EngineRegistry.GetAction(Int(action["id"]) ?? -1)?.Definition;
             Visit(action, $"{at}/actions/{i}", "each", $"{name}: {definition?.Display ?? "action"}, for each row of", Each);
-            Element(name, action, $"{at}/actions/{i}", definition);
+            InPart(action, () => Element(name, action, $"{at}/actions/{i}", definition));
         }
 
         var inner = rule["rules"] as JsonArray ?? new JsonArray();
@@ -367,7 +416,7 @@ public abstract class GameWalker
 
     /// <summary>
     /// The parts of a cells or players text, split at the commas that are not inside ( ) or [ ], each with where
-    /// it starts ("23, [Hand:me]" gives "23" and "[Hand:me]").
+    /// it starts ("23, me.Hand" gives "23" and "me.Hand").
     /// </summary>
     public static IEnumerable<(string Part, int Start)> Parts(string text)
     {

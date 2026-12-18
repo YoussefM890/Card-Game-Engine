@@ -233,7 +233,7 @@ public class ActionFunctions
         foreach (var position in positions)
         {
             var gridItem = _grid[position];
-            var shuffledCards = gridItem.Cards.OrderBy(x => Guid.NewGuid()).ToList();
+            var shuffledCards = gridItem.Cards.OrderBy(_ => _room.Random.Next()).ToList();
             gridItem.Cards.Clear();
             gridItem.Cards.AddRange(shuffledCards);
             if (shuffledCards.Count > 1)

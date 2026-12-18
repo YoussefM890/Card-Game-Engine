@@ -36,7 +36,7 @@ public class CardPicturesTests
         // The other card keeps its standard picture, and the queen is still a Queen of Spades to the rules
         Assert.Equal("std:2:1", game.Room.Grid[0].Cards.First(c => c.Name == "2 of Hearts").Face);
         game.Place("Queen of Spades", 1);
-        Assert.True(game.Eval("[Rank:1] = Queen and [Suit:1] = Spades").AsBool());
+        Assert.True(game.Eval("cell(1).top.Rank = Queen and cell(1).top.Suit = Spades").AsBool());
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 import {EachRowComponent} from '../../_reusable-components/each-row/each-row.component';
+import {rowTableMark} from '../../shared/functions/row-table';
 import {Component, OnDestroy, inject} from '@angular/core';
 import {MAT_DIALOG_DATA} from "@angular/material/dialog";
 import {DecimalPipe, NgTemplateOutlet} from "@angular/common";
@@ -27,7 +28,7 @@ export interface TestGameData {
   /** The game as it is being built (sent to Simulate with the tests below). */
   game: any;
   tests: GameTest[];
-  /** Variable names, offered as [Name] chips while writing a formula. */
+  /** Variable names, offered as chips (game.Round, game.players.Score) while writing a formula. */
   variables: string[];
   /** Tests are part of the game: every change is kept right away, like rules. */
   onTestsChange: (tests: GameTest[]) => void;
@@ -56,6 +57,8 @@ let lastSettings = {games: 200, maxMoves: 2000, vary: false};
   styleUrl: './test-game.component.scss'
 })
 export class TestGameComponent implements OnDestroy {
+  /** v0.50: the part's "For each row of" table, for its formula fields (rowTableAt). */
+  readonly rowTableMark = rowTableMark;
   data = inject<TestGameData>(MAT_DIALOG_DATA);
   private simulate = inject(SimulateService);
 
@@ -109,7 +112,7 @@ export class TestGameComponent implements OnDestroy {
   insertVariable(name: string) {
     if (this.editing == null) return;
     const test = this.tests[this.editing];
-    test.formula = `${test.formula}${test.formula && !test.formula.endsWith(' ') ? ' ' : ''}[${name}]`;
+    test.formula = `${test.formula}${test.formula && !test.formula.endsWith(' ') ? ' ' : ''}${name}`;
     this.changed();
   }
 

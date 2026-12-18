@@ -31,7 +31,7 @@ export type TableRow = Record<string, any>;
 export interface GameTable {
   id?: number | null;
   name: string;
-  /** The column a row is found by ([Hand:me] finds the row whose key is me). */
+  /** The column a row is found by (me.Hand finds the row whose key is me). */
   key?: string | null;
   columns: TableColumn[];
   rows: TableRow[];
@@ -83,7 +83,7 @@ export function rowKey(row: TableRow, column: string): string {
   return Object.keys(row).find(k => k.trim().toLowerCase() === wanted) ?? column;
 }
 
-/** A text split at the commas that are not inside ( ), [ ] or quotes: the parts of a list cell. */
+/** A text split at the commas that are not inside ( ) or quotes: the parts of a list cell. */
 export function listParts(text: string): string[] {
   const parts: string[] = [];
   let depth = 0, start = 0, quote = '';
@@ -92,8 +92,8 @@ export function listParts(text: string): string[] {
     if (quote) {
       if (ch === quote) quote = '';
     } else if (ch === '"' || ch === '\'') quote = ch;
-    else if (ch === '(' || ch === '[') depth++;
-    else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
+    else if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
     else if (ch === ',' && depth === 0) {
       parts.push(text.slice(start, i));
       start = i + 1;

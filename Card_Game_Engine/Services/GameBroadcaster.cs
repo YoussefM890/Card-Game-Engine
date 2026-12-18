@@ -213,7 +213,7 @@ public class GameBroadcaster
                 if (!def.Visibility.CanSee(viewer, ownerPlayers, room.GetTeamOf)) continue;
 
                 var value = room.VariableValues.Get(def.Id, owner) ?? "";
-                result.Add(new VariableValueDto(def.Id, def.Name, def.Scope, owner,
+                result.Add(new VariableValueDto(def.Id, def.Shown, def.Scope, owner,
                     VariableValues.Display(def, value, room.Players)));
             }
         }

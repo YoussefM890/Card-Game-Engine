@@ -32,9 +32,9 @@ public class PlayerActionCheckTests
     private const string Take = """
         {"id": -1, "name": "Take", "visibleTo": [-1], "startsWith": 1,
          "picks": [{"variable": 1, "from": [0]},
-                   {"variable": 2, "from": [1], "max": 0, "which": "[Rank:here] <= [Rank:Played] - total([Rank], [Taken])",
-                    "prompt": "So far {total([Rank], [Taken])}"}],
-         "readyWhen": "total([Rank], [Taken]) = [Rank:Played]"}
+                   {"variable": 2, "from": [1], "max": 0, "which": "this.Rank <= game.Played.first.Rank - total(c => c.Rank, game.Taken)",
+                    "prompt": "So far {total(c => c.Rank, game.Taken)}"}],
+         "readyWhen": "total(c => c.Rank, game.Taken) = game.Played.first.Rank"}
         """;
 
     private static string Move(string from, string to) =>
@@ -51,8 +51,8 @@ public class PlayerActionCheckTests
     [Fact]
     public void A_capture_by_picking_has_nothing_to_report()
     {
-        var checks = Check(Take, Move("[Played], [Taken]", "2") + "," + Move("[Played]", "from([Taken])") + "," +
-                                 Set(4, "[Played]") + "," + Set(3, "from([Played])"));
+        var checks = Check(Take, Move("game.Played, game.Taken", "2") + "," + Move("game.Played", "from(game.Taken)") + "," +
+                                 Set(4, "game.Played") + "," + Set(3, "from(game.Played)"));
         Assert.False(Wrong(checks), string.Join("\n", checks.Select(c => c.Message)));
     }
 
@@ -63,36 +63,36 @@ public class PlayerActionCheckTests
             c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("has no variable"));
         Assert.Contains(Check("""{"id": -1, "name": "Take", "visibleTo": [-1], "startsWith": 1, "picks": [{"variable": 5}]}""", Move("0", "2")),
             c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("Number variable"));
-        Assert.Contains(Check("""{"id": -1, "name": "Take", "visibleTo": [-1], "startsWith": 1, "picks": [{"variable": 1}, {"variable": 1}]}""", Move("[Played]", "2")),
+        Assert.Contains(Check("""{"id": -1, "name": "Take", "visibleTo": [-1], "startsWith": 1, "picks": [{"variable": 1}, {"variable": 1}]}""", Move("game.Played", "2")),
             c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("two picks"));
     }
 
     [Fact]
     public void Cards_are_not_a_cell_to_move_to()
     {
-        Assert.Contains(Check(Take, Move("1", "[Played]")), c =>
-            c.Severity == CheckSeverityEnum.Error && c.Message.Contains("from([Played])"));
+        Assert.Contains(Check(Take, Move("1", "game.Played")), c =>
+            c.Severity == CheckSeverityEnum.Error && c.Message.Contains("from(game.Played)"));
         // A Cell variable holds one cell, and cards are not a cell
-        Assert.Contains(Check(Take, Move("[Played]", "2") + "," + Set(3, "[Taken]")), c =>
-            c.Severity == CheckSeverityEnum.Error && c.Message.Contains("from([Taken])"));
+        Assert.Contains(Check(Take, Move("game.Played", "2") + "," + Set(3, "game.Taken")), c =>
+            c.Severity == CheckSeverityEnum.Error && c.Message.Contains("from(game.Taken)"));
     }
 
     [Fact]
     public void A_rule_no_action_starts_is_warned_when_it_reads_a_pick()
     {
         var later = """, {"description": "Later", "triggers": [{"id": 0, "parameters": []}], "actions": [MOVE], "rules": []}""";
-        var checks = Check(Take, Move("[Played], [Taken]", "2"), later.Replace("MOVE", Move("[Taken]", "2")));
+        var checks = Check(Take, Move("game.Played, game.Taken", "2"), later.Replace("MOVE", Move("game.Taken", "2")));
         Assert.Contains(checks, c => c.Severity == CheckSeverityEnum.Warning && c.Message.Contains("Later") &&
                                      c.Message.Contains("a pick of \"Take\""));
         // A variable a rule fills is not a pick: reading it anywhere is fine
-        checks = Check(Take, Move("[Played], [Taken]", "2") + "," + Set(4, "[Taken]"), later.Replace("MOVE", Move("[Kept]", "2")));
+        checks = Check(Take, Move("game.Played, game.Taken", "2") + "," + Set(4, "game.Taken"), later.Replace("MOVE", Move("game.Kept", "2")));
         Assert.DoesNotContain(checks, c => c.Message.Contains("Later") && c.Message.Contains("pick"));
     }
 
     [Fact]
     public void A_rule_of_the_action_cannot_store_into_its_own_pick()
     {
-        Assert.Contains(Check(Take, Move("[Played]", "2") + "," + Set(1, "1")), c =>
+        Assert.Contains(Check(Take, Move("game.Played", "2") + "," + Set(1, "1")), c =>
             c.Severity == CheckSeverityEnum.Error && c.Message.Contains("is a pick of the action"));
     }
 
@@ -110,19 +110,19 @@ public class PlayerActionCheckTests
     {
         var checks = Check("""
             {"id": -1, "name": "Take", "visibleTo": [-1], "startsWith": 1,
-             "picks": [{"variable": 1, "from": [9], "which": "[Nope:here] = 1", "min": 3, "max": 2}], "readyWhen": "cards([Nope]) = 1"}
-            """, Move("[Played]", "2"));
+             "picks": [{"variable": 1, "from": [9], "which": "this.Nope = 1", "min": 3, "max": 2}], "readyWhen": "cards(game.Nope) = 1"}
+            """, Move("game.Played", "2"));
         Assert.Contains(checks, c => c.Message.Contains("pick 1 (Played)") && c.Message.Contains("cell 9"));
-        Assert.Contains(checks, c => c.Message.Contains("pick 1 (Played) (which)") && c.Message.Contains("[Nope]"));
+        Assert.Contains(checks, c => c.Message.Contains("pick 1 (Played) (which)") && c.Message.Contains("Nope"));
         Assert.Contains(checks, c => c.Message.Contains("at least 3 and at most 2"));
-        Assert.Contains(checks, c => c.Message.Contains("ready when") && c.Message.Contains("[Nope]"));
+        Assert.Contains(checks, c => c.Message.Contains("ready when") && c.Message.Contains("Nope"));
     }
 
     [Fact]
     public void A_buttons_available_when_cannot_read_a_pick()
     {
-        var checks = Check(Take.Replace("\"startsWith\": 1,", "\"startsWith\": 1, \"availableWhen\": \"cards([Played]) = 0\","),
-            Move("[Played], [Taken]", "2"));
+        var checks = Check(Take.Replace("\"startsWith\": 1,", "\"startsWith\": 1, \"availableWhen\": \"cards(game.Played) = 0\","),
+            Move("game.Played, game.Taken", "2"));
         Assert.Contains(checks, c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("available when") &&
                                      c.Message.Contains("always empty"));
     }
@@ -131,12 +131,12 @@ public class PlayerActionCheckTests
     public void A_click_that_is_also_a_hand_move_is_warned_about()
     {
         // No move permissions: every card can be moved by hand, so a click on a hand card means two things
-        var open = Check(Take, Move("[Played], [Taken]", "2"), permissions: """{"denyByDefault": false, "entries": []}""");
+        var open = Check(Take, Move("game.Played, game.Taken", "2"), permissions: """{"denyByDefault": false, "entries": []}""");
         Assert.Contains(open, c => c.Severity == CheckSeverityEnum.Warning && c.Message.Contains("may also move those cards by hand"));
         // Hand moves denied: a click is only the action
-        Assert.DoesNotContain(Check(Take, Move("[Played], [Taken]", "2")), c => c.Message.Contains("by hand"));
+        Assert.DoesNotContain(Check(Take, Move("game.Played, game.Taken", "2")), c => c.Message.Contains("by hand"));
         // Taking from the hand allowed for good: warned, with the cell
-        var allowed = Check(Take, Move("[Played], [Taken]", "2"),
+        var allowed = Check(Take, Move("game.Played, game.Taken", "2"),
             permissions: """{"denyByDefault": true, "entries": [{"effect": 0, "cells": [0], "direction": 0}]}""");
         Assert.Contains(allowed, c => c.Message.Contains("in cell 0") && c.Message.Contains("by hand"));
     }
@@ -144,7 +144,7 @@ public class PlayerActionCheckTests
     [Fact]
     public void A_cards_or_cell_variable_is_one_for_the_game()
     {
-        var checks = Check(Take.Replace("\"variable\": 1", "\"variable\": 1"), Move("[Played]", "2"));
+        var checks = Check(Take.Replace("\"variable\": 1", "\"variable\": 1"), Move("game.Played", "2"));
         Assert.DoesNotContain(checks, c => c.Message.Contains("one for the whole game"));
     }
 

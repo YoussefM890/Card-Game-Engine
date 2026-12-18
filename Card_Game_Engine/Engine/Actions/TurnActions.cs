@@ -173,9 +173,9 @@ public class ChangePlayerListAction : IActionHandler
             new()
             {
                 Id = (int)P.Player, Key = "player", Display = "Items (remove/add)",
-                Description = "Player list: a player's name, me, or a Player variable like [Current player]. Cards: " +
+                Description = "Player list: a player's name, me, or a Player variable like game.Current_player. Cards: " +
                               "cells (the cards there now), Cards variables, or a formula giving cards such as " +
-                              "[Hand:me].cards.where(c => c.rank = Joker).",
+                              "me.Hand.cards.where(c => c.rank = Joker).",
             },
         },
     };
@@ -200,7 +200,7 @@ public class ChangePlayerListAction : IActionHandler
                 ? PickCells.Cards(itemsText, formulas, label)
                 : new();
             var given = Given();
-            var result = Changed(cards, given, operation, c => c.CardId);
+            var result = Changed(cards, given, operation, c => c.CardId, room.Random);
             room.VariableValues.Set(def.Id, VariableStore.GameOwner, CardLists.Store(result));
             return;
         }
@@ -218,12 +218,12 @@ public class ChangePlayerListAction : IActionHandler
                     : throw new ArgumentException("Change List: choose a player."));
             }
 
-            room.VariableValues.Set(def.Id, owner, string.Join(",", Changed(list, given, operation, x => x)));
+            room.VariableValues.Set(def.Id, owner, string.Join(",", Changed(list, given, operation, x => x, room.Random)));
         }
     }
 
     /// <summary>The list after the change: the same for every kind of item (an item is known by its key).</summary>
-    private static List<T> Changed<T, TKey>(List<T> list, List<T> given, Operation operation, Func<T, TKey> key)
+    private static List<T> Changed<T, TKey>(List<T> list, List<T> given, Operation operation, Func<T, TKey> key, Random random)
         where TKey : notnull
     {
         var keys = list.Select(key).ToHashSet();
@@ -243,7 +243,7 @@ public class ChangePlayerListAction : IActionHandler
             case Operation.Rotate:
                 return list.Count > 1 ? list.Skip(1).Append(list[0]).ToList() : list;
             case Operation.Shuffle:
-                return list.OrderBy(_ => Random.Shared.Next()).ToList();
+                return list.OrderBy(_ => random.Next()).ToList();
             case Operation.Empty:
                 return new List<T>();
             default:

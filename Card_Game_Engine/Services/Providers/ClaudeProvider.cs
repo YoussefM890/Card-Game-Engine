@@ -28,8 +28,15 @@ public class ClaudeProvider : IAiProvider
     {
         var apiKey = ApiKeys.Pick(request, _config["Ai:AnthropicApiKey"], "Claude API");
         var messages = request.Messages;
-        var systemPrompt = request.SystemPrompt;
-        var temperature = request.Temperature;
+        // v0.50: the start every request shares is marked cached (prompt caching: it is read at a tenth of the price
+        // and sooner), what follows it is sent as it is. Claude Sonnet 5.5 refuses a temperature other than its
+        // own (a 400), so none is sent.
+        var cached = Math.Clamp(request.CachedLength, 0, request.SystemPrompt.Length);
+        var system = new List<object>();
+        if (cached > 0)
+            system.Add(new { type = "text", text = request.SystemPrompt[..cached], cache_control = new { type = "ephemeral" } });
+        if (cached < request.SystemPrompt.Length && request.SystemPrompt[cached..].Trim().Length > 0)
+            system.Add(new { type = "text", text = request.SystemPrompt[cached..] });
 
         var httpRequest = new HttpRequestMessage(HttpMethod.Post,
             "https://api.anthropic.com/v1/messages");
@@ -41,8 +48,7 @@ public class ClaudeProvider : IAiProvider
             model = "claude-sonnet-5-5",
             max_tokens = 32000,
             stream = true,
-            temperature = temperature,
-            system = systemPrompt,
+            system,
             messages = messages.Select(m => new { role = m.Role, content = m.Content })
         };
 

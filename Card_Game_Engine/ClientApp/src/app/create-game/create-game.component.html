@@ -123,7 +123,7 @@
                  cdkDropList
                  class="rules-list"
                  formArrayName="rules">
-              @for (ruleCtrl of rules.controls; let i = $index; track i) {
+              @for (ruleCtrl of rules.controls; let i = $index; track ruleCtrl) {
                 <div [cdkDragData]="ruleCtrl" cdkDrag class="rule-item">
                   <div class="rule-number" cdkDragHandle matTooltip="Drag to reorder">
                     <span>{{ i + 1 }}</span>
@@ -160,6 +160,8 @@
           @if (showRulesBoard) {
             <app-rules-board
               (closed)="toggleRulesBoard()"
+              (openTables)="openSection('tables')"
+              [tables]="gameForm.value.tables ?? []"
               [besideAi]="aiOpen"
               [class.tucked]="variantsBar.panelOpen"
               [cols]="widthControl.value"
@@ -334,7 +336,7 @@
                   <div class="layout-choices">
                     <label>
                       Layout
-                      <select [(ngModel)]="layoutChoice" aria-label="Card layout">
+                      <select [ngModel]="layoutChoice" (ngModelChange)="chooseLayout($event)" aria-label="Card layout">
                         @for (choice of layoutChoices; track choice.value) {
                           <option [value]="choice.value" [title]="choice.description">{{ choice.display }}</option>
                         }
@@ -344,7 +346,8 @@
                       Players may take
                       <select [(ngModel)]="takeChoice" aria-label="Which cards players may take">
                         <option value="top">The top card</option>
-                        <option value="any">Any card</option>
+                        <!-- v0.50: a Pile shows only its top card, so only that one can be taken -->
+                        <option value="any" [disabled]="layoutChoice === 'pile'">Any card</option>
                       </select>
                     </label>
                     <label class="check-choice" title="Players who see the cards drag them into their own order (a hand). Everyone sees the new order; no rule sees it.">

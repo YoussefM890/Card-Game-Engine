@@ -2,6 +2,7 @@ import {Parameter} from "../parameter/namespace/classes/parameter";
 import {ParameterValueTypeEnum} from "../parameter/namespace/enums/parameter-value-type.enum";
 import {SelectOption} from "../../shared/models/classes/select-option";
 import {asName} from "../../shared/functions/formula-parts";
+import {VariableTypeEnum} from "../../create-game/namespace/classes/variable";
 
 /** A trigger or action as the builder knows it. */
 export interface SentenceElement {
@@ -16,6 +17,34 @@ export interface SentenceValue {
   value: any;
 }
 
+/** The game's variables and players, to say a variable's value by name (a choice, a player) instead of by id. */
+export interface SentenceGame {
+  variables?: { id: number | string; type: number; options?: { id: number | string; name: string }[] }[];
+  players?: { id: number | string; role: string }[];
+}
+
+/**
+ * v0.50: a value compared with or set on a variable, as the boxes show it: a Player variable's value is the seat's
+ * name (not its id, -1), a Choice's value its name, Yes/No for a Boolean. Null: not such a value, or a formula.
+ */
+export function valueOfVariable(parameter: Parameter, value: any, values: SentenceValue[], game?: SentenceGame): string | null {
+  if (parameter.type !== ParameterValueTypeEnum.VariableValue || parameter.dependsOn == null || !game
+    || value == null || value === '') return null;
+  const variableId = values.find(v => v.id === parameter.dependsOn)?.value;
+  const variable = (game.variables ?? []).find(v => String(v.id) === String(variableId));
+  const text = String(value).trim();
+  switch (Number(variable?.type)) {
+    case VariableTypeEnum.Player:
+      return game.players?.find(p => String(p.id) === text)?.role ?? null;
+    case VariableTypeEnum.Enum:
+      return variable?.options?.find(o => String(o.id) === text)?.name ?? null;
+    case VariableTypeEnum.Boolean:
+      return text === 'true' ? 'Yes' : text === 'false' ? 'No' : null;
+    default:
+      return null;
+  }
+}
+
 /**
  * Reads a trigger or action as a sentence, e.g. "Move 1 card from Draw pile to each of 3 cells: Hand (3)", from its
  * engine template ({key} = a parameter, [ ... ] = left out when a parameter in it isn't set). Without a template:
@@ -23,9 +52,11 @@ export interface SentenceValue {
  * with asName(), for app-formula-text to set it apart (plain text for everything else).
  */
 export function renderSentence(element: SentenceElement | undefined, values: SentenceValue[],
-                               labels: Record<number, string> = {}, names = false): string {
+                               labels: Record<number, string> = {}, names = false, game?: SentenceGame): string {
   if (!element) return '';
   const describeValue = (parameter: Parameter, value: any, cells: Record<number, string>): string => {
+    const named = valueOfVariable(parameter, value, values, game);
+    if (named != null) return named;
     const text = describe(parameter, value, cells);
     return names && text && parameter.optionSource === 'variables' && parameter.type === ParameterValueTypeEnum.Select
       ? asName(text) : text;

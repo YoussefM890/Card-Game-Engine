@@ -9,7 +9,7 @@ namespace Card_Game_Engine.Tests.Rules;
 /// </summary>
 public class AskTests
 {
-    // "Wild" asks [Turn] (South) for the Colour, then counts; "Bid" asks every player for their own Bid (0-3).
+    // "Wild" asks game.Turn (South) for the Colour, then counts; "Bid" asks every player for their own Bid (0-3).
     private static TestGame NewGame(string colourDefault = "") => new("""
         {
           "width": 2, "height": 1, "startingPosition": 0, "modules": ["variables"], "allowUndo": true,
@@ -20,7 +20,7 @@ public class AskTests
              "options": [{"id": 1, "name": "Red"}, {"id": 2, "name": "Blue"}, {"id": 3, "name": "Green"}]},
             {"id": 3, "name": "Count", "type": 0, "scope": 0, "initialValue": "0"},
             {"id": 4, "name": "Bid", "type": 0, "scope": 1, "initialValue": "0", "min": 0, "max": 3},
-            {"id": 5, "name": "Blue picks", "type": 0, "scope": 0, "initialValue": "0"}
+            {"id": 5, "name": "Blue_picks", "type": 0, "scope": 0, "initialValue": "0"}
           ],
           "startingDeck": [{"value": 5, "suit": 1}],
           "manualTriggers": [
@@ -29,7 +29,7 @@ public class AskTests
           "rules": [
             {"triggers": [{"id": -1, "parameters": []}],
              "actions": [
-               {"id": 15, "parameters": [{"id": 12, "value": "2"}, {"id": 16, "value": "[Turn]"},
+               {"id": 15, "parameters": [{"id": 12, "value": "2"}, {"id": 16, "value": "game.Turn"},
                                          {"id": 27, "value": "Choose a colour"}DEFAULT]},
                {"id": 7, "parameters": [{"id": 12, "value": "3"}, {"id": 9, "value": "1"}]}
              ], "rules": []},
@@ -38,7 +38,7 @@ public class AskTests
                {"id": 15, "parameters": [{"id": 12, "value": "4"}, {"id": 29, "value": "every"}]},
                {"id": 7, "parameters": [{"id": 12, "value": "3"}, {"id": 9, "value": "1"}]}
              ], "rules": []},
-            {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Colour] = Blue"}]}],
+            {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Colour = Blue"}]}],
              "actions": [{"id": 7, "parameters": [{"id": 12, "value": "5"}, {"id": 9, "value": "1"}]}], "rules": []}
           ]
         }
@@ -68,7 +68,7 @@ public class AskTests
         Assert.Equal("Blue", game.Shown("Colour"));
         Assert.Equal("1", game.Shown("Count"));
         // The answer is a change like any other: rules that react to it run
-        Assert.Equal("1", game.Shown("Blue picks"));
+        Assert.Equal("1", game.Shown("Blue_picks"));
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class AskTests
     [Fact]
     public void The_default_is_shown_picked_for_the_asked_player()
     {
-        var game = Started("[Colour]");
+        var game = Started("game.Colour");
         game.Set("Colour", "Blue");
         game.Room.RuleService.FireTriggerIfFound(-1);
         Assert.Equal("2", game.Room.RuleService.Asking!.Defaults[-1]);

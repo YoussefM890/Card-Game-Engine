@@ -401,7 +401,7 @@ export class SignalRService {
     if (this.rememberGame) {
       this.myGames.saveFromBuilder(form).catch(e => console.warn('Could not save to My games', e));
     }
-    // v0.49: the server may refuse the game ([Side] alone where a variable and a column share the name): then the
+    // v0.49: the server may refuse the game (a name written alone where a variable and a column share the name): then the
     // builder opens (from Home too), its alert says why and Checks lists every place
     if (await this.createGame(form)) {
       if (!this.router.url.startsWith('/create')) this.router.navigate(['/create']);

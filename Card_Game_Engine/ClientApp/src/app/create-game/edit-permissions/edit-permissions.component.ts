@@ -1,10 +1,11 @@
 import {EachRowComponent} from '../../_reusable-components/each-row/each-row.component';
+import {rowTableMark} from '../../shared/functions/row-table';
 import {Component, inject} from '@angular/core';
 import {FormsModule} from "@angular/forms";
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {MatButton, MatIconButton} from "@angular/material/button";
 import {MatIcon} from "@angular/material/icon";
-import {MatFormField, MatHint, MatLabel} from "@angular/material/form-field";
+import {MatFormField, MatHint, MatLabel, MatSuffix} from "@angular/material/form-field";
 import {MatInput} from "@angular/material/input";
 import {MatOption, MatSelect} from "@angular/material/select";
 import {MatTooltip} from "@angular/material/tooltip";
@@ -26,6 +27,11 @@ import {
   PermissionEffectEnum
 } from "../namespace/classes/move-permission";
 import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
+import {FormulaSwitchComponent} from "../../shared/components/formula-switch/formula-switch.component";
+import {listParts, Pickable, pickedAsWritten, writtenAsPicked} from "../../shared/functions/pick-or-formula";
+
+/** A line's boxes that may be picked or written as a formula. */
+type Box = 'players' | 'teams' | 'cells';
 
 export interface EditPermissionsData {
   permissions: MovePermissionSettings;
@@ -49,8 +55,8 @@ export interface EditPermissionsData {
  */
 @Component({
   selector: 'app-edit-permissions',
-  imports: [FormulaInkDirective, EachRowComponent,
-    FormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatHint, MatLabel, MatInput, MatSelect,
+  imports: [FormulaInkDirective, FormulaSwitchComponent, EachRowComponent,
+    FormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatHint, MatLabel, MatSuffix, MatInput, MatSelect,
     MatOption, MatTooltip, MatButtonToggleModule, DragDropModule, DialogHeaderComponent,
     GridComponent,
   ],
@@ -58,6 +64,8 @@ export interface EditPermissionsData {
   styleUrl: './edit-permissions.component.scss'
 })
 export class EditPermissionsComponent {
+  /** v0.50: the part's "For each row of" table, for its formula fields (rowTableAt). */
+  readonly rowTableMark = rowTableMark;
   data = inject<EditPermissionsData>(MAT_DIALOG_DATA);
   private dialogRef = inject<MatDialogRef<EditPermissionsComponent, MovePermissionSettings>>(MatDialogRef);
 
@@ -105,14 +113,14 @@ export class EditPermissionsComponent {
     this.pickingCellsFor = this.pickingCellsFor === entry ? null : entry;
   }
 
-  /** The entries of a list that are text such as "[Player]" (kept as written, shown as their own text). */
+  /** The entries of a list that are text such as "me.Hand" (kept as written, shown as their own text). */
   textEntries(list: (number | string)[]): string[] {
     return (list ?? []).filter((v): v is string => typeof v === 'string');
   }
 
   toggleCell(entry: MovePermission, cell: number) {
     if (this.data.unusedCells.includes(cell)) return;
-    // Text entries such as "[Hand]" stay where they are, in front of the numbers
+    // Text entries such as "me.Hand" stay where they are, in front of the numbers
     const text = this.textEntries(entry.cells);
     const numbers = entry.cells.filter((c): c is number => typeof c === 'number');
     entry.cells = [...text, ...(numbers.includes(cell)
@@ -138,6 +146,61 @@ export class EditPermissionsComponent {
       id => typeof id === 'string' ? id : this.data.players.find(p => p.id === id)?.role ?? `player ${id}`,
       id => typeof id === 'string' ? id : this.data.teams.find(t => t.value === id)?.display ?? `team ${id}`,
       id => typeof id === 'string' ? id : this.data.labels[id] ? `${this.data.labels[id]} (${id})` : `${id}`);
+  }
+
+  // ---- v0.50 (PO finding 23): Players, Teams and Cells picked, or written as a formula (row.Player, row.Hand)
+
+  /** A box switched by hand (true: a formula field); unset, it shows as a formula when it holds one. */
+  private readonly boxModes = new WeakMap<MovePermission, Partial<Record<Box, boolean>>>();
+  /** The formula field's text as typed, so a comma being typed is kept until the next part. */
+  private readonly drafts = new WeakMap<MovePermission, Partial<Record<Box, string>>>();
+
+  private listOf(entry: MovePermission, box: Box): (number | string)[] {
+    return (box === 'players' ? entry.playerIds : box === 'teams' ? entry.teamIds : entry.cells) ?? [];
+  }
+
+  private setList(entry: MovePermission, box: Box, list: (number | string)[]) {
+    if (box === 'players') entry.playerIds = list;
+    else if (box === 'teams') entry.teamIds = list;
+    else entry.cells = list;
+  }
+
+  private optionsOf(box: Box): Pickable[] {
+    if (box === 'players') return this.data.players.map(p => ({value: p.id, display: p.role}));
+    if (box === 'teams') return this.data.teams.map(t => ({value: t.value, display: t.display}));
+    return [];
+  }
+
+  /** Whether the box is a formula field: switched so, or holding a part the list or board can't pick. */
+  writes(entry: MovePermission, box: Box): boolean {
+    return this.boxModes.get(entry)?.[box] ?? this.listOf(entry, box).some(v => typeof v === 'string');
+  }
+
+  written(entry: MovePermission, box: Box): string {
+    const draft = this.drafts.get(entry)?.[box];
+    if (draft !== undefined) return draft;
+    const list = this.listOf(entry, box).map(String);
+    return box === 'cells' ? list.join(', ') : pickedAsWritten(list, this.optionsOf(box));
+  }
+
+  write(entry: MovePermission, box: Box, text: string) {
+    this.drafts.set(entry, {...this.drafts.get(entry), [box]: text});
+    // A number is a cell or an id; any other part (Player_1, row.Player, me.Hand) is kept as written
+    this.setList(entry, box, listParts(text).map(p => /^\d+$/.test(p) ? Number(p) : p));
+  }
+
+  switchBox(entry: MovePermission, box: Box) {
+    const toFormula = !this.writes(entry, box);
+    if (toFormula) {
+      if (box === 'cells' && this.pickingCellsFor === entry) this.pickingCellsFor = null;
+    } else if (box !== 'cells') {
+      // Names the list has become its picks again; a formula part stays, shown as its own text
+      this.setList(entry, box, writtenAsPicked(this.listOf(entry, box), this.optionsOf(box)));
+    }
+    const drafts = {...this.drafts.get(entry)};
+    delete drafts[box];
+    this.drafts.set(entry, drafts);
+    this.boxModes.set(entry, {...this.boxModes.get(entry), [box]: toFormula});
   }
 
   cellsText(entry: MovePermission): string {

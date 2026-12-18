@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Picks;
 using Card_Game_Engine.Engine.Permissions;
@@ -79,13 +80,13 @@ public static partial class GameChecker
         var checks = new List<GameCheck>();
         var file = game;
         // Parts written for each row of a table (v0.45) are checked as the rules they become, row by row
-        var (opened, notOpened, notes) = Tables.TableOpening.OpenWithNotes(game);
+        var (opened, notOpened, notes, notColumns) = Tables.TableOpening.OpenForCheck(game);
         checks.AddRange(notOpened.Select(p => new GameCheck(CheckSeverityEnum.Error, p)));
         checks.AddRange(notes.Select(n => new GameCheck(CheckSeverityEnum.Tip, n)));
         game = opened;
         checks.AddRange(OptionNumbers.WorkOut(game).Select(p => new GameCheck(CheckSeverityEnum.Error, p)));
         Models.CreateGame.Classes.ManualTrigger.TypePicks(game.ManualTriggers, game.Variables);
-        var context = new Context(game, file);
+        var context = new Context(game, file) { NotColumns = notColumns };
 
         CheckLimits(context, checks);
         CheckTables(context, checks);
@@ -93,7 +94,6 @@ public static partial class GameChecker
         CheckFixedLists(context, checks);
         CheckCardVariables(context, checks);
         CheckOneName(context, checks);
-        CheckUnclearNames(context, checks);
         CheckNothingChosen(context, checks);
         foreach (var (rule, path, picks) in context.AllRulesWithPicks())
         {
@@ -128,22 +128,88 @@ public static partial class GameChecker
                 $"{context.RepeatedVisibility.Count} Move Cards actions set the visibility their target cells already " +
                 $"have ({string.Join(", ", context.RepeatedVisibility.Distinct().Take(6))}" +
                 $"{(context.RepeatedVisibility.Distinct().Count() > 6 ? ", …" : "")}); leave it out."));
+        if (context.BracketFormulas > 0)
+            checks.Insert(0, new(CheckSeverityEnum.Error,
+                $"This game is written in the formula language from before v0.50: {context.BracketFormulas} " +
+                $"{(context.BracketFormulas == 1 ? "formula has" : "formulas have")} [ ], which formulas no longer have " +
+                "(nothing reads them). Write each name with a dot instead: [Round] is game.Round, [Score:me] is me.Score, " +
+                "[Points:17] is cell(17).top.Points, [Hand] in a part for each row is row.Hand." +
+                (context.BracketFormulas > 5 ? " The first 5 are listed below." : "")));
         if (context.DefaultValues.Count > 0)
             checks.Add(new(CheckSeverityEnum.Tip,
                 $"{context.DefaultValues.Count} parameters are set to their default value " +
                 $"({string.Join(", ", context.DefaultValues.Distinct().Take(6))}" +
                 $"{(context.DefaultValues.Distinct().Count() > 6 ? ", …" : "")}); they can be left out."));
 
-        return checks
+        return SameInEveryRow(checks, file)
             .GroupBy(c => c)               // the same finding once
             .Select(g => g.Key)
             .OrderBy(c => c.Severity)
             .ToList();
     }
 
+    /// <summary>
+    /// v0.50 (PO finding 18b): a part written for each row is checked as the parts it becomes ("Rule 4 (South)",
+    /// "Rule 4 (row 2)"), so one mistake gave one line per row. Lines that differ only by the row are one line,
+    /// naming the rows only when not every row has it.
+    /// </summary>
+    private static List<GameCheck> SameInEveryRow(List<GameCheck> checks, CreateGame file)
+    {
+        var players = file.Players ?? new();
+        var teams = file.Teams ?? new();
+        var labels = (file.Tables ?? new()).SelectMany(t => Enumerable.Range(0, t.Rows.Count)
+                .Select(r => (Table: t.Name.Trim(), Label: Tables.TableCells.RowLabel(t, r, players, teams), Rows: t.Rows.Count)))
+            .ToList();
+        if (labels.Count == 0) return checks;
+        // (two tables may share labels such as "row 1": the table is found from all the rows a line has, below)
+        var byLabel = labels.GroupBy(l => l.Label).ToDictionary(g => g.Key, g => g.ToList());
+        var result = new List<GameCheck?>();
+        var folded = new Dictionary<(CheckSeverityEnum, string, string), (int At, List<(GameCheck Check, string Label)> Same)>();
+        foreach (var check in checks)
+        {
+            // The part's name ends with its row: "Rule 4 (row 2)", "Rule 2 (Pay (South))"
+            var end = check.Message.IndexOf("): ", StringComparison.Ordinal);
+            var head = end < 0 ? "" : check.Message[..(end + 1)];
+            var label = byLabel.Keys.FirstOrDefault(l => head.EndsWith($" ({l})") || head.EndsWith($" ({l}))") || head.EndsWith($"({l}))"));
+            if (label == null)
+            {
+                result.Add(check);
+                continue;
+            }
+            var cut = head.LastIndexOf($"({label})", StringComparison.Ordinal);
+            var part = head[..cut].TrimEnd();
+            var after = head[(cut + label.Length + 2)..];
+            var key = (check.Severity, part, after + check.Message[(end + 1)..]);
+            if (!folded.TryGetValue(key, out var fold))
+            {
+                folded[key] = fold = (result.Count, new());
+                result.Add(check); // its place in the list; replaced below
+            }
+            else result.Add(null); // folded into the first
+            fold.Same.Add((check, label));
+        }
+        foreach (var ((_, part, rest), (at, same)) in folded)
+        {
+            if (same.Count < 2)
+                continue;
+            var rows = same.Select(s => s.Label).Distinct().ToList();
+            // The table every one of these rows belongs to, all its rows had: "every row of" it
+            var whole = byLabel[rows[0]].Select(l => l.Table)
+                .FirstOrDefault(t => labels.Count(l => l.Table == t) == rows.Count &&
+                                     rows.All(r => byLabel[r].Any(l => l.Table == t)));
+            var which = whole != null ? $"every row of {whole}" : string.Join(", ", rows);
+            // (rest starts with what followed the row's name: ")" of a description, then ": ...")
+            result[at] = same[0].Check with { Message = $"{part} ({which}){rest}" };
+        }
+        return result.OfType<GameCheck>().ToList();
+    }
+
     /// <summary>The game plus things several checks need.</summary>
     private class Context
     {
+        /// <summary>v0.50: formulas whose row.X names no column of their part's table (said once already, not per row).</summary>
+        public HashSet<string> NotColumns { get; init; } = new();
+
         /// <param name="file">The game as written, before its tables were opened: where <see cref="PlaceOf"/> looks.</param>
         public Context(CreateGame game, CreateGame file)
         {
@@ -236,17 +302,20 @@ public static partial class GameChecker
         public int CellCount { get; }
         public HashSet<string> VariableNames { get; }
 
-        /// <summary>v0.49: the game's own variables (written [Phase] and nothing else, so no column may have their name).</summary>
+        /// <summary>v0.49: the game's own variables (written game.Phase).</summary>
         public HashSet<string> GameVariableNames { get; }
 
-        /// <summary>v0.49: player and side variables (read [Score:me]), by name, with their scope.</summary>
+        /// <summary>v0.49: player and side variables (read me.Score, North.Score), by name, with their scope.</summary>
         public Dictionary<string, VariableScopeEnum> OwnerVariableNames { get; }
 
         /// <summary>Cells any rule refers to (deal targets, piles...).</summary>
         public HashSet<int> ReferencedCells { get; } = new();
 
-        /// <summary>Cells whose top card a formula reads ([Points:17]).</summary>
+        /// <summary>Cells whose top card a formula reads (cell(17).top.Points).</summary>
         public HashSet<int> SingleCardReads { get; } = new();
+
+        /// <summary>v0.50: how many formulas are written with [ ] (a game from before v0.50): said once, with the first few.</summary>
+        public int BracketFormulas { get; set; }
 
         public IEnumerable<(Rule Rule, string Path)> AllRules()
         {
@@ -497,7 +566,7 @@ public static partial class GameChecker
             if (variable?.Scope == VariableScopeEnum.Card)
                 checks.Add(new(CheckSeverityEnum.Error,
                     $"{name}: {definition.Display} uses card variable \"{variable.Name}\". Card values are fixed; " +
-                    $"read them in formulas instead, e.g. [{variable.Name}:17] or total([{variable.Name}], 17)."));
+                    $"read them in formulas instead, e.g. cell(17).top.{variable.Name.Trim()} or total(c => c.{variable.Name.Trim()}, 17)."));
             else if (variable != null && def.VariableTypes is { Count: > 0 } types && !types.Contains(variable.Type))
                 checks.Add(new(CheckSeverityEnum.Error,
                     $"{name}: {definition.Display} can't use \"{variable.Name}\" (a {TypeName(variable.Type)} " +
@@ -513,7 +582,7 @@ public static partial class GameChecker
     /// </summary>
     /// <summary>
     /// v0.46 (Opus, Old Maid "Offer"): conditions are checked after every action, so a rule that changes a variable
-    /// twice (Set Target to [Turn], then Advance Target) shows the value in between to every rule waiting on it:
+    /// twice (Set Target to game.Turn, then Advance Target) shows the value in between to every rule waiting on it:
     /// "Target = Turn: skip the turn" fired on every turn. finishFirst runs the rule as one step.
     /// </summary>
     private static void CheckStepsBetween(Context c, List<GameCheck> checks)
@@ -533,20 +602,20 @@ public static partial class GameChecker
             var actions = rule.Actions ?? new();
             for (var i = 0; i < actions.Count; i++)
             {
-                // A copy: Set V to exactly [W] ...
+                // A copy: Set V to exactly game.W ...
                 if (actions[i].Id != 6) continue;
                 var parameters = actions[i].Parameters ?? new();
                 var target = NameOf(parameters.FirstOrDefault(p => p.Id == 12)?.Value);
-                var copied = System.Text.RegularExpressions.Regex.Match(parameters.FirstOrDefault(p => p.Id == 9)?.Value ?? "", @"^\s*\[([^\[\]:]+)\]\s*$");
+                var copied = System.Text.RegularExpressions.Regex.Match(parameters.FirstOrDefault(p => p.Id == 9)?.Value ?? "", @"^\s*game\s*\.\s*([\p{L}_][\p{L}\p{N}_]*)\s*$");
                 if (target == null || !copied.Success) continue;
                 var source = copied.Groups[1].Value.Trim();
                 // ... then V changed again in the same rule, while a condition waits for V = W
                 var again = actions.Skip(i + 1).Any(a => a.Id is 6 or 7 or 8 or 9
                     && NameOf((a.Parameters ?? new()).FirstOrDefault(p => p.Id == 12)?.Value) == target);
-                var pair = new[] { $"[{target}]=[{source}]", $"[{source}]=[{target}]" }.Select(Squeeze).ToArray();
+                var pair = new[] { $"game.{target}=game.{source}", $"game.{source}=game.{target}" }.Select(Squeeze).ToArray();
                 if (!again || !waits.Any(w => pair.Any(w.Contains))) continue;
-                var message = $"{name} sets {target} to [{source}] and then changes it again, and rules check after every " +
-                              $"action: for a moment [{target}] = [{source}], and the rule waiting for that fires. Give the " +
+                var message = $"{name} sets {target} to game.{source} and then changes it again, and rules check after every " +
+                              $"action: for a moment game.{target} = game.{source}, and the rule waiting for that fires. Give the " +
                               "rule \"finishFirst\": true to make its actions one step.";
                 if (said.Add(message)) checks.Add(new(CheckSeverityEnum.Warning, message));
             }
@@ -570,9 +639,9 @@ public static partial class GameChecker
             .Where(t => t.Id == (int)TriggerEnum.Condition || t.Id == (int)TriggerEnum.Formula)
             .SelectMany(t => t.Parameters ?? new()).Select(p => p.Value ?? ""));
         HashSet<string> Gates(string condition) => System.Text.RegularExpressions.Regex.Matches(condition,
-                @"\[([^\[\]:]+)\]\s*=\s*([A-Za-z][\w ]*?)(?=\s+(?:and|or)\b|\s*\)|\s*$)")
+                @"\bgame\s*\.\s*([\p{L}_][\p{L}\p{N}_]*)\s*=\s*([A-Za-z][\w ]*?)(?=\s+(?:and|or)\b|\s*\)|\s*$)")
             .Where(m => choices.Contains(m.Groups[1].Value.Trim(), StringComparer.OrdinalIgnoreCase))
-            .Select(m => $"[{m.Groups[1].Value.Trim()}] = {m.Groups[2].Value.Trim()}").ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .Select(m => $"game.{m.Groups[1].Value.Trim()} = {m.Groups[2].Value.Trim()}").ToHashSet(StringComparer.OrdinalIgnoreCase);
         var said = new HashSet<string>();
         for (var i = 0; i < top.Count; i++)
         {
@@ -591,8 +660,7 @@ public static partial class GameChecker
                 if (gate == null) continue;
                 foreach (var name in changed)
                 {
-                    if (!condition.Contains($"[{name}]", StringComparison.OrdinalIgnoreCase)
-                        && !condition.Contains($"[{name}:", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!Expression.NamesRead(condition, c.FormulaNames).Contains(name)) continue;
                     string Number(string path) => path.Split(' ', 3)[1];
                     var message = $"Rule {Number(lower.Path)} reads {name} when {gate} starts, at the same moment as rule " +
                                   $"{Number(upper.Path)}, which changes {name}: both are decided then, so rule " +
@@ -641,15 +709,12 @@ public static partial class GameChecker
                 {
                     var condition = trigger.Parameters?.FirstOrDefault(p =>
                         definition.Parameters.Any(d => d.Id == p.Id && d.Key == "condition"))?.Value ?? "";
+                    var read = Expression.NamesRead(condition, c.FormulaNames);
                     var readsCards = System.Text.RegularExpressions.Regex.IsMatch(condition,
-                                         @"\b(cards|rank|suit|total)\s*\(", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ||
-                                     c.CardVariables.Any(n => condition.Contains($"[{n}:", StringComparison.OrdinalIgnoreCase));
-                    // A variable is read by its own name ([Turn]) and as the key of a lookup ([Hand:Turn],
-                    // [Score:Turn]): changing Turn changes both.
-                    var readVariables = (c.Game.Variables ?? new())
-                        .Where(v => condition.Contains($"[{v.Name.Trim()}", StringComparison.OrdinalIgnoreCase) ||
-                                    condition.Contains($":{v.Name.Trim()}]", StringComparison.OrdinalIgnoreCase))
-                        .Select(v => v.Id);
+                                         @"\b(cards|rank|suit|total|adds)\s*\(|\.\s*(top|cards)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ||
+                                     c.CardVariables.Any(read.Contains);
+                    // A variable is read by its name after a dot (game.Turn, game.Turn.Hand): changing Turn changes both
+                    var readVariables = (c.Game.Variables ?? new()).Where(v => read.Contains(v.Name.Trim())).Select(v => v.Id);
                     canChange = (readsCards && movesCards) || readVariables.Any(changedVariables.Contains);
                 }
 
@@ -745,7 +810,7 @@ public static partial class GameChecker
             if (def.Default != null && value == def.Default)
                 c.DefaultValues.Add(string.Join(" ", name.Split(' ').Take(2))); // "Rule 3.1"
 
-            // Set Variable on a Cards or Cell variable: its value is a cells setting (cells, [Taken], from([Played]))
+            // Set Variable on a Cards or Cell variable: its value is a cells setting (cells, game.Taken, from(game.Played))
             var cellsValue = definition.Key == "setVariable" && def.Key == "value"
                 ? (c.Game.Variables ?? new()).FirstOrDefault(v =>
                     v.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell &&
@@ -766,8 +831,8 @@ public static partial class GameChecker
 
             if (def.Key.Contains("position", StringComparison.OrdinalIgnoreCase))
             {
-                // A rule action's cells can be worked out (v0.38): a Cell variable, from([Played]), any formula giving
-                // a cell. Move Cards' From and Turn Cards' At also take Cards variables ([Taken]).
+                // A rule action's cells can be worked out (v0.38): a Cell variable, from(game.Played), any formula giving
+                // a cell. Move Cards' From and Turn Cards' At also take Cards variables (game.Taken).
                 var worksOut = definition is ActionDefinition || def.TakesSeveral;
                 var takesCards = (definition.Key == "moveCard" && def.Key.StartsWith("from")) || definition.Key == "turnCards";
                 CheckPositions(c, name, def.Display, value, checks, worksOut, takesCards);
@@ -785,7 +850,7 @@ public static partial class GameChecker
             if (def.OptionSource is OptionSources.Players or OptionSources.PlayersOrMe)
                 CheckPlayers(c, name, def.Display, value, checks);
 
-            // v0.46: Set Variable on a Player list takes a list ("-1,-2", "Seat 1, Seat 2", "[Dealer], Seat 3"), each
+            // v0.46: Set Variable on a Player list takes a list ("-1,-2", "Seat 1, Seat 2", "game.Dealer, Seat 3"), each
             // part worked out on its own, as in play (the checker read "-1,-2,-3,-4" as one formula and refused it)
             var playerListValue = definition.Key == "setVariable" && def.Key == "value" &&
                                   (c.Game.Variables ?? new()).Any(v => v.Type == VariableTypeEnum.PlayerList &&
@@ -811,7 +876,7 @@ public static partial class GameChecker
     }
 
     /// <param name="worksOut">A rule action's cells: a part that isn't a number is a formula giving a cell.</param>
-    /// <param name="takesCards">The setting also takes Cards variables ([Taken]).</param>
+    /// <param name="takesCards">The setting also takes Cards variables (game.Taken).</param>
     private static void CheckPositions(Context c, string name, string label, string value, List<GameCheck> checks,
         bool worksOut = false, bool takesCards = false)
     {
@@ -836,19 +901,21 @@ public static partial class GameChecker
                 }
 
                 CheckFormula(c, name, part, checks, listPlace: true);
-                // A column of a table that holds no cells
-                if (part.StartsWith('[') && part.EndsWith(']') && part.IndexOf(']') == part.Length - 1 &&
-                    !c.VariableNames.Contains(part[1..^1].Split(':')[0].Trim().ToLowerInvariant()) &&
-                    c.Column(part[1..^1].Split(':')[0]) is { } column &&
-                    column.Column.Kind is not (Tables.ColumnTypeEnum.Cell or Tables.ColumnTypeEnum.Cells or Tables.ColumnTypeEnum.Number))
-                    checks.Add(new(CheckSeverityEnum.Error,
-                        $"{name}: \"{label}\" takes cells, and {part} is a column of type {column.Column.Type}."));
                 // Cards where only a cell fits (Move Cards' To, Shuffle Deck, Sort Cards, a Cell variable's value)
-                if (!takesCards && part.StartsWith('[') && part.EndsWith(']') &&
-                    c.CardsOrCell(part[1..^1]) is { Type: VariableTypeEnum.Cards } cards)
-                    checks.Add(new(CheckSeverityEnum.Error,
-                        $"{name}: \"{label}\" takes a cell, and {part} names cards. For the cell a card was " +
-                        $"picked from write from([{cards.Name}])."));
+                if (Expression.IsCardsVariable(part, c.Schema))
+                {
+                    if (!takesCards)
+                        checks.Add(new(CheckSeverityEnum.Error,
+                            $"{name}: \"{label}\" takes a cell, and {part} names cards. For the cell a card was " +
+                            $"picked from write from({part.Trim()})."));
+                    continue;
+                }
+
+                // v0.50: what the part gives must be a cell (or a number, or a list of them)
+                var gives = Expression.TypeOf(part, c.Schema, c.FormulaNames);
+                var one = gives.Kind == FormulaKind.List ? gives.Item ?? FormulaType.Unknown : gives;
+                if (one.Kind is not (FormulaKind.Unknown or FormulaKind.Cell or FormulaKind.Number))
+                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" takes cells, and {part} gives {gives.Words}.", c.PlaceOf(part)));
             }
             else if (cell < 0 || cell >= c.CellCount)
                 checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" uses cell {cell}, outside the board."));
@@ -863,26 +930,22 @@ public static partial class GameChecker
         {
             var known = string.Equals(part, "me", StringComparison.OrdinalIgnoreCase) ||
                         (int.TryParse(part, out var id) && c.Game.Players.Any(p => p.Id == id)) ||
-                        c.Game.Players.Any(p => string.Equals(p.Role, part, StringComparison.OrdinalIgnoreCase));
+                        c.Game.Players.Any(p => Names.OneName.SameWords(p.Role, part));
             if (known) continue;
             // Worked out (v0.45): a Player or Player list variable, a table's column of players, a formula
-            if (!part.Contains('[') && !part.Contains('('))
+            if (!Expression.LooksLikeFormula(part))
             {
-                checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" has \"{part}\", which is not a player."));
+                checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" has \"{part}\", which is not a player." +
+                                                        Names.CloseNames.DidYouMean(part, c.Game.Players.Select(p => p.Role))));
                 continue;
             }
 
             CheckFormula(c, name, part, checks, listPlace: true);
-            if (!part.StartsWith('[') || !part.EndsWith(']') || part.IndexOf(']') != part.Length - 1) continue;
-            var named = part[1..^1].Split(':')[0].Trim();
-            var variable = (c.Game.Variables ?? new()).FirstOrDefault(v => string.Equals(v.Name.Trim(), named, StringComparison.OrdinalIgnoreCase));
-            var holds = variable != null
-                ? variable.Type is VariableTypeEnum.Player or VariableTypeEnum.PlayerList ? null : "a variable that holds no player"
-                : c.Column(named) is { } column && column.Column.Kind is not (Tables.ColumnTypeEnum.Player or Tables.ColumnTypeEnum.Players)
-                    ? $"a column of type {column.Column.Type}"
-                    : null;
-            if (holds != null)
-                checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" takes players, and {part} is {holds}."));
+            // v0.50: what the part gives must be a player (or a list of them)
+            var gives = Expression.TypeOf(part, c.Schema, c.FormulaNames);
+            var one = gives.Kind == FormulaKind.List ? gives.Item ?? FormulaType.Unknown : gives;
+            if (one.Kind is not (FormulaKind.Unknown or FormulaKind.Player or FormulaKind.Text))
+                checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" takes players, and {part} gives {gives.Words}.", c.PlaceOf(part)));
         }
     }
 
@@ -900,43 +963,23 @@ public static partial class GameChecker
             foreach (var variable in Expression.Check(formula, c.FormulaNames, c.Schema.FunctionNames))
             {
                 if (!c.VariableNames.Contains(variable.ToLowerInvariant()) && !c.ColumnNames.Contains(variable.ToLowerInvariant()))
-                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses [{variable}], which is not a variable" +
-                                                            (c.ColumnNames.Count > 0 ? " or a column of a table." : ".") +
-                                                            Names.CloseNames.DidYouMean(variable, c.ReferenceNames()),
+                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses game.{variable}, which is not a variable of the game." +
+                                                            Names.CloseNames.DidYouMean(variable, (c.Game.Variables ?? new()).Where(v => v.Scope == VariableScopeEnum.Game).Select(v => v.Name.Trim())),
                         c.PlaceOf(formula)));
                 CheckPickRead(c, name, formula, variable, checks);
             }
 
             CheckColumnReads(c, name, formula, checks, listPlace, row);
 
-            // [Points:17]: a card variable of the top card at a cell.
-            foreach (System.Text.RegularExpressions.Match m in
-                     System.Text.RegularExpressions.Regex.Matches(formula, @"\[([^\]:]+):([^\]]+)\]"))
+            // cell(17).top.Points: a card variable of the top card at a cell. (A Cards variable read as
+            // game.Played.first is a game variable above; a table's cell, row.Spot.top, is told by its type.)
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(formula,
+                         @"\bcell\s*\(\s*(-?\d+)\s*\)\s*\.\s*top\s*\.\s*([\p{L}_][\p{L}\p{N}_]*)"))
             {
-                var variable = m.Groups[1].Value.Trim();
-                if (!c.CardVariables.Contains(variable.ToLowerInvariant())) continue;
-                var owner = m.Groups[2].Value.Trim();
-                if (string.Equals(owner, "here", StringComparison.OrdinalIgnoreCase)) continue;
-                if (c.CardsOrCell(owner) != null)
-                {
-                    CheckPickRead(c, name, formula, owner, checks); // [Rank:Played]: the first card of a Cards variable
-                    continue;
-                }
-
-                // [Rank:Spot:me]: the card at a cell a table names (v0.45)
-                if (c.Column(owner.Split(':')[0], row) is { } column)
-                {
-                    if (column.Column.Kind is not (Tables.ColumnTypeEnum.Cell or Tables.ColumnTypeEnum.Cells or Tables.ColumnTypeEnum.Number))
-                        checks.Add(new(CheckSeverityEnum.Error,
-                            $"{name}: {m.Value}: a card variable takes a cell, and {column.Column.Name.Trim()} is a column of type {column.Column.Type}."));
-                    continue;
-                }
-
-                if (!int.TryParse(owner, out var cell))
-                    checks.Add(new(CheckSeverityEnum.Error,
-                        $"{name}: {m.Value}: a card variable takes a cell number or a Cards variable, e.g. [{variable}:17]."));
-                else if (cell < 0 || cell >= c.CellCount)
-                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: {m.Value} uses cell {cell}, outside the board."));
+                if (!c.CardVariables.Contains(m.Groups[2].Value.ToLowerInvariant())) continue;
+                var cell = int.Parse(m.Groups[1].Value);
+                if (cell < 0 || cell >= c.CellCount)
+                    checks.Add(new(CheckSeverityEnum.Error, $"{name}: {m.Value} uses cell {cell}, outside the board.", c.PlaceOf(formula)));
                 else
                 {
                     c.ReferencedCells.Add(cell);
@@ -946,6 +989,8 @@ public static partial class GameChecker
         }
         catch (ExpressionException e)
         {
+            // v0.50: a game written before v0.50 has [ ] in many formulas: the first few are named, then one summary
+            if (e.Message == Expression.Brackets && ++c.BracketFormulas > 5) return;
             // A function that is not there is a missing name too (v0.49): it gets the field to go to
             checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {e.Message}{FormulaHint(c, formula)}",
                 e.Message.StartsWith("Unknown function ") ? c.PlaceOf(formula) : null));
@@ -955,7 +1000,7 @@ public static partial class GameChecker
         // v0.47: what can't work because of its types (a name a card doesn't have after its dot, a card where a
         // number goes, a wrong value for one of the game's own functions)
         // (v0.49: with the field to go to, as a missing name has)
-        foreach (var problem in Expression.TypeProblems(formula, c.Schema, c.FormulaNames))
+        foreach (var problem in Expression.TypeProblems(formula, c.Schema, c.FormulaNames, row))
             checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {problem}", c.PlaceOf(formula)));
 
         // A formula that reads fine can still compare a choice variable with a choice it doesn't have
@@ -963,41 +1008,37 @@ public static partial class GameChecker
             checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {unknown}", c.PlaceOf(formula)));
 
         // v0.46: rank()/suit() give a count; comparing one with a card's rank or suit is true only by luck (Opus,
+        // (v0.50: the other side is one chain of names, game.Meld.first.Rank, never words joined by and/or)
         // Old Maid "Offer" round 4: a pair could be discarded only when it was a pair of 2s)
         if (System.Text.RegularExpressions.Regex.IsMatch(formula,
-                @"\[(?:Rank|Suit|Number|Colour|Color):[^\]]+\]\s*(?:=|<>)\s*(?:rank|suit)\s*\(|(?:rank|suit)\s*\([^()]*\)\s*(?:=|<>)\s*\[(?:Rank|Suit|Number|Colour|Color):",
+                @"\.\s*(?:Rank|Suit|Number|Colour|Color)\s*(?:=|<>)\s*(?:rank|suit)\s*\(|\b(?:rank|suit)\s*\([^()]*\)\s*(?:=|<>)\s*[\p{L}_][\p{L}\p{N}_]*(?:\([^()]*\))?(?:\s*\.\s*[\p{L}_][\p{L}\p{N}_]*(?:\([^()]*\))?)*?\s*\.\s*(?:Rank|Suit|Number|Colour|Color)\b",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase))
             checks.Add(new(CheckSeverityEnum.Warning, $"{name}: formula \"{formula}\" compares a card's rank or suit with " +
                                                       "rank(...) or suit(...), which give how many cards match (a number): " +
-                                                      "write rank(cells, [Rank:x]) = 2 to ask for two of that rank."));
+                                                      "write rank(cells, cell(7).top.Rank) = 2 to ask for two of that rank."));
     }
 
     /// <summary>
-    /// v0.46: what an AI most often got wrong in a formula that can't be read: a variable written inside another's
-    /// brackets, or a choice the variable doesn't have (the reader stops at its second word).
+    /// v0.46: what an AI most often got wrong in a formula that can't be read: a choice the variable doesn't have
+    /// (the reader stops at its second word).
     /// </summary>
-    private static string FormulaHint(Context c, string formula)
-    {
-        if (System.Text.RegularExpressions.Regex.Match(formula, @"\[([^\[\]:]+):\[([^\[\]]+)\]\]") is { Success: true } nested)
-            return $" Name a variable inside brackets without brackets of its own: [{nested.Groups[1].Value}:{nested.Groups[2].Value}], " +
-                   $"never {nested.Value}.";
-        return UnknownChoice(c, formula) is { } unknown ? " " + unknown : "";
-    }
+    private static string FormulaHint(Context c, string formula) =>
+        UnknownChoice(c, formula) is { } unknown ? " " + unknown : "";
 
     /// <summary>
-    /// v0.46: "[Phase] = Playing" where Playing is not one of Phase's choices. A one-word name still reads as a
+    /// v0.46: "game.Phase = Playing" where Playing is not one of Phase's choices. A one-word name still reads as a
     /// formula, so it only failed while playing (Opus, Old Maid "Offer" round 3: every move permission).
     /// </summary>
     private static string? UnknownChoice(Context c, string formula)
     {
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(formula,
-                     @"\[([^\[\]:]+)\]\s*(?:=|<>)\s*([A-Za-z][\w ]*?)(?=\s+(?:and|or)\b|\s*\)|\s*$)"))
+                     @"\.\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:=|<>)\s*([A-Za-z][\w ]*?)(?=\s+(?:and|or)\b|\s*\)|\s*$)"))
         {
             var variable = (c.Game.Variables ?? new()).FirstOrDefault(v =>
                 v.Type == VariableTypeEnum.Enum && string.Equals(v.Name.Trim(), m.Groups[1].Value.Trim(), StringComparison.OrdinalIgnoreCase));
             var options = variable?.Options?.Select(o => o.Name.Trim()).ToList();
             var text = m.Groups[2].Value.Trim();
-            // v0.47: the named item of a list (suits.any(s => [Lead] = s)) is a value, not a choice written out
+            // v0.47: the named item of a list (suits.any(s => game.Lead = s)) is a value, not a choice written out
             if (System.Text.RegularExpressions.Regex.IsMatch(formula, $@"\b{System.Text.RegularExpressions.Regex.Escape(text)}\s*=>")) continue;
             if (options is { Count: > 0 } && !options.Contains(text, StringComparer.OrdinalIgnoreCase))
                 return $"\"{text}\" is not one of {variable!.Name.Trim()}'s choices ({string.Join(", ", options)}): use one of them, or add it to them if the game needs it." +
@@ -1018,11 +1059,11 @@ public static partial class GameChecker
         var by = string.Join(" and ", actions.Select(a => $"\"{a.Name}\"").Distinct().Take(3));
         checks.Add(c.InRule
             ? new GameCheck(CheckSeverityEnum.Warning,
-                $"{name}: formula \"{formula}\" reads [{def.Name}], a pick of {by}, but this rule isn't started by " +
+                $"{name}: formula \"{formula}\" reads game.{def.Name.Trim()}, a pick of {by}, but this rule isn't started by " +
                 "that action. A pick can be read only while its action's rules run (and the rules they set off); " +
                 "anywhere else it is empty. To keep cards for later, a rule of the action copies them into another variable.")
             : new GameCheck(CheckSeverityEnum.Error,
-                $"{name}: formula \"{formula}\" reads [{def.Name}], a pick of {by}. A pick has a value only while " +
+                $"{name}: formula \"{formula}\" reads game.{def.Name.Trim()}, a pick of {by}. A pick has a value only while " +
                 "the player is picking and while the action's rules run, so here it is always empty."));
     }
 
@@ -1061,7 +1102,7 @@ public static partial class GameChecker
             if (string.IsNullOrWhiteSpace(button.AvailableWhen) && button.VisibleTo.Count > 1 && IsResetLike(c, button))
                 checks.Add(new(CheckSeverityEnum.Warning,
                     $"Button \"{button.Name}\" resets, deals or decides the game, and every player can press it at any " +
-                    "time. Give it an \"available when\" condition (e.g. the dealer only, or [Phase] = Over)."));
+                    "time. Give it an \"available when\" condition (e.g. the dealer only, or game.Phase = Over)."));
 
             if (!string.IsNullOrWhiteSpace(button.AvailableWhen))
                 CheckFormula(c, $"Button \"{button.Name}\" (available when)", button.AvailableWhen, checks);
@@ -1227,7 +1268,7 @@ public static partial class GameChecker
             if (c.Columns.All.Any(d => string.Equals(d.Name, variable.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
                 checks.Add(new(CheckSeverityEnum.Error,
                     $"Variable \"{variable.Name}\": the name is taken by the card variable " +
-                    $"[{variable.Name.Trim()}] every game starts with; rename one of them (or switch that one off " +
+                    $"{variable.Name.Trim()} every game starts with; rename one of them (or switch that one off " +
                     "on the Deck page)."));
             if (variable.Scope != VariableScopeEnum.Card && variable.Exceptions.Count > 0)
                 checks.Add(new(CheckSeverityEnum.Tip,
@@ -1487,9 +1528,9 @@ public static partial class GameChecker
                 v.Type == Variables.VariableTypeEnum.Player && v.Scope == Variables.VariableScopeEnum.Game);
             if (turnVariable != null && c.Game.Players.Count > 1)
                 checks.Add(new(CheckSeverityEnum.Warning,
-                    $"The game tracks [{turnVariable.Name}] but has no move permissions, so anyone can move any " +
+                    $"The game tracks game.{turnVariable.Name.Trim()} but has no move permissions, so anyone can move any " +
                     "card at any time. Turn on Move Permissions and allow each player's moves only when " +
-                    $"[{turnVariable.Name}] = me (if it is a turn), so hand moves follow the turn too."));
+                    $"game.{turnVariable.Name.Trim()} = me (if it is a turn), so hand moves follow the turn too."));
             else if (c.Game.Players.Count > 0)
                 checks.Add(new(CheckSeverityEnum.Warning,
                     "The game has no move permissions, so every player can move any card anywhere: take cards from " +
@@ -1537,7 +1578,7 @@ public static partial class GameChecker
     /// <summary>
     /// The lists of numbers that may also hold parts to work out (v0.45: who sees a button, where a pick is
     /// from, a permission line's players, teams and cells): each such part is a formula that gives what the
-    /// list holds ("[Hand:me]" cells, "[Dealer]" a player).
+    /// list holds ("me.Hand" cells, "game.Dealer" a player).
     /// </summary>
     private static void CheckFixedLists(Context c, List<GameCheck> checks)
     {

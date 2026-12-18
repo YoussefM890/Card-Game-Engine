@@ -5,6 +5,21 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.50</b>: Formulas Without Brackets: Say Whose a Name Is, and a List as You Type</summary>
+
+
+## Builder: formulas name things with a dot (game.Phase, row.Hand, this.Suit); typing game. opens a list of what fits, each with a short note
+![Builder: the list as you type](screenshots/v0.50/formula-list.png)
+## Builder: a players box switched to a formula (Σ / list button): For players, permission lines' Players, Teams and Cells, Visible to
+![Builder: pick or formula](screenshots/v0.50/pick-or-formula.png)
+## Builder: a variable's "Shown as" (Tricks_Won shows as "Tricks")
+![Builder: Shown as](screenshots/v0.50/shown-as.png)
+## Builder: Import (this version's sample: Spades written the v0.50 way)
+![Builder: Import](screenshots/v0.50/import-sample.png)
+
+</details>
+
+<details>
 <summary><b>v0.49</b>: Make a Missing Name Where You Type It</summary>
 
 
@@ -119,11 +134,13 @@ Midnight stage table.
   <img src="screenshots/v0.42/phone-play.png" width="24%" alt="Play table on a phone">
   <img src="screenshots/v0.42/phone-ask-ai.png" width="24%" alt="Ask AI on a phone">
 </p>
+
 ## On a phone on its side: the turn banner at the left, the buttons at the right; the panels open as one sheet on the edge
 <p>
   <img src="screenshots/v0.42/phone-side-play.png" width="49%" alt="Play table on a phone on its side">
   <img src="screenshots/v0.42/phone-side-panel.png" width="49%" alt="The panels on a phone on its side">
 </p>
+
 ## Home (the Library's tags in one row; In Sync in its own look)
 ![Home](screenshots/v0.42/home.png)
 ## Lobby (one card per seat: sit, add or remove a bot; Fill with bots or Start anyway)

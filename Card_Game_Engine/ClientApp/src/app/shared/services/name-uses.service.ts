@@ -45,7 +45,7 @@ export class NameUsesService {
 
   /**
    * Asks the person before something used is removed: true when it is not used or they said yes. The message
-   * names the first places ("[Bid] is used in 4 places: ...").
+   * names the first places ("Bid is used in 4 places: ...").
    */
   confirmRemove(key: NameKey, called: string): boolean {
     const places = this.places(key);
@@ -66,37 +66,16 @@ export class NameUsesService {
   }
 
   /**
-   * The named thing a formula names at a spot of its text (the caret): [Bid], [Score:me] and [Seats.Hand] give the
-   * variable or column (a "[Seats.Hand]" written on its table's side gives the table), a word before "(" its function,
-   * and a word or a quoted text a choice, player or side of that name. Undefined: nothing of the game's there.
+   * The named thing a formula names at a spot of its text (the caret): a name after a dot gives the variable or
+   * column it is (game.Bid, me.Score, row.Hand), a table's name after tables. its table, a word before "(" its
+   * function, and a word or a quoted text a choice, player or side of that name. Undefined: nothing of the game's there.
    */
-  thingAt(text: string, at: number): NamedThing | undefined {
+  thingAt(text: string, at: number, rowTable: string | null = null): NamedThing | undefined {
     const things = this.things();
     const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
     const named = (kinds: string[], name: string, of?: string) =>
       kinds.map(kind => things.find(t => t.kind === kind && same(t.name, name) && (of == null || same(t.of ?? '', of))))
         .find(t => !!t);
-
-    // Inside brackets: up to the first ":" is the name, the rest is whose it is (or a list index)
-    const open = at > 0 ? text.lastIndexOf('[', at - 1) : -1;
-    const close = open >= 0 ? text.indexOf(']', open) : -1;
-    if (open >= 0 && close >= at) {
-      const inside = text.slice(open + 1, close);
-      const colon = inside.indexOf(':');
-      const name = colon < 0 ? inside : inside.slice(0, colon);
-      if (colon < 0 || at <= open + 1 + colon) {
-        const dot = name.lastIndexOf('.');
-        if (dot > 0) {
-          const table = name.slice(0, dot), column = name.slice(dot + 1);
-          return at <= open + 1 + dot ? named(['table'], table) : named(['column'], column, table) ?? named(['table'], table);
-        }
-        // v0.49: [Side] alone, where a variable and a column share the name, says neither: no guess (sharedAt)
-        if (colon < 0 && named(['variable'], name) && named(['column'], name)) return undefined;
-        return named(['variable'], name) ?? named(['column'], name);
-      }
-      // After the colon: a player or side named there ([Score:North])
-      return named(['player', 'team'], inside.slice(colon + 1));
-    }
 
     // Quoted text: a choice, player or side of that name
     const quotes = [...text.matchAll(/"([^"]*)"/g)].find(m => m.index! < at && at <= m.index! + m[0].length);
@@ -107,28 +86,13 @@ export class NameUsesService {
     if (!word) return undefined;
     const after = text.slice(word.index! + word[0].length).trimStart();
     if (after.startsWith('(')) return named(['function'], word[0]);
-    // v0.49: a word after a dot is something of what is before the dot (this.Side, me.Hand, Seats.Hand)
+    // A word after a dot is something of what is before the dot (this.Side, me.Hand, tables.Seats)
     const before = text.slice(0, word.index!).trimEnd();
-    if (before.endsWith('.')) return this.memberOf(text, before.length - 1, word[0]);
-    if (after.startsWith('.')) return named(['table'], word[0]) ?? named(['variable'], word[0]);
+    if (before.endsWith('.')) {
+      if (/(^|[^\w.])tables\s*\.$/i.test(before)) return named(['table'], word[0]);
+      return this.memberOf(text, before.length - 1, word[0], rowTable);
+    }
     return named(['choice', 'player', 'team', 'function', 'variable'], word[0]);
-  }
-
-  /**
-   * v0.49: the variable and the column `[Side]` alone could each be (a name in two scopes, written with no owner),
-   * when the caret is on such a name: both are offered, never one guessed. Undefined: not such a name.
-   */
-  sharedAt(text: string, at: number): [NamedThing, NamedThing] | undefined {
-    const open = at > 0 ? text.lastIndexOf('[', at - 1) : -1;
-    const close = open >= 0 ? text.indexOf(']', open) : -1;
-    if (open < 0 || close < at) return undefined;
-    const name = text.slice(open + 1, close);
-    if (name.includes(':') || name.includes('.') || !name.trim()) return undefined;
-    const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-    const things = this.things();
-    const variable = things.find(t => t.kind === 'variable' && same(t.name, name) && t.at);
-    const column = things.find(t => t.kind === 'column' && same(t.name, name) && t.at);
-    return variable && column ? [variable, column] : undefined;
   }
 
   // ---- v0.49: a name after a dot, read as a property of what is before the dot
@@ -142,11 +106,11 @@ export class NameUsesService {
 
   /**
    * The thing `name` stands for after the dot at `dot`: a card variable after a card (this, c in a list of cards,
-   * here.cards.first), a player variable or a table column after a player (me, North, [Turn]), a team variable
+   * here.cards.first), a player variable or a table column after a player (me, North, game.Turn), a team variable
    * after a side, a column after a row or a table (row.Hand, Seats.Hand), a game variable after game. When what is
    * before the dot can't be told, a variable, else a column of that name.
    */
-  private memberOf(text: string, dot: number, name: string): NamedThing | undefined {
+  private memberOf(text: string, dot: number, name: string, rowTable: string | null): NamedThing | undefined {
     const game = this.game();
     const things = this.things();
     const variable = (scope?: number) => {
@@ -157,7 +121,7 @@ export class NameUsesService {
     };
     const column = (table?: string) =>
       things.find(t => t.kind === 'column' && sameName(t.name, name) && (table == null || sameName(t.of, table)));
-    const subject = subjectOf(game, things, text, dot);
+    const subject = subjectOf(game, things, text, dot, 0, rowTable);
     switch (subject?.is) {
       case 'card':
         return variable(CARD_SCOPE);
@@ -167,6 +131,13 @@ export class NameUsesService {
         return variable(TEAM_SCOPE) ?? column() ?? variable();
       case 'game':
         return variable(GAME_SCOPE) ?? variable();
+      // v0.50: a name after a list is every item's (game.players.Score, tables.Seats.Hand)
+      case 'players':
+        return variable(PLAYER_SCOPE) ?? column();
+      case 'teams':
+        return variable(TEAM_SCOPE) ?? column();
+      case 'cards':
+        return variable(CARD_SCOPE);
       case 'table':
         return column(subject.table) ?? column();
       case 'row':
@@ -203,7 +174,7 @@ const GAME_SCOPE = 0, PLAYER_SCOPE = 1, TEAM_SCOPE = 2, CARD_SCOPE = 3;
 
 /** What a formula's value before a dot is, as far as `memberOf` needs to know. */
 interface DotSubject {
-  is: 'card' | 'cards' | 'cell' | 'cells' | 'player' | 'players' | 'team' | 'row' | 'table' | 'game';
+  is: 'card' | 'cards' | 'cell' | 'cells' | 'player' | 'players' | 'team' | 'teams' | 'row' | 'table' | 'tables' | 'game';
   /** A table's or a row's table, when known. */
   table?: string;
 }
@@ -222,7 +193,7 @@ function subjectOfType(type: unknown): DotSubject | null {
   return is ? {is} : null;
 }
 
-/** The pieces of the chain that ends just before `end` (a dot): "this", "[Hand:me]", "cell(12)", "first". */
+/** The pieces of the chain that ends just before `end` (a dot): "this", "me", "Hand", "cell(12)", "first". */
 function chainBefore(text: string, end: number): { pieces: string[], start: number } {
   const pieces: string[] = [];
   let i = end;
@@ -230,15 +201,10 @@ function chainBefore(text: string, end: number): { pieces: string[], start: numb
     let j = i;
     while (j > 0 && text[j - 1] === ' ') j--;
     let start = j;
-    if (j > 0 && text[j - 1] === ']') {
-      start = text.lastIndexOf('[', j - 1);
-      if (start < 0) break;
-    } else {
-      if (j > 0 && text[j - 1] === ')') start = openingOf(text, j - 1);
-      if (start < 0) break;
-      while (start > 0 && /\w/.test(text[start - 1])) start--;
-      if (start === j) break;
-    }
+    if (j > 0 && text[j - 1] === ')') start = openingOf(text, j - 1);
+    if (start < 0) break;
+    while (start > 0 && /\w/.test(text[start - 1])) start--;
+    if (start === j) break;
     pieces.unshift(text.slice(start, j));
     i = start;
     if (i > 0 && text[i - 1] === '.') {
@@ -261,10 +227,11 @@ function openingOf(text: string, close: number): number {
 }
 
 /** What the chain before the dot at `dot` is (null: can't be told). */
-function subjectOf(game: any, things: NamedThing[], text: string, dot: number, depth = 0): DotSubject | null {
+function subjectOf(game: any, things: NamedThing[], text: string, dot: number, depth = 0,
+                   rowTable: string | null = null): DotSubject | null {
   const {pieces} = chainBefore(text, dot);
   if (!pieces.length || depth > 4) return null;
-  let subject = headOf(game, things, text, pieces[0], depth);
+  let subject = headOf(game, things, text, pieces[0], depth, rowTable);
   for (const piece of pieces.slice(1)) {
     if (!subject) return null;
     subject = stepOf(game, subject, piece.replace(/\(.*$/s, ''));
@@ -273,34 +240,28 @@ function subjectOf(game: any, things: NamedThing[], text: string, dot: number, d
 }
 
 /** What the first piece of a chain is. */
-function headOf(game: any, things: NamedThing[], text: string, piece: string, depth: number): DotSubject | null {
-  if (piece.startsWith('[')) {
-    const inside = piece.slice(1, -1);
-    const name = inside.split(':')[0].trim();
-    const dot = name.indexOf('.');
-    if (dot > 0) return columnSubject(game, name.slice(dot + 1), name.slice(0, dot));
-    const variable = (game.variables ?? []).find((v: any) => sameName(v?.name, name));
-    return variable ? subjectOfType(Number(variable.type)) : columnSubject(game, name);
-  }
+function headOf(game: any, things: NamedThing[], text: string, piece: string, depth: number,
+                rowTable: string | null): DotSubject | null {
   const word = piece.replace(/\(.*$/s, '');
   const lower = word.toLowerCase();
   if (lower === 'this') return {is: 'card'};
-  if (lower === 'me') return {is: 'player'};
-  if (lower === 'row') return {is: 'row'};
+  if (lower === 'me' || lower === 'owner') return {is: 'player'};
+  if (lower === 'tables') return {is: 'tables'};
+  // v0.50: the part's "For each row of" table (rowTableOf): row.Hand is that table's Hand
+  if (lower === 'row') return rowTable ? {is: 'row', table: rowTable} : {is: 'row'};
   if (lower === 'game') return {is: 'game'};
   if (lower === 'cell' || lower === 'here' || lower === 'there') return {is: 'cell'};
   if (lower === 'cells') return {is: 'cells'};
   if (lower === 'players') return {is: 'players'};
-  if ((game.tables ?? []).some((t: any) => sameName(t?.name, word))) return {is: 'table', table: word};
   if (things.some(t => t.kind === 'player' && sameName(t.name, word))) return {is: 'player'};
   if (things.some(t => t.kind === 'team' && sameName(t.name, word))) return {is: 'team'};
-  // An item a list is asked about: [Hand:me].cards.count(c => c.Side = P1)
+  // An item a list is asked about: me.Hand.cards.count(c => c.Side = P1)
   const lambda = new RegExp(`\\(\\s*${word.replace(/\W/g, '')}\\s*=>`, 'g');
   for (const match of text.matchAll(lambda)) {
     let method = match.index!;
     while (method > 0 && /\w/.test(text[method - 1])) method--;
     if (method === match.index! || method === 0 || text[method - 1] !== '.') continue;
-    const list = subjectOf(game, things, text, method - 1, depth + 1);
+    const list = subjectOf(game, things, text, method - 1, depth + 1, rowTable);
     if (list?.is === 'cards' || list?.is === 'cell') return {is: 'card'};
     if (list?.is === 'players') return {is: 'player'};
     if (list?.is === 'cells') return {is: 'cell'};
@@ -322,7 +283,7 @@ function stepOf(game: any, subject: DotSubject, piece: string): DotSubject | nul
   };
   switch (subject.is) {
     case 'cell':
-      return lower === 'cards' ? {is: 'cards'} : null;
+      return lower === 'cards' ? {is: 'cards'} : lower === 'top' ? {is: 'card'} : null;
     case 'cells':
       return lower === 'cards' ? {is: 'cards'} : ['first', 'last', 'at', 'random'].includes(lower) ? {is: 'cell'} : null;
     case 'cards':
@@ -331,15 +292,22 @@ function stepOf(game: any, subject: DotSubject, piece: string): DotSubject | nul
     case 'players':
       if (['first', 'last', 'at', 'random', 'next'].includes(lower)) return {is: 'player'};
       return ['where', 'sort'].includes(lower) ? {is: 'players'} : null;
+    case 'teams':
+      if (['first', 'last', 'at', 'random'].includes(lower)) return {is: 'team'};
+      return ['where', 'sort'].includes(lower) ? {is: 'teams'} : null;
+    case 'tables':
+      return (game.tables ?? []).some((t: any) => sameName(t?.name, piece)) ? {is: 'table', table: piece} : null;
     case 'player':
       return scoped(PLAYER_SCOPE) ?? columnSubject(game, piece) ?? (lower === 'team' ? {is: 'team'} : null);
     case 'team':
       return scoped(TEAM_SCOPE) ?? columnSubject(game, piece);
     case 'game':
-      return scoped(GAME_SCOPE);
+      return lower === 'players' ? {is: 'players'} : lower === 'teams' ? {is: 'teams'} : scoped(GAME_SCOPE);
     case 'table':
+      // tables.Seats.at(0), .first: one of its rows; tables.Seats.Hand: every row's
+      return ['first', 'last', 'at', 'random'].includes(lower) ? {is: 'row', table: subject.table} : columnSubject(game, piece, subject.table);
     case 'row':
-      return columnSubject(game, piece, subject.table);
+      return lower === 'next' || lower === 'previous' ? subject : columnSubject(game, piece, subject.table);
     default:
       return null;
   }

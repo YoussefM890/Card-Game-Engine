@@ -220,7 +220,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Flipping"
+                  "value": "game.Phase = Flipping"
                 }
               ]
             }
@@ -255,7 +255,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "[Turn]"
+              "value": "game.Turn"
             },
             {
               "id": 12,
@@ -316,7 +316,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "[Turn]"
+              "value": "game.Turn"
             },
             {
               "id": 12,
@@ -377,7 +377,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "[Turn]"
+              "value": "game.Turn"
             },
             {
               "id": 12,
@@ -438,7 +438,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "[Turn]"
+              "value": "game.Turn"
             },
             {
               "id": 12,
@@ -570,7 +570,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Penalty Owner] = Player 1"
+                  "value": "game.Penalty_Owner = Player 1"
                 }
               ]
             }
@@ -627,7 +627,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Penalty Owner] = Player 2"
+                  "value": "game.Penalty_Owner = Player 2"
                 }
               ]
             }
@@ -974,7 +974,7 @@
         -1,
         -2
       ],
-      "availableWhen": "[Turn] = me and (cards(7) > 0 or cards(1) > 0)",
+      "availableWhen": "game.Turn = me and (cards(7) > 0 or cards(1) > 0)",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -986,7 +986,7 @@
         -1,
         -2
       ],
-      "availableWhen": "[Phase] = Penalty and [Turn] = me and [Penalty Left] > 0",
+      "availableWhen": "game.Phase = Penalty and game.Turn = me and game.Penalty_Left > 0",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -998,7 +998,7 @@
         -1,
         -2
       ],
-      "availableWhen": "[Penalty Left] = 0 and [Phase] = Penalty and [Penalty Owner] = me",
+      "availableWhen": "game.Penalty_Left = 0 and game.Phase = Penalty and game.Penalty_Owner = me",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -1010,7 +1010,7 @@
         -1,
         -2
       ],
-      "availableWhen": "[Turn] = me",
+      "availableWhen": "game.Turn = me",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -1022,7 +1022,7 @@
         -1,
         -2
       ],
-      "availableWhen": "[Turn] = me",
+      "availableWhen": "game.Turn = me",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -1034,7 +1034,7 @@
         -1,
         -2
       ],
-      "availableWhen": "[Turn] = me",
+      "availableWhen": "game.Turn = me",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -1046,7 +1046,7 @@
         -1,
         -2
       ],
-      "availableWhen": "[Turn] = me",
+      "availableWhen": "game.Turn = me",
       "shownWhen": "",
       "whenUnavailable": 0
     }
@@ -1114,7 +1114,7 @@
     },
     {
       "id": 3,
-      "name": "Penalty Left",
+      "name": "Penalty_Left",
       "type": 0,
       "scope": 0,
       "initialValue": "0",
@@ -1129,7 +1129,7 @@
     },
     {
       "id": 4,
-      "name": "Penalty Owner",
+      "name": "Penalty_Owner",
       "type": 3,
       "scope": 0,
       "initialValue": "-1",
@@ -1156,7 +1156,7 @@
           8
         ],
         "direction": 0,
-        "when": "[Turn] = me and [Phase] = Flipping and cards(7) = 0",
+        "when": "game.Turn = me and game.Phase = Flipping and cards(7) = 0",
         "visibilities": [],
         "description": "P1 flips from their pile on their turn"
       },
@@ -1170,7 +1170,7 @@
           7
         ],
         "direction": 1,
-        "when": "[Turn] = me and [Phase] = Flipping and cards(7) = 0",
+        "when": "game.Turn = me and game.Phase = Flipping and cards(7) = 0",
         "visibilities": [
           2
         ],
@@ -1186,7 +1186,7 @@
           0
         ],
         "direction": 0,
-        "when": "[Turn] = me and [Phase] = Flipping and cards(1) = 0",
+        "when": "game.Turn = me and game.Phase = Flipping and cards(1) = 0",
         "visibilities": [],
         "description": "P2 flips from their pile on their turn"
       },
@@ -1200,7 +1200,7 @@
           1
         ],
         "direction": 1,
-        "when": "[Turn] = me and [Phase] = Flipping and cards(1) = 0",
+        "when": "game.Turn = me and game.Phase = Flipping and cards(1) = 0",
         "visibilities": [
           2
         ],

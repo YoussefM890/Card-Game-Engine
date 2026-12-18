@@ -5,13 +5,13 @@ namespace Card_Game_Engine.Engine.Expressions;
 /// <summary>What a name written in a formula is, by where it stands (v0.48, for "used in" and rename).</summary>
 public enum NameKindEnum
 {
-    /// <summary>Inside [ ], before any colon: a variable, a table's column ("Hand", "Seats.Hand"), a card variable.</summary>
+    /// <summary>After game.: one of the game's variables (game.Round, game.Taken).</summary>
     Reference,
 
-    /// <summary>Inside [ ], after a colon: a player or side's name, a Cards or Cell variable, a column, a number, "me".</summary>
-    Owner,
+    /// <summary>After tables.: a table's name (tables.Seats).</summary>
+    Table,
 
-    /// <summary>After a dot, not called: player.Score, card.[Point Value] (a variable of that owner, or a built-in).</summary>
+    /// <summary>After any other dot, not called: me.Score, this.Point_Value, row.Hand (a variable of that value, a column, a built-in).</summary>
     Member,
 
     /// <summary>A word before ( that is not after a dot: one of the game's functions (or a built-in one).</summary>
@@ -20,27 +20,33 @@ public enum NameKindEnum
     /// <summary>A word on its own (Hearts, North): a choice, a player's or a side's name, or plain text.</summary>
     Word,
 
-    /// <summary>Quoted text, or a multi-word name written without quotes ("Round over").</summary>
+    /// <summary>Quoted text, or a multi-word name written without quotes ("Round over", Seat 1).</summary>
     Text,
 }
 
 /// <summary>A name in a formula and where it stands in the text as written (End is one past its last character).</summary>
 /// <param name="About">
-/// For a word or a quoted text compared with a [reference] ([Lead] = None, Jack &lt; [Rank:here]): that reference's
-/// name ("Lead", "Rank"), so the word is known to be one of its choices. Null: compared with nothing named.
+/// For a word or a quoted text compared with a named value (game.Lead = None, Jack &lt; this.Rank): the last name of
+/// that value ("Lead", "Rank"), so the word is known to be one of its choices. Null: compared with nothing named.
 /// </param>
-public sealed record NameAt(NameKindEnum Kind, string Name, int Start, int End, string? About = null);
+/// <param name="Subject">For a name after a dot: the first word of its chain, lower case (game, me, this, row, tables, cell...).</param>
+/// <param name="Column">
+/// For a name after a dot that can only be a table's column: "row" (row.X, row.next.X) or the table's name
+/// (tables.Seats.X, tables.Seats.at(0).X). Null: it may be a variable too (me.X, this.X) or nothing tells.
+/// </param>
+public sealed record NameAt(NameKindEnum Kind, string Name, int Start, int End, string? About = null, string? Subject = null,
+    string? Column = null);
 
 public static partial class Expression
 {
     private static readonly HashSet<string> Keywords = new(StringComparer.OrdinalIgnoreCase)
-        { "and", "or", "not", "true", "false", "yes", "no", "me", "here", "this" };
+        { "and", "or", "not", "true", "false", "yes", "no", "me", "here", "this", "game", "tables", "row", "owner" }; // (see LanguageWords)
 
     /// <summary>
     /// Every name a formula writes, with its place in the text (read from the formula's words, never by searching
-    /// its text, so [Bid] is not found in [Bidder] nor in quoted text that merely says Bid). Names it reads as they
-    /// are (a function's inputs, the item of where(c =&gt; ...)) are left out. Throws ExpressionException when the
-    /// text is not made of a formula's words.
+    /// its text, so game.Bid is not found in game.Bidder nor in quoted text that merely says Bid). Names it reads as
+    /// they are (a function's inputs, the item of where(c =&gt; ...)) are left out. Throws ExpressionException when
+    /// the text is not made of a formula's words.
     /// </summary>
     /// <param name="names">The game's multi-word names (<see cref="MultiWordNames"/>).</param>
     /// <param name="locals">A function's inputs and names.</param>
@@ -49,7 +55,7 @@ public static partial class Expression
         var added = new List<int>();
         var quoted = QuoteKnownNames(text, names, added);
         var found = new List<NameAt>();
-        Find(quoted, 0, locals?.ToList() ?? new List<string>(), found);
+        Find(quoted, locals?.ToList() ?? new List<string>(), found);
         // Back to the text as it was written: every quote put in before a place shifts it by one
         return found.Select(n => n with
         {
@@ -58,98 +64,127 @@ public static partial class Expression
         }).ToList();
     }
 
-    private static void Find(string text, int offset, List<string> locals, List<NameAt> found)
+    private static void Find(string text, List<string> locals, List<NameAt> found)
     {
         var tokens = Tokenize(text);
         var items = tokens.Where((t, i) => t.Kind == TokenKind.Word && i + 1 < tokens.Count && tokens[i + 1].Kind == TokenKind.Arrow)
             .Select(t => t.Text).ToList();
         bool IsLocal(string word) => locals.Contains(word, StringComparer.OrdinalIgnoreCase) || items.Contains(word, StringComparer.OrdinalIgnoreCase);
+        Token? At(int k) => k >= 0 && k < tokens.Count ? tokens[k] : null;
+        // A word of the language (game, tables) where it stands on its own, not after a dot nor a named value
+        bool Starts(int k, string word) => At(k) is { Kind: TokenKind.Word } t && string.Equals(t.Text, word, StringComparison.OrdinalIgnoreCase) &&
+                                           At(k - 1)?.Kind != TokenKind.Dot && !IsLocal(t.Text);
 
         for (var i = 0; i < tokens.Count; i++)
         {
             var token = tokens[i];
-            var before = i > 0 ? tokens[i - 1] : null;
-            var next = i + 1 < tokens.Count ? tokens[i + 1] : null;
-            var afterDot = before?.Kind == TokenKind.Dot;
+            var next = At(i + 1);
+            var afterDot = At(i - 1)?.Kind == TokenKind.Dot;
             switch (token.Kind)
             {
-                case TokenKind.Reference when afterDot:
-                    Inside(token, (name, start, end) => found.Add(new(NameKindEnum.Member, name, start, end)), whole: true);
+                case TokenKind.Word when afterDot && Starts(i - 2, "game"):
+                    if (token.Text.ToLowerInvariant() is not ("players" or "teams")) found.Add(new(NameKindEnum.Reference, token.Text, token.Start, token.End));
                     break;
-                case TokenKind.Reference when before is { Kind: TokenKind.Reference or TokenKind.RParen } ||
-                                              before is { Kind: TokenKind.Word } w && !Keywords.Contains(w.Text):
-                    // A place in a list right after it ([Hand][0], [Hand][[Pick]]): a formula of its own
-                    var inner = text[(token.Start + 1)..(token.End - 1)];
-                    try
-                    {
-                        Find(inner, offset + token.Start + 1, locals, found);
-                    }
-                    catch (ExpressionException)
-                    {
-                        // not a formula's words: the checker says so
-                    }
-
-                    break;
-                case TokenKind.Reference:
-                    var first = true;
-                    Inside(token, (name, start, end) =>
-                    {
-                        var kind = first ? NameKindEnum.Reference : NameKindEnum.Owner;
-                        first = false;
-                        // v0.49: an owner that is a function's input or a list's item ([Rank:c]) is read as it is, like the item
-                        if (kind == NameKindEnum.Owner && IsLocal(name)) return;
-                        found.Add(new(kind, name, start, end));
-                    }, whole: false);
+                case TokenKind.Word when afterDot && Starts(i - 2, "tables"):
+                    found.Add(new(NameKindEnum.Table, token.Text, token.Start, token.End));
                     break;
                 case TokenKind.Word when afterDot:
-                    if (next?.Kind != TokenKind.LParen) found.Add(new(NameKindEnum.Member, token.Text, offset + token.Start, offset + token.End));
+                    if (next?.Kind != TokenKind.LParen)
+                    {
+                        var chain = ChainBefore(i);
+                        found.Add(new(NameKindEnum.Member, token.Text, token.Start, token.End, null, chain.FirstOrDefault()?.ToLowerInvariant(),
+                            ColumnOf(chain)));
+                    }
                     break;
                 case TokenKind.Word when next?.Kind == TokenKind.LParen:
-                    found.Add(new(NameKindEnum.Call, token.Text, offset + token.Start, offset + token.End));
+                    found.Add(new(NameKindEnum.Call, token.Text, token.Start, token.End));
                     break;
                 case TokenKind.Word when next?.Kind == TokenKind.Arrow || Keywords.Contains(token.Text) || IsLocal(token.Text):
                     break;
+                // A word with a dot after it is what the name after the dot belongs to (NS.Score): compared with nothing
                 case TokenKind.Word:
-                    found.Add(new(NameKindEnum.Word, token.Text, offset + token.Start, offset + token.End, ComparedWith(i)));
+                    found.Add(new(NameKindEnum.Word, token.Text, token.Start, token.End, next?.Kind == TokenKind.Dot ? null : ComparedWith(i)));
                     break;
                 case TokenKind.Text:
-                    found.Add(new(NameKindEnum.Text, token.Text, offset + token.Start + 1, offset + token.End - 1, ComparedWith(i)));
+                    found.Add(new(NameKindEnum.Text, token.Text, token.Start + 1, token.End - 1, next?.Kind == TokenKind.Dot ? null : ComparedWith(i)));
                     break;
             }
         }
 
-        // The [reference] a word is compared with, right before or after it: [Lead] = None, None <> [Lead:me]
+        // The words of the chain before a name after a dot, first to last (a call counts by its name):
+        // tables.Seats.at(0).Hand gives tables, Seats, at
+        List<string> ChainBefore(int at)
+        {
+            var words = new List<string>();
+            var k = at - 1; // the dot
+            while (At(k)?.Kind == TokenKind.Dot)
+            {
+                k--;
+                if (At(k)?.Kind == TokenKind.RParen)
+                {
+                    var depth = 0;
+                    for (; k >= 0; k--)
+                    {
+                        if (tokens[k].Kind == TokenKind.RParen) depth++;
+                        else if (tokens[k].Kind == TokenKind.LParen && --depth == 0) break;
+                    }
+
+                    k--;
+                }
+
+                if (At(k) is not { Kind: TokenKind.Word } word) break;
+                words.Insert(0, word.Text);
+                k--;
+            }
+
+            return words;
+        }
+
+        // What a chain says the name is a column of: row.X, row.next.X ("row"); tables.T.X, tables.T.at(0).X (T)
+        static string? ColumnOf(List<string> chain)
+        {
+            if (chain.Count == 0) return null;
+            var first = chain[0].ToLowerInvariant();
+            var last = chain[^1].ToLowerInvariant();
+            if (first == "row" && chain.Skip(1).All(w => w.ToLowerInvariant() is "next" or "previous")) return "row";
+            if (first == "tables" && chain.Count >= 2 && (chain.Count == 2 || (chain.Count == 3 && last == "at"))) return chain[1];
+            return null;
+        }
+
+        // The named value a word is compared with, right before or after it: game.Lead = None, None <> this.Suit
         string? ComparedWith(int at)
         {
             static bool Compares(Token? t) => t is { Kind: TokenKind.Operator, Text: "=" or "<>" or "<" or ">" or "<=" or ">=" };
-            Token? At(int k) => k >= 0 && k < tokens.Count ? tokens[k] : null;
-            Token? reference = null;
-            if (Compares(At(at - 1)) && At(at - 2) is { Kind: TokenKind.Reference } left && At(at - 3)?.Kind != TokenKind.Dot) reference = left;
-            else if (Compares(At(at + 1)) && At(at + 2) is { Kind: TokenKind.Reference } right &&
-                     At(at + 3)?.Kind is not (TokenKind.Dot or TokenKind.Reference)) reference = right;
-            if (reference == null) return null;
-            var name = reference.Text.Split(':')[0].Trim();
-            return name.Length > 0 ? name : null;
+            if (Compares(At(at - 1)) && At(at - 2) is { Kind: TokenKind.Word } left && At(at - 3)?.Kind == TokenKind.Dot) return left.Text;
+            if (!Compares(At(at + 1))) return null;
+            var end = at + 2;
+            while (At(end + 1)?.Kind == TokenKind.Dot && At(end + 2)?.Kind == TokenKind.Word) end += 2;
+            return end > at + 2 && At(end + 1)?.Kind != TokenKind.LParen ? At(end)!.Text : null;
         }
+    }
 
-        // The names inside [ ], split at the colons, each trimmed, with their places
-        void Inside(Token token, Action<string, int, int> add, bool whole)
+    /// <summary>What "row" written where it has no meaning is told.</summary>
+    public static string NoRow => RowNode.NoRow;
+
+    /// <summary>Whether a formula says "row" (v0.50), outside quotes and not as a named value or after a dot.</summary>
+    public static bool UsesRow(string? text, IEnumerable<string>? locals = null)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        try
         {
-            var from = token.Start + 1;
-            var inner = text[from..(token.End - 1)];
-            var parts = whole ? new[] { inner } : inner.Split(':');
-            var at = 0;
-            foreach (var part in parts)
+            var tokens = Tokenize(text);
+            var named = (locals ?? Array.Empty<string>()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < tokens.Count; i++)
             {
-                var trimmed = part.Trim();
-                if (trimmed.Length > 0)
-                {
-                    var start = from + at + part.IndexOf(trimmed, StringComparison.Ordinal);
-                    add(trimmed, offset + start, offset + start + trimmed.Length);
-                }
-
-                at += part.Length + 1;
+                if (tokens[i].Kind == TokenKind.Word && i + 1 < tokens.Count && tokens[i + 1].Kind == TokenKind.Arrow) named.Add(tokens[i].Text);
             }
+
+            return tokens.Where((t, i) => t.Kind == TokenKind.Word && string.Equals(t.Text, "row", StringComparison.OrdinalIgnoreCase) &&
+                                          (i == 0 || tokens[i - 1].Kind != TokenKind.Dot) && !named.Contains(t.Text)).Any();
+        }
+        catch (ExpressionException)
+        {
+            return false;
         }
     }
 
@@ -172,10 +207,50 @@ public static partial class Expression
         .Concat(new[] { "cell", "name", "team", "players", "cards" })
         .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The words a formula reads as the engine's own (me, here, this, and, or, not, yes, no...): never a game's name.</summary>
+    /// <summary>The words a formula reads as the engine's own (me, here, this, game, row, and, or, not, yes...): never a game's name.</summary>
     public static bool IsEngineWord(string word) => Keywords.Contains(word.Trim());
 
     /// <summary>Whether a name can stand on its own in a formula: a word, or words with spaces between.</summary>
     public static bool IsPlainName(string name) =>
         System.Text.RegularExpressions.Regex.IsMatch(name.Trim(), @"^[\p{L}_][\p{L}\p{N}_]*( [\p{L}\p{N}_]+)*$");
+
+    /// <summary>
+    /// Whether a name can be written after a dot (v0.50): one word of letters, digits and _ (Lead_Suit), not
+    /// starting with a digit. A variable, a column, a table and a function are named this way.
+    /// </summary>
+    public static bool IsDotName(string name) => System.Text.RegularExpressions.Regex.IsMatch(name.Trim(), @"^[\p{L}_][\p{L}\p{N}_]*$");
+
+    /// <summary>The words formulas themselves use (v0.50): no variable, column, table or function may be called so.</summary>
+    /// <summary>v0.50: the words read after a dot whatever the game holds (see <see cref="NameProblem"/>).</summary>
+    public static readonly IReadOnlySet<string> DotWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { "players", "teams", "name", "next", "previous" };
+
+    public static readonly IReadOnlySet<string> LanguageWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { "game", "row", "tables", "owner", "me", "this", "here", "and", "or", "not", "true", "false", "yes", "no", "top" };
+
+    /// <summary>
+    /// Why a name can't be a variable's, column's, table's or function's (v0.50), or null when it can: one word of
+    /// letters, digits and _, not a word formulas use, and (for what is read after a list) not a list's own word.
+    /// </summary>
+    public static string? NameProblem(string name, bool readFromLists = true)
+    {
+        var trimmed = name.Trim();
+        if (trimmed.Length == 0) return "A name can't be empty.";
+        if (!IsDotName(trimmed))
+        {
+            var suggested = System.Text.RegularExpressions.Regex.Replace(trimmed, @"[^\p{L}\p{N}_]+", "_").Trim('_');
+            if (suggested.Length == 0 || char.IsDigit(suggested[0])) suggested = "Lead_Suit";
+            return $"\"{trimmed}\" can't be a name: a name is one word of letters, digits and _, not starting with a digit ({suggested}), so a formula can write it after a dot.";
+        }
+
+        if (LanguageWords.Contains(trimmed))
+            return $"\"{trimmed}\" is a word formulas use ({trimmed.ToLowerInvariant()}.), so it can't be a name.";
+        // v0.50: words formulas read after a dot whatever the game holds (game.players, game.teams, me.name,
+        // row.next, row.previous): a name of the game's own there would never be read
+        if (DotWords.Contains(trimmed))
+            return $"\"{trimmed}\" is a word formulas already read after a dot (game.players, game.teams, me.name, row.next, row.previous), so it can't be a name.";
+        if (readFromLists && Member.ListOwn.Contains(trimmed))
+            return $"\"{trimmed}\" is a word every list has ({trimmed.ToLowerInvariant()}), so game.players.{trimmed} would not read it: choose another name.";
+        return null;
+    }
 }

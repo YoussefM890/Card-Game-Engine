@@ -37,7 +37,7 @@ public class ForEachRowTests
                {"name": "Extra", "type": "cells"},
                {"name": "Reward", "type": "number"}],
              "rows": [
-               {"Player": "South", "Hand": 0, "Spot": 4, "Extra": "8, 9", "Reward": "[Bonus]"},
+               {"Player": "South", "Hand": 0, "Spot": 4, "Extra": "8, 9", "Reward": "game.Bonus"},
                {"Player": "West", "Hand": 1, "Spot": 5, "Reward": 1},
                {"Player": "North", "Hand": 2, "Spot": 6, "Extra": 10}]}
           ],
@@ -64,13 +64,13 @@ public class ForEachRowTests
     {
         var game = new TestGame(Game(rules: """
             {"each": "Seats", "description": "Plays a card",
-             "triggers": [{"id": 1, "parameters": [{"id": 2, "value": "[Spot]"}]}],
-             "actions": [{"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "1"}, {"id": 10, "value": "[Player]"}]}],
+             "triggers": [{"id": 1, "parameters": [{"id": 2, "value": "row.Spot"}]}],
+             "actions": [{"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "1"}, {"id": 10, "value": "row.Player"}]}],
              "rules": []}
             """));
         Assert.Equal(new[] { "Plays a card (South)", "Plays a card (West)", "Plays a card (North)" },
             game.Room.Rules.Select(r => r.Description));
-        Assert.Equal("5", game.Room.Rules[1].Triggers[0].Parameters[0].Value); // a fixed cell is put in as its number
+        Assert.Equal("cell(5)", game.Room.Rules[1].Triggers[0].Parameters[0].Value); // a fixed cell is put in as its number
 
         Move(game, 3, 5);
         Assert.Equal((0, 1, 0), (Score(game, -1), Score(game, -2), Score(game, -3)));
@@ -80,8 +80,8 @@ public class ForEachRowTests
     public void A_problem_while_playing_names_the_rule_by_its_number_in_the_file()
     {
         var game = new TestGame(Game(rules: """
-            {"each": "Seats", "description": "Plays", "triggers": [{"id": 1, "parameters": [{"id": 2, "value": "[Spot]"}]}],
-             "actions": [{"id": 2, "parameters": [{"id": 1, "value": "[Spot]"}, {"id": 2, "value": "99"}, {"id": 0, "value": "1"}]}], "rules": []},
+            {"each": "Seats", "description": "Plays", "triggers": [{"id": 1, "parameters": [{"id": 2, "value": "row.Spot"}]}],
+             "actions": [{"id": 2, "parameters": [{"id": 1, "value": "row.Spot"}, {"id": 2, "value": "99"}, {"id": 0, "value": "1"}]}], "rules": []},
             {"description": "After", "triggers": [{"id": -9, "parameters": []}], "actions": [], "rules": []}
             """, buttons: """{"id": -9, "name": "After", "visibleTo": [-1]}"""));
         Assert.Equal(new[] { "1", "1", "1", "2" }, game.Room.Rules.Select(r => game.Room.RuleNumber(r)));
@@ -105,7 +105,7 @@ public class ForEachRowTests
         var game = new TestGame(Game(rules: """
             {"description": "Deal", "triggers": [{"id": 0, "parameters": []}],
              "actions": [
-               {"id": 2, "each": "Seats", "parameters": [{"id": 1, "value": "3"}, {"id": 2, "value": "[Hand]"}, {"id": 0, "value": "1"}]},
+               {"id": 2, "each": "Seats", "parameters": [{"id": 1, "value": "3"}, {"id": 2, "value": "row.Hand"}, {"id": 0, "value": "1"}]},
                {"id": 6, "parameters": [{"id": 12, "value": "6"}, {"id": 9, "value": "1"}]}],
              "rules": []}
             """));
@@ -121,8 +121,8 @@ public class ForEachRowTests
             {"description": "Count", "triggers": [{"id": -9, "parameters": []}], "actions": [],
              "rules": [
                {"each": "Seats", "description": "Holds a card",
-                "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "cards([Hand]) > 0"}]}],
-                "actions": [{"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "1"}, {"id": 10, "value": "[Player]"}]}],
+                "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "cards(row.Hand) > 0"}]}],
+                "actions": [{"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "1"}, {"id": 10, "value": "row.Player"}]}],
                 "rules": []}]}
             """, buttons: """{"id": -9, "name": "Count", "visibleTo": [-1]}"""));
         game.Place("2 of Hearts", 0);
@@ -137,23 +137,48 @@ public class ForEachRowTests
         var game = new TestGame(Game(rules: """
             {"description": "Pass on", "triggers": [{"id": -9, "parameters": []}],
              "actions": [
-               {"id": 2, "each": "Seats", "parameters": [{"id": 1, "value": "[Hand]"}, {"id": 2, "value": "[Hand:+1]"}, {"id": 0, "value": "1"}]},
-               {"id": 2, "each": "Seats", "parameters": [{"id": 1, "value": "[Spot]"}, {"id": 2, "value": "[Hand:-1]"}, {"id": 0, "value": "1"}]}],
+               {"id": 2, "each": "Seats", "parameters": [{"id": 1, "value": "row.Hand"}, {"id": 2, "value": "row.next.Hand"}, {"id": 0, "value": "1"}]},
+               {"id": 2, "each": "Seats", "parameters": [{"id": 1, "value": "row.Spot"}, {"id": 2, "value": "row.previous.Hand"}, {"id": 0, "value": "1"}]}],
              "rules": []}
             """, buttons: """{"id": -9, "name": "Pass", "visibleTo": [-1]}"""));
         var steps = game.Room.Rules[0].Actions;
-        Assert.Equal(new[] { "1", "2", "0" }, steps.Take(3).Select(s => Setting(s, 2)));
-        Assert.Equal(new[] { "2", "0", "1" }, steps.Skip(3).Select(s => Setting(s, 2)));
+        Assert.Equal(new[] { "cell(1)", "cell(2)", "cell(0)" }, steps.Take(3).Select(s => Setting(s, 2)));
+        Assert.Equal(new[] { "cell(2)", "cell(0)", "cell(1)" }, steps.Skip(3).Select(s => Setting(s, 2)));
+    }
+
+    [Fact]
+    public void Rows_further_on_can_be_chained_and_read_while_playing()
+    {
+        // v0.50: row.next.next, row.next(2) and row.next.previous go round the table like row.next does
+        var game = new TestGame(Game(rules: """
+            {"description": "Chains", "triggers": [{"id": -9, "parameters": []}],
+             "actions": [
+               {"id": 2, "each": "Seats", "parameters": [{"id": 1, "value": "row.Hand"}, {"id": 2, "value": "row.next.next.Hand"}, {"id": 0, "value": "1"}]},
+               {"id": 2, "each": "Seats", "parameters": [{"id": 1, "value": "row.Hand"}, {"id": 2, "value": "row.next(2).Hand"}, {"id": 0, "value": "1"}]},
+               {"id": 2, "each": "Seats", "parameters": [{"id": 1, "value": "row.Hand"}, {"id": 2, "value": "row.next.previous.Hand"}, {"id": 0, "value": "1"}]}],
+             "rules": []},
+            {"each": "Seats", "description": "Scores two on", "triggers": [{"id": 1, "parameters": [{"id": 2, "value": "row.Spot"}]}],
+             "actions": [{"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "1"}, {"id": 10, "value": "row.next.next.Player"}]}],
+             "rules": []}
+            """, buttons: """{"id": -9, "name": "Pass", "visibleTo": [-1]}"""));
+        var steps = game.Room.Rules[0].Actions;
+        Assert.Equal(new[] { "cell(2)", "cell(0)", "cell(1)" }, steps.Take(3).Select(s => Setting(s, 2)));
+        Assert.Equal(new[] { "cell(2)", "cell(0)", "cell(1)" }, steps.Skip(3).Take(3).Select(s => Setting(s, 2)));
+        Assert.Equal(new[] { "cell(0)", "cell(1)", "cell(2)" }, steps.Skip(6).Select(s => Setting(s, 2)));
+
+        // West's spot: the player two seats on from West (going round) is South
+        Move(game, 3, 5);
+        Assert.Equal((1, 0, 0), (Score(game, -1), Score(game, -2), Score(game, -3)));
     }
 
     [Fact]
     public void A_column_after_a_colon_is_put_in_for_the_row()
     {
         var game = new TestGame(Game(rules: """
-            {"each": "Seats", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Rank:Spot] = 5 and [Score:Player] = 0"}]}],
+            {"each": "Seats", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "row.Spot.top.Rank = 5 and row.Player.Score = 0"}]}],
              "actions": [], "rules": []}
             """));
-        Assert.Equal("[Rank:5] = 5 and [Score:West] = 0", game.Room.Rules[1].Triggers[0].Parameters[0].Value);
+        Assert.Equal("cell(5).top.Rank = 5 and West.Score = 0", game.Room.Rules[1].Triggers[0].Parameters[0].Value);
     }
 
     [Fact]
@@ -161,11 +186,11 @@ public class ForEachRowTests
     {
         var game = new TestGame(Game(rules: """
             {"description": "Reward", "triggers": [{"id": -9, "parameters": []}],
-             "actions": [{"id": 7, "each": "Seats", "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "[Reward] + 1"}, {"id": 10, "value": "[Player]"}]}],
+             "actions": [{"id": 7, "each": "Seats", "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "row.Reward + 1"}, {"id": 10, "value": "row.Player"}]}],
              "rules": []}
             """, buttons: """{"id": -9, "name": "Reward", "visibleTo": [-1]}"""));
         // North's Reward is empty: no step is made for that row
-        Assert.Equal(new[] { "[Seats.Reward:South] + 1", "1 + 1" }, game.Room.Rules[0].Actions.Select(s => Setting(s, 9)));
+        Assert.Equal(new[] { "tables.Seats.at(0).Reward + 1", "1 + 1" }, game.Room.Rules[0].Actions.Select(s => Setting(s, 9)));
         game.Set("Bonus", "9");
         game.Room.RuleService.FireTriggerIfFound(-9);
         Assert.Equal((10, 2, 0), (Score(game, -1), Score(game, -2), Score(game, -3)));
@@ -177,11 +202,11 @@ public class ForEachRowTests
         var game = new TestGame(Game(
             buttons: """
                 {"id": -4, "name": "Other", "visibleTo": [-1]},
-                {"id": -1, "each": "Seats", "name": "Take", "visibleTo": ["[Player]"], "availableWhen": "cards([Hand]) = 0"}
+                {"id": -1, "each": "Seats", "name": "Take", "visibleTo": ["row.Player"], "availableWhen": "cards(row.Hand) = 0"}
                 """,
             rules: """
                 {"each": "Seats", "description": "Take", "triggers": [{"id": -1, "parameters": []}],
-                 "actions": [{"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "5"}, {"id": 10, "value": "[Player]"}]}],
+                 "actions": [{"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "5"}, {"id": 10, "value": "row.Player"}]}],
                  "rules": []},
                 {"description": "Anyone took", "triggers": [{"id": -1, "parameters": []}],
                  "actions": [{"id": 7, "parameters": [{"id": 12, "value": "4"}, {"id": 9, "value": "1"}]}], "rules": []}
@@ -189,7 +214,7 @@ public class ForEachRowTests
         var takes = game.Room.ManualTriggers.Where(b => b.Name == "Take").ToList();
         Assert.Equal(new[] { -1, -5, -6 }, takes.Select(b => b.Id)); // new ids under every id the game uses
         Assert.Equal(new[] { -1, -2, -3 }, takes.Select(b => b.VisibleTo.Single()));
-        Assert.Equal("cards(1) = 0", takes[1].AvailableWhen);
+        Assert.Equal("cards(cell(1)) = 0", takes[1].AvailableWhen);
 
         game.Room.RuleService.FireTriggerIfFound(takes[1].Id);
         Assert.Equal((0, 5, 0), (Score(game, -1), Score(game, -2), Score(game, -3)));
@@ -200,15 +225,15 @@ public class ForEachRowTests
     public void A_permission_line_for_each_row_gets_the_rows_players_and_cells()
     {
         var game = new TestGame(Game(permissions: """
-            {"each": "Seats", "effect": 0, "playerIds": ["[Player]"], "cells": ["[Hand]", "[Extra]"], "direction": 0,
-             "when": "[Turn] = [Player]", "description": "Play from your cells"}
+            {"each": "Seats", "effect": 0, "playerIds": ["row.Player"], "cells": ["row.Hand", "row.Extra"], "direction": 0,
+             "when": "game.Turn = row.Player", "description": "Play from your cells"}
             """));
         var lines = game.Room.Permissions.Entries;
         Assert.Equal(3, lines.Count);
         Assert.Equal(new[] { 0, 8, 9 }, lines[0].Cells);
         Assert.Equal(new[] { 1 }, lines[1].Cells); // West's Extra is empty: it adds nothing
         Assert.Equal(new[] { -3 }, lines[2].PlayerIds);
-        Assert.Equal("[Turn] = West", lines[1].When);
+        Assert.Equal("game.Turn = West", lines[1].When);
         Assert.Equal("Play from your cells (West)", lines[1].Description);
         Assert.All(lines, l => Assert.Empty(l.Cells.Texts));
     }
@@ -217,7 +242,7 @@ public class ForEachRowTests
     public void A_list_left_empty_by_an_empty_cell_makes_no_part_for_that_row()
     {
         var game = new TestGame(Game(permissions: """
-            {"each": "Seats", "effect": 0, "playerIds": ["[Player]"], "cells": ["[Extra]"], "direction": 0}
+            {"each": "Seats", "effect": 0, "playerIds": ["row.Player"], "cells": ["row.Extra"], "direction": 0}
             """));
         Assert.Equal(new[] { -1, -3 }, game.Room.Permissions.Entries.Select(l => l.PlayerIds.Single()));
     }
@@ -226,27 +251,27 @@ public class ForEachRowTests
     public void A_list_written_once_may_name_a_whole_column_of_fixed_cells()
     {
         var game = new TestGame(Game(
-            buttons: """{"id": -1, "name": "Deal", "visibleTo": ["[Player]"]}""",
+            buttons: """{"id": -1, "name": "Deal", "visibleTo": ["tables.Seats.Player"]}""",
             permissions: """
-                {"effect": 0, "playerIds": ["[Seats.Player:all]"], "cells": [3, "[Spot]"], "direction": 1},
-                {"each": "Seats", "effect": 1, "playerIds": ["[Player]"], "cells": ["[Hand:all]"], "direction": 0, "when": "[Turn] <> [Player]"}
+                {"effect": 0, "playerIds": ["tables.Seats.Player"], "cells": [3, "tables.Seats.Spot"], "direction": 1},
+                {"each": "Seats", "effect": 1, "playerIds": ["row.Player"], "cells": ["tables.Seats.Hand"], "direction": 0, "when": "game.Turn <> row.Player"}
                 """));
         Assert.Equal(new[] { -1, -2, -3 }, game.Room.ManualTriggers[0].VisibleTo);
         Assert.Equal(new[] { 3, 4, 5, 6 }, game.Room.Permissions.Entries[0].Cells);
         Assert.Equal(new[] { -1, -2, -3 }, game.Room.Permissions.Entries[0].PlayerIds);
-        Assert.Equal(new[] { 0, 1, 2 }, game.Room.Permissions.Entries[2].Cells); // in a part for each row, :all is every row's
-        Assert.Equal(3, game.Eval("count([Hand:all])").AsNumber());
+        Assert.Equal(new[] { 0, 1, 2 }, game.Room.Permissions.Entries[2].Cells); // in a part for each row, tables.Seats.Hand is every row's
+        Assert.Equal(3, game.Eval("count(tables.Seats.Hand)").AsNumber());
     }
 
     [Fact]
     public void A_test_can_be_for_each_row()
     {
         var file = JsonSerializer.Deserialize<global::CreateGame>(Game(tests: """
-            {"each": "Seats", "name": "Hand size", "kind": 0, "formula": "cards([Hand]) <= 5"}
+            {"each": "Seats", "name": "Hand size", "kind": 0, "formula": "cards(row.Hand) <= 5"}
             """), Json)!;
         var opened = TableOpening.Open(file).Game;
         Assert.Equal(new[] { "Hand size (South)", "Hand size (West)", "Hand size (North)" }, opened.Tests!.Select(t => t.Name));
-        Assert.Equal("cards(2) <= 5", opened.Tests![2].Formula);
+        Assert.Equal("cards(cell(2)) <= 5", opened.Tests![2].Formula);
         Assert.Single(file.Tests!); // the file itself is not changed
     }
 
@@ -275,9 +300,9 @@ public class ForEachRowTests
             {"description": "Go", "triggers": [{"id": -9, "parameters": []}],
              "actions": [{"id": 6, "parameters": [{"id": 12, "value": "6"}, {"id": 9, "value": "1"}]}], "rules": []},
             {"each": "Seats", "description": "Count the row", "finishFirst": {{(finishFirst ? "true" : "false")}},
-             "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Go] = 1"}]}],
+             "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Go = 1"}]}],
              "actions": [{"id": 7, "parameters": [{"id": 12, "value": "4"}, {"id": 9, "value": "1"}]}], "rules": []},
-            {"description": "Half done", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Total] = 1"}]}],
+            {"description": "Half done", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Total = 1"}]}],
              "actions": [{"id": 6, "parameters": [{"id": 12, "value": "5"}, {"id": 9, "value": "1"}]}], "rules": []}
             """));
 

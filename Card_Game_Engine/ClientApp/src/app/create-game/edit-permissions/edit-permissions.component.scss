@@ -20,6 +20,11 @@
   display: flex;
   align-items: center;
   gap: 4px;
+
+  // v0.50: the icon keeps its size beside a hint that wraps (it was cut at its left on a phone)
+  mat-icon {
+    flex-shrink: 0;
+  }
 }
 
 .default-row {
@@ -104,7 +109,19 @@
     opacity: 0.7;
   }
 
+  .cells-pick {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .cells-formula {
+    min-width: 0;
+  }
+
   .cells-btn {
+    min-width: 0;
     justify-content: flex-start;
     max-width: 100%;
     overflow: hidden;

@@ -30,7 +30,10 @@
                 [class]="variable.value.scope == scopes.Game ? 'owner-dot owner-game' : 'owner-dot owner-player'" aria-hidden="true"></span>
           <span class="vs-name">{{ variable.value.name || 'Unnamed' }}</span>
           <span class="vs-facts">{{ summary(variable) }}</span>
-          <app-made-for-you kind="variable" [item]="variable.value"></app-made-for-you>
+          <!-- v0.50: open, the tag sits beside Name (with "It's right"): shown once, not twice -->
+          @if (opened !== variable) {
+            <app-made-for-you kind="variable" [item]="variable.value"></app-made-for-you>
+          }
           <app-used-in kind="variable" [thingId]="variable.value.id"></app-used-in>
           @if (variable.invalid) {
             <mat-icon aria-label="Needs a fix" class="vs-bad">error</mat-icon>
@@ -41,7 +44,7 @@
         <div class="variable-head">
           <mat-form-field [subscriptSizing]="variable.get('name')?.hasError('taken') ? 'dynamic' : 'fixed'" appearance="fill" class="name">
             <mat-label>Name</mat-label>
-            <input formControlName="name" matInput>
+            <input appNameForm formControlName="name" matInput>
             <mat-error>{{ variable.get('name')?.getError('taken') ?? 'Give the variable a name before you apply.' }}</mat-error>
           </mat-form-field>
           <app-made-for-you [approve]="true" kind="variable" [item]="variable.value"></app-made-for-you>
@@ -53,6 +56,15 @@
                   [matTooltip]="'Delete ' + variable.value.name" [attr.aria-label]="'Delete ' + variable.value.name">
             <mat-icon>delete</mat-icon>
           </button>
+        </div>
+        <!-- v0.50: what players see instead of the name (optional; own line on a phone) -->
+        <div class="field-row shown-as">
+          <mat-form-field appearance="fill">
+            <mat-label>Shown as</mat-label>
+            <input formControlName="shownAs" matInput [placeholder]="shownPlaceholder(variable)">
+            <button #shownTip="matTooltip" (click)="shownTip.toggle(); $event.stopPropagation()" aria-label="What Shown as is" class="shown-help" matSuffix
+                      matTooltip="What players see instead of the name. Empty: they see the name." type="button"><mat-icon>help_outline</mat-icon></button>
+          </mat-form-field>
         </div>
 
         <!-- What it is -->

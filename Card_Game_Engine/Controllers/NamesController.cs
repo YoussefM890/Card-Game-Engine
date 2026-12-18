@@ -48,6 +48,57 @@ public class NamesController : ControllerBase
         Ok(new { missing = request.Game == null ? new List<MissingName>() : NameGuess.Missing(request.Game, request.Text, request.Takes, request.Locals, request.Table) });
 
     /// <param name="Game">The game as the open page would apply it.</param>
+    /// <param name="Text">The field's text.</param>
+    /// <param name="Caret">Where the caret is in it.</param>
+    /// <param name="Table">Optional: the table whose cell or column formula the field is (what row. reads).</param>
+    /// <param name="Locals">A function's inputs, when the field is one of its formulas.</param>
+    public record CompleteRequest(JsonObject? Game, string? Text, int Caret, string? Table, List<string>? Locals, bool Open = false);
+
+    /// <summary>v0.50: what the field may offer where the caret is (<see cref="NameCompletion"/>).</summary>
+    [HttpPost("complete")]
+    public IActionResult Complete([FromBody] CompleteRequest request) =>
+        Ok(NameCompletion.At(request.Game ?? new JsonObject(), request.Text, request.Caret, request.Table, request.Locals, request.Open));
+
+    /// <param name="Texts">The formulas to read, each where it is written (its part's table, a function's inputs).</param>
+    public record ReadRequest(JsonObject? Game, List<ReadText>? Texts);
+
+    public record ReadText(string? Text, string? Table, List<string>? Locals);
+
+    /// <summary>
+    /// v0.50 (one reading of a formula): each name of each formula as the engine reads it there: its colour, what it
+    /// is, what Go to opens (<see cref="NameCompletion.Read"/>). The builder draws colours, hover notes and Go to only
+    /// from this, as the list as you type and the checker read the same way.
+    /// </summary>
+    [HttpPost("read")]
+    public IActionResult Read([FromBody] ReadRequest request)
+    {
+        var game = request.Game ?? new JsonObject();
+        return Ok((request.Texts ?? new()).Take(400).Select(t => NameCompletion.Read(game, t.Text, t.Table, t.Locals)).ToList());
+    }
+
+    /// <summary>
+    /// v0.50 (PO finding 21): one formula with each name written as the game writes it (cost is Cost). The builder
+    /// asks it when the caret leaves a formula field.
+    /// </summary>
+    [HttpPost("spell")]
+    public IActionResult Spell([FromBody] ReadRequest request)
+    {
+        var game = request.Game ?? new JsonObject();
+        return Ok((request.Texts ?? new()).Take(50).Select(t => NameCompletion.Spell(game, t.Text, t.Table, t.Locals)).ToList());
+    }
+
+    public record SpellGameRequest(JsonObject? Game);
+
+    /// <summary>v0.50 (PO finding 21): a whole game (the AI's) with every formula's names written as the game writes them.</summary>
+    [HttpPost("spell-game")]
+    public IActionResult SpellGame([FromBody] SpellGameRequest request)
+    {
+        var game = request.Game ?? new JsonObject();
+        var changed = NameCompletion.SpellGame(game);
+        return Ok(new { game, changed });
+    }
+
+    /// <param name="Game">The game as the open page would apply it.</param>
     /// <param name="Name">The name being typed.</param>
     /// <param name="Kind">One of <see cref="NameKinds"/>: what is being named (null: told by ExceptAt).</param>
     /// <param name="Of">A column's table, a choice's variable (null: told by ExceptAt).</param>

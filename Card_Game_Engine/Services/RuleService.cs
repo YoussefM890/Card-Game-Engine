@@ -363,7 +363,7 @@ public class RuleService
 
             var value = question.Defaults.GetValueOrDefault(player, "");
             if (_room.BotsAnswerAtRandom &&
-                Card_Game_Engine.Engine.Variables.Asking.RandomValue(def, _room.Players, Random.Shared) is { } random)
+                Card_Game_Engine.Engine.Variables.Asking.RandomValue(def, _room.Players, _room.Random) is { } random)
                 value = random;
             if (!Card_Game_Engine.Engine.Variables.Asking.Allowed(def, value, _room.Players))
                 value = Card_Game_Engine.Engine.Variables.Asking.Nearest(def, value, _room.Players);

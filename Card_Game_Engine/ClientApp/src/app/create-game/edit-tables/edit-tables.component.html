@@ -37,8 +37,9 @@
                 [attr.aria-label]="opened === table ? 'Fold table' : 'Open table'" class="mini" type="button">
           <mat-icon>{{ opened === table ? 'expand_more' : 'chevron_right' }}</mat-icon>
         </button>
-        @let tableTaken = tableNameTaken(table);
-        <input (change)="table.name = $any($event.target).value" [attr.aria-invalid]="!!tableTaken" [class.taken]="!!tableTaken"
+        @let tableTaken = tableNameTaken(table, typing.get(table));
+        <input appNameForm (input)="typing.set(table, $any($event.target).value)" (change)="typing.delete(table); table.name = $any($event.target).value"
+               [attr.aria-invalid]="!!tableTaken" [class.taken]="!!tableTaken"
                [value]="table.name" aria-label="Table name" autocomplete="off" class="table-name" placeholder="Table name"
                spellcheck="false" type="text">
         @if (tableTaken) {
@@ -46,7 +47,7 @@
         }
         <span class="chip">{{ table.rows.length }} {{ table.rows.length === 1 ? 'row' : 'rows' }}</span>
         @if (keyColumn(table); as key) {
-          <span class="chip key" matTooltip="[{{ table.columns[1]?.name || key.name }}:me] reads the row whose {{ key.name }} is me">rows are found by: {{ key.name }}</span>
+          <span class="chip key" matTooltip="me.{{ table.columns[1]?.name || key.name }} reads the row whose {{ key.name }} is me">rows are found by: {{ key.name }}</span>
         }
         <span class="uses">
           @if (usedBy(table); as used) {
@@ -88,7 +89,7 @@
                       <span [attr.title]="'A column of ' + (table.name || 'this table')" aria-hidden="true" class="owner-dot owner-column"></span><span class="col-name">{{ c.name || 'no name' }}</span>
                       <ng-container *ngTemplateOutlet="typeChip; context: {table: table, column: c}"></ng-container>
                       @if (isWorkedOut(c)) {
-                        <span class="col-formula"><app-formula-text [text]="c.formula"></app-formula-text></span>
+                        <span class="col-formula"><app-formula-text [table]="table.name" [text]="c.formula"></app-formula-text></span>
                       }
                     </button>
                   </th>
@@ -102,7 +103,7 @@
                     <td class="num">{{ i + 1 }}</td>
                     @for (c of table.columns; track c) {
                       <td [class.own]="isWorkedOut(c) && editor(row, c) !== 'inherits'">
-                        <ng-container *ngTemplateOutlet="cell; context: {row: row, column: c}"></ng-container>
+                        <ng-container *ngTemplateOutlet="cell; context: {row: row, column: c, table: table}"></ng-container>
                       </td>
                     }
                     <td class="ops">
@@ -139,7 +140,7 @@
                     <ng-container *ngTemplateOutlet="typeChip; context: {table: table, column: c}"></ng-container>
                   </span>
                   <span class="field-value">
-                    <ng-container *ngTemplateOutlet="cell; context: {row: row, column: c}"></ng-container>
+                    <ng-container *ngTemplateOutlet="cell; context: {row: row, column: c, table: table}"></ng-container>
                   </span>
                 </div>
               }
@@ -163,7 +164,7 @@
                 <span [attr.title]="'A column of ' + (table.name || 'this table')" aria-hidden="true" class="owner-dot owner-column"></span><span class="col-name">{{ c.name || 'no name' }}</span>
                 <ng-container *ngTemplateOutlet="typeChip; context: {table: table, column: c}"></ng-container>
                 @if (isWorkedOut(c)) {
-                  <span class="col-formula"><app-formula-text [text]="c.formula"></app-formula-text></span>
+                  <span class="col-formula"><app-formula-text [table]="table.name" [text]="c.formula"></app-formula-text></span>
                 }
               </button>
               @if (column === c) {
@@ -185,8 +186,8 @@
   @if (tables.length) {
     <p class="note quiet">
       On a rule, a step, a player action, a permission line or a test, choose <strong>For each row of</strong> a table.
-      Inside it, <code>[{{ tables[0].columns[1]?.name || 'Hand' }}]</code> is that row's value. Anywhere else,
-      <code>[{{ tables[0].columns[1]?.name || 'Hand' }}:me]</code> is the value in the row of whoever acts.
+      Inside it, <code>row.{{ tables[0].columns[1]?.name || 'Hand' }}</code> is that row's value. Anywhere else,
+      <code>me.{{ tables[0].columns[1]?.name || 'Hand' }}</code> is the value in the row of whoever acts.
     </p>
   }
 </div>
@@ -206,7 +207,7 @@
 </ng-template>
 
 <!-- One cell: typed, picked from a list or picked on the board, as its column says -->
-<ng-template #cell let-c="column" let-row="row">
+<ng-template #cell let-c="column" let-row="row" let-table="table">
   <span class="cell-edit">
     @switch (editor(row, c)) {
       @case ('inherits') {
@@ -215,7 +216,7 @@
       @case ('text') {
         @if (isDynamic(row, c) && !isEditing(row, c)) {
           <button (click)="edit(row, c)" [attr.aria-label]="c.name" class="dynamic" matTooltip="Worked out while playing. Tap to change." type="button">
-            <app-formula-text [text]="text(row, c)"></app-formula-text>
+            <app-formula-text [table]="table.name" [text]="text(row, c)"></app-formula-text>
           </button>
         } @else {
           <input (blur)="editing = null" (change)="setText(row, c, $any($event.target).value)" [attr.aria-label]="c.name"
@@ -283,8 +284,9 @@
   <div class="column-editor">
     <label>
       <span>Name</span>
-      @let columnTaken = columnNameTaken(table, c);
-      <input (change)="renameColumn(table, c, $any($event.target).value)" [attr.aria-invalid]="!!columnTaken" [class.taken]="!!columnTaken"
+      @let columnTaken = columnNameTaken(table, c, typing.get(c));
+      <input appNameForm (input)="typing.set(c, $any($event.target).value)" (change)="typing.delete(c); renameColumn(table, c, $any($event.target).value)"
+             [attr.aria-invalid]="!!columnTaken" [class.taken]="!!columnTaken"
              [value]="c.name" autocomplete="off" spellcheck="false" type="text">
       @if (columnTaken) {
         <span class="name-taken" role="alert">{{ columnTaken }}</span>
@@ -316,7 +318,7 @@
              placeholder="Leave empty to fill each row yourself. A formula may name the row's other columns." spellcheck="false" type="text">
     </label>
     <mat-checkbox (change)="setKey(table, c, $event.checked)" [checked]="keyColumn(table) === c" [disabled]="isList(c)" class="check"
-                  matTooltip="The table's key. With Player as the key, [Hand:me] reads the Hand in my row and [Hand:South] the one in South's row.">
+                  matTooltip="The table's key. With Player as the key, me.Hand reads the Hand in my row and South.Hand the one in South's row.">
       Rows are found by this column <em>(one value per row, none twice)</em>
     </mat-checkbox>
     <div class="column-ops">

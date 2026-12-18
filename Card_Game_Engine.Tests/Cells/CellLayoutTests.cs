@@ -25,7 +25,7 @@ public class CellLayoutTests
             "4": {"id": 4, "visibility": 3, "label": "Deck"}
           },
           "permissions": {"denyByDefault": true, "entries": [
-            {"effect": 0, "playerIds": [-1], "cells": [0], "direction": 0, "when": "[Suit:here] = Spades"},
+            {"effect": 0, "playerIds": [-1], "cells": [0], "direction": 0, "when": "this.Suit = Spades"},
             {"effect": 0, "playerIds": [-1], "cells": [3], "direction": 1}]},
           "startingDeck": [{"value": 5, "suit": 1}, {"value": 6, "suit": 4}, {"value": 7, "suit": 1}, {"value": 8, "suit": 4}],
           "rules": []
@@ -229,7 +229,7 @@ public class CellLayoutTests
         move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.FromPosition, Value = "0" });
         move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.ToPosition, Value = "4" });
         move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.CardCount, Value = "0" });
-        move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.Which, Value = "[Suit:here] = Hearts" });
+        move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.Which, Value = "this.Suit = Hearts" });
         game.Room.RuleService.ProcessActions(new List<Card_Game_Engine.Models.Global.Classes.Action> { move }, null);
         Assert.All(game.Room.Grid[4].Cards, c => Assert.Equal((int)Card_Game_Engine.Models.Global.Enums.SuitEnum.Hearts, c.Suit));
         Assert.Equal(2, game.Room.Grid[4].Cards.Count);
@@ -238,7 +238,7 @@ public class CellLayoutTests
         // One card: the top one of those the condition picks.
         move.Parameters.RemoveAll(p => p.Id is (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.CardCount
             or (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.Which);
-        move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.Which, Value = "[Rank:here] < 8" });
+        move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.Which, Value = "this.Rank < 8" });
         game.Room.RuleService.ProcessActions(new List<Card_Game_Engine.Models.Global.Classes.Action> { move }, null);
         Assert.Equal("8 of Spades", Assert.Single(game.Room.Grid[0].Cards).Name);
         Assert.Equal("6 of Spades", game.Room.Grid[4].Cards[0].Name);
@@ -252,7 +252,7 @@ public class CellLayoutTests
         move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.FromPosition, Value = "0" });
         move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.ToPosition, Value = "4" });
         move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.CardCount, Value = "0" });
-        move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.Which, Value = "rank(0, [Rank:here]) = 1 and [Rank:here] > 6" });
+        move.Parameters.Add(new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.Which, Value = "rank(0, this.Rank) = 1 and this.Rank > 6" });
         game.Room.RuleService.ProcessActions(new List<Card_Game_Engine.Models.Global.Classes.Action> { move }, null);
         Assert.Equal(new[] { "7 of Hearts", "8 of Spades" }, game.Room.Grid[4].Cards.Select(c => c.Name).OrderBy(n => n));
     }
@@ -292,11 +292,11 @@ public class CellLayoutTests
     {
         var game = Started();
         game.Room.RuleService.ProcessActions(new List<Card_Game_Engine.Models.Global.Classes.Action>
-            { Sort("[Suit:here]", "[Rank:here]") }, null);
+            { Sort("this.Suit", "this.Rank") }, null);
         // Low to high reads from the bottom (the left end of a fan): Hearts 5, 7, then Spades 6, 8 on top.
         Assert.Equal(new[] { "8 of Spades", "6 of Spades", "7 of Hearts", "5 of Hearts" }, game.Room.Grid[0].Cards.Select(c => c.Name));
         // Rules that read one card of the cell read the new top card.
-        Assert.Equal(8, game.Eval("[Rank:0]").AsNumber());
+        Assert.Equal(8, game.Eval("cell(0).top.Rank").AsNumber());
     }
 
     [Fact]
@@ -304,12 +304,12 @@ public class CellLayoutTests
     {
         var game = Started();
         game.Room.RuleService.ProcessActions(new List<Card_Game_Engine.Models.Global.Classes.Action>
-            { Sort("[Rank:here]", highToLow: true) }, null);
+            { Sort("this.Rank", highToLow: true) }, null);
         Assert.Equal(new[] { "5 of Hearts", "6 of Spades", "7 of Hearts", "8 of Spades" }, game.Room.Grid[0].Cards.Select(c => c.Name));
 
         // By suit only: inside a suit the cards stay as they were (from the bottom: 8, 6 of Spades; 7, 5 of Hearts).
         game.Room.RuleService.ProcessActions(new List<Card_Game_Engine.Models.Global.Classes.Action>
-            { Sort("[Suit:here]") }, null);
+            { Sort("this.Suit") }, null);
         Assert.Equal(new[] { "6 of Spades", "8 of Spades", "5 of Hearts", "7 of Hearts" }, game.Room.Grid[0].Cards.Select(c => c.Name));
     }
 

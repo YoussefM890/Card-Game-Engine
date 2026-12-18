@@ -35,7 +35,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Dealing"
+              "value": "game.Phase = Dealing"
             }
           ]
         }
@@ -183,7 +183,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Dealing"
+              "value": "game.Phase = Dealing"
             }
           ]
         }
@@ -224,11 +224,11 @@
             },
             {
               "id": 24,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             },
             {
               "id": 25,
-              "value": "[Strength:here]"
+              "value": "this.Strength"
             }
           ]
         }
@@ -243,7 +243,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 < [Round]"
+                  "value": "game.Round / 2 * 2 < game.Round"
                 }
               ]
             }
@@ -282,7 +282,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 = [Round]"
+                  "value": "game.Round / 2 * 2 = game.Round"
                 }
               ]
             }
@@ -323,7 +323,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Dealing"
+              "value": "game.Phase = Dealing"
             }
           ]
         }
@@ -364,7 +364,7 @@
             },
             {
               "id": 9,
-              "value": "[Dealer]"
+              "value": "game.Dealer"
             }
           ]
         },
@@ -395,7 +395,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "Round {[Round]}: bidding starts with {[Turn]}"
+              "value": "Round {game.Round}: bidding starts with {game.Turn}"
             },
             {
               "id": 19,
@@ -468,7 +468,7 @@
             },
             {
               "id": 30,
-              "value": "[Bidder]"
+              "value": "game.Bidder"
             }
           ]
         },
@@ -546,7 +546,7 @@
             },
             {
               "id": 30,
-              "value": "[Bidder]"
+              "value": "game.Bidder"
             }
           ]
         },
@@ -624,7 +624,7 @@
             },
             {
               "id": 30,
-              "value": "[Bidder]"
+              "value": "game.Bidder"
             }
           ]
         },
@@ -702,7 +702,7 @@
             },
             {
               "id": 30,
-              "value": "[Bidder]"
+              "value": "game.Bidder"
             }
           ]
         },
@@ -754,7 +754,7 @@
             },
             {
               "id": 30,
-              "value": "[Turn]"
+              "value": "game.Turn"
             }
           ]
         },
@@ -779,7 +779,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Bidding and [Passes] = 3 and [High Bid] > 0"
+              "value": "game.Phase = Bidding and game.Passes = 3 and game.High_Bid > 0"
             }
           ]
         }
@@ -790,7 +790,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Bidder]} wins the bid at {[High Bid]} and picks trump"
+              "value": "{game.Bidder} wins the bid at {game.High_Bid} and picks trump"
             },
             {
               "id": 19,
@@ -807,7 +807,7 @@
             },
             {
               "id": 9,
-              "value": "[Bidder]"
+              "value": "game.Bidder"
             }
           ]
         },
@@ -874,7 +874,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 < [Round]"
+                  "value": "game.Round / 2 * 2 < game.Round"
                 }
               ]
             }
@@ -905,7 +905,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 = [Round]"
+                  "value": "game.Round / 2 * 2 = game.Round"
                 }
               ]
             }
@@ -976,7 +976,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 < [Round]"
+                  "value": "game.Round / 2 * 2 < game.Round"
                 }
               ]
             }
@@ -1007,7 +1007,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 = [Round]"
+                  "value": "game.Round / 2 * 2 = game.Round"
                 }
               ]
             }
@@ -1078,7 +1078,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 < [Round]"
+                  "value": "game.Round / 2 * 2 < game.Round"
                 }
               ]
             }
@@ -1109,7 +1109,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 = [Round]"
+                  "value": "game.Round / 2 * 2 = game.Round"
                 }
               ]
             }
@@ -1180,7 +1180,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 < [Round]"
+                  "value": "game.Round / 2 * 2 < game.Round"
                 }
               ]
             }
@@ -1211,7 +1211,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Round] / 2 * 2 = [Round]"
+                  "value": "game.Round / 2 * 2 = game.Round"
                 }
               ]
             }
@@ -1260,7 +1260,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Vault"
+                  "value": "game.Phase = Vault"
                 }
               ]
             }
@@ -1336,7 +1336,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Vault and cards(24) = 1"
+                  "value": "game.Phase = Vault and cards(24) = 1"
                 }
               ]
             }
@@ -1364,7 +1364,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Swapper]} swapped a card with the Vault"
+                  "value": "{game.Swapper} swapped a card with the Vault"
                 },
                 {
                   "id": 19,
@@ -1631,7 +1631,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Swapper]} keeps their hand"
+              "value": "{game.Swapper} keeps their hand"
             },
             {
               "id": 19,
@@ -1700,7 +1700,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Swapper]} keeps their hand"
+              "value": "{game.Swapper} keeps their hand"
             },
             {
               "id": 19,
@@ -1733,7 +1733,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Vault and [Vault Done] = 2"
+              "value": "game.Phase = Vault and game.Vault_Done = 2"
             }
           ]
         }
@@ -1769,7 +1769,7 @@
             },
             {
               "id": 9,
-              "value": "[Bidder]"
+              "value": "game.Bidder"
             }
           ]
         },
@@ -1791,7 +1791,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "The Vault burns. {[Turn]} leads the first trick"
+              "value": "The Vault burns. {game.Turn} leads the first trick"
             },
             {
               "id": 19,
@@ -1827,7 +1827,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] = 0"
+                  "value": "game.Cards_Played = 0"
                 }
               ]
             }
@@ -1842,7 +1842,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Suit:31]"
+                  "value": "cell(31).top.Suit"
                 }
               ]
             },
@@ -1851,7 +1851,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} leads {[Name:31]}: follow {[Lead Suit]}"
+                  "value": "{game.Turn} leads {cell(31).top.Name}: follow {game.Lead_Suit}"
                 },
                 {
                   "id": 19,
@@ -1871,7 +1871,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:31] = Queen and [Suit:31] = Hearts"
+                  "value": "cell(31).top.Rank = Queen and cell(31).top.Suit = Hearts"
                 }
               ]
             }
@@ -1915,7 +1915,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:31] = King and [Suit:31] = Diamonds"
+                  "value": "cell(31).top.Rank = King and cell(31).top.Suit = Diamonds"
                 }
               ]
             }
@@ -1930,7 +1930,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "max(0, min(2, [Score:Shadow]))"
+                  "value": "max(0, min(2, Shadow.Score))"
                 },
                 {
                   "id": 13,
@@ -1947,7 +1947,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "0 - max(0, min(2, [Score:Shadow]))"
+                  "value": "0 - max(0, min(2, Shadow.Score))"
                 },
                 {
                   "id": 13,
@@ -1980,7 +1980,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:31] = 10 and [Suit:31] = Clubs"
+                  "value": "cell(31).top.Rank = 10 and cell(31).top.Suit = Clubs"
                 }
               ]
             }
@@ -2024,7 +2024,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:31] = Ace and [Suit:31] = Spades and [Cards Played] > 0 and cards(25) > 0 and ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) > ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit]))"
+                  "value": "cell(31).top.Rank = Ace and cell(31).top.Suit = Spades and game.Cards_Played > 0 and cards(25) > 0 and (cell(25).top.Strength + game.Low_Wins * (1 - (cell(25).top.Suit = game.Trump)) * (15 - 2 * cell(25).top.Strength) + 20 * (cell(25).top.Suit = game.Trump) + 10 * (cell(25).top.Suit = game.Lead_Suit)) > (cell(23).top.Strength + game.Low_Wins * (1 - (cell(23).top.Suit = game.Trump)) * (15 - 2 * cell(23).top.Strength) + 20 * (cell(23).top.Suit = game.Trump) + 10 * (cell(23).top.Suit = game.Lead_Suit))"
                 }
               ]
             }
@@ -2035,7 +2035,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:25]}!"
+                  "value": "Ace of Spades assassinates {cell(25).top.Name}!"
                 },
                 {
                   "id": 19,
@@ -2076,7 +2076,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:31] = Ace and [Suit:31] = Spades and [Cards Played] > 0 and cards(23) > 0 and ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit])) > ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit]))"
+                  "value": "cell(31).top.Rank = Ace and cell(31).top.Suit = Spades and game.Cards_Played > 0 and cards(23) > 0 and (cell(23).top.Strength + game.Low_Wins * (1 - (cell(23).top.Suit = game.Trump)) * (15 - 2 * cell(23).top.Strength) + 20 * (cell(23).top.Suit = game.Trump) + 10 * (cell(23).top.Suit = game.Lead_Suit)) > (cell(25).top.Strength + game.Low_Wins * (1 - (cell(25).top.Suit = game.Trump)) * (15 - 2 * cell(25).top.Strength) + 20 * (cell(25).top.Suit = game.Trump) + 10 * (cell(25).top.Suit = game.Lead_Suit))"
                 }
               ]
             }
@@ -2087,7 +2087,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:23]}!"
+                  "value": "Ace of Spades assassinates {cell(23).top.Name}!"
                 },
                 {
                   "id": 19,
@@ -2128,7 +2128,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] < 3"
+                  "value": "game.Cards_Played < 3"
                 }
               ]
             }
@@ -2204,7 +2204,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] = 0"
+                  "value": "game.Cards_Played = 0"
                 }
               ]
             }
@@ -2219,7 +2219,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Suit:25]"
+                  "value": "cell(25).top.Suit"
                 }
               ]
             },
@@ -2228,7 +2228,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} leads {[Name:25]}: follow {[Lead Suit]}"
+                  "value": "{game.Turn} leads {cell(25).top.Name}: follow {game.Lead_Suit}"
                 },
                 {
                   "id": 19,
@@ -2248,7 +2248,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:25] = Queen and [Suit:25] = Hearts"
+                  "value": "cell(25).top.Rank = Queen and cell(25).top.Suit = Hearts"
                 }
               ]
             }
@@ -2292,7 +2292,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:25] = King and [Suit:25] = Diamonds"
+                  "value": "cell(25).top.Rank = King and cell(25).top.Suit = Diamonds"
                 }
               ]
             }
@@ -2307,7 +2307,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "max(0, min(2, [Score:Gold]))"
+                  "value": "max(0, min(2, Gold.Score))"
                 },
                 {
                   "id": 13,
@@ -2324,7 +2324,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "0 - max(0, min(2, [Score:Gold]))"
+                  "value": "0 - max(0, min(2, Gold.Score))"
                 },
                 {
                   "id": 13,
@@ -2357,7 +2357,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:25] = 10 and [Suit:25] = Clubs"
+                  "value": "cell(25).top.Rank = 10 and cell(25).top.Suit = Clubs"
                 }
               ]
             }
@@ -2401,7 +2401,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:25] = Ace and [Suit:25] = Spades and [Cards Played] > 0 and cards(31) > 0 and ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) > ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit]))"
+                  "value": "cell(25).top.Rank = Ace and cell(25).top.Suit = Spades and game.Cards_Played > 0 and cards(31) > 0 and (cell(31).top.Strength + game.Low_Wins * (1 - (cell(31).top.Suit = game.Trump)) * (15 - 2 * cell(31).top.Strength) + 20 * (cell(31).top.Suit = game.Trump) + 10 * (cell(31).top.Suit = game.Lead_Suit)) > (cell(17).top.Strength + game.Low_Wins * (1 - (cell(17).top.Suit = game.Trump)) * (15 - 2 * cell(17).top.Strength) + 20 * (cell(17).top.Suit = game.Trump) + 10 * (cell(17).top.Suit = game.Lead_Suit))"
                 }
               ]
             }
@@ -2412,7 +2412,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:31]}!"
+                  "value": "Ace of Spades assassinates {cell(31).top.Name}!"
                 },
                 {
                   "id": 19,
@@ -2453,7 +2453,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:25] = Ace and [Suit:25] = Spades and [Cards Played] > 0 and cards(17) > 0 and ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) > ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit]))"
+                  "value": "cell(25).top.Rank = Ace and cell(25).top.Suit = Spades and game.Cards_Played > 0 and cards(17) > 0 and (cell(17).top.Strength + game.Low_Wins * (1 - (cell(17).top.Suit = game.Trump)) * (15 - 2 * cell(17).top.Strength) + 20 * (cell(17).top.Suit = game.Trump) + 10 * (cell(17).top.Suit = game.Lead_Suit)) > (cell(31).top.Strength + game.Low_Wins * (1 - (cell(31).top.Suit = game.Trump)) * (15 - 2 * cell(31).top.Strength) + 20 * (cell(31).top.Suit = game.Trump) + 10 * (cell(31).top.Suit = game.Lead_Suit))"
                 }
               ]
             }
@@ -2464,7 +2464,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:17]}!"
+                  "value": "Ace of Spades assassinates {cell(17).top.Name}!"
                 },
                 {
                   "id": 19,
@@ -2505,7 +2505,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] < 3"
+                  "value": "game.Cards_Played < 3"
                 }
               ]
             }
@@ -2581,7 +2581,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] = 0"
+                  "value": "game.Cards_Played = 0"
                 }
               ]
             }
@@ -2596,7 +2596,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Suit:17]"
+                  "value": "cell(17).top.Suit"
                 }
               ]
             },
@@ -2605,7 +2605,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} leads {[Name:17]}: follow {[Lead Suit]}"
+                  "value": "{game.Turn} leads {cell(17).top.Name}: follow {game.Lead_Suit}"
                 },
                 {
                   "id": 19,
@@ -2625,7 +2625,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:17] = Queen and [Suit:17] = Hearts"
+                  "value": "cell(17).top.Rank = Queen and cell(17).top.Suit = Hearts"
                 }
               ]
             }
@@ -2669,7 +2669,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:17] = King and [Suit:17] = Diamonds"
+                  "value": "cell(17).top.Rank = King and cell(17).top.Suit = Diamonds"
                 }
               ]
             }
@@ -2684,7 +2684,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "max(0, min(2, [Score:Shadow]))"
+                  "value": "max(0, min(2, Shadow.Score))"
                 },
                 {
                   "id": 13,
@@ -2701,7 +2701,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "0 - max(0, min(2, [Score:Shadow]))"
+                  "value": "0 - max(0, min(2, Shadow.Score))"
                 },
                 {
                   "id": 13,
@@ -2734,7 +2734,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:17] = 10 and [Suit:17] = Clubs"
+                  "value": "cell(17).top.Rank = 10 and cell(17).top.Suit = Clubs"
                 }
               ]
             }
@@ -2778,7 +2778,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:17] = Ace and [Suit:17] = Spades and [Cards Played] > 0 and cards(25) > 0 and ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) > ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit]))"
+                  "value": "cell(17).top.Rank = Ace and cell(17).top.Suit = Spades and game.Cards_Played > 0 and cards(25) > 0 and (cell(25).top.Strength + game.Low_Wins * (1 - (cell(25).top.Suit = game.Trump)) * (15 - 2 * cell(25).top.Strength) + 20 * (cell(25).top.Suit = game.Trump) + 10 * (cell(25).top.Suit = game.Lead_Suit)) > (cell(23).top.Strength + game.Low_Wins * (1 - (cell(23).top.Suit = game.Trump)) * (15 - 2 * cell(23).top.Strength) + 20 * (cell(23).top.Suit = game.Trump) + 10 * (cell(23).top.Suit = game.Lead_Suit))"
                 }
               ]
             }
@@ -2789,7 +2789,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:25]}!"
+                  "value": "Ace of Spades assassinates {cell(25).top.Name}!"
                 },
                 {
                   "id": 19,
@@ -2830,7 +2830,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:17] = Ace and [Suit:17] = Spades and [Cards Played] > 0 and cards(23) > 0 and ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit])) > ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit]))"
+                  "value": "cell(17).top.Rank = Ace and cell(17).top.Suit = Spades and game.Cards_Played > 0 and cards(23) > 0 and (cell(23).top.Strength + game.Low_Wins * (1 - (cell(23).top.Suit = game.Trump)) * (15 - 2 * cell(23).top.Strength) + 20 * (cell(23).top.Suit = game.Trump) + 10 * (cell(23).top.Suit = game.Lead_Suit)) > (cell(25).top.Strength + game.Low_Wins * (1 - (cell(25).top.Suit = game.Trump)) * (15 - 2 * cell(25).top.Strength) + 20 * (cell(25).top.Suit = game.Trump) + 10 * (cell(25).top.Suit = game.Lead_Suit))"
                 }
               ]
             }
@@ -2841,7 +2841,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:23]}!"
+                  "value": "Ace of Spades assassinates {cell(23).top.Name}!"
                 },
                 {
                   "id": 19,
@@ -2882,7 +2882,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] < 3"
+                  "value": "game.Cards_Played < 3"
                 }
               ]
             }
@@ -2958,7 +2958,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] = 0"
+                  "value": "game.Cards_Played = 0"
                 }
               ]
             }
@@ -2973,7 +2973,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Suit:23]"
+                  "value": "cell(23).top.Suit"
                 }
               ]
             },
@@ -2982,7 +2982,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} leads {[Name:23]}: follow {[Lead Suit]}"
+                  "value": "{game.Turn} leads {cell(23).top.Name}: follow {game.Lead_Suit}"
                 },
                 {
                   "id": 19,
@@ -3002,7 +3002,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:23] = Queen and [Suit:23] = Hearts"
+                  "value": "cell(23).top.Rank = Queen and cell(23).top.Suit = Hearts"
                 }
               ]
             }
@@ -3046,7 +3046,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:23] = King and [Suit:23] = Diamonds"
+                  "value": "cell(23).top.Rank = King and cell(23).top.Suit = Diamonds"
                 }
               ]
             }
@@ -3061,7 +3061,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "max(0, min(2, [Score:Gold]))"
+                  "value": "max(0, min(2, Gold.Score))"
                 },
                 {
                   "id": 13,
@@ -3078,7 +3078,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "0 - max(0, min(2, [Score:Gold]))"
+                  "value": "0 - max(0, min(2, Gold.Score))"
                 },
                 {
                   "id": 13,
@@ -3111,7 +3111,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:23] = 10 and [Suit:23] = Clubs"
+                  "value": "cell(23).top.Rank = 10 and cell(23).top.Suit = Clubs"
                 }
               ]
             }
@@ -3155,7 +3155,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:23] = Ace and [Suit:23] = Spades and [Cards Played] > 0 and cards(31) > 0 and ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) > ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit]))"
+                  "value": "cell(23).top.Rank = Ace and cell(23).top.Suit = Spades and game.Cards_Played > 0 and cards(31) > 0 and (cell(31).top.Strength + game.Low_Wins * (1 - (cell(31).top.Suit = game.Trump)) * (15 - 2 * cell(31).top.Strength) + 20 * (cell(31).top.Suit = game.Trump) + 10 * (cell(31).top.Suit = game.Lead_Suit)) > (cell(17).top.Strength + game.Low_Wins * (1 - (cell(17).top.Suit = game.Trump)) * (15 - 2 * cell(17).top.Strength) + 20 * (cell(17).top.Suit = game.Trump) + 10 * (cell(17).top.Suit = game.Lead_Suit))"
                 }
               ]
             }
@@ -3166,7 +3166,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:31]}!"
+                  "value": "Ace of Spades assassinates {cell(31).top.Name}!"
                 },
                 {
                   "id": 19,
@@ -3207,7 +3207,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Rank:23] = Ace and [Suit:23] = Spades and [Cards Played] > 0 and cards(17) > 0 and ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) > ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit]))"
+                  "value": "cell(23).top.Rank = Ace and cell(23).top.Suit = Spades and game.Cards_Played > 0 and cards(17) > 0 and (cell(17).top.Strength + game.Low_Wins * (1 - (cell(17).top.Suit = game.Trump)) * (15 - 2 * cell(17).top.Strength) + 20 * (cell(17).top.Suit = game.Trump) + 10 * (cell(17).top.Suit = game.Lead_Suit)) > (cell(31).top.Strength + game.Low_Wins * (1 - (cell(31).top.Suit = game.Trump)) * (15 - 2 * cell(31).top.Strength) + 20 * (cell(31).top.Suit = game.Trump) + 10 * (cell(31).top.Suit = game.Lead_Suit))"
                 }
               ]
             }
@@ -3218,7 +3218,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Ace of Spades assassinates {[Name:17]}!"
+                  "value": "Ace of Spades assassinates {cell(17).top.Name}!"
                 },
                 {
                   "id": 19,
@@ -3259,7 +3259,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] < 3"
+                  "value": "game.Cards_Played < 3"
                 }
               ]
             }
@@ -3319,7 +3319,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Playing and [Cards Played] = 4"
+              "value": "game.Phase = Playing and game.Cards_Played = 4"
             }
           ]
         }
@@ -3345,7 +3345,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) >= ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) and ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) >= ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) and ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) >= ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit]))"
+                  "value": "(cell(31).top.Strength + game.Low_Wins * (1 - (cell(31).top.Suit = game.Trump)) * (15 - 2 * cell(31).top.Strength) + 20 * (cell(31).top.Suit = game.Trump) + 10 * (cell(31).top.Suit = game.Lead_Suit)) >= (cell(25).top.Strength + game.Low_Wins * (1 - (cell(25).top.Suit = game.Trump)) * (15 - 2 * cell(25).top.Strength) + 20 * (cell(25).top.Suit = game.Trump) + 10 * (cell(25).top.Suit = game.Lead_Suit)) and (cell(31).top.Strength + game.Low_Wins * (1 - (cell(31).top.Suit = game.Trump)) * (15 - 2 * cell(31).top.Strength) + 20 * (cell(31).top.Suit = game.Trump) + 10 * (cell(31).top.Suit = game.Lead_Suit)) >= (cell(17).top.Strength + game.Low_Wins * (1 - (cell(17).top.Suit = game.Trump)) * (15 - 2 * cell(17).top.Strength) + 20 * (cell(17).top.Suit = game.Trump) + 10 * (cell(17).top.Suit = game.Lead_Suit)) and (cell(31).top.Strength + game.Low_Wins * (1 - (cell(31).top.Suit = game.Trump)) * (15 - 2 * cell(31).top.Strength) + 20 * (cell(31).top.Suit = game.Trump) + 10 * (cell(31).top.Suit = game.Lead_Suit)) >= (cell(23).top.Strength + game.Low_Wins * (1 - (cell(23).top.Suit = game.Trump)) * (15 - 2 * cell(23).top.Strength) + 20 * (cell(23).top.Suit = game.Trump) + 10 * (cell(23).top.Suit = game.Lead_Suit))"
                 }
               ]
             }
@@ -3360,7 +3360,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "total([Treasure], 31, 25, 17, 23) * (1 + [Double])"
+                  "value": "total(c => c.Treasure, 31, 25, 17, 23) * (1 + game.Double)"
                 },
                 {
                   "id": 13,
@@ -3390,7 +3390,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 1 wins trick {[Trick]} with {[Name:31]} (+{total([Treasure], 31, 25, 17, 23) * (1 + [Double])} for Gold)"
+                  "value": "Seat 1 wins trick {game.Trick} with {cell(31).top.Name} (+{total(c => c.Treasure, 31, 25, 17, 23) * (1 + game.Double)} for Gold)"
                 },
                 {
                   "id": 19,
@@ -3509,7 +3509,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) > ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) and ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) >= ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) and ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) >= ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit]))"
+                  "value": "(cell(25).top.Strength + game.Low_Wins * (1 - (cell(25).top.Suit = game.Trump)) * (15 - 2 * cell(25).top.Strength) + 20 * (cell(25).top.Suit = game.Trump) + 10 * (cell(25).top.Suit = game.Lead_Suit)) > (cell(31).top.Strength + game.Low_Wins * (1 - (cell(31).top.Suit = game.Trump)) * (15 - 2 * cell(31).top.Strength) + 20 * (cell(31).top.Suit = game.Trump) + 10 * (cell(31).top.Suit = game.Lead_Suit)) and (cell(25).top.Strength + game.Low_Wins * (1 - (cell(25).top.Suit = game.Trump)) * (15 - 2 * cell(25).top.Strength) + 20 * (cell(25).top.Suit = game.Trump) + 10 * (cell(25).top.Suit = game.Lead_Suit)) >= (cell(17).top.Strength + game.Low_Wins * (1 - (cell(17).top.Suit = game.Trump)) * (15 - 2 * cell(17).top.Strength) + 20 * (cell(17).top.Suit = game.Trump) + 10 * (cell(17).top.Suit = game.Lead_Suit)) and (cell(25).top.Strength + game.Low_Wins * (1 - (cell(25).top.Suit = game.Trump)) * (15 - 2 * cell(25).top.Strength) + 20 * (cell(25).top.Suit = game.Trump) + 10 * (cell(25).top.Suit = game.Lead_Suit)) >= (cell(23).top.Strength + game.Low_Wins * (1 - (cell(23).top.Suit = game.Trump)) * (15 - 2 * cell(23).top.Strength) + 20 * (cell(23).top.Suit = game.Trump) + 10 * (cell(23).top.Suit = game.Lead_Suit))"
                 }
               ]
             }
@@ -3524,7 +3524,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "total([Treasure], 31, 25, 17, 23) * (1 + [Double])"
+                  "value": "total(c => c.Treasure, 31, 25, 17, 23) * (1 + game.Double)"
                 },
                 {
                   "id": 13,
@@ -3554,7 +3554,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 2 wins trick {[Trick]} with {[Name:25]} (+{total([Treasure], 31, 25, 17, 23) * (1 + [Double])} for Shadow)"
+                  "value": "Seat 2 wins trick {game.Trick} with {cell(25).top.Name} (+{total(c => c.Treasure, 31, 25, 17, 23) * (1 + game.Double)} for Shadow)"
                 },
                 {
                   "id": 19,
@@ -3673,7 +3673,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) > ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) and ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) > ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) and ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit])) >= ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit]))"
+                  "value": "(cell(17).top.Strength + game.Low_Wins * (1 - (cell(17).top.Suit = game.Trump)) * (15 - 2 * cell(17).top.Strength) + 20 * (cell(17).top.Suit = game.Trump) + 10 * (cell(17).top.Suit = game.Lead_Suit)) > (cell(31).top.Strength + game.Low_Wins * (1 - (cell(31).top.Suit = game.Trump)) * (15 - 2 * cell(31).top.Strength) + 20 * (cell(31).top.Suit = game.Trump) + 10 * (cell(31).top.Suit = game.Lead_Suit)) and (cell(17).top.Strength + game.Low_Wins * (1 - (cell(17).top.Suit = game.Trump)) * (15 - 2 * cell(17).top.Strength) + 20 * (cell(17).top.Suit = game.Trump) + 10 * (cell(17).top.Suit = game.Lead_Suit)) > (cell(25).top.Strength + game.Low_Wins * (1 - (cell(25).top.Suit = game.Trump)) * (15 - 2 * cell(25).top.Strength) + 20 * (cell(25).top.Suit = game.Trump) + 10 * (cell(25).top.Suit = game.Lead_Suit)) and (cell(17).top.Strength + game.Low_Wins * (1 - (cell(17).top.Suit = game.Trump)) * (15 - 2 * cell(17).top.Strength) + 20 * (cell(17).top.Suit = game.Trump) + 10 * (cell(17).top.Suit = game.Lead_Suit)) >= (cell(23).top.Strength + game.Low_Wins * (1 - (cell(23).top.Suit = game.Trump)) * (15 - 2 * cell(23).top.Strength) + 20 * (cell(23).top.Suit = game.Trump) + 10 * (cell(23).top.Suit = game.Lead_Suit))"
                 }
               ]
             }
@@ -3688,7 +3688,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "total([Treasure], 31, 25, 17, 23) * (1 + [Double])"
+                  "value": "total(c => c.Treasure, 31, 25, 17, 23) * (1 + game.Double)"
                 },
                 {
                   "id": 13,
@@ -3718,7 +3718,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 3 wins trick {[Trick]} with {[Name:17]} (+{total([Treasure], 31, 25, 17, 23) * (1 + [Double])} for Gold)"
+                  "value": "Seat 3 wins trick {game.Trick} with {cell(17).top.Name} (+{total(c => c.Treasure, 31, 25, 17, 23) * (1 + game.Double)} for Gold)"
                 },
                 {
                   "id": 19,
@@ -3837,7 +3837,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit])) > ([Strength:31] + [Low Wins] * (1 - ([Suit:31] = [Trump])) * (15 - 2 * [Strength:31]) + 20 * ([Suit:31] = [Trump]) + 10 * ([Suit:31] = [Lead Suit])) and ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit])) > ([Strength:25] + [Low Wins] * (1 - ([Suit:25] = [Trump])) * (15 - 2 * [Strength:25]) + 20 * ([Suit:25] = [Trump]) + 10 * ([Suit:25] = [Lead Suit])) and ([Strength:23] + [Low Wins] * (1 - ([Suit:23] = [Trump])) * (15 - 2 * [Strength:23]) + 20 * ([Suit:23] = [Trump]) + 10 * ([Suit:23] = [Lead Suit])) > ([Strength:17] + [Low Wins] * (1 - ([Suit:17] = [Trump])) * (15 - 2 * [Strength:17]) + 20 * ([Suit:17] = [Trump]) + 10 * ([Suit:17] = [Lead Suit]))"
+                  "value": "(cell(23).top.Strength + game.Low_Wins * (1 - (cell(23).top.Suit = game.Trump)) * (15 - 2 * cell(23).top.Strength) + 20 * (cell(23).top.Suit = game.Trump) + 10 * (cell(23).top.Suit = game.Lead_Suit)) > (cell(31).top.Strength + game.Low_Wins * (1 - (cell(31).top.Suit = game.Trump)) * (15 - 2 * cell(31).top.Strength) + 20 * (cell(31).top.Suit = game.Trump) + 10 * (cell(31).top.Suit = game.Lead_Suit)) and (cell(23).top.Strength + game.Low_Wins * (1 - (cell(23).top.Suit = game.Trump)) * (15 - 2 * cell(23).top.Strength) + 20 * (cell(23).top.Suit = game.Trump) + 10 * (cell(23).top.Suit = game.Lead_Suit)) > (cell(25).top.Strength + game.Low_Wins * (1 - (cell(25).top.Suit = game.Trump)) * (15 - 2 * cell(25).top.Strength) + 20 * (cell(25).top.Suit = game.Trump) + 10 * (cell(25).top.Suit = game.Lead_Suit)) and (cell(23).top.Strength + game.Low_Wins * (1 - (cell(23).top.Suit = game.Trump)) * (15 - 2 * cell(23).top.Strength) + 20 * (cell(23).top.Suit = game.Trump) + 10 * (cell(23).top.Suit = game.Lead_Suit)) > (cell(17).top.Strength + game.Low_Wins * (1 - (cell(17).top.Suit = game.Trump)) * (15 - 2 * cell(17).top.Strength) + 20 * (cell(17).top.Suit = game.Trump) + 10 * (cell(17).top.Suit = game.Lead_Suit))"
                 }
               ]
             }
@@ -3852,7 +3852,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "total([Treasure], 31, 25, 17, 23) * (1 + [Double])"
+                  "value": "total(c => c.Treasure, 31, 25, 17, 23) * (1 + game.Double)"
                 },
                 {
                   "id": 13,
@@ -3882,7 +3882,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 4 wins trick {[Trick]} with {[Name:23]} (+{total([Treasure], 31, 25, 17, 23) * (1 + [Double])} for Shadow)"
+                  "value": "Seat 4 wins trick {game.Trick} with {cell(23).top.Name} (+{total(c => c.Treasure, 31, 25, 17, 23) * (1 + game.Double)} for Shadow)"
                 },
                 {
                   "id": 19,
@@ -4003,7 +4003,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Playing and [Trick] = 10"
+              "value": "game.Phase = Playing and game.Trick = 10"
             }
           ]
         }
@@ -4019,7 +4019,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Turn] = \"Seat 1\" or [Turn] = \"Seat 3\")"
+                  "value": "(game.Turn = \"Seat 1\" or game.Turn = \"Seat 3\")"
                 }
               ]
             }
@@ -4054,7 +4054,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not ([Turn] = \"Seat 1\" or [Turn] = \"Seat 3\")"
+                  "value": "not (game.Turn = \"Seat 1\" or game.Turn = \"Seat 3\")"
                 }
               ]
             }
@@ -4089,7 +4089,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Tricks Won:Gold] = 9"
+                  "value": "Gold.Tricks_Won = 9"
                 }
               ]
             }
@@ -4124,7 +4124,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Tricks Won:Shadow] = 9"
+                  "value": "Shadow.Tricks_Won = 9"
                 }
               ]
             }
@@ -4192,7 +4192,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Scoring"
+              "value": "game.Phase = Scoring"
             }
           ]
         }
@@ -4208,7 +4208,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Bidder] = \"Seat 1\" or [Bidder] = \"Seat 3\") and [Round Points:Gold] >= [High Bid]"
+                  "value": "(game.Bidder = \"Seat 1\" or game.Bidder = \"Seat 3\") and Gold.Round_Points >= game.High_Bid"
                 }
               ]
             }
@@ -4223,7 +4223,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Round Points:Gold]"
+                  "value": "Gold.Round_Points"
                 },
                 {
                   "id": 13,
@@ -4236,7 +4236,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Gold made the bid: {[Round Points:Gold]} of {[High Bid]}"
+                  "value": "Gold made the bid: {Gold.Round_Points} of {game.High_Bid}"
                 },
                 {
                   "id": 19,
@@ -4256,7 +4256,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Bidder] = \"Seat 1\" or [Bidder] = \"Seat 3\") and [Round Points:Gold] < [High Bid]"
+                  "value": "(game.Bidder = \"Seat 1\" or game.Bidder = \"Seat 3\") and Gold.Round_Points < game.High_Bid"
                 }
               ]
             }
@@ -4271,7 +4271,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "0 - [High Bid]"
+                  "value": "0 - game.High_Bid"
                 },
                 {
                   "id": 13,
@@ -4288,7 +4288,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[High Bid]"
+                  "value": "game.High_Bid"
                 },
                 {
                   "id": 13,
@@ -4301,7 +4301,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Gold failed the bid: {[Round Points:Gold]} of {[High Bid]}. Shadow gets the {[High Bid]}"
+                  "value": "Gold failed the bid: {Gold.Round_Points} of {game.High_Bid}. Shadow gets the {game.High_Bid}"
                 },
                 {
                   "id": 19,
@@ -4321,7 +4321,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Bidder] = \"Seat 1\" or [Bidder] = \"Seat 3\")"
+                  "value": "(game.Bidder = \"Seat 1\" or game.Bidder = \"Seat 3\")"
                 }
               ]
             }
@@ -4336,7 +4336,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Round Points:Shadow]"
+                  "value": "Shadow.Round_Points"
                 },
                 {
                   "id": 13,
@@ -4356,7 +4356,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not ([Bidder] = \"Seat 1\" or [Bidder] = \"Seat 3\") and [Round Points:Shadow] >= [High Bid]"
+                  "value": "not (game.Bidder = \"Seat 1\" or game.Bidder = \"Seat 3\") and Shadow.Round_Points >= game.High_Bid"
                 }
               ]
             }
@@ -4371,7 +4371,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Round Points:Shadow]"
+                  "value": "Shadow.Round_Points"
                 },
                 {
                   "id": 13,
@@ -4384,7 +4384,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Shadow made the bid: {[Round Points:Shadow]} of {[High Bid]}"
+                  "value": "Shadow made the bid: {Shadow.Round_Points} of {game.High_Bid}"
                 },
                 {
                   "id": 19,
@@ -4404,7 +4404,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not ([Bidder] = \"Seat 1\" or [Bidder] = \"Seat 3\") and [Round Points:Shadow] < [High Bid]"
+                  "value": "not (game.Bidder = \"Seat 1\" or game.Bidder = \"Seat 3\") and Shadow.Round_Points < game.High_Bid"
                 }
               ]
             }
@@ -4419,7 +4419,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "0 - [High Bid]"
+                  "value": "0 - game.High_Bid"
                 },
                 {
                   "id": 13,
@@ -4436,7 +4436,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[High Bid]"
+                  "value": "game.High_Bid"
                 },
                 {
                   "id": 13,
@@ -4449,7 +4449,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Shadow failed the bid: {[Round Points:Shadow]} of {[High Bid]}. Gold gets the {[High Bid]}"
+                  "value": "Shadow failed the bid: {Shadow.Round_Points} of {game.High_Bid}. Gold gets the {game.High_Bid}"
                 },
                 {
                   "id": 19,
@@ -4469,7 +4469,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not ([Bidder] = \"Seat 1\" or [Bidder] = \"Seat 3\")"
+                  "value": "not (game.Bidder = \"Seat 1\" or game.Bidder = \"Seat 3\")"
                 }
               ]
             }
@@ -4484,7 +4484,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Round Points:Gold]"
+                  "value": "Gold.Round_Points"
                 },
                 {
                   "id": 13,
@@ -4537,7 +4537,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = \"Round over\""
+              "value": "game.Phase = \"Round over\""
             }
           ]
         }
@@ -4548,11 +4548,11 @@
           "parameters": [
             {
               "id": 9,
-              "value": "**Gold** {[Score:Gold]}\n**Shadow** {[Score:Shadow]}"
+              "value": "**Gold** {Gold.Score}\n**Shadow** {Shadow.Score}"
             },
             {
               "id": 18,
-              "value": "Round {[Round]} done"
+              "value": "Round {game.Round} done"
             },
             {
               "id": 19,
@@ -4580,7 +4580,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Score:Gold] >= 60 and [Score:Gold] > [Score:Shadow]"
+                  "value": "Gold.Score >= 60 and Gold.Score > Shadow.Score"
                 }
               ]
             }
@@ -4608,7 +4608,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "Team Gold wins {[Score:Gold]} to {[Score:Shadow]}"
+                  "value": "Team Gold wins {Gold.Score} to {Shadow.Score}"
                 }
               ]
             }
@@ -4624,7 +4624,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Score:Shadow] >= 60 and [Score:Shadow] > [Score:Gold]"
+                  "value": "Shadow.Score >= 60 and Shadow.Score > Gold.Score"
                 }
               ]
             }
@@ -4652,7 +4652,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "Team Shadow wins {[Score:Shadow]} to {[Score:Gold]}"
+                  "value": "Team Shadow wins {Shadow.Score} to {Gold.Score}"
                 }
               ]
             }
@@ -4668,7 +4668,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not ([Score:Gold] >= 60 and [Score:Gold] > [Score:Shadow]) and not ([Score:Shadow] >= 60 and [Score:Shadow] > [Score:Gold])"
+                  "value": "not (Gold.Score >= 60 and Gold.Score > Shadow.Score) and not (Shadow.Score >= 60 and Shadow.Score > Gold.Score)"
                 }
               ]
             }
@@ -4912,8 +4912,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [High Bid] < 15",
-      "shownWhen": "[Phase] = Bidding",
+      "availableWhen": "game.Turn = me and game.High_Bid < 15",
+      "shownWhen": "game.Phase = Bidding",
       "whenUnavailable": 0
     },
     {
@@ -4926,8 +4926,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [High Bid] < 18",
-      "shownWhen": "[Phase] = Bidding",
+      "availableWhen": "game.Turn = me and game.High_Bid < 18",
+      "shownWhen": "game.Phase = Bidding",
       "whenUnavailable": 0
     },
     {
@@ -4940,8 +4940,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [High Bid] < 21",
-      "shownWhen": "[Phase] = Bidding",
+      "availableWhen": "game.Turn = me and game.High_Bid < 21",
+      "shownWhen": "game.Phase = Bidding",
       "whenUnavailable": 0
     },
     {
@@ -4954,8 +4954,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and [High Bid] < 24",
-      "shownWhen": "[Phase] = Bidding",
+      "availableWhen": "game.Turn = me and game.High_Bid < 24",
+      "shownWhen": "game.Phase = Bidding",
       "whenUnavailable": 0
     },
     {
@@ -4968,8 +4968,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me and ([High Bid] > 0 or [Passes] < 3)",
-      "shownWhen": "[Phase] = Bidding",
+      "availableWhen": "game.Turn = me and (game.High_Bid > 0 or game.Passes < 3)",
+      "shownWhen": "game.Phase = Bidding",
       "whenUnavailable": 0
     },
     {
@@ -4982,8 +4982,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Trump call",
+      "availableWhen": "game.Turn = me",
+      "shownWhen": "game.Phase = Trump call",
       "whenUnavailable": 0
     },
     {
@@ -4996,8 +4996,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Trump call",
+      "availableWhen": "game.Turn = me",
+      "shownWhen": "game.Phase = Trump call",
       "whenUnavailable": 0
     },
     {
@@ -5010,8 +5010,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Trump call",
+      "availableWhen": "game.Turn = me",
+      "shownWhen": "game.Phase = Trump call",
       "whenUnavailable": 0
     },
     {
@@ -5024,8 +5024,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Trump call",
+      "availableWhen": "game.Turn = me",
+      "shownWhen": "game.Phase = Trump call",
       "whenUnavailable": 0
     },
     {
@@ -5036,7 +5036,7 @@
         -1,
         -3
       ],
-      "availableWhen": "[Phase] = Vault and [Round] / 2 * 2 < [Round] and not [Swapped:me] and cards(24) = 0",
+      "availableWhen": "game.Phase = Vault and game.Round / 2 * 2 < game.Round and not me.Swapped and cards(24) = 0",
       "shownWhen": "",
       "whenUnavailable": 1
     },
@@ -5048,7 +5048,7 @@
         -2,
         -4
       ],
-      "availableWhen": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(24) = 0",
+      "availableWhen": "game.Phase = Vault and game.Round / 2 * 2 = game.Round and not me.Swapped and cards(24) = 0",
       "shownWhen": "",
       "whenUnavailable": 1
     }
@@ -5119,11 +5119,11 @@
       "name": "Strength",
       "type": 0,
       "scope": 3,
-      "initialValue": "[Rank]",
+      "initialValue": "this.Rank",
       "options": [],
       "exceptions": [
         {
-          "when": "[Rank] = Ace",
+          "when": "this.Rank = Ace",
           "value": "14"
         }
       ],
@@ -5142,23 +5142,23 @@
       "options": [],
       "exceptions": [
         {
-          "when": "[Rank] = Ace",
+          "when": "this.Rank = Ace",
           "value": "4"
         },
         {
-          "when": "[Rank] = King",
+          "when": "this.Rank = King",
           "value": "3"
         },
         {
-          "when": "[Rank] = Queen",
+          "when": "this.Rank = Queen",
           "value": "2"
         },
         {
-          "when": "[Rank] = Jack",
+          "when": "this.Rank = Jack",
           "value": "1"
         },
         {
-          "when": "[Rank] = 10",
+          "when": "this.Rank = 10",
           "value": "1"
         }
       ],
@@ -5248,7 +5248,7 @@
     },
     {
       "id": 7,
-      "name": "High Bid",
+      "name": "High_Bid",
       "type": 0,
       "scope": 0,
       "initialValue": "0",
@@ -5353,7 +5353,7 @@
     },
     {
       "id": 13,
-      "name": "Vault Done",
+      "name": "Vault_Done",
       "type": 0,
       "scope": 0,
       "initialValue": "0",
@@ -5366,7 +5366,7 @@
     },
     {
       "id": 14,
-      "name": "Lead Suit",
+      "name": "Lead_Suit",
       "type": 2,
       "scope": 0,
       "initialValue": "1",
@@ -5402,7 +5402,7 @@
     },
     {
       "id": 15,
-      "name": "Cards Played",
+      "name": "Cards_Played",
       "type": 0,
       "scope": 0,
       "initialValue": "0",
@@ -5428,7 +5428,7 @@
     },
     {
       "id": 17,
-      "name": "Round Points",
+      "name": "Round_Points",
       "type": 0,
       "scope": 2,
       "initialValue": "0",
@@ -5443,7 +5443,7 @@
     },
     {
       "id": 18,
-      "name": "Tricks Won",
+      "name": "Tricks_Won",
       "type": 0,
       "scope": 2,
       "initialValue": "0",
@@ -5456,7 +5456,7 @@
     },
     {
       "id": 20,
-      "name": "Low Wins",
+      "name": "Low_Wins",
       "type": 1,
       "scope": 0,
       "initialValue": "false",
@@ -5509,7 +5509,7 @@
           43
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 < [Round] and not [Swapped:me] and cards(24) = 0",
+        "when": "game.Phase = Vault and game.Round / 2 * 2 < game.Round and not me.Swapped and cards(24) = 0",
         "visibilities": [],
         "description": "Seat 1: swap 1/2, take a card from your hand"
       },
@@ -5523,7 +5523,7 @@
           24
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 < [Round] and not [Swapped:me] and cards(24) = 0",
+        "when": "game.Phase = Vault and game.Round / 2 * 2 < game.Round and not me.Swapped and cards(24) = 0",
         "visibilities": [
           5
         ],
@@ -5542,7 +5542,7 @@
           32
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
+        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
         "visibilities": [],
         "description": "Seat 1: swap 2/2, take a Vault card"
       },
@@ -5556,7 +5556,7 @@
           43
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
+        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
         "visibilities": [
           1
         ],
@@ -5572,7 +5572,7 @@
           43
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards(31) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(43, [Lead Suit]) = 0)",
+        "when": "game.Phase = Playing and game.Turn = me and cards(31) = 0 and (game.Lead_Suit = None or this.Suit = game.Lead_Suit or suit(43, game.Lead_Suit) = 0)",
         "visibilities": [],
         "description": "Seat 1: play from your hand (follow suit)"
       },
@@ -5586,7 +5586,7 @@
           31
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards(31) = 0",
+        "when": "game.Phase = Playing and game.Turn = me and cards(31) = 0",
         "visibilities": [
           2
         ],
@@ -5602,7 +5602,7 @@
           13
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(24) = 0",
+        "when": "game.Phase = Vault and game.Round / 2 * 2 = game.Round and not me.Swapped and cards(24) = 0",
         "visibilities": [],
         "description": "Seat 2: swap 1/2, take a card from your hand"
       },
@@ -5616,7 +5616,7 @@
           24
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(24) = 0",
+        "when": "game.Phase = Vault and game.Round / 2 * 2 = game.Round and not me.Swapped and cards(24) = 0",
         "visibilities": [
           5
         ],
@@ -5635,7 +5635,7 @@
           32
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
+        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
         "visibilities": [],
         "description": "Seat 2: swap 2/2, take a Vault card"
       },
@@ -5649,7 +5649,7 @@
           13
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
+        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
         "visibilities": [
           1
         ],
@@ -5665,7 +5665,7 @@
           13
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards(25) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(13, [Lead Suit]) = 0)",
+        "when": "game.Phase = Playing and game.Turn = me and cards(25) = 0 and (game.Lead_Suit = None or this.Suit = game.Lead_Suit or suit(13, game.Lead_Suit) = 0)",
         "visibilities": [],
         "description": "Seat 2: play from your hand (follow suit)"
       },
@@ -5679,7 +5679,7 @@
           25
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards(25) = 0",
+        "when": "game.Phase = Playing and game.Turn = me and cards(25) = 0",
         "visibilities": [
           2
         ],
@@ -5695,7 +5695,7 @@
           1
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 < [Round] and not [Swapped:me] and cards(24) = 0",
+        "when": "game.Phase = Vault and game.Round / 2 * 2 < game.Round and not me.Swapped and cards(24) = 0",
         "visibilities": [],
         "description": "Seat 3: swap 1/2, take a card from your hand"
       },
@@ -5709,7 +5709,7 @@
           24
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 < [Round] and not [Swapped:me] and cards(24) = 0",
+        "when": "game.Phase = Vault and game.Round / 2 * 2 < game.Round and not me.Swapped and cards(24) = 0",
         "visibilities": [
           5
         ],
@@ -5728,7 +5728,7 @@
           32
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
+        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
         "visibilities": [],
         "description": "Seat 3: swap 2/2, take a Vault card"
       },
@@ -5742,7 +5742,7 @@
           1
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
+        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
         "visibilities": [
           1
         ],
@@ -5758,7 +5758,7 @@
           1
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards(17) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(1, [Lead Suit]) = 0)",
+        "when": "game.Phase = Playing and game.Turn = me and cards(17) = 0 and (game.Lead_Suit = None or this.Suit = game.Lead_Suit or suit(1, game.Lead_Suit) = 0)",
         "visibilities": [],
         "description": "Seat 3: play from your hand (follow suit)"
       },
@@ -5772,7 +5772,7 @@
           17
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards(17) = 0",
+        "when": "game.Phase = Playing and game.Turn = me and cards(17) = 0",
         "visibilities": [
           2
         ],
@@ -5788,7 +5788,7 @@
           7
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(24) = 0",
+        "when": "game.Phase = Vault and game.Round / 2 * 2 = game.Round and not me.Swapped and cards(24) = 0",
         "visibilities": [],
         "description": "Seat 4: swap 1/2, take a card from your hand"
       },
@@ -5802,7 +5802,7 @@
           24
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Round] / 2 * 2 = [Round] and not [Swapped:me] and cards(24) = 0",
+        "when": "game.Phase = Vault and game.Round / 2 * 2 = game.Round and not me.Swapped and cards(24) = 0",
         "visibilities": [
           5
         ],
@@ -5821,7 +5821,7 @@
           32
         ],
         "direction": 0,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
+        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
         "visibilities": [],
         "description": "Seat 4: swap 2/2, take a Vault card"
       },
@@ -5835,7 +5835,7 @@
           7
         ],
         "direction": 1,
-        "when": "[Phase] = Vault and [Swapper] = me and cards(24) = 1",
+        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
         "visibilities": [
           1
         ],
@@ -5851,7 +5851,7 @@
           7
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards(23) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit(7, [Lead Suit]) = 0)",
+        "when": "game.Phase = Playing and game.Turn = me and cards(23) = 0 and (game.Lead_Suit = None or this.Suit = game.Lead_Suit or suit(7, game.Lead_Suit) = 0)",
         "visibilities": [],
         "description": "Seat 4: play from your hand (follow suit)"
       },
@@ -5865,7 +5865,7 @@
           23
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards(23) = 0",
+        "when": "game.Phase = Playing and game.Turn = me and cards(23) = 0",
         "visibilities": [
           2
         ],

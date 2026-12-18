@@ -178,6 +178,9 @@ body[class] {
     border: 1px solid var(--border-strong) !important;
     border-radius: var(--radius-control) !important;
     overflow: hidden;
+    // v0.50: never wider than where it sits (a phone upright cut "Deny every move"): the choices share the width
+    // and a long one wraps
+    max-width: 100%;
   }
 
   .mat-button-toggle {
@@ -185,6 +188,15 @@ body[class] {
     color: var(--text-muted);
     font-family: var(--font-body);
     font-weight: 600;
+    flex: 1 1 auto;
+    min-width: 0;
+
+    .mat-button-toggle-label-content {
+      white-space: normal;
+      line-height: 1.25;
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
   }
 
   .mat-button-toggle-checked {

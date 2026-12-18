@@ -44,7 +44,7 @@ public class AskAction : IActionHandler
             new()
             {
                 Id = (int)P.Player, Key = "player", Display = "Who answers (formula)",
-                Description = "One player, e.g. [Turn] or [Dealer]. Empty: the player who pressed or moved (me).",
+                Description = "One player, e.g. game.Turn or game.Dealer. Empty: the player who pressed or moved (me).",
                 CannotBeUsedWith = new() { (int)P.AnsweredBy },
             },
             new()
@@ -64,8 +64,8 @@ public class AskAction : IActionHandler
             {
                 Id = (int)P.Default, Key = "default", Display = "Default", Type = ParameterTypeEnum.VariableValue,
                 DependsOn = (int)P.Variable,
-                Description = "The value shown picked, and what bots answer: a value or a formula ([Colour] or " +
-                              "[Rank:Pile]). Empty: the variable's value now.",
+                Description = "The value shown picked, and what bots answer: a value or a formula (this.Colour or " +
+                              "game.Pile.first.Rank). Empty: the variable's value now.",
             },
         },
     };

@@ -176,6 +176,9 @@ public class Room
     /// <summary>Simulate's Vary the options: bots answer Ask with a random allowed value instead of the default.</summary>
     public bool BotsAnswerAtRandom { get; set; }
 
+    /// <summary>Where the room's chance comes from (shuffles, bots, random seats): Simulate's seed gives each game its own.</summary>
+    public Random Random { get; set; } = Random.Shared;
+
     /// <summary>The debugger stopped the rules partway: nobody may act until the host steps or continues.</summary>
     public bool IsPaused => RuleService.IsPaused;
 
@@ -475,7 +478,7 @@ public class Room
                 try
                 {
                     var stored = CardBuiltIns.IsBuiltIn(def) ? Columns.Stored(def, card, this) : CardValues.Get(card, def);
-                    lines.Add($"{def.Name}: {Card_Game_Engine.Engine.Variables.VariableValues.Display(def, stored, Players)}");
+                    lines.Add($"{def.Shown}: {Card_Game_Engine.Engine.Variables.VariableValues.Display(def, stored, Players)}");
                 }
                 catch (ExpressionException)
                 {
@@ -571,7 +574,7 @@ public class Room
         {
             var value = ChosenOption(def);
             if (value == Asking.RandomSeat)
-                value = Players.Count > 0 ? Players[Random.Shared.Next(Players.Count)].Id.ToString() : "";
+                value = Players.Count > 0 ? Players[Random.Next(Players.Count)].Id.ToString() : "";
             VariableValues.Set(def.Id, VariableStore.GameOwner, value);
         }
     }

@@ -61,6 +61,8 @@ export interface VariableOption {
 export interface VariableDefinition {
   id: number;
   name: string;
+  /** v0.50: what players see instead of the name (optional; left out when empty). */
+  shownAs?: string | null;
   type: VariableTypeEnum;
   scope: VariableScopeEnum;
   /** Text: number, true/false, choice id, player id, player ids comma-separated, or a cell number (Cell). */

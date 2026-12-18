@@ -1,3 +1,4 @@
+import {NameFormDirective} from "../../shared/directives/name-form.directive";
 import {NgTemplateOutlet} from "@angular/common";
 import {Component, DestroyRef, OnChanges, inject, input, output} from '@angular/core';
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
@@ -6,7 +7,7 @@ import {CdkDragDrop, DragDropModule, moveItemInArray} from "@angular/cdk/drag-dr
 import {MatButton, MatIconButton} from "@angular/material/button";
 import {MatCheckbox} from "@angular/material/checkbox";
 import {MatDialog} from "@angular/material/dialog";
-import {MatFormField, MatHint, MatLabel} from "@angular/material/form-field";
+import {MatFormField, MatHint, MatLabel, MatSuffix} from "@angular/material/form-field";
 import {MatIcon} from "@angular/material/icon";
 import {MatInput} from "@angular/material/input";
 import {MatOption, MatSelect} from "@angular/material/select";
@@ -100,8 +101,8 @@ const COLUMN_HELP: Record<ColumnKey, string> = {
  */
 @Component({
   selector: 'app-edit-deck',
-  imports: [FormulaInkDirective,
-    FormsModule, DragDropModule, MatButton, MatIconButton, MatCheckbox, MatFormField, MatHint, MatLabel, MatIcon,
+  imports: [FormulaInkDirective, NameFormDirective,
+    FormsModule, DragDropModule, MatButton, MatIconButton, MatCheckbox, MatFormField, MatHint, MatLabel, MatSuffix, MatIcon,
     MatInput, MatSelect, MatOption, MatTooltip, CardComponent, NgTemplateOutlet,
   ],
   templateUrl: './edit-deck.component.html',
@@ -236,6 +237,11 @@ export class EditDeckComponent implements OnChanges {
     const index = this.cardVariables.indexOf(thing as VariableDefinition);
     const place = index >= 0 ? `/variables/${this.otherVariables.length + index}` : `/cardColumns/${(thing as ResolvedColumn).key}`;
     return this.uses.nameTakenBy(thing.name, place, this.layNames);
+  }
+
+  /** v0.50: what players see when "Shown as" is empty: the name, with _ as spaces. */
+  shownPlaceholder(name: string | null | undefined): string {
+    return (name ?? '').replace(/_/g, ' ');
   }
 
   /** Lays the page's card variables and Rank, Suit and Color over the game, for the name rule. */
@@ -390,7 +396,7 @@ export class EditDeckComponent implements OnChanges {
     // A name nothing else of the game has (v0.49: one name, one thing)
     const taken = (name: string) => !!this.uses.nameTakenBy(name, '/variables/-', this.layNames, VariableScopeEnum.Card);
     let name = 'Points';
-    for (let n = 2; taken(name); n++) name = `Card value ${n}`;
+    for (let n = 2; taken(name); n++) name = `Points_${n}`;
     this.cardVariables.push({
       id, name, type: VariableTypeEnum.Number, scope: VariableScopeEnum.Card, initialValue: '0', options: [],
       exceptions: [], visibility: {audiences: [AudienceEnum.All], playerIds: [], teamIds: []},
@@ -1005,8 +1011,8 @@ export class EditDeckComponent implements OnChanges {
   valueProblem(variable: VariableDefinition | undefined, card?: DeckCard, typing?: string): string {
     if (!variable) return '';
     const text = (typing ?? (card ? this.pin(card, variable) : '')).trim();
-    if (card && text && variable.type === VariableTypeEnum.Number && !/^-?\d+$/.test(text) && !/[\[\]()+\-*\/<>=]/.test(text))
-      return `"${text}" is not a whole number or a formula (e.g. 3, or [Strength] * 2).`;
+    if (card && text && variable.type === VariableTypeEnum.Number && !/^-?\d+$/.test(text) && !/[.()+\-*\/<>=]/.test(text))
+      return `"${text}" is not a whole number or a formula (e.g. 3, or this.Strength * 2).`;
     const pins = new Set(this.deck.map(c => this.pin(c, variable).trim()).filter(p => p));
     const about = this.cardTable.problems.find(p => p.startsWith(`Card variable "${variable.name}"`));
     if (!about) return '';

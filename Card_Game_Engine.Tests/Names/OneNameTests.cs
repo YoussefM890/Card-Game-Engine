@@ -40,9 +40,9 @@ public class OneNameTests(ITestOutputHelper output)
              "actions": [{"id": 6, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "2"}]},
                          {"id": null, "parameters": []}],
              "rules": [{"triggers": [{"id": null, "parameters": []}], "actions": []}]},
-            {"description": "Count", "triggers": [{"id": 4, "parameters": [{"id": 13, "value": "[Round] = 99"}]}],
-             "actions": [{"id": 6, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "[Hand:North].cards.where(c => c.Side = 1).count + [Side:here]"}]}]},
-            {"description": "End", "triggers": [{"id": 4, "parameters": [{"id": 13, "value": "[Round] = 2"}]}],
+            {"description": "Count", "triggers": [{"id": 4, "parameters": [{"id": 13, "value": "game.Round = 99"}]}],
+             "actions": [{"id": 6, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "North.Hand.cards.where(c => c.Side = 1).count + this.Side"}]}]},
+            {"description": "End", "triggers": [{"id": 4, "parameters": [{"id": 13, "value": "game.Round = 2"}]}],
              "actions": [{"id": 12, "parameters": [{"id": 18, "value": "Done"}, {"id": 9, "value": "Round 2 was reached."}]}]}
           ],
           "startingDeck": [{"name": "Ace of Hearts", "value": 1, "suit": 1}]
@@ -119,8 +119,8 @@ public class OneNameTests(ITestOutputHelper output)
         Assert.Null(things.Single(t => t.Kind == NameKinds.Table).Scope);
         Assert.Contains(side.Places, p => p.Pointer == "/rules/1/actions/0/parameters/1/value");
 
-        // this.Side (a card's own value in a filter) and c.Side (a list's item) and [Side:here]
-        foreach (var formula in new[] { "this.Side = 1", "[Hand:North].cards.where(c => c.Side = 1).count", "[Side:here] = 1" })
+        // this.Side (a card's own value in a filter) and c.Side (a list's item) and cell(1).top.Side
+        foreach (var formula in new[] { "this.Side = 1", "North.Hand.cards.where(c => c.Side = 1).count", "cell(1).top.Side = 1" })
         {
             var game = With(g => g["tests"] = new JsonArray(new JsonObject { ["name"] = "t", ["formula"] = formula }));
             Assert.Contains(NameUses.Of(game).Single(t => t.Name == "Side").Places, p => p.Pointer == "/tests/0/formula");
@@ -165,12 +165,12 @@ public class OneNameTests(ITestOutputHelper output)
     {
         var game = With(g =>
         {
-            AddVariable(g, 9, "Hand", 0); // a column and a variable
+            AddVariable(g, 9, "Hand", 1); // a column and a player variable: both are me.Hand
             AddVariable(g, 10, "Suit", 3); // a card variable and Suit
             g["tables"]!.AsArray().Add(JsonNode.Parse("""{"name": "Seats", "columns": [{"name": "Spot", "type": "cell"}], "rows": []}"""));
         });
         var checks = Check(game);
-        Assert.Contains(checks, c => c.Message.Contains("column Hand has the name of a game variable"));
+        Assert.Contains(checks, c => c.Message.Contains("column Hand has the name of a player variable"));
         Assert.Contains(checks, c => c.Message.Contains("the name is taken by the card variable"));
         Assert.Contains(checks, c => c.Message.StartsWith("Two tables are named \"Seats\""));
         Assert.DoesNotContain(checks, c => c.Message.Contains("A name means one thing"));
@@ -186,49 +186,23 @@ public class OneNameTests(ITestOutputHelper output)
     });
 
     [Fact]
-    public void A_card_variable_and_a_column_may_share_a_name_when_every_use_says_whose()
+    public void A_row_outside_a_table_and_a_dot_after_a_stranger_are_errors_where_they_are_written()
     {
-        foreach (var formula in new[] { "[Hand:North].cards.where(c => c.Side = [Seats.Side:North]).count", "[Side:1] + 1" })
-        {
-            var checks = Check(SideTwice(formula));
-            if (checks.Any(c => c.Severity == CheckSeverityEnum.Error)) throw new Exception(string.Join(" | ", checks.Where(c => c.Severity == CheckSeverityEnum.Error).Select(c => c.Message)));
-            Assert.Empty(UnclearNames.In(SideTwice(formula)));
-        }
-    }
-
-    [Fact]
-    public void A_shared_name_written_alone_is_an_error_where_it_is_written()
-    {
-        var game = SideTwice("[Side] + 1");
-        var error = Assert.Single(Check(game), c => c.Message.Contains("could be"));
-        Assert.Equal(CheckSeverityEnum.Error, error.Severity);
-        Assert.Contains("[Side] could be the card variable Side or the column Side of Seats: write this.Side for the card variable Side; for the column Side of Seats, [Seats.Side:me], or [Seats.Side] in a rule for each row of Seats.", error.Message);
+        // row.Side only reads in a table's own formula or a part for each row; Nobody.Score is no player's or side's value
+        var error = Assert.Single(Check(SideTwice("row.Side + 1")), c => c.Severity == CheckSeverityEnum.Error);
+        Assert.Contains("formula \"row.Side + 1\": \"row\" is the row of a table", error.Message);
         Assert.Equal("/rules/1/actions/0/parameters/1/value", error.At);
-        Assert.Single(UnclearNames.In(game));
-        // A player variable says [Score:me]
-        var score = With(g => g["tables"]![0]!["columns"]!.AsArray().Add(new JsonObject { ["name"] = "Score", ["type"] = "number" }));
-        score["rules"]![1]!["actions"]![0]!["parameters"]![1]!["value"] = "[Score] + [Score:me]";
-        Assert.Contains("write [Score:me] (or another player) for the player variable Score", Assert.Single(UnclearNames.In(score)) is { } use ? UnclearNames.Message(use) : "");
-    }
-
-    [Fact]
-    public void A_dot_after_a_plain_word_is_an_error_where_it_is_written()
-    {
-        // row.Side, Seats.Side, North.Score: a plain word is text when playing, and text has nothing after a dot
-        var error = Assert.Single(Check(SideTwice("row.Side + 1")), c => c.Message.Contains("plain word"));
-        Assert.Equal(CheckSeverityEnum.Error, error.Severity);
-        Assert.Contains("\"row.Side\": \"row\" is a plain word, and nothing is asked of it after a dot. For the column Side write [Seats.Side:me] (a player's row), or [Seats.Side] in a rule for each row of Seats.", error.Message);
-        Assert.Contains(Check(SideTwice("Seats.Side + 1")), c => c.Message.Contains("\"Seats\" is a plain word"));
-        Assert.Contains(Check(SideTwice("North.Round + 1")), c => c.Message.Contains("A value someone has is written [Round:North]"));
-        // this., me. and a list's item are read: no such error
-        Assert.DoesNotContain(Check(SideTwice("[Hand:North].cards.where(c => c.Side = 1).count")), c => c.Message.Contains("plain word"));
+        Assert.Contains(Check(SideTwice("Nobody.Score + 1")), c => c.Message.Contains("\"Nobody\" is not a player's or a side's name"));
+        // a player's name, this., tables.Seats and a list's item say whose it is: no such error
+        Assert.DoesNotContain(Check(SideTwice("North.Side + 1")), c => c.Severity == CheckSeverityEnum.Error);
+        Assert.DoesNotContain(Check(SideTwice("North.Hand.cards.where(c => c.Side = 1).count")), c => c.Severity == CheckSeverityEnum.Error);
     }
 
     [Fact]
     public void A_player_variable_and_a_column_read_by_owner_may_not_share_a_name()
     {
-        // Seats is found by its Player key, so its columns are read [Hand:me], as a player variable is: both would be
-        // [Score:me], which says neither
+        // Seats is found by its Player key, so its columns are read me.Hand, as a player variable is: both would be
+        // me.Score, which says neither
         var game = Parsed();
         Assert.Contains(Check(With(g => g["tables"]![0]!["columns"]!.AsArray().Add(new JsonObject { ["name"] = "Score", ["type"] = "number" }))),
             c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("Score"));
@@ -237,36 +211,10 @@ public class OneNameTests(ITestOutputHelper output)
         Assert.Null(NameChanges.Rename(game, NameKinds.Variable, "Score", "Hand").Game);
         Assert.Null(NameChanges.Rename(game, NameKinds.Column, "Hand", "Score", "Seats").Game);
 
-        // A table with no key is read [Log.Note] or row by row, never [Note:me]: a player variable may share its column's name
+        // A table with no key is read tables.Log.Note or row by row, never me.Note: a player variable may share its column's name
         var log = With(g => g["tables"]!.AsArray().Add(JsonNode.Parse("""{"name": "Log", "columns": [{"name": "Note", "type": "number"}], "rows": []}""")));
         Assert.True(OneName.Free(log, "Note", NameKinds.Variable, scope: Card_Game_Engine.Engine.Variables.VariableScopeEnum.Player).Free);
         Assert.NotNull(NameChanges.Rename(log, NameKinds.Variable, "Score", "Note").Game);
-    }
-
-    [Fact]
-    public void A_column_named_like_a_cards_own_name_makes_it_unclear_alone()
-    {
-        // The engine reads [Name] as the card's name: a column Name (every new table starts with one) shares it
-        var game = SideTwice("[Name] = 1");
-        game["tables"]![0]!["columns"]!.AsArray().Add(new JsonObject { ["name"] = "Name", ["type"] = "text" });
-        Assert.Contains(Check(game), c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("[Name] could be the card's own Name or the column Name of Seats"));
-        game["rules"]![1]!["actions"]![0]!["parameters"]![1]!["value"] = "this.Name = 1";
-        Assert.Empty(UnclearNames.In(game));
-    }
-
-    [Fact]
-    public void A_game_variable_and_a_column_may_not_share_a_name()
-    {
-        var game = With(g => g["tables"]![0]!["columns"]!.AsArray().Add(new JsonObject { ["name"] = "Round", ["type"] = "number" }));
-        Assert.Contains(Check(game), c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("column Round has the name of a game variable"));
-    }
-
-    [Fact]
-    public void A_game_with_a_shared_name_written_alone_is_not_simulated()
-    {
-        var game = SideTwice("[Side] + 1").Deserialize<global::CreateGame>(Json)!;
-        Assert.Single(UnclearNames.In(game));
-        Assert.Empty(UnclearNames.In(SideTwice("[Side:1] + 1").Deserialize<global::CreateGame>(Json)!));
     }
 
     [Fact]
@@ -295,10 +243,11 @@ public class OneNameTests(ITestOutputHelper output)
             Assert.Single(rename.Problems));
         Assert.Null(NameChanges.Rename(game, NameKinds.Variable, "Round", "Side").Game);
         Assert.Null(NameChanges.Rename(game, NameKinds.Table, "Seats", "Round").Game);
-        Assert.Null(NameChanges.Rename(game, NameKinds.Column, "Hand", "Round", "Seats").Game);
-        // A column may take a card, player or side variable's name (this.Side and [Seats.Side] say which)
+        Assert.Null(NameChanges.Rename(game, NameKinds.Column, "Hand", "Score", "Seats").Game);
+        // A column may take a card or game variable's name (this.Side, game.Round and row.Side say which)
         Assert.NotNull(NameChanges.Rename(game, NameKinds.Column, "Hand", "Side", "Seats").Game);
         Assert.NotNull(NameChanges.Rename(game, NameKinds.Column, "Hand", "Rank", "Seats").Game);
+        Assert.NotNull(NameChanges.Rename(game, NameKinds.Column, "Hand", "Round", "Seats").Game);
         Assert.Null(NameChanges.Duplicate(game, NameKinds.Variable, "Round", "Seats").Game);
 
         // Its own name in other letters, and a choice's word: allowed
@@ -312,13 +261,15 @@ public class OneNameTests(ITestOutputHelper output)
         var game = Parsed();
         Assert.Equal(new NameFree(false, "the player variable Score", "/variables/0", null), OneName.Free(game, "score", NameKinds.Function));
         Assert.Equal(new NameFree(false, "the card's own Rank", "/cardColumns/rank", null), OneName.Free(game, "Rank", NameKinds.Variable));
-        Assert.Equal("the column Hand of Seats", OneName.Free(game, "Hand", NameKinds.Variable).TakenBy);
+        Assert.Equal("the column Hand of Seats", OneName.Free(game, "Hand", NameKinds.Variable, scope: Card_Game_Engine.Engine.Variables.VariableScopeEnum.Player).TakenBy);
+        Assert.True(OneName.Free(game, "Hand", NameKinds.Variable, scope: Card_Game_Engine.Engine.Variables.VariableScopeEnum.Game).Free); // game.Hand and row.Hand say which
         // A new card or player variable may have a column's name; an existing one is read where it is
         Assert.True(OneName.Free(game, "Hand", NameKinds.Variable, scope: Card_Game_Engine.Engine.Variables.VariableScopeEnum.Card).Free);
         Assert.True(OneName.Free(game, "Hand", NameKinds.Variable, exceptAt: "/variables/2").Free);
-        Assert.False(OneName.Free(game, "Hand", NameKinds.Variable, exceptAt: "/variables/1").Free);
+        Assert.False(OneName.Free(game, "Score", NameKinds.Column, "Seats", "/tables/0/columns/-").Free);
+        Assert.True(OneName.Free(game, "Hand", NameKinds.Variable, exceptAt: "/variables/1").Free); // a game variable (Round) may take a column's name
         Assert.True(OneName.Free(game, "Side", NameKinds.Column, "Seats").Free);
-        Assert.False(OneName.Free(game, "Round", NameKinds.Column, "Seats").Free);
+        Assert.True(OneName.Free(game, "Round", NameKinds.Column, "Seats").Free); // game.Round and row.Round say which
         Assert.False(OneName.Free(game, "max", NameKinds.Function).Free);
         // The thing being renamed itself doesn't count; a column of another table may share a column's name
         Assert.True(OneName.Free(game, "Score", NameKinds.Variable, exceptAt: "/variables/0").Free);
@@ -333,17 +284,17 @@ public class OneNameTests(ITestOutputHelper output)
         Assert.False(OneName.Free(game, "south", NameKinds.Player).Free);
         // The place alone says what is named, as the builder asks: a new column of Seats, a new one of another table
         Assert.Equal("the column Hand of Seats", OneName.Free(game, "hand", null, null, "/tables/0/columns/-").TakenBy);
-        Assert.Equal("the column Hand of Seats", OneName.Free(game, "Hand", null, null, "/variables/-").TakenBy);
+        Assert.Equal("the player variable Score", OneName.Free(game, "Score", null, null, "/tables/0/columns/-").TakenBy);
         Assert.Equal("the function best", OneName.Free(game, "Best", null, null, "/tables/-").TakenBy);
     }
 
     [Fact]
     public void A_missing_name_is_never_offered_as_a_name_another_thing_has()
     {
-        // [Round score] names nothing; offered as a variable. With a column "RoundScore" (spaces don't count) it can't be.
-        Assert.Contains(NameGuess.Missing(Parsed(), "[Round score] + 1", "number").Single().Candidates, c => c.Kind == NameKinds.Variable);
+        // me.Round_score names nothing; offered as a variable. With a column "RoundScore" (spaces don't count) it can't be.
+        Assert.Contains(NameGuess.Missing(Parsed(), "me.Round_score + 1", "number").Single().Candidates, c => c.Kind == NameKinds.Variable);
         var game = With(g => g["tables"]![0]!["columns"]!.AsArray().Add(new JsonObject { ["name"] = "RoundScore", ["type"] = "number" }));
-        var missing = NameGuess.Missing(game, "[Round score] + 1", "number");
+        var missing = NameGuess.Missing(game, "me.Round_score + 1", "number");
         Assert.DoesNotContain(missing.SelectMany(m => m.Candidates), c => c.Kind == NameKinds.Variable);
     }
 
@@ -388,5 +339,19 @@ public class OneNameTests(ITestOutputHelper output)
         }
 
         Assert.Empty(found);
+    }
+
+    [Theory]
+    [InlineData("players")]
+    [InlineData("teams")]
+    [InlineData("name")]
+    [InlineData("next")]
+    [InlineData("previous")]
+    public void A_word_formulas_read_after_a_dot_cant_be_a_name(string word)
+    {
+        // v0.50: game.players, me.name, row.next always mean the engine's own
+        var free = OneName.Free(Parsed(), word, NameKinds.Variable);
+        Assert.False(free.Free);
+        Assert.Contains("after a dot", free.Note);
     }
 }

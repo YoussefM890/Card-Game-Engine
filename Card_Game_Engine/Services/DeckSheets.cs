@@ -77,21 +77,21 @@ public static class DeckSheets
                 }
                 var options = (column["options"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new();
                 if (options.Count == 0) continue;
-                text.Append($" [{column["name"] ?? standard}]: {Options(options)}.");
+                text.Append($" this.{column["name"] ?? standard}: {Options(options)}.");
             }
         }
         else
         {
             var values = cards.OfType<JsonObject>().Select(c => c["value"]?.GetValue<int>() ?? 0).Distinct().OrderBy(v => v);
             var suits = cards.OfType<JsonObject>().Select(c => c["suit"]?.GetValue<int>() ?? 0).Distinct().OrderBy(s => s);
-            text.Append(" Standard values: [Rank] " +
-                        string.Join(", ", values.Where(v => v is >= 1 and <= 14).Select(v => Ranks[v - 1])) + "; [Suit] " +
-                        string.Join(", ", suits.Where(s => s is >= 1 and <= 4).Select(s => Suits[s - 1])) + "; [Color] Red, Black.");
+            text.Append(" Standard values: this.Rank " +
+                        string.Join(", ", values.Where(v => v is >= 1 and <= 14).Select(v => Ranks[v - 1])) + "; this.Suit " +
+                        string.Join(", ", suits.Where(s => s is >= 1 and <= 4).Select(s => Suits[s - 1])) + "; this.Color Red, Black.");
         }
         var variables = (deck["variables"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new();
         if (variables.Count > 0)
             text.Append(" Card variables it brings: " +
-                        string.Join(", ", variables.Select(v => $"[{v["name"]}] = {v["initialValue"]}")) + ".");
+                        string.Join(", ", variables.Select(v => $"this.{v["name"]} = {v["initialValue"]}")) + ".");
         return text.ToString();
     }
 

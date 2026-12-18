@@ -35,7 +35,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Dealing"
+              "value": "game.Phase = Dealing"
             }
           ]
         }
@@ -128,7 +128,7 @@
             },
             {
               "id": 8,
-              "value": "[Hand]"
+              "value": "tables.Seats.Hand"
             },
             {
               "id": 0,
@@ -141,15 +141,15 @@
           "parameters": [
             {
               "id": 5,
-              "value": "[Hand]"
+              "value": "tables.Seats.Hand"
             },
             {
               "id": 24,
-              "value": "[Suit Order:here]"
+              "value": "this.Suit_Order"
             },
             {
               "id": 25,
-              "value": "[Strength:here]"
+              "value": "this.Strength"
             }
           ]
         }
@@ -164,7 +164,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "mod([Round], 4) = 1"
+                  "value": "mod(game.Round, 4) = 1"
                 }
               ]
             }
@@ -225,7 +225,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "mod([Round], 4) = 2"
+                  "value": "mod(game.Round, 4) = 2"
                 }
               ]
             }
@@ -286,7 +286,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "mod([Round], 4) = 3"
+                  "value": "mod(game.Round, 4) = 3"
                 }
               ]
             }
@@ -347,7 +347,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "mod([Round], 4) = 0"
+                  "value": "mod(game.Round, 4) = 0"
                 }
               ]
             }
@@ -399,11 +399,11 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Chosen]"
+              "value": "game.Chosen"
             },
             {
               "id": 2,
-              "value": "[Give]"
+              "value": "row.Give"
             }
           ]
         }
@@ -420,7 +420,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Pass and min([Given]) = 3"
+              "value": "game.Phase = Pass and min(tables.Seats.Given) = 3"
             }
           ]
         }
@@ -454,7 +454,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Passing] = Left"
+                  "value": "game.Passing = Left"
                 }
               ]
             }
@@ -465,11 +465,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "[Give]"
+                  "value": "row.Give"
                 },
                 {
                   "id": 2,
-                  "value": "[Hand:+1]"
+                  "value": "row.next.Hand"
                 },
                 {
                   "id": 0,
@@ -503,7 +503,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Passing] = Right"
+                  "value": "game.Passing = Right"
                 }
               ]
             }
@@ -514,11 +514,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "[Give]"
+                  "value": "row.Give"
                 },
                 {
                   "id": 2,
-                  "value": "[Hand:+3]"
+                  "value": "row.next(3).Hand"
                 },
                 {
                   "id": 0,
@@ -552,7 +552,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Passing] = Across"
+                  "value": "game.Passing = Across"
                 }
               ]
             }
@@ -563,11 +563,11 @@
               "parameters": [
                 {
                   "id": 1,
-                  "value": "[Give]"
+                  "value": "row.Give"
                 },
                 {
                   "id": 2,
-                  "value": "[Hand:+2]"
+                  "value": "row.next(2).Hand"
                 },
                 {
                   "id": 0,
@@ -603,7 +603,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Leading"
+              "value": "game.Phase = Leading"
             }
           ]
         }
@@ -614,15 +614,15 @@
           "parameters": [
             {
               "id": 5,
-              "value": "[Hand]"
+              "value": "tables.Seats.Hand"
             },
             {
               "id": 24,
-              "value": "[Suit Order:here]"
+              "value": "this.Suit_Order"
             },
             {
               "id": 25,
-              "value": "[Strength:here]"
+              "value": "this.Strength"
             }
           ]
         },
@@ -650,7 +650,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "total([Two Of Clubs], [Hand]) > 0"
+                  "value": "total(c => c.Two_Of_Clubs, row.Hand) > 0"
                 }
               ]
             }
@@ -665,7 +665,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Player]"
+                  "value": "row.Player"
                 }
               ]
             }
@@ -684,7 +684,7 @@
           "parameters": [
             {
               "id": 2,
-              "value": "[Spot]"
+              "value": "row.Spot"
             }
           ]
         }
@@ -700,7 +700,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] = 0"
+                  "value": "game.Cards_Played = 0"
                 }
               ]
             }
@@ -715,7 +715,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Suit:Spot]"
+                  "value": "row.Spot.top.Suit"
                 }
               ]
             }
@@ -731,7 +731,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Suit:Spot] = Hearts and [Hearts Broken] = No"
+                  "value": "row.Spot.top.Suit = Hearts and game.Hearts_Broken = No"
                 }
               ]
             }
@@ -779,7 +779,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Cards Played] < 3"
+                  "value": "game.Cards_Played < 3"
                 }
               ]
             }
@@ -806,7 +806,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Playing"
+                  "value": "game.Phase = Playing"
                 }
               ]
             }
@@ -836,7 +836,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Playing and [Cards Played] = 4"
+              "value": "game.Phase = Playing and game.Cards_Played = 4"
             }
           ]
         }
@@ -875,7 +875,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Power] > [Power:+1] and [Power] > [Power:+2] and [Power] > [Power:+3]"
+                  "value": "row.Power > row.next.Power and row.Power > row.next(2).Power and row.Power > row.next(3).Power"
                 }
               ]
             }
@@ -890,11 +890,11 @@
                 },
                 {
                   "id": 9,
-                  "value": "total([Points], [Spot:all])"
+                  "value": "total(c => c.Points, tables.Seats.Spot)"
                 },
                 {
                   "id": 10,
-                  "value": "[Player]"
+                  "value": "row.Player"
                 }
               ]
             },
@@ -903,11 +903,11 @@
               "parameters": [
                 {
                   "id": 7,
-                  "value": "[Spot:all]"
+                  "value": "tables.Seats.Spot"
                 },
                 {
                   "id": 2,
-                  "value": "[Won]"
+                  "value": "row.Won"
                 },
                 {
                   "id": 0,
@@ -937,7 +937,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Player]"
+                  "value": "row.Player"
                 }
               ]
             },
@@ -965,7 +965,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Playing and [Trick] = 14"
+              "value": "game.Phase = Playing and game.Trick = 14"
             }
           ]
         }
@@ -996,7 +996,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Scoring"
+              "value": "game.Phase = Scoring"
             }
           ]
         }
@@ -1012,7 +1012,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Taken:Player] = 26"
+                  "value": "row.Player.Taken = 26"
                 }
               ]
             }
@@ -1031,7 +1031,7 @@
                 },
                 {
                   "id": 10,
-                  "value": "[Player:+1],[Player:+2],[Player:+3]"
+                  "value": "row.next.Player,row.next(2).Player,row.next(3).Player"
                 }
               ]
             },
@@ -1040,7 +1040,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "[Player] took every point: 26 to everyone else!"
+                  "value": "{row.Player} took every point: 26 to everyone else!"
                 },
                 {
                   "id": 18,
@@ -1078,7 +1078,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "max([Taken]) < 26"
+                  "value": "max(game.players.Taken) < 26"
                 }
               ]
             }
@@ -1093,11 +1093,11 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Taken:Player]"
+                  "value": "row.Player.Taken"
                 },
                 {
                   "id": 10,
-                  "value": "[Player]"
+                  "value": "row.Player"
                 }
               ],
               "each": "Seats"
@@ -1129,7 +1129,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Round over"
+              "value": "game.Phase = Round over"
             }
           ]
         }
@@ -1150,7 +1150,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "max([Score]) >= 100 and [Score:Player] = min([Score])"
+                  "value": "max(game.players.Score) >= 100 and row.Player.Score = min(game.players.Score)"
                 }
               ]
             }
@@ -1161,11 +1161,11 @@
               "parameters": [
                 {
                   "id": 18,
-                  "value": "[Player] wins!"
+                  "value": "{row.Player} wins!"
                 },
                 {
                   "id": 9,
-                  "value": "Lowest score wins. South {[Score:South]} | West {[Score:West]} | North {[Score:North]} | East {[Score:East]}"
+                  "value": "Lowest score wins. South {South.Score} | West {West.Score} | North {North.Score} | East {East.Score}"
                 }
               ]
             }
@@ -1182,7 +1182,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "max([Score]) < 100"
+                  "value": "max(game.players.Score) < 100"
                 }
               ]
             }
@@ -1193,7 +1193,7 @@
               "parameters": [
                 {
                   "id": 7,
-                  "value": "[Won], [Hand], [Spot], [Give]"
+                  "value": "tables.Seats.Won, tables.Seats.Hand, tables.Seats.Spot, tables.Seats.Give"
                 },
                 {
                   "id": 2,
@@ -1452,9 +1452,9 @@
       "name": "Pass 3 cards",
       "description": "Pick the 3 cards you pass, then press this",
       "visibleTo": [
-        "[Player]"
+        "row.Player"
       ],
-      "availableWhen": "[Phase] = Pass and cards([Give]) = 0",
+      "availableWhen": "game.Phase = Pass and cards(row.Give) = 0",
       "shownWhen": "",
       "whenUnavailable": 0,
       "startsWith": 1,
@@ -1462,11 +1462,11 @@
         {
           "variable": 15,
           "from": [
-            "[Hand]"
+            "row.Hand"
           ],
           "min": 3,
           "max": 3,
-          "prompt": "Pick 3 cards to pass ({[Passing]})"
+          "prompt": "Pick 3 cards to pass ({game.Passing})"
         }
       ],
       "alwaysConfirm": true,
@@ -1568,7 +1568,7 @@
     },
     {
       "id": 3,
-      "name": "Lead Suit",
+      "name": "Lead_Suit",
       "type": 2,
       "scope": 0,
       "initialValue": "1",
@@ -1602,7 +1602,7 @@
     },
     {
       "id": 4,
-      "name": "Cards Played",
+      "name": "Cards_Played",
       "type": 0,
       "scope": 0,
       "initialValue": "0",
@@ -1615,7 +1615,7 @@
     },
     {
       "id": 5,
-      "name": "Hearts Broken",
+      "name": "Hearts_Broken",
       "type": 1,
       "scope": 0,
       "initialValue": "No",
@@ -1661,7 +1661,7 @@
       "name": "Strength",
       "type": 0,
       "scope": 3,
-      "initialValue": "[Rank]",
+      "initialValue": "this.Rank",
       "options": [],
       "visibility": {
         "audiences": [],
@@ -1670,7 +1670,7 @@
       },
       "exceptions": [
         {
-          "when": "[Rank] = Ace",
+          "when": "this.Rank = Ace",
           "value": "14"
         }
       ]
@@ -1689,11 +1689,11 @@
       },
       "exceptions": [
         {
-          "when": "[Suit] = Hearts",
+          "when": "this.Suit = Hearts",
           "value": "1"
         },
         {
-          "when": "[Rank] = Queen and [Suit] = Spades",
+          "when": "this.Rank = Queen and this.Suit = Spades",
           "value": "13"
         }
       ]
@@ -1762,7 +1762,7 @@
     },
     {
       "id": 13,
-      "name": "Suit Order",
+      "name": "Suit_Order",
       "type": 0,
       "scope": 3,
       "initialValue": "1",
@@ -1774,15 +1774,15 @@
       },
       "exceptions": [
         {
-          "when": "[Suit] = Hearts",
+          "when": "this.Suit = Hearts",
           "value": "2"
         },
         {
-          "when": "[Suit] = Clubs",
+          "when": "this.Suit = Clubs",
           "value": "3"
         },
         {
-          "when": "[Suit] = Diamonds",
+          "when": "this.Suit = Diamonds",
           "value": "4"
         }
       ]
@@ -1802,7 +1802,7 @@
     },
     {
       "id": 14,
-      "name": "Two Of Clubs",
+      "name": "Two_Of_Clubs",
       "type": 0,
       "scope": 3,
       "initialValue": "0",
@@ -1814,7 +1814,7 @@
       },
       "exceptions": [
         {
-          "when": "[Rank] = 2 and [Suit] = Clubs",
+          "when": "this.Rank = 2 and this.Suit = Clubs",
           "value": "1"
         }
       ]
@@ -1826,14 +1826,14 @@
       {
         "effect": 0,
         "playerIds": [
-          "[Player]"
+          "row.Player"
         ],
         "teamIds": [],
         "cells": [
-          "[Hand]"
+          "row.Hand"
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and cards([Spot]) = 0 and ([Lead Suit] = None or [Suit:here] = [Lead Suit] or suit([Hand], [Lead Suit]) = 0) and ([Lead Suit] <> None or [Hearts Broken] = Yes or [Suit:here] <> Hearts or suit([Hand], Hearts) = cards([Hand])) and ([Trick] > 1 or [Lead Suit] <> None or ([Rank:here] = 2 and [Suit:here] = Clubs))",
+        "when": "game.Phase = Playing and game.Turn = me and cards(row.Spot) = 0 and (game.Lead_Suit = None or this.Suit = game.Lead_Suit or suit(row.Hand, game.Lead_Suit) = 0) and (game.Lead_Suit <> None or game.Hearts_Broken = Yes or this.Suit <> Hearts or suit(row.Hand, Hearts) = cards(row.Hand)) and (game.Trick > 1 or game.Lead_Suit <> None or (this.Rank = 2 and this.Suit = Clubs))",
         "visibilities": [],
         "description": "Play a card that follows suit",
         "each": "Seats"
@@ -1841,14 +1841,14 @@
       {
         "effect": 0,
         "playerIds": [
-          "[Player]"
+          "row.Player"
         ],
         "teamIds": [],
         "cells": [
-          "[Spot]"
+          "row.Spot"
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me and cards([Spot]) = 0",
+        "when": "game.Phase = Playing and game.Turn = me and cards(row.Spot) = 0",
         "visibilities": [
           2
         ],
@@ -1870,22 +1870,22 @@
     {
       "name": "Someone reaches 100",
       "kind": 3,
-      "formula": "max([Score]) >= 100"
+      "formula": "max(game.players.Score) >= 100"
     },
     {
       "name": "Every card is somewhere",
       "kind": 0,
-      "formula": "cards(24, [Hand], [Spot], [Give], [Won]) = 52"
+      "formula": "cards(24, tables.Seats.Hand, tables.Seats.Spot, tables.Seats.Give, tables.Seats.Won) = 52"
     },
     {
       "name": "A round is worth 26 points or a moon",
       "kind": 0,
-      "formula": "sum([Taken]) <= 26"
+      "formula": "sum(game.players.Taken) <= 26"
     },
     {
       "name": "A hand is never more than 13 cards",
       "kind": 0,
-      "formula": "cards([Hand]) <= 13",
+      "formula": "cards(row.Hand) <= 13",
       "each": "Seats"
     }
   ],
@@ -2179,12 +2179,12 @@
         {
           "name": "Power",
           "type": "number",
-          "formula": "[Strength:Spot] * ([Suit:Spot] = [Lead Suit])"
+          "formula": "row.Spot.top.Strength * (row.Spot.top.Suit = game.Lead_Suit)"
         },
         {
           "name": "Given",
           "type": "number",
-          "formula": "cards([Give])"
+          "formula": "cards(row.Give)"
         }
       ],
       "rows": [

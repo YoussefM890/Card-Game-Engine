@@ -15,7 +15,7 @@ public class FormulaProblemTests
               "rules": [
                 {"triggers": [{"id": -1, "parameters": []}],
                  "actions": [{"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "1"}]}], "rules": []},
-                {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Round] = Round two please"}]}],
+                {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Round = Round two please"}]}],
                  "actions": [], "rules": []}
               ]
             }
@@ -23,6 +23,6 @@ public class FormulaProblemTests
         game.Room.RuleService.FireTriggerIfFound(-1);
         game.Room.RuleService.FireTriggerIfFound(-1);
         var problem = Assert.Single(game.Room.PendingProblems);
-        Assert.Contains("[Round] = Round two please", problem);
+        Assert.Contains("game.Round = Round two please", problem);
     }
 }

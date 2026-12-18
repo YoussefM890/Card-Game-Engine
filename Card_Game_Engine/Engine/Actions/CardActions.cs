@@ -84,7 +84,7 @@ public class MoveCardActionHandler : IActionHandler
             {
                 Id = (int)P.CardCount, Key = "cardCount", Display = "Card Count (default is 1)",
                 Description = "Number of cards to move to each cell (0 to move all; to several cells they are dealt out evenly), " +
-                              "or a formula like [To Draw] " +
+                              "or a formula like game.To_Draw " +
                               "(a formula that gives 0 moves nothing)",
                 Default = "1",
             },
@@ -100,7 +100,7 @@ public class MoveCardActionHandler : IActionHandler
                 Id = (int)P.Which, Key = "which", Display = "Which Cards",
                 Description = "Only cards this condition holds for are moved, from the top down; the others stay. " +
                               "this is each card: this.rank, this.suit, this.Strength (a card variable), e.g. " +
-                              "this.rank = [Asked Rank] (with Card Count 0: every card of that rank). " +
+                              "this.rank = game.Asked_Rank (with Card Count 0: every card of that rank). " +
                               "Empty: cards from the top.",
                 Type = ParameterTypeEnum.Formula,
             },
@@ -123,7 +123,7 @@ public class MoveCardActionHandler : IActionHandler
             {
                 Id = (int)P.VisibleTo, Key = "visibleTo", Display = "Visible To Players",
                 Description = "Players who can see the card after the action (hidden to others): ids, names, me, or a " +
-                              "Player variable such as [Player]. Adds up with " +
+                              "Player variable such as game.Player. Adds up with " +
                               "Visible To Teams; both replace Visibility.",
                 Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Players,
                 CannotBeUsedWith = new() { (int)P.Visibility },
@@ -144,8 +144,8 @@ public class MoveCardActionHandler : IActionHandler
         var grid = context.Room.Grid;
         var parameters = action.Parameters;
 
-        // From may name the cards of Cards variables ([Taken]: a player action's pick, or cards a rule noted); From
-        // and To a Cell variable, the cell a card was picked from (from([Played])) or any formula that gives a
+        // From may name the cards of Cards variables (game.Taken: a player action's pick, or cards a rule noted); From
+        // and To a Cell variable, the cell a card was picked from (from(game.Played)) or any formula that gives a
         // cell: worked out now, then moved as usual.
         List<Card>? picked = null;
         var cellSettings = new[] { P.FromPosition, P.FromPositions, P.ToPosition, P.ToPositions };
@@ -164,7 +164,7 @@ public class MoveCardActionHandler : IActionHandler
                     : (PickCells.Resolve(setting.Value, formulas, $"Move Cards: {label}"), new List<Card>());
                 if (given.Count > 0)
                 {
-                    // v0.47: From answered with cards themselves ([Hand:me].cards.where(...)): they move as a Cards
+                    // v0.47: From answered with cards themselves (me.Hand.cards.where(...)): they move as a Cards
                     // variable's cards do, wherever they lie now
                     if (!cells.All(CardLists.IsNumber))
                         throw new ArgumentException($"Move Cards: From \"{setting.Value}\" mixes cards and cells: use one Move Cards for each.");

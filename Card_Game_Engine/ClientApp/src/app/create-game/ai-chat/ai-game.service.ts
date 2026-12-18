@@ -179,6 +179,20 @@ export class AiGameService {
     proof.done = true;
   }
 
+  /**
+   * v0.50 (PO finding 21): the game with every formula's names written as the game writes them (an AI may write
+   * cost for Cost: the engine reads both, people read one). The game as it was when the server can't be reached.
+   */
+  async spelled(game: any): Promise<any> {
+    try {
+      const answer = await this.post('names/spell-game', {game: withoutPictures(game)});
+      if (!answer?.changed || !answer.game) return game;
+      return {...answer.game, pictures: game.pictures ?? answer.game.pictures};
+    } catch {
+      return game;
+    }
+  }
+
   private async post(path: string, body: any): Promise<any> {
     const response = await fetch(`${this.config.baseUrl}/api/${path}`, {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),

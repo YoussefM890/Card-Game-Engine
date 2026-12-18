@@ -39,8 +39,8 @@ public class OwnCardsTests
         """;
 
     private static string Game(string columns = Columns, string deck = Deck, string variables = """
-        {"id": 1, "name": "Points", "type": 0, "scope": 3, "initialValue": "[Number]",
-         "exceptions": [{"when": "[Number] = Wild", "value": "50"}, {"when": "[Number] = Turn Around", "value": "25"}]}
+        {"id": 1, "name": "Points", "type": 0, "scope": 3, "initialValue": "this.Number",
+         "exceptions": [{"when": "this.Number = Wild", "value": "50"}, {"when": "this.Number = Turn Around", "value": "25"}]}
         """) => $$"""
         {
           "width": 4, "height": 1, "startingPosition": 0, "modules": ["variables"],
@@ -68,10 +68,10 @@ public class OwnCardsTests
     {
         var game = new TestGame(Game());
         game.Place("Crimson Skip", 1);
-        Assert.True(game.Eval("[Number:1] = Skip").AsBool());
-        Assert.True(game.Eval("[Colour:1] = Crimson").AsBool());
-        Assert.True(game.Eval("[Rank:1] = Skip and [Suit:1] = Crimson").AsBool());
-        Assert.Equal("Skip", game.Eval("[Number:1]").ToString());
+        Assert.True(game.Eval("cell(1).top.Number = Skip").AsBool());
+        Assert.True(game.Eval("cell(1).top.Colour = Crimson").AsBool());
+        Assert.True(game.Eval("cell(1).top.Rank = Skip and cell(1).top.Suit = Crimson").AsBool());
+        Assert.Equal("Skip", game.Eval("cell(1).top.Number").ToString());
         Assert.Equal(1, game.Eval("rank(1, Skip)").AsNumber());
         Assert.Equal(1, game.Eval("suit(1, Crimson)").AsNumber());
         Assert.Equal(0, game.Eval("suit(1, Gold)").AsNumber());
@@ -82,8 +82,8 @@ public class OwnCardsTests
     {
         var game = new TestGame(Game());
         game.Place("Turn Around of Gold", 1);
-        Assert.True(game.Eval("[Number:1] = Turn Around").AsBool());
-        Assert.Equal(25, game.Eval("[Points:1]").AsNumber());
+        Assert.True(game.Eval("cell(1).top.Number = Turn Around").AsBool());
+        Assert.Equal(25, game.Eval("cell(1).top.Points").AsNumber());
     }
 
     [Fact]
@@ -91,8 +91,8 @@ public class OwnCardsTests
     {
         var game = new TestGame(Game());
         game.Place("7 of Crimson", 1);
-        var error = Assert.Throws<ExpressionException>(() => game.Eval("[Color:1] = Red"));
-        Assert.Contains("switched the card variable [Color] off", error.Message);
+        var error = Assert.Throws<ExpressionException>(() => game.Eval("cell(1).top.Color = Red"));
+        Assert.Contains("switched the card variable Color off", error.Message);
     }
 
     [Fact]
@@ -102,34 +102,34 @@ public class OwnCardsTests
         game.Place("Ace of Gold", 1);
         game.Place("7 of Crimson", 2);
         game.Place("Wild", 3);
-        Assert.Equal(15, game.Eval("[Number:1] + 1").AsNumber()); // Ace is 14 here
-        Assert.True(game.Eval("[Number:1] > [Number:2]").AsBool());
-        Assert.True(game.Eval("[Number:1] = 14").AsBool()); // a plain number is compared with the choice's number
-        Assert.False(game.Eval("[Number:1] = 1").AsBool());
-        Assert.True(game.Eval("[Number:1] = Ace").AsBool());
-        Assert.Equal(21, game.Eval("[Number:3] + 0").AsNumber()); // no number given: the next after the highest (20)
-        Assert.Equal(50, game.Eval("[Points:3]").AsNumber());
-        Assert.Equal(14, game.Eval("[Points:1]").AsNumber());
+        Assert.Equal(15, game.Eval("cell(1).top.Number + 1").AsNumber()); // Ace is 14 here
+        Assert.True(game.Eval("cell(1).top.Number > cell(2).top.Number").AsBool());
+        Assert.True(game.Eval("cell(1).top.Number = 14").AsBool()); // a plain number is compared with the choice's number
+        Assert.False(game.Eval("cell(1).top.Number = 1").AsBool());
+        Assert.True(game.Eval("cell(1).top.Number = Ace").AsBool());
+        Assert.Equal(21, game.Eval("cell(3).top.Number + 0").AsNumber()); // no number given: the next after the highest (20)
+        Assert.Equal(50, game.Eval("cell(3).top.Points").AsNumber());
+        Assert.Equal(14, game.Eval("cell(1).top.Points").AsNumber());
     }
 
     [Fact]
     public void A_choice_against_a_number_variable_is_compared_by_its_number()
     {
-        // [Rank:here] = [Card Played]: the variable holds what a card counts as, not the name of a choice
+        // this.Rank = game.Card_Played: the variable holds what a card counts as, not the name of a choice
         var game = new TestGame(Game(variables: """
             {"id": 1, "name": "Wanted", "type": 0, "scope": 0, "initialValue": "14"},
-            {"id": 2, "name": "Points", "type": 0, "scope": 3, "initialValue": "[Number]"}
+            {"id": 2, "name": "Points", "type": 0, "scope": 3, "initialValue": "this.Number"}
             """));
         game.Place("Ace of Gold", 1); // counts 14
         game.Place("Jack of Crimson", 2); // counts 10
         game.Place("10 of Crimson", 3);
-        Assert.True(game.Eval("[Number:1] = [Wanted]").AsBool());
-        Assert.True(game.Eval("[Wanted] = [Number:1]").AsBool());
-        Assert.False(game.Eval("[Number:2] = [Wanted]").AsBool());
-        Assert.True(game.Eval("[Number:2] < [Wanted]").AsBool());
-        Assert.True(game.Eval("[Number:2] = [Wanted] - 4").AsBool());
-        Assert.True(game.Eval("[Number:2] = [Points:3]").AsBool()); // a Jack counts what the 10's Points say
-        Assert.Equal(1, game.Eval("total([Number] = [Wanted], 1, 2, 3)").AsNumber());
+        Assert.True(game.Eval("cell(1).top.Number = game.Wanted").AsBool());
+        Assert.True(game.Eval("game.Wanted = cell(1).top.Number").AsBool());
+        Assert.False(game.Eval("cell(2).top.Number = game.Wanted").AsBool());
+        Assert.True(game.Eval("cell(2).top.Number < game.Wanted").AsBool());
+        Assert.True(game.Eval("cell(2).top.Number = game.Wanted - 4").AsBool());
+        Assert.True(game.Eval("cell(2).top.Number = cell(3).top.Points").AsBool()); // a Jack counts what the 10's Points say
+        Assert.Equal(1, game.Eval("total(c => c.Number = game.Wanted, 1, 2, 3)").AsNumber());
     }
 
     [Fact]
@@ -139,14 +139,14 @@ public class OwnCardsTests
         game.Place("Jack of Crimson", 1);
         game.Place("Queen of Gold", 2);
         game.Place("10 of Crimson", 3);
-        Assert.False(game.Eval("[Number:1] = [Number:2]").AsBool());
-        Assert.True(game.Eval("[Number:1] <> [Number:2]").AsBool());
-        Assert.True(game.Eval("[Number:1] >= [Number:2]").AsBool());
-        Assert.True(game.Eval("[Number:1] <= [Number:2]").AsBool());
-        Assert.False(game.Eval("[Number:1] > [Number:2]").AsBool());
-        Assert.True(game.Eval("[Number:1] = 10").AsBool()); // counts 10
-        Assert.False(game.Eval("[Number:1] = \"10\"").AsBool()); // but isn't the card called 10
-        Assert.True(game.Eval("[Number:3] = \"10\"").AsBool());
+        Assert.False(game.Eval("cell(1).top.Number = cell(2).top.Number").AsBool());
+        Assert.True(game.Eval("cell(1).top.Number <> cell(2).top.Number").AsBool());
+        Assert.True(game.Eval("cell(1).top.Number >= cell(2).top.Number").AsBool());
+        Assert.True(game.Eval("cell(1).top.Number <= cell(2).top.Number").AsBool());
+        Assert.False(game.Eval("cell(1).top.Number > cell(2).top.Number").AsBool());
+        Assert.True(game.Eval("cell(1).top.Number = 10").AsBool()); // counts 10
+        Assert.False(game.Eval("cell(1).top.Number = \"10\"").AsBool()); // but isn't the card called 10
+        Assert.True(game.Eval("cell(3).top.Number = \"10\"").AsBool());
     }
 
     [Fact]
@@ -202,9 +202,9 @@ public class OwnCardsTests
         Assert.Null(queen.Info); // the picture says it all
         Assert.Contains(game.Room.Grid[0].Cards, c => c.Name == "Joker");
         game.Place("Queen of Spades", 1);
-        Assert.True(game.Eval("[Rank:1] = Queen and [Suit:1] = Spades and [Color:1] = Black").AsBool());
-        Assert.True(game.Eval("[Rank:1] = 12 and [Rank:1] > 10 and [Rank:1] > Jack").AsBool());
-        Assert.Equal(13, game.Eval("[Rank:1] + 1").AsNumber());
+        Assert.True(game.Eval("cell(1).top.Rank = Queen and cell(1).top.Suit = Spades and cell(1).top.Color = Black").AsBool());
+        Assert.True(game.Eval("cell(1).top.Rank = 12 and cell(1).top.Rank > 10 and cell(1).top.Rank > Jack").AsBool());
+        Assert.Equal(13, game.Eval("cell(1).top.Rank + 1").AsNumber());
     }
 
     [Fact]
@@ -214,14 +214,14 @@ public class OwnCardsTests
             {"width": 2, "height": 1, "startingPosition": 0, "players": [{"id": -1, "role": "Seat 1"}],
              "cardColumns": {"color": {"name": "Side", "options": [{"id": 1, "name": "Light"}, {"id": 2, "name": "Dark"}],
                                        "initialValue": "Light",
-                                       "exceptions": [{"when": "[Suit] = Spades or [Rank] = King", "value": "Dark"}]}},
+                                       "exceptions": [{"when": "this.Suit = Spades or this.Rank = King", "value": "Dark"}]}},
              "startingDeck": [{"value": 12, "suit": 4}, {"value": 13, "suit": 1}, {"value": 2, "suit": 1}]}
             """);
         game.Place("King of Hearts", 1);
-        Assert.True(game.Eval("[Side:1] = Dark").AsBool());
-        Assert.True(game.Eval("[Color:1] = Dark").AsBool());
+        Assert.True(game.Eval("cell(1).top.Side = Dark").AsBool());
+        Assert.True(game.Eval("cell(1).top.Color = Dark").AsBool());
         game.Place("2 of Hearts", 1);
-        Assert.True(game.Eval("[Side:1] = Light").AsBool());
+        Assert.True(game.Eval("cell(1).top.Side = Light").AsBool());
     }
 
     [Fact]
@@ -235,9 +235,9 @@ public class OwnCardsTests
              "cardColumns": {"color": {"options": [{"id": 1, "name": "Rouge"}, {"id": 2, "name": "Noir"}, {"id": 3, "name": "Rien"}]}}}
             """);
         game.Place("Queen of Spades", 1);
-        Assert.True(game.Eval("[Color:1] = Noir").AsBool());
+        Assert.True(game.Eval("cell(1).top.Color = Noir").AsBool());
         game.Place("2 of Hearts", 1);
-        Assert.True(game.Eval("[Color:1] = Rouge").AsBool());
+        Assert.True(game.Eval("cell(1).top.Color = Rouge").AsBool());
 
         // A standard choice taken away with nothing said about how Color is worked out now
         var room = new Card_Game_Engine.Models.Global.Classes.Room("test");
@@ -267,11 +267,11 @@ public class OwnCardsTests
         Assert.Contains(GameChecker.Check(taken), c => c.Message.Contains("the name is taken by the card variable"));
 
         // The standard name is free once the game calls its Rank something else
-        var freed = Parse(Game(variables: """{"id": 1, "name": "Rank", "type": 0, "scope": 3, "initialValue": "[Number] * 2"}"""));
+        var freed = Parse(Game(variables: """{"id": 1, "name": "Rank", "type": 0, "scope": 3, "initialValue": "this.Number * 2"}"""));
         Assert.DoesNotContain(GameChecker.Check(freed), c => c.Message.Contains("the name is taken"));
-        var game = new TestGame(Game(variables: """{"id": 1, "name": "Rank", "type": 0, "scope": 3, "initialValue": "[Number] * 2"}"""));
+        var game = new TestGame(Game(variables: """{"id": 1, "name": "Rank", "type": 0, "scope": 3, "initialValue": "this.Number * 2"}"""));
         game.Place("7 of Crimson", 1);
-        Assert.Equal(14, game.Eval("[Rank:1]").AsNumber());
+        Assert.Equal(14, game.Eval("cell(1).top.Rank").AsNumber());
 
         var unused = Parse(Game(deck: """ "startingDeck": [{"value": 7, "suit": 101}] """));
         Assert.Contains(GameChecker.Check(unused),
@@ -282,7 +282,7 @@ public class OwnCardsTests
     [Fact]
     public void The_standard_ranks_compare_with_any_number()
     {
-        // v0.46: a game with the standard cards. "[Rank:here] <> 0" failed as "0 is not a choice of Rank", so a
+        // v0.46: a game with the standard cards. "this.Rank <> 0" failed as "0 is not a choice of Rank", so a
         // pick with it let no card be picked
         var game = new TestGame("""
             {"width": 2, "height": 1, "startingPosition": 0, "players": [{"id": -1, "role": "Seat 1"}],
@@ -290,11 +290,11 @@ public class OwnCardsTests
             """);
         game.Place("Ace of Hearts", 0);
         game.Place("Queen of Diamonds", 1);
-        Assert.True(game.Eval("[Rank:0] <> 0").AsBool());
-        Assert.False(game.Eval("[Rank:0] = 0").AsBool());
-        Assert.True(game.Eval("[Rank:0] = 1").AsBool());
-        Assert.True(game.Eval("[Rank:1] = Queen").AsBool());
-        Assert.True(game.Eval("[Rank:1] = 12 and [Rank:1] < 15").AsBool());
-        Assert.True(game.Eval("[Rank:1] > [Rank:0]").AsBool());
+        Assert.True(game.Eval("cell(0).top.Rank <> 0").AsBool());
+        Assert.False(game.Eval("cell(0).top.Rank = 0").AsBool());
+        Assert.True(game.Eval("cell(0).top.Rank = 1").AsBool());
+        Assert.True(game.Eval("cell(1).top.Rank = Queen").AsBool());
+        Assert.True(game.Eval("cell(1).top.Rank = 12 and cell(1).top.Rank < 15").AsBool());
+        Assert.True(game.Eval("cell(1).top.Rank > cell(0).top.Rank").AsBool());
     }
 }

@@ -1,4 +1,6 @@
 import {EachRowComponent} from '../../_reusable-components/each-row/each-row.component';
+import {SelectSearchDirective} from '../../shared/directives/select-search.directive';
+import {rowTableMark} from '../../shared/functions/row-table';
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {Component, OnInit, inject, DestroyRef} from '@angular/core';
 import {
@@ -36,6 +38,8 @@ import {Player} from "../namespace/classes/player";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/dialog-header.component";
 import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
+import {FormulaSwitchComponent} from "../../shared/components/formula-switch/formula-switch.component";
+import {listParts, pickedAsWritten, writtenAsPicked} from "../../shared/functions/pick-or-formula";
 import {
   PositionsSelectorModalComponent
 } from "../../_reusable-components/parameter/positions-selector-modal/positions-selector-modal.component";
@@ -68,7 +72,7 @@ import {NamedThing} from "../../shared/services/game-variants.service";
 
 @Component({
   selector: 'app-add-edit-button',
-  imports: [UsedInComponent, FormulaInkDirective, GoToNameDirective, MatTooltip, EachRowComponent, MadeForYouComponent,
+  imports: [SelectSearchDirective, UsedInComponent, FormulaInkDirective, FormulaSwitchComponent, GoToNameDirective, MatTooltip, EachRowComponent, MadeForYouComponent,
     MatTable,
     ReactiveFormsModule,
     MatFormField,
@@ -98,6 +102,8 @@ import {NamedThing} from "../../shared/services/game-variants.service";
   styleUrl: './add-edit-manual-trigger.component.scss'
 })
 export class AddEditManualTriggerComponent implements OnInit, DraftPage {
+  /** v0.50: the part's "For each row of" table, for its formula fields (rowTableAt). */
+  readonly rowTableMark = rowTableMark;
   /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
   private destroyRef = inject(DestroyRef);
   data = inject<Data>(MAT_DIALOG_DATA);
@@ -207,21 +213,55 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
     return this.fb.group(group);
   }
 
-  /** The entries of a list that are text such as "[Player]" (kept as written, shown as their own text). */
+  // ---- v0.50 (PO finding 23): Visible to picked, or written as a formula (row.Player, game.Turn)
+
+  /** Switched by hand (true: a formula field); unset, it shows as a formula when it holds one. */
+  private readonly visibleModes = new WeakMap<AbstractControl, boolean>();
+  /** The formula field's text as typed, so a comma being typed is kept until the next part. */
+  private readonly visibleDrafts = new WeakMap<AbstractControl, string>();
+
+  private get playerPicks() {
+    return this.players.map(p => ({value: p.id, display: p.role ?? String(p.id)}));
+  }
+
+  writesVisible(row: AbstractControl): boolean {
+    return this.visibleModes.get(row) ?? this.textEntries(row.get('visibleTo')?.value).length > 0;
+  }
+
+  visibleWritten(row: AbstractControl): string {
+    return this.visibleDrafts.get(row)
+      ?? pickedAsWritten(listParts(row.get('visibleTo')?.value ?? []), this.playerPicks);
+  }
+
+  writeVisible(row: AbstractControl, text: string) {
+    this.visibleDrafts.set(row, text);
+    // An id stays a number; any other part (Player_1, me, row.Player) is kept as written
+    row.get('visibleTo')?.setValue(listParts(text).map(p => /^\d+$/.test(p) ? Number(p) : p));
+  }
+
+  switchVisible(row: AbstractControl) {
+    const toFormula = !this.writesVisible(row);
+    // Back to the list: names it has become its picks again; a formula part stays, shown as its own text
+    if (!toFormula) row.get('visibleTo')?.setValue(writtenAsPicked(row.get('visibleTo')?.value ?? [], this.playerPicks));
+    this.visibleDrafts.delete(row);
+    this.visibleModes.set(row, toFormula);
+  }
+
+  /** The entries of a list that are text such as "me.Hand" (kept as written, shown as their own text). */
   textEntries(list: any): string[] {
     return (Array.isArray(list) ? list : []).filter((v: any) => typeof v === 'string');
   }
 
-  /** A pick's "from" text as a list: whole numbers as numbers, anything else (such as "[Hand]") as written. */
+  /** A pick's "from" text as a list: whole numbers as numbers, anything else (such as "me.Hand") as written. */
   private parseFrom(text: string): (number | string)[] {
     const out: (number | string)[] = [];
-    // (a comma inside ( ) or [ ] belongs to a formula, e.g. "max([Hand:me], 3)")
+    // (a comma inside ( ) belongs to a formula, e.g. "max(me.Hand, 3)")
     const parts: string[] = [];
     let depth = 0, start = 0;
     for (let i = 0; i < text.length; i++) {
       const c = text[i];
-      if (c === '(' || c === '[') depth++;
-      else if (c === ')' || c === ']') depth--;
+      if (c === '(') depth++;
+      else if (c === ')') depth--;
       else if (c === ',' && depth <= 0) {
         parts.push(text.slice(start, i));
         start = i + 1;
@@ -296,12 +336,12 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
   /** The Which hint: a condition comparing the card being clicked with the action's first cards pick. */
   whichTitle(action: AbstractControl): string {
     const played = this.exampleName(action, VariableTypeEnum.Cards);
-    return `A condition for each card (or cell). here = the one being clicked, e.g. [Suit:here] = [Suit:${played}]`;
+    return `A condition for each card (or cell). here = the one being clicked, e.g. this.Suit = game.${played}.first.Suit`;
   }
 
   promptTitle(action: AbstractControl): string {
     const played = this.exampleName(action, VariableTypeEnum.Cards);
-    return `What the player reads while this pick is open. {formulas} are filled in, e.g. Pick cards that add up to {[Rank:${played}]}`;
+    return `What the player reads while this pick is open. {formulas} are filled in, e.g. Pick cards that add up to {game.${played}.first.Rank}`;
   }
 
   /** A pick's Name list changed: a "New..." entry asks for the name right there; anything else is kept. */
@@ -470,7 +510,7 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
       data: {positions: CsvToIntSet(String(from.value ?? ''))}
     }).afterClosed().subscribe((cells?: string) => {
       if (cells === undefined || cells === null) return;
-      // The parts that are worked out ("[Hand:me]") can't be shown on the board: they stay, in front
+      // The parts that are worked out ("me.Hand") can't be shown on the board: they stay, in front
       const written = this.parseFrom(String(from.value ?? '')).filter(part => typeof part === 'string');
       from.setValue([...written, ...cells.split(',').filter(c => c !== '')].join(', '));
     });

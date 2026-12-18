@@ -126,7 +126,7 @@ public class Rummy51Tests
         Assert.Equal(new[] { "5 of Hearts", "6 of Hearts", "7 of Hearts" }, Picked(game));
         Assert.Equal(PickOutcomeEnum.Done, ClickCell(game, Spot).Outcome);
         Assert.Equal(new[] { "5 of Hearts", "6 of Hearts", "7 of Hearts" }, Names(game, Spot));
-        Assert.Equal(18, Number(game, "[Turn Points]"));
+        Assert.Equal(18, Number(game, "game.Turn_Points"));
         NoProblems(game);
     }
 
@@ -141,7 +141,7 @@ public class Rummy51Tests
         Click(game, Hand, "7 of Hearts");
         ClickCell(game, Spot);
         Assert.Equal(new[] { "5 of Hearts", "Joker", "7 of Hearts" }, Names(game, Spot));
-        Assert.Equal(18, Number(game, "[Turn Points]"));
+        Assert.Equal(18, Number(game, "game.Turn_Points"));
         NoProblems(game);
     }
 
@@ -157,7 +157,7 @@ public class Rummy51Tests
         var game = WithHand(false, list.Append("2 of Clubs").ToArray());
         foreach (var card in list) Click(game, Hand, card);
         Assert.Equal(PickOutcomeEnum.Done, ClickCell(game, Spot).Outcome);
-        Assert.Equal(points, Number(game, "[Turn Points]"));
+        Assert.Equal(points, Number(game, "game.Turn_Points"));
         NoProblems(game);
     }
 
@@ -187,10 +187,10 @@ public class Rummy51Tests
             "Jack of Clubs", "2 of Hearts");
         foreach (var card in new[] { "King of Spades", "King of Hearts", "King of Diamonds" }) Click(game, Hand, card);
         ClickCell(game, Spot);
-        Assert.False(game.Eval("[Opened:South]").AsBool());
+        Assert.False(game.Eval("South.Opened").AsBool());
         foreach (var card in new[] { "9 of Clubs", "10 of Clubs", "Jack of Clubs" }) Click(game, Hand, card);
         ClickCell(game, Spot2);
-        Assert.True(game.Eval("[Opened:South]").AsBool());
+        Assert.True(game.Eval("South.Opened").AsBool());
         NoProblems(game);
     }
 
@@ -341,13 +341,13 @@ public class Rummy51Tests
         ClickCell(game, Spot);
         foreach (var card in new[] { "9 of Clubs", "10 of Clubs", "Jack of Clubs" }) Click(game, Hand, card);
         ClickCell(game, Spot2); // 30 + 29: opened
-        Assert.True(game.Eval("[Opened:South]").AsBool());
+        Assert.True(game.Eval("South.Opened").AsBool());
         foreach (var card in new[] { "3 of Spades", "4 of Spades", "5 of Spades" }) Click(game, Hand, card);
         ClickCell(game, 53); // + 12, still this opening: 30 + 29 + 12
-        Assert.Equal(71, Number(game, "[Turn Points]"));
-        Assert.True(game.Eval("[Opening]").AsBool(), "opening");
+        Assert.Equal(71, Number(game, "game.Turn_Points"));
+        Assert.True(game.Eval("game.Opening").AsBool(), "opening");
         Click(game, Hand, "9 of Hearts", doubleClick: true);
-        Assert.Equal(72, Number(game, "[Target]"));
+        Assert.Equal(72, Number(game, "game.Target"));
         NoProblems(game);
     }
 
@@ -418,7 +418,7 @@ public class Rummy51Tests
         Put(game, "3 of Clubs", 15);
         game.Set("Mistakes", "Penalty");
         Click(game, Hand, "Queen of Diamonds", doubleClick: true);
-        Assert.Equal(50, Number(game, "[Score:South]"));
+        Assert.Equal(50, Number(game, "South.Score"));
         NoProblems(game);
     }
 
@@ -433,7 +433,7 @@ public class Rummy51Tests
         Press(game, "Add to a meld");
         Click(game, Hand, "Joker");
         Assert.Equal(PickOutcomeEnum.Done, ClickCell(game, Spot).Outcome);
-        Assert.Equal(-10, Number(game, "[Score:South]"));
+        Assert.Equal(-10, Number(game, "South.Score"));
         NoProblems(game);
     }
 
@@ -443,9 +443,9 @@ public class Rummy51Tests
         var game = WithHand(false, "5 of Hearts", "9 of Spades");
         Put(game, "3 of Clubs", 15); // East, who plays next, has cards (as in every real game)
         game.Set("Mistakes", "Penalty");
-        game.Set("Took Discard", "Yes");
+        game.Set("Took_Discard", "Yes");
         Click(game, Hand, "9 of Spades", doubleClick: true);
-        Assert.Equal(50, Number(game, "[Score:South]"));
+        Assert.Equal(50, Number(game, "South.Score"));
         Assert.Equal("Draw", game.Shown("Phase"));
         NoProblems(game);
     }
@@ -458,9 +458,9 @@ public class Rummy51Tests
         foreach (var card in new[] { "5 of Hearts", "6 of Hearts", "7 of Hearts" }) Click(game, Hand, card);
         ClickCell(game, Spot);
         Click(game, Hand, "9 of Spades", doubleClick: true);
-        Assert.Equal(100, Number(game, "[Score:South]"));
-        Assert.Equal(0, Number(game, "[Score:East]"));
-        Assert.Equal(2, Number(game, "[Round]"));
+        Assert.Equal(100, Number(game, "South.Score"));
+        Assert.Equal(0, Number(game, "East.Score"));
+        Assert.Equal(2, Number(game, "game.Round"));
         NoProblems(game);
     }
 
@@ -472,10 +472,10 @@ public class Rummy51Tests
         foreach (var c in new[] { "2 of Clubs" }) Put(game, c, 1);                            // North: not opened
         SetFor(game, "Opened", -2, "Yes");
         Click(game, Hand, "9 of Spades", doubleClick: true);
-        Assert.Equal(-10, Number(game, "[Score:South]"));
-        Assert.Equal(63, Number(game, "[Score:East]"));
-        Assert.Equal(100, Number(game, "[Score:North]"));
-        Assert.Equal(100, Number(game, "[Score:West]"));
+        Assert.Equal(-10, Number(game, "South.Score"));
+        Assert.Equal(63, Number(game, "East.Score"));
+        Assert.Equal(100, Number(game, "North.Score"));
+        Assert.Equal(100, Number(game, "West.Score"));
         NoProblems(game);
     }
 
@@ -489,7 +489,7 @@ public class Rummy51Tests
         Assert.Equal("7 of Hearts", Names(game, Hand)[0]);
         Assert.False(game.Room.ReorderCard(-3, Hand, seven.Id, 0));        // North doesn't see South's hand
         Assert.False(game.Room.ReorderCard(South, Spot, seven.Id, 0));     // a meld spot doesn't let players reorder
-        Assert.Equal(0, Number(game, "[Turn Points]"));
+        Assert.Equal(0, Number(game, "game.Turn_Points"));
         NoProblems(game);
     }
 
@@ -503,7 +503,7 @@ public class Rummy51Tests
         Put(game, "Queen of Diamonds", Stock); // on top: drawn next
         game.Set("Phase", "Draw");
         Assert.Equal(PickOutcomeEnum.Done, DrawTop(game).Outcome);
-        Assert.False(game.Eval("[All Plus]").AsBool()); // the 4 of Spades fits nothing
+        Assert.False(game.Eval("game.All_Plus").AsBool()); // the 4 of Spades fits nothing
         Assert.NotEqual(PickOutcomeEnum.Done, Click(game, Hand, "8 of Hearts", doubleClick: true).Outcome);
         Assert.Equal(PickOutcomeEnum.Done, Click(game, Hand, "4 of Spades", doubleClick: true).Outcome);
         NoProblems(game);
@@ -515,7 +515,7 @@ public class Rummy51Tests
         Put(game, "Queen of Diamonds", Stock);
         game.Set("Phase", "Draw");
         DrawTop(game);
-        Assert.True(game.Eval("[All Plus]").AsBool());
+        Assert.True(game.Eval("game.All_Plus").AsBool());
         Assert.Equal(PickOutcomeEnum.Done, Click(game, Hand, "8 of Hearts", doubleClick: true).Outcome);
         NoProblems(game);
     }
@@ -540,7 +540,7 @@ public class Rummy51Tests
         var game = WithHand(true, "8 of Hearts");
         foreach (var c in new[] { "5 of Hearts", "6 of Hearts", "7 of Hearts" }) Put(game, c, 9);
         Assert.Equal(PickOutcomeEnum.Done, Click(game, Hand, "8 of Hearts", doubleClick: true).Outcome);
-        Assert.Equal(-10, Number(game, "[Score:South]"));
+        Assert.Equal(-10, Number(game, "South.Score"));
         NoProblems(game);
     }
 
@@ -556,7 +556,7 @@ public class Rummy51Tests
         Assert.Empty(game.Room.Grid[Hand].Cards);
         Assert.NotEqual(PickOutcomeEnum.Done, Click(game, Spot, "7 of Hearts", doubleClick: true).Outcome); // a middle card
         Assert.Equal(PickOutcomeEnum.Done, Click(game, Spot, "8 of Hearts", doubleClick: true).Outcome);
-        Assert.Equal(-10, Number(game, "[Score:South]"));
+        Assert.Equal(-10, Number(game, "South.Score"));
         NoProblems(game);
     }
 

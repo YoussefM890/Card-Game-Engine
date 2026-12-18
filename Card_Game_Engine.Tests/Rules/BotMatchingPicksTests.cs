@@ -21,7 +21,7 @@ public class BotMatchingPicksTests
               "startingDeck": [{"value": 12, "suit": 4}, {"value": 7, "suit": 4}, {"value": 7, "suit": 3}],
               "manualTriggers": [{"id": -1, "name": "Pair", "visibleTo": [-1], "startsWith": 1,
                 "picks": [{"variable": 2, "from": [1]},
-                          {"variable": 3, "from": [1], "which": "[Rank:here] = [Rank:First]"}]}],
+                          {"variable": 3, "from": [1], "which": "this.Rank = game.First.first.Rank"}]}],
               "rules": []
             }
             """);

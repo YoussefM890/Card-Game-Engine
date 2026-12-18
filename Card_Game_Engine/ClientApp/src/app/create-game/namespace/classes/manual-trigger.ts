@@ -25,7 +25,7 @@ export enum ActionStartEnum {
 
 /**
  * One thing a player action asks for before its rules run (the backend CardPick): cards or one cell, as its
- * variable's type says. The rules read the pick by that variable's name, e.g. [Played].
+ * variable's type says. The rules read the pick by that variable's name, e.g. game.Played.
  */
 export class CardPick {
   /** The id of the Cards variable (the player picks cards) or Cell variable (the player picks a cell) it fills. */
@@ -50,13 +50,13 @@ export class ManualTrigger {
   description: string;
   /** v0.49: made at once for a missing name, until someone approves it (absent = as before). */
   madeForYou?: boolean;
-  /** Player ids; text such as "[Player]" is kept as written. */
+  /** Player ids; text such as "me.Hand" is kept as written. */
   visibleTo: (number | string)[];
   /** A table's name: the button is made once for each of its rows (kept as written, no editor yet). */
   each?: string;
-  /** Formula that must hold for the button to work, e.g. "[Current] = me". Empty = always. */
+  /** Formula that must hold for the button to work, e.g. "game.Current = me". Empty = always. */
   availableWhen?: string | null;
-  /** Optional: the button is only shown while this formula is true (e.g. [Phase] = Bidding). */
+  /** Optional: the button is only shown while this formula is true (e.g. game.Phase = Bidding). */
   shownWhen?: string | null;
   /** While availableWhen is false: grey the button out, or hide it. */
   whenUnavailable?: ButtonWhenUnavailableEnum;

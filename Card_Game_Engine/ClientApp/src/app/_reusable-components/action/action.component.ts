@@ -1,4 +1,6 @@
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {SelectSearchDirective} from '../../shared/directives/select-search.directive';
+import {rowTableMark} from '../../shared/functions/row-table';
 import {Component, OnInit, input, inject, DestroyRef} from '@angular/core';
 
 import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
@@ -19,7 +21,7 @@ import {EachRowComponent} from '../each-row/each-row.component';
 
 @Component({
   selector: 'app-action',
-  imports: [
+  imports: [SelectSearchDirective, 
     ReactiveFormsModule,
     MatFormFieldModule,
     MatSelectModule,
@@ -32,6 +34,8 @@ import {EachRowComponent} from '../each-row/each-row.component';
   styleUrl: './action.component.scss'
 })
 export class ActionComponent implements OnInit {
+  /** v0.50: the part's "For each row of" table, for its formula fields (rowTableAt). */
+  readonly rowTableMark = rowTableMark;
   /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
@@ -46,7 +50,8 @@ export class ActionComponent implements OnInit {
   /** The action read as a sentence, with the values chosen so far. */
   get sentence(): string {
     return renderSentence(this.actionsObject[this.actionForm().value.id], this.parametersArray.value,
-      cellLabelsOf(this.signalr.createGameForm?.value?.grid), true);
+      cellLabelsOf(this.signalr.createGameForm?.value?.grid), true,
+      this.signalr.createGameForm?.value);
   }
 
   get parametersArray() {

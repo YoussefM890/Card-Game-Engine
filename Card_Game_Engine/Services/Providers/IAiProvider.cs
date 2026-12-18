@@ -40,8 +40,13 @@ public interface IAiProvider
 /// <param name="Model">The chosen model id (one of GetModelsAsync's), or null for the provider's default.</param>
 /// <param name="Temperature">Sampling temperature; providers that have no such option ignore it.</param>
 /// <param name="ApiKey">The user's own key for this request (never stored or logged), or null for the server's.</param>
+/// <param name="CachedLength">
+/// v0.50: how much of the start of <paramref name="SystemPrompt"/> is the same word for word in every request (the
+/// instructions, the guide and the catalog): a provider that can be told caches it (Claude); the others cache a
+/// repeated start by themselves. 0: none.
+/// </param>
 public record AiProviderRequest(List<AiChatMessage> Messages, string SystemPrompt, double Temperature, string? Model = null,
-    string? ApiKey = null)
+    string? ApiKey = null, int CachedLength = 0)
 {
     /// <summary>Without the key or the prompt, so logging a request never shows them.</summary>
     public override string ToString() =>

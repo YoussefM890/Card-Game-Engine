@@ -23,7 +23,7 @@ public enum VariableTypeEnum
     /// <summary>
     /// Cards, in order, each remembering the cell it was taken from (v0.38): what a player picked for a player
     /// action, or cards a rule noted (the card that led the trick). The cards are named, not held: they stay
-    /// where they lie on the board. In formulas it stands where a cell number goes: cards([Taken]), [Rank:Played].
+    /// where they lie on the board. In formulas it stands where a cell number goes: cards(game.Taken), game.Played.first.Rank.
     /// </summary>
     Cards = 5,
 
@@ -49,7 +49,7 @@ public enum VariableScopeEnum
 /// <summary>A card variable exception: cards for which <see cref="When"/> is true get <see cref="Value"/>.</summary>
 public class CardValueException
 {
-    /// <summary>A formula about the card, e.g. <c>[Rank] = Queen and [Suit] = Spades</c>.</summary>
+    /// <summary>A formula about the card, e.g. <c>this.Rank = Queen and this.Suit = Spades</c>.</summary>
     public string When { get; set; } = "";
 
     /// <summary>The value (plain or a formula about the card).</summary>
@@ -94,6 +94,10 @@ public class CardColumn
     /// working unless another variable took it.</summary>
     public string? Name { get; set; }
 
+    /// <summary>v0.50: what players see instead of the name (optional), as a variable's <see cref="VariableDefinition.ShownAs"/>.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ShownAs { get; set; }
+
     /// <summary>The game's list of choices, replacing the standard one. Standard choices keep their ids (Rank 1-14,
     /// Suit 1-5) so standard cards and pictures still fit; a game's own choices use ids from 101.</summary>
     public List<VariableOption>? Options { get; set; }
@@ -127,6 +131,21 @@ public class VariableDefinition
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
+
+    /// <summary>
+    /// v0.50: what players see instead of the name (optional): "Lead suit" for Lead_Suit. Empty: the name with each
+    /// _ shown as a space (<see cref="Shown"/>). Left out of the file when empty.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ShownAs { get; set; }
+
+    /// <summary>The name players see: <see cref="ShownAs"/>, else the name with _ as spaces.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Shown => ShownName(Name, ShownAs);
+
+    /// <summary>A name as players see it: the shown name given, else the name with _ as spaces (Lead_Suit: Lead Suit).</summary>
+    public static string ShownName(string? name, string? shownAs) =>
+        !string.IsNullOrWhiteSpace(shownAs) ? shownAs.Trim() : (name ?? "").Replace('_', ' ').Trim();
 
     /// <summary>
     /// v0.49: made by "Create automatically" and not looked at yet: the checker warns until the person approves it.

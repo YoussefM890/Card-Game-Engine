@@ -330,8 +330,8 @@
     <div class="area-head">
       <h3>What a card has</h3>
       <p class="intro">
-        Every card has a value for each of these. Rules read them as <code>[{{ columns.rank.off ? 'Rank' : columns.rank.name }}:here]</code>
-        or <code>total([Points], 17)</code>. Rank, Suit and Color come with every game: rename them, change their
+        Every card has a value for each of these. Rules read them as <code>this.{{ columns.rank.off ? 'Rank' : columns.rank.name }}</code>
+        or <code>total(c => c.Points, 17)</code>. Rank, Suit and Color come with every game: rename them, change their
         choices or switch one off. A card's picture has nothing to do with its values.
       </p>
     </div>
@@ -344,7 +344,7 @@
             @let colTaken = col.off ? null : nameClash(col);
             <mat-form-field [subscriptSizing]="colTaken ? 'dynamic' : 'fixed'" appearance="fill" class="name">
               <mat-label>Name</mat-label>
-              <input [attr.aria-invalid]="!!colTaken" [ngModel]="col.name" (ngModelChange)="col.name = $event; emit()" [disabled]="col.off" matInput>
+              <input appNameForm [attr.aria-invalid]="!!colTaken" [ngModel]="col.name" (ngModelChange)="col.name = $event; emit()" [disabled]="col.off" matInput>
               @if (colTaken) {
                 <mat-hint class="value-warning" role="alert">{{ colTaken }}</mat-hint>
               }
@@ -364,6 +364,16 @@
                     mat-icon-button>
               <mat-icon>restart_alt</mat-icon>
             </button>
+          </div>
+
+          <!-- v0.50: what players see instead of the name (own line on a phone) -->
+          <div class="field-row">
+            <mat-form-field appearance="fill" subscriptSizing="dynamic">
+              <mat-label>Shown as</mat-label>
+              <input (ngModelChange)="col.shownAs = $event; emit()" [disabled]="col.off" [ngModel]="col.shownAs" [placeholder]="shownPlaceholder(col.name)" matInput>
+              <button #shownTip="matTooltip" (click)="shownTip.toggle(); $event.stopPropagation()" aria-label="What Shown as is" class="shown-help" matSuffix
+                      matTooltip="What players see instead of the name. Empty: they see the name." type="button"><mat-icon>help_outline</mat-icon></button>
+            </mat-form-field>
           </div>
 
           <p class="column-help"><strong>{{ col.standardName }}.</strong> {{ help[key] }}</p>
@@ -440,7 +450,7 @@
             @let taken = nameClash(variable);
             <mat-form-field [subscriptSizing]="taken ? 'dynamic' : 'fixed'" appearance="fill" class="name">
               <mat-label>Name</mat-label>
-              <input [attr.aria-invalid]="!!taken" [ngModel]="variable.name" (ngModelChange)="variable.name = $event; emit()" matInput>
+              <input appNameForm [attr.aria-invalid]="!!taken" [ngModel]="variable.name" (ngModelChange)="variable.name = $event; emit()" matInput>
               @if (taken) {
                 <mat-hint class="value-warning" role="alert">{{ taken }}</mat-hint>
               }
@@ -458,6 +468,15 @@
           </div>
 
           <div class="field-row">
+            <mat-form-field appearance="fill" subscriptSizing="dynamic">
+              <mat-label>Shown as</mat-label>
+              <input (ngModelChange)="variable.shownAs = $event || undefined; emit()" [ngModel]="variable.shownAs ?? ''" [placeholder]="shownPlaceholder(variable.name)" matInput>
+              <button #shownTip="matTooltip" (click)="shownTip.toggle(); $event.stopPropagation()" aria-label="What Shown as is" class="shown-help" matSuffix
+                      matTooltip="What players see instead of the name. Empty: they see the name." type="button"><mat-icon>help_outline</mat-icon></button>
+            </mat-form-field>
+          </div>
+
+          <div class="field-row">
             <mat-form-field appearance="fill">
               <mat-label>Type</mat-label>
               <mat-select (ngModelChange)="variable.type = $event; onTypeChange(variable)" [ngModel]="variable.type">
@@ -468,8 +487,8 @@
             </mat-form-field>
             <mat-form-field appearance="fill" class="card-value" subscriptSizing="dynamic">
               <mat-label>Value for every card</mat-label>
-              <input appFormulaInk [ngModel]="variable.initialValue" (ngModelChange)="variable.initialValue = $event; emit()" matInput placeholder="min([Rank], 10)"
-                     matTooltip="A value, or a formula about the card: [Rank], [Suit], [Color], [Name] and other card variables. E.g. min([Rank], 10) or [Color] = Red">
+              <input appFormulaInk [ngModel]="variable.initialValue" (ngModelChange)="variable.initialValue = $event; emit()" matInput placeholder="min(this.Rank, 10)"
+                     matTooltip="A value, or a formula about the card: this.Rank, this.Suit, this.Color and other card variables. E.g. min(this.Rank, 10) or this.Color = Red">
               @if (valueProblem(variable); as problem) {
                 <mat-hint class="value-warning">{{ problem }}</mat-hint>
               } @else {
@@ -593,7 +612,7 @@
         <div class="exception">
           <span class="exception-word">Cards where</span>
           <input appFormulaInk [ngModel]="exception.when" (ngModelChange)="exception.when = $event; emit()" [attr.aria-label]="'Exception ' + (e + 1) + ' condition'"
-                 class="exception-when" placeholder="[Rank] = Queen and [Suit] = Spades">
+                 class="exception-when" placeholder="this.Rank = Queen and this.Suit = Spades">
           <span class="exception-word">get</span>
           <input appFormulaInk [ngModel]="exception.value" (ngModelChange)="exception.value = $event; emit()" [attr.aria-label]="'Exception ' + (e + 1) + ' value'"
                  class="exception-value" placeholder="13">

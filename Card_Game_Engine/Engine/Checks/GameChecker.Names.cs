@@ -20,6 +20,14 @@ public static partial class GameChecker
     private static void CheckOneName(Context c, List<GameCheck> checks)
     {
         var (holders, words) = OneName.Of(c.File);
+        // v0.50: a name is one word of letters, digits and _ that formulas don't use themselves (the cards' own
+        // Rank, Suit and Color are the game's words for them, renamed on the Deck page)
+        // (tables and columns are said by CheckTables, with their table)
+        // (a game variable is never read from every item of a list, so count or first may be its name)
+        foreach (var holder in holders.Where(h => h.Kind is NameKinds.Variable or NameKinds.Function))
+            if (Expressions.Expression.NameProblem(holder.Name, holder is { Kind: NameKinds.Variable, Scoped: true }) is { } problem)
+                checks.Add(new(CheckSeverityEnum.Error, $"{Capital(holder.Called)}: {problem}", holder.At));
+
         foreach (var (first, second) in OneName.Clashes(holders))
         {
             if (SaidElsewhere(first, second)) continue;
@@ -35,20 +43,9 @@ public static partial class GameChecker
             var at = word.At.StartsWith("/cardColumns", StringComparison.Ordinal) ? holder.At : word.At;
             checks.Add(new(CheckSeverityEnum.Warning,
                 $"{Capital(word.Called)} is also the name of {holder.Called}: written on its own, {word.Name} means the " +
-                $"{word.Kind switch { NameKinds.Player => "player", NameKinds.Team => "side", _ => "choice" }}, and [{holder.Name}] " +
+                $"{word.Kind switch { NameKinds.Player => "player", NameKinds.Team => "side", _ => "choice" }}, and after a dot " +
                 "the other. Another name is clearer.", at));
         }
-    }
-
-    /// <summary>
-    /// An error for every place a formula writes a name a variable and a column share without saying whose
-    /// ([Side] for the card's Side or the column Side of Seats), with what to write instead. Such a game doesn't
-    /// start (a room and Simulate refuse it), so this is where the person finds what to change.
-    /// </summary>
-    private static void CheckUnclearNames(Context c, List<GameCheck> checks)
-    {
-        foreach (var use in UnclearNames.In(c.File))
-            checks.Add(new(CheckSeverityEnum.Error, $"{use.Where}: {UnclearNames.Message(use)}", use.Pointer));
     }
 
     /// <summary>Whether an older check already names this pair (they compare names without their outer spaces).</summary>

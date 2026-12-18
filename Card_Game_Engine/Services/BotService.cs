@@ -156,7 +156,7 @@ public class BotService
             if (t.Picks.Count == 0) return true;
             var action = room.ManualTriggers.First(x => x.Id == t.Id);
             for (var tries = 0; tries < 8 && !selections.ContainsKey(t.Id); tries++)
-                if (PickEngine.RandomSelection(room, playerId, action, Random.Shared) is { } found)
+                if (PickEngine.RandomSelection(room, playerId, action, room.Random) is { } found)
                     selections[t.Id] = found;
             return selections.ContainsKey(t.Id);
         }).ToList();
@@ -165,23 +165,23 @@ public class BotService
         if (buttons.Count == 0 && sources.Count == 0) buttons = usable;
         if (buttons.Count == 0 && sources.Count == 0) return null;
 
-        var pressButton = sources.Count == 0 || (buttons.Count > 0 && Random.Shared.Next(2) == 0);
+        var pressButton = sources.Count == 0 || (buttons.Count > 0 && room.Random.Next(2) == 0);
         if (pressButton)
         {
-            var button = buttons[Random.Shared.Next(buttons.Count)];
+            var button = buttons[room.Random.Next(buttons.Count)];
             return selections.TryGetValue(button.Id, out var selection)
                 ? new BotIntention(BotIntentionKindEnum.Button,
                     $"\"{button.Name}\" with {PickEngine.Describe(room, selection)}", ButtonId: button.Id, Picks: selection)
                 : new BotIntention(BotIntentionKindEnum.Button, $"Press \"{button.Name}\"", ButtonId: button.Id);
         }
 
-        var source = sources[Random.Shared.Next(sources.Count)];
-        var target = source.Targets[Random.Shared.Next(source.Targets.Count)];
+        var source = sources[room.Random.Next(sources.Count)];
+        var target = source.Targets[room.Random.Next(source.Targets.Count)];
         var visibility = target.Visibilities is { Count: > 0 } allowed
-            ? allowed[Random.Shared.Next(allowed.Count)]
+            ? allowed[room.Random.Next(allowed.Count)]
             : (int)VisibilityOptionEnum.Cell;
         var cells = room.Grid[source.From].Cards;
-        int? cardId = source.CardIds is { Count: > 0 } ids ? ids[Random.Shared.Next(ids.Count)] : null;
+        int? cardId = source.CardIds is { Count: > 0 } ids ? ids[room.Random.Next(ids.Count)] : null;
         var card = (cardId == null ? cells.FirstOrDefault() : cells.FirstOrDefault(c => c.Id == cardId))?.Name ?? "a card";
         var text = $"Move {card} from {MovePermissionEngine.CellName(room, source.From)} to " +
                    $"{MovePermissionEngine.CellName(room, target.To)} ({VisibilityName(visibility)})";

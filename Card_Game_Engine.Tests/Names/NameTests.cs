@@ -25,16 +25,16 @@ public class NameTests(ITestOutputHelper output)
             {"id": 3, "name": "Phase", "type": 2, "scope": 0, "initialValue": "Bidding",
              "options": [{"id": 1, "name": "Bidding"}, {"id": 2, "name": "Round over"}]}
           ],
-          "functions": [{"name": "best", "inputs": [{"name": "x", "type": "number"}], "formula": "max(x, [Bid:me])"}],
+          "functions": [{"name": "best", "inputs": [{"name": "x", "type": "number"}], "formula": "max(x, me.Bid)"}],
           "tables": [{"name": "Seats", "columns": [{"name": "Hand", "type": "cell"}, {"name": "Points", "type": "number"}],
                       "rows": [{"Hand": "0", "Points": "1"}]}],
-          "manualTriggers": [{"id": -1, "name": "Pass", "visibleTo": [], "availableWhen": "[Phase] = Bidding and best([Bid:North]) > 0"}],
+          "manualTriggers": [{"id": -1, "name": "Pass", "visibleTo": [], "availableWhen": "game.Phase = Bidding and best(North.Bid) > 0"}],
           "rules": [
             {"description": "Bid", "triggers": [{"id": -1, "parameters": []}],
-             "actions": [{"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "[Bid:me] + [Seats.Points:#1]"}]},
+             "actions": [{"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "me.Bid + tables.Seats.at(0).Points"}]},
                          {"id": 6, "parameters": [{"id": 12, "value": "3"}, {"id": 9, "value": "Round over"}]}]}
           ],
-          "startingDeck": [], "tests": [{"name": "ends", "formula": "[Phase] = \"Round over\""}]
+          "startingDeck": [], "tests": [{"name": "ends", "formula": "game.Phase = \"Round over\""}]
         }
         """;
 
@@ -50,21 +50,20 @@ public class NameTests(ITestOutputHelper output)
     [Fact]
     public void Names_in_a_formula_are_read_by_their_words()
     {
-        var names = Expression.NamesIn("[Bid:North] + [Bidder] + best(2) + me.Score + \"Bid\" + Round over",
-            new[] { "Round over" });
+        var text = "North.Bid + game.Bidder + best(2) + me.Score + \"Bid\" + Round over + tables.Seats.Hand.count";
+        var names = Expression.NamesIn(text, new[] { "Round over" });
 
-        Assert.Equal(new[] { "Bid", "North", "Bidder", "best", "Score", "Bid", "Round over" }, names.Select(n => n.Name));
-        Assert.Equal(new[] { NameKindEnum.Reference, NameKindEnum.Owner, NameKindEnum.Reference, NameKindEnum.Call,
-            NameKindEnum.Member, NameKindEnum.Text, NameKindEnum.Text }, names.Select(n => n.Kind));
-        var text = "[Bid:North] + [Bidder] + best(2) + me.Score + \"Bid\" + Round over";
+        Assert.Equal(new[] { "North", "Bid", "Bidder", "best", "Score", "Bid", "Round over", "Seats", "Hand", "count" }, names.Select(n => n.Name));
+        Assert.Equal(new[] { NameKindEnum.Word, NameKindEnum.Member, NameKindEnum.Reference, NameKindEnum.Call,
+            NameKindEnum.Member, NameKindEnum.Text, NameKindEnum.Text, NameKindEnum.Table, NameKindEnum.Member, NameKindEnum.Member }, names.Select(n => n.Kind));
         Assert.All(names, n => Assert.Equal(n.Name, text[n.Start..n.End]));
     }
 
     [Fact]
-    public void A_list_place_and_a_lambda_item_are_not_names()
+    public void A_lambda_item_and_the_language_words_are_not_names()
     {
-        var names = Expression.NamesIn("[Hand][0].rank + [Hand].where(c => c.rank > [Bid]).count", null);
-        Assert.Equal(new[] { "Hand", "rank", "Hand", "rank", "Bid", "count" }, names.Select(n => n.Name));
+        var names = Expression.NamesIn("me.Hand.at(0).rank + me.Hand.where(c => c.rank > game.Bid).count + row.Score + owner.Bid", null);
+        Assert.Equal(new[] { "Hand", "rank", "Hand", "rank", "Bid", "count", "Score", "Bid" }, names.Select(n => n.Name));
     }
 
     [Fact]
@@ -96,9 +95,9 @@ public class NameTests(ITestOutputHelper output)
 
         Assert.Empty(result.Problems);
         var game = Plain(result.Game!);
-        Assert.Contains("[Offer:me] + [Seats.Points:#1]", game);
-        Assert.Contains("best([Offer:North])", game);
-        Assert.Contains("max(x, [Offer:me])", game);
+        Assert.Contains("me.Offer + tables.Seats.at(0).Points", game);
+        Assert.Contains("best(North.Offer)", game);
+        Assert.Contains("max(x, me.Offer)", game);
         Assert.Contains("\"name\":\"Bidder\"", game);
         Assert.Contains("\"name\":\"Offer\"", game);
     }
@@ -111,22 +110,22 @@ public class NameTests(ITestOutputHelper output)
         Assert.Empty(result.Problems);
         var game = Plain(result.Game!);
         Assert.Contains("\"value\":\"Hand done\"", game);
-        Assert.Contains("[Phase] = \\\"Hand done\\\"", game);
+        Assert.Contains("game.Phase = \\\"Hand done\\\"", game);
         Assert.Equal(2, result.Changed);
     }
 
     [Fact]
     public void A_choice_written_without_quotes_renamed_to_a_name_that_cannot_stand_alone_gets_quotes()
     {
-        // v0.49 review: "Round over" written bare and renamed to "Round-over" gave [Phase] = Round-over (a subtraction)
-        var game = Parsed(Game.Replace("\"availableWhen\": \"[Phase] = Bidding and", "\"availableWhen\": \"[Phase] = Round over and"));
+        // v0.49 review: "Round over" written bare and renamed to "Round-over" gave game.Phase = Round-over (a subtraction)
+        var game = Parsed(Game.Replace("\"availableWhen\": \"game.Phase = Bidding and", "\"availableWhen\": \"game.Phase = Round over and"));
 
         var result = NameChanges.Rename(game, NameKinds.Choice, "Round over", "Round-over", "Phase");
 
         Assert.Empty(result.Problems);
         var written = Plain(result.Game!);
-        Assert.Contains("[Phase] = \\\"Round-over\\\" and best", written);
-        Assert.Contains("[Phase] = \\\"Round-over\\\"\"}", written); // the test's own quotes stay single
+        Assert.Contains("game.Phase = \\\"Round-over\\\" and best", written);
+        Assert.Contains("game.Phase = \\\"Round-over\\\"\"}", written); // the test's own quotes stay single
     }
 
     [Fact]
@@ -136,7 +135,7 @@ public class NameTests(ITestOutputHelper output)
         var game = Parsed();
         Card_Game_Engine.Engine.Variants.VariantMerge.EnsureIds(game);
         var other = (JsonObject)game.DeepClone();
-        other["rules"]![0]!["actions"]![0]!["parameters"]![1]!["value"] = "[Bid:me] * 2";
+        other["rules"]![0]!["actions"]![0]!["parameters"]![1]!["value"] = "me.Bid * 2";
         var changes = Card_Game_Engine.Engine.Variants.VariantMerge.Diff(game, other).Changes!;
         game["variants"] = new JsonArray(new JsonObject { ["id"] = "double", ["name"] = "Double", ["changes"] = changes });
 
@@ -149,8 +148,8 @@ public class NameTests(ITestOutputHelper output)
         plain.Remove("variants");
         var laid = Card_Game_Engine.Engine.Variants.VariantMerge.Apply(plain, variant);
         Assert.Empty(laid.Warnings);
-        Assert.Equal("[Bet:me] * 2", laid.Game!["rules"]![0]!["actions"]![0]!["parameters"]![1]!["value"]!.GetValue<string>());
-        Assert.Equal("[Bet:me] + [Seats.Points:#1]", renamed["rules"]![0]!["actions"]![0]!["parameters"]![1]!["value"]!.GetValue<string>());
+        Assert.Equal("me.Bet * 2", laid.Game!["rules"]![0]!["actions"]![0]!["parameters"]![1]!["value"]!.GetValue<string>());
+        Assert.Equal("me.Bet + tables.Seats.at(0).Points", renamed["rules"]![0]!["actions"]![0]!["parameters"]![1]!["value"]!.GetValue<string>());
     }
 
     [Fact]
@@ -160,7 +159,7 @@ public class NameTests(ITestOutputHelper output)
 
         Assert.Empty(result.Problems);
         Assert.Equal("1", result.Game!["tables"]![0]!["rows"]![0]!["Score"]!.GetValue<string>());
-        Assert.Contains("[Seats.Score:#1]", Plain(result.Game));
+        Assert.Contains("tables.Seats.at(0).Score", Plain(result.Game));
     }
 
     [Fact]
@@ -175,13 +174,13 @@ public class NameTests(ITestOutputHelper output)
     [Fact]
     public void A_duplicate_is_a_copy_with_a_new_name_and_id_right_after_it()
     {
-        var result = NameChanges.Duplicate(Parsed(), NameKinds.Variable, "Bid", "Bid 2");
+        var result = NameChanges.Duplicate(Parsed(), NameKinds.Variable, "Bid", "Bid_2");
 
         var variables = result.Game!["variables"]!.AsArray();
         Assert.Equal(4, variables.Count);
-        Assert.Equal("Bid 2", variables[1]!["name"]!.GetValue<string>());
+        Assert.Equal("Bid_2", variables[1]!["name"]!.GetValue<string>());
         Assert.Equal(4, variables[1]!["id"]!.GetValue<int>());
-        Assert.Empty(Thing(NameUses.Of(result.Game), NameKinds.Variable, "Bid 2").Places);
+        Assert.Empty(Thing(NameUses.Of(result.Game), NameKinds.Variable, "Bid_2").Places);
     }
 
     // ---------------------------------------------------------------- every Library game
@@ -288,7 +287,7 @@ public class NameTests(ITestOutputHelper output)
         var changed = game.Deserialize<global::CreateGame>(Json)!;
         var after = GameChecker.Check(changed);
         foreach (var check in after) output.WriteLine($"  check {check.Severity}: {check.Message}");
-        // v0.49: a choice that was also a variable's name (a Phase "Turn" and [Turn]) is warned about; with every name
+        // v0.49: a choice that was also a variable's name (a Phase "Turn" and game.Turn) is warned about; with every name
         // made unique that warning is gone, by design
         static bool SharedWord(GameCheck c) => c.Message.Contains("is also the name of");
         Assert.Equal(before.Where(c => !SharedWord(c)).Select(c => c.Severity).OrderBy(s => s), after.Select(c => c.Severity).OrderBy(s => s));

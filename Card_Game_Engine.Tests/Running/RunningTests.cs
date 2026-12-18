@@ -83,7 +83,7 @@ public class RunningTests
     {
         // Not started: nothing has evaluated the rule yet, so a report couldn't hide behind "told once".
         var game = new TestGame(DrawGame.Replace("""{"description": "Draw a card",""",
-            """{"description": "Broken", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Missing] > 1"}]}],""" +
+            """{"description": "Broken", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Missing > 1"}]}],""" +
             """ "actions": [], "rules": []}, {"description": "Draw a card","""));
 
         var view = DebugView.Build(game.Room);
@@ -202,7 +202,7 @@ public class RunningTests
     // ---- Trap detector ----
 
     // Sonnet's Crown, 2026-12-02: Phase starts as Setup, Game Start sets it to Setup again, and the deal waits for
-    // [Phase] = Setup to become true.
+    // game.Phase = Setup to become true.
     private const string StartTrap = """
         {
           "width": 2, "height": 1, "startingPosition": 0,
@@ -215,7 +215,7 @@ public class RunningTests
           "rules": [
             {"triggers": [{"id": 0, "parameters": []}], "actions": [
               {"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "Setup"}]}], "rules": []},
-            {"description": "Deal", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Phase] = Setup"}]}],
+            {"description": "Deal", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Phase = Setup"}]}],
              "actions": [{"id": 2, "parameters": [{"id": 1, "value": "0"}, {"id": 2, "value": "1"}]}], "rules": []}
           ]
         }
@@ -242,7 +242,7 @@ public class RunningTests
             {"description": "Play", "triggers": [{"id": -1, "parameters": []}], "actions": [], "rules": [
               {"description": "Count it", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "true"}]}],
                "actions": [{"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "1"}]}], "rules": []},
-              {"description": "First card", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Played] = 1"}]}],
+              {"description": "First card", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Played = 1"}]}],
                "actions": [{"id": 2, "parameters": [{"id": 1, "value": "0"}, {"id": 2, "value": "1"}]}], "rules": []}
             ]}
           ]
@@ -273,7 +273,7 @@ public class RunningTests
               {"description": "Has a card", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "cards(0) > 0"}]}],
                "actions": [{"id": 2, "parameters": [{"id": 1, "value": "0"}, {"id": 2, "value": "1"}]},
                            {"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "1"}]}], "rules": []},
-              {"description": "Empty", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "cards(0) = 0 and [Played] >= 0"}]}],
+              {"description": "Empty", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "cards(0) = 0 and game.Played >= 0"}]}],
                "actions": [{"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "10"}]}], "rules": []}
             ]}
           ]
@@ -303,9 +303,9 @@ public class RunningTests
           "manualTriggers": [{"id": -1, "name": "Dealer", "visibleTo": [-1]}],
           "rules": [
             {"description": "Dealer", "triggers": [{"id": -1, "parameters": []}], "actions": [], "rules": [
-              {"description": "Draw", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Total] < 17"}]}],
+              {"description": "Draw", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Total < 17"}]}],
                "actions": [{"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "9"}]}], "rules": []},
-              {"description": "Stand", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Total] >= 17"}]}],
+              {"description": "Stand", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Total >= 17"}]}],
                "actions": [{"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "1"}]}], "rules": []}
             ]}
           ]
@@ -365,11 +365,11 @@ public class RunningTests
     {
         var report = Simulate(DrawGame,
             new GameTest { Kind = GameTestKindEnum.Always, Formula = "cards(0) + cards(1) = 6" },
-            new GameTest { Kind = GameTestKindEnum.Never, Formula = "[Draws] > 6" },
-            new GameTest { Kind = GameTestKindEnum.Sometimes, Formula = "[Draws] = 3" },
+            new GameTest { Kind = GameTestKindEnum.Never, Formula = "game.Draws > 6" },
+            new GameTest { Kind = GameTestKindEnum.Sometimes, Formula = "game.Draws = 3" },
             new GameTest { Kind = GameTestKindEnum.AtEnd, Formula = "cards(1) = 6" },
-            new GameTest { Kind = GameTestKindEnum.Measure, Name = "Draws", Formula = "[Draws]" },
-            new GameTest { Kind = GameTestKindEnum.Never, Name = "fails", Formula = "[Draws] = 2" });
+            new GameTest { Kind = GameTestKindEnum.Measure, Name = "Draws", Formula = "game.Draws" },
+            new GameTest { Kind = GameTestKindEnum.Never, Name = "fails", Formula = "game.Draws = 2" });
 
         Assert.True(report.Tests[0].Passed);
         Assert.True(report.Tests[1].Passed);

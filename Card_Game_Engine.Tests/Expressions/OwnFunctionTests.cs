@@ -69,12 +69,12 @@ public class OwnFunctionTests
 
         // The question Rummy 51 unrolled into 165,700 characters: which cards of my hand fit one of my melds
         // (a list going through a list, the outer card still in reach)
-        Assert.Equal(2, game.Eval("[Hand:me].cards.count(c => [Melds:me].any(m => fits(c, m.cards)))", -1).AsNumber());
-        Assert.False(game.Eval("[Hand:me].cards.all(c => [Melds:me].any(m => fits(c, m.cards)))", -1).AsBool());
+        Assert.Equal(2, game.Eval("me.Hand.cards.count(c => me.Melds.any(m => fits(c, m.cards)))", -1).AsNumber());
+        Assert.False(game.Eval("me.Hand.cards.all(c => me.Melds.any(m => fits(c, m.cards)))", -1).AsBool());
         Assert.Equal("7 of Spades, 8 of Hearts",
-            string.Join(", ", game.Eval("[Hand:me].cards.where(c => me.Melds.any(m => fits(c, m.cards))).sort(c => c.rank)", -1).Items!.Select(c => c.ToString())));
+            string.Join(", ", game.Eval("me.Hand.cards.where(c => me.Melds.any(m => fits(c, m.cards))).sort(c => c.rank)", -1).Items!.Select(c => c.ToString())));
         // West has no meld on the table: no card fits
-        Assert.Equal(0, game.Eval("[Hand:South].cards.count(c => [Melds:West].any(m => fits(c, m.cards)))").AsNumber());
+        Assert.Equal(0, game.Eval("South.Hand.cards.count(c => West.Melds.any(m => fits(c, m.cards)))").AsNumber());
     }
 
     // ---- inputs and answers
@@ -87,11 +87,11 @@ public class OwnFunctionTests
     [InlineData("points(cell(5).cards)", 0)]
     [InlineData("scoreOf(me)", 13)]                        // a player, and the game's own Round
     [InlineData("scoreOf(West)", 13)]                      // a name where a player goes
-    [InlineData("scoreOf([Turn])", 13)]
+    [InlineData("scoreOf(game.Turn)", 13)]
     [InlineData("hearts(cell(0).cards).count", 3)]         // the answer is a list: ask it more
-    [InlineData("hearts([Hand].cards).first.rank", 7)]
+    [InlineData("hearts(tables.Seats.Hand.cards).first.rank", 7)]
     [InlineData("high(cell(0).cards.first)", 7)]
-    [InlineData("[Hand:me].cards.sum(c => high(c))", 18)]
+    [InlineData("me.Hand.cards.sum(c => high(c))", 18)]
     public void Functions_take_and_give_any_type(string formula, int expected) =>
         Assert.Equal(expected, Hand("5 of Hearts", "6 of Hearts", "7 of Hearts").Eval(formula, -1).AsNumber());
 
@@ -166,7 +166,7 @@ public class OwnFunctionTests
     [InlineData("fact()", "fact(n) takes 1 value, and 0 were given.")]
     [InlineData("fact(1, 2)", "fact(n) takes 1 value, and 2 were given.")]
     [InlineData("isSet(5)", "isSet(cards): \"cards\" takes a list of cards, and it was given 5.")]
-    [InlineData("high([Round])", "high(card): \"card\" takes a card, and it was given 3.")]
+    [InlineData("high(game.Round)", "high(card): \"card\" takes a card, and it was given 3.")]
     [InlineData("scoreOf(Nobody)", "scoreOf(who): \"who\" takes a player, and it was given \"Nobody\".")]
     [InlineData("fact(cell(0).cards)", "fact(n): \"n\" takes a number, and it was given a list of cards.")]
     [InlineData("isSat(cell(0).cards)", "Unknown function isSat()")]
@@ -175,9 +175,9 @@ public class OwnFunctionTests
 
     [Theory]
     // A function reads its inputs and the game, not the place that asks
-    [InlineData("""{"name": "f", "inputs": [], "formula": "[Score]"}""", "f()", "inside a function say whose")]
+    [InlineData("""{"name": "f", "inputs": [], "formula": "owner.Score"}""", "f()", "\"owner\" has no meaning inside a function")]
     [InlineData("""{"name": "f", "inputs": [], "formula": "here"}""", "f()", "\"here\" has no meaning inside a function")]
-    [InlineData("""{"name": "f", "inputs": [], "formula": "[Rank]"}""", "f()", "belongs to each card")]
+    [InlineData("""{"name": "f", "inputs": [], "formula": "this.Rank"}""", "f()", "\"this\" has no meaning inside a function")]
     // A problem inside names the function
     [InlineData("""{"name": "f", "inputs": [{"name": "n", "type": "number"}], "formula": "10 / n"}""", "f(0)", "f(): Division by zero.")]
     // Its answer must be what it says

@@ -13,7 +13,7 @@ public static partial class GameChecker
     private static readonly JsonSerializerOptions FileJson = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// One warning per thing tagged made-for-you: "[Bonus] was made for you: a number each player has, first used in
+    /// One warning per thing tagged made-for-you: "game.Bonus was made for you: a number each player has, first used in
     /// Rule 2.1. Check it is what you meant.", with where the thing is and the "approve" fix.
     /// Generic: it reads the node at each named thing's place in the file (<see cref="NameUses"/>), so a kind added
     /// to <see cref="NameKinds"/> is covered with no code here. The warning is the person's to settle: the builder

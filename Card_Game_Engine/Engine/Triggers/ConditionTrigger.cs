@@ -8,8 +8,8 @@ using P = Card_Game_Engine.Models.Global.Enums.TriggerParameterEnum;
 namespace Card_Game_Engine.Engine.Triggers;
 
 /// <summary>
-/// Matches when a formula condition is true, e.g. max([Score]) >= 21, [Score:Alice] - [Score:Bob] > 10,
-/// [Phase] = Play and cell(4).cards.count = 0. "On change" fires when the condition becomes true.
+/// Matches when a formula condition is true, e.g. max(game.players.Score) >= 21, Alice.Score - Bob.Score > 10,
+/// game.Phase = Play and cell(4).cards.count = 0. "On change" fires when the condition becomes true.
 /// </summary>
 public class ConditionTrigger : ITriggerHandler
 {
@@ -17,14 +17,14 @@ public class ConditionTrigger : ITriggerHandler
     {
         Id = (int)TriggerEnum.Condition, Key = "condition", Display = "Condition", Sentence = "{condition}",
         Required = new() { new[] { (int)P.Condition } },
-        Description = "Matches when a formula is true, e.g. max([Score]) >= 21 or [Phase] = Play and cell(4).cards.count = 0.",
+        Description = "Matches when a formula is true, e.g. max(game.players.Score) >= 21 or game.Phase = Play and cell(4).cards.count = 0.",
         Module = Modules.Variables,
         Parameters = new()
         {
             new()
             {
                 Id = (int)P.Condition, Key = "condition", Display = "Condition",
-                Description = "e.g. max([Score]) >= 21, [Score:Alice] - [Score:Bob] > 10, [Phase] = Play and cell(4).cards.count = 0",
+                Description = "e.g. max(game.players.Score) >= 21, Alice.Score - Bob.Score > 10, game.Phase = Play and cell(4).cards.count = 0",
             },
             TriggerParams.Behavior(
                 "Triggers when the condition becomes true",

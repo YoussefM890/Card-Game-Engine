@@ -31,7 +31,7 @@ public class NameGuessTests(ITestOutputHelper output)
              "options": [{"id": 1, "name": "Bidding"}, {"id": 2, "name": "Playing"}]},
             {"id": 3, "name": "Turn", "type": 3, "scope": 0, "initialValue": "-1"},
             {"id": 4, "name": "Taken", "type": 5, "scope": 0, "initialValue": ""},
-            {"id": 5, "name": "Lead Suit", "type": 2, "scope": 0, "initialValue": "1",
+            {"id": 5, "name": "Lead_Suit", "type": 2, "scope": 0, "initialValue": "1",
              "options": [{"id": 1, "name": "None"}, {"id": 2, "name": "Hearts"}]},
             {"id": 6, "name": "Points", "type": 0, "scope": 3, "initialValue": "1"}
           ],
@@ -67,22 +67,22 @@ public class NameGuessTests(ITestOutputHelper output)
     // ------------------------------------------------------------------ what is missing, and what is not
 
     [Fact]
-    public void A_name_in_brackets_that_names_nothing_is_found_with_its_place()
+    public void A_name_after_a_dot_that_names_nothing_is_found_with_its_place()
     {
-        var missing = One("[Bonus:me] + 1");
+        var missing = One("me.Bonus + 1");
 
-        Assert.Equal(("Bonus", 1, 6, "reference"), (missing.Name, missing.Start, missing.End, missing.WrittenAs));
+        Assert.Equal(("Bonus", 3, 8, "member"), (missing.Name, missing.Start, missing.End, missing.WrittenAs));
         Assert.Null(missing.OtherKind);
     }
 
     [Fact]
     public void Engine_words_card_words_list_items_and_a_functions_inputs_are_not_missing()
     {
-        Assert.Empty(Missing("[Suit:here] = Hearts and [Rank:here] > Jack and me = [Turn]", "condition"));
-        Assert.Empty(Missing("[Taken].where(c => c.rank > 5 and [Rank:c] < King).count + count([Taken]) + best(2)", "number"));
-        Assert.Empty(Missing("x + [Score:me] + max(x, 2)", "number", locals: new[] { "x" }));
-        Assert.Empty(Missing("[Size:#1] + [Piles.Size:+1] + [Spot] + me.Score + this.Points + [Score:Turn] + [Score:North] + [Score:-2]"));
-        Assert.Empty(Missing("[Lead Suit] = Hearts and [Phase] = \"Bidding\" and [Turn] = South"));
+        Assert.Empty(Missing("this.Suit = Hearts and this.Rank > Jack and me = game.Turn", "condition"));
+        Assert.Empty(Missing("game.Taken.where(c => c.rank > 5 and c.Rank < King).count + count(game.Taken) + best(2)", "number"));
+        Assert.Empty(Missing("x + me.Score + max(x, 2)", "number", locals: new[] { "x" }));
+        Assert.Empty(Missing("tables.Piles.at(0).Size + row.next.Size + row.Spot + me.Score + this.Points + game.Turn.Score + North.Score + game.players.Score.count"));
+        Assert.Empty(Missing("game.Lead_Suit = Hearts and game.Phase = \"Bidding\" and game.Turn = South"));
     }
 
     [Fact]
@@ -94,24 +94,24 @@ public class NameGuessTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void A_formula_still_being_typed_shows_its_missing_bracketed_names()
+    public void A_formula_still_being_typed_shows_its_missing_names()
     {
-        Assert.Equal("Bonus", One("[Bonus:me] + ").Name);
+        Assert.Equal("Bonus", One("me.Bonus + ").Name);
     }
 
     [Fact]
     public void A_list_box_reads_each_part_and_a_message_reads_its_braces()
     {
-        var parts = Missing("3, [Pile], North", "cells");
-        Assert.Equal(("Pile", 4, 8), (parts[0].Name, parts[0].Start, parts[0].End));
+        var parts = Missing("3, game.Pile, North", "cells");
+        Assert.Equal(("Pile", 8, 12), (parts[0].Name, parts[0].Start, parts[0].End));
 
         var person = One("North, Nroth", "players");
         Assert.Equal(("Nroth", 7, 12, "word"), (person.Name, person.Start, person.End, person.WrittenAs));
         Assert.Empty(person.Candidates); // no quick create for players (PO)
         Assert.Equal("North", person.Close.Single().Name);
 
-        var message = One("You have {[Bonsu:me]} points", "text");
-        Assert.Equal(("Bonsu", 11, 16), (message.Name, message.Start, message.End));
+        var message = One("You have {me.Bonsu} points", "text");
+        Assert.Equal(("Bonsu", 13, 18), (message.Name, message.Start, message.End));
     }
 
     // ------------------------------------------------------------------ kind and type from the writing
@@ -120,27 +120,27 @@ public class NameGuessTests(ITestOutputHelper output)
         One(text, takes, game).Candidates.First();
 
     [Theory]
-    [InlineData("[X] + 1", null, 0)]
-    [InlineData("[X] > [Score:me]", null, 0)]
-    [InlineData("max([X], 2)", null, 0)]
-    [InlineData("[X]", "number", 0)]
-    [InlineData("[X] and [Phase] = Bidding", null, 1)]
-    [InlineData("[Phase] = Playing and [X] > 2", "condition", 0)]
-    [InlineData("[X] * 2 = 4 or [Phase] = Bidding", "condition", 0)]
-    [InlineData("[Phase] = Playing and [X]", "condition", 1)]
-    [InlineData("not [X]", null, 1)]
-    [InlineData("[X] = yes", null, 1)]
-    [InlineData("if([X], 1, 2)", null, 1)]
-    [InlineData("[X]", "condition", 1)]
-    [InlineData("[X] = \"Fast\"", null, 2)]
-    [InlineData("[X] = Fast", null, 2)]
-    [InlineData("[X] = me", null, 3)]
-    [InlineData("[X] = North", null, 3)]
-    [InlineData("[X]", "player", 3)]
-    [InlineData("[X]", "players", 4)]
-    [InlineData("[X].count > 0", null, 5)]
-    [InlineData("[X]", "cards", 5)]
-    [InlineData("[X]", "cells", 6)]
+    [InlineData("game.X + 1", null, 0)]
+    [InlineData("game.X > me.Score", null, 0)]
+    [InlineData("max(game.X, 2)", null, 0)]
+    [InlineData("game.X", "number", 0)]
+    [InlineData("game.X and game.Phase = Bidding", null, 1)]
+    [InlineData("game.Phase = Playing and game.X > 2", "condition", 0)]
+    [InlineData("game.X * 2 = 4 or game.Phase = Bidding", "condition", 0)]
+    [InlineData("game.Phase = Playing and game.X", "condition", 1)]
+    [InlineData("not game.X", null, 1)]
+    [InlineData("game.X = yes", null, 1)]
+    [InlineData("if(game.X, 1, 2)", null, 1)]
+    [InlineData("game.X", "condition", 1)]
+    [InlineData("game.X = \"Fast\"", null, 2)]
+    [InlineData("game.X = Fast", null, 2)]
+    [InlineData("game.X = me", null, 3)]
+    [InlineData("game.X = North", null, 3)]
+    [InlineData("game.X", "player", 3)]
+    [InlineData("game.X", "players", 4)]
+    [InlineData("game.X.count > 0", null, 5)]
+    [InlineData("game.X", "cards", 5)]
+    [InlineData("game.X", "cells", 6)]
     public void A_variables_type_comes_from_the_box_and_its_neighbours(string text, string? takes, int type)
     {
         var candidate = Candidate(text, takes);
@@ -152,7 +152,7 @@ public class NameGuessTests(ITestOutputHelper output)
     [Fact]
     public void A_word_compared_with_a_missing_variable_becomes_its_first_choice_and_is_not_listed_twice()
     {
-        var missing = One("[Stage] = Biding");
+        var missing = One("game.Stage = Biding");
 
         Assert.Equal("Stage", missing.Name);
         var draft = missing.Candidates.Single().Draft;
@@ -163,16 +163,17 @@ public class NameGuessTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("[X]", 0)]
-    [InlineData("[X:me] + 1", 1)]
-    [InlineData("[X:North] + 1", 1)]
-    [InlineData("[X:Turn] + 1", 1)]
-    [InlineData("[X:-1] + 1", 1)]
-    [InlineData("[X:Gold] + 1", 2)]
-    [InlineData("[X:here] + 1", 3)]
-    [InlineData("[X:3] + 1", 3)]
-    [InlineData("[X:Taken] + 1", 3)]
+    [InlineData("game.X", 0)]
     [InlineData("me.X + 1", 1)]
+    [InlineData("North.X + 1", 1)]
+    [InlineData("game.Turn.X + 1", 1)]
+    [InlineData("game.players.X", 1)]
+    [InlineData("Gold.X + 1", 2)]
+    [InlineData("this.X + 1", 3)]
+    [InlineData("cell(3).top.X + 1", 3)]
+    [InlineData("game.Taken.first.X + 1", 3)]
+    [InlineData("me.X + 1", 1)]
+    [InlineData("game.teams.X", 2)]
     [InlineData("this.X + 1", 3)]
     public void Whose_a_variable_is_comes_from_its_owner(string text, int scope)
     {
@@ -182,20 +183,20 @@ public class NameGuessTests(ITestOutputHelper output)
     [Fact]
     public void A_dotted_name_is_a_column_of_that_table_or_a_new_table_with_that_column()
     {
-        var column = Candidate("[Piles.Bonus] + 1");
+        var column = Candidate("tables.Piles.Bonus + 1");
         Assert.Equal((NameKinds.Column, "Piles", "number"), (column.Kind, column.Of, column.Draft["type"]!.GetValue<string>()));
         Assert.Equal("Bonus", column.Draft["name"]!.GetValue<string>());
 
-        var table = Candidate("[Bids.Amount] > 2");
+        var table = Missing("tables.Bids.Amount > 2")[0].Candidates.First();
         Assert.Equal(NameKinds.Table, table.Kind);
         Assert.Equal("""{"name":"Bids","columns":[{"name":"Amount","type":"number"}],"rows":[]}""", table.Draft.ToJsonString());
         Assert.False(table.Sure);
     }
 
     [Fact]
-    public void A_row_word_after_the_colon_makes_a_column()
+    public void A_row_reached_by_its_place_makes_a_column()
     {
-        var candidate = Candidate("[Bonus:#2] + 1");
+        var candidate = Candidate("tables.Piles.at(1).Bonus + 1");
 
         Assert.Equal((NameKinds.Column, "Piles"), (candidate.Kind, candidate.Of));
         Assert.True(candidate.Sure);
@@ -204,12 +205,12 @@ public class NameGuessTests(ITestOutputHelper output)
     [Fact]
     public void A_call_makes_a_function_whose_inputs_come_from_what_is_written()
     {
-        var missing = One("bonus([Score:me], 2, [Lead Suit]) > 1");
+        var missing = One("bonus(me.Score, 2, game.Lead_Suit) > 1");
 
         Assert.Equal("call", missing.WrittenAs);
         var candidate = missing.Candidates.Single();
         Assert.Equal(NameKinds.Function, candidate.Kind);
-        Assert.Equal("""{"name":"bonus","inputs":[{"name":"score","type":"number"},{"name":"value2","type":"number"},{"name":"leadSuit","type":"choice of Lead Suit"}],"formula":""}""",
+        Assert.Equal("""{"name":"bonus","inputs":[{"name":"score","type":"number"},{"name":"value2","type":"number"},{"name":"leadSuit","type":"choice of Lead_Suit"}],"formula":""}""",
             candidate.Draft.ToJsonString());
         Assert.Equal("a function of score, value2, leadSuit", candidate.Words);
         Assert.False(candidate.Sure); // it needs its formula
@@ -218,23 +219,21 @@ public class NameGuessTests(ITestOutputHelper output)
     [Fact]
     public void A_word_compared_with_a_choice_variable_is_a_new_choice_of_it()
     {
-        var missing = One("[Phase] = Scoring");
+        var missing = One("game.Phase = Scoring");
 
         var candidate = missing.Candidates.Single();
         Assert.Equal((NameKinds.Choice, "Phase", "a choice of Phase", true), (candidate.Kind, candidate.Of, candidate.Words, candidate.Sure));
         Assert.Equal("""{"name":"Scoring"}""", candidate.Draft.ToJsonString());
-        Assert.Equal("text", One("[Phase] <> \"Scoring\"").WrittenAs);
+        Assert.Equal("text", One("game.Phase <> \"Scoring\"").WrittenAs);
     }
 
     [Fact]
     public void A_player_or_side_that_is_not_there_gets_no_quick_create()
     {
-        var owner = One("[Score:Nroth] + 1");
-        Assert.Equal("owner", owner.WrittenAs);
-        Assert.Empty(owner.Candidates);
-        Assert.Equal(new CloseName(NameKinds.Player, "North", null), owner.Close.First());
+        // Before a dot a player's or side's name is read as a value, not as a name to make: the checker says it is no one
+        Assert.Empty(Missing("Nroth.Score + 1"));
 
-        var compared = One("[Turn] = Sotuh");
+        var compared = One("game.Turn = Sotuh");
         Assert.Empty(compared.Candidates);
         Assert.Equal("South", compared.Close.Single().Name);
     }
@@ -242,11 +241,11 @@ public class NameGuessTests(ITestOutputHelper output)
     // ------------------------------------------------------------------ sure
 
     [Theory]
-    [InlineData("[Bonus:me] + 1")]
-    [InlineData("[Bonus] > 2")]
-    [InlineData("[Ready]", "condition")]
-    [InlineData("[Piles.Bonus] + 1")]
-    [InlineData("[Phase] = Scoring")]
+    [InlineData("me.Bonus + 1")]
+    [InlineData("game.Bonus > 2")]
+    [InlineData("game.Ready", "condition")]
+    [InlineData("tables.Piles.Bonus + 1")]
+    [InlineData("game.Phase = Scoring")]
     public void A_guess_is_sure_when_the_writing_tells_everything(string text, string? takes = null)
     {
         var candidate = One(text, takes).Candidates.Single();
@@ -254,13 +253,13 @@ public class NameGuessTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("[Bonus]", null)] // nothing tells its type
-    [InlineData("1 < [Bonus] = yes", null)] // the evidence disagrees (a number by <, a yes/no by = yes)
-    [InlineData("[Bonus:Nobody] + 1", null)] // whose it is is not told
-    [InlineData("[Scores:me] + 1", null)] // close to Score
+    [InlineData("game.Bonus", null)] // nothing tells its type
+    [InlineData("1 < game.Bonus = yes", null)] // the evidence disagrees (a number by <, a yes/no by = yes)
+    [InlineData("Nobody.Bonus + 1", null)] // whose it is is not told
+    [InlineData("me.Scores + 1", null)] // close to Score
     [InlineData("bonus(2) > 1", null)] // a function needs its formula
-    [InlineData("[Bids.Amount] > 1", null)] // a table needs its rows
-    [InlineData("[Phase] = Biding", null)] // close to Bidding
+    [InlineData("tables.Bids.Amount > 1", null)] // a table needs its rows
+    [InlineData("game.Phase = Biding", null)] // close to Bidding
     public void A_guess_is_never_sure_when_something_is_left_to_ask(string text, string? takes)
     {
         var missing = Missing(text, takes).First(m => m.Candidates.Count > 0);
@@ -270,7 +269,7 @@ public class NameGuessTests(ITestOutputHelper output)
     [Fact]
     public void A_players_value_with_a_table_row_per_player_has_two_homes_and_is_not_sure()
     {
-        var candidates = One("[Bonus:me] + 1", game: KeyedGame()).Candidates;
+        var candidates = One("me.Bonus + 1", game: KeyedGame()).Candidates;
 
         Assert.Equal(new[] { NameKinds.Variable, NameKinds.Column }, candidates.Select(c => c.Kind));
         Assert.Equal("Seats", candidates[1].Of);
@@ -278,31 +277,51 @@ public class NameGuessTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void A_name_inside_a_tables_cell_may_be_its_column_and_is_not_sure()
+    public void A_name_after_row_is_a_column_of_the_table_whose_cell_it_is()
     {
-        var candidates = One("[Bonus] + 1", table: "Piles").Candidates;
+        var candidates = One("row.Bonus + 1", table: "Piles").Candidates;
 
-        Assert.Equal(new[] { NameKinds.Column, NameKinds.Variable }, candidates.Select(c => c.Kind));
-        Assert.All(candidates, c => Assert.False(c.Sure));
+        Assert.Equal(new[] { NameKinds.Column }, candidates.Select(c => c.Kind));
+        Assert.Equal("Piles", candidates[0].Of);
+        Assert.All(candidates, c => Assert.True(c.Sure));
+    }
+
+    [Fact]
+    public void A_column_of_another_table_is_missing_after_row_and_tables_of_that_table()
+    {
+        // v0.50: Seats has Hand, Piles has Size: in a part for each row of Seats, row.Size is no column of Seats
+        var game = KeyedGame();
+        game["tables"]!.AsArray().Add(JsonNode.Parse("""{"name": "Piles", "columns": [{"name": "Size", "type": "number"}], "rows": []}"""));
+        var candidates = One("row.Size + 1", game: game, table: "Seats").Candidates;
+        Assert.Equal("Seats", candidates.Single(c => c.Kind == NameKinds.Column).Of);
+        Assert.Single(Missing("tables.Seats.Size > 0", game: game));
+        Assert.Empty(Missing("row.Hand.top.Rank = 2 and tables.Piles.Size > 0", game: game, table: "Seats"));
+    }
+
+    [Fact]
+    public void After_a_functions_input_nothing_is_missing_in_the_field()
+    {
+        // v0.50: what an input holds is the function's to say (the checker reads it with the input's type)
+        Assert.Empty(Missing("cards.Zzz > 0 and cards.first.Rank = 2", locals: new[] { "cards" }));
     }
 
     // ------------------------------------------------------------------ did you mean, and another kind
 
     [Theory]
-    [InlineData("[Scroe:me] + 1", "Score")] // two letters swapped
-    [InlineData("[score_s:me] + 1", "Score")] // folded: case, _ and a final s
-    [InlineData("[LeadSuit] = None", "Lead Suit")] // folded: spaces
-    [InlineData("[Phas] = Bidding", "Phase")] // 4 letters, one missing
-    [InlineData("[Poimtz] + 1", "Points")] // 6 letters, two changed
-    [InlineData("[Taknn].count", "Taken")] // 5 letters, one changed
-    [InlineData("[Spo] + 1", "Spot")] // a column
-    [InlineData("[Pi.Size] + 1", null)] // two letters: only folding counts
-    [InlineData("[Pha] = Bidding", "Phase")] // starts like it (3 letters or more)
-    [InlineData("[Scxxe:me] + 1", null)] // 5 letters, two changed: not close
-    [InlineData("cuont([Taken])", "count")] // the engine's own function
+    [InlineData("me.Scroe + 1", "Score")] // two letters swapped
+    [InlineData("me.score_s + 1", "Score")] // folded: case, _ and a final s
+    [InlineData("game.LeadSuit = None", "Lead_Suit")] // folded: spaces
+    [InlineData("game.Phas = Bidding", "Phase")] // 4 letters, one missing
+    [InlineData("me.Poimtz + 1", "Points")] // 6 letters, two changed
+    [InlineData("game.Taknn.count", "Taken")] // 5 letters, one changed
+    [InlineData("tables.Piles.Spo + 1", "Spot")] // a column
+    [InlineData("tables.Pi.Size + 1", null)] // two letters: only folding counts
+    [InlineData("game.Pha = Bidding", "Phase")] // starts like it (3 letters or more)
+    [InlineData("me.Scxxe + 1", null)] // 5 letters, two changed: not close
+    [InlineData("cuont(game.Taken)", "count")] // the engine's own function
     [InlineData("bset(2)", "best")] // the game's own function
-    [InlineData("[Phase] = Biding", "Bidding")] // a choice
-    [InlineData("[Score:Sout] + 1", "South")] // a player
+    [InlineData("game.Phase = Biding", "Bidding")] // a choice
+    [InlineData("game.Turn = Sout", "South")] // a player
     [InlineData("me.Scor + 1", "Score")] // a member
     public void Did_you_mean_offers_the_close_names_the_writing_allows(string text, string? expected)
     {
@@ -315,7 +334,7 @@ public class NameGuessTests(ITestOutputHelper output)
     [Fact]
     public void A_typo_of_an_engine_function_is_never_offered_as_a_new_function()
     {
-        var missing = One("cuont([Taken])");
+        var missing = One("cuont(game.Taken)");
 
         Assert.Equal(new CloseName(NameKinds.Function, "count", null), missing.Close.Single());
         Assert.Empty(missing.Candidates);
@@ -325,22 +344,22 @@ public class NameGuessTests(ITestOutputHelper output)
     public void Close_names_of_the_guessed_kind_come_first_and_at_most_three()
     {
         var game = Parsed();
-        game["variables"]!.AsArray().Add(JsonNode.Parse("""{"id": 7, "name": "Spots", "type": 0, "scope": 0, "initialValue": "0"}"""));
-        game["variables"]!.AsArray().Add(JsonNode.Parse("""{"id": 8, "name": "Spit", "type": 0, "scope": 0, "initialValue": "0"}"""));
-        game["variables"]!.AsArray().Add(JsonNode.Parse("""{"id": 9, "name": "Spat", "type": 0, "scope": 0, "initialValue": "0"}"""));
+        game["variables"]!.AsArray().Add(JsonNode.Parse("""{"id": 7, "name": "Spots", "type": 0, "scope": 1, "initialValue": "0"}"""));
+        game["variables"]!.AsArray().Add(JsonNode.Parse("""{"id": 8, "name": "Spit", "type": 0, "scope": 1, "initialValue": "0"}"""));
+        game["variables"]!.AsArray().Add(JsonNode.Parse("""{"id": 9, "name": "Spat", "type": 0, "scope": 1, "initialValue": "0"}"""));
 
-        var close = One("[Spt] + 1", game: game).Close;
+        var close = One("me.Spt + 1", game: game).Close;
 
         Assert.Equal(3, close.Count);
         Assert.All(close, c => Assert.Equal(NameKinds.Variable, c.Kind)); // the column Spot is close too, but not the guessed kind
     }
 
     [Theory]
-    [InlineData("[best] + 1", "best is a function: write best(...)")]
-    [InlineData("Score(2) + 1", "Score is a variable: write [Score]")]
-    [InlineData("[Piles] + 1", "Piles is a table: write [Piles.Spot]")]
-    [InlineData("[North] + 1", "North is a player: write it without [ ], or after a colon ([Score:North])")]
-    [InlineData("me.Phase + 1", "Phase belongs to the game, not to each one: write [Phase]")]
+    [InlineData("game.best + 1", "best is a function: write best(...)")]
+    [InlineData("Score(2) + 1", "Score is a variable: write me.Score (or a player's name before the dot)")]
+    [InlineData("game.Piles + 1", "Piles is a table: write tables.Piles.Spot")]
+    [InlineData("game.North + 1", "North is a player: write it on its own, or before a dot (North.Score)")]
+    [InlineData("me.Phase + 1", "Phase belongs to the game, not to each one: write game.Phase")]
     public void A_name_of_another_kind_says_how_to_write_it_and_offers_nothing_to_make(string text, string line)
     {
         var missing = One(text);
@@ -354,13 +373,13 @@ public class NameGuessTests(ITestOutputHelper output)
     [Fact]
     public void The_endpoint_answers_in_the_contracts_shape()
     {
-        var result = new NamesController().Missing(new(Parsed(), "[Bonus:me] + 1", "number", null, null));
+        var result = new NamesController().Missing(new(Parsed(), "me.Bonus + 1", "number", null, null));
         var json = JsonSerializer.SerializeToNode(((OkObjectResult)result).Value, Json)!;
         output.WriteLine(json.ToJsonString());
 
         var missing = json["missing"]![0]!;
         Assert.Equal("Bonus", missing["name"]!.GetValue<string>());
-        Assert.Equal("reference", missing["writtenAs"]!.GetValue<string>());
+        Assert.Equal("member", missing["writtenAs"]!.GetValue<string>());
         var candidate = missing["candidates"]![0]!;
         Assert.Equal("variable", candidate["kind"]!.GetValue<string>());
         Assert.Equal("a number each player has", candidate["words"]!.GetValue<string>());
@@ -488,14 +507,14 @@ public class NameGuessTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("[Bonus:me] + 1", NameKinds.Variable)]
-    [InlineData("[Stage] = Biding", NameKinds.Variable)]
-    [InlineData("[Ready]", NameKinds.Variable, "condition")]
-    [InlineData("[Pile]", NameKinds.Variable, "cards")]
-    [InlineData("[Phase] = Shooting", NameKinds.Choice)]
-    [InlineData("[Seats.Bonus] + 1", NameKinds.Column)]
-    [InlineData("bonus([Strength:Spot:me], 2) > 1", NameKinds.Function)]
-    [InlineData("[Bids.Amount] > 1", NameKinds.Table)]
+    [InlineData("me.Bonus + 1", NameKinds.Variable)]
+    [InlineData("game.Stage = Biding", NameKinds.Variable)]
+    [InlineData("game.Ready", NameKinds.Variable, "condition")]
+    [InlineData("game.Pile", NameKinds.Variable, "cards")]
+    [InlineData("game.Phase = Shooting", NameKinds.Choice)]
+    [InlineData("tables.Seats.Bonus + 1", NameKinds.Column)]
+    [InlineData("bonus(me.Strength, 2) > 1", NameKinds.Function)]
+    [InlineData("tables.Bids.Amount > 1", NameKinds.Table)]
     public void A_draft_of_each_kind_added_to_a_Library_game_passes_the_checker(string text, string kind, string? takes = null)
     {
         var game = Hearts();
@@ -534,7 +553,7 @@ public class NameGuessTests(ITestOutputHelper output)
     [Fact]
     public void The_missing_name_error_says_did_you_mean_and_where_it_is()
     {
-        var error = Checks(WithRule("[Scroe:me] > 2")).Single(c => c.Message.Contains("which is not a variable"));
+        var error = Checks(WithRule("me.Scroe > 2")).Single(c => c.Message.Contains("A player has no"));
 
         Assert.EndsWith("Did you mean Score?", error.Message);
         Assert.Equal("/rules/0/triggers/0/parameters/0/value", error.At);
@@ -544,22 +563,22 @@ public class NameGuessTests(ITestOutputHelper output)
     [Fact]
     public void An_unknown_function_and_an_unknown_choice_say_did_you_mean()
     {
-        var function = Checks(WithRule("cuont([Taken]) > 2")).Single(c => c.Message.Contains("Unknown function"));
+        var function = Checks(WithRule("cuont(game.Taken) > 2")).Single(c => c.Message.Contains("Unknown function"));
         Assert.Contains("Did you mean count?", function.Message);
         Assert.Equal("/rules/0/triggers/0/parameters/0/value", function.At);
 
-        Assert.Contains(Checks(WithRule("[Phase] = Biding")), c => c.Message.Contains("Did you mean Bidding?"));
+        Assert.Contains(Checks(WithRule("game.Phase = Biding")), c => c.Message.Contains("Did you mean Bidding?"));
     }
 
     [Fact]
     public void A_missing_name_in_a_function_points_at_its_formula()
     {
         var game = Parsed();
-        game["functions"]![0]!["formula"] = "x + [Scroe:me]";
+        game["functions"]![0]!["formula"] = "x + me.Scroe";
 
         var checks = Checks(game);
         foreach (var check in checks) output.WriteLine($"{check.Severity}: {check.Message}");
-        var error = checks.Single(c => c.Message.Contains("which is not a variable"));
+        var error = checks.Single(c => c.Message.Contains("A player has no"));
 
         Assert.Contains("Did you mean Score?", error.Message);
         Assert.Equal("/functions/0/formula", error.At);
@@ -569,7 +588,7 @@ public class NameGuessTests(ITestOutputHelper output)
 
     private static JsonObject Tagged()
     {
-        var game = WithRule("[Score:me] > 2");
+        var game = WithRule("me.Score > 2");
         game["variables"]![0]!["madeForYou"] = true;
         return game;
     }
@@ -581,10 +600,10 @@ public class NameGuessTests(ITestOutputHelper output)
 
         var warning = Assert.Single(warnings);
         Assert.Equal(CheckSeverityEnum.Warning, warning.Severity);
-        Assert.Equal("[Score] was made for you: a number each player has, first used in Rule 1 (Score). Check it is what you meant.", warning.Message);
+        Assert.Equal("Score was made for you: a number each player has, first used in Rule 1 (Score). Check it is what you meant.", warning.Message);
         Assert.Equal("/variables/0", warning.At);
         Assert.Equal(GameCheck.Approve, warning.Fix);
-        Assert.DoesNotContain(Checks(WithRule("[Score:me] > 2")), c => c.Fix != null);
+        Assert.DoesNotContain(Checks(WithRule("me.Score > 2")), c => c.Fix != null);
     }
 
     [Fact]
@@ -601,7 +620,7 @@ public class NameGuessTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("/variables/1/options/1", "Playing was made for you: a choice of Phase, not used yet. Check it is what you meant.")]
-    [InlineData("/tables/0/columns/1", "[Size] was made for you: a number column of Piles, not used yet. Check it is what you meant.")]
+    [InlineData("/tables/0/columns/1", "Size was made for you: a number column of Piles, not used yet. Check it is what you meant.")]
     [InlineData("/functions/0", "best(...) was made for you: a function of x, not used yet. Check it is what you meant.")]
     [InlineData("/tables/0", "Piles was made for you: a table with the columns Spot, Size, not used yet. Check it is what you meant.")]
     [InlineData("/manualTriggers/0", "\"Pass\" was made for you: a button, not used yet. Check it is what you meant.")]
@@ -623,11 +642,11 @@ public class NameGuessTests(ITestOutputHelper output)
     {
         var game = Tagged();
 
-        var renamed = NameChanges.Rename(game, NameKinds.Variable, "Score", "Points Won", null).Game!;
+        var renamed = NameChanges.Rename(game, NameKinds.Variable, "Score", "Points_Won", null).Game!;
         Assert.True(renamed["variables"]![0]!["madeForYou"]!.GetValue<bool>());
-        Assert.Contains("[Points Won] was made for you", Checks(renamed).Single(c => c.Fix != null).Message);
+        Assert.Contains("Points_Won was made for you", Checks(renamed).Single(c => c.Fix != null).Message);
 
-        var duplicated = NameChanges.Duplicate(game, NameKinds.Variable, "Score", "Score 2").Game!;
+        var duplicated = NameChanges.Duplicate(game, NameKinds.Variable, "Score", "Score_2").Game!;
         Assert.Null(duplicated["variables"]![1]!["madeForYou"]);
         Assert.Single(Checks(duplicated), c => c.Fix != null);
 
@@ -661,6 +680,6 @@ public class NameGuessTests(ITestOutputHelper output)
         Assert.Equal(before.Rules.Select(r => r.Path), after.Rules.Select(r => r.Path));
         // Everything but the warnings is the same
         Assert.Equal(Checks(plain).Select(c => c.Message), Checks(tagged).Where(c => c.Fix == null).Select(c => c.Message));
-        Assert.Equal(NameGuess.Missing(plain, "[Score:me]").Count, NameGuess.Missing(tagged, "[Score:me]").Count);
+        Assert.Equal(NameGuess.Missing(plain, "me.Score").Count, NameGuess.Missing(tagged, "me.Score").Count);
     }
 }

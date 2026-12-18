@@ -1,4 +1,5 @@
 import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, effect, input, inject} from '@angular/core';
+import {rowTableMark} from '../../shared/functions/row-table';
 
 import {AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {ActionComponent} from "../action/action.component";
@@ -36,6 +37,8 @@ import {NameUsesService} from '../../shared/services/name-uses.service';
   styleUrl: './rule.component.scss'
 })
 export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
+  /** v0.50: the part's "For each row of" table, for its formula fields (rowTableAt). */
+  readonly rowTableMark = rowTableMark;
   private fb = inject(FormBuilder);
   dragDropService = inject(RuleDragDropService);
   private cdr = inject(ChangeDetectorRef);
@@ -120,7 +123,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   get summary(): string {
     const labels = cellLabelsOf(this.signalr.createGameForm?.value?.grid);
     const whens = (this.triggers.value as any[])
-      .map(t => renderSentence(this.triggerDefinitions[t.id], t.parameters ?? [], labels, true))
+      .map(t => renderSentence(this.triggerDefinitions[t.id], t.parameters ?? [], labels, true, this.signalr.createGameForm?.value))
       .filter(Boolean);
     const parts = [whens.length ? 'When ' + lowerFirst(whens.join(' or ')) : 'No trigger yet'];
     const actions = this.actions.length;

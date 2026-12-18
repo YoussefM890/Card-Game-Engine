@@ -49,18 +49,18 @@ public class WorkedOutNumbersTests
         // Without teams every player is a side of their own
         var solo = Game(modules: "\"variables\"").Replace(", \"teamId\": 1", "").Replace(", \"teamId\": 2", "");
         Assert.Equal(3, new TestGame(solo).Eval("teams()").AsNumber());
-        Assert.Equal(33, new TestGame(Game("\"formula\": \"100 / teams()\"").Replace(", \"teamId\": 1", "").Replace(", \"teamId\": 2", "")).Eval("[Goal] + 0").AsNumber());
+        Assert.Equal(33, new TestGame(Game("\"formula\": \"100 / teams()\"").Replace(", \"teamId\": 1", "").Replace(", \"teamId\": 2", "")).Eval("game.Goal + 0").AsNumber());
     }
 
     [Fact]
     public void A_choice_counts_as_what_its_formula_works_out_to()
     {
         var game = new TestGame(Game());
-        Assert.Equal(33, game.Eval("[Goal] + 0").AsNumber());
-        Assert.False(game.Eval("[Level] >= [Goal] + 0").AsBool());
+        Assert.Equal(33, game.Eval("game.Goal + 0").AsNumber());
+        Assert.False(game.Eval("game.Level >= game.Goal + 0").AsBool());
         game.Set("Level", "33");
-        Assert.True(game.Eval("[Level] >= [Goal] + 0").AsBool());
-        Assert.Equal(34, new TestGame(Game("\"formula\": \"max(10, 100 / players()) + teams() - 1\"")).Eval("[Goal] + 0").AsNumber());
+        Assert.True(game.Eval("game.Level >= game.Goal + 0").AsBool());
+        Assert.Equal(34, new TestGame(Game("\"formula\": \"max(10, 100 / players()) + teams() - 1\"")).Eval("game.Goal + 0").AsNumber());
     }
 
     [Fact]
@@ -85,11 +85,11 @@ public class WorkedOutNumbersTests
     {
         Assert.Empty(Errors(Game()));
         Assert.Empty(Errors(Game("\"number\": 50")));
-        Assert.Contains(Errors(Game("\"formula\": \"[Level] * 2\"")), m => m.Contains("\"Full climb\"") && m.Contains("players()"));
+        Assert.Contains(Errors(Game("\"formula\": \"game.Level * 2\"")), m => m.Contains("\"Full climb\"") && m.Contains("players()"));
         Assert.Contains(Errors(Game("\"formula\": \"100 / (players() - 3)\"")), m => m.Contains("can't be worked out"));
         // The room says so too and plays on with the number it had
         var room = new Room("test");
-        Assert.Contains(room.LoadGame(Typed(Game("\"number\": 7, \"formula\": \"[Level] * 2\""))), p => p.Contains("Full climb"));
+        Assert.Contains(room.LoadGame(Typed(Game("\"number\": 7, \"formula\": \"game.Level * 2\""))), p => p.Contains("Full climb"));
         Assert.Equal(7, room.Variables.First(v => v.Name == "Goal").Options[1].Number);
     }
 

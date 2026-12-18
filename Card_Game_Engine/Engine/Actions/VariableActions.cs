@@ -68,8 +68,8 @@ internal static class VariableActionParams
     /// Null when nothing is given (meaning everyone).
     /// </summary>
     /// <remarks>
-    /// v0.45: a part may also be worked out: a Player or Player list variable ("[Dealer]"), a table's column
-    /// ("[Player:me]", "[Seats.Player:#2]"), any formula that gives players.
+    /// v0.45: a part may also be worked out: a Player or Player list variable ("game.Dealer"), a table's column
+    /// ("me.Player", "tables.Seats.at(1).Player"), any formula that gives players.
     /// </remarks>
     public static List<int>? PlayerIds(string? text, Room room, ActionContext context)
     {
@@ -122,7 +122,7 @@ public class SetVariableAction : IActionHandler
             {
                 Id = (int)P.Value, Key = "value", Display = "Value", Type = ParameterTypeEnum.VariableValue,
                 DependsOn = (int)P.Variable,
-                Description = "Number, yes/no, a choice name, a player or players - or a formula like [Round] + 1. " +
+                Description = "Number, yes/no, a choice name, a player or players - or a formula like game.Round + 1. " +
                               "A Cards variable takes cells (the cards lying there now) or other Cards variables; " +
                               "a Cell variable takes one cell. Empty clears them.",
             },
@@ -139,7 +139,7 @@ public class SetVariableAction : IActionHandler
         if (def.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell)
         {
             // Their value is a cells setting, as Move Cards reads it. Cards: the cards lying in those cells now, or
-            // the cards of other Cards variables ([Played], [Taken]). Cell: one cell (7, [Pile], from([Played])).
+            // the cards of other Cards variables (game.Played, game.Taken). Cell: one cell (7, game.Pile, from(game.Played)).
             // Empty clears it.
             var label = $"Set Variable: {def.Name}";
             string stored;
@@ -185,7 +185,7 @@ public class ChangeVariableAction : IActionHandler
             new()
             {
                 Id = (int)P.Value, Key = "value", Display = "Amount (default is 1)", Default = "1",
-                Description = "A number (can be negative) or a formula like [Bid] * 2",
+                Description = "A number (can be negative) or a formula like game.Bid * 2",
             },
         },
     };

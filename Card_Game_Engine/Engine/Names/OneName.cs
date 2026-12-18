@@ -18,13 +18,12 @@ namespace Card_Game_Engine.Engine.Names;
 /// shared/functions/names-rule.ts, uses the same words), so keep the two in step.
 /// </param>
 /// <param name="Scoped">
-/// A variable that can be written so it says whose it is: a card's (this.Side), a player's ([Side:me]) or a side's
-/// ([Side:Red]). Such a variable may share its name with a table column (<see cref="UnclearNames"/>); a game
-/// variable, written [Phase] and nothing else, may not.
+/// A card's (this.Side), a player's (me.Side) or a side's (Red.Side) variable. Such a variable may share its name
+/// with a table column (row.Side, tables.Seats.Side): what comes before the dot says which.
 /// </param>
 /// <param name="ByOwner">
-/// v0.49: read with an owner, [Side:me]: a player or side variable, or a column of a table found by its key. A
-/// variable and a column that are both read so would both be [Side:me], which says neither: they may not share a name.
+/// v0.49: read after a player or side, me.Side: a player or side variable, or a column of a table found by its key.
+/// A variable and a column that are both read so would both be me.Side, which says neither: they may not share a name.
 /// </param>
 public sealed record NameHolder(string Kind, string Name, string? Of, string At, string Called, bool Scoped = false, bool ByOwner = false);
 
@@ -35,19 +34,20 @@ public sealed record NameHolder(string Kind, string Name, string? Of, string At,
 public sealed record NameFree(bool Free, string? TakenBy, string? At, string? Note);
 
 /// <summary>
-/// One name, one thing (v0.49, agreed with the PO): every name written in brackets or after a dot is the name of
-/// exactly one thing in the game, ignoring case and spaces. Those are the variables of every scope (the game's,
+/// One name, one thing (v0.49, agreed with the PO): every name written after a dot is the name of exactly one thing
+/// in the game, ignoring case, spaces and _ (v0.50: Lead_Suit and LeadSuit are one name). Those are the variables of every scope (the game's,
 /// each player's, each side's, each card's), the cards' own Rank, Suit, Color and Name, tables, table columns and
 /// functions. The PO chose this over a "which one did you mean" feature, because a name that means two things
 /// confuses people and the AI alike.
 ///
 /// Three allowances, because each is read against something that already says which one:
-/// - a column may share its name with a column of another table ([Seats.Hand] and [Sides.Hand] say which table);
-/// - a column may share its name with a card, player or side variable (PO, 2026-12-17: "a same name in different
-///   scope shouldn't be an issue"): this.Side, [Side:me] and [Seats.Side] say which, and [Side] alone is refused
-///   where it is written (<see cref="UnclearNames"/>);
+/// - a column may share its name with a column of another table (tables.Seats.Hand and tables.Sides.Hand say which);
+/// - a column may share its name with a variable (PO, 2026-12-17: "a same name in different scope shouldn't be an
+///   issue"): game.Phase, this.Side, me.Side and row.Side say which (v0.50: every name has what it belongs to
+///   before its dot, so no name is ever written alone; a game variable may share one too since v0.50), except a
+///   player or side variable and a column of a table found by a player or side: both are me.Side;
 /// - a choice may repeat across Choice variables (None in two of them), and a choice, player or side word may be a
-///   variable's name too: that is only worth a warning, since a word and a [name] are written differently.
+///   variable's name too: that is only worth a warning, since a word and a name after a dot are written differently.
 ///
 /// The rule lives here once, for the checker, a rename or duplicate (<see cref="NameChanges"/>), the names a
 /// missing name is offered as (<see cref="NameGuess"/>) and the builder's "is this name free" (api/names/free).
@@ -60,11 +60,44 @@ public static class OneName
     public static readonly IReadOnlySet<string> SharedKinds = new HashSet<string>
         { NameKinds.Variable, NameKinds.Function, NameKinds.Table, NameKinds.Column };
 
-    /// <summary>A name as names are compared: lower case, without spaces ("Point Value" is "pointvalue").</summary>
-    public static string Key(string? name) => Regex.Replace(name ?? "", @"\s+", "").ToLowerInvariant();
+    /// <summary>A name as names are compared: lower case, without spaces and _ ("Point_Value" is "pointvalue").</summary>
+    public static string Key(string? name) => Regex.Replace(name ?? "", @"[\s_]+", "").ToLowerInvariant();
 
     /// <summary>Whether two names are one name (ignoring case and spaces). Empty names are never the same.</summary>
     public static bool Same(string? a, string? b) => Key(a) is { Length: > 0 } key && key == Key(b);
+
+    /// <summary>
+    /// v0.50 (PO finding 30): a player's or a side's name as a formula may write it: _ for each space, any capitals
+    /// (Player_1 is the player "Player 1"). Unlike <see cref="Same"/>, the words must be the same words.
+    /// </summary>
+    public static bool SameWords(string? a, string? b)
+    {
+        // Read for every player value while a game runs: the plain case without building any text
+        if (a == null || b == null) return false;
+        var x = a.AsSpan().Trim();
+        var y = b.AsSpan().Trim();
+        if (x.Length == 0) return false;
+        if (x.Equals(y, StringComparison.OrdinalIgnoreCase)) return true;
+        int i = 0, j = 0;
+        while (i < x.Length && j < y.Length)
+        {
+            var (c, d) = (x[i], y[j]);
+            var (gapC, gapD) = (c == '_' || char.IsWhiteSpace(c), d == '_' || char.IsWhiteSpace(d));
+            if (gapC && gapD)
+            {
+                while (i < x.Length && (x[i] == '_' || char.IsWhiteSpace(x[i]))) i++;
+                while (j < y.Length && (y[j] == '_' || char.IsWhiteSpace(y[j]))) j++;
+                continue;
+            }
+            if (gapC || gapD || char.ToLowerInvariant(c) != char.ToLowerInvariant(d)) return false;
+            i++;
+            j++;
+        }
+        return i == x.Length && j == y.Length;
+    }
+
+    /// <summary>A player's or a side's name as it is written in a formula: _ for its spaces (Player_1).</summary>
+    public static string AsWritten(string? name) => Regex.Replace((name ?? "").Trim(), @"\s+", "_");
 
     // ------------------------------------------------------------------ what has a name
 
@@ -125,7 +158,7 @@ public static class OneName
     /// <summary>
     /// v0.49: the other names the engine reads a card's own value by (CardColumns.Find): its Name, and the standard
     /// Rank, Suit and Color when the game calls them something else. Not names a maker gives, so no name clashes with
-    /// them; but a column of one of these names makes [Name] alone unclear, as the engine reads it (UnclearNames).
+    /// them.
     /// </summary>
     public static List<NameHolder> CardReadNames(CardColumns cards)
     {
@@ -164,14 +197,14 @@ public static class OneName
 
     /// <summary>
     /// Whether two things may not share a name: any two of the shared kinds, except two columns of different
-    /// tables (the table's name says which), and a column and a card, player or side variable (each is written
-    /// so it says whose it is; <see cref="UnclearNames"/> refuses [Side] alone).
+    /// tables (the table's name says which), and a column and a variable (what comes before the dot says which),
+    /// unless both are read after a player or side.
     /// </summary>
     public static bool Clash(NameHolder a, NameHolder b) =>
         SharedKinds.Contains(a.Kind) && SharedKinds.Contains(b.Kind) && Same(a.Name, b.Name) &&
         !(a.Kind == NameKinds.Column && b.Kind == NameKinds.Column && !Same(a.Of, b.Of)) &&
-        !(a.Kind == NameKinds.Column && b is { Kind: NameKinds.Variable, Scoped: true } && !(a.ByOwner && b.ByOwner)) &&
-        !(b.Kind == NameKinds.Column && a is { Kind: NameKinds.Variable, Scoped: true } && !(a.ByOwner && b.ByOwner));
+        !(a.Kind == NameKinds.Column && b.Kind == NameKinds.Variable && !(a.ByOwner && b.ByOwner)) &&
+        !(b.Kind == NameKinds.Column && a.Kind == NameKinds.Variable && !(a.ByOwner && b.ByOwner));
 
     /// <summary>Every pair of things that may not share their name: the one met first, and the one to rename.</summary>
     public static IEnumerable<(NameHolder First, NameHolder Second)> Clashes(IReadOnlyList<NameHolder> holders)
@@ -232,8 +265,11 @@ public static class OneName
             if (holders.Where(Other).FirstOrDefault(h => Clash(h, me)) is { } taken) return new(false, taken.Called, taken.At, null);
             if (kind == NameKinds.Function && Expression.BuiltInFunctions.Contains(Key(name)))
                 return new(false, $"the function {name.Trim().ToLowerInvariant()} every game has", null, null);
+            // v0.50: one word of letters, digits and _, not a word formulas use
+            if (Expression.NameProblem(name, kind == NameKinds.Column || (kind == NameKinds.Variable && scoped)) is { } problem)
+                return new(false, null, null, problem);
             var word = words.FirstOrDefault(w => Same(w.Name, name));
-            return new(true, null, null, word == null ? null : $"{name.Trim()} is also {word.Called}: written on its own the word means that, [{name.Trim()}] means this.");
+            return new(true, null, null, word == null ? null : $"{name.Trim()} is also {word.Called}: written on its own the word means that, after a dot ({Example(kind, name)}) this.");
         }
 
         var same = words.Where(Other).FirstOrDefault(w => Same(w.Name, name) && kind switch
@@ -244,10 +280,19 @@ public static class OneName
         });
         if (same != null) return new(false, same.Called, same.At, null);
         var holder = holders.FirstOrDefault(h => Same(h.Name, name));
-        return new(true, null, null, holder == null ? null : $"{name.Trim()} is also {holder.Called}: written on its own the word means this, [{name.Trim()}] means that.");
+        return new(true, null, null, holder == null ? null : $"{name.Trim()} is also {holder.Called}: written on its own the word means this, after a dot ({Example(holder.Kind, holder.Name)}) that.");
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /// <summary>How a name is written after a dot, for messages: game.Phase, tables.Seats, a function as best().</summary>
+    private static string Example(string kind, string name) => kind switch
+    {
+        NameKinds.Table => $"tables.{name.Trim()}",
+        NameKinds.Function => $"{name.Trim()}()",
+        NameKinds.Column => $"row.{name.Trim()}",
+        _ => $"game.{name.Trim()}",
+    };
 
     /// <summary>Where a card's own variable is set in the file (cardColumns.rank...; Name has no settings of its own).</summary>
     private static string CardColumnAt(VariableDefinition card) => card.Id switch

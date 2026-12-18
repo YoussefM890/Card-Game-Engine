@@ -54,9 +54,9 @@ public class PlayerActionTests
         {"id": -1, "name": "Capture", "visibleTo": [-1], "startsWith": 1,
          "picks": [{"variable": 2, "from": [1], "prompt": "Pick the card to play"},
                    {"variable": 3, "from": [2], "max": 0, "glow": false,
-                    "which": "[Rank:here] <= [Rank:Played] - total([Rank], [Took])",
-                    "prompt": "Add up to {[Rank:Played]}: {total([Rank], [Took])} so far"}],
-         "readyWhen": "total([Rank], [Took]) = [Rank:Played]"}
+                    "which": "this.Rank <= game.Played.first.Rank - total(c => c.Rank, game.Took)",
+                    "prompt": "Add up to {game.Played.first.Rank}: {total(c => c.Rank, game.Took)} so far"}],
+         "readyWhen": "total(c => c.Rank, game.Took) = game.Played.first.Rank"}
         """;
 
     private const string Throw = """
@@ -65,10 +65,10 @@ public class PlayerActionTests
 
     private const string CaptureRules = """
         {"description": "Capture", "triggers": [{"id": -1, "parameters": []}], "actions": [
-           {"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "cards([Took])"}]},
-           {"id": 2, "parameters": [{"id": 7, "value": "[Played], [Took]"}, {"id": 2, "value": "3"}]}], "rules": []},
+           {"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "cards(game.Took)"}]},
+           {"id": 2, "parameters": [{"id": 7, "value": "game.Played, game.Took"}, {"id": 2, "value": "3"}]}], "rules": []},
         {"description": "Throw", "triggers": [{"id": -2, "parameters": []}], "actions": [
-           {"id": 2, "parameters": [{"id": 1, "value": "[Played]"}, {"id": 2, "value": "2"}]}], "rules": []}
+           {"id": 2, "parameters": [{"id": 1, "value": "game.Played"}, {"id": 2, "value": "2"}]}], "rules": []}
         """;
 
     private static TestGame CaptureGame() => Game(Capture + "," + Throw, CaptureRules);
@@ -99,7 +99,7 @@ public class PlayerActionTests
         Assert.Equal(PickOutcomeEnum.Done, Click(game, Table, "4 of Spades").Outcome);
         Assert.Equal(new[] { "7 of Spades", "3 of Clubs", "4 of Spades" }.OrderBy(n => n), Names(game, Won).OrderBy(n => n));
         Assert.Equal(new[] { "5 of Diamonds", "10 of Hearts" }.OrderBy(n => n), Names(game, Table).OrderBy(n => n));
-        Assert.Equal("2", game.Shown("Taken")); // cards([Took]), read by the rule
+        Assert.Equal("2", game.Shown("Taken")); // cards(game.Took), read by the rule
         Assert.Empty(game.Room.Drafts);
     }
 
@@ -159,7 +159,7 @@ public class PlayerActionTests
             {"id": -3, "name": "Draw from them", "visibleTo": [-1], "startsWith": 2, "picks": [{"variable": 2, "from": [5]}]}
             """, """
             {"description": "Draw", "triggers": [{"id": -3, "parameters": []}], "actions": [
-               {"id": 2, "parameters": [{"id": 1, "value": "[Played]"}, {"id": 2, "value": "1"}]}], "rules": []}
+               {"id": 2, "parameters": [{"id": 1, "value": "game.Played"}, {"id": 2, "value": "1"}]}], "rules": []}
             """);
         game.Place("9 of Hearts", Other);
         game.Place("5 of Diamonds", Other);
@@ -231,18 +231,18 @@ public class PlayerActionTests
         Click(game, Table, "3 of Clubs");
         var context = new ExpressionContext(game.Room, GameSnapshot.LiveOf(game.Room), Me, picks: game.Room.Drafts[Me].Picks);
         string Eval(string formula) => Expression.Evaluate(formula, context).ToString();
-        Assert.Equal("2", Eval("cards([Played], [Took])"));
-        Assert.Equal("1", Eval("cards([Took])"));
-        Assert.Equal("7", Eval("[Rank:Played]"));
-        Assert.Equal("Clubs", Eval("[Suit:Took]"));
-        Assert.Equal("10", Eval("total([Rank], [Played], [Took])"));
-        Assert.Equal("1", Eval("from([Played])"));
-        Assert.Equal("2", Eval("from([Took])"));
-        Assert.Equal("1", Eval("suit([Played], [Took], Clubs)"));
+        Assert.Equal("2", Eval("cards(game.Played, game.Took)"));
+        Assert.Equal("1", Eval("cards(game.Took)"));
+        Assert.Equal("7", Eval("game.Played.first.Rank"));
+        Assert.Equal("Clubs", Eval("game.Took.first.Suit"));
+        Assert.Equal("10", Eval("total(c => c.Rank, game.Played, game.Took)"));
+        Assert.Equal("1", Eval("from(game.Played)"));
+        Assert.Equal("2", Eval("from(game.Took)"));
+        Assert.Equal("1", Eval("suit(game.Played, game.Took, Clubs)"));
 
         // Outside the action the picks' variables are empty again: nothing was stored in the game
-        Assert.Equal("0", game.Eval("cards([Played])").ToString());
-        Assert.Contains("holds no card", Assert.ThrowsAny<ExpressionException>(() => game.Eval("from([Played])")).Message);
+        Assert.Equal("0", game.Eval("cards(game.Played)").ToString());
+        Assert.Contains("holds no card", Assert.ThrowsAny<ExpressionException>(() => game.Eval("from(game.Played)")).Message);
     }
 
     [Fact]
@@ -253,7 +253,7 @@ public class PlayerActionTests
              "picks": [{"variable": 2, "from": [1], "min": 2, "max": 2}]}
             """, """
             {"description": "Pass", "triggers": [{"id": -1, "parameters": []}], "actions": [
-               {"id": 2, "parameters": [{"id": 1, "value": "[Played]"}, {"id": 2, "value": "5"}]}], "rules": []}
+               {"id": 2, "parameters": [{"id": 1, "value": "game.Played"}, {"id": 2, "value": "5"}]}], "rules": []}
             """);
         Click(game, Hand, "7 of Spades");
         Assert.False(PickEngine.View(game.Room, Me)!.CanConfirm);
@@ -278,8 +278,8 @@ public class PlayerActionTests
              "picks": [{"variable": 2, "from": [1]}, {"variable": 3, "from": [2]}]}
             """, """
             {"description": "Swap", "triggers": [{"id": -1, "parameters": []}], "actions": [
-               {"id": 2, "parameters": [{"id": 1, "value": "[Played]"}, {"id": 2, "value": "from([Took])"}]},
-               {"id": 2, "parameters": [{"id": 1, "value": "[Took]"}, {"id": 2, "value": "from([Played])"}]}], "rules": []}
+               {"id": 2, "parameters": [{"id": 1, "value": "game.Played"}, {"id": 2, "value": "from(game.Took)"}]},
+               {"id": 2, "parameters": [{"id": 1, "value": "game.Took"}, {"id": 2, "value": "from(game.Played)"}]}], "rules": []}
             """);
         Click(game, Hand, "7 of Spades");
         Assert.Equal(PickOutcomeEnum.Done, Click(game, Table, "5 of Diamonds").Outcome);
@@ -297,7 +297,7 @@ public class PlayerActionTests
              "picks": [{"variable": 2, "from": [1], "min": 2, "max": 0}, {"variable": 4, "from": [3, 4], "which": "cards(here) = 0"}]}
             """, """
             {"description": "Lay down", "triggers": [{"id": -1, "parameters": []}], "actions": [
-               {"id": 2, "parameters": [{"id": 1, "value": "[Played]"}, {"id": 2, "value": "[Spot]"}]}], "rules": []}
+               {"id": 2, "parameters": [{"id": 1, "value": "game.Played"}, {"id": 2, "value": "game.Spot"}]}], "rules": []}
             """);
         Click(game, Hand, "7 of Spades");
         // One card is not enough yet: the cell can't be picked before the first pick has its minimum
@@ -320,7 +320,7 @@ public class PlayerActionTests
             {"id": -1, "name": "Discard", "visibleTo": [-1], "picks": [{"variable": 2, "from": [1]}]}
             """, """
             {"description": "Discard", "triggers": [{"id": -1, "parameters": []}], "actions": [
-               {"id": 2, "parameters": [{"id": 1, "value": "[Played]"}, {"id": 2, "value": "3"}]}], "rules": []}
+               {"id": 2, "parameters": [{"id": 1, "value": "game.Played"}, {"id": 2, "value": "3"}]}], "rules": []}
             """);
         // Without the button, a click on the card is not this action's
         Assert.Equal(PickOutcomeEnum.NotMine, Click(game, Hand, "7 of Spades").Outcome);
@@ -335,10 +335,10 @@ public class PlayerActionTests
     {
         var game = Game(Capture, """
             {"description": "Capture", "triggers": [{"id": -1, "parameters": []}], "actions": [], "rules": [
-               {"description": "Two cards taken", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "cards([Took]) = 2"}]}],
+               {"description": "Two cards taken", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "cards(game.Took) = 2"}]}],
                 "actions": [{"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "5"}]}], "rules": []}]},
-            {"description": "Then the cards go", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "[Taken] = 5"}]}],
-             "actions": [{"id": 2, "parameters": [{"id": 7, "value": "[Played], [Took]"}, {"id": 2, "value": "3"}]}], "rules": []}
+            {"description": "Then the cards go", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Taken = 5"}]}],
+             "actions": [{"id": 2, "parameters": [{"id": 7, "value": "game.Played, game.Took"}, {"id": 2, "value": "3"}]}], "rules": []}
             """);
         Click(game, Hand, "7 of Spades");
         Click(game, Table, "3 of Clubs");
@@ -375,7 +375,7 @@ public class PlayerActionTests
             {"id": -1, "name": "Peek", "visibleTo": [-1], "startsWith": 1, "picks": [{"variable": 2, "from": [5]}]}
             """, """
             {"description": "Peek", "triggers": [{"id": -1, "parameters": []}], "actions": [
-               {"id": 14, "parameters": [{"id": 5, "value": "[Played]"}, {"id": 4, "value": "4"}]}], "rules": []}
+               {"id": 14, "parameters": [{"id": 5, "value": "game.Played"}, {"id": 4, "value": "4"}]}], "rules": []}
             """);
         var card = game.Room.Grid[Other].Cards.Single();
         Assert.False(game.Room.CanSee(card, game.Room.Grid[Other], Me));
@@ -403,26 +403,26 @@ public class PlayerActionTests
             , {"id": -3, "name": "Back", "visibleTo": [-1]}
             """, """
             {"description": "Throw", "triggers": [{"id": -2, "parameters": []}], "actions": [
-               {"id": 6, "parameters": [{"id": 12, "value": "5"}, {"id": 9, "value": "[Played]"}]},
-               {"id": 6, "parameters": [{"id": 12, "value": "4"}, {"id": 9, "value": "from([Played])"}]},
-               {"id": 2, "parameters": [{"id": 1, "value": "[Played]"}, {"id": 2, "value": "2"}]}], "rules": []},
+               {"id": 6, "parameters": [{"id": 12, "value": "5"}, {"id": 9, "value": "game.Played"}]},
+               {"id": 6, "parameters": [{"id": 12, "value": "4"}, {"id": 9, "value": "from(game.Played)"}]},
+               {"id": 2, "parameters": [{"id": 1, "value": "game.Played"}, {"id": 2, "value": "2"}]}], "rules": []},
             {"description": "Back", "triggers": [{"id": -3, "parameters": []}], "actions": [
-               {"id": 2, "parameters": [{"id": 1, "value": "[Kept]"}, {"id": 2, "value": "[Spot]"}]},
+               {"id": 2, "parameters": [{"id": 1, "value": "game.Kept"}, {"id": 2, "value": "game.Spot"}]},
                {"id": 6, "parameters": [{"id": 12, "value": "5"}, {"id": 9, "value": ""}]}], "rules": []}
             """);
         var done = Click(game, Hand, "7 of Spades", doubleClick: true);
         Assert.Equal(PickOutcomeEnum.Done, done.Outcome);
         Assert.Contains("7 of Spades", Names(game, Table));
         // The pick is gone with its action; the rule's own variable still names the card, wherever it lies
-        Assert.Equal("0", game.Eval("cards([Played])").ToString());
-        Assert.Equal("1", game.Eval("cards([Kept])").ToString());
-        Assert.Equal("7", game.Eval("[Rank:Kept]").ToString());
-        Assert.Equal("1", game.Eval("[Spot]").ToString());
+        Assert.Equal("0", game.Eval("cards(game.Played)").ToString());
+        Assert.Equal("1", game.Eval("cards(game.Kept)").ToString());
+        Assert.Equal("7", game.Eval("game.Kept.first.Rank").ToString());
+        Assert.Equal("1", game.Eval("game.Spot").ToString());
         Assert.Equal("1 card", game.Shown("Kept")); // players read how many, never which
 
         game.Room.RuleService.FireTriggerIfFound(-3, User);
         Assert.Contains("7 of Spades", Names(game, Hand));
-        Assert.Equal("0", game.Eval("cards([Kept])").ToString());
+        Assert.Equal("0", game.Eval("cards(game.Kept)").ToString());
     }
 
     [Fact]
@@ -435,8 +435,8 @@ public class PlayerActionTests
                {"id": 6, "parameters": [{"id": 12, "value": "5"}, {"id": 9, "value": "2"}]}], "rules": []}
             """);
         game.Room.RuleService.FireTriggerIfFound(-1, User);
-        Assert.Equal(game.Room.Grid[Table].Cards.Count.ToString(), game.Eval("cards([Kept])").ToString());
-        Assert.Equal("2", game.Eval("from([Kept])").ToString());
+        Assert.Equal(game.Room.Grid[Table].Cards.Count.ToString(), game.Eval("cards(game.Kept)").ToString());
+        Assert.Equal("2", game.Eval("from(game.Kept)").ToString());
     }
 
     [Fact]
@@ -447,7 +447,7 @@ public class PlayerActionTests
              "picks": [{"variable": 2, "from": [1], "max": 0}]}
             """, """
             {"description": "Gather", "triggers": [{"id": -1, "parameters": []}], "actions": [
-               {"id": 2, "parameters": [{"id": 1, "value": "[Played]"}, {"id": 2, "value": "3"}]}], "rules": []}
+               {"id": 2, "parameters": [{"id": 1, "value": "game.Played"}, {"id": 2, "value": "3"}]}], "rules": []}
             """);
         // No Ready when and no limit: it never ends by itself, not even when nothing more can be picked
         foreach (var card in Names(game, Hand))
@@ -463,7 +463,7 @@ public class PlayerActionTests
             {"id": -1, "name": "Show", "visibleTo": [-1]}
             """, """
             {"description": "Show", "triggers": [{"id": -1, "parameters": []}], "actions": [
-               {"id": 14, "parameters": [{"id": 5, "value": "0"}, {"id": 23, "value": "[Rank:here] = 9"}]}], "rules": []}
+               {"id": 14, "parameters": [{"id": 5, "value": "0"}, {"id": 23, "value": "this.Rank = 9"}]}], "rules": []}
             """);
         game.Room.RuleService.FireTriggerIfFound(-1, User);
         var deck = game.Room.Grid[Deck];

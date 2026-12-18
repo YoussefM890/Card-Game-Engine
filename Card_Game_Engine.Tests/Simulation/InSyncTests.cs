@@ -193,7 +193,7 @@ public class InSyncTests
         Assert.Equal(PickOutcomeEnum.Done, DoubleClick(game, South, "10").Outcome);
         Assert.Equal("10", game.Room.Grid[Pile].Cards[0].Name);
         Assert.Equal("Play", game.Shown("Phase")); // checked like any card played: no mistake
-        Assert.Equal("South", game.Shown("Last Player")); // who played it, for a Wave
+        Assert.Equal("South", game.Shown("Last_Player")); // who played it, for a Wave
         DoubleClick(game, South, "20"); // now the next card, but North still holds 15
         Assert.Equal("2", game.Shown("Lives"));
         Assert.Equal(new[] { "15" }, game.Room.Grid[Out].Cards.Select(c => c.Name));
@@ -238,7 +238,7 @@ public class InSyncTests
 
         game.Room.RuleService.FireTriggerIfFound(LowTide, User(South));
         Assert.Equal("0", game.Shown("Shells"));
-        Assert.Equal("Yes", game.Shown("Low Tide"));
+        Assert.Equal("Yes", game.Shown("Low_Tide"));
 
         Play(game, North); // 39
         Play(game, South); // 40: the next number, by the other player

@@ -19,7 +19,7 @@ public class ButtonBotsPressTests
               "variables": [{"id": 1, "name": "Open", "type": 1, "scope": 0, "initialValue": "OPEN"}],
               "startingDeck": [DECK],
               "manualTriggers": [
-                {"id": -1, "name": "Play", "visibleTo": [-1], "availableWhen": "[Open] = Yes"},
+                {"id": -1, "name": "Play", "visibleTo": [-1], "availableWhen": "game.Open = Yes"},
                 {"id": -2, "name": "Draw", "visibleTo": [-1], "botsPress": 1}],
               "rules": []
             }

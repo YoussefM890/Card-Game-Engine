@@ -10,7 +10,7 @@ namespace Card_Game_Engine.Tests.Expressions;
 public class AddsTests
 {
     // Cell 0: the table (any card may be taken); 1: where taken cards go; 2: the deck.
-    private static TestGame NewGame(string take = "adds([Rank], 6, 0)")
+    private static TestGame NewGame(string take = "adds(c => c.Rank, 6, 0)")
     {
         var game = new TestGame($$$"""
             {
@@ -41,15 +41,15 @@ public class AddsTests
     [InlineData(8, false)]
     [InlineData(0, false)]  // no cards add up to nothing
     public void Some_cards_add_up_to_the_number_or_none_do(int number, bool expected) =>
-        Assert.Equal(expected, NewGame().Eval($"adds([Rank], {number}, 0)").AsBool());
+        Assert.Equal(expected, NewGame().Eval($"adds(c => c.Rank, {number}, 0)").AsBool());
 
     [Fact]
     public void Several_cells_count_together()
     {
         var game = NewGame();
         game.Place("King of Spades", 1);
-        Assert.True(game.Eval("adds([Rank], 17, 0, 1)").AsBool());
-        Assert.False(game.Eval("adds([Rank], 17, 0)").AsBool());
+        Assert.True(game.Eval("adds(c => c.Rank, 17, 0, 1)").AsBool());
+        Assert.False(game.Eval("adds(c => c.Rank, 17, 0)").AsBool());
     }
 
     [Fact]
@@ -57,8 +57,8 @@ public class AddsTests
     {
         // Counting the 4 as 10: 10 + 2 = 12, and nothing makes 6 any more
         var game = NewGame();
-        Assert.True(game.Eval("adds([Rank] + 6 * ([Rank] = 4), 12, 0)").AsBool());
-        Assert.False(game.Eval("adds([Rank] + 6 * ([Rank] = 4), 6, 0)").AsBool());
+        Assert.True(game.Eval("adds(c => c.Rank + 6 * (c.Rank = 4), 12, 0)").AsBool());
+        Assert.False(game.Eval("adds(c => c.Rank + 6 * (c.Rank = 4), 6, 0)").AsBool());
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class AddsTests
     public void The_card_taken_is_not_used_twice()
     {
         // What is left to reach after taking a card: 5 - 4 = 1 is the Ace, 5 - 2 = 3 is nothing, 5 - 1 = 4 is the 4
-        var game = NewGame("adds([Rank], 5, 0)");
+        var game = NewGame("adds(c => c.Rank, 5, 0)");
         var table = MovePermissionEngine.LegalMoves(game.Room, -1).Single(m => m.From == 0);
         var names = game.Room.Grid[0].Cards.Where(c => table.CardIds!.Contains(c.Id)).Select(c => c.Name).OrderBy(n => n);
         Assert.Equal(new[] { "4 of Hearts", "Ace of Hearts" }, names);
@@ -83,6 +83,6 @@ public class AddsTests
 
     [Fact]
     public void Too_few_arguments_explain_themselves() =>
-        Assert.Contains("adds(value, number, cell", Assert.Throws<ExpressionException>(
-            () => NewGame().Eval("adds([Rank], 6)")).Message);
+        Assert.Contains("adds(c => ..., number, cell", Assert.Throws<ExpressionException>(
+            () => NewGame().Eval("adds(c => c.Rank, 6)")).Message);
 }

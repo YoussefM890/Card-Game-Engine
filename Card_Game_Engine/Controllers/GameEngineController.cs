@@ -181,23 +181,6 @@ public class GameEngineController : Hub
         var room = _roomsService.GetRoomByUserId(Me);
         if (room == null) return null; // as before: the play screen finds no room
 
-        // v0.49: a name a variable and a column share, written without saying whose ([Side]): the game can't be
-        // played as written, so the table keeps the game it had (the builder's Checks say where)
-        // The game itself and each way to play (a way to play may add a name a column has)
-        IEnumerable<(string? Way, Engine.Names.UnclearUse Use)> unclearIn = Engine.Names.UnclearNames.In(createGame).Select(u => ((string?)null, u))
-            .Concat((createGame.Variants ?? new()).SelectMany(v =>
-                Engine.Variants.VariantGames.Of(createGame, v.Id).Game is { } played && !ReferenceEquals(played, createGame)
-                    ? Engine.Names.UnclearNames.In(played).Select(u => ((string?)v.Name, u))
-                    : Enumerable.Empty<(string?, Engine.Names.UnclearUse)>()));
-        var found = unclearIn.FirstOrDefault();
-        if (found.Use is { } unclear)
-        {
-            var refused = $"The game wasn't sent to the table. {(found.Way != null ? $"In the way to play {found.Way}: " : "")}" +
-                          $"{unclear.Where}: {Engine.Names.UnclearNames.Message(unclear)} (Checks lists every place.)";
-            await Clients.Caller.SendAsync("ReceiveAlert", new Alert(refused, AlertTypeEnum.Error));
-            return refused;
-        }
-
         var cardValueProblems = new List<string>();
         await room.Gate.WaitAsync();
         try

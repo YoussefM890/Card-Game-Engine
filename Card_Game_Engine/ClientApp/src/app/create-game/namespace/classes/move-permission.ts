@@ -21,7 +21,7 @@ export enum MoveVisibilityEnum {
   MoversTeam = 5,
 }
 
-/** One line: "Deny Player 2 taking from cells 3, 4 when [Round] < 2". The lowest matching line wins. */
+/** One line: "Deny Player 2 taking from cells 3, 4 when game.Round < 2". The lowest matching line wins. */
 export interface MovePermission {
   effect: PermissionEffectEnum;
   /** Empty (with no teams) = every player. */
@@ -73,7 +73,7 @@ export const moveVisibilityOptions = [
 export function normalizePermissions(data: any): MovePermissionSettings {
   if (!data || typeof data !== 'object') return emptyPermissions();
   const list = (value: any) => Array.isArray(value) ? value.map(Number).filter(n => !isNaN(n)) : [];
-  // Who and which cells may also be text such as "[Player]" or "[Hand]": kept as written, in place
+  // Who and which cells may also be text such as "me.Hand" or "me.Hand": kept as written, in place
   const mixed = (value: any) => Array.isArray(value)
     ? value.map((v: any) => typeof v === 'string' && v.trim() && isNaN(Number(v)) ? v : Number(v))
       .filter((v: any) => typeof v === 'string' || !isNaN(v)) : [];
@@ -94,7 +94,7 @@ export function normalizePermissions(data: any): MovePermissionSettings {
   };
 }
 
-/** The line as a sentence, for the builder: "Deny Alice taking from cells 3, 4 when [Round] < 2". */
+/** The line as a sentence, for the builder: "Deny Alice taking from cells 3, 4 when game.Round < 2". */
 export function describePermission(entry: MovePermission, playerName: (id: number | string) => string,
                                     teamName: (id: number | string) => string, cellName: (id: number | string) => string): string {
   const effect = entry.effect === PermissionEffectEnum.Allow ? 'Allow' : 'Deny';

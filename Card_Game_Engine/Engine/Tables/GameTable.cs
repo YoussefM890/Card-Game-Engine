@@ -39,7 +39,7 @@ public class TableColumn
 
     /// <summary>
     /// A formula column: every row's value, unless the row gives its own. It may name the row's other columns
-    /// ([Hand]) and anything a formula can read. Worked out each time it is read, never stored.
+    /// (row.Hand) and anything a formula can read. Worked out each time it is read, never stored.
     /// </summary>
     public string? Formula { get; set; }
 
@@ -101,8 +101,8 @@ public class TableRow
 /// A table of the game's own (v0.45): rows that tie things together (a player, their hand, their spot; a suit and
 /// its pile; a bid and its points). Rules never change a table: what changes is the variable a cell points at.
 /// The engine already has three tables of this kind (the players, the teams and the cards, whose columns are the
-/// per-player, per-team and card variables), and a table reads the same way in formulas: [Hand:me],
-/// [Hand:South], max([Power]). See <see cref="GameTables"/> for reading and <see cref="TableOpening"/> for
+/// per-player, per-team and card variables), and a table reads the same way in formulas: me.Hand,
+/// South.Hand, max(tables.Seats.Power). See <see cref="GameTables"/> for reading and <see cref="TableOpening"/> for
 /// "for each row".
 /// </summary>
 public class GameTable
@@ -119,7 +119,7 @@ public class GameTable
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool MadeForYou { get; set; }
 
-    /// <summary>Optional: the column a row is found by ([Hand:me] finds the row whose key is me).</summary>
+    /// <summary>Optional: the column a row is found by (me.Hand finds the row whose key is me).</summary>
     public string? Key { get; set; }
 
     public List<TableColumn> Columns { get; set; } = new();
@@ -137,7 +137,7 @@ public class GameTable
 }
 
 /// <summary>
-/// A list of cells, players or teams in a game file that may also name a table's column: [43, "[Hand]"]. The
+/// A list of cells, players or teams in a game file that may also be a formula: [43, "me.Hand"]. The
 /// numbers are the list itself, so everything that reads the list as numbers still does; what is written as text
 /// is kept beside them until "for each row" puts the row's values in (<see cref="TableOpening"/>).
 /// </summary>
@@ -152,7 +152,7 @@ public class RefList : List<int>
     {
     }
 
-    /// <summary>The parts written as text that are not numbers ("[Hand]").</summary>
+    /// <summary>The parts written as text that are not numbers ("me.Hand").</summary>
     public List<string> Texts { get; } = new();
 }
 
@@ -164,7 +164,7 @@ public class RefListConverter : JsonConverter<RefList>
         if (reader.TokenType == JsonTokenType.Null) return list;
         if (reader.TokenType != JsonTokenType.StartArray)
         {
-            Add(list, ref reader); // one value written without a list: "cells": "[Hand]" or "cells": 43
+            Add(list, ref reader); // one value written without a list: "cells": "me.Hand" or "cells": 43
             return list;
         }
 

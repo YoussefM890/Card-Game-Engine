@@ -10,10 +10,7 @@ public sealed class FormulaCells
     /// <summary>The game's multi-word names (<see cref="Expression.MultiWordNames"/>).</summary>
     public IReadOnlyList<string>? Names { get; init; }
 
-    /// <summary>Whether [Name:12] reads a card at cell 12 (false: the name is a game, player or team variable).</summary>
-    public required Func<string, bool> ReadsACard { get; init; }
-
-    /// <summary>Whether [Name] is a Cell variable, so [Name] = 12 names cell 12.</summary>
+    /// <summary>Whether game.Name is a Cell variable, so game.Name = 12 names cell 12.</summary>
     public required Func<string, bool> HoldsACell { get; init; }
 
     /// <summary>The cell's new number.</summary>
@@ -23,9 +20,9 @@ public sealed class FormulaCells
 public static partial class Expression
 {
     /// <summary>
-    /// The formula with every cell it names by number given its new number: [Rank:16], the cells of cards(),
-    /// total(), adds(), rank(), suit() and from(), and a cell compared with a number (here = 12, [Spot] = 12).
-    /// Everything else stays as written, spaces included. A cell that is worked out (10 + [Seat]) or compared
+    /// The formula with every cell it names by number given its new number: cell(16), the cells of cards(),
+    /// total(), adds(), rank(), suit() and from(), and a cell compared with a number (here = 12, game.Spot = 12).
+    /// Everything else stays as written, spaces included. A cell that is worked out (10 + game.Seat) or compared
     /// by order (here &lt; 12) can't be given a new number: <paramref name="unsure"/> gets a line about each.
     /// Throws ExpressionException when the text is not a formula.
     /// </summary>
@@ -79,22 +76,14 @@ public static partial class Expression
                     return;
                 }
 
-                // A Cards or Cell variable, "here", from(...) and a player's or a Cards variable's own number name
-                // no cell by number; anything else works a cell out
-                if (node is not (Reference or Here or Call { Name: "from" } or Arithmetic { IsNegativeNumber: true }))
+                // A Cards or Cell variable, "here", from(...), a column (me.Spot) and a player's or a Cards
+                // variable's own number name no cell by number; anything else works a cell out
+                if (node is not (Reference or Member or Here or Call { Name: "from" } or Arithmetic { IsNegativeNumber: true }))
                     unsure.Add($"\"{text}\" works a cell number out, so it could not be given its new number");
             }
 
             switch (node)
             {
-                case Reference { Source: { } token, Owner: { } owner } reference
-                    when int.TryParse(owner, NumberStyles.None, CultureInfo.InvariantCulture, out var at) &&
-                         game.ReadsACard(reference.Name):
-                    var written = quoted[token.Start..token.End];
-                    var moved = Regex.Replace(written, @":(\s*)\d+(\s*)\]$",
-                        m => $":{m.Groups[1].Value}{game.NewNumber(at).ToString(CultureInfo.InvariantCulture)}{m.Groups[2].Value}]");
-                    edits.Add((token.Start, token.End, moved));
-                    break;
                 case Call call:
                     for (var i = 0; i < call.Parts.Count; i++) Visit(call.Parts[i], call.TakesCellAt(i));
                     break;

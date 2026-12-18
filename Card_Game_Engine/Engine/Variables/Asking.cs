@@ -69,7 +69,7 @@ public static class Asking
 
         return new AskField
         {
-            VariableId = def.Id, Name = def.Name, Kind = kind, Choices = choices,
+            VariableId = def.Id, Name = def.Shown, Kind = kind, Choices = choices,
             Min = kind == "number" ? def.Min : null, Max = kind == "number" ? def.Max : null, Value = value,
         };
     }
@@ -82,9 +82,9 @@ public static class Asking
     public static string Check(VariableDefinition def, string? text, IReadOnlyList<Player> players,
         bool allowRandomSeat = false)
     {
-        if (!CanAsk(def)) throw new ArgumentException($"{def.Name} can't be chosen by players.");
+        if (!CanAsk(def)) throw new ArgumentException($"{def.Shown} can't be chosen by players.");
         var input = (text ?? "").Trim();
-        if (input.Length == 0) throw new ArgumentException($"Choose a value for {def.Name}.");
+        if (input.Length == 0) throw new ArgumentException($"Choose a value for {def.Shown}.");
         if (def.Type == VariableTypeEnum.Player && allowRandomSeat &&
             string.Equals(input, RandomSeat, StringComparison.OrdinalIgnoreCase))
             return RandomSeat;
@@ -96,9 +96,9 @@ public static class Asking
         if (def.Choices is { Count: > 0 } list)
             return list.Contains(n)
                 ? value
-                : throw new ArgumentException($"{def.Name} can be {string.Join(", ", list)}, not {n}.");
-        if (def.Min is { } min && n < min) throw new ArgumentException($"{def.Name} can't be less than {min}.");
-        if (def.Max is { } max && n > max) throw new ArgumentException($"{def.Name} can't be more than {max}.");
+                : throw new ArgumentException($"{def.Shown} can be {string.Join(", ", list)}, not {n}.");
+        if (def.Min is { } min && n < min) throw new ArgumentException($"{def.Shown} can't be less than {min}.");
+        if (def.Max is { } max && n > max) throw new ArgumentException($"{def.Shown} can't be more than {max}.");
         return value;
     }
 

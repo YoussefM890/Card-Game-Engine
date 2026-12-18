@@ -24,6 +24,8 @@ public class VariableTrigger : ITriggerHandler
     public TriggerDefinition Definition { get; } = new()
     {
         Id = (int)TriggerEnum.Variable, Key = "variable", Display = "Variable",
+        // v0.50: reads like "Turn is Player 1" (the value is shown by name in the builder, not as its id)
+        Sentence = "{variable}[ of {player}][ of team {team}][ is {equalTo}][ is not {notEqualTo}][ is less than {lessThan}][ is more than {greaterThan}]",
         Description = "Matches when a variable meets a comparison (=, <>, <, >).",
         Module = Modules.Variables,
         Parameters = new()
@@ -75,7 +77,7 @@ public class VariableTrigger : ITriggerHandler
             return false;
         }
 
-        // Comparison values may be formulas (e.g. [Bid:me] or max([Score])), worked out per owner.
+        // Comparison values may be formulas (e.g. me.Bid or max(game.players.Score)), worked out per owner.
         var comparisons = new List<(P Op, string Raw)>();
         foreach (var op in new[] { P.EqualTo, P.NotEqualTo, P.LessThan, P.GreaterThan })
         {

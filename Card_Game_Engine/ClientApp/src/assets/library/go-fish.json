@@ -45,7 +45,7 @@
             },
             {
               "id": 24,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             }
           ]
         },
@@ -94,7 +94,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Asking and [Turn] = Seat 1"
+                  "value": "game.Phase = Asking and game.Turn = Seat 1"
                 }
               ]
             }
@@ -109,7 +109,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Rank:0]"
+                  "value": "cell(0).top.Rank"
                 }
               ]
             },
@@ -148,7 +148,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "rank(0, [Asked For])"
+                  "value": "rank(0, game.Asked_For)"
                 }
               ]
             },
@@ -157,7 +157,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 1 asks Seat 2 for {[Asked For]}s"
+                  "value": "Seat 1 asks Seat 2 for {game.Asked_For}s"
                 }
               ]
             },
@@ -178,7 +178,7 @@
                 },
                 {
                   "id": 23,
-                  "value": "[Rank:here] = [Asked For]"
+                  "value": "this.Rank = game.Asked_For"
                 }
               ]
             },
@@ -229,7 +229,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Asking and [Turn] = Seat 1"
+                  "value": "game.Phase = Asking and game.Turn = Seat 1"
                 }
               ]
             }
@@ -244,7 +244,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Rank:6]"
+                  "value": "cell(6).top.Rank"
                 }
               ]
             },
@@ -283,7 +283,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "rank(6, [Asked For])"
+                  "value": "rank(6, game.Asked_For)"
                 }
               ]
             },
@@ -292,7 +292,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 1 asks Seat 3 for {[Asked For]}s"
+                  "value": "Seat 1 asks Seat 3 for {game.Asked_For}s"
                 }
               ]
             },
@@ -313,7 +313,7 @@
                 },
                 {
                   "id": 23,
-                  "value": "[Rank:here] = [Asked For]"
+                  "value": "this.Rank = game.Asked_For"
                 }
               ]
             },
@@ -364,7 +364,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Asking and [Turn] = Seat 2"
+                  "value": "game.Phase = Asking and game.Turn = Seat 2"
                 }
               ]
             }
@@ -379,7 +379,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Rank:36]"
+                  "value": "cell(36).top.Rank"
                 }
               ]
             },
@@ -418,7 +418,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "rank(36, [Asked For])"
+                  "value": "rank(36, game.Asked_For)"
                 }
               ]
             },
@@ -427,7 +427,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 2 asks Seat 1 for {[Asked For]}s"
+                  "value": "Seat 2 asks Seat 1 for {game.Asked_For}s"
                 }
               ]
             },
@@ -448,7 +448,7 @@
                 },
                 {
                   "id": 23,
-                  "value": "[Rank:here] = [Asked For]"
+                  "value": "this.Rank = game.Asked_For"
                 }
               ]
             },
@@ -499,7 +499,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Asking and [Turn] = Seat 2"
+                  "value": "game.Phase = Asking and game.Turn = Seat 2"
                 }
               ]
             }
@@ -514,7 +514,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Rank:6]"
+                  "value": "cell(6).top.Rank"
                 }
               ]
             },
@@ -553,7 +553,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "rank(6, [Asked For])"
+                  "value": "rank(6, game.Asked_For)"
                 }
               ]
             },
@@ -562,7 +562,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 2 asks Seat 3 for {[Asked For]}s"
+                  "value": "Seat 2 asks Seat 3 for {game.Asked_For}s"
                 }
               ]
             },
@@ -583,7 +583,7 @@
                 },
                 {
                   "id": 23,
-                  "value": "[Rank:here] = [Asked For]"
+                  "value": "this.Rank = game.Asked_For"
                 }
               ]
             },
@@ -634,7 +634,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Asking and [Turn] = Seat 3"
+                  "value": "game.Phase = Asking and game.Turn = Seat 3"
                 }
               ]
             }
@@ -649,7 +649,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Rank:36]"
+                  "value": "cell(36).top.Rank"
                 }
               ]
             },
@@ -688,7 +688,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "rank(36, [Asked For])"
+                  "value": "rank(36, game.Asked_For)"
                 }
               ]
             },
@@ -697,7 +697,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 3 asks Seat 1 for {[Asked For]}s"
+                  "value": "Seat 3 asks Seat 1 for {game.Asked_For}s"
                 }
               ]
             },
@@ -718,7 +718,7 @@
                 },
                 {
                   "id": 23,
-                  "value": "[Rank:here] = [Asked For]"
+                  "value": "this.Rank = game.Asked_For"
                 }
               ]
             },
@@ -769,7 +769,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Asking and [Turn] = Seat 3"
+                  "value": "game.Phase = Asking and game.Turn = Seat 3"
                 }
               ]
             }
@@ -784,7 +784,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Rank:0]"
+                  "value": "cell(0).top.Rank"
                 }
               ]
             },
@@ -823,7 +823,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "rank(0, [Asked For])"
+                  "value": "rank(0, game.Asked_For)"
                 }
               ]
             },
@@ -832,7 +832,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 3 asks Seat 2 for {[Asked For]}s"
+                  "value": "Seat 3 asks Seat 2 for {game.Asked_For}s"
                 }
               ]
             },
@@ -853,7 +853,7 @@
                 },
                 {
                   "id": 23,
-                  "value": "[Rank:here] = [Asked For]"
+                  "value": "this.Rank = game.Asked_For"
                 }
               ]
             },
@@ -884,7 +884,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Answering and [Given] > 0"
+              "value": "game.Phase = Answering and game.Given > 0"
             }
           ]
         }
@@ -895,7 +895,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{[Asked]} hands over {[Given]}. {[Turn]} asks again."
+              "value": "{game.Asked} hands over {game.Given}. {game.Turn} asks again."
             }
           ]
         },
@@ -924,7 +924,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Answering and [Given] = 0"
+              "value": "game.Phase = Answering and game.Given = 0"
             }
           ]
         }
@@ -943,7 +943,7 @@
             },
             {
               "id": 30,
-              "value": "[Asked]"
+              "value": "game.Asked"
             }
           ]
         },
@@ -988,7 +988,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Fishing and [Turn] = Seat 1 and [Rank:36] = [Asked For]"
+                  "value": "game.Phase = Fishing and game.Turn = Seat 1 and cell(36).top.Rank = game.Asked_For"
                 }
               ]
             }
@@ -999,7 +999,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 1 fished a {[Asked For]}! Another turn."
+                  "value": "Seat 1 fished a {game.Asked_For}! Another turn."
                 }
               ]
             },
@@ -1028,7 +1028,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Fishing and [Turn] = Seat 2 and [Rank:0] = [Asked For]"
+                  "value": "game.Phase = Fishing and game.Turn = Seat 2 and cell(0).top.Rank = game.Asked_For"
                 }
               ]
             }
@@ -1039,7 +1039,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 2 fished a {[Asked For]}! Another turn."
+                  "value": "Seat 2 fished a {game.Asked_For}! Another turn."
                 }
               ]
             },
@@ -1068,7 +1068,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Fishing and [Turn] = Seat 3 and [Rank:6] = [Asked For]"
+                  "value": "game.Phase = Fishing and game.Turn = Seat 3 and cell(6).top.Rank = game.Asked_For"
                 }
               ]
             }
@@ -1079,7 +1079,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 3 fished a {[Asked For]}! Another turn."
+                  "value": "Seat 3 fished a {game.Asked_For}! Another turn."
                 }
               ]
             },
@@ -1108,7 +1108,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Fishing and [Turn] = Seat 1 and [Rank:36] <> [Asked For]"
+                  "value": "game.Phase = Fishing and game.Turn = Seat 1 and cell(36).top.Rank <> game.Asked_For"
                 }
               ]
             }
@@ -1148,7 +1148,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Fishing and [Turn] = Seat 2 and [Rank:0] <> [Asked For]"
+                  "value": "game.Phase = Fishing and game.Turn = Seat 2 and cell(0).top.Rank <> game.Asked_For"
                 }
               ]
             }
@@ -1188,7 +1188,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Fishing and [Turn] = Seat 3 and [Rank:6] <> [Asked For]"
+                  "value": "game.Phase = Fishing and game.Turn = Seat 3 and cell(6).top.Rank <> game.Asked_For"
                 }
               ]
             }
@@ -1230,7 +1230,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Fishing and cards(9) = 0"
+              "value": "game.Phase = Fishing and cards(9) = 0"
             }
           ]
         }
@@ -1270,7 +1270,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Asking and [Turn] = Seat 1 and cards(36) = 0 and cards(9) > 0"
+              "value": "game.Phase = Asking and game.Turn = Seat 1 and cards(36) = 0 and cards(9) > 0"
             }
           ]
         }
@@ -1301,7 +1301,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Asking and [Turn] = Seat 1 and cards(36) = 0 and cards(9) = 0 and cards(30, 8, 12) < 52"
+              "value": "game.Phase = Asking and game.Turn = Seat 1 and cards(36) = 0 and cards(9) = 0 and cards(30, 8, 12) < 52"
             }
           ]
         }
@@ -1355,7 +1355,7 @@
             },
             {
               "id": 23,
-              "value": "rank(36, [Rank:here]) = 4"
+              "value": "rank(36, this.Rank) = 4"
             }
           ]
         },
@@ -1388,7 +1388,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Asking and [Turn] = Seat 2 and cards(0) = 0 and cards(9) > 0"
+              "value": "game.Phase = Asking and game.Turn = Seat 2 and cards(0) = 0 and cards(9) > 0"
             }
           ]
         }
@@ -1419,7 +1419,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Asking and [Turn] = Seat 2 and cards(0) = 0 and cards(9) = 0 and cards(30, 8, 12) < 52"
+              "value": "game.Phase = Asking and game.Turn = Seat 2 and cards(0) = 0 and cards(9) = 0 and cards(30, 8, 12) < 52"
             }
           ]
         }
@@ -1473,7 +1473,7 @@
             },
             {
               "id": 23,
-              "value": "rank(0, [Rank:here]) = 4"
+              "value": "rank(0, this.Rank) = 4"
             }
           ]
         },
@@ -1506,7 +1506,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Asking and [Turn] = Seat 3 and cards(6) = 0 and cards(9) > 0"
+              "value": "game.Phase = Asking and game.Turn = Seat 3 and cards(6) = 0 and cards(9) > 0"
             }
           ]
         }
@@ -1537,7 +1537,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Asking and [Turn] = Seat 3 and cards(6) = 0 and cards(9) = 0 and cards(30, 8, 12) < 52"
+              "value": "game.Phase = Asking and game.Turn = Seat 3 and cards(6) = 0 and cards(9) = 0 and cards(30, 8, 12) < 52"
             }
           ]
         }
@@ -1591,7 +1591,7 @@
             },
             {
               "id": 23,
-              "value": "rank(6, [Rank:here]) = 4"
+              "value": "rank(6, this.Rank) = 4"
             }
           ]
         },
@@ -1624,7 +1624,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(30, 8, 12) = 52 and [Phase] <> Over and cards(30) > cards(8) and cards(30) > cards(12)"
+              "value": "cards(30, 8, 12) = 52 and game.Phase <> Over and cards(30) > cards(8) and cards(30) > cards(12)"
             }
           ]
         }
@@ -1652,7 +1652,7 @@
             },
             {
               "id": 9,
-              "value": "Seat 1 has the most books: {[Books:Seat 1]}."
+              "value": "Seat 1 has the most books: {Seat 1.Books}."
             }
           ]
         }
@@ -1668,7 +1668,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(30, 8, 12) = 52 and [Phase] <> Over and cards(8) > cards(30) and cards(8) > cards(12)"
+              "value": "cards(30, 8, 12) = 52 and game.Phase <> Over and cards(8) > cards(30) and cards(8) > cards(12)"
             }
           ]
         }
@@ -1696,7 +1696,7 @@
             },
             {
               "id": 9,
-              "value": "Seat 2 has the most books: {[Books:Seat 2]}."
+              "value": "Seat 2 has the most books: {Seat 2.Books}."
             }
           ]
         }
@@ -1712,7 +1712,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(30, 8, 12) = 52 and [Phase] <> Over and cards(12) > cards(30) and cards(12) > cards(8)"
+              "value": "cards(30, 8, 12) = 52 and game.Phase <> Over and cards(12) > cards(30) and cards(12) > cards(8)"
             }
           ]
         }
@@ -1740,7 +1740,7 @@
             },
             {
               "id": 9,
-              "value": "Seat 3 has the most books: {[Books:Seat 3]}."
+              "value": "Seat 3 has the most books: {Seat 3.Books}."
             }
           ]
         }
@@ -1756,7 +1756,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(30, 8, 12) = 52 and [Phase] <> Over and ((cards(30) = cards(8) and cards(30) >= cards(12)) or (cards(30) = cards(12) and cards(30) >= cards(8)) or (cards(8) = cards(12) and cards(8) >= cards(30)))"
+              "value": "cards(30, 8, 12) = 52 and game.Phase <> Over and ((cards(30) = cards(8) and cards(30) >= cards(12)) or (cards(30) = cards(12) and cards(30) >= cards(8)) or (cards(8) = cards(12) and cards(8) >= cards(30)))"
             }
           ]
         }
@@ -2086,7 +2086,7 @@
     },
     {
       "id": 3,
-      "name": "Asked For",
+      "name": "Asked_For",
       "type": 2,
       "scope": 0,
       "initialValue": "1",
@@ -2211,7 +2211,7 @@
           36
         ],
         "direction": 0,
-        "when": "[Phase] = Asking and [Turn] = me",
+        "when": "game.Phase = Asking and game.Turn = me",
         "visibilities": [],
         "description": "Seat 1: pick a card of the rank to ask for"
       },
@@ -2226,7 +2226,7 @@
           6
         ],
         "direction": 1,
-        "when": "[Phase] = Asking and [Turn] = me",
+        "when": "game.Phase = Asking and game.Turn = me",
         "visibilities": [],
         "description": "Seat 1: ask a player by dropping it on their hand"
       },
@@ -2240,7 +2240,7 @@
           36
         ],
         "direction": 1,
-        "when": "[Phase] = Fishing and [Turn] = me",
+        "when": "game.Phase = Fishing and game.Turn = me",
         "visibilities": [],
         "description": "Seat 1: the fished card"
       },
@@ -2254,7 +2254,7 @@
           0
         ],
         "direction": 0,
-        "when": "[Phase] = Asking and [Turn] = me",
+        "when": "game.Phase = Asking and game.Turn = me",
         "visibilities": [],
         "description": "Seat 2: pick a card of the rank to ask for"
       },
@@ -2269,7 +2269,7 @@
           6
         ],
         "direction": 1,
-        "when": "[Phase] = Asking and [Turn] = me",
+        "when": "game.Phase = Asking and game.Turn = me",
         "visibilities": [],
         "description": "Seat 2: ask a player by dropping it on their hand"
       },
@@ -2283,7 +2283,7 @@
           0
         ],
         "direction": 1,
-        "when": "[Phase] = Fishing and [Turn] = me",
+        "when": "game.Phase = Fishing and game.Turn = me",
         "visibilities": [],
         "description": "Seat 2: the fished card"
       },
@@ -2297,7 +2297,7 @@
           6
         ],
         "direction": 0,
-        "when": "[Phase] = Asking and [Turn] = me",
+        "when": "game.Phase = Asking and game.Turn = me",
         "visibilities": [],
         "description": "Seat 3: pick a card of the rank to ask for"
       },
@@ -2312,7 +2312,7 @@
           0
         ],
         "direction": 1,
-        "when": "[Phase] = Asking and [Turn] = me",
+        "when": "game.Phase = Asking and game.Turn = me",
         "visibilities": [],
         "description": "Seat 3: ask a player by dropping it on their hand"
       },
@@ -2326,7 +2326,7 @@
           6
         ],
         "direction": 1,
-        "when": "[Phase] = Fishing and [Turn] = me",
+        "when": "game.Phase = Fishing and game.Turn = me",
         "visibilities": [],
         "description": "Seat 3: the fished card"
       },
@@ -2342,7 +2342,7 @@
           9
         ],
         "direction": 0,
-        "when": "[Phase] = Fishing and [Turn] = me",
+        "when": "game.Phase = Fishing and game.Turn = me",
         "visibilities": [],
         "description": "Go fish: take a card from the pond"
       }
@@ -2361,7 +2361,7 @@
     {
       "name": "Someone wins or ties",
       "kind": 3,
-      "formula": "[Phase] = Over"
+      "formula": "game.Phase = Over"
     },
     {
       "name": "Every card is somewhere",
@@ -2376,7 +2376,7 @@
     {
       "name": "Asking pays off",
       "kind": 2,
-      "formula": "[Given] > 0"
+      "formula": "game.Given > 0"
     },
     {
       "name": "Books at the end",

@@ -35,7 +35,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Dealing"
+              "value": "game.Phase = Dealing"
             }
           ]
         }
@@ -93,11 +93,11 @@
             },
             {
               "id": 24,
-              "value": "[Rank:here]"
+              "value": "this.Rank"
             },
             {
               "id": 25,
-              "value": "[Suit:here]"
+              "value": "this.Suit"
             }
           ]
         },
@@ -132,7 +132,7 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Played]"
+              "value": "game.Played"
             },
             {
               "id": 2,
@@ -154,7 +154,7 @@
           "parameters": [
             {
               "id": 7,
-              "value": "[Played], [Taken]"
+              "value": "game.Played, game.Taken"
             },
             {
               "id": 2,
@@ -206,7 +206,7 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Played]"
+              "value": "game.Played"
             },
             {
               "id": 2,
@@ -228,7 +228,7 @@
           "parameters": [
             {
               "id": 7,
-              "value": "[Played], [Taken]"
+              "value": "game.Played, game.Taken"
             },
             {
               "id": 2,
@@ -280,7 +280,7 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Played]"
+              "value": "game.Played"
             },
             {
               "id": 2,
@@ -319,7 +319,7 @@
           "parameters": [
             {
               "id": 1,
-              "value": "[Played]"
+              "value": "game.Played"
             },
             {
               "id": 2,
@@ -352,7 +352,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Took"
+              "value": "game.Phase = Took"
             }
           ]
         }
@@ -368,7 +368,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Player 1 and cards(8) = 0 and (cards(7) > 0 or not cards(23, 2) = 0)"
+                  "value": "game.Turn = Player 1 and cards(8) = 0 and (cards(7) > 0 or not cards(23, 2) = 0)"
                 }
               ]
             }
@@ -429,7 +429,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Player 2 and cards(8) = 0 and (cards(7) > 0 or not cards(23, 2) = 0)"
+                  "value": "game.Turn = Player 2 and cards(8) = 0 and (cards(7) > 0 or not cards(23, 2) = 0)"
                 }
               ]
             }
@@ -523,7 +523,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Next"
+              "value": "game.Phase = Next"
             }
           ]
         }
@@ -611,11 +611,11 @@
                 },
                 {
                   "id": 24,
-                  "value": "[Rank:here]"
+                  "value": "this.Rank"
                 },
                 {
                   "id": 25,
-                  "value": "[Suit:here]"
+                  "value": "this.Suit"
                 }
               ]
             },
@@ -686,7 +686,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Round End"
+              "value": "game.Phase = Round End"
             }
           ]
         }
@@ -702,7 +702,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Last Capture] = Player 1"
+                  "value": "game.Last_Capture = Player 1"
                 }
               ]
             }
@@ -759,7 +759,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Last Capture] = Player 2"
+                  "value": "game.Last_Capture = Player 2"
                 }
               ]
             }
@@ -818,7 +818,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Scoring"
+              "value": "game.Phase = Scoring"
             }
           ]
         }
@@ -833,7 +833,7 @@
             },
             {
               "id": 9,
-              "value": "(cards(27) > cards(0)) + (suit(27, Diamonds) > suit(0, Diamonds)) + total([Rank] = 7 and [Suit] = Diamonds, 27) + (rank(27, 7) > rank(0, 7) or (rank(27, 7) = rank(0, 7) and rank(27, 6) > rank(0, 6))) + [Chkobbas:Player 1]"
+              "value": "(cards(27) > cards(0)) + (suit(27, Diamonds) > suit(0, Diamonds)) + total(c => c.Rank = 7 and c.Suit = Diamonds, 27) + (rank(27, 7) > rank(0, 7) or (rank(27, 7) = rank(0, 7) and rank(27, 6) > rank(0, 6))) + Player 1.Chkobbas"
             },
             {
               "id": 10,
@@ -850,7 +850,7 @@
             },
             {
               "id": 9,
-              "value": "(cards(0) > cards(27)) + (suit(0, Diamonds) > suit(27, Diamonds)) + total([Rank] = 7 and [Suit] = Diamonds, 0) + (rank(0, 7) > rank(27, 7) or (rank(0, 7) = rank(27, 7) and rank(0, 6) > rank(27, 6))) + [Chkobbas:Player 2]"
+              "value": "(cards(0) > cards(27)) + (suit(0, Diamonds) > suit(27, Diamonds)) + total(c => c.Rank = 7 and c.Suit = Diamonds, 0) + (rank(0, 7) > rank(27, 7) or (rank(0, 7) = rank(27, 7) and rank(0, 6) > rank(27, 6))) + Player 2.Chkobbas"
             },
             {
               "id": 10,
@@ -867,7 +867,7 @@
             },
             {
               "id": 9,
-              "value": "[Round Points:Player 1]"
+              "value": "Player 1.Round_Points"
             },
             {
               "id": 10,
@@ -884,7 +884,7 @@
             },
             {
               "id": 9,
-              "value": "[Round Points:Player 2]"
+              "value": "Player 2.Round_Points"
             },
             {
               "id": 10,
@@ -901,7 +901,7 @@
             },
             {
               "id": 27,
-              "value": "**Round {[Round]}**\n**Player 1**: {cards(27)} cards, {suit(27, Diamonds)} diamonds, {rank(27, 7)} sevens, {[Chkobbas:Player 1]} Chkobba: +{[Round Points:Player 1]}\n**Player 2**: {cards(0)} cards, {suit(0, Diamonds)} diamonds, {rank(0, 7)} sevens, {[Chkobbas:Player 2]} Chkobba: +{[Round Points:Player 2]}"
+              "value": "**Round {game.Round}**\n**Player 1**: {cards(27)} cards, {suit(27, Diamonds)} diamonds, {rank(27, 7)} sevens, {Player 1.Chkobbas} Chkobba: +{Player 1.Round_Points}\n**Player 2**: {cards(0)} cards, {suit(0, Diamonds)} diamonds, {rank(0, 7)} sevens, {Player 2.Chkobbas} Chkobba: +{Player 2.Round_Points}"
             },
             {
               "id": 29,
@@ -934,7 +934,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Scored"
+              "value": "game.Phase = Scored"
             }
           ]
         }
@@ -950,7 +950,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Score:Player 1] >= [Play To] and [Score:Player 1] > [Score:Player 2]"
+                  "value": "Player 1.Score >= game.Play_To and Player 1.Score > Player 2.Score"
                 }
               ]
             }
@@ -978,7 +978,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "{[Score:Player 1]} to {[Score:Player 2]} after {[Round]} rounds."
+                  "value": "{Player 1.Score} to {Player 2.Score} after {game.Round} rounds."
                 }
               ]
             }
@@ -994,7 +994,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Score:Player 2] >= [Play To] and [Score:Player 2] > [Score:Player 1]"
+                  "value": "Player 2.Score >= game.Play_To and Player 2.Score > Player 1.Score"
                 }
               ]
             }
@@ -1022,7 +1022,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "{[Score:Player 2]} to {[Score:Player 1]} after {[Round]} rounds."
+                  "value": "{Player 2.Score} to {Player 1.Score} after {game.Round} rounds."
                 }
               ]
             }
@@ -1038,7 +1038,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "([Score:Player 1] < [Play To] and [Score:Player 2] < [Play To]) or [Score:Player 1] = [Score:Player 2]"
+                  "value": "(Player 1.Score < game.Play_To and Player 2.Score < game.Play_To) or Player 1.Score = Player 2.Score"
                 }
               ]
             }
@@ -1071,7 +1071,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = New Round"
+              "value": "game.Phase = New Round"
             }
           ]
         }
@@ -1129,7 +1129,7 @@
             },
             {
               "id": 9,
-              "value": "[Dealer]"
+              "value": "game.Dealer"
             }
           ]
         },
@@ -1372,7 +1372,7 @@
       "visibleTo": [
         -1
       ],
-      "availableWhen": "[Phase] = Playing and [Turn] = me",
+      "availableWhen": "game.Phase = Playing and game.Turn = me",
       "shownWhen": "",
       "whenUnavailable": 0,
       "startsWith": 1,
@@ -1388,13 +1388,13 @@
           "from": [
             8
           ],
-          "which": "[Rank:here] <= [Rank:Played] - total([Rank], [Taken]) and (total([Rank] = [Rank:Played], 8) = 0 or [Rank:here] = [Rank:Played])",
+          "which": "this.Rank <= game.Played.first.Rank - total(c => c.Rank, game.Taken) and (total(c => c.Rank = game.Played.first.Rank, 8) = 0 or this.Rank = game.Played.first.Rank)",
           "max": 0,
-          "prompt": "Pick the table cards it takes: they add up to {[Rank:Played] + 0} (so far {total([Rank], [Taken])})",
+          "prompt": "Pick the table cards it takes: they add up to {game.Played.first.Rank + 0} (so far {total(c => c.Rank, game.Taken)})",
           "glow": false
         }
       ],
-      "readyWhen": "[Rank:Played] - total([Rank], [Taken]) = 0"
+      "readyWhen": "game.Played.first.Rank - total(c => c.Rank, game.Taken) = 0"
     },
     {
       "id": -2,
@@ -1403,7 +1403,7 @@
       "visibleTo": [
         -1
       ],
-      "availableWhen": "[Phase] = Playing and [Turn] = me",
+      "availableWhen": "game.Phase = Playing and game.Turn = me",
       "shownWhen": "",
       "whenUnavailable": 0,
       "botsPress": 1,
@@ -1424,7 +1424,7 @@
       "visibleTo": [
         -2
       ],
-      "availableWhen": "[Phase] = Playing and [Turn] = me",
+      "availableWhen": "game.Phase = Playing and game.Turn = me",
       "shownWhen": "",
       "whenUnavailable": 0,
       "startsWith": 1,
@@ -1440,13 +1440,13 @@
           "from": [
             8
           ],
-          "which": "[Rank:here] <= [Rank:Played] - total([Rank], [Taken]) and (total([Rank] = [Rank:Played], 8) = 0 or [Rank:here] = [Rank:Played])",
+          "which": "this.Rank <= game.Played.first.Rank - total(c => c.Rank, game.Taken) and (total(c => c.Rank = game.Played.first.Rank, 8) = 0 or this.Rank = game.Played.first.Rank)",
           "max": 0,
-          "prompt": "Pick the table cards it takes: they add up to {[Rank:Played] + 0} (so far {total([Rank], [Taken])})",
+          "prompt": "Pick the table cards it takes: they add up to {game.Played.first.Rank + 0} (so far {total(c => c.Rank, game.Taken)})",
           "glow": false
         }
       ],
-      "readyWhen": "[Rank:Played] - total([Rank], [Taken]) = 0"
+      "readyWhen": "game.Played.first.Rank - total(c => c.Rank, game.Taken) = 0"
     },
     {
       "id": -4,
@@ -1455,7 +1455,7 @@
       "visibleTo": [
         -2
       ],
-      "availableWhen": "[Phase] = Playing and [Turn] = me",
+      "availableWhen": "game.Phase = Playing and game.Turn = me",
       "shownWhen": "",
       "whenUnavailable": 0,
       "botsPress": 1,
@@ -1578,7 +1578,7 @@
     },
     {
       "id": 4,
-      "name": "Last Capture",
+      "name": "Last_Capture",
       "type": 3,
       "scope": 0,
       "initialValue": "-1",
@@ -1636,7 +1636,7 @@
     },
     {
       "id": 8,
-      "name": "Play To",
+      "name": "Play_To",
       "type": 0,
       "scope": 0,
       "initialValue": "21",
@@ -1649,7 +1649,7 @@
     },
     {
       "id": 9,
-      "name": "Round Points",
+      "name": "Round_Points",
       "type": 0,
       "scope": 1,
       "initialValue": "0",
@@ -1688,7 +1688,7 @@
     },
     {
       "id": 12,
-      "name": "Next round",
+      "name": "Next_round",
       "type": 2,
       "scope": 1,
       "initialValue": "1",
@@ -1722,7 +1722,7 @@
     {
       "name": "Someone wins",
       "kind": 3,
-      "formula": "[Phase] = Over"
+      "formula": "game.Phase = Over"
     },
     {
       "name": "Every card is somewhere",
@@ -1732,7 +1732,7 @@
     {
       "name": "The winner reached the score to play to and is ahead",
       "kind": 3,
-      "formula": "max([Score]) >= [Play To] and [Score:Player 1] <> [Score:Player 2]"
+      "formula": "max(game.players.Score) >= game.Play_To and Player 1.Score <> Player 2.Score"
     },
     {
       "name": "Only the player to play has cards picked up or laid down",
@@ -1747,12 +1747,12 @@
     {
       "name": "A Chkobba happens",
       "kind": 2,
-      "formula": "[Chkobbas:Player 1] + [Chkobbas:Player 2] > 0"
+      "formula": "Player 1.Chkobbas + Player 2.Chkobbas > 0"
     },
     {
       "name": "A round gives at most 4 points besides the Chkobbas",
       "kind": 1,
-      "formula": "[Phase] = Scored and [Round Points:Player 1] - [Chkobbas:Player 1] + [Round Points:Player 2] - [Chkobbas:Player 2] > 4"
+      "formula": "game.Phase = Scored and Player 1.Round_Points - Player 1.Chkobbas + Player 2.Round_Points - Player 2.Chkobbas > 4"
     }
   ],
   "grid": {

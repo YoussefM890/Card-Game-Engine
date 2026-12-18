@@ -16,7 +16,7 @@ public record DebugVariable(int Id, string Name, string Value);
 
 /// <summary>
 /// A trigger as it stands now: whether it holds (null: an event such as Game Start or a button, never checked by
-/// state), and the values its formula reads, e.g. "[Cards Played] = 3; cards(82) = 1".
+/// state), and the values its formula reads, e.g. "game.Cards_Played = 3; cards(82) = 1".
 /// </summary>
 public record DebugTrigger(string Text, bool? Holds, string? Values);
 
@@ -116,9 +116,11 @@ public record DebugView(
         return new DebugTrigger(text, holds, formula == null ? null : Explain(room, formula));
     }
 
-    private static readonly Regex References = new(@"\[[^\[\]]+\]|\b[A-Za-z_]\w*\([^()]*\)");
+    /// <summary>A name with what it belongs to (game.Round, me.Score, cell(7).top.Rank), or a simple function call.</summary>
+    private static readonly Regex References = new(
+        @"\b[\p{L}_][\p{L}\p{N}_]*(?:\([^()]*\))?(?:\s*\.\s*[\p{L}_][\p{L}\p{N}_]*(?:\([^()]*\))?)+|\b[A-Za-z_]\w*\([^()]*\)");
 
-    /// <summary>The values a formula reads: each [reference] and simple function call, worked out on its own.</summary>
+    /// <summary>The values a formula reads: each name with what it belongs to and simple function call, worked out on its own.</summary>
     public static string? Explain(Room room, string formula)
     {
         var context = new ExpressionContext(room, GameSnapshot.LiveOf(room));
@@ -131,7 +133,7 @@ public record DebugView(
             }
             catch (ExpressionException)
             {
-                // A reference that only makes sense in its place (e.g. [Points] of the card being worked out).
+                // A reference that only makes sense in its place (e.g. this.Points of the card being worked out).
             }
         }
 

@@ -1,9 +1,15 @@
 [
   {
+    "file": "v0.50-spades-dot-names.json",
+    "version": "v0.50",
+    "title": "Spades written the v0.50 way: names after a dot, and a list as you type",
+    "description": "Spades as the Library has it, in v0.50's formulas: no brackets, what comes before the dot says whose a name is: game.Lead_Suit (the game's), me.Bid (yours), game.Turn.Tricks_Won (the player whose turn it is), row.Spot.top.Rank (a table's column, in a part for each row), max(game.players.Bid) (every player's). Open Rules and type in any formula box: after game. a list offers the game's variables, after me. a player's, after this. a card's, each with a note; Tab or Enter takes one, and the rest of the first shows in grey. On Variables, a name is one word (a space you type becomes _), and \"Shown as\" is what players see: here Tricks_Won shows as \"Tricks\" and Team_Bid as \"Side bid\" on the play screen. A game written with [ ] (before v0.50) is refused with one Checks error saying how to write it now."
+  },
+  {
     "file": "v0.49-spades-made-for-you.json",
     "version": "v0.49",
     "title": "Spades: make a missing name where you type it",
-    "description": "Spades with two variables the builder made for you (Hands Played, Bag Limit): Checks lists each with \"It's right\" and \"Go to\", or \"Approve all (2)\". Then type a name that does not exist yet into any formula, for example open Rules, rule 6, and add \" and [Round Count] >= 3\" to its condition: it gets a dotted line and an offer above the box. \"Did you mean\" fixes a typo (try [Phase] <> Biding), \"Create...\" makes it right there in a small form (type, whose, start) and Undo takes it back, \"On its page\" opens the Variables page with a Back button to the rule, and \"Create automatically\" makes it when the guess is sure and marks it made for you until you approve it. Lists that pick a variable, a table or a player action end with \"+ New...\"."
+    "description": "Spades with two variables the builder made for you (Hands Played, Bag Limit): Checks lists each with \"It's right\" and \"Go to\", or \"Approve all (2)\". Then type a name that does not exist yet into any formula, for example open Rules, rule 6, and add \" and game.Round_Count >= 3\" to its condition: it gets a dotted line and an offer above the box. \"Did you mean\" fixes a typo (try game.Phase <> Biding), \"Create...\" makes it right there in a small form (type, whose, start) and Undo takes it back, \"On its page\" opens the Variables page with a Back button to the rule, and \"Create automatically\" makes it when the guess is sure and marks it made for you until you approve it. Lists that pick a variable, a table or a player action end with \"+ New...\"."
   },
   {
     "file": "v0.48-spades-names.json",
@@ -15,7 +21,7 @@
     "file": "v0.47-rummy-51-functions.json",
     "version": "v0.47",
     "title": "Rummy 51 with its own functions: typed formulas and lists",
-    "description": "Rummy 51 as the Library now has it, rewritten with v0.47's functions: open Functions in the builder to see isSet, isRun, isMeld, isPlus, melds and high, each written once and asked by name in rules and move permissions (isMeld(here.cards.plus(this))). Next to each formula the page shows what it gives (→ Yes / No), worked out by the engine. Formulas now read with dots: [Hand:me].cards.count(c => c.rank = Ace), cell(12).cards.first.suit; this is the card a condition is about. The game is a tenth of its v0.46 size and bots play it several times faster. Play it with bots, then try a function of your own: Functions, New function or an example."
+    "description": "Rummy 51 as the Library now has it, rewritten with v0.47's functions: open Functions in the builder to see isSet, isRun, isMeld, isPlus, melds and high, each written once and asked by name in rules and move permissions (isMeld(here.cards.plus(this))). Next to each formula the page shows what it gives (→ Yes / No), worked out by the engine. Formulas now read with dots: me.Hand.cards.count(c => c.Rank = Ace), cell(12).cards.first.suit; this is the card a condition is about. The game is a tenth of its v0.46 size and bots play it several times faster. Play it with bots, then try a function of your own: Functions, New function or an example."
   },
   {
     "file": "v0.46-old-maid-offer.json",
@@ -27,7 +33,7 @@
     "file": "v0.45-spades-with-tables.json",
     "version": "v0.45",
     "title": "Tables: Spades, with every rule written once",
-    "description": "Spades as the Library now has it, to see what v0.45 adds. Load it and open Tables in the builder's menu: Seats has a row for each player (their team, hand, spot, won pile and a Power that is worked out from the card on their spot), Sides has the two teams and Bids the numbers 0 to 13. Then open Rules: \"Plays a card\" and \"Takes the trick\" say For each row of Seats, so each is written once and runs once per seat, with [Hand], [Spot] and [Player] standing for that seat's own. The one Bid button is For each row of Bids, which makes the 14 buttons. Permissions has two lines instead of eight. Change a cell in the Seats table (move a hand, swap two seats' teams) and every rule follows. Before v0.45 this game was 63 rules, 15 buttons and 8 permission lines; it is 24, 2 and 2 now and plays the same."
+    "description": "Spades as the Library now has it, to see what v0.45 adds. Load it and open Tables in the builder's menu: Seats has a row for each player (their team, hand, spot, won pile and a Power that is worked out from the card on their spot), Sides has the two teams and Bids the numbers 0 to 13. Then open Rules: \"Plays a card\" and \"Takes the trick\" say For each row of Seats, so each is written once and runs once per seat, with row.Hand, row.Spot and row.Player standing for that seat's own. The one Bid button is For each row of Bids, which makes the 14 buttons. Permissions has two lines instead of eight. Change a cell in the Seats table (move a hand, swap two seats' teams) and every rule follows. Before v0.45 this game was 63 rules, 15 buttons and 8 permission lines; it is 24, 2 and 2 now and plays the same."
   },
   {
     "file": "v0.44-mau-by-deck.json",
@@ -63,31 +69,31 @@
     "file": "v0.38-card-actions.json",
     "version": "v0.38",
     "title": "Card actions: what clicking cards can do",
-    "description": "One player and a small board to try v0.38's player actions (the Player actions page, once Buttons). Click a face-down card of the row: a small menu offers Flip (Turn Cards: it turns over where it lies) or Peek (only you see it for 2 seconds). Click 2 or more cards of one suit in your hand, then an empty pile, to lay them down: an action with two picks, cards and then a cell; a picked card shows its number, and another click takes it back. Double click a hand card to discard it. Swap is a button that asks for a hand card and a row card. Each pick fills a variable (Card, Other, Set, Pile) and the rules read it by that name: Swap is two Move Cards, [Card] to from([Other]) and [Other] to from([Card]). Seat yourself and start. Chkobba and Hearts in the Library are played this way now."
+    "description": "One player and a small board to try v0.38's player actions (the Player actions page, once Buttons). Click a face-down card of the row: a small menu offers Flip (Turn Cards: it turns over where it lies) or Peek (only you see it for 2 seconds). Click 2 or more cards of one suit in your hand, then an empty pile, to lay them down: an action with two picks, cards and then a cell; a picked card shows its number, and another click takes it back. Double click a hand card to discard it. Swap is a button that asks for a hand card and a row card. Each pick fills a variable (Card, Other, Set, Pile) and the rules read it by that name: Swap is two Move Cards, game.Card to from(game.Other) and game.Other to from(game.Card). Seat yourself and start. Chkobba and Hearts in the Library are played this way now."
   },
   {
     "file": "v0.37-chkobba.json",
     "version": "v0.37",
     "title": "Chkobba: cards that add up",
-    "description": "Two players and the 40-card deck (Ace to 7, Queen, Jack, King), one of v0.37's ready-made decks on the Deck page. Drop a card from your hand on Your card: it takes a table card worth the same, or table cards that add up to it (a 7 takes a 4 and a 3). When there is a choice, the table cards you may take stand out; move them onto your card. Rank has its own numbers here (Queen 8, Jack 9, King 10: see the Deck page). The new formula function adds([Rank], 7, 8) says whether some cards at a cell add up to a number, and in a move permission it lets players pick only cards that are part of such a group. Seat a bot and start; in Look & feel, switch on cell names and sound."
+    "description": "Two players and the 40-card deck (Ace to 7, Queen, Jack, King), one of v0.37's ready-made decks on the Deck page. Drop a card from your hand on Your card: it takes a table card worth the same, or table cards that add up to it (a 7 takes a 4 and a 3). When there is a choice, the table cards you may take stand out; move them onto your card. Rank has its own numbers here (Queen 8, Jack 9, King 10: see the Deck page). The new formula function adds(c => c.Rank, 7, 8) says whether some cards at a cell add up to a number, and in a move permission it lets players pick only cards that are part of such a group. Seat a bot and start; in Look & feel, switch on cell names and sound."
   },
   {
     "file": "v0.36-mau.json",
     "version": "v0.36",
     "title": "Mau: a game with its own cards",
-    "description": "Four players and 108 cards that aren't Ace to King, shows v0.36's own cards. On the Deck page, Rank is renamed Number with choices of its own (0 to 9, Skip, Turn Around, Draw Two, Wild, Wild Draw Four, each counting as a number), Suit is renamed Colour (Crimson, Gold, Green, Blue), Color is switched off, and a card variable Points says what a card left in a hand costs. Every card shows its own picture (SVG files, stretched to the card) and the game has its own card back. Rules read the cards under the game's names: [Colour:here] = [Current Colour], [Number:16] = Skip. Point at a face-up card to read its values. Seat 4 bots and start."
+    "description": "Four players and 108 cards that aren't Ace to King, shows v0.36's own cards. On the Deck page, Rank is renamed Number with choices of its own (0 to 9, Skip, Turn Around, Draw Two, Wild, Wild Draw Four, each counting as a number), Suit is renamed Colour (Crimson, Gold, Green, Blue), Color is switched off, and a card variable Points says what a card left in a hand costs. Every card shows its own picture (SVG files, stretched to the card) and the game has its own card back. Rules read the cards under the game's names: this.Colour = game.Current_Colour, cell(16).top.Number = Skip. Point at a face-up card to read its values. Seat 4 bots and start."
   },
   {
     "file": "v0.35-crazy-eights.json",
     "version": "v0.35",
     "title": "Crazy Eights: hands held in a fan",
-    "description": "Four players, 52 cards, shows the v0.35 table layout. Each hand is one merged cell along its side of the table, drawn as a fan; pick any card you're allowed to play (playable cards stand out, the others are dimmed) and drop it on the discard, a 3x3 merged cell where cards land scattered. Who may play what is one move permission per seat that looks at the card being taken ([Rank:here], [Suit:here]). When the draw pile runs out, the discard goes back under it, leaving its top card (Move Cards' new Leave On Top). Seat 4 bots and start."
+    "description": "Four players, 52 cards, shows the v0.35 table layout. Each hand is one merged cell along its side of the table, drawn as a fan; pick any card you're allowed to play (playable cards stand out, the others are dimmed) and drop it on the discard, a 3x3 merged cell where cards land scattered. Who may play what is one move permission per seat that looks at the card being taken (this.Rank, this.Suit). When the draw pile runs out, the discard goes back under it, leaving its top card (Move Cards' new Leave On Top). Seat 4 bots and start."
   },
   {
     "file": "v0.34-spades.json",
     "version": "v0.34",
     "title": "Spades: a library game to try My games and pictures",
-    "description": "One of the ready-made games from the new Library (two teams bid on tricks, spades always win; first to 250, -200 loses). Its formulas name players by id ([Bid:-1]), which works now. Import it, press Save & play, seat 4 bots and start: it lands in My games on the home page, and the card gets pictures of the table (the first deal, mid-game, the end) that flip when you hover it."
+    "description": "One of the ready-made games from the new Library (two teams bid on tricks, spades always win; first to 250, -200 loses). Its formulas name players by name (\"Seat 1\".Bid). Import it, press Save & play, seat 4 bots and start: it lands in My games on the home page, and the card gets pictures of the table (the first deal, mid-game, the end) that flip when you hover it."
   },
   {
     "file": "v0.31-crown-with-tests.json",

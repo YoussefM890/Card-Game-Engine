@@ -42,7 +42,7 @@ public record GameMessage(string? Title, string Text, MessageStyleEnum Style, Li
     int? SpeakerId = null);
 
 /// <summary>
-/// Shows a message to players: "Your turn", "War!", "{Current} wins with {[Score:Current]} points".
+/// Shows a message to players: "Your turn", "War!", "{game.Current} wins with {game.Current.Score} points".
 /// Text and title may hold formulas in braces. Nobody chosen = everyone.
 /// </summary>
 public class ShowMessageAction : IActionHandler
@@ -52,13 +52,13 @@ public class ShowMessageAction : IActionHandler
         Id = (int)ActionEnum.ShowMessage, Key = "showMessage", Display = "Show Message", Sentence = "Show[ “{title}”:] “{text}”[ to {players}][ to {teams}][ to {player}][ said by {speaker}]",
         Description = "Shows a message to players: a small toast, a banner, a big title (game over), a splash in the middle of the table " +
                       "or a speech bubble at a player's seat. " +
-                      "Text in {braces} is a formula, e.g. {Current} wins with {[Score:Current]} points.",
+                      "Text in {braces} is a formula, e.g. {game.Current} wins with {game.Current.Score} points.",
         Parameters = new()
         {
             new()
             {
                 Id = (int)P.Value, Key = "text", Holds = ParameterHoldsEnum.Message, Display = "Message",
-                Description = "What players read. {formula} parts are worked out, e.g. {[Score:me]} or {Current}.",
+                Description = "What players read. {formula} parts are worked out, e.g. {me.Score} or {game.Current}.",
             },
             new()
             {
@@ -81,7 +81,7 @@ public class ShowMessageAction : IActionHandler
             new()
             {
                 Id = (int)P.Speaker, Key = "speaker", Display = "Said by (speech bubble)",
-                Description = "The player the bubble belongs to: a name, me, or a formula like [Current]. " +
+                Description = "The player the bubble belongs to: a name, me, or a formula like game.Current. " +
                               "Empty = the player who pressed or moved.",
             },
             new()
@@ -98,7 +98,7 @@ public class ShowMessageAction : IActionHandler
             new()
             {
                 Id = (int)P.Player, Key = "player", Display = "To player (formula)",
-                Description = "One player from a formula, e.g. [Current] or [Dealer].",
+                Description = "One player from a formula, e.g. game.Current or game.Dealer.",
             },
         },
     };

@@ -21,7 +21,7 @@
 
   <div (cdkDropListDropped)="drop($event)" cdkDropList class="entries">
     @for (entry of settings.entries; track entry; let i = $index) {
-      <div cdkDrag class="entry" [attr.data-focus]="'permission:' + i" [class.allow]="entry.effect === effects.Allow"
+      <div cdkDrag class="entry" [attr.data-focus]="'permission:' + i" [attr.data-row-table]="rowTableMark(entry.each)" [class.allow]="entry.effect === effects.Allow"
            [class.deny]="entry.effect === effects.Deny">
         <div class="entry-header">
           <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>
@@ -47,14 +47,21 @@
 
           <mat-form-field appearance="fill">
             <mat-label>Players</mat-label>
-            <mat-select [(ngModel)]="entry.playerIds" multiple placeholder="Everyone">
-              @for (player of data.players; track player.id) {
-                <mat-option [value]="player.id">{{ player.role }}</mat-option>
-              }
-              @for (text of textEntries(entry.playerIds); track text) {
-                <mat-option [value]="text">{{ text }}</mat-option>
-              }
-            </mat-select>
+            @if (writes(entry, 'players')) {
+              <input (ngModelChange)="write(entry, 'players', $event)" [ngModel]="written(entry, 'players')" appFormulaInk
+                     inkTakes="players" matInput placeholder="Everyone, or e.g. row.Player">
+            } @else {
+              <mat-select [(ngModel)]="entry.playerIds" multiple placeholder="Everyone">
+                @for (player of data.players; track player.id) {
+                  <mat-option [value]="player.id">{{ player.role }}</mat-option>
+                }
+                @for (text of textEntries(entry.playerIds); track text) {
+                  <mat-option [value]="text">{{ text }}</mat-option>
+                }
+              </mat-select>
+            }
+            <app-formula-switch (switched)="switchBox(entry, 'players')" [formula]="writes(entry, 'players')" matSuffix
+                                writeTip="Write a formula instead, e.g. row.Player or game.Turn"/>
             @if (!entry.playerIds.length && !entry.teamIds.length) {
               <mat-hint>Nobody picked = everyone</mat-hint>
             }
@@ -63,14 +70,21 @@
           @if (data.teamsEnabled || entry.teamIds.length) {
             <mat-form-field appearance="fill">
               <mat-label>Teams</mat-label>
-              <mat-select [(ngModel)]="entry.teamIds" multiple>
-                @for (team of data.teams; track team.value) {
-                  <mat-option [value]="team.value">{{ team.display }}</mat-option>
-                }
-                @for (text of textEntries(entry.teamIds); track text) {
-                  <mat-option [value]="text">{{ text }}</mat-option>
-                }
-              </mat-select>
+              @if (writes(entry, 'teams')) {
+                <input (ngModelChange)="write(entry, 'teams', $event)" [ngModel]="written(entry, 'teams')" appFormulaInk
+                       matInput placeholder="e.g. row.Side or me.Side">
+              } @else {
+                <mat-select [(ngModel)]="entry.teamIds" multiple>
+                  @for (team of data.teams; track team.value) {
+                    <mat-option [value]="team.value">{{ team.display }}</mat-option>
+                  }
+                  @for (text of textEntries(entry.teamIds); track text) {
+                    <mat-option [value]="text">{{ text }}</mat-option>
+                  }
+                </mat-select>
+              }
+              <app-formula-switch (switched)="switchBox(entry, 'teams')" [formula]="writes(entry, 'teams')" matSuffix
+                                  writeTip="Write a formula instead, e.g. row.Side"/>
             </mat-form-field>
           }
 
@@ -87,23 +101,37 @@
         <div class="perm-row">
           <div class="cells-field">
             <span class="field-label">Cells</span>
-            <button (click)="togglePicker(entry)" class="cells-btn" mat-stroked-button
-                    [matTooltip]="pickingCellsFor === entry ? 'Close the cell picker' : 'Pick the cells on the board'">
-              <mat-icon>grid_on</mat-icon>
-              {{ cellsText(entry) }}
-            </button>
+            @if (writes(entry, 'cells')) {
+              <mat-form-field appearance="fill" class="cells-formula" subscriptSizing="dynamic">
+                <input (ngModelChange)="write(entry, 'cells', $event)" [ngModel]="written(entry, 'cells')" appFormulaInk
+                       aria-label="Cells" inkTakes="cells" matInput placeholder="Every cell, or e.g. row.Hand, 8">
+                <app-formula-switch (switched)="switchBox(entry, 'cells')" [formula]="true" matSuffix
+                                    pickTip="Pick the cells on the board instead"/>
+              </mat-form-field>
+            } @else {
+              <div class="cells-pick">
+                <button (click)="togglePicker(entry)" class="cells-btn" mat-stroked-button
+                        [matTooltip]="pickingCellsFor === entry ? 'Close the cell picker' : 'Pick the cells on the board'">
+                  <mat-icon>grid_on</mat-icon>
+                  {{ cellsText(entry) }}
+                </button>
+                <app-formula-switch (switched)="switchBox(entry, 'cells')" [formula]="false"
+                                    writeTip="Write the cells as a formula instead, e.g. row.Hand or me.Hand"/>
+              </div>
+            }
           </div>
 
-          <mat-form-field appearance="fill" class="wide">
+          <!-- v0.50: dynamic, so the long hint grows the field instead of running over the Cells hint under it -->
+          <mat-form-field appearance="fill" class="wide" subscriptSizing="dynamic">
             <mat-label>Only when (optional)</mat-label>
-            <input appFormulaInk [(ngModel)]="entry.when" matInput placeholder="e.g. [Current] <> me">
-            <mat-hint>A formula; me = the player moving, here = the cell (e.g. [Suit:here]). Empty = always.</mat-hint>
+            <input appFormulaInk [(ngModel)]="entry.when" matInput placeholder="e.g. game.Current <> me">
+            <mat-hint>A formula; me = the player moving, here = the cell (e.g. here.cards.count < 3). Empty = always.</mat-hint>
           </mat-form-field>
 
           <app-each-row [(value)]="entry.each" once="One line"></app-each-row>
 
           @if (showsVisibilities(entry)) {
-            <mat-form-field appearance="fill">
+            <mat-form-field appearance="fill" subscriptSizing="dynamic">
               <mat-label>Visibility choices</mat-label>
               <mat-select [(ngModel)]="entry.visibilities" multiple placeholder="Any">
                 @for (option of visibilityOptions; track option.value) {

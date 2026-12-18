@@ -109,8 +109,10 @@ public static class NameChanges
         problem = "";
         if (to.Length == 0) problem = "A name can't be empty.";
         else if (to.IndexOfAny(NotInNames) >= 0) problem = $"A name can't hold [ ] : \" {{ or }}: \"{to}\".";
-        else if (kind == NameKinds.Function && !System.Text.RegularExpressions.Regex.IsMatch(to, @"^[\p{L}_][\p{L}\p{N}_]*$"))
-            problem = $"A function's name is one word of letters, digits and _ (it is written as {to.Replace(' ', '_')}(...)).";
+        // v0.50: what formulas read after a dot is one word of letters, digits and _
+        else if (OneName.SharedKinds.Contains(kind) && Expression.NameProblem(to, kind == NameKinds.Column ||
+                     (kind == NameKinds.Variable && OneName.Of(game).Holders.Any(h => h.Kind == kind && from != null && OneName.Same(h.Name, from) && h.Scoped))) is { } bad)
+            problem = bad;
         else if (kind == NameKinds.Function && Expression.BuiltInFunctions.Contains(to, StringComparer.OrdinalIgnoreCase))
             problem = $"{to}() is one of the functions every game has: pick another name.";
         else if (kind is NameKinds.Cell or NameKinds.Button or not (NameKinds.Variable or NameKinds.Function or NameKinds.Table or
@@ -170,11 +172,11 @@ public static class NameChanges
                 .ToList();
             _wordIsShared = words.Count > 1;
             // A choice or name that is also another thing's: the game may copy one into the other by name
-            // (Set Variable Lead to [Suit:14]), and after the rename they no longer match
+            // (Set Variable Lead to cell(14).top.Suit), and after the rename they no longer match
             var others = words.Where(w => !(w.Kind == kind && (of == null || string.Equals(w.Of, of, StringComparison.OrdinalIgnoreCase))))
                 .Select(w => w.Kind switch
                 {
-                    NameKinds.Choice => $"a choice of [{w.Of}]",
+                    NameKinds.Choice => $"a choice of {w.Of}",
                     NameKinds.Player => "a player's name",
                     NameKinds.Team => "a side's name",
                     _ => "a card's own value",
@@ -182,8 +184,7 @@ public static class NameChanges
             if (others.Count > 0)
                 Unsure.Add($"\"{from}\" is also {string.Join(" and ", others)}: where the game compares or copies one with the " +
                            "other by name, they no longer match; rename that one the same way, or keep the old name");
-            _columnIsOnlyOne = TableList.Count(t => t.Column(from) != null) == 1 &&
-                               !VariableList.Any(v => string.Equals(v.Name.Trim(), from, StringComparison.OrdinalIgnoreCase));
+            _columnIsOnlyOne = TableList.Count(t => t.Column(from) != null) == 1;
         }
 
         /// <summary>The choices of the cards' own columns (Hearts, King...), the game's own or the usual ones.</summary>
@@ -192,7 +193,9 @@ public static class NameChanges
 
         private bool Is(string name) => string.Equals(name.Trim(), _from, StringComparison.OrdinalIgnoreCase);
 
-        private bool IsVariable(string name) => VariableList.Any(v => string.Equals(v.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+        /// <summary>A card, player or side variable of that name (a game variable is only ever game.X).</summary>
+        private bool IsVariable(string name) => VariableList.Any(v => v.Scope != VariableScopeEnum.Game &&
+                                                                      string.Equals(v.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
         /// How the new name is written where a word stood on its own: as it is inside quotes the formula has, else
@@ -223,41 +226,39 @@ public static class NameChanges
             {
                 switch (_kind)
                 {
-                    case NameKinds.Variable when name.Kind is NameKindEnum.Reference or NameKindEnum.Owner && Is(name.Name):
+                    // (row.Side and tables.Seats.Side are a column's, whatever variable shares the name)
+                    // A game variable is only ever game.X: .First after a list is the list's own word, not it
+                    case NameKinds.Variable when (name.Kind == NameKindEnum.Reference || name is { Kind: NameKindEnum.Member, Column: null } && IsVariable(name.Name))
+                                                 && Is(name.Name):
                         edits.Add((name.Start, name.End, _to));
-                        break;
-                    case NameKinds.Variable when name.Kind == NameKindEnum.Member && Is(name.Name):
-                        var bracketed = name.Start > 0 && text[name.Start - 1] == '[';
-                        edits.Add((name.Start, name.End, bracketed || System.Text.RegularExpressions.Regex.IsMatch(_to, @"^[\p{L}_][\p{L}\p{N}_]*$") ? _to : $"[{_to}]"));
                         break;
                     case NameKinds.Function when name.Kind == NameKindEnum.Call && Is(name.Name):
                         edits.Add((name.Start, name.End, _to));
                         break;
-                    case NameKinds.Table when name.Kind is NameKindEnum.Reference or NameKindEnum.Owner:
-                        var dot = name.Name.IndexOf('.');
-                        if (dot > 0 && Is(name.Name[..dot]) && !IsVariable(name.Name))
-                            edits.Add((name.Start, name.Start + dot, _to));
+                    case NameKinds.Table when name.Kind == NameKindEnum.Table && Is(name.Name):
+                        edits.Add((name.Start, name.End, _to));
                         break;
-                    case NameKinds.Column when name.Kind is NameKindEnum.Reference or NameKindEnum.Owner && !IsVariable(name.Name):
-                        var at = name.Name.IndexOf('.');
-                        if (at > 0 && string.Equals(name.Name[..at].Trim(), _of, StringComparison.OrdinalIgnoreCase) && Is(name.Name[(at + 1)..]))
-                            edits.Add((name.Start + at + 1, name.End, _to));
-                        else if (at < 0 && Is(name.Name))
-                        {
-                            if (_columnIsOnlyOne) edits.Add((name.Start, name.End, _to));
-                            else Unsure.Add($"{Where}: [{name.Name}] may be another table's column, so it was left as it was");
-                        }
-
+                    // tables.Seats.Hand says the table; row.Hand, me.Hand, a player's name: which table's it is
+                    // shows only while playing
+                    case NameKinds.Column when name is { Kind: NameKindEnum.Member, Column: { } table } && table != "row" && Is(name.Name):
+                        if (_of == null || string.Equals(table.Trim(), _of.Trim(), StringComparison.OrdinalIgnoreCase)) edits.Add((name.Start, name.End, _to));
+                        break;
+                    // row.X in a part for each row of a table: that table's column, if it has one (v0.50)
+                    case NameKinds.Column when name is { Kind: NameKindEnum.Member, Column: "row" } && Is(name.Name) && RowTableOf(name.Name) is { } rowTable:
+                        if (_of == null || string.Equals(rowTable.Name.Trim(), _of.Trim(), StringComparison.OrdinalIgnoreCase)) edits.Add((name.Start, name.End, _to));
+                        break;
+                    case NameKinds.Column when name.Kind == NameKindEnum.Member && Is(name.Name) && (name.Column == "row" || !IsVariable(name.Name)):
+                        if (_columnIsOnlyOne) edits.Add((name.Start, name.End, _to));
+                        else Unsure.Add($"{Where}: .{name.Name} may be another table's column, so it was left as it was");
                         break;
                     case NameKinds.Choice or NameKinds.Player or NameKinds.Team
-                        when name.Kind is NameKindEnum.Word or NameKindEnum.Text or NameKindEnum.Owner && Is(name.Name):
-                        if (name.Kind == NameKindEnum.Owner && _kind == NameKinds.Choice) break;
+                        when name.Kind is NameKindEnum.Word or NameKindEnum.Text && Is(name.Name):
                         var ours = Ours(name.About);
                         if (ours == false) break;
                         if (ours == null && _wordIsShared)
                             Unsure.Add($"{Where}: \"{name.Name}\" is also the name of something else, so it was left as it was");
                         else
-                            edits.Add((name.Start, name.End, name.Kind == NameKindEnum.Owner ? _to : AsWord(text, name)));
+                            edits.Add((name.Start, name.End, AsWord(text, name)));
                         break;
                 }
             }
@@ -267,7 +268,7 @@ public static class NameChanges
         }
 
         /// <summary>
-        /// Whether a word compared with a [reference] is the thing renamed: a choice of that variable, a player a
+        /// Whether a word compared with a named value is the thing renamed: a choice of that variable, a player a
         /// Player variable holds. False: another thing's word (a card's suit, another variable's choice). Null:
         /// compared with nothing that tells.
         /// </summary>

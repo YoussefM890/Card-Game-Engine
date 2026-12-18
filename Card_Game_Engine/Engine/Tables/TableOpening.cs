@@ -12,26 +12,36 @@ namespace Card_Game_Engine.Engine.Tables;
 /// a test that says "each": "Seats" is written once in the game file and opened out here, when the game is loaded,
 /// into one ordinary part per row. The engine underneath never knows: it runs the same rules it always ran.
 ///
-/// Inside such a part a column's name stands for this row's cell:
-/// - [Hand], [Seats.Hand]: this row's cell. A fixed cell is put in as its value ("43", "South"), so it also works
-///   where only a number is taken (Card Moved's cells, a permission line's cells and players); a cell to work out
-///   (a variable, a formula), text and choices become a reference to the row ([Seats.Power:South]).
-/// - [Hand:+1], [Hand:-1]: the cell of the row that many further, going round.
-/// - [Hand:all]: every row's, as [Hand] means outside such a part (left for the formula to read).
-/// - after a colon: [Strength:Spot] is the Strength of the card at this row's Spot, [Score:Player] this row's
-///   player's Score.
+/// Inside such a part "row" is this row (v0.50):
+/// - row.Hand: this row's cell. A fixed cell is put in as what it means (43, cell(43), South), so it also works
+///   where only a number is taken (Card Moved's cells, a permission line's cells and players) and before a dot
+///   (row.Spot.top.rank, row.Player.Score); a cell to work out (a variable, a formula), text and choices are read
+///   from the row (tables.Seats.at(1).Power).
+/// - row.next.Hand, row.previous(2).Hand: the cell of the row that many further, going round.
+/// - in a rule's description or a button's name, {row.Player} is put in as people read it (South).
+/// - tables.Seats.Hand stays every row's.
 /// A part whose row leaves a cell it names empty is not made for that row (in a list of cells or players an
 /// empty cell only adds nothing, unless the list is then left empty). A nested part for each row of the same
 /// table starts again with its own rows.
 ///
 /// With or without "each", a list that takes fixed numbers only (who sees a button, where a pick is from, a
-/// permission line's players, teams and cells) may name a whole column of fixed cells: "visibleTo": ["[Player]"]
-/// is every row's player. That too is put in here, as the numbers it stands for.
+/// permission line's players, teams and cells) may name a whole column of fixed cells: "visibleTo":
+/// ["tables.Seats.Player"] is every row's player. That too is put in here, as the numbers it stands for.
 /// </summary>
 public static class TableOpening
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
-    private static readonly Regex Offset = new(@"^[+-]\d+$");
+    private const string DotName = @"[\p{L}_][\p{L}\p{N}_]*";
+
+    /// <summary>row, row.next, row.previous(2), each with the column after it, if any.</summary>
+    private static readonly Regex RowChain = new(
+        $@"(?<![\p{{L}}\p{{N}}_.])\brow\b(?<steps>(?:\s*\.\s*(?:next|previous)\b(?:\s*\(\s*\d+\s*\))?)*)(?:\s*\.\s*(?<name>{DotName})\b(?!\s*\())?",
+        RegexOptions.IgnoreCase);
+
+    private static readonly Regex Step = new(@"(next|previous)\b(?:\s*\(\s*(\d+)\s*\))?", RegexOptions.IgnoreCase);
+
+    /// <summary>A list entry that is a whole column of a table: tables.Seats.Player.</summary>
+    private static readonly Regex WholeColumn = new($@"^\s*tables\s*\.\s*(?<table>{DotName})\s*\.\s*(?<name>{DotName})\s*$", RegexOptions.IgnoreCase);
 
     /// <summary>Whether the game has anything to open (a game without tables is never touched).</summary>
     public static bool Uses(CreateGame game)
@@ -62,13 +72,54 @@ public static class TableOpening
         var node = (JsonObject)JsonSerializer.SerializeToNode(game, Web)!;
         var opening = new Opening(node);
         opening.Run();
-        var notes = opening.Skipped
+        return (node.Deserialize<CreateGame>(Web) ?? game, opening.Problems, NotesOf(opening));
+    }
+
+    private static List<string> NotesOf(Opening opening) =>
+        opening.Skipped
             .GroupBy(s => (s.What, s.Part, s.Table))
             .Select(g => $"{g.Key.What} {(g.Key.Part.Length > 0 ? g.Key.Part + " " : "")}is for each row of {g.Key.Table}, but was not made for " +
                          $"{string.Join(", ", g.Select(s => s.Row).Distinct())}: a cell it names is empty in " +
                          $"{(g.Select(s => s.Row).Distinct().Count() == 1 ? "that row" : "those rows")}. Fine if that is meant; otherwise fill the cell in.")
             .ToList();
-        return (node.Deserialize<CreateGame>(Web) ?? game, opening.Problems, notes);
+
+    /// <summary>
+    /// v0.50 (PO finding 18): as <see cref="OpenWithNotes"/>, with the formulas whose row.X names no column of the
+    /// part's table (said once in Problems, with the table's name), so the checker doesn't blame "row" for each row.
+    /// </summary>
+    public static (CreateGame Game, List<string> Problems, List<string> Notes, HashSet<string> NotColumns) OpenForCheck(CreateGame game)
+    {
+        if (!Uses(game)) return (game, new(), new(), new());
+        var node = (JsonObject)JsonSerializer.SerializeToNode(game, Web)!;
+        var opening = new Opening(node);
+        opening.Run();
+        // Said only when row.X is still there once every table is opened: in a part nested in another "for each
+        // row", an inner part's row.X may be the outer table's column (that opening puts it in)
+        var texts = new HashSet<string>();
+        void Walk(JsonNode? n)
+        {
+            switch (n)
+            {
+                case JsonObject o: foreach (var (_, v) in o) Walk(v); break;
+                case JsonArray a: foreach (var v in a) Walk(v); break;
+                case JsonValue v when v.TryGetValue<string>(out var s):
+                    texts.Add(s);
+                    // A message's or a name's {...} parts are formulas of their own
+                    foreach (Match m in Regex.Matches(s, @"\{([^{}]*)\}")) texts.Add(m.Groups[1].Value);
+                    break;
+            }
+        }
+        // The parts the opening opens (a way to play's own parts are opened when it is chosen)
+        foreach (var part in new[] { "rules", "manualTriggers", "permissions", "tests" }) Walk(node[part]);
+        var problems = opening.Problems.ToList();
+        var notColumns = new HashSet<string>();
+        foreach (var (message, copies) in opening.NotColumns)
+        {
+            if (!copies.Any(texts.Contains)) continue;
+            problems.Add(message);
+            notColumns.UnionWith(copies);
+        }
+        return (node.Deserialize<CreateGame>(Web) ?? game, problems, NotesOf(opening), notColumns);
     }
 
     /// <summary>Opens a game file in place; returns what could not be opened.</summary>
@@ -101,6 +152,12 @@ public static class TableOpening
         private readonly Dictionary<int, (GameTable Table, List<int?> Ids)> _buttons = new();
 
         public List<string> Problems { get; } = new();
+
+        /// <summary>
+        /// v0.50: each formula whose row.X names no column of its part's table: what to say, and the formula as each
+        /// row's copy holds it (the checker says it only if a copy still has it once every table is opened).
+        /// </summary>
+        public Dictionary<string, HashSet<string>> NotColumns { get; } = new();
 
         /// <summary>The parts not made for a row because it leaves a cell they name empty.</summary>
         public List<(string What, string Part, string Table, string Row)> Skipped { get; } = new();
@@ -324,7 +381,7 @@ public static class TableOpening
 
         /// <summary>
         /// A part written once (no "each"): its lists of fixed numbers may name a whole column of fixed cells
-        /// ("visibleTo": ["[Player]"]), which is put in as the numbers it stands for.
+        /// ("visibleTo": ["game.Player"]), which is put in as the numbers it stands for.
         /// </summary>
         private void Whole(JsonNode? node)
         {
@@ -338,7 +395,7 @@ public static class TableOpening
 
                 case JsonArray list:
                     var items = list.ToList();
-                    if (!items.Any(i => i is JsonValue v && v.TryGetValue<string>(out var t) && t.Contains('[')))
+                    if (!items.Any(i => i is JsonValue v && v.TryGetValue<string>(out var t) && WholeColumn.IsMatch(t)))
                     {
                         foreach (var item in items) Whole(item);
                         break;
@@ -360,71 +417,55 @@ public static class TableOpening
             }
         }
 
-        /// <summary>The column a name means anywhere in the game: "Seats.Hand", or "Hand" when one table has it.</summary>
-        private (GameTable Table, TableColumn Column)? Anywhere(string name)
-        {
-            name = name.Trim();
-            var dot = name.IndexOf('.');
-            if (dot > 0 && _tables.FirstOrDefault(t => string.Equals(t.Name.Trim(), name[..dot].Trim(), StringComparison.OrdinalIgnoreCase)) is { } named)
-                return named.Column(name[(dot + 1)..]) is { } column ? (named, column) : null;
-            var found = _tables.Where(t => t.Column(name) != null).ToList();
-            return found.Count == 1 ? (found[0], found[0].Column(name)!) : null;
-        }
-
         /// <summary>A nested part for each row of the same table: its column names mean its own rows.</summary>
         private static bool StartsAgain(JsonNode? node, Scope scope) =>
             node is JsonObject part && part["each"]?.ToString().Trim() is { Length: > 0 } each &&
             string.Equals(each, scope.Table.Name.Trim(), StringComparison.OrdinalIgnoreCase);
 
-        private TableColumn? ColumnOf(string name, Scope scope)
-        {
-            name = name.Trim();
-            var dot = name.IndexOf('.');
-            if (dot > 0 && string.Equals(name[..dot].Trim(), scope.Table.Name.Trim(), StringComparison.OrdinalIgnoreCase))
-                return scope.Table.Column(name[(dot + 1)..]);
-            return scope.Table.Column(name);
-        }
+        private static TableColumn? ColumnOf(string name, Scope scope) => scope.Table.Column(name.Trim());
 
-        /// <summary>The row a reference means: this one, or the one so many further ("+1"); null: a row named otherwise.</summary>
-        private static int? RowOf(string? owner, Scope scope)
+        /// <summary>The row row.next(2)... means: this one, moved by each step, going round.</summary>
+        private static int RowOf(string steps, Scope scope)
         {
-            if (owner == null) return scope.Row;
-            if (!Offset.IsMatch(owner.Trim()) || scope.Table.Rows.Count == 0) return null;
             var count = scope.Table.Rows.Count;
-            var step = int.Parse(owner.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture) % count;
-            return ((scope.Row + step) % count + count) % count;
+            var row = scope.Row;
+            foreach (Match step in Step.Matches(steps))
+            {
+                var by = step.Groups[2].Success ? int.Parse(step.Groups[2].Value, CultureInfo.InvariantCulture) : 1;
+                row += step.Groups[1].Value.Equals("next", StringComparison.OrdinalIgnoreCase) ? by : -by;
+            }
+
+            return count == 0 ? 0 : (row % count + count) % count;
         }
 
         /// <summary>
         /// A list entry that is exactly one column with fixed cells, players or a team: their numbers. This row's
-        /// ([Hand], [Hand:+1]) in a part written for each row; every row's ([Hand:all], and [Hand] outside such a
-        /// part, or of another table). Null: not that, or a cell that is worked out.
+        /// (row.Hand, row.next.Hand) in a part written for each row; every row's (tables.Seats.Hand). Null: not
+        /// that, or a cell that is worked out.
         /// </summary>
         private List<int>? Numbers(string written, Scope? scope, out bool empty)
         {
             empty = false;
-            var text = written.Trim();
-            if (!text.StartsWith('[') || !text.EndsWith(']') || text.IndexOf(']') != text.Length - 1) return null;
-            var (name, owner) = Split(text[1..^1]);
-            var all = string.Equals(owner, "all", StringComparison.OrdinalIgnoreCase);
-            if (scope == null || ColumnOf(name, scope) == null || all)
+            if (WholeColumn.Match(written) is { Success: true } whole)
             {
-                if (owner != null && !all) return null;
-                var whole = scope != null && ColumnOf(name, scope) is { } own ? (scope.Table, own) : Anywhere(name);
-                if (whole is not { } found) return null;
+                if (_tables.FirstOrDefault(t => string.Equals(t.Name.Trim(), whole.Groups["table"].Value, StringComparison.OrdinalIgnoreCase)) is not { } table ||
+                    table.Column(whole.Groups["name"].Value) is not { } found)
+                    return null;
                 var numbers = new List<int>();
-                for (var r = 0; r < found.Table.Rows.Count; r++)
+                for (var r = 0; r < table.Rows.Count; r++)
                 {
-                    if (found.Table.CellText(r, found.Column) is not { } one) continue; // an empty cell adds nothing
-                    if (TableCells.FixedNumbers(found.Column, one, _players, _teams) is not { } fixedNumbers) return null;
+                    if (table.CellText(r, found) is not { } one) continue; // an empty cell adds nothing
+                    if (TableCells.FixedNumbers(found, one, _players, _teams) is not { } fixedNumbers) return null;
                     numbers.AddRange(fixedNumbers);
                 }
 
                 return numbers.Distinct().ToList();
             }
 
-            if (ColumnOf(name, scope) is not { } column || RowOf(owner, scope) is not { } row) return null;
-            var cell = scope.Table.CellText(row, column);
+            if (scope == null || RowChain.Match(written.Trim()) is not { Success: true } chain || chain.Length != written.Trim().Length ||
+                !chain.Groups["name"].Success || ColumnOf(chain.Groups["name"].Value, scope) is not { } column)
+                return null;
+            var cell = scope.Table.CellText(RowOf(chain.Groups["steps"].Value, scope), column);
             if (cell == null)
             {
                 empty = true;
@@ -434,71 +475,97 @@ public static class TableOpening
             return TableCells.FixedNumbers(column, cell, _players, _teams);
         }
 
-        private static (string Name, string? Owner) Split(string reference)
-        {
-            var colon = reference.IndexOf(':');
-            return colon < 0 ? (reference.Trim(), null) : (reference[..colon].Trim(), reference[(colon + 1)..].Trim());
-        }
-
-        /// <summary>A text with this row's values where it names a column of the table.</summary>
+        /// <summary>
+        /// A text with this row's values where it says "row": in a formula everywhere outside quotes, in a text with
+        /// {...} parts (a message) and in a description or a name only inside them.
+        /// </summary>
         private string Text(string written, Scope scope, bool display)
         {
-            if (written.IndexOf('[') < 0) return written;
-            var result = new StringBuilder();
-            var i = 0;
-            while (i < written.Length)
+            if (written.IndexOf("row", StringComparison.OrdinalIgnoreCase) < 0) return written;
+            if (!display && written.IndexOf('{') < 0) return Formula(written, scope);
+            return Regex.Replace(written, @"\{([^{}]*)\}", part =>
             {
-                var open = written.IndexOf('[', i);
-                var close = open < 0 ? -1 : written.IndexOf(']', open);
-                if (close < 0)
+                var inside = part.Groups[1].Value;
+                // {row.Player} in a description: the cell as people read it
+                if (display && RowChain.Match(inside.Trim()) is { Success: true } chain && chain.Length == inside.Trim().Length &&
+                    chain.Groups["name"].Success && ColumnOf(chain.Groups["name"].Value, scope) is { } column)
                 {
-                    result.Append(written, i, written.Length - i);
-                    break;
+                    var cell = scope.Table.CellText(RowOf(chain.Groups["steps"].Value, scope), column);
+                    if (cell == null) scope.Empty = true;
+                    return TableCells.Display(column, cell, _players, _teams);
                 }
 
-                result.Append(written, i, open - i);
-                result.Append(Reference(written[(open + 1)..close], scope, display) ?? written[open..(close + 1)]);
-                i = close + 1;
+                return "{" + Formula(inside, scope) + "}";
+            });
+        }
+
+        /// <summary>The formula being opened (for saying once which of its row.X names no column).</summary>
+        private string _formula = "";
+        private string? _notAColumn;
+
+        /// <summary>
+        /// v0.50 (PO finding 18): row.X where the part's table has no column X: said once, with the table, and what a
+        /// word a cell has (top, cards) comes after.
+        /// </summary>
+        private void NotAColumn(string name, Scope scope)
+        {
+            if (_notAColumn != null) return;
+            var table = scope.Table.Name.Trim();
+            var cell = scope.Table.Columns.FirstOrDefault(c => c.Kind is ColumnTypeEnum.Cell or ColumnTypeEnum.Cells);
+            var lower = name.ToLowerInvariant();
+            var hint = lower is "top" or "cards" && cell != null ? $" {name} comes after a cell, e.g. row.{cell.Name.Trim()}.{name}."
+                : lower is "first" or "last" or "count" ? $" {name} comes after a list, e.g. tables.{table}.{name}." : "";
+            _notAColumn = $"Formula \"{_formula}\", written for each row of {table}: {table} has no column {name}." + hint +
+                          $" Its columns: {string.Join(", ", scope.Table.Columns.Select(c => c.Name.Trim()))}.";
+        }
+
+        /// <summary>A formula with every row.X of this table put in (outside quotes); a row.X of another table is left.</summary>
+        private string Formula(string formula, Scope scope)
+        {
+            _formula = formula;
+            _notAColumn = null;
+            var result = new StringBuilder();
+            var i = 0;
+            while (i < formula.Length)
+            {
+                var quote = formula.IndexOfAny(new[] { '"', '\'' }, i);
+                var plainEnd = quote < 0 ? formula.Length : quote;
+                result.Append(RowChain.Replace(formula[i..plainEnd], chain => Put(chain, scope) ?? chain.Value));
+                if (quote < 0) break;
+                var close = formula.IndexOf(formula[quote], quote + 1);
+                var end = close < 0 ? formula.Length : close + 1;
+                result.Append(formula, quote, end - quote);
+                i = end;
             }
 
+            // Each row's copy of it too: the checker knows it was said once (PO finding 18b)
+            if (_notAColumn != null)
+            {
+                if (!NotColumns.TryGetValue(_notAColumn, out var copies)) NotColumns[_notAColumn] = copies = new();
+                copies.Add(result.ToString());
+            }
             return result.ToString();
         }
 
-        /// <summary>What a [reference] becomes for this row (null: it is not about the table, leave it).</summary>
-        private string? Reference(string reference, Scope scope, bool display)
+        /// <summary>What one row chain becomes for this row (null: it is not about this table's columns, leave it).</summary>
+        private string? Put(Match chain, Scope scope)
         {
-            var (name, owner) = Split(reference);
-            if (ColumnOf(name, scope) is { } column)
+            var row = RowOf(chain.Groups["steps"].Value, scope);
+            var at = $"tables.{scope.Table.Name.Trim()}.at({row.ToString(CultureInfo.InvariantCulture)})";
+            if (!chain.Groups["name"].Success) return at; // the row itself (row.next): a row value
+            if (ColumnOf(chain.Groups["name"].Value, scope) is not { } column)
             {
-                if (RowOf(owner, scope) is not { } row) return null; // [Hand:me], [Hand:South]: a row named outright
-                var cell = scope.Table.CellText(row, column);
-                if (cell == null)
-                {
-                    scope.Empty = true;
-                    return "";
-                }
-
-                if (display) return TableCells.Display(column, cell, _players, _teams);
-                return TableCells.FixedText(column, cell, _players, _teams) ?? $"[{RowReference(scope.Table, column, row)}]";
+                NotAColumn(chain.Groups["name"].Value.Trim(), scope);
+                return null;
             }
-
-            // After the colon: [Strength:Spot], [Score:Player], [Strength:Spot:+1]
-            if (owner == null) return null;
-            var (ownerName, ownerRow) = Split(owner);
-            if (ColumnOf(ownerName, scope) is not { } named || RowOf(ownerRow, scope) is not { } at) return null;
-            var value = scope.Table.CellText(at, named);
-            if (value == null)
+            var cell = scope.Table.CellText(row, column);
+            if (cell == null)
             {
                 scope.Empty = true;
                 return "";
             }
 
-            if (display) return $"[{name}:{TableCells.Display(named, value, _players, _teams)}]";
-            var written = named.IsList ? null : TableCells.FixedText(named, value, _players, _teams);
-            return $"[{name}:{written ?? RowReference(scope.Table, named, at)}]";
+            return TableCells.FormulaText(column, cell, _players, _teams) ?? $"{at}.{column.Name.Trim()}";
         }
-
-        private string RowReference(GameTable table, TableColumn column, int row) =>
-            $"{table.Name.Trim()}.{column.Name.Trim()}:{TableCells.RowTag(table, row, _players, _teams)}";
     }
 }

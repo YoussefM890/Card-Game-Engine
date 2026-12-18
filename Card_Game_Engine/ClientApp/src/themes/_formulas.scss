@@ -5,7 +5,7 @@
 // v0.49 (n-formula-colors-by-owner): four owner colours, set by each theme: the game's variables, a player's (and a
 // team's), a card's (card variables, Rank, Suit, Color) and a table's columns. Values (choices, players, teams, me)
 // are grey; the game's functions keep the field's ink (v0.48 gave functions and choices the variables' colour).
-// Dots, brackets, ':' and operators are never coloured. Each theme's four pass WCAG AA (4.5:1) on its fields,
+// Dots and operators are never coloured. Each theme's four pass WCAG AA (4.5:1) on its fields,
 // chips and rule tints and stay apart for the common colour blindnesses; the colour is never the only sign (names
 // say what they are when pointed at, and "Go to" says it in words).
 .fx-game {
@@ -30,8 +30,7 @@
 
 // v0.49: a name that names nothing of the game: a dotted line under it, nothing that changes its width (the copy
 // must keep covering the field letter for letter)
-// v0.49: [Side] alone where a variable and a column share the name: neither's colour, the same dotted line
-.fx-missing, .fx-unclear {
+.fx-missing {
   text-decoration: underline dotted var(--danger, #e57373);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
@@ -142,4 +141,76 @@ body[class] .step-body .value-field {
   &.pick-game .mat-mdc-select-value-text { color: var(--game-ink, var(--accent)); }
   &.pick-player .mat-mdc-select-value-text { color: var(--player-ink, var(--accent)); }
   &.pick-card .mat-mdc-select-value-text { color: var(--card-ink, var(--accent)); }
+}
+
+// v0.50 (n-formula-autocomplete): the grey rest of the name the list would write, after the caret
+.fx-ghost {
+  color: var(--text-muted, #8a8a8a);
+  opacity: .7;
+}
+
+// v0.50: what fits where the caret is, under the field (above it when the keyboard leaves no room)
+.formula-complete {
+  position: fixed;
+  z-index: 2001;
+  max-height: 220px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 4px 0;
+  border-radius: 8px;
+  border: 1px solid var(--mat-sys-outline-variant, #555);
+  background: var(--mat-sys-surface-container-high, #2a2522);
+  color: var(--formula-ink, var(--text));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+  font: 13px/1.3 var(--mat-sys-body-medium-font, inherit);
+
+  &[hidden] { display: none; }
+}
+
+.formula-complete-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &.picked, &:hover { background: color-mix(in srgb, var(--mat-sys-primary, #f0c96a) 16%, transparent); }
+  @media (pointer: coarse) { padding: 9px 12px; font-size: 15px; }
+}
+
+.formula-complete-name {
+  flex: none;
+  font-weight: 600;
+  font-family: var(--formula-font, inherit);
+}
+
+.formula-complete-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted, #8a8a8a);
+  font-size: 12px;
+}
+
+// v0.50: the search box at the top of a long pick list (appSelectSearch)
+.select-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text);
+  font: 400 14px var(--font-body);
+  outline: none;
+
+  &:focus {
+    border-bottom-color: var(--accent);
+  }
 }

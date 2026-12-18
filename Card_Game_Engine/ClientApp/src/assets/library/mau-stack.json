@@ -49,7 +49,7 @@
             },
             {
               "id": 23,
-              "value": "[Number:here] <= 9"
+              "value": "this.Number <= 9"
             }
           ]
         },
@@ -62,11 +62,11 @@
             },
             {
               "id": 24,
-              "value": "[Colour:here]"
+              "value": "this.Colour"
             },
             {
               "id": 25,
-              "value": "[Number:here]"
+              "value": "this.Number"
             }
           ]
         },
@@ -79,7 +79,7 @@
             },
             {
               "id": 9,
-              "value": "[Colour:14]"
+              "value": "cell(14).top.Colour"
             }
           ]
         },
@@ -134,7 +134,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Turn start"
+              "value": "game.Phase = Turn start"
             }
           ]
         }
@@ -150,7 +150,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "(([Turn] = Seat 1 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 31) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 31) > 0))) or ([Turn] = Seat 2 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 6) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 6) > 0))) or ([Turn] = Seat 3 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 1) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 1) > 0))) or ([Turn] = Seat 4 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 11) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 11) > 0))))"
+                  "value": "((game.Turn = Seat 1 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 31) > 0))) or (game.Turn = Seat 2 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 6) > 0))) or (game.Turn = Seat 3 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 1) > 0))) or (game.Turn = Seat 4 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 11) > 0))))"
                 }
               ]
             }
@@ -181,7 +181,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not (([Turn] = Seat 1 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 31) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 31) > 0))) or ([Turn] = Seat 2 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 6) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 6) > 0))) or ([Turn] = Seat 3 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 1) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 1) > 0))) or ([Turn] = Seat 4 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 11) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 11) > 0)))) and [To Draw] = 0 and cards(0) > 0"
+                  "value": "not ((game.Turn = Seat 1 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 31) > 0))) or (game.Turn = Seat 2 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 6) > 0))) or (game.Turn = Seat 3 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 1) > 0))) or (game.Turn = Seat 4 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 11) > 0)))) and game.To_Draw = 0 and cards(0) > 0"
                 }
               ]
             }
@@ -212,7 +212,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not (([Turn] = Seat 1 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 31) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 31) > 0))) or ([Turn] = Seat 2 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 6) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 6) > 0))) or ([Turn] = Seat 3 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 1) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 1) > 0))) or ([Turn] = Seat 4 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 11) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 11) > 0)))) and [To Draw] = 0 and cards(0) = 0"
+                  "value": "not ((game.Turn = Seat 1 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 31) > 0))) or (game.Turn = Seat 2 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 6) > 0))) or (game.Turn = Seat 3 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 1) > 0))) or (game.Turn = Seat 4 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 11) > 0)))) and game.To_Draw = 0 and cards(0) = 0"
                 }
               ]
             }
@@ -223,7 +223,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} can't play and there is nothing left to draw"
+                  "value": "{game.Turn} can't play and there is nothing left to draw"
                 }
               ]
             },
@@ -265,7 +265,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not (([Turn] = Seat 1 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 31) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 31) > 0))) or ([Turn] = Seat 2 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 6) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 6) > 0))) or ([Turn] = Seat 3 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 1) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 1) > 0))) or ([Turn] = Seat 4 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 11) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 11) > 0)))) and [To Draw] > 0"
+                  "value": "not ((game.Turn = Seat 1 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 31) > 0))) or (game.Turn = Seat 2 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 6) > 0))) or (game.Turn = Seat 3 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 1) > 0))) or (game.Turn = Seat 4 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 11) > 0)))) and game.To_Draw > 0"
                 }
               ]
             }
@@ -298,7 +298,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Drawing"
+              "value": "game.Phase = Drawing"
             }
           ]
         }
@@ -314,7 +314,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Seat 1"
+                  "value": "game.Turn = Seat 1"
                 }
               ]
             }
@@ -342,11 +342,11 @@
                 },
                 {
                   "id": 24,
-                  "value": "[Colour:here]"
+                  "value": "this.Colour"
                 },
                 {
                   "id": 25,
-                  "value": "[Number:here]"
+                  "value": "this.Number"
                 }
               ]
             },
@@ -418,7 +418,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Seat 2"
+                  "value": "game.Turn = Seat 2"
                 }
               ]
             }
@@ -446,11 +446,11 @@
                 },
                 {
                   "id": 24,
-                  "value": "[Colour:here]"
+                  "value": "this.Colour"
                 },
                 {
                   "id": 25,
-                  "value": "[Number:here]"
+                  "value": "this.Number"
                 }
               ]
             },
@@ -522,7 +522,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Seat 3"
+                  "value": "game.Turn = Seat 3"
                 }
               ]
             }
@@ -550,11 +550,11 @@
                 },
                 {
                   "id": 24,
-                  "value": "[Colour:here]"
+                  "value": "this.Colour"
                 },
                 {
                   "id": 25,
-                  "value": "[Number:here]"
+                  "value": "this.Number"
                 }
               ]
             },
@@ -626,7 +626,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Seat 4"
+                  "value": "game.Turn = Seat 4"
                 }
               ]
             }
@@ -654,11 +654,11 @@
                 },
                 {
                   "id": 24,
-                  "value": "[Colour:here]"
+                  "value": "this.Colour"
                 },
                 {
                   "id": 25,
-                  "value": "[Number:here]"
+                  "value": "this.Number"
                 }
               ]
             },
@@ -732,7 +732,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Drawn"
+              "value": "game.Phase = Drawn"
             }
           ]
         }
@@ -748,7 +748,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "(([Turn] = Seat 1 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 31) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 31) > 0))) or ([Turn] = Seat 2 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 6) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 6) > 0))) or ([Turn] = Seat 3 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 1) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 1) > 0))) or ([Turn] = Seat 4 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 11) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 11) > 0))))"
+                  "value": "((game.Turn = Seat 1 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 31) > 0))) or (game.Turn = Seat 2 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 6) > 0))) or (game.Turn = Seat 3 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 1) > 0))) or (game.Turn = Seat 4 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 11) > 0))))"
                 }
               ]
             }
@@ -779,7 +779,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not (([Turn] = Seat 1 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 31) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 31) > 0))) or ([Turn] = Seat 2 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 6) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 6) > 0))) or ([Turn] = Seat 3 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 1) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 1) > 0))) or ([Turn] = Seat 4 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 11) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 11) > 0)))) and cards(0) > 0"
+                  "value": "not ((game.Turn = Seat 1 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 31) > 0))) or (game.Turn = Seat 2 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 6) > 0))) or (game.Turn = Seat 3 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 1) > 0))) or (game.Turn = Seat 4 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 11) > 0)))) and cards(0) > 0"
                 }
               ]
             }
@@ -810,7 +810,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "not (([Turn] = Seat 1 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 31) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 31) > 0))) or ([Turn] = Seat 2 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 6) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 6) > 0))) or ([Turn] = Seat 3 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 1) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 1) > 0))) or ([Turn] = Seat 4 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 11) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 11) > 0)))) and cards(0) = 0"
+                  "value": "not ((game.Turn = Seat 1 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 31) > 0))) or (game.Turn = Seat 2 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 6) > 0))) or (game.Turn = Seat 3 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 1) > 0))) or (game.Turn = Seat 4 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 11) > 0)))) and cards(0) = 0"
                 }
               ]
             }
@@ -821,7 +821,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} can't play and there is nothing left to draw"
+                  "value": "{game.Turn} can't play and there is nothing left to draw"
                 }
               ]
             },
@@ -865,7 +865,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Next and cards(31) > 0 and cards(6) > 0 and cards(1) > 0 and cards(11) > 0"
+              "value": "game.Phase = Next and cards(31) > 0 and cards(6) > 0 and cards(1) > 0 and cards(11) > 0"
             }
           ]
         }
@@ -897,7 +897,7 @@
             },
             {
               "id": 9,
-              "value": "[Step]"
+              "value": "game.Step"
             }
           ]
         },
@@ -942,7 +942,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Playing and [Colour:14] <> No colour"
+                  "value": "game.Phase = Playing and cell(14).top.Colour <> No colour"
                 }
               ]
             }
@@ -957,7 +957,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Colour:14]"
+                  "value": "cell(14).top.Colour"
                 }
               ]
             }
@@ -973,7 +973,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Playing and [Number:14] <= 9"
+                  "value": "game.Phase = Playing and cell(14).top.Number <= 9"
                 }
               ]
             }
@@ -1017,7 +1017,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Playing and [Number:14] = Skip"
+                  "value": "game.Phase = Playing and cell(14).top.Number = Skip"
                 }
               ]
             }
@@ -1045,7 +1045,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "[Step]"
+                  "value": "game.Step"
                 }
               ]
             },
@@ -1054,7 +1054,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Turn]} is skipped"
+                  "value": "{game.Turn} is skipped"
                 }
               ]
             },
@@ -1083,7 +1083,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Playing and [Number:14] = Turn Around"
+                  "value": "game.Phase = Playing and cell(14).top.Number = Turn Around"
                 }
               ]
             }
@@ -1111,7 +1111,7 @@
                 },
                 {
                   "id": 9,
-                  "value": "0 - [Step]"
+                  "value": "0 - game.Step"
                 }
               ]
             },
@@ -1129,7 +1129,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Play turns around: {[Direction]}"
+                  "value": "Play turns around: {game.Direction}"
                 }
               ]
             },
@@ -1158,7 +1158,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Playing and [Number:14] = Draw Two"
+                  "value": "game.Phase = Playing and cell(14).top.Number = Draw Two"
                 }
               ]
             }
@@ -1215,7 +1215,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Phase] = Playing and [Colour:14] = No colour"
+                  "value": "game.Phase = Playing and cell(14).top.Colour = No colour"
                 }
               ]
             }
@@ -1243,7 +1243,7 @@
                 },
                 {
                   "id": 16,
-                  "value": "[Turn]"
+                  "value": "game.Turn"
                 },
                 {
                   "id": 27,
@@ -1256,7 +1256,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "{[Current Colour]}!"
+                  "value": "{game.Current_Colour}!"
                 },
                 {
                   "id": 19,
@@ -1264,7 +1264,7 @@
                 },
                 {
                   "id": 30,
-                  "value": "[Turn]"
+                  "value": "game.Turn"
                 }
               ]
             }
@@ -1279,7 +1279,7 @@
                   "parameters": [
                     {
                       "id": 13,
-                      "value": "[Number:14] = Wild"
+                      "value": "cell(14).top.Number = Wild"
                     }
                   ]
                 }
@@ -1310,7 +1310,7 @@
                   "parameters": [
                     {
                       "id": 13,
-                      "value": "[Number:14] = Wild Draw Four"
+                      "value": "cell(14).top.Number = Wild Draw Four"
                     }
                   ]
                 }
@@ -1410,7 +1410,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Phase] = Taking"
+              "value": "game.Phase = Taking"
             }
           ]
         }
@@ -1426,7 +1426,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Seat 1"
+                  "value": "game.Turn = Seat 1"
                 }
               ]
             }
@@ -1445,7 +1445,7 @@
                 },
                 {
                   "id": 0,
-                  "value": "[To Draw]"
+                  "value": "game.To_Draw"
                 }
               ]
             },
@@ -1458,11 +1458,11 @@
                 },
                 {
                   "id": 24,
-                  "value": "[Colour:here]"
+                  "value": "this.Colour"
                 },
                 {
                   "id": 25,
-                  "value": "[Number:here]"
+                  "value": "this.Number"
                 }
               ]
             },
@@ -1488,7 +1488,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 1 draws {[To Draw]} and misses the turn"
+                  "value": "Seat 1 draws {game.To_Draw} and misses the turn"
                 }
               ]
             },
@@ -1530,7 +1530,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Seat 2"
+                  "value": "game.Turn = Seat 2"
                 }
               ]
             }
@@ -1549,7 +1549,7 @@
                 },
                 {
                   "id": 0,
-                  "value": "[To Draw]"
+                  "value": "game.To_Draw"
                 }
               ]
             },
@@ -1562,11 +1562,11 @@
                 },
                 {
                   "id": 24,
-                  "value": "[Colour:here]"
+                  "value": "this.Colour"
                 },
                 {
                   "id": 25,
-                  "value": "[Number:here]"
+                  "value": "this.Number"
                 }
               ]
             },
@@ -1592,7 +1592,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 2 draws {[To Draw]} and misses the turn"
+                  "value": "Seat 2 draws {game.To_Draw} and misses the turn"
                 }
               ]
             },
@@ -1634,7 +1634,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Seat 3"
+                  "value": "game.Turn = Seat 3"
                 }
               ]
             }
@@ -1653,7 +1653,7 @@
                 },
                 {
                   "id": 0,
-                  "value": "[To Draw]"
+                  "value": "game.To_Draw"
                 }
               ]
             },
@@ -1666,11 +1666,11 @@
                 },
                 {
                   "id": 24,
-                  "value": "[Colour:here]"
+                  "value": "this.Colour"
                 },
                 {
                   "id": 25,
-                  "value": "[Number:here]"
+                  "value": "this.Number"
                 }
               ]
             },
@@ -1696,7 +1696,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 3 draws {[To Draw]} and misses the turn"
+                  "value": "Seat 3 draws {game.To_Draw} and misses the turn"
                 }
               ]
             },
@@ -1738,7 +1738,7 @@
               "parameters": [
                 {
                   "id": 13,
-                  "value": "[Turn] = Seat 4"
+                  "value": "game.Turn = Seat 4"
                 }
               ]
             }
@@ -1757,7 +1757,7 @@
                 },
                 {
                   "id": 0,
-                  "value": "[To Draw]"
+                  "value": "game.To_Draw"
                 }
               ]
             },
@@ -1770,11 +1770,11 @@
                 },
                 {
                   "id": 24,
-                  "value": "[Colour:here]"
+                  "value": "this.Colour"
                 },
                 {
                   "id": 25,
-                  "value": "[Number:here]"
+                  "value": "this.Number"
                 }
               ]
             },
@@ -1800,7 +1800,7 @@
               "parameters": [
                 {
                   "id": 9,
-                  "value": "Seat 4 draws {[To Draw]} and misses the turn"
+                  "value": "Seat 4 draws {game.To_Draw} and misses the turn"
                 }
               ]
             },
@@ -2059,11 +2059,11 @@
             },
             {
               "id": 24,
-              "value": "[Colour:here]"
+              "value": "this.Colour"
             },
             {
               "id": 25,
-              "value": "[Number:here]"
+              "value": "this.Number"
             }
           ]
         },
@@ -2132,11 +2132,11 @@
             },
             {
               "id": 24,
-              "value": "[Colour:here]"
+              "value": "this.Colour"
             },
             {
               "id": 25,
-              "value": "[Number:here]"
+              "value": "this.Number"
             }
           ]
         },
@@ -2205,11 +2205,11 @@
             },
             {
               "id": 24,
-              "value": "[Colour:here]"
+              "value": "this.Colour"
             },
             {
               "id": 25,
-              "value": "[Number:here]"
+              "value": "this.Number"
             }
           ]
         },
@@ -2278,11 +2278,11 @@
             },
             {
               "id": 24,
-              "value": "[Colour:here]"
+              "value": "this.Colour"
             },
             {
               "id": 25,
-              "value": "[Number:here]"
+              "value": "this.Number"
             }
           ]
         },
@@ -2324,7 +2324,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(0) <= 4 + [To Draw] and cards(14) > 1 and [Phase] <> Dealing"
+              "value": "cards(0) <= 4 + game.To_Draw and cards(14) > 1 and game.Phase <> Dealing"
             }
           ]
         }
@@ -2372,7 +2372,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(31) = 0 and [Phase] <> Dealing and [Phase] <> Over"
+              "value": "cards(31) = 0 and game.Phase <> Dealing and game.Phase <> Over"
             }
           ]
         }
@@ -2400,7 +2400,7 @@
             },
             {
               "id": 9,
-              "value": "First to play every card. Points left in the other hands: {total([Points], 6,1,11)}."
+              "value": "First to play every card. Points left in the other hands: {total(c => c.Points, 6,1,11)}."
             }
           ]
         }
@@ -2416,7 +2416,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(6) = 0 and [Phase] <> Dealing and [Phase] <> Over"
+              "value": "cards(6) = 0 and game.Phase <> Dealing and game.Phase <> Over"
             }
           ]
         }
@@ -2444,7 +2444,7 @@
             },
             {
               "id": 9,
-              "value": "First to play every card. Points left in the other hands: {total([Points], 31,1,11)}."
+              "value": "First to play every card. Points left in the other hands: {total(c => c.Points, 31,1,11)}."
             }
           ]
         }
@@ -2460,7 +2460,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(1) = 0 and [Phase] <> Dealing and [Phase] <> Over"
+              "value": "cards(1) = 0 and game.Phase <> Dealing and game.Phase <> Over"
             }
           ]
         }
@@ -2488,7 +2488,7 @@
             },
             {
               "id": 9,
-              "value": "First to play every card. Points left in the other hands: {total([Points], 31,6,11)}."
+              "value": "First to play every card. Points left in the other hands: {total(c => c.Points, 31,6,11)}."
             }
           ]
         }
@@ -2504,7 +2504,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(11) = 0 and [Phase] <> Dealing and [Phase] <> Over"
+              "value": "cards(11) = 0 and game.Phase <> Dealing and game.Phase <> Over"
             }
           ]
         }
@@ -2532,7 +2532,7 @@
             },
             {
               "id": 9,
-              "value": "First to play every card. Points left in the other hands: {total([Points], 31,6,1)}."
+              "value": "First to play every card. Points left in the other hands: {total(c => c.Points, 31,6,1)}."
             }
           ]
         }
@@ -2548,7 +2548,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "[Stuck In A Row] >= 4 and [Phase] <> Over"
+              "value": "game.Stuck_In_A_Row >= 4 and game.Phase <> Over"
             }
           ]
         }
@@ -3248,7 +3248,7 @@
         -3,
         -4
       ],
-      "availableWhen": "[Phase] = Playing and [Turn] = me and [To Draw] = 0",
+      "availableWhen": "game.Phase = Playing and game.Turn = me and game.To_Draw = 0",
       "shownWhen": "",
       "whenUnavailable": 0,
       "botsPress": 1
@@ -3263,8 +3263,8 @@
         -3,
         -4
       ],
-      "availableWhen": "[Turn] = me",
-      "shownWhen": "[Phase] = Playing and [To Draw] > 0",
+      "availableWhen": "game.Turn = me",
+      "shownWhen": "game.Phase = Playing and game.To_Draw > 0",
       "whenUnavailable": 1
     },
     {
@@ -3275,7 +3275,7 @@
         -1
       ],
       "availableWhen": "",
-      "shownWhen": "[Called:Seat 1] = No and ((cards(31) = 1 and [Phase] <> Dealing and [Phase] <> Over) or (cards(31) = 2 and [Turn] = Seat 1 and [Phase] = Playing and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 31) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 31) > 0))))",
+      "shownWhen": "Seat 1.Called = No and ((cards(31) = 1 and game.Phase <> Dealing and game.Phase <> Over) or (cards(31) = 2 and game.Turn = Seat 1 and game.Phase = Playing and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 31) > 0))))",
       "whenUnavailable": 1
     },
     {
@@ -3286,7 +3286,7 @@
         -2
       ],
       "availableWhen": "",
-      "shownWhen": "[Called:Seat 2] = No and ((cards(6) = 1 and [Phase] <> Dealing and [Phase] <> Over) or (cards(6) = 2 and [Turn] = Seat 2 and [Phase] = Playing and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 6) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 6) > 0))))",
+      "shownWhen": "Seat 2.Called = No and ((cards(6) = 1 and game.Phase <> Dealing and game.Phase <> Over) or (cards(6) = 2 and game.Turn = Seat 2 and game.Phase = Playing and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 6) > 0))))",
       "whenUnavailable": 1
     },
     {
@@ -3297,7 +3297,7 @@
         -3
       ],
       "availableWhen": "",
-      "shownWhen": "[Called:Seat 3] = No and ((cards(1) = 1 and [Phase] <> Dealing and [Phase] <> Over) or (cards(1) = 2 and [Turn] = Seat 3 and [Phase] = Playing and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 1) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 1) > 0))))",
+      "shownWhen": "Seat 3.Called = No and ((cards(1) = 1 and game.Phase <> Dealing and game.Phase <> Over) or (cards(1) = 2 and game.Turn = Seat 3 and game.Phase = Playing and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 1) > 0))))",
       "whenUnavailable": 1
     },
     {
@@ -3308,7 +3308,7 @@
         -4
       ],
       "availableWhen": "",
-      "shownWhen": "[Called:Seat 4] = No and ((cards(11) = 1 and [Phase] <> Dealing and [Phase] <> Over) or (cards(11) = 2 and [Turn] = Seat 4 and [Phase] = Playing and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 11) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 11) > 0))))",
+      "shownWhen": "Seat 4.Called = No and ((cards(11) = 1 and game.Phase <> Dealing and game.Phase <> Over) or (cards(11) = 2 and game.Turn = Seat 4 and game.Phase = Playing and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 11) > 0))))",
       "whenUnavailable": 1
     },
     {
@@ -3321,7 +3321,7 @@
         -4
       ],
       "availableWhen": "",
-      "shownWhen": "cards(31) = 1 and [Called:Seat 1] = No and [Phase] = Playing",
+      "shownWhen": "cards(31) = 1 and Seat 1.Called = No and game.Phase = Playing",
       "whenUnavailable": 1
     },
     {
@@ -3334,7 +3334,7 @@
         -4
       ],
       "availableWhen": "",
-      "shownWhen": "cards(6) = 1 and [Called:Seat 2] = No and [Phase] = Playing",
+      "shownWhen": "cards(6) = 1 and Seat 2.Called = No and game.Phase = Playing",
       "whenUnavailable": 1
     },
     {
@@ -3347,7 +3347,7 @@
         -4
       ],
       "availableWhen": "",
-      "shownWhen": "cards(1) = 1 and [Called:Seat 3] = No and [Phase] = Playing",
+      "shownWhen": "cards(1) = 1 and Seat 3.Called = No and game.Phase = Playing",
       "whenUnavailable": 1
     },
     {
@@ -3360,7 +3360,7 @@
         -3
       ],
       "availableWhen": "",
-      "shownWhen": "cards(11) = 1 and [Called:Seat 4] = No and [Phase] = Playing",
+      "shownWhen": "cards(11) = 1 and Seat 4.Called = No and game.Phase = Playing",
       "whenUnavailable": 1
     }
   ],
@@ -3463,7 +3463,7 @@
     },
     {
       "id": 3,
-      "name": "Current Colour",
+      "name": "Current_Colour",
       "type": 2,
       "scope": 0,
       "initialValue": "1",
@@ -3561,7 +3561,7 @@
       "name": "Points",
       "type": 0,
       "scope": 3,
-      "initialValue": "[Number]",
+      "initialValue": "this.Number",
       "options": [],
       "visibility": {
         "audiences": [
@@ -3573,7 +3573,7 @@
     },
     {
       "id": 10,
-      "name": "Stuck In A Row",
+      "name": "Stuck_In_A_Row",
       "type": 0,
       "scope": 0,
       "initialValue": "0",
@@ -3586,7 +3586,7 @@
     },
     {
       "id": 9,
-      "name": "To Draw",
+      "name": "To_Draw",
       "type": 0,
       "scope": 0,
       "initialValue": "0",
@@ -3613,7 +3613,7 @@
           31
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and (([To Draw] = 0 and ([Colour:here] = No colour or [Colour:here] = [Current Colour] or [Number:here] = [Number:14])) or ([To Draw] > 0 and ([Number:here] = Wild Draw Four or ([Number:here] = Draw Two and [Number:14] = Draw Two))))",
+        "when": "game.Phase = Playing and game.Turn = me and ((game.To_Draw = 0 and (this.Colour = No colour or this.Colour = game.Current_Colour or this.Number = cell(14).top.Number)) or (game.To_Draw > 0 and (this.Number = Wild Draw Four or (this.Number = Draw Two and cell(14).top.Number = Draw Two))))",
         "visibilities": [],
         "description": "Seat 1: play the current colour, the same number or symbol, or a wild card; while draw cards are piled up, only a Draw Two on a Draw Two or a Wild Draw Four"
       },
@@ -3627,7 +3627,7 @@
           6
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and (([To Draw] = 0 and ([Colour:here] = No colour or [Colour:here] = [Current Colour] or [Number:here] = [Number:14])) or ([To Draw] > 0 and ([Number:here] = Wild Draw Four or ([Number:here] = Draw Two and [Number:14] = Draw Two))))",
+        "when": "game.Phase = Playing and game.Turn = me and ((game.To_Draw = 0 and (this.Colour = No colour or this.Colour = game.Current_Colour or this.Number = cell(14).top.Number)) or (game.To_Draw > 0 and (this.Number = Wild Draw Four or (this.Number = Draw Two and cell(14).top.Number = Draw Two))))",
         "visibilities": [],
         "description": "Seat 2: play the current colour, the same number or symbol, or a wild card; while draw cards are piled up, only a Draw Two on a Draw Two or a Wild Draw Four"
       },
@@ -3641,7 +3641,7 @@
           1
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and (([To Draw] = 0 and ([Colour:here] = No colour or [Colour:here] = [Current Colour] or [Number:here] = [Number:14])) or ([To Draw] > 0 and ([Number:here] = Wild Draw Four or ([Number:here] = Draw Two and [Number:14] = Draw Two))))",
+        "when": "game.Phase = Playing and game.Turn = me and ((game.To_Draw = 0 and (this.Colour = No colour or this.Colour = game.Current_Colour or this.Number = cell(14).top.Number)) or (game.To_Draw > 0 and (this.Number = Wild Draw Four or (this.Number = Draw Two and cell(14).top.Number = Draw Two))))",
         "visibilities": [],
         "description": "Seat 3: play the current colour, the same number or symbol, or a wild card; while draw cards are piled up, only a Draw Two on a Draw Two or a Wild Draw Four"
       },
@@ -3655,7 +3655,7 @@
           11
         ],
         "direction": 0,
-        "when": "[Phase] = Playing and [Turn] = me and (([To Draw] = 0 and ([Colour:here] = No colour or [Colour:here] = [Current Colour] or [Number:here] = [Number:14])) or ([To Draw] > 0 and ([Number:here] = Wild Draw Four or ([Number:here] = Draw Two and [Number:14] = Draw Two))))",
+        "when": "game.Phase = Playing and game.Turn = me and ((game.To_Draw = 0 and (this.Colour = No colour or this.Colour = game.Current_Colour or this.Number = cell(14).top.Number)) or (game.To_Draw > 0 and (this.Number = Wild Draw Four or (this.Number = Draw Two and cell(14).top.Number = Draw Two))))",
         "visibilities": [],
         "description": "Seat 4: play the current colour, the same number or symbol, or a wild card; while draw cards are piled up, only a Draw Two on a Draw Two or a Wild Draw Four"
       },
@@ -3672,7 +3672,7 @@
           14
         ],
         "direction": 1,
-        "when": "[Phase] = Playing and [Turn] = me",
+        "when": "game.Phase = Playing and game.Turn = me",
         "visibilities": [
           1
         ],
@@ -3693,7 +3693,7 @@
     {
       "name": "Someone wins",
       "kind": 3,
-      "formula": "[Phase] = Over"
+      "formula": "game.Phase = Over"
     },
     {
       "name": "Every card is somewhere",
@@ -3703,17 +3703,17 @@
     {
       "name": "The colour to follow is the top card's, unless it's a wild",
       "kind": 0,
-      "formula": "[Phase] <> Playing or [Colour:14] = No colour or [Colour:14] = [Current Colour]"
+      "formula": "game.Phase <> Playing or cell(14).top.Colour = No colour or cell(14).top.Colour = game.Current_Colour"
     },
     {
       "name": "The player to play always has a card to play",
       "kind": 0,
-      "formula": "[Phase] <> Playing or (([Turn] = Seat 1 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 31) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 31) > 0))) or ([Turn] = Seat 2 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 6) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 6) > 0))) or ([Turn] = Seat 3 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 1) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 1) > 0))) or ([Turn] = Seat 4 and (([To Draw] = 0 and total([Colour] = No colour or [Colour] = [Current Colour] or [Number] = [Number:14], 11) > 0) or ([To Draw] > 0 and total([Number] = Wild Draw Four or ([Number] = Draw Two and [Number:14] = Draw Two), 11) > 0))))"
+      "formula": "game.Phase <> Playing or ((game.Turn = Seat 1 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 31) > 0))) or (game.Turn = Seat 2 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 6) > 0))) or (game.Turn = Seat 3 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 1) > 0))) or (game.Turn = Seat 4 and ((game.To_Draw = 0 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0) or (game.To_Draw > 0 and total(c => c.Number = Wild Draw Four or (c.Number = Draw Two and cell(14).top.Number = Draw Two), 11) > 0))))"
     },
     {
       "name": "Cards pile up only on a draw card",
       "kind": 0,
-      "formula": "[To Draw] = 0 or [Number:14] = Draw Two or [Number:14] = Wild Draw Four"
+      "formula": "game.To_Draw = 0 or cell(14).top.Number = Draw Two or cell(14).top.Number = Wild Draw Four"
     }
   ],
   "grid": {
