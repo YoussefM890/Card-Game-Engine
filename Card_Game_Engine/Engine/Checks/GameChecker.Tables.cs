@@ -67,6 +67,18 @@ public static partial class GameChecker
                 checks.Add(new(CheckSeverityEnum.Error, $"{name}: two rows share the id {twice.Key}. Give each row an id of its own."));
 
             CheckKey(c, table, name, checks);
+            // v0.51 (note 33): one row per player but no key: me.Opponent can't find the row, and nothing else can
+            if (table.KeyColumn == null && table.Rows.Count > 1 &&
+                table.Columns.FirstOrDefault(col => col.Kind == ColumnTypeEnum.Player) is { } byPlayer)
+            {
+                var players = Enumerable.Range(0, table.Rows.Count).Select(r => table.CellText(r, byPlayer)?.Trim() ?? "").ToList();
+                var other = table.Columns.FirstOrDefault(col => col != byPlayer)?.Name.Trim();
+                if (players.All(p => p.Length > 0) && players.Distinct(StringComparer.OrdinalIgnoreCase).Count() == players.Count && other != null)
+                    checks.Add(new(CheckSeverityEnum.Tip,
+                        $"{name} has one row per player ({byPlayer.Name.Trim()}) but no key, so a player can't find their row: " +
+                        $"me.{other} can't be read. Make {byPlayer.Name.Trim()} the table's key and me.{other}, " +
+                        $"game.Turn.{other} read that player's row.", $"/tables/{tables.IndexOf(table)}"));
+            }
             for (var row = 0; row < table.Rows.Count; row++)
             foreach (var column in table.Columns.Where(col => col.Kind != null))
                 if (table.CellText(row, column) is { } text)

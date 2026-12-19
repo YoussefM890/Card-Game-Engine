@@ -40,6 +40,12 @@ public class RuleService
     /// <summary>The question the rules wait on (v0.41), or null.</summary>
     public Question? Asking => Current?.Question;
 
+    /// <summary>
+    /// v0.51: what started the rule whose step is running, or whose inner rules are being decided (the cards that
+    /// moved, whose variable changed): formulas read it as moved and changed. Null between steps.
+    /// </summary>
+    public Happened? Happening { get; private set; }
+
     /// <summary>Most actions one event may set off (its own and every rule they trigger) before the chain is stopped.</summary>
     public const int MaxChainedActions = 1000;
 
@@ -220,20 +226,23 @@ public class RuleService
         before = null!;
         if (++run.Executed > MaxChainedActions)
         {
-            Console.WriteLine($"Room {_room.Id}: more than {MaxChainedActions} chained actions, stopped.");
+            // v0.51: name the rule that was about to run again (a rule that changes what it watches sets itself off)
+            var looping = run.Queue.FirstOrDefault()?.Rule is { } rule ? RuleName(rule) : "a rule";
+            Console.WriteLine($"Room {_room.Id}: more than {MaxChainedActions} chained actions, stopped at {looping}.");
             _room.PendingMessages.Add(new Card_Game_Engine.Engine.Actions.GameMessage(
                 "Rules stopped",
-                $"The rules ran more than {MaxChainedActions} actions in a row (a rule keeps setting off itself " +
-                "or another rule), so they were stopped. Check rules that fire continuously.",
+                $"The rules ran more than {MaxChainedActions} actions in a row ({looping} keeps setting off itself " +
+                "or another rule), so they were stopped. Check rules that fire continuously or whenever a variable " +
+                "changes, and change what they watch.",
                 Card_Game_Engine.Engine.Actions.MessageStyleEnum.Banner, null));
-            _room.ReportRuleProblem("The rules", $"more than {MaxChainedActions} actions in a row, stopped");
+            _room.ReportRuleProblem("The rules", $"more than {MaxChainedActions} actions in a row, stopped at {looping}");
             run.Queue.Clear();
             return false;
         }
 
         var next = run.Queue[0];
         run.Queue.RemoveAt(0);
-        run.Waiting.Remove(next.Action);
+        run.Waiting.Remove(RunState.WaitKey(next));
         if (next.Group == null || next.Group != run.Group)
         {
             run.Group = next.Group;
@@ -282,10 +291,11 @@ public class RuleService
         var families = new Dictionary<string, object>();
         foreach (var rule in _room.Rules)
         {
-            if (!AreTriggersSatisfied(rule, context)) continue;
-            foreach (var triggered in ActionsOf(rule, context, FamilyGroup(rule, families), run))
+            // v0.51: once for each occasion (each player whose Score changed), each with what happened
+            foreach (var happened in Occasions(rule, context))
+            foreach (var triggered in ActionsOf(rule, context, FamilyGroup(rule, families), run, happened))
             {
-                if (run.Waiting.Add(triggered.Action))
+                if (run.Waiting.Add(RunState.WaitKey(triggered)))
                     run.Queue.Add(triggered);
             }
         }
@@ -413,6 +423,8 @@ public class RuleService
             return;
         }
 
+        var outer = Happening;
+        Happening = queued.Happened;
         try
         {
             handler.Execute(action, new ActionContext(_room, _actionFunctions, userId));
@@ -421,6 +433,10 @@ public class RuleService
                                       or FormatException or Card_Game_Engine.Engine.Expressions.ExpressionException)
         {
             _room.ReportRuleProblem($"{RuleName(queued.Rule)}: {handler.Definition.Display}", e.Message);
+        }
+        finally
+        {
+            Happening = outer;
         }
     }
 
@@ -436,12 +452,14 @@ public class RuleService
     /// inner rules of buttons and Game Start). A "finish first" rule (or one inside it) makes one group. The last
     /// action carries how the inner rules were decided, to be checked again after it (<see cref="TrapDetector"/>).
     /// </summary>
-    private List<QueuedAction> ActionsOf(Rule rule, TriggerContext context, object? group, RunState run)
+    /// <param name="happened">v0.51: what started the rule (moved, changed); its inner rules inherit it.</param>
+    private List<QueuedAction> ActionsOf(Rule rule, TriggerContext context, object? group, RunState run,
+        Happened? happened = null)
     {
         run.Fired.Add(rule);
         _room.Observer?.RuleFired(rule);
         var own = group ?? (rule.FinishFirst ? new object() : null);
-        var actions = rule.Actions.Select(a => new QueuedAction(a, own, rule)).ToList();
+        var actions = rule.Actions.Select(a => new QueuedAction(a, own, rule, Happened: happened)).ToList();
 
         var inner = rule.Rules ?? new();
         if (inner.Count == 0) return actions;
@@ -449,11 +467,23 @@ public class RuleService
         var innerContext = new TriggerContext(context.Room, context.Before, context.After) { IsEventCheck = true };
         var decisions = new List<(Rule, bool)>(inner.Count);
         var families = new Dictionary<string, object>();
-        foreach (var innerRule in inner)
+        // An inner rule's condition may read what started its rule (moved.first.Suit = Hearts)
+        var outer = Happening;
+        Happening = happened;
+        try
         {
-            var ran = AreTriggersSatisfied(innerRule, innerContext);
-            decisions.Add((innerRule, ran));
-            if (ran) actions.AddRange(ActionsOf(innerRule, innerContext, own ?? FamilyGroup(innerRule, families), run));
+            foreach (var innerRule in inner)
+            {
+                var occasions = Occasions(innerRule, innerContext);
+                decisions.Add((innerRule, occasions.Count > 0));
+                foreach (var occasion in occasions)
+                    actions.AddRange(ActionsOf(innerRule, innerContext, own ?? FamilyGroup(innerRule, families), run,
+                        occasion.Over(happened)));
+            }
+        }
+        finally
+        {
+            Happening = outer;
         }
 
         if (actions.Count > 0)
@@ -478,24 +508,33 @@ public class RuleService
     }
 
     /// <summary>A rule's triggers are OR-ed: one matching trigger is enough.</summary>
-    internal static bool AreTriggersSatisfied(Rule rule, TriggerContext context)
+    internal static bool AreTriggersSatisfied(Rule rule, TriggerContext context) => Occasions(rule, context).Count > 0;
+
+    /// <summary>
+    /// v0.51: each time the rule runs now, with what happened (empty: none of its triggers matches). A trigger that
+    /// tells nothing (a Condition) gives one occasion with nothing in it; triggers matching together are merged.
+    /// </summary>
+    internal static List<Happened> Occasions(Rule rule, TriggerContext context)
     {
         // Manual triggers (negative ids) and unknown ids have no handler and never match here.
-        return rule.Triggers.Any(trigger =>
+        var occasions = new List<Happened>();
+        foreach (var trigger in rule.Triggers)
         {
             var handler = EngineRegistry.GetTrigger(trigger.Id);
-            if (handler == null) return false;
+            if (handler == null) continue;
             try
             {
-                return handler.IsSatisfied(trigger, context);
+                if (handler is IGivesWhatHappened gives) occasions.AddRange(gives.Occasions(trigger, context));
+                else if (handler.IsSatisfied(trigger, context)) occasions.Add(new Happened());
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException or InvalidCastException
                                           or FormatException or Card_Game_Engine.Engine.Expressions.ExpressionException)
             {
                 // A condition that can't be worked out counts as false; the host is told once.
                 context.Room.ReportRuleProblem($"{RuleName(context.Room, rule)}: {handler.Definition.Display}", e.Message);
-                return false;
             }
-        });
+        }
+
+        return Happened.Merge(occasions);
     }
 }

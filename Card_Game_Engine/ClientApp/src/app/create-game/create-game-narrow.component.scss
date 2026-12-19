@@ -54,7 +54,7 @@
     }
 
     .pill-count {
-      display: inline;
+      display: inline-flex;
     }
   }
 
@@ -95,6 +95,45 @@
     flex: 1 1 80px;
     width: 80px;
     min-width: 60px;
+  }
+}
+
+// v0.51: besides the window's width (above), the room the bar really has beside the player's name and the room's
+// buttons: a long name or one more button there no longer slides Save & play under them. Not on a phone, where the
+// bar has a row of its own that scrolls (and needs its natural width).
+@media (min-width: 601px) and (min-height: 501px) {
+  .builder-bar {
+    container: builder-bar / inline-size;
+  }
+
+  @container builder-bar (max-width: 780px) {
+    .bar-btn:not(.primary) span {
+      display: none;
+    }
+
+    .check-pill {
+      padding: 0 10px;
+
+      .pill-text {
+        display: none;
+      }
+
+      .pill-count {
+        display: inline-flex;
+      }
+    }
+  }
+
+  @container builder-bar (max-width: 560px) {
+    .game-name {
+      flex: 1 1 80px;
+      width: 80px;
+      min-width: 60px;
+    }
+
+    .bar-btn.primary span {
+      display: none;
+    }
   }
 }
 

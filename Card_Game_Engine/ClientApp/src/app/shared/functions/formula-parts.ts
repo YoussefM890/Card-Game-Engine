@@ -172,7 +172,10 @@ export function formulaParts(text: string | null | undefined, names: FormulaName
   return parts;
 }
 
-/** v0.50: the words a name is reached from, and what each means (the hover note says it). */
+/**
+ * v0.50: the words a name is reached from, and what each means (the hover note says it). v0.51: made from the
+ * engine's one list of words when it answers (FormulaWordsService); these are for the moment before.
+ */
 export const SUBJECT_WORDS: Record<string, string> = {
   game: "the game: game.Round is the game's variable, game.players every player",
   me: 'the player acting or looking: me.Score is their score',
@@ -181,6 +184,8 @@ export const SUBJECT_WORDS: Record<string, string> = {
   row: 'the row a part "for each row" is at: row.Hand is its Hand',
   tables: "the game's tables: tables.Seats is its rows, tables.Seats.Hand every row's Hand",
   here: 'the cell being decided (a move permission)',
+  moved: 'the cards that moved (in a rule started by Card Moved): moved.first.Cost',
+  changed: 'the player or side whose variable changed (in a rule started by a Variable trigger): changed.Score',
 };
 
 /**

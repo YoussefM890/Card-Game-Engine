@@ -34,13 +34,7 @@ public class TurnCardsAction : IActionHandler
                 Description = "Cells (every card there), or Cards variables such as game.Played (exactly those cards).",
                 Type = ParameterTypeEnum.Positions,
             },
-            new()
-            {
-                Id = (int)P.Which, Key = "which", Display = "Which Cards",
-                Description = "Only cards this condition holds for are turned; this is each card (this.rank, " +
-                              "this.suit, this.Strength). Empty: every card.",
-                Type = ParameterTypeEnum.Formula,
-            },
+            ChosenCards.Which("are turned"),
             new()
             {
                 Id = (int)P.Visibility, Key = "visibility", Display = "Visibility (default is Visible)",
@@ -92,38 +86,7 @@ public class TurnCardsAction : IActionHandler
         var me = context.UserId != null ? room.GetPlayerIdForUser(context.UserId) : null;
 
         // Every card first (a broken setting stops the action before anything turns)
-        var cards = new List<(Card Card, int Cell)>();
-        var (numbers, given) = PickCells.Mixed(at, formulas, "Turn Cards: At Positions");
-        // v0.47: cards a formula answered with turn wherever they lie now
-        cards.AddRange(given.Select(c => (c, CardLists.CellOf(c.Id, grid))));
-        foreach (var number in numbers)
-        {
-            if (CardLists.IsNumber(number))
-            {
-                cards.AddRange(formulas.CardsAt(number, "Turn Cards").Select(c => (c, CardLists.CellOf(c.Id, grid))));
-                continue;
-            }
-
-            ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId(
-                $"Turn Cards: At Positions \"{at}\" has a cell that is not on the board.", grid, number);
-            cards.AddRange(grid[number].Cards.Select(c => (c, number)));
-        }
-
-        cards = cards.Where(x => x.Cell >= 0).DistinctBy(x => x.Card.Id).ToList();
-        if (!string.IsNullOrWhiteSpace(which))
-        {
-            cards = cards.Where(x =>
-            {
-                try
-                {
-                    return Expression.Evaluate(which, new ExpressionContext(room, formulas.State, me, cell: x.Cell, taking: x.Card)).AsBool();
-                }
-                catch (ExpressionException e)
-                {
-                    throw new ArgumentException($"Turn Cards: Which Cards \"{which}\": {e.Message}");
-                }
-            }).ToList();
-        }
+        var cards = ChosenCards.Of(at, which, formulas, me, "Turn Cards: At Positions");
 
         foreach (var (card, cellId) in cards)
         {

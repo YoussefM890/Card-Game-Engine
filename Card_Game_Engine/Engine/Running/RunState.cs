@@ -6,9 +6,11 @@ namespace Card_Game_Engine.Engine.Running;
 /// <summary>
 /// An action waiting to run: the "finish first" group it belongs to (null: checked on its own), the rule that listed
 /// it, and the rules whose actions end with it (their inner rules are checked again then, see
-/// <see cref="TrapDetector"/>).
+/// <see cref="TrapDetector"/>). v0.51: what started its rule (<see cref="Happened"/>: the cards that moved, whose variable
+/// changed), read by its formulas as moved and changed.
 /// </summary>
-public sealed record QueuedAction(Action Action, object? Group, Rule? Rule = null, IReadOnlyList<RuleBatch>? Ends = null);
+public sealed record QueuedAction(Action Action, object? Group, Rule? Rule = null, IReadOnlyList<RuleBatch>? Ends = null,
+    Happened? Happened = null);
 
 /// <summary>
 /// A rule that fired with inner rules: how each inner rule was decided when it fired (before any of its actions
@@ -42,7 +44,10 @@ public sealed class RunState
     /// against trigger loops). It is the same action of the same rule that is meant (compared by reference): a rule
     /// that lists the same action twice ("draw a card" twice) runs it twice, also when a condition fires the rule.
     /// </summary>
-    public HashSet<Action> Waiting { get; private init; } = new(ReferenceEqualityComparer.Instance);
+    /// <remarks>v0.51: one rule may wait once for each occasion (each player whose Score changed): the key tells them apart.</remarks>
+    public HashSet<(Action Action, string Occasion)> Waiting { get; private init; } = new(WaitingComparer.Instance);
+
+    public static (Action, string) WaitKey(QueuedAction queued) => (queued.Action, queued.Happened?.Key ?? "");
 
     /// <summary>The "finish first" rule being run and the state before its first action (compared after its last).</summary>
     public object? Group { get; set; }
@@ -73,7 +78,7 @@ public sealed class RunState
     public RunState Copy() => new(UserId, EventText)
     {
         Queue = new List<QueuedAction>(Queue),
-        Waiting = new HashSet<Action>(Waiting, ReferenceEqualityComparer.Instance),
+        Waiting = new HashSet<(Action, string)>(Waiting, WaitingComparer.Instance),
         Group = Group,
         GroupBefore = GroupBefore,
         Executed = Executed,
@@ -117,4 +122,16 @@ public interface IGameObserver
     void ActionRun(Action action, Rule? rule) { }
     void Problem(string text) { }
     void Trap(string text) { }
+}
+
+/// <summary>An action compared by reference (the same step of the same rule), with the occasion it waits for.</summary>
+internal sealed class WaitingComparer : IEqualityComparer<(Action Action, string Occasion)>
+{
+    public static readonly WaitingComparer Instance = new();
+
+    public bool Equals((Action Action, string Occasion) x, (Action Action, string Occasion) y) =>
+        ReferenceEquals(x.Action, y.Action) && x.Occasion == y.Occasion;
+
+    public int GetHashCode((Action Action, string Occasion) key) =>
+        HashCode.Combine(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key.Action), key.Occasion);
 }

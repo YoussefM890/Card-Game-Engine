@@ -7,6 +7,8 @@ export class Parameter {
   id: ActionParameterEnum | TriggerParameterEnum;
   display: string;
   description?: string;
+  /** A short line shown under the box itself, from the engine's catalog (description is only a tooltip). */
+  note?: string;
   value?: any;
   type?: ParameterValueTypeEnum;
   args?: SelectOption[] | FilterEnum;

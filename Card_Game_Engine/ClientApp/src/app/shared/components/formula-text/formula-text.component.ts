@@ -1,3 +1,4 @@
+import {ruleWordsAt} from "../../functions/rule-words";
 import {Component, ElementRef, computed, inject, input} from '@angular/core';
 import {FormulaNamesService} from "../../services/formula-names.service";
 import {FormulaPart, NAME_CLOSE, NAME_OPEN} from "../../functions/formula-parts";
@@ -34,7 +35,7 @@ export class FormulaTextComponent {
     const open = new RegExp(`${NAME_OPEN}([^${NAME_CLOSE}]*)${NAME_CLOSE}`, 'g');
     for (const m of text.matchAll(open)) picked.push({start: m.index! + 1, end: m.index! + m[0].length - 1});
     const spaced = text.replace(new RegExp(`[${NAME_OPEN}${NAME_CLOSE}]`, 'g'), ' ');
-    const reading = /[\p{L}_]/u.test(spaced) ? this.read.known(spaced, this.table() || rowTableAt(this.host.nativeElement), null) : [];
+    const reading = /[\p{L}_]/u.test(spaced) ? this.read.known(spaced, this.table() || rowTableAt(this.host.nativeElement), null, ruleWordsAt(this.host.nativeElement)) : [];
     const parts = partsOfReading(spaced, (reading ?? []).filter(p => !picked.some(k => p.start < k.end && k.start < p.end))
       .concat(picked.map(k => {
         const info = this.names.names.owners.get(text.slice(k.start, k.end).trim().toLowerCase());

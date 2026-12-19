@@ -461,6 +461,8 @@ export class EditVariablesComponent implements DraftPage {
   private definitionOf(control: AbstractControl): VariableDefinition {
     const v = control.value;
     const result: VariableDefinition = {...v};
+    // The game keeps a starting value as text: a number box gives 1, the file wants "1"
+    if (v.initialValue != null && typeof v.initialValue !== 'string') result.initialValue = String(v.initialValue);
     // What a choice counts as: a whole number, or a formula worked out when the game is loaded
     result.options = (v.options ?? []).map((o: any) => {
       const counts = String(o.counts ?? '').trim();

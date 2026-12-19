@@ -44,43 +44,16 @@ public static class NameCompletion
     private static readonly JsonSerializerOptions FileJson = new(JsonSerializerDefaults.Web);
     private const int Most = 40;
 
-    private static readonly Dictionary<string, string> Builtin = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["max"] = "the biggest: max(a, b) or max(list)", ["min"] = "the smallest: min(a, b) or min(list)",
-        ["sum"] = "adds numbers: sum(list)", ["avg"] = "the average: avg(list)", ["count"] = "how many: count(list)",
-        ["cards"] = "the cards in cells: cards(game.Pile)", ["rank"] = "a rank's place: rank(this.Rank)",
-        ["suit"] = "a suit's place: suit(this.Suit)", ["abs"] = "without its sign: abs(n)",
-        ["total"] = "adds a value of every card: total(c => c.Points, 9)",
-        ["adds"] = "whether some cards add up to n: adds(c => c.Points, 11, 9)", ["odd"] = "odd(n)", ["even"] = "even(n)",
-        ["mod"] = "the rest after dividing: mod(a, b)", ["from"] = "the cells cards came from: from(game.Played)",
-        ["players"] = "players(): every player", ["teams"] = "teams(): every side",
-        ["if"] = "if(condition, then, otherwise)", ["range"] = "the numbers from a to b: range(1, 5)",
-        ["list"] = "a list: list(a, b, c)", ["cell"] = "a cell by its number: cell(17)",
-    };
-
-    private static readonly (string Word, string Note)[] Subjects =
-    {
-        ("game", "the game: game.Round, game.players"), ("me", "the player acting or looking: me.Score"),
-        ("this", "the card asked about: this.Rank"), ("owner", "the player or side a step works through"),
-        ("tables", "the game's tables: tables.Seats"), ("here", "the cell being decided (a move permission)"),
-    };
-
-    private static readonly (string Word, string Note, bool Call)[] ListWords =
-    {
-        ("count", "how many", false), ("first", "the first", false), ("last", "the last", false), ("at", "one by its place: at(0)", true),
-        ("has", "whether it holds: has(x)", true), ("where", "the items that pass: where(x => ...)", true),
-        ("any", "whether one passes: any(x => ...)", true), ("all", "whether all pass: all(x => ...)", true),
-        ("map", "a value of each: map(x => ...)", true), ("sum", "adds them", false), ("max", "the biggest", false),
-        ("min", "the smallest", false), ("sort", "in order", false), ("reverse", "the other way round", false),
-        ("distinct", "each once", false), ("take", "the first n: take(n)", true), ("skip", "without the first n: skip(n)", true),
-        ("plus", "with more: plus(x)", true), ("without", "without some: without(x)", true), ("flat", "lists in it opened", false),
-        ("cards", "the cards in them", false),
-    };
+    // v0.51 layer 2: what each word of the language means comes from the one list, FormulaWords (the Formula words page
+    // says the same)
+    private static IEnumerable<FormulaWord> ListWords => FormulaWords.In(WordGroup.List);
 
     /// <param name="open">v0.50: asked with nothing typed (Ctrl+Space): every word that may start a name there.</param>
+    /// <param name="words">v0.51: the words the rule the field is in gives ("moved", "changed:player"); null: none.</param>
     public static Completions At(JsonObject game, string? text, int caret, string? table = null, IEnumerable<string>? locals = null,
-        bool open = false)
+        bool open = false, IEnumerable<string>? words = null)
     {
+        var ruleWords = Card_Game_Engine.Engine.Running.RuleWords.Parse(words);
         text ??= "";
         caret = Math.Clamp(caret, 0, text.Length);
         var from = caret;
@@ -105,8 +78,8 @@ public static class NameCompletion
         var localNames = (locals ?? Array.Empty<string>()).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToList();
 
         var items = afterDot
-            ? Members(text, before, schema, known, rowTable, teams, LocalTypes(schema, localNames))
-            : Words(text, schema, players, teams, rowTable, localNames);
+            ? Members(text, before, schema, known, rowTable, teams, LocalTypes(schema, localNames), ruleWords)
+            : Words(text, schema, players, teams, rowTable, localNames, ruleWords);
         return new Completions(from, to, Filtered(items, typed, afterDot || starting));
     }
 
@@ -188,7 +161,7 @@ public static class NameCompletion
     }
 
     private static List<Completion> Members(string text, int dot, FormulaSchema schema, IReadOnlyList<string> known, GameTable? rowTable,
-        List<Team> teams, IReadOnlyDictionary<string, FormulaType> locals)
+        List<Team> teams, IReadOnlyDictionary<string, FormulaType> locals, Card_Game_Engine.Engine.Running.RuleWords? words = null)
     {
         var start = ChainStart(text, dot);
         var chain = text[start..dot].Trim();
@@ -197,8 +170,8 @@ public static class NameCompletion
             case "game":
                 return schema.Variables.Where(v => v.Scope == VariableScopeEnum.Game)
                     .Select(v => new Completion(v.Name.Trim(), "game", $"the game's variable, {Words(v)}") { Thing = "variable" })
-                    .Append(new Completion("players", "list", "every player, in seat order"))
-                    .Concat(teams.Count > 0 ? new[] { new Completion("teams", "list", "every side") } : Array.Empty<Completion>())
+                    .Concat(FormulaWords.In(WordGroup.Game).Where(w => w.Word != "teams" || teams.Count > 0)
+                        .Select(w => new Completion(w.Word, "list", w.Note)))
                     .ToList();
             case "tables":
                 return schema.Tables.Select(t => new Completion(t.Name.Trim(), "table", $"the table, {t.Columns.Count} columns") { Thing = "table" }).ToList();
@@ -208,7 +181,7 @@ public static class NameCompletion
         var bare = chain.Trim('"', ' ');
         if (schema.Players.Any(p => Same(p, bare))) return Of(FormulaType.Player, schema);
         if (schema.Teams.Any(t => Same(t, bare))) return Of(FormulaType.Team, schema);
-        var type = Expression.TypeOf(chain, schema, known, rowTable, locals);
+        var type = Expression.TypeOf(chain, schema, known, rowTable, locals, words);
         if (type.Kind == FormulaKind.Unknown && LocalItem(text, start, chain, schema, known, rowTable) is { } item) type = item;
         return Of(type, schema);
     }
@@ -256,8 +229,7 @@ public static class NameCompletion
                 if (type.Of != null && schema.Table(type.Of) is { } table)
                     found.AddRange(table.Columns.Select(c => new Completion(c.Name.Trim(), "column", $"the column of {table.Name.Trim()}")
                         { Thing = "column", Of = table.Name.Trim() }));
-                found.Add(new("next", "word", "the next row, going round (next(2): two further)"));
-                found.Add(new("previous", "word", "the row before, going round"));
+                found.AddRange(FormulaWords.In(WordGroup.Row).Select(w => new Completion(w.Word, "word", w.Note)));
                 break;
             case FormulaKind.Card:
             case FormulaKind.Cell:
@@ -287,11 +259,12 @@ public static class NameCompletion
         if (schema.Tables.FirstOrDefault(t => t.Column(name) != null) is { } table)
             return new(name, "column", $"the column of {table.Name.Trim()}, found by {table.KeyColumn?.Name.Trim()}")
                 { Thing = "column", Of = table.Name.Trim() };
-        return new(name, "word", name switch
+        var group = of switch
         {
-            "cards" => "its cards", "top" => "its top card", "cell" => "the cell it is in", "name" => "its name",
-            "team" => "the player's side", "players" => "the side's players", _ => "",
-        });
+            FormulaKind.Cell => WordGroup.Cell, FormulaKind.Card => WordGroup.Card,
+            FormulaKind.Team => WordGroup.Side, _ => WordGroup.Player,
+        };
+        return new(name, "word", (FormulaWords.Of(name, group) ?? FormulaWords.Of(name, WordGroup.Player))?.Note ?? "");
     }
 
     private static string Words(VariableDefinition def)
@@ -311,24 +284,27 @@ public static class NameCompletion
     }
 
     private static List<Completion> Words(string text, FormulaSchema schema, List<Player> players, List<Team> teams, GameTable? rowTable,
-        List<string> locals)
+        List<string> locals, Card_Game_Engine.Engine.Running.RuleWords? words = null)
     {
         var found = new List<Completion>();
         // The part's row first: in a part "for each row of" a table, most names start there
         if (rowTable != null) found.Add(new("row", "value", $"this row of {rowTable.Name.Trim()}: row.{rowTable.Columns.FirstOrDefault()?.Name.Trim()}"));
-        found.AddRange(Subjects.Select(s => new Completion(s.Word, "value", s.Note)));
+        // v0.51: then what started the rule (moved, changed), said as its trigger says it
+        foreach (var word in words?.Names() ?? Enumerable.Empty<string>())
+            found.Add(new(word, "value", GivenNote(word)));
+        // (row only in a part for each row: above)
+        found.AddRange(FormulaWords.In(WordGroup.Start).Where(w => w.Word != "row").Select(w => new Completion(w.Word, "value", w.Note)));
         found.AddRange(locals.Select(l => new Completion(l, "value", "an input of the function")));
         found.AddRange(schema.Functions.Where(f => !string.IsNullOrWhiteSpace(f.Name))
             .Select(f => new Completion(f.Name.Trim(), "function", "the game's function", true)));
-        found.AddRange(Builtin.Select(b => new Completion(b.Key, "function", b.Value, true)));
+        found.AddRange(FormulaWords.In(WordGroup.Function).Select(w => new Completion(w.Word, "function", w.Note, true)));
         // (written with _ for a space, as every name: Player_1, v0.50)
         found.AddRange(players.Where(p => !string.IsNullOrWhiteSpace(p.Role)).Select(p => new Completion(OneName.AsWritten(p.Role), "value", "a player")));
         found.AddRange(teams.Where(t => !string.IsNullOrWhiteSpace(t.Name)).Select(t => new Completion(OneName.AsWritten(t.Name), "value", "a side")));
         foreach (var v in schema.Variables.Where(v => v.Type == VariableTypeEnum.Enum))
             found.AddRange(v.Options.Where(o => !string.IsNullOrWhiteSpace(o.Name))
                 .Select(o => new Completion(o.Name.Trim(), "value", $"a choice of {v.Name.Trim()}")));
-        found.AddRange(new[] { ("and", "both"), ("or", "either"), ("not", "the opposite"), ("true", "yes"), ("false", "no") }
-            .Select(w => new Completion(w.Item1, "word", w.Item2)));
+        found.AddRange(FormulaWords.In(WordGroup.Sign).Where(w => w.Word.All(char.IsLetter)).Select(w => new Completion(w.Word, "word", w.Note)));
         return found;
     }
 
@@ -350,18 +326,11 @@ public static class NameCompletion
 
     // ---- v0.50: the reading of a whole formula (PO finding 20: one reading for colours, hover, Go to and the list)
 
-    private static readonly Dictionary<string, string> SubjectNotes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["game"] = "the game: game.Round is the game's variable, game.players every player",
-        ["me"] = "the player acting or looking: me.Score is their score",
-        ["owner"] = "the player or side this step works through, one after another",
-        ["this"] = "the card asked about (picked, taken, or being worked out)",
-        ["row"] = "the row a part \"for each row\" is at: row.Hand is its Hand",
-        ["tables"] = "the game's tables: tables.Seats is its rows, tables.Seats.Hand every row's Hand",
-        ["here"] = "the cell being decided (a move permission)",
-    };
-
     private static readonly HashSet<string> Owners = new() { "game", "player", "card", "column" };
+
+    /// <summary>v0.51: what a word a trigger gives means, from the trigger's own list (one place: the builder shows the same line).</summary>
+    public static string GivenNote(string word) =>
+        EngineRegistry.Catalog.Triggers.SelectMany(t => t.Gives).FirstOrDefault(g => Same(g.Word, word))?.Note ?? "";
 
     /// <summary>
     /// Every name of a formula as the engine reads it where it is written (<paramref name="table"/>: the table row.
@@ -371,9 +340,11 @@ public static class NameCompletion
     /// choices, players and sides are values. A path takes its last name's colour (game.Turn.Morale is a player's).
     /// Text that can't be read gives nothing (it is drawn plain).
     /// </summary>
-    public static List<ReadPart> Read(JsonObject game, string? text, string? table = null, IEnumerable<string>? locals = null)
+    public static List<ReadPart> Read(JsonObject game, string? text, string? table = null, IEnumerable<string>? locals = null,
+        IEnumerable<string>? words = null)
     {
         text ??= "";
+        var ruleWords = Card_Game_Engine.Engine.Running.RuleWords.Parse(words);
         var parts = new List<ReadPart>();
         if (text.Trim().Length == 0) return parts;
         var schema = SchemaOf(game, out var players, out var teams);
@@ -396,14 +367,14 @@ public static class NameCompletion
         var items = System.Text.RegularExpressions.Regex.Matches(blanked, @"([\p{L}_][\p{L}\p{N}_]*)\s*=>").Select(m => m.Groups[1].Value)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(blanked,
-                     @"(?<![\p{L}\p{N}_.])(game|me|owner|this|row|tables|here)(?![\p{L}\p{N}_])"))
+                     @"(?<![\p{L}\p{N}_.])(game|me|owner|this|row|tables|here|moved|changed)(?![\p{L}\p{N}_])"))
         {
             var word = m.Groups[1].Value;
             if (items.Contains(word) || localNames.Any(l => Same(l, word))) continue;
             var dotted = System.Text.RegularExpressions.Regex.IsMatch(blanked[(m.Index + m.Length)..], @"^\s*\.");
             if (!dotted && !Same(word, "me")) continue;
             if (Same(word, "row") && rowTable == null) continue; // row means nothing outside a part for each row
-            parts.Add(new(m.Index, m.Index + m.Length, "value", SubjectNotes[word]));
+            parts.Add(new(m.Index, m.Index + m.Length, "value", FormulaWords.Of(word, WordGroup.Start)?.What ?? GivenNote(word)));
         }
 
         var choices = schema.Variables.Where(v => v.Type == VariableTypeEnum.Enum).SelectMany(v => v.Options.Select(o => (o.Name, Of: v.Name)))
@@ -419,7 +390,7 @@ public static class NameCompletion
                     var dot = name.Start - 1;
                     while (dot >= 0 && text[dot] == ' ') dot--;
                     if (dot < 0 || text[dot] != '.') break;
-                    var offered = Members(text, dot, schema, known, rowTable, teams, localTypes);
+                    var offered = Members(text, dot, schema, known, rowTable, teams, localTypes, ruleWords);
                     var item = offered.FirstOrDefault(i => Same(i.Text, name.Name));
                     if (item == null) break;
                     if (Owners.Contains(item.Kind)) parts.Add(new(name.Start, name.End, item.Kind, item.Note, item.Thing, item.Of));

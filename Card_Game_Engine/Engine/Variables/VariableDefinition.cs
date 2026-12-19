@@ -109,6 +109,7 @@ public class CardColumn
     public bool Hidden { get; set; }
 
     /// <summary>Color only: the value of cards no exception matches (with <see cref="Exceptions"/>).</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(Card_Game_Engine.Utils.Global.FlexibleStringConverter))]
     public string? InitialValue { get; set; }
 
     /// <summary>Color only: the game's own way to work it out, like a creator's card variable.</summary>
@@ -156,7 +157,11 @@ public class VariableDefinition
     public VariableTypeEnum Type { get; set; }
     public VariableScopeEnum Scope { get; set; }
 
-    /// <summary>Starting value (same text format as rule values). Empty = the type's default.</summary>
+    /// <summary>
+    /// Starting value (same text format as rule values). Empty = the type's default. A number or yes/no written
+    /// without quotes is read as its text (the Variables page's number box sends 1, not "1").
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(Card_Game_Engine.Utils.Global.FlexibleStringConverter))]
     public string? InitialValue { get; set; }
 
     /// <summary>Choices of an Enum variable, in order.</summary>

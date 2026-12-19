@@ -168,14 +168,14 @@
                       @if (cardsVariables.length) {
                         <mat-optgroup label="Cards">
                           @for (variable of cardsVariables; track variable.id) {
-                            <mat-option [value]="variable.id">{{ variable.name }}</mat-option>
+                            <mat-option [value]="variable.id"><app-variable-name [name]="variable.name" [scope]="variable.scope" /></mat-option>
                           }
                         </mat-optgroup>
                       }
                       @if (cellVariables.length) {
                         <mat-optgroup label="Cell">
                           @for (variable of cellVariables; track variable.id) {
-                            <mat-option [value]="variable.id">{{ variable.name }}</mat-option>
+                            <mat-option [value]="variable.id"><app-variable-name [name]="variable.name" [scope]="variable.scope" /></mat-option>
                           }
                         </mat-optgroup>
                       }

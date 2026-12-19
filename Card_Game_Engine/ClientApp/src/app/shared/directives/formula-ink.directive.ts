@@ -1,12 +1,14 @@
 import {AfterViewInit, Directive, DoCheck, ElementRef, NgZone, OnDestroy, inject, input} from '@angular/core';
 import {FormulaNamesService} from "../services/formula-names.service";
 import {rowTableAt} from "../functions/row-table";
+import {ruleWordsAt} from "../functions/rule-words";
 import {MatTooltip} from "@angular/material/tooltip";
 import {FormulaPartKind, NameOwner, formulaParts, markMissing, ownerHint} from "../functions/formula-parts";
 import {NameUsesService} from "../services/name-uses.service";
 import {NamedThing} from "../services/game-variants.service";
 import {MissingName, MissingNameService, Takes} from "../services/missing-name.service";
 import {Completion, Completions, FormulaCompleteService} from "../services/formula-complete.service";
+import {FormulaWord, FormulaWordsService} from "../services/formula-words.service";
 import {FormulaReadService, ReadPart, partsOfReading} from "../services/formula-read.service";
 import {FormulaPart} from "../functions/formula-parts";
 
@@ -38,6 +40,10 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   private uses = inject(NameUsesService);
   private missingNames = inject(MissingNameService);
   private complete = inject(FormulaCompleteService);
+  /** v0.51: the Formula words page (the list's foot, the pill on a language word) */
+  private formulaWords = inject(FormulaWordsService);
+  /** The language word at the caret the pill tells about, when it is on one and on no name of the game's */
+  private aboutWord: FormulaWord | undefined;
   private read = inject(FormulaReadService);
   private shownRead = -1;
   /** The last text whose reading came, and its parts (drawn for the letters not changed while the next one comes). */
@@ -65,6 +71,11 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
    * v0.50: the table row. reads here: the field's own (a table's cell or column formula), else the part's "For each
    * row of" table (rowTableAt). One answer for the list, the missing names, Go to and the board's lights.
    */
+  /** v0.51: what the rule around the field gives its formulas (moved, changed:player); null outside a rule. */
+  ruleWords(): string[] | null {
+    return ruleWordsAt(this.input);
+  }
+
   rowTable(): string | null {
     return this.inkTable() ?? rowTableAt(this.input);
   }
@@ -312,7 +323,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       if (this.input.selectionEnd !== caret) return this.closeMenu();
       // v0.50: a message is words; only its {formula} parts are formulas (as the engine fills them in)
       if (this.inkTakes() === 'text' && text.lastIndexOf('{', caret - 1) <= text.lastIndexOf('}', caret - 1)) return this.closeMenu();
-      const found = await this.complete.at(text, caret, this.rowTable(), this.inkLocals(), open);
+      const found = await this.complete.at(text, caret, this.rowTable(), this.inkLocals(), open, this.ruleWords());
       // Typed on meanwhile, or left: this answer is for text that is gone
       if (asked !== this.asked || document.activeElement !== this.input || this.input.value !== text) return;
       if (!found?.items.length) return this.closeMenu();
@@ -351,7 +362,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       }
       row.addEventListener('click', () => this.take(item));
       return row;
-    }));
+    }), this.menuFoot(offered.items[this.picked]));
     this.menu.querySelector('.picked')?.scrollIntoView({block: 'nearest'});
     const box = this.input.getBoundingClientRect();
     const width = Math.min(Math.max(box.width, 240), 380, window.innerWidth - 8);
@@ -374,6 +385,25 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       this.tooltipOff = true;
     }
     this.setGhost();
+  }
+
+  /**
+   * v0.51: the list's foot: the Formula words page, on the picked word when it is one of the language's (top, max),
+   * else the whole page. Kept at the list's bottom while it scrolls.
+   */
+  private menuFoot(item: Completion | undefined): HTMLElement {
+    const text = this.input.value, from = this.offered?.from ?? 0;
+    const afterDot = /\.\s*$/.test(text.slice(0, from));
+    const word = item && ['function', 'list', 'word', 'value'].includes(item.kind) ? this.formulaWords.about(item.text, afterDot) : undefined;
+    const foot = document.createElement('button');
+    foot.type = 'button';
+    foot.className = 'formula-complete-foot';
+    foot.textContent = word ? `More about ${word.word} in Formula words` : 'All formula words';
+    foot.addEventListener('click', () => {
+      this.closeMenu();
+      this.zone.run(() => this.formulaWords.open(word ? {word: word.word, of: word.group} : {}));
+    });
+    return foot;
   }
 
   /** The grey rest of the picked one after the caret, when the caret is at the end and it starts with what is typed. */
@@ -575,11 +605,11 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
 
   /** The engine's reading of the field (names at their places in the whole text), or undefined while it is asked for. */
   private readingOf(text: string): ReadPart[] | undefined {
-    const table = this.rowTable(), locals = this.inkLocals();
+    const table = this.rowTable(), locals = this.inkLocals(), words = this.ruleWords();
     const all: ReadPart[] = [];
     for (const piece of this.pieces(text)) {
       if (!/[\p{L}_]/u.test(piece.text)) continue;
-      const reading = this.read.known(piece.text, table, locals);
+      const reading = this.read.known(piece.text, table, locals, words);
       if (!reading) return undefined;
       all.push(...reading.map(p => ({...p, start: p.start + piece.at, end: p.end + piece.at})));
     }
@@ -717,8 +747,10 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     if (!thing) {
       this.hideLink();
       this.offer();
+      this.showAbout();
       return;
     }
+    this.aboutWord = undefined;
     if (this.missingNames.strip()?.input === this.input) this.zone.run(() => this.missingNames.show(null, this.input));
     this.link ??= this.pill(() => this.linked);
     this.linked = thing;
@@ -736,6 +768,11 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     pill.addEventListener('click', () => {
       const thing = target();
       if (thing) this.go(thing);
+      else if (this.aboutWord) {
+        const {word, group} = this.aboutWord;
+        this.hideLink();
+        this.zone.run(() => this.formulaWords.open({word, of: group}));
+      }
     });
     document.body.appendChild(pill);
     return pill;
@@ -813,6 +850,38 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   private hideLink() {
     if (this.link) this.link.hidden = true;
     this.linked = undefined;
+    this.aboutWord = undefined;
+  }
+
+  /**
+   * v0.51: the caret on a word of the formula language (top, moved, max), on no name of the game's and with no
+   * list open and no missing name to make: "About top" above the field opens its row on the Formula words page.
+   */
+  private showAbout() {
+    if (this.offered || this.missingNames.strip()?.input === this.input) return;
+    const text = this.input.value, caret = this.input.selectionStart ?? -1;
+    if (caret < 0) return;
+    let start = caret, end = caret;
+    while (start > 0 && /[\p{L}\p{N}_]/u.test(text[start - 1])) start--;
+    while (end < text.length && /[\p{L}\p{N}_]/u.test(text[end])) end++;
+    if (start === end) return;
+    const word = this.formulaWords.about(text.slice(start, end), /\.\s*$/.test(text.slice(0, start)));
+    if (!word) return;
+    this.link ??= this.pill(() => this.linked);
+    this.aboutWord = word;
+    this.link.textContent = `About ${word.word}`;
+    const hint = document.createElement('span');
+    hint.className = 'go-to-what';
+    const words = document.createElement('span');
+    words.className = 'go-to-words';
+    words.textContent = word.note;
+    hint.appendChild(words);
+    this.link.appendChild(hint);
+    this.link.title = `${word.word}: ${word.what} Opens it on the Formula words page.`;
+    this.link.setAttribute('aria-label', `About ${word.word}, on the Formula words page`);
+    this.link.classList.remove('short');
+    this.link.hidden = false;
+    this.placeLink();
   }
 
   private go(thing: NamedThing) {

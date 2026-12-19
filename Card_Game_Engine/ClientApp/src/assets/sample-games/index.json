@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.51-war-with-scars.json",
+    "version": "v0.51",
+    "title": "War with Scars: rules that know what just happened",
+    "description": "War where every card that is won gets a scar, and a scarred card fights weaker. Open Rules: \"Cards that are won get a scar\" starts when cards are moved to a won pile and adds 1 to Scars on moved, the cards that moved (a rule may now change a card's own value; the card keeps it wherever it goes). \"A card with 3 scars heals\" watches Scars with Whenever it changes, so it runs for each card whose Scars changed, and changed is that card: at 3 scars Reset Card Variables puts it back to its start. \"Ten cards left\" watches the players' Cards_Left the same way and names the other player with changed.next (a player's next and previous go round the seats). The Battle conditions read cell(14).count, how many cards a cell holds. Press the Σ button on top for Formula words, every word a formula knows with an example; the Checks page groups what it finds by place; lists that pick a variable say whose it is, e.g. Scars (card)."
+  },
+  {
     "file": "v0.50-spades-dot-names.json",
     "version": "v0.50",
     "title": "Spades written the v0.50 way: names after a dot, and a list as you type",

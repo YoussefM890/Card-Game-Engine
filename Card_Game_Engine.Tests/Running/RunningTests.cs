@@ -95,6 +95,19 @@ public class RunningTests
     }
 
     [Fact]
+    public void The_debugger_says_a_condition_reading_moved_waits_for_its_rule()
+    {
+        // v0.51: outside its rule, moved has no value: that is not a broken condition
+        var game = new TestGame(DrawGame.Replace("""{"description": "Draw a card",""",
+            """{"description": "Reads moved", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "count(moved) > 1"}]}],""" +
+            """ "actions": [], "rules": []}, {"description": "Draw a card","""));
+
+        var trigger = DebugView.Build(game.Room).Rules.Single(r => r.Description == "Reads moved").Triggers.Single();
+        Assert.False(trigger.Holds);
+        Assert.Equal("worked out only while its rule runs (it reads moved)", trigger.Values);
+    }
+
+    [Fact]
     public void Step_mode_stops_before_the_first_action_then_one_action_at_a_time()
     {
         var game = Started();

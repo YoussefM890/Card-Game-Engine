@@ -18,11 +18,13 @@
                  [matTooltip]="selectedParameter.description">
         }
         @case (types.Select) {
+          <!-- v0.51: a list of variables grows to its names, so "Round (game)" stays on one line -->
           <mat-select appSelectSearch (openedChange)="rememberPicked($event)" (selectionChange)="onSelectValue($event.value)"
-                      [compareWith]="sameValue" formControlName="value" placeholder="Value...">
+                      [compareWith]="sameValue" formControlName="value" placeholder="Value..."
+                      [panelWidth]="selectedParameter.optionSource === 'variables' ? null : 'auto'">
             @if (Array.isArray(selectedParameter.args)) {
               @for (option of selectedParameter.args; track option.value) {
-                <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
+                <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value"><app-variable-name [name]="option.display" [scope]="$any(option).variableScope" /></mat-option>
               }
             }
             @if (unmatchedTexts.length) {
@@ -134,7 +136,7 @@
                       placeholder="Values...">
             @if (Array.isArray(selectedParameter.args)) {
               @for (option of selectedParameter.args; track option.value) {
-                <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value">{{ option.display }}</mat-option>
+                <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value"><app-variable-name [name]="option.display" [scope]="$any(option).variableScope" /></mat-option>
               }
             }
             @for (text of unmatchedTexts; track text) {
@@ -160,3 +162,6 @@
     </mat-form-field>
   }
 </div>
+@if (selectedParameter?.note; as note) {
+  <p class="param-note">{{ note }}</p>
+}

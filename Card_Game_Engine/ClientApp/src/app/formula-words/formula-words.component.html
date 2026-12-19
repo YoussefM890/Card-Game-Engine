@@ -1,0 +1,54 @@
+<mat-toolbar class="dialog-header">
+  <span>Formula words</span>
+  <span class="flex-spacer"></span>
+  <button aria-label="Close" class="close-button" mat-dialog-close mat-icon-button>
+    <mat-icon>close</mat-icon>
+  </button>
+</mat-toolbar>
+
+<div class="words-body">
+  <p class="intro">Every word a formula can use, with where it can be written. Your game's own names (its variables,
+    tables, players) are listed as you type in a formula.</p>
+
+  <div class="search">
+    <mat-icon aria-hidden="true">search</mat-icon>
+    <input (input)="typed($event)" [value]="search()" aria-label="Search the words" placeholder="Search: a word, or what you want, like top or how many"
+           type="search">
+  </div>
+
+  <div aria-label="Show one kind of word" class="chips" role="group">
+    <button (click)="pick(null)" [attr.aria-pressed]="group() === null" [class.on]="group() === null" type="button">All</button>
+    @for (g of groups; track g.group) {
+      <button (click)="pick(g.group)" [attr.aria-pressed]="group() === g.group" [class.on]="group() === g.group" type="button">{{ g.label }}</button>
+    }
+  </div>
+
+  <div class="count">{{ shown().length }} {{ shown().length === 1 ? 'word' : 'words' }}</div>
+
+  <div class="words-table" role="table">
+    <div class="word-row head" role="row">
+      <span role="columnheader">Word</span>
+      <span role="columnheader">What it is</span>
+      <span role="columnheader">Where</span>
+      <span role="columnheader">Example</span>
+      <span role="columnheader">Kind</span>
+    </div>
+    @for (w of shown(); track w.group + w.word) {
+      <div [class.marked]="isMarked(w)" class="word-row" role="row">
+        <code class="word" role="cell">{{ written(w) }}</code>
+        <span class="what" role="cell">
+          @if (w.picture === 'top') {
+            <svg aria-hidden="true" class="picture" viewBox="0 0 40 30"><rect class="under" height="20" rx="2" width="14" x="6" y="7"/><rect class="under" height="20" rx="2" width="14" x="11" y="5"/><rect class="lit" height="20" rx="2" width="14" x="16" y="3"/></svg>
+          } @else if (w.picture === 'moved') {
+            <svg aria-hidden="true" class="picture" viewBox="0 0 40 30"><rect class="under" height="18" rx="2" width="12" x="2" y="6"/><path class="arrow" d="M15 15 H25 M22 11 L26 15 L22 19"/><rect class="lit" height="18" rx="2" width="12" x="27" y="6"/></svg>
+          }
+          {{ w.what }}</span>
+        <span class="where" role="cell"><span class="label">Where: </span>{{ w.where }}</span>
+        <code class="example" role="cell">{{ w.example }}</code>
+        <span class="kind" role="cell">{{ kind(w) }}</span>
+      </div>
+    } @empty {
+      <p class="none">No word says "{{ search() }}"{{ group() ? ' in this kind' : '' }}. Try fewer letters or All.</p>
+    }
+  </div>
+</div>

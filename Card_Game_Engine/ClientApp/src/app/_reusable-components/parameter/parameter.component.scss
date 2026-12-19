@@ -7,6 +7,14 @@
   min-height: 28px;
 }
 
+// A line from the engine under the box (e.g. why there is no formula switch here)
+.param-note {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 // Compact Material form field
 .compact-field {
   width: 100%; // Ensure it fills the flex container

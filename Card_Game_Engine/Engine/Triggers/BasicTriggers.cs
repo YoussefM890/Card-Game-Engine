@@ -21,13 +21,14 @@ public class GameStartTrigger : ITriggerHandler
     public bool IsSatisfied(Trigger trigger, TriggerContext context) => false;
 }
 
-public class CardMovedTrigger : ITriggerHandler
+public class CardMovedTrigger : ITriggerHandler, Card_Game_Engine.Engine.Running.IGivesWhatHappened
 {
     public TriggerDefinition Definition { get; } = new()
     {
         Id = (int)TriggerEnum.CardMoved, Key = "cardMoved", Display = "Card Moved", Sentence = "A card is moved[ from {fromPosition}][ to {toPosition}]",
         Description = "Fires when cards move from a position and/or to a position. Each may be one cell, several " +
                       "(any of them), or worked out: a Cell variable, a table's column, a formula.",
+        Gives = new() { new("moved", "the cards that moved, as a list", "moved.first.Cost") },
         Parameters = new()
         {
             new() { Id = (int)P.FromPosition, Key = "fromPosition", Type = ParameterTypeEnum.Positions, Holds = ParameterHoldsEnum.Cells, Display = "From Positions", TakesSeveral = true },
@@ -52,6 +53,34 @@ public class CardMovedTrigger : ITriggerHandler
             return false;
 
         return TriggerFunctions.IsCardMoved(context.Before.Grid, context.After.Grid, from, to, count);
+    }
+
+    /// <summary>
+    /// v0.51: what the rule reads as moved: the cards that arrived on the matching To cells (or, with no To, that
+    /// left the matching From cells), in the order they lie there.
+    /// </summary>
+    public IReadOnlyList<Card_Game_Engine.Engine.Running.Happened> Occasions(Trigger trigger, TriggerContext context)
+    {
+        if (!IsSatisfied(trigger, context)) return Array.Empty<Card_Game_Engine.Engine.Running.Happened>();
+        var fromPosition = RetrievalUtils.GetStringParameterValue(trigger.Parameters, P.FromPosition);
+        var toPosition = RetrievalUtils.GetStringParameterValue(trigger.Parameters, P.ToPosition);
+        int.TryParse(RetrievalUtils.GetStringParameterValue(trigger.Parameters, P.CardCount) ?? "1", out var count);
+        bool Matches(int moved) => count == 0 ? moved > 0 : moved == count;
+        var before = context.Before.Grid;
+        var after = context.After.Grid;
+
+        var arriving = !string.IsNullOrWhiteSpace(toPosition);
+        Cells(arriving ? toPosition : fromPosition, context, arriving ? "To Positions" : "From Positions", out var cells);
+        var moved = new List<Card_Game_Engine.Models.Global.Classes.Card>();
+        foreach (var cell in cells ?? new())
+        {
+            var (now, then) = arriving ? (after[cell].Cards, before[cell].Cards) : (before[cell].Cards, after[cell].Cards);
+            if (!Matches(now.Count - then.Count)) continue;
+            var stayed = then.Select(c => c.Id).ToHashSet();
+            moved.AddRange(now.Where(c => !stayed.Contains(c.Id)));
+        }
+
+        return new[] { new Card_Game_Engine.Engine.Running.Happened { Moved = moved } };
     }
 
     /// <summary>

@@ -86,6 +86,11 @@
       }
     </div>
     <div class="nav-group group-app bar-extra">
+      @if (parentComponent() === 'create-game') {
+        <button (click)="formulaWords.open()" aria-label="Open the formula words" class="icon-btn" matTooltip="Formula words">
+          <mat-icon>functions</mat-icon>
+        </button>
+      }
       <button (click)="openGuide()" aria-label="Open the guide" class="icon-btn" matTooltip="Guide">
         <mat-icon>help_outline</mat-icon>
       </button>
@@ -152,6 +157,12 @@
         <mat-icon>help_outline</mat-icon>
         <span>Guide</span>
       </button>
+      @if (parentComponent() === 'create-game') {
+        <button (click)="formulaWords.open()" mat-menu-item>
+          <mat-icon>functions</mat-icon>
+          <span>Formula words</span>
+        </button>
+      }
       @if (installer.canOffer()) {
         <button (click)="installer.install()" mat-menu-item>
           <mat-icon>install_mobile</mat-icon>

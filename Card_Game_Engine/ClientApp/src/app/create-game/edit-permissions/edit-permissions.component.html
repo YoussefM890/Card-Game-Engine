@@ -125,7 +125,7 @@
           <mat-form-field appearance="fill" class="wide" subscriptSizing="dynamic">
             <mat-label>Only when (optional)</mat-label>
             <input appFormulaInk [(ngModel)]="entry.when" matInput placeholder="e.g. game.Current <> me">
-            <mat-hint>A formula; me = the player moving, here = the cell (e.g. here.cards.count < 3). Empty = always.</mat-hint>
+            <mat-hint>{{ whenHint(entry) }}</mat-hint>
           </mat-form-field>
 
           <app-each-row [(value)]="entry.each" once="One line"></app-each-row>
@@ -169,6 +169,23 @@
       <p class="intro">No lines yet: {{ settings.denyByDefault ? 'nobody can move cards by hand.' : 'everyone can move any card anywhere.' }}</p>
     }
   </div>
+
+  <!-- v0.51: what the engine's checks say about these lines, as they are now -->
+  @if (findings().length) {
+    <div aria-live="polite" class="findings">
+      @for (check of findings(); track check.message) {
+        <div [class.error]="check.severity === severities.Error" [class.tip]="check.severity === severities.Tip"
+             [class.warning]="check.severity === severities.Warning" class="finding">
+          <mat-icon aria-hidden="true">{{ check.severity === severities.Error ? 'error' : check.severity === severities.Warning ? 'warning' : 'lightbulb' }}</mat-icon>
+          <span class="finding-text">{{ check.message }}</span>
+          @let line = lineOf(check);
+          @if (line !== null) {
+            <button (click)="showLine(line)" class="finding-go" type="button">Line {{ line + 1 }}</button>
+          }
+        </div>
+      }
+    </div>
+  }
 </div>
 
 <div class="actions">

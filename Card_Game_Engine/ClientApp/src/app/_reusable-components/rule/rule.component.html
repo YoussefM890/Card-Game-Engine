@@ -1,4 +1,4 @@
-<div [class.collapsed]="collapsed" [class.inner]="inner()" [formGroup]="ruleForm()" [attr.data-focus]="place() || null" [attr.data-row-table]="rowTableMark(ruleForm().get('each')?.value)" class="rule">
+<div [class.collapsed]="collapsed" [class.inner]="inner()" [formGroup]="ruleForm()" [attr.data-focus]="place() || null" [attr.data-row-table]="rowTableMark(ruleForm().get('each')?.value)" [attr.data-rule-words]="ruleWords" class="rule">
   <div class="rule-head">
     @if (!inner()) {
       <button (click)="collapsed = !collapsed" [attr.aria-expanded]="!collapsed"

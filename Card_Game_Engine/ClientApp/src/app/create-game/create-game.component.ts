@@ -946,6 +946,21 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     return (this.checks ?? []).filter(c => c.severity !== 2).length;
   }
 
+  get checkErrors(): number {
+    return (this.checks ?? []).filter(c => c.severity === 0).length;
+  }
+
+  get checkWarnings(): number {
+    return (this.checks ?? []).filter(c => c.severity === 1).length;
+  }
+
+  /** "2 errors, 3 warnings" (v0.51: apart, as the Checks page groups them). */
+  get checkSummary(): string {
+    const said = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    return [this.checkErrors ? said(this.checkErrors, 'error') : '', this.checkWarnings ? said(this.checkWarnings, 'warning') : '']
+      .filter(Boolean).join(', ');
+  }
+
   get hasCheckErrors(): boolean {
     return (this.checks ?? []).some(c => c.severity === 0);
   }

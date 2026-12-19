@@ -307,7 +307,7 @@
         <span>Choices of</span>
         <select (change)="c.of = $any($event.target).value">
           @for (source of choiceSources; track source) {
-            <option [selected]="(c.of ?? '').trim().toLowerCase() === source.toLowerCase()" [value]="source">{{ source }}</option>
+            <option [selected]="(c.of ?? '').trim().toLowerCase() === source.toLowerCase()" [value]="source">{{ choiceLabel(source) }}</option>
           }
         </select>
       </label>

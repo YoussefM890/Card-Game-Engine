@@ -19,6 +19,7 @@ import {cellLabelsOf, renderSentence, valueOfVariable} from "../_namespace/sente
 import {SignalRService} from "../../shared/services/signalr.service";
 import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
 import {MissingNameService} from "../../shared/services/missing-name.service";
+import {ruleWordsOf} from "../../shared/functions/rule-words";
 
 /** The value of the list's last row "+ New player action…" (never a trigger's id: those are numbers). */
 const NEW_BUTTON = 'new-player-action';
@@ -90,6 +91,19 @@ export class TriggerComponent implements OnInit {
     const equalTo = this.triggersObject[Number(form.value.id)]?.parameters.find(d => d.id === TriggerParameterEnum.EqualTo);
     const shown = (equalTo && valueOfVariable(equalTo, wanted, params, this.signalr.createGameForm?.value)) || wanted;
     return `${variable.name} starts as ${shown}, so this doesn't fire at the start of the game. Start it as nobody and set it at Game Start.`;
+  }
+
+  /**
+   * v0.51: the words this trigger gives the rule's formulas, as the engine's catalog says them (Card Moved: moved).
+   * The Variable trigger gives changed only for a player's or a side's variable, and not when Continuous (the same
+   * rule as the engine's RuleWords).
+   */
+  get givenWords(): { word: string, note: string }[] {
+    const form = this.triggerForm();
+    const gives = this.triggersObject[Number(form?.value?.id)]?.gives ?? [];
+    if (!gives.length) return [];
+    const own = ruleWordsOf([form.value], this.signalr.createGameForm?.value?.variables).map(w => w.split(':')[0]);
+    return gives.filter(g => own.includes(g.word));
   }
 
   get parametersArray(): FormArray {

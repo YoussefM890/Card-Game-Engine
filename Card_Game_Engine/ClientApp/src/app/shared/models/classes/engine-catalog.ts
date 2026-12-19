@@ -13,6 +13,8 @@ export interface ParameterDefinition {
   key: string;
   display: string;
   description?: string;
+  /** A short line shown under the box itself (description is only a tooltip). */
+  note?: string;
   type: ParameterValueTypeEnum;
   options: OptionDefinition[];
   /** Runtime option list the builder fills in itself (see OptionSources). */
@@ -46,8 +48,16 @@ export enum TriggerKindEnum {
   Condition = 1,
 }
 
+/** v0.51: a word a trigger gives the rule it starts (Card Moved: moved), with its line. */
+export interface GivenWord {
+  word: string;
+  note: string;
+}
+
 export interface TriggerDefinition extends ElementDefinition {
   kind: TriggerKindEnum;
+  /** v0.51: the words it gives the rule it starts. */
+  gives?: GivenWord[];
 }
 
 export type ActionDefinition = ElementDefinition;

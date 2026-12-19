@@ -97,6 +97,7 @@ export class CatalogService {
     parameter.key = definition.key;
     parameter.optionSource = definition.optionSource;
     parameter.defaultValue = definition.default;
+    parameter.note = definition.note;
     parameter.variableTypes = definition.variableTypes ?? null;
     parameter.variableScopes = definition.variableScopes ?? null;
     return parameter;

@@ -40,7 +40,7 @@ public sealed record NameAt(NameKindEnum Kind, string Name, int Start, int End, 
 public static partial class Expression
 {
     private static readonly HashSet<string> Keywords = new(StringComparer.OrdinalIgnoreCase)
-        { "and", "or", "not", "true", "false", "yes", "no", "me", "here", "this", "game", "tables", "row", "owner" }; // (see LanguageWords)
+        { "and", "or", "not", "true", "false", "yes", "no", "me", "here", "this", "game", "tables", "row", "owner", "moved", "changed" }; // (see LanguageWords)
 
     /// <summary>
     /// Every name a formula writes, with its place in the text (read from the formula's words, never by searching
@@ -226,7 +226,7 @@ public static partial class Expression
         { "players", "teams", "name", "next", "previous" };
 
     public static readonly IReadOnlySet<string> LanguageWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        { "game", "row", "tables", "owner", "me", "this", "here", "and", "or", "not", "true", "false", "yes", "no", "top" };
+        { "game", "row", "tables", "owner", "me", "this", "here", "and", "or", "not", "true", "false", "yes", "no", "top", "moved", "changed" };
 
     /// <summary>
     /// Why a name can't be a variable's, column's, table's or function's (v0.50), or null when it can: one word of

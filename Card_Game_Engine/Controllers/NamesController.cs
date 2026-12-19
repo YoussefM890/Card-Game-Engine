@@ -14,6 +14,16 @@ namespace Card_Game_Engine.Controllers;
 [Route("api/[controller]")]
 public class NamesController : ControllerBase
 {
+    /// <summary>
+    /// v0.51: every word of the formula language, for the Formula words page (group as its name: start, rule, cell,
+    /// card, player, side, row, list, function, sign).
+    /// </summary>
+    [HttpGet("words")]
+    public IActionResult Words() => Ok(Card_Game_Engine.Engine.Expressions.FormulaWords.All.Select(w => new
+    {
+        w.Word, Group = w.Group.ToString().ToLowerInvariant(), w.Note, w.What, w.Where, w.Example, w.Call, w.Picture,
+    }));
+
     /// <summary>Every named thing of the game with the places that use it.</summary>
     [HttpPost("uses")]
     public IActionResult Uses([FromBody] JsonObject game) => Ok(NameUses.Of(game));
@@ -52,17 +62,20 @@ public class NamesController : ControllerBase
     /// <param name="Caret">Where the caret is in it.</param>
     /// <param name="Table">Optional: the table whose cell or column formula the field is (what row. reads).</param>
     /// <param name="Locals">A function's inputs, when the field is one of its formulas.</param>
-    public record CompleteRequest(JsonObject? Game, string? Text, int Caret, string? Table, List<string>? Locals, bool Open = false);
+    /// <param name="Words">v0.51: the words the field's rule gives ("moved", "changed:player"); none outside a rule.</param>
+    public record CompleteRequest(JsonObject? Game, string? Text, int Caret, string? Table, List<string>? Locals, bool Open = false,
+        List<string>? Words = null);
 
     /// <summary>v0.50: what the field may offer where the caret is (<see cref="NameCompletion"/>).</summary>
     [HttpPost("complete")]
     public IActionResult Complete([FromBody] CompleteRequest request) =>
-        Ok(NameCompletion.At(request.Game ?? new JsonObject(), request.Text, request.Caret, request.Table, request.Locals, request.Open));
+        Ok(NameCompletion.At(request.Game ?? new JsonObject(), request.Text, request.Caret, request.Table, request.Locals, request.Open,
+            request.Words));
 
     /// <param name="Texts">The formulas to read, each where it is written (its part's table, a function's inputs).</param>
     public record ReadRequest(JsonObject? Game, List<ReadText>? Texts);
 
-    public record ReadText(string? Text, string? Table, List<string>? Locals);
+    public record ReadText(string? Text, string? Table, List<string>? Locals, List<string>? Words = null);
 
     /// <summary>
     /// v0.50 (one reading of a formula): each name of each formula as the engine reads it there: its colour, what it
@@ -73,7 +86,7 @@ public class NamesController : ControllerBase
     public IActionResult Read([FromBody] ReadRequest request)
     {
         var game = request.Game ?? new JsonObject();
-        return Ok((request.Texts ?? new()).Take(400).Select(t => NameCompletion.Read(game, t.Text, t.Table, t.Locals)).ToList());
+        return Ok((request.Texts ?? new()).Take(400).Select(t => NameCompletion.Read(game, t.Text, t.Table, t.Locals, t.Words)).ToList());
     }
 
     /// <summary>

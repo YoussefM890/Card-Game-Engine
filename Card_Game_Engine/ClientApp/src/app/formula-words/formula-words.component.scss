@@ -1,0 +1,265 @@
+:host {
+  display: block;
+  min-height: 100%;
+  background: var(--surface-0);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--header-bg) !important;
+  color: var(--text) !important;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-weight: 700;
+
+  .close-button {
+    flex-shrink: 0;
+    color: var(--text);
+  }
+}
+
+.flex-spacer {
+  flex: 1;
+}
+
+// 12 px a side on a phone, roomy from 700 px
+.words-body {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 10px 12px 32px;
+
+  @media (min-width: 700px) {
+    padding: 20px 32px 40px;
+  }
+}
+
+.intro {
+  margin: 0 0 12px;
+
+  // a phone on its side: the list gets the height
+  @media (max-height: 500px) {
+    display: none;
+  }
+
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+
+  mat-icon {
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 16px; // (16 px: phones don't zoom in)
+  }
+
+  &:focus-within {
+    border-color: var(--accent);
+  }
+}
+
+// One row that scrolls sideways on a phone, wrapping on a laptop
+.chips {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+
+  @media (min-width: 700px) and (min-height: 501px) {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  button {
+    flex-shrink: 0;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    background: var(--surface-1);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    &.on {
+      border-color: var(--accent);
+      background: var(--accent-soft, var(--surface-2));
+      font-weight: 600;
+    }
+  }
+}
+
+.count {
+  margin: 6px 0 8px;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+code {
+  font-family: Consolas, "Cascadia Mono", monospace;
+}
+
+// A card per word on a phone (also on its side); a table from 900 px
+.words-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.word-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "word kind" "what what" "where where" "example example";
+  gap: 4px 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  font-size: 14px;
+  line-height: 1.45;
+
+  &.head {
+    display: none;
+  }
+
+  &.marked {
+    border-color: var(--accent);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+}
+
+.word {
+  grid-area: word;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--accent);
+}
+
+.what {
+  grid-area: what;
+}
+
+.where {
+  grid-area: where;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.example {
+  grid-area: example;
+  justify-self: start;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 13px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  grid-area: kind;
+  align-self: center;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.picture {
+  width: 34px;
+  height: 26px;
+  margin-right: 4px;
+  vertical-align: middle;
+
+  .under {
+    fill: var(--surface-2);
+    stroke: var(--border-strong);
+  }
+
+  .lit {
+    fill: var(--surface-0);
+    stroke: var(--accent);
+    stroke-width: 1.6;
+  }
+
+  .arrow {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.6;
+  }
+}
+
+@media (min-width: 900px) {
+  .words-table {
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .word-row {
+    grid-template-columns: 130px minmax(0, 2.4fr) minmax(0, 1.3fr) minmax(0, 1.5fr) 130px;
+    grid-template-areas: "word what where example kind";
+    gap: 12px;
+    align-items: baseline;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &.head {
+      display: grid;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    &.marked {
+      background: var(--accent-soft, var(--surface-2));
+    }
+  }
+
+  .where .label {
+    display: none;
+  }
+
+  .kind {
+    align-self: baseline;
+  }
+}
+
+.none {
+  margin: 16px 0;
+  color: var(--text-muted);
+}

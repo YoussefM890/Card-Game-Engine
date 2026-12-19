@@ -5,6 +5,23 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.51</b>: Rules That Know What Happened, Formula Words and Grouped Checks</summary>
+
+
+## Builder: a rule started by a Variable trigger "Whenever it changes" says which word it gives (changed: the card whose Scars changed); its inner rule heals the card with Reset Card Variables
+![Builder: what happened](screenshots/v0.51/rule-what-happened.png)
+## Builder: Formula words (the Σ button): every word of the formulas with what it is, where it can be written and an example
+![Builder: Formula words](screenshots/v0.51/formula-words.png)
+## Builder: Checks grouped by place, each group folding and counting its errors, warnings and tips; the pill counts errors and warnings apart
+![Builder: Checks](screenshots/v0.51/checks-grouped.png)
+## Builder: a list of variables says whose each one is: game, player, side or card
+![Builder: whose a variable is](screenshots/v0.51/variable-whose.png)
+## Builder: Import (this version's sample: War with Scars)
+![Builder: Import](screenshots/v0.51/import-sample.png)
+
+</details>
+
+<details>
 <summary><b>v0.50</b>: Formulas Without Brackets: Say Whose a Name Is, and a List as You Type</summary>
 
 

@@ -171,7 +171,9 @@ public static class VariableOwners
 
 /// <summary>
 /// The current values of all variables of a game: one per (variable, owner). The owner is 0 for game
-/// variables, a player id for player variables and a team id for team variables.
+/// variables, a player id for player variables and a team id for team variables. A card variable has a value here
+/// only for the cards a rule changed it on, with the card's id as owner (v0.51); the others are worked out by
+/// <see cref="CardValueTable"/>.
 /// </summary>
 public class VariableStore
 {
@@ -192,6 +194,9 @@ public class VariableStore
 
     public void Set(int variableId, int owner, string value) => _values[(variableId, owner)] = value;
 
+    /// <summary>Takes a value away (a card variable a rule set goes back to the card's own value).</summary>
+    public void Remove(int variableId, int owner) => _values.Remove((variableId, owner));
+
     public VariableStore DeepCopy() => new(new Dictionary<(int, int), string>(_values));
 
     /// <summary>The owners a variable has a value for: the game, each player, or each team.</summary>
@@ -200,7 +205,7 @@ public class VariableStore
         {
             VariableScopeEnum.Player => players.Select(p => p.Id).ToList(),
             VariableScopeEnum.Team => teams.Select(t => t.Id).ToList(),
-            VariableScopeEnum.Card => new List<int>(), // card values live in CardValueTable, not here
+            VariableScopeEnum.Card => new List<int>(), // only the values rules set are here (see CardValueTable)
             _ => new List<int> { GameOwner },
         };
 

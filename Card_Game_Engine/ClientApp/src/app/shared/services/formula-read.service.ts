@@ -33,17 +33,18 @@ export class FormulaReadService {
   private zone = inject(NgZone);
   private kept = new Map<string, ReadPart[]>();
   private keptFor = '';
-  private queued = new Map<string, { text: string, table: string | null, locals: string[] | null }>();
+  private queued = new Map<string, { text: string, table: string | null, locals: string[] | null, words: string[] | null }>();
   private timer = 0;
   /** Goes up each time readings arrive (a field draws again). */
   readonly version = signal(0);
 
-  private key(text: string, table: string | null, locals: string[] | null) {
-    return `${table ?? ''}\u0001${(locals ?? []).join(',')}\u0001${text}`;
+  private key(text: string, table: string | null, locals: string[] | null, words: string[] | null) {
+    return `${table ?? ''}\u0001${(locals ?? []).join(',')}\u0001${(words ?? []).join(',')}\u0001${text}`;
   }
 
   /** The reading of a text if it is known; else asks for it (soon, with others) and gives undefined. */
-  known(text: string, table: string | null, locals: string[] | null): ReadPart[] | undefined {
+  /** `words` (v0.51): what the field's rule gives (moved, changed:player), so changed.Score is read as a player's. */
+  known(text: string, table: string | null, locals: string[] | null, words: string[] | null = null): ReadPart[] | undefined {
     const host = this.missingNames.host;
     if (!host) return undefined;
     const stamp = this.missingNames.stampOf(host.namesGame());
@@ -51,11 +52,11 @@ export class FormulaReadService {
       this.kept.clear();
       this.keptFor = stamp;
     }
-    const key = this.key(text, table, locals);
+    const key = this.key(text, table, locals, words);
     const kept = this.kept.get(key);
     if (kept) return kept;
     if (!this.queued.has(key)) {
-      this.queued.set(key, {text, table, locals});
+      this.queued.set(key, {text, table, locals, words});
       clearTimeout(this.timer);
       this.timer = window.setTimeout(() => this.send(), 15);
     }
@@ -97,7 +98,8 @@ export class FormulaReadService {
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           game: withoutPictures(host.game()),
-          texts: asked.map(([, t]) => ({text: t.text, table: t.table || null, locals: t.locals?.length ? t.locals : null})),
+          texts: asked.map(([, t]) => ({text: t.text, table: t.table || null, locals: t.locals?.length ? t.locals : null,
+            words: t.words?.length ? t.words : null})),
         }),
       });
       if (!response.ok || stamp !== this.keptFor) return;

@@ -200,6 +200,9 @@ public abstract class GameWalker
             {
                 var name = $"Button \"{Text(button["name"])}\"";
                 var at = $"/manualTriggers/{b}";
+                // v0.51: a button written for each row says which row in its name ("Bid {row.Tricks}")
+                Visit(button, at, "name", $"{name}: Name", Message);
+                Visit(button, at, "description", $"{name}: Description", Message);
                 Visit(button, at, "availableWhen", $"{name}: Available when", Formula);
                 Visit(button, at, "shownWhen", $"{name}: Shown when", Formula);
                 Visit(button, at, "readyWhen", $"{name}: Ready when", Formula);
@@ -333,6 +336,7 @@ public abstract class GameWalker
     private void RuleItself(JsonObject rule, string number, string at)
     {
         var name = Text(rule["description"]) is { Length: > 0 } description ? $"Rule {number} ({description})" : $"Rule {number}";
+        Visit(rule, at, "description", $"{name}: Description", Message);
         Visit(rule, at, "each", $"{name}: for each row of", Each);
         foreach (var (trigger, i) in Indexed(rule["triggers"]))
         {

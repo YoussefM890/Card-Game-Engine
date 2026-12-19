@@ -82,6 +82,13 @@ public record ParameterDefinition
     public required string Key { get; init; }
     public required string Display { get; init; }
     public string? Description { get; init; }
+
+    /// <summary>
+    /// A short line the builder shows under the box itself (Description is only a tooltip): for what a creator must
+    /// know while filling it in, e.g. why this box has no formula switch and what to use instead.
+    /// </summary>
+    public string? Note { get; init; }
+
     public ParameterTypeEnum Type { get; init; } = ParameterTypeEnum.Text;
 
     /// <summary>Fixed choices for Select / MultiSelect.</summary>
@@ -147,6 +154,12 @@ public abstract record ElementDefinition
 public record TriggerDefinition : ElementDefinition
 {
     public TriggerKindEnum Kind { get; init; } = TriggerKindEnum.Condition;
+
+    /// <summary>
+    /// v0.51: the words this trigger gives the rule it starts (Card Moved: moved), with one line each. The builder
+    /// shows them under the trigger; the formula words and the checker read the same list.
+    /// </summary>
+    public List<Card_Game_Engine.Engine.Running.GivenWord> Gives { get; init; } = new();
 }
 
 public record ActionDefinition : ElementDefinition;

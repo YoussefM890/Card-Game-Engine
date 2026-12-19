@@ -289,6 +289,10 @@ public static class MovePermissionEngine
         /// <param name="taking">The card being taken (take-from decisions): what "here" card references read.</param>
         public Decision Decide(int cell, PermissionDirectionEnum direction, Card? taking = null)
         {
+            // v0.51: dropping, "this" is the card already on top there (the Guide says so; the card moving is judged
+            // on the Taking from line, since where it may go is worked out once for every card the player holds)
+            if (direction == PermissionDirectionEnum.DropOnto && taking == null && _room != null && cell >= 0 && cell < _room.Grid.Count)
+                taking = _room.Grid[cell].Cards.FirstOrDefault();
             // The lowest matching entry wins, so look from the bottom up.
             for (var i = _active.Count - 1; i >= 0; i--)
             {

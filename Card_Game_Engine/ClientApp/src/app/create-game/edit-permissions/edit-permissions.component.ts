@@ -1,6 +1,8 @@
 import {EachRowComponent} from '../../_reusable-components/each-row/each-row.component';
 import {rowTableMark} from '../../shared/functions/row-table';
-import {Component, inject} from '@angular/core';
+import {Component, DoCheck, inject, OnDestroy, signal} from '@angular/core';
+import {CheckSeverityEnum, GameCheck, GameCheckService} from '../../shared/services/game-check.service';
+import {MissingNameService} from '../../shared/services/missing-name.service';
 import {FormsModule} from "@angular/forms";
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {MatButton, MatIconButton} from "@angular/material/button";
@@ -63,7 +65,7 @@ export interface EditPermissionsData {
   templateUrl: './edit-permissions.component.html',
   styleUrl: './edit-permissions.component.scss'
 })
-export class EditPermissionsComponent {
+export class EditPermissionsComponent implements DoCheck, OnDestroy {
   /** v0.50: the part's "For each row of" table, for its formula fields (rowTableAt). */
   readonly rowTableMark = rowTableMark;
   data = inject<EditPermissionsData>(MAT_DIALOG_DATA);
@@ -75,12 +77,77 @@ export class EditPermissionsComponent {
   readonly effects = PermissionEffectEnum;
   readonly settings: MovePermissionSettings;
 
+  private checker = inject(GameCheckService);
+  private missingNames = inject(MissingNameService);
+  readonly severities = CheckSeverityEnum;
+  /**
+   * v0.51 (layer 3): what the engine's checks say about these lines as they are now (a player who may pick cards
+   * up but put them nowhere, a line naming a cell outside the board...), asked again a moment after each change.
+   */
+  readonly findings = signal<GameCheck[]>([]);
+  private asked = '';
+  private timer: any;
+
   /** The line whose cell picker is open (null = none). */
   pickingCellsFor: MovePermission | null = null;
 
   constructor() {
     // Work on a copy: Cancel (closing the dialog) leaves the game unchanged.
     this.settings = normalizePermissions(JSON.parse(JSON.stringify(this.data.permissions ?? {})));
+  }
+
+  ngDoCheck() {
+    const now = JSON.stringify(this.settings);
+    if (now === this.asked) return;
+    this.asked = now;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.recheck(now), 500);
+  }
+
+  ngOnDestroy() {
+    clearTimeout(this.timer);
+  }
+
+  private async recheck(asked: string) {
+    const game = this.missingNames.host?.game();
+    if (!game) return;
+    const checks = await this.checker.check({...game, permissions: this.settings});
+    if (asked !== this.asked) return; // changed again meanwhile: a newer answer is on its way
+    this.findings.set(checks.filter(c => c.at === '/permissions' || c.at?.startsWith('/permissions/')));
+  }
+
+  /**
+   * v0.51: what me, here and this are in the line's Only when, by its direction. Dropping, "this" is the card
+   * already on top there, not the one moving (judge that one on a Taking from line: this.Cost <= me.Balance).
+   */
+  whenHint(entry: MovePermission): string {
+    const start = 'A formula, empty = always. me = the player moving; ';
+    switch (entry.direction) {
+      case PermissionDirectionEnum.TakeFrom:
+        return start + 'here = the cell taken from; this = the card being taken (this.Cost <= me.Balance).';
+      case PermissionDirectionEnum.DropOnto:
+        return start + 'here = the cell dropped on (cards(here) = 0); this = the card already on top there, not the ' +
+          'one moving: judge that one on a Taking from line.';
+      default:
+        return start + 'here = the cell; this = the card taken, or when dropping the card already on top there.';
+    }
+  }
+
+  /** The line a finding is about (its index), or null for the lines as a whole. */
+  lineOf(check: GameCheck): number | null {
+    const match = /^\/permissions\/entries\/(\d+)/.exec(check.at ?? '');
+    return match ? Number(match[1]) : null;
+  }
+
+  /** Scrolls to a line and lights it up a moment. */
+  showLine(index: number) {
+    const element = document.querySelector<HTMLElement>(`[data-focus="permission:${index}"]`);
+    if (!element) return;
+    element.scrollIntoView({block: 'center', behavior: 'smooth'});
+    element.classList.remove('place-flash');
+    void element.offsetWidth;
+    element.classList.add('place-flash');
+    setTimeout(() => element.classList.remove('place-flash'), 2800);
   }
 
   addEntry() {

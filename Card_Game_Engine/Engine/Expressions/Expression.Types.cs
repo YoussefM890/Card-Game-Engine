@@ -108,8 +108,8 @@ public sealed class FormulaSchema
         return string.Join(", ", kind switch
         {
             FormulaKind.Card => _columns.All.Select(c => c.Name).Concat(Own(VariableScopeEnum.Card)).Append("cell"),
-            FormulaKind.Cell => new[] { "cards", "top" }.Concat(Columns(ColumnTypeEnum.Cell, ColumnTypeEnum.Cells)),
-            FormulaKind.Player => new[] { "name", "team" }.Concat(Own(VariableScopeEnum.Player, VariableScopeEnum.Team)).Concat(Columns(ColumnTypeEnum.Player, ColumnTypeEnum.Players)),
+            FormulaKind.Cell => new[] { "cards", "top", "count" }.Concat(Columns(ColumnTypeEnum.Cell, ColumnTypeEnum.Cells)),
+            FormulaKind.Player => new[] { "name", "team", "next", "previous" }.Concat(Own(VariableScopeEnum.Player, VariableScopeEnum.Team)).Concat(Columns(ColumnTypeEnum.Player, ColumnTypeEnum.Players)),
             FormulaKind.Team => new[] { "name", "players" }.Concat(Own(VariableScopeEnum.Team)).Concat(Columns(ColumnTypeEnum.Team)),
             _ => Array.Empty<string>(),
         });
@@ -126,8 +126,9 @@ public static partial class Expression
     /// (that is <see cref="Check"/>'s to say).
     /// </summary>
     /// <param name="row">The table whose formula column this is (v0.50: what "row" means); null: "row" means nothing here.</param>
+    /// <param name="words">v0.51: the words the rule gives (moved, changed); null: not known, nothing is said of them.</param>
     public static List<string> TypeProblems(string text, FormulaSchema schema, IReadOnlyList<string>? knownNames = null,
-        GameTable? row = null)
+        GameTable? row = null, Card_Game_Engine.Engine.Running.RuleWords? words = null)
     {
         try
         {
@@ -135,7 +136,7 @@ public static partial class Expression
             var parser = new Parser(Tokenize(quoted), quoted, null, schema.FunctionNames);
             var root = parser.ParseExpression();
             parser.ExpectEnd();
-            var env = new TypeEnv(schema) { RowTable = row };
+            var env = new TypeEnv(schema) { RowTable = row, Words = words };
             env.Typed(root);
             return env.Problems.Distinct().ToList();
         }
@@ -148,7 +149,7 @@ public static partial class Expression
     /// <summary>The type a formula gives, as far as it can be told without playing (Unknown: it can't be read, or not told).</summary>
     /// <param name="locals">v0.50: names the formula reads besides the game's, with their types (a function's inputs).</param>
     public static FormulaType TypeOf(string text, FormulaSchema schema, IReadOnlyList<string>? knownNames = null, GameTable? row = null,
-        IReadOnlyDictionary<string, FormulaType>? locals = null)
+        IReadOnlyDictionary<string, FormulaType>? locals = null, Card_Game_Engine.Engine.Running.RuleWords? words = null)
     {
         try
         {
@@ -156,7 +157,7 @@ public static partial class Expression
             var parser = new Parser(Tokenize(quoted), quoted, locals?.Keys, schema.FunctionNames);
             var root = parser.ParseExpression();
             parser.ExpectEnd();
-            var env = new TypeEnv(schema) { RowTable = row };
+            var env = new TypeEnv(schema) { RowTable = row, Words = words };
             foreach (var (name, type) in locals ?? new Dictionary<string, FormulaType>()) env.Add(name, type);
             return env.Typed(root);
         }
@@ -307,6 +308,9 @@ public static partial class Expression
         /// <summary>The table whose formula column is being told (what "row" means); null: none.</summary>
         public GameTable? RowTable { get; init; }
 
+        /// <summary>v0.51: the words the rule the formula is in gives (moved, changed); null: not known here, nothing is said.</summary>
+        public Card_Game_Engine.Engine.Running.RuleWords? Words { get; init; }
+
         public void Add(string name, FormulaType type) => _locals.Add((name, type));
 
         public FormulaType Local(string name)
@@ -447,9 +451,11 @@ public static partial class Expression
         private FormulaType OfValue(FormulaType of, string name, string key, IReadOnlyList<Node> args)
         {
             if (of.Kind == FormulaKind.List) return OfList(of.Item ?? FormulaType.Unknown, name, key, args);
-            if (of.Kind == FormulaKind.Row && key is "next" or "previous")
+            // (v0.51, note 33: a player too, going round the seats: me.next is the other player of two)
+            if (of.Kind is FormulaKind.Row or FormulaKind.Player && key is "next" or "previous")
             {
-                if (args.Count > 1) Problems.Add($".{name}() takes one number at most: how many rows further, e.g. row.{key}(2).");
+                var what = of.Kind == FormulaKind.Row ? "rows" : "seats";
+                if (args.Count > 1) Problems.Add($".{name}() takes one number at most: how many {what} further, e.g. {(of.Kind == FormulaKind.Row ? "row" : "me")}.{key}(2).");
                 foreach (var arg in args) NeedsNumber(arg, name);
                 return of;
             }
@@ -481,6 +487,7 @@ public static partial class Expression
                 case FormulaKind.Cell:
                     return key == "cards" ? FormulaType.ListOf(FormulaType.Card)
                         : key == "top" ? FormulaType.Card
+                        : key == "count" ? FormulaType.Number // v0.51: a pile answers how many (note 32)
                         : Schema.Keyed(name, ColumnTypeEnum.Cell, ColumnTypeEnum.Cells) is { } ofCell ? Column(ofCell)
                         : No("A cell");
                 case FormulaKind.Player:

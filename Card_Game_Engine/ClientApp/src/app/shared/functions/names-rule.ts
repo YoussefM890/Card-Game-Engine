@@ -49,14 +49,14 @@ export function sameName(a: unknown, b: unknown): boolean {
 
 const key = (name: unknown) => String(name ?? '').replace(/[\s_]+/g, '').toLowerCase();
 
-/** v0.50: the words formulas use themselves (the engine's Expression.LanguageWords). */
-export const LANGUAGE_WORDS = new Set(['game', 'row', 'tables', 'owner', 'me', 'this', 'here', 'and', 'or', 'not', 'true',
+/** v0.50: the words formulas use themselves (the engine's Expression.LanguageWords; v0.51: made from its list of words, FormulaWordsService). */
+export const LANGUAGE_WORDS = new Set(['game', 'row', 'tables', 'owner', 'me', 'this', 'here', 'moved', 'changed', 'and', 'or', 'not', 'true',
   'false', 'yes', 'no', 'top']);
 
 /** v0.50: words formulas read after a dot whatever the game holds (the engine's Expression.DotWords). */
 export const DOT_WORDS = new Set(['players', 'teams', 'name', 'next', 'previous']);
 
-/** v0.50: the words every list has (the engine's list members): a player, side or card variable or a column can't be one. */
+/** v0.50: the words every list has (the engine's list members; v0.51: from its list of words): a player, side or card variable or a column can't be one. */
 export const LIST_WORDS = new Set(['count', 'first', 'last', 'at', 'has', 'where', 'any', 'all', 'map', 'sum', 'max',
   'min', 'sort', 'reverse', 'distinct', 'take', 'skip', 'plus', 'without', 'flat', 'cards']);
 

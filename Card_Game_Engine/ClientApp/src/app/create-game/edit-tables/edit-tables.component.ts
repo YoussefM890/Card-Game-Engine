@@ -59,6 +59,7 @@ interface Choice {
 }
 
 /** The game's tables: rows that tie things together (a player, their hand, their spot). Rules never change one. */
+import {variableWithWhose} from "../../shared/components/variable-name/variable-name.component";
 @Component({
   selector: 'app-edit-tables',
   imports: [
@@ -303,6 +304,12 @@ export class EditTablesComponent implements DraftPage {
     return [...own, ...COLUMN_KEYS.filter(k => !cards[k].off).map(k => cards[k].name)];
   }
 
+  /** A Choice variable with whose it is ("Rank (game)"); a card's own Rank, Suit or Color: "(card)". */
+  choiceLabel(source: string): string {
+    const own = this.data.variables.find(v => Number(v.type) === VariableTypeEnum.Enum && v.name?.trim() === source);
+    return variableWithWhose(source, own ? own.scope : 3);
+  }
+
   // ---- rows ----
 
   addRow(table: GameTable, copyOf?: TableRow) {
@@ -438,7 +445,7 @@ export class EditTablesComponent implements DraftPage {
     const names = [...(this.data.players ?? []).map(p => p.role), ...(this.data.teams ?? []).map(t => t.name)]
       .map((n: unknown) => String(n ?? '').trim().replace(/\s+/g, '_').toLowerCase()).filter(n => n);
     return [...text.matchAll(/([\p{L}_][\p{L}\p{N}_]*)\.[\p{L}_]/gu)]
-      .some(m => ['game', 'me', 'row', 'tables', 'this', 'here', 'owner'].includes(m[1].toLowerCase()) || names.includes(m[1].toLowerCase()));
+      .some(m => ['game', 'me', 'row', 'tables', 'this', 'here', 'owner', 'moved', 'changed'].includes(m[1].toLowerCase()) || names.includes(m[1].toLowerCase()));
   }
 
   isEditing(row: TableRow, column: TableColumn): boolean {

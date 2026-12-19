@@ -61,6 +61,30 @@ public class HereTests
         Assert.NotNull(MovePermissionEngine.CheckMove(game.Room, -1, 0, 3, 2));
     }
 
+    /// <summary>v0.51: on a Dropping onto line "this" is the card already on top of the cell dropped on.</summary>
+    [Fact]
+    public void A_drop_condition_with_this_reads_the_card_already_there()
+    {
+        var game = new TestGame("""
+            {
+              "width": 3, "height": 1, "startingPosition": 2,
+              "modules": ["permissions"],
+              "players": [{"id": -1, "role": "Seat 1"}],
+              "permissions": {"denyByDefault": true, "entries": [
+                {"effect": 0, "playerIds": [-1], "cells": [0], "direction": 0},
+                {"effect": 0, "playerIds": [-1], "cells": [1], "direction": 1, "when": "this.Suit = Hearts"}]},
+              "startingDeck": [{"value": 5, "suit": 1}, {"value": 6, "suit": 4}, {"value": 7, "suit": 1}],
+              "rules": []
+            }
+            """);
+        game.Room.RuleService.FireTriggerIfFound(0);
+        game.Place("7 of Hearts", 0);
+        game.Place("6 of Spades", 1);
+        Assert.NotNull(MovePermissionEngine.CheckMove(game.Room, -1, 0, 1, 2)); // a Spade lies there
+        game.Place("5 of Hearts", 1);
+        Assert.Null(MovePermissionEngine.CheckMove(game.Room, -1, 0, 1, 2)); // now a Heart does
+    }
+
     [Fact]
     public void Here_outside_a_permission_is_an_error()
     {

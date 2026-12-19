@@ -193,10 +193,34 @@ body[class] .step-body .value-field {
   font-size: 12px;
 }
 
+// v0.51: the list's foot, the Formula words page (kept at the bottom while the list scrolls)
+.formula-complete-foot {
+  position: sticky;
+  bottom: 0;
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 0;
+  border-top: 1px solid var(--border, #ddd);
+  background: var(--surface-1, #fff);
+  color: var(--accent, #3949ab);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 // v0.50: the search box at the top of a long pick list (appSelectSearch)
 .select-search {
   position: sticky;
-  top: 0;
+  // v0.51: over the list's own padding (8 px) too, so no option shows above the box once the list is scrolled
+  top: -8px;
+  margin-top: -8px;
   z-index: 1;
   box-sizing: border-box;
   display: block;
@@ -213,4 +237,15 @@ body[class] .step-body .value-field {
   &:focus {
     border-bottom-color: var(--accent);
   }
+}
+
+
+// v0.51: whose a variable is, after its name in a pick list ("Phase (game)"): faint, in the owner's formula colour
+.whose {
+  font-size: .85em;
+  opacity: .75;
+
+  &.whose-game { color: var(--game-ink, inherit); }
+  &.whose-player { color: var(--player-ink, inherit); }
+  &.whose-card { color: var(--card-ink, inherit); }
 }

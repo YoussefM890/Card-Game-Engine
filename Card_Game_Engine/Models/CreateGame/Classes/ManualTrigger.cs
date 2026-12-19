@@ -89,7 +89,8 @@ public class ManualTrigger
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool MadeForYou { get; set; }
     public string? Description { get; set; }
-    public Card_Game_Engine.Engine.Tables.RefList VisibleTo { get; set; }
+    /// <summary>The players who see it (v0.51: empty, not missing, when the file leaves it out: a missing list crashed the checks).</summary>
+    public Card_Game_Engine.Engine.Tables.RefList VisibleTo { get; set; } = new();
 
     /// <summary>
     /// "For each row" (v0.45): the name of a table. When the game is loaded this part is written once for every

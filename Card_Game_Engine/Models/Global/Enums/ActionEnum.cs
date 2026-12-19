@@ -15,4 +15,5 @@ public enum ActionEnum
     SortCards = 13,
     TurnCards = 14,
     Ask = 15,
+    ResetCardVariables = 16,
 }

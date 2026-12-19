@@ -33,7 +33,9 @@ export class FormulaCompleteService {
   private keptFor = '';
 
   /** `open`: asked with nothing typed (Ctrl+Space): every word a name may start with there. */
-  async at(text: string, caret: number, table: string | null, locals: string[] | null, open = false): Promise<Completions | null> {
+  /** `words` (v0.51): what the field's rule gives (moved, changed:player); null outside a rule. */
+  async at(text: string, caret: number, table: string | null, locals: string[] | null, open = false,
+           words: string[] | null = null): Promise<Completions | null> {
     const host = this.missingNames.host;
     if (!host) return null;
     const stamp = this.missingNames.stampOf(host.namesGame());
@@ -41,7 +43,7 @@ export class FormulaCompleteService {
       this.kept.clear();
       this.keptFor = stamp;
     }
-    const key = `${open ? 'open' : ''}\u0001${caret}\u0001${table ?? ''}\u0001${(locals ?? []).join(',')}\u0001${text}`;
+    const key = `${open ? 'open' : ''}\u0001${caret}\u0001${table ?? ''}\u0001${(locals ?? []).join(',')}\u0001${(words ?? []).join(',')}\u0001${text}`;
     const kept = this.kept.get(key);
     if (kept) return kept;
     try {
@@ -49,7 +51,7 @@ export class FormulaCompleteService {
       const response = await fetch(`${this.config.baseUrl}/api/names/complete`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({game: withoutPictures(game), text, caret, table: table || null, locals: locals?.length ? locals : null, open}),
+        body: JSON.stringify({game: withoutPictures(game), text, caret, table: table || null, locals: locals?.length ? locals : null, open, words: words?.length ? words : null}),
       });
       if (!response.ok) return null;
       const answer = await response.json();

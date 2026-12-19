@@ -42,6 +42,8 @@ public class ExpressionContext
         Taking = taking;
         // The picks of the player action whose event is running, unless a draft's picks are given.
         Picks = picks ?? room.RuleService?.Current?.Picks;
+        // v0.51: what started the rule whose step runs (moved, changed)
+        Happened = room.RuleService?.Happening;
         Picking = picking;
         Room = room;
         State = state;
@@ -83,6 +85,20 @@ public class ExpressionContext
     /// draft's picks while a player is picking, else those of the action whose event is running; null outside both.
     /// </summary>
     public PickSet? Picks { get; }
+
+    /// <summary>
+    /// v0.51: what started the rule whose step is running (the cards that moved, whose variable changed): what moved
+    /// and changed read. Null outside such a rule.
+    /// </summary>
+    public Card_Game_Engine.Engine.Running.Happened? Happened { get; private set; }
+
+    /// <summary>The same context with what started a rule (tests and the debugger work out a step's formula with it).</summary>
+    public ExpressionContext WithHappened(Card_Game_Engine.Engine.Running.Happened? happened)
+    {
+        var copy = Copy();
+        copy.Happened = happened;
+        return copy;
+    }
 
     /// <summary>A pick is being decided (its condition): adds() leaves the cards already picked out.</summary>
     public bool Picking { get; }
@@ -419,6 +435,9 @@ public static partial class Expression
     /// <summary>The functions every game has (max, total, if...): a game's own function can't take one of these names.</summary>
     public static IReadOnlyList<string> BuiltInFunctions => Call.Known;
 
+    /// <summary>The words every list has after its dot (count, first, where...): what the engine works out.</summary>
+    public static IReadOnlySet<string> ListWordNames => Member.ListOwn;
+
     /// <summary>Whether a rule value should be read as a formula rather than a plain value.</summary>
     public static bool LooksLikeFormula(string? text) =>
         text != null && (text.Contains('[') || text.Contains('(') ||
@@ -427,6 +446,10 @@ public static partial class Expression
                          // v0.50: a name reached with a dot (game.Round, me.Score, "Seat 1".Score)
                          System.Text.RegularExpressions.Regex.IsMatch(text, @"[\p{L}\p{N}_)""']\s*\.\s*[\p{L}_]") ||
                          System.Text.RegularExpressions.Regex.IsMatch(text, @"\b(and|or|not|me|this|here|owner)\b",
+                             System.Text.RegularExpressions.RegexOptions.IgnoreCase) ||
+                         // v0.51: what started the rule, on its own (moved.first is a dot name above); not inside a
+                         // text such as "Score changed", where they are plain English
+                         System.Text.RegularExpressions.Regex.IsMatch(text, @"^\s*(moved|changed)\s*$",
                              System.Text.RegularExpressions.RegexOptions.IgnoreCase));
 
     /// <summary>
@@ -924,6 +947,10 @@ public static partial class Expression
                             return new RowNode();
                         case "owner":
                             return new OwnerNode();
+                        case "moved":
+                            return new MovedNode();
+                        case "changed":
+                            return new ChangedNode();
                     }
 
                     return token.Text.ToLowerInvariant() switch
@@ -1396,6 +1423,66 @@ public static partial class Expression
     }
 
     /// <summary>
+    /// "moved" (v0.51): in a rule started by Card Moved (and its inner rules), the cards that moved, as a list:
+    /// moved.first.Cost, count(moved), moved.Rank.
+    /// </summary>
+    private sealed class MovedNode : Node
+    {
+        public const string NoMoved = "\"moved\" is the cards that moved: it has a meaning in a rule started by Card Moved " +
+                                      "(and the rules inside it). Elsewhere name the cards, e.g. game.Pile.cards or cell(12).top.";
+
+        public override ExprValue Evaluate(ExpressionContext context)
+        {
+            if (context.InFunction) throw new ExpressionException("\"moved\" has no meaning inside a function: give the function the cards as an input.");
+            return context.Happened?.Moved is { } cards
+                ? ExprValue.OfList(cards.Select(ExprValue.OfCard).ToList(), FormulaType.Card)
+                : throw new ExpressionException(NoMoved);
+        }
+
+        public override FormulaType Infer(TypeEnv env)
+        {
+            if (env.InFunction) env.Problems.Add("\"moved\" has no meaning inside a function: give the function the cards as an input.");
+            else if (env.Words is { Moved: false }) env.Problems.Add(NoMoved);
+            return FormulaType.ListOf(FormulaType.Card);
+        }
+    }
+
+    /// <summary>
+    /// "changed" (v0.51): in a rule started by a Variable trigger on a player's or a side's variable (On change or
+    /// Whenever it changes), the player or side whose value changed: changed.Hand, changed.Score.
+    /// </summary>
+    private sealed class ChangedNode : Node
+    {
+        public const string NoChanged = "\"changed\" is the player, side or card whose variable changed: it has a meaning in a rule " +
+                                        "started by a Variable trigger on a player's, a side's or a card's variable (On change or Whenever it changes).";
+
+        public override ExprValue Evaluate(ExpressionContext context)
+        {
+            if (context.InFunction) throw new ExpressionException("\"changed\" has no meaning inside a function: give the function the player as an input.");
+            var happened = context.Happened;
+            if (happened?.ChangedPlayer is { } player) return ExprValue.OfPlayer(player);
+            if (happened?.ChangedTeam is { } team && context.Room.Teams.FirstOrDefault(t => t.Id == team) is { } side) return ExprValue.OfTeam(side.Name);
+            // The card as it lies now (it may have moved since its value changed)
+            if (happened?.ChangedCard is { } cardId)
+                return ExprValue.OfCard(context.State.Grid.SelectMany(g => g.Cards).FirstOrDefault(c => c.Id == cardId));
+            throw new ExpressionException(NoChanged);
+        }
+
+        public override FormulaType Infer(TypeEnv env)
+        {
+            if (env.InFunction)
+            {
+                env.Problems.Add("\"changed\" has no meaning inside a function: give the function the player as an input.");
+                return FormulaType.Unknown;
+            }
+
+            if (env.Words is not { } words) return FormulaType.Unknown;
+            if (words.Changed == null) env.Problems.Add(NoChanged);
+            return words.Changed ?? FormulaType.Unknown;
+        }
+    }
+
+    /// <summary>
     /// "row" (v0.50): in a table's formula column, the row being worked out. In a part written for each row it is
     /// put in when the game is loaded (see TableOpening), so the engine never meets it there.
     /// </summary>
@@ -1481,8 +1568,9 @@ public static partial class Expression
                 case "sum":
                 case "avg":
                 case "count":
+                    // count() counts whatever it is given (a list of cards: count(moved)); the others need numbers
+                    if (_name == "count") return ExprValue.Of(Collect(context).Count());
                     var values = Collect(context).Select(v => v.AsNumber()).ToList();
-                    if (_name == "count") return ExprValue.Of(values.Count);
                     if (values.Count == 0) return ExprValue.Of(0);
                     return ExprValue.Of(_name switch
                     {

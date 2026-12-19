@@ -4,7 +4,7 @@
       <label class="visually-hidden" for="game-name">Game name</label>
       <input [formControl]="nameControl" class="game-name" id="game-name" maxlength="60" placeholder="Untitled game">
       <button (click)="openSection('checks')" [class.bad]="hasCheckErrors" [class.ok]="checks && checkProblems === 0"
-              [class.warn]="checkProblems > 0 && !hasCheckErrors" [attr.aria-label]="checkProblems > 0 ? checkProblems + (checkProblems === 1 ? ' check' : ' checks') + ' to look at' : 'Game checks'"
+              [class.warn]="checkProblems > 0 && !hasCheckErrors" [attr.aria-label]="checkProblems > 0 ? checkSummary : 'Game checks'"
               class="check-pill hide-mobile">
         <mat-icon>{{ checking ? 'hourglass_empty' : checkProblems === 0 ? 'check_circle' : hasCheckErrors ? 'error' : 'warning' }}</mat-icon>
         <span class="pill-text">
@@ -15,11 +15,15 @@
           } @else if (checkProblems === 0) {
             All good
           } @else {
-            {{ checkProblems }} {{ checkProblems === 1 ? 'check' : 'checks' }} to look at
+            <!-- v0.51: errors and warnings apart (an error stops the game; a warning may be meant) -->
+            {{ checkSummary }}
           }
         </span>
         @if (checkProblems > 0) {
-          <span class="pill-count">{{ checkProblems }}</span>
+          <span class="pill-count">
+            @if (checkErrors) { <span class="n-bad" title="errors">{{ checkErrors }}</span> }
+            @if (checkWarnings) { <span class="n-warn" title="warnings">{{ checkWarnings }}</span> }
+          </span>
         }
       </button>
       <span class="flex-spacer"></span>

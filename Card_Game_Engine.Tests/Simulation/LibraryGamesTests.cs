@@ -26,6 +26,9 @@ public class LibraryGamesTests
             "Card_Game_Engine", "ClientApp", "src", "assets", "library");
     }
 
+    /// <summary>The Library's folder, for other tests that read its games.</summary>
+    public static string Folder() => LibraryFolder();
+
     public static IEnumerable<object[]> Games() =>
         Directory.GetFiles(LibraryFolder(), "*.json")
             .Where(f => Path.GetFileName(f) != "index.json")

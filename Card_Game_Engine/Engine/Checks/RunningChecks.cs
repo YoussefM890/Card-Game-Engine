@@ -23,6 +23,7 @@ internal static class RunningChecks
         var rules = game.Rules ?? new();
         StartSetsStartingValue(game, variables, rules, checks);
         OnChangeWaitsForStartingValue(game, variables, rules, checks);
+        VariableTriggerComparisons(variables, rules, checks);
         var maybe = new List<string>();
         InnerRulesReadSiblings(game, variables, rules, "", checks, maybe);
         if (maybe.Count > 0)
@@ -115,6 +116,34 @@ internal static class RunningChecks
                 $"{RuleName(rule, path)} waits for {def.Name} to become {Shown(def, players)}, but {def.Name} starts as " +
                 $"{Shown(def, players)}, so this doesn't fire at the start of the game. Start it as nobody (or 0) and set " +
                 "it at Game Start."));
+        }
+    }
+
+    /// <summary>
+    /// v0.51: a Variable trigger needs a comparison, except Whenever it changes, which takes none (one it has is not
+    /// used, so it says so instead of leaving the creator to wonder why "Score = 5" fires on every change).
+    /// </summary>
+    private static void VariableTriggerComparisons(List<VariableDefinition> variables, List<Rule> rules, List<GameCheck> checks)
+    {
+        var compares = new[] { TriggerParameterEnum.EqualTo, TriggerParameterEnum.NotEqualTo, TriggerParameterEnum.LessThan, TriggerParameterEnum.GreaterThan };
+        foreach (var (rule, path) in Walk(rules, ""))
+        foreach (var trigger in (rule.Triggers ?? new()).Where(t => t.Id == (int)TriggerEnum.Variable))
+        {
+            var parameters = trigger.Parameters ?? new();
+            if (!int.TryParse(parameters.FirstOrDefault(p => p.Id == (int)TriggerParameterEnum.Variable)?.Value, out var id)
+                || variables.FirstOrDefault(v => v.Id == id) is not { } def)
+                continue;
+            var whenever = parameters.FirstOrDefault(p => p.Id == (int)TriggerParameterEnum.TriggerBehavior)?.Value?.Trim() ==
+                           ((int)TriggerBehaviourOptionEnum.WheneverItChanges).ToString();
+            var compared = parameters.Any(p => compares.Contains((TriggerParameterEnum)p.Id) && !string.IsNullOrWhiteSpace(p.Value));
+            if (whenever && compared)
+                checks.Add(new(CheckSeverityEnum.Warning,
+                    $"{RuleName(rule, path)}: {def.Name} is watched \"whenever it changes\", so its comparison is not used. " +
+                    "Take the comparison out, or choose On Change to fire only when it becomes that value."));
+            else if (!whenever && !compared)
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{RuleName(rule, path)}: the Variable trigger on {def.Name} has no comparison, so it never fires. " +
+                    "Add one (Equal To, Less Than...), or choose Whenever It Changes."));
         }
     }
 

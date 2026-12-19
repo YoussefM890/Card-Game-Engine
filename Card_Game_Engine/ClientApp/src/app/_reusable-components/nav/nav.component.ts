@@ -11,6 +11,7 @@ import {Subscription} from "rxjs";
 import {MatDialog} from "@angular/material/dialog";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {GuideComponent} from "../../guide/guide.component";
+import {FormulaWordsService} from "../../shared/services/formula-words.service";
 import {THEMES, ThemeService} from "../../shared/services/theme.service";
 import {SoundService} from "../../shared/services/sound.service";
 import {InstallService} from "../../shared/services/install.service";
@@ -43,6 +44,8 @@ export class NavComponent implements OnInit, OnDestroy {
   sound = inject(SoundService);
   /** v0.40: full screen, offered on the play screen. */
   tablePanels = inject(TablePanelsService);
+  /** v0.51: the Formula words page, from the builder's bar */
+  formulaWords = inject(FormulaWordsService);
 
   userInfoSubscription: Subscription
   readonly parentComponent = input<string>(undefined);

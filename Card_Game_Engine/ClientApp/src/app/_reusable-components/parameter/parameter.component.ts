@@ -27,6 +27,7 @@ import {MissingNameService, Takes} from "../../shared/services/missing-name.serv
 import {FormulaSwitchComponent} from "../../shared/components/formula-switch/formula-switch.component";
 import {listParts, needsFormula, Pickable, pickedAsWritten, writtenAsPicked} from "../../shared/functions/pick-or-formula";
 import {OptionSources} from "../../shared/models/classes/engine-catalog";
+import {VariableNameComponent} from "../../shared/components/variable-name/variable-name.component";
 
 /** The texts a step shows players (a message, a title, a question): words, with formulas only inside {...}. */
 const MESSAGE_KEYS = new Set(['text', 'title', 'question', 'message', 'prompt', 'label']);
@@ -35,7 +36,7 @@ const NEW_VARIABLE = '\u0001new-variable';
 
 @Component({
   selector: 'app-parameter',
-  imports: [SelectSearchDirective, FormulaSwitchComponent, 
+  imports: [SelectSearchDirective, FormulaSwitchComponent, VariableNameComponent, 
     ReactiveFormsModule,
     MatFormFieldModule,
     MatSelectModule,

@@ -70,9 +70,10 @@ import {GoToNameDirective} from "../../shared/directives/go-to-name.directive";
 import {MatTooltip} from "@angular/material/tooltip";
 import {NamedThing} from "../../shared/services/game-variants.service";
 
+import {VariableNameComponent} from "../../shared/components/variable-name/variable-name.component";
 @Component({
   selector: 'app-add-edit-button',
-  imports: [SelectSearchDirective, UsedInComponent, FormulaInkDirective, FormulaSwitchComponent, GoToNameDirective, MatTooltip, EachRowComponent, MadeForYouComponent,
+  imports: [SelectSearchDirective, UsedInComponent, VariableNameComponent, FormulaInkDirective, FormulaSwitchComponent, GoToNameDirective, MatTooltip, EachRowComponent, MadeForYouComponent,
     MatTable,
     ReactiveFormsModule,
     MatFormField,

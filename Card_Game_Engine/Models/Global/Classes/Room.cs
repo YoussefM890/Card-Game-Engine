@@ -458,9 +458,9 @@ public class Room
     /// <summary>
     /// Writes on every card what players read when they point at it face up: the creator's card variables they may
     /// see and, in a game that changed the default ones, those too. A standard game with no card variables adds
-    /// nothing (the picture says it all).
+    /// nothing (the picture says it all). Written again when a rule changes a card's values (v0.51).
     /// </summary>
-    private void SetCardInfo()
+    public void SetCardInfo()
     {
         var shown = (Columns.Changed
                 ? Columns.All.Where(d => d.Id != CardBuiltIns.NameId && Columns.ShownToPlayers(d))

@@ -1,6 +1,7 @@
 import {Injectable, inject} from '@angular/core';
 import {combineLatest, map, Observable, shareReplay} from "rxjs";
 import {Trigger} from "./classes/trigger";
+import {TriggerDefinition} from "../../../shared/models/classes/engine-catalog";
 import {SignalRService} from "../../../shared/services/signalr.service";
 import {CatalogService} from "../../../shared/services/catalog.service";
 import {ActionStartEnum, ManualTrigger} from "../../../create-game/namespace/classes/manual-trigger";
@@ -22,7 +23,7 @@ export class TriggerService {
 
     const engineTriggers$ = catalogService.elements$(
       c => c.triggers,
-      (d, parameters) => new Trigger(d.id, d.display, parameters, d.sentence),
+      (d, parameters) => new Trigger(d.id, d.display, parameters, d.sentence, (d as TriggerDefinition).gives ?? []),
     );
 
     this.triggers$ = combineLatest([engineTriggers$, signalRService.ManualTrigger$]).pipe(

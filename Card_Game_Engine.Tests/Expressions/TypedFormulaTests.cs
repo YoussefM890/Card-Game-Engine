@@ -222,7 +222,7 @@ public class TypedFormulaTests
     [Theory]
     [InlineData("me.Hand.cards.first.colour", "A card has no \".colour\". A card has: Rank, Suit, Color, Name, Points, Trick_Points, cell.")]
     [InlineData("me.Hand.cards.size", "A card has no \".size\"")]
-    [InlineData("me.Points", "A player has no \".Points\". A player has: name, team, Score, Hand, Melds.")]
+    [InlineData("me.Points", "A player has no \".Points\". A player has: name, team, next, previous, Score, Hand, Melds.")]
     [InlineData("game.Round.count", "\".count\" is asked of a number")]
     [InlineData("me.Hand.cards.first + 1", "\"+\" needs a number, and it is given a card")]
     [InlineData("me.Hand.cards.first > 5", "compares a card with a number")]

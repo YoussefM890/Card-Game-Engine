@@ -17,14 +17,14 @@ import {MissingNameService} from "../../shared/services/missing-name.service";
     <app-dialog-header icon="fact_check" title="Game Check"></app-dialog-header>
     <mat-dialog-content>
       <app-game-checks (approve)="approve($event)" (approveAll)="approve()" (goTo)="goTo($event)" [actions]="true"
-                       [checks]="data.checks"></app-game-checks>
+                       [checks]="data.checks" [game]="names.host?.game()" [grouped]="true"></app-game-checks>
     </mat-dialog-content>
   `,
 })
 export class GameChecksDialogComponent {
   data = inject<{ checks: GameCheck[] }>(MAT_DIALOG_DATA);
   private uses = inject(NameUsesService);
-  private names = inject(MissingNameService);
+  protected names = inject(MissingNameService);
 
   goTo(pointer: string) {
     this.uses.goTo$.next({pointer});

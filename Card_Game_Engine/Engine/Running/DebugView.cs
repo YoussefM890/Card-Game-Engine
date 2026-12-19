@@ -109,12 +109,20 @@ public record DebugView(
             }
         });
         error ??= problems.FirstOrDefault();
+        // v0.51: a condition reading what started its rule (moved, changed) has a value only while that rule runs
+        if (error != null && GivenWordIn(trigger) is { } word)
+            return new DebugTrigger(text, false, $"worked out only while its rule runs (it reads {word})");
         if (error != null) return new DebugTrigger(text, false, "doesn't work now: " + error);
 
         var formula = trigger.Parameters.Where(p => Expression.LooksLikeFormula(p.Value)).Select(p => p.Value)
             .FirstOrDefault();
         return new DebugTrigger(text, holds, formula == null ? null : Explain(room, formula));
     }
+
+    /// <summary>The word a trigger's formulas read that only its rule's start gives (moved, changed), or null.</summary>
+    private static string? GivenWordIn(Trigger trigger) =>
+        FormulaWords.In(WordGroup.Rule).Where(w => w.Where.StartsWith("a rule started by")).Select(w => w.Word).FirstOrDefault(word => trigger.Parameters.Any(p =>
+            Regex.IsMatch(p.Value ?? "", $@"(?<![\p{{L}}\p{{N}}_.]){Regex.Escape(word)}\b", RegexOptions.IgnoreCase)));
 
     /// <summary>A name with what it belongs to (game.Round, me.Score, cell(7).top.Rank), or a simple function call.</summary>
     private static readonly Regex References = new(

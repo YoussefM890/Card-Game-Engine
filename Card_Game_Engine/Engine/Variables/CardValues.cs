@@ -293,7 +293,8 @@ public static class CardValueOrder
 }
 
 /// <summary>
-/// The value of every card variable for every card of a game. Values are fixed: each is worked out once (on first
+/// The value of every card variable for every card of a game. Rules may change them (v0.51: Set Variable, Add To
+/// Variable and Reset Card Variables keep those in the game's VariableStore); the rest are fixed: each is worked out once (on first
 /// use, or all at once by <see cref="Build"/> when the game is created). A value typed by hand for one copy of a
 /// card (<see cref="Card.PinnedValues"/>) wins; otherwise the variable's exceptions and starting value decide,
 /// which are formulas about the card itself. Card variables may use each other; loops are found beforehand
@@ -329,7 +330,7 @@ public class CardValueTable
             {
                 try
                 {
-                    table.Get(card, def);
+                    table.Own(card, def); // every start value now, before any rule runs
                 }
                 catch (ExpressionException e)
                 {
@@ -342,8 +343,21 @@ public class CardValueTable
         return (table, problems);
     }
 
-    /// <summary>The stored (canonical) value of a creator's card variable for a card.</summary>
-    public string Get(Card card, VariableDefinition def)
+    /// <summary>
+    /// The stored (canonical) value of a creator's card variable for a card: the value a rule set on it (v0.51,
+    /// kept with the game's other values, so a new game and the debugger's steps back bring it back too), else
+    /// the card's own value.
+    /// </summary>
+    public string Get(Card card, VariableDefinition def) =>
+        def.Scope == VariableScopeEnum.Card && _room.VariableValues.Get(def.Id, card.Id) is { } set ? set : Own(card, def);
+
+    /// <summary>
+    /// The card's own value of a card variable: what its formulas and exceptions gave when the game started (PO,
+    /// 2026-12-19: a formula fills in every card at the start, so nobody types them by hand). It is never worked out
+    /// again, also when a rule changes another of the card's values (Double = this.Power * 2 keeps its start value),
+    /// so every card behaves the same. Values that keep being worked out are a later option (board, Later).
+    /// </summary>
+    public string Own(Card card, VariableDefinition def)
     {
         var key = (card.Id, def.Id);
         if (_values.TryGetValue(key, out var value)) return value;

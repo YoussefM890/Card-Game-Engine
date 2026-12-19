@@ -167,3 +167,64 @@
     grid-column: auto;
   }
 }
+
+// v0.51: what the checks say about the lines, under them
+.findings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.finding {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  font-size: 13px;
+  line-height: 1.45;
+
+  mat-icon {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  &.error {
+    border-left-color: var(--danger);
+    mat-icon { color: var(--danger); }
+  }
+
+  &.warning {
+    border-left-color: var(--warning);
+    mat-icon { color: var(--warning); }
+  }
+
+  &.tip {
+    border-left-color: var(--accent);
+    mat-icon { color: var(--accent); }
+  }
+}
+
+.finding-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.finding-go {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}

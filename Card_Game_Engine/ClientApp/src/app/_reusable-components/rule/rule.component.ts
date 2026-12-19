@@ -1,5 +1,6 @@
 import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, effect, input, inject} from '@angular/core';
 import {rowTableMark} from '../../shared/functions/row-table';
+import {ruleWordsMark, ruleWordsOf} from '../../shared/functions/rule-words';
 
 import {AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {ActionComponent} from "../action/action.component";
@@ -39,6 +40,11 @@ import {NameUsesService} from '../../shared/services/name-uses.service';
 export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   /** v0.50: the part's "For each row of" table, for its formula fields (rowTableAt). */
   readonly rowTableMark = rowTableMark;
+
+  /** v0.51: the words this rule's triggers give its formulas (moved, changed), for every formula field inside (ruleWordsAt). */
+  get ruleWords(): string {
+    return ruleWordsMark(ruleWordsOf(this.ruleForm()?.get('triggers')?.value, this.signalr.createGameForm?.value?.variables));
+  }
   private fb = inject(FormBuilder);
   dragDropService = inject(RuleDragDropService);
   private cdr = inject(ChangeDetectorRef);
@@ -406,6 +412,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 }
 
+/** "A card is moved" → "a card is moved"; a short name in capitals or with a number ("P1 Deck", "UI") stays. */
 function lowerFirst(text: string): string {
-  return text.length > 1 && text[1] !== text[1].toUpperCase() ? text[0].toLowerCase() + text.slice(1) : text;
+  return text.length > 1 && !/^.[\p{Lu}\p{N}]/u.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
 }

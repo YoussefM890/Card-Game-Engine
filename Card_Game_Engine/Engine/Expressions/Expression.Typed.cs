@@ -552,10 +552,12 @@ public static partial class Expression
             if (_key == "cards") return ExprValue.OfList(CardsOf(cell, context), FormulaType.Card);
             // v0.50: the top card (an empty cell: no card, whose values are 0, no or nothing)
             if (_key == "top") return CardsOf(cell, context) is { Count: > 0 } cards ? cards[0] : ExprValue.OfCard(null);
+            // v0.51 (note 32): how many cards lie there, as a pile is asked (row.Lane.count = row.Lane.cards.count)
+            if (_key == "count") return ExprValue.Of(CardsOf(cell, context).Count);
             if (cell.Number is { } number &&
                 Keyed(context, number.ToString(CultureInfo.InvariantCulture), ColumnTypeEnum.Cell, ColumnTypeEnum.Cells) is { } column)
                 return column;
-            throw new ExpressionException($"A cell has no \".{_name}\". A cell has: cards, top{KeyedNames(context, ColumnTypeEnum.Cell, ColumnTypeEnum.Cells)}.");
+            throw new ExpressionException($"A cell has no \".{_name}\". A cell has: cards, top, count{KeyedNames(context, ColumnTypeEnum.Cell, ColumnTypeEnum.Cells)}.");
         }
 
         /// <summary>row.Hand: that row's cell; row.next, row.previous(2): another row, going round.</summary>
@@ -578,9 +580,19 @@ public static partial class Expression
 
         private ExprValue OfPlayer(ExprValue player, ExpressionContext context)
         {
-            Nothing();
             var id = player.ToString();
             var who = int.TryParse(id, out var number) ? context.Room.Players.FirstOrDefault(p => p.Id == number) : null;
+            // v0.51 (note 33): the player after or before in seating order, going round (as Advance Variable does)
+            if (_key is "next" or "previous")
+            {
+                if (who == null) throw new NothingYetException($".{_name}: there is no player there to ask it of.");
+                var seats = context.Room.Players;
+                var step = _args.Count == 0 ? 1 : (int)Math.Round(One(context).AsNumber());
+                var at = ((seats.IndexOf(who) + (_key == "next" ? step : -step)) % seats.Count + seats.Count) % seats.Count;
+                return ExprValue.OfPlayer(seats[at].Id);
+            }
+
+            Nothing();
             var def = context.Room.Variables.FirstOrDefault(v => v.Scope is VariableScopeEnum.Player or VariableScopeEnum.Team && Named(v.Name));
             if (def == null && _key == "name") return ExprValue.OfText(who?.Role ?? "");
             if (def == null && _key == "team")
@@ -590,7 +602,7 @@ public static partial class Expression
             if (who == null) throw new NothingYetException($".{_name}: there is no player there to ask it of.");
             if (def != null) return Reference.Of(def.Name, id).Evaluate(context);
             return Keyed(context, id, ColumnTypeEnum.Player, ColumnTypeEnum.Players)
-                   ?? throw new ExpressionException($"A player has no \".{_name}\". A player has: name, team" +
+                   ?? throw new ExpressionException($"A player has no \".{_name}\". A player has: name, team, next, previous" +
                                                     Names(context, VariableScopeEnum.Player, VariableScopeEnum.Team) +
                                                     KeyedNames(context, ColumnTypeEnum.Player, ColumnTypeEnum.Players) + ".");
         }

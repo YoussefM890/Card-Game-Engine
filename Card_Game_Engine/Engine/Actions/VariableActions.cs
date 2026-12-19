@@ -12,7 +12,7 @@ namespace Card_Game_Engine.Engine.Actions;
 /// <summary>Parameters and lookups shared by the variable actions.</summary>
 internal static class VariableActionParams
 {
-    /// <summary>Rules change game, player and team variables; card variables are fixed per card.</summary>
+    /// <summary>Rules change game, player and team variables; card variables only with Set and Add To (v0.51).</summary>
     public static readonly List<VariableScopeEnum> ChangeableScopes =
         new() { VariableScopeEnum.Game, VariableScopeEnum.Player, VariableScopeEnum.Team };
 
@@ -23,6 +23,12 @@ internal static class VariableActionParams
         OptionSource = OptionSources.Variables,
         VariableTypes = types.Length == 0 ? null : types.ToList(),
         VariableScopes = ChangeableScopes,
+    };
+
+    /// <summary>The picker of Set Variable and Add To Variable: card variables too (v0.51).</summary>
+    public static ParameterDefinition VariableOrCardOf(params VariableTypeEnum[] types) => VariableOf(types) with
+    {
+        VariableScopes = ChangeableScopes.Append(VariableScopeEnum.Card).ToList(),
     };
 
     public static ParameterDefinition Players => new()
@@ -109,15 +115,17 @@ public class SetVariableAction : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.SetVariable, Key = "setVariable", Display = "Set Variable", Sentence = "Set {variable} to {value}[ for {players}][ for {teams}]",
+        Id = (int)ActionEnum.SetVariable, Key = "setVariable", Display = "Set Variable", Sentence = "Set {variable} to {value}[ for {players}][ for {teams}][ on the cards at {atPositions}][ where {which}]",
         Required = new() { new[] { (int)P.Variable } },
         Description = "Sets a variable to a value (for player/team variables: of the chosen players/teams, or all).",
         Module = Modules.Variables,
         Parameters = new()
         {
-            VariableActionParams.VariableOf(),
+            VariableActionParams.VariableOrCardOf(),
             VariableActionParams.Players,
             VariableActionParams.Teams,
+            CardVariables.OnCards,
+            CardVariables.Which,
             new()
             {
                 Id = (int)P.Value, Key = "value", Display = "Value", Type = ParameterTypeEnum.VariableValue,
@@ -133,6 +141,12 @@ public class SetVariableAction : IActionHandler
     {
         var room = context.Room;
         var def = VariableActionParams.GetVariable(action, room, "Set Variable");
+        if (def.Scope == VariableScopeEnum.Card)
+        {
+            CardVariables.Change(def, action, context, "Set Variable", add: false);
+            return;
+        }
+
         var raw = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Value);
         var formulas = VariableActionParams.Formulas(context);
 
@@ -173,15 +187,17 @@ public class ChangeVariableAction : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.ChangeVariable, Key = "addToVariable", Display = "Add To Variable", Sentence = "Add {value} to {variable}[ for {players}][ for {teams}]",
+        Id = (int)ActionEnum.ChangeVariable, Key = "addToVariable", Display = "Add To Variable", Sentence = "Add {value} to {variable}[ for {players}][ for {teams}][ on the cards at {atPositions}][ where {which}]",
         Required = new() { new[] { (int)P.Variable } },
         Description = "Adds an amount (can be negative) to a number variable.",
         Module = Modules.Variables,
         Parameters = new()
         {
-            VariableActionParams.VariableOf(VariableTypeEnum.Number),
+            VariableActionParams.VariableOrCardOf(VariableTypeEnum.Number),
             VariableActionParams.Players,
             VariableActionParams.Teams,
+            CardVariables.OnCards,
+            CardVariables.Which,
             new()
             {
                 Id = (int)P.Value, Key = "value", Display = "Amount (default is 1)", Default = "1",
@@ -196,6 +212,11 @@ public class ChangeVariableAction : IActionHandler
         var def = VariableActionParams.GetVariable(action, room, "Add To Variable");
         if (def.Type != VariableTypeEnum.Number)
             throw new ArgumentException($"Add To Variable: {def.Name} is not a number variable.");
+        if (def.Scope == VariableScopeEnum.Card)
+        {
+            CardVariables.Change(def, action, context, "Add To Variable", add: true);
+            return;
+        }
 
         var raw = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Value) ?? "1";
         var formulas = VariableActionParams.Formulas(context);

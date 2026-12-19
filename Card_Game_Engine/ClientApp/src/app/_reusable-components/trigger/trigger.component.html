@@ -3,6 +3,14 @@
   @if (startHint; as hint) {
     <p class="start-hint">{{ hint }}</p>
   }
+  @if (givenWords.length) {
+    <!-- v0.51: what this trigger gives the rule's formulas (moved, changed), as the engine says it -->
+    <p class="gives-line">In this rule:
+      @for (given of givenWords; track given.word; let last = $last) {
+        <code class="given-word">{{ given.word }}</code> = {{ given.note }}{{ last ? '' : '; ' }}
+      }
+    </p>
+  }
   <div class="controls">
   <mat-form-field appearance="outline" class="compact-field trigger-select">
     <mat-select appSelectSearch (openedChange)="rememberTrigger($event)" (selectionChange)="onTriggerChange()" formControlName="id"

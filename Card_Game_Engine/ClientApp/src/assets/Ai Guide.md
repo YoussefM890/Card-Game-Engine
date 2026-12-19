@@ -18,7 +18,9 @@ pile) has `"tables": [{"name": "Seats", "key": "Player", ...}]` with one row per
 rule, player action, permission entry and test that would be repeated per seat is written **once** with
 `"each": "Seats"`, naming `row.Hand`, `row.Spot`, `row.Player` instead of cell numbers and player ids. A game that
 repeats the same rule or entry for seat 1, seat 2, seat 3, seat 4 is wrong: it is too long and gets cut off.
-"One per seat" anywhere below means exactly this: written once, with `"each"`.
+"One per seat" anywhere below means exactly this: written once, with `"each"`. A rule with `"each"` whose trigger is a
+Condition or a Variable trigger must name `row` in it (`row.Player.Morale < 1`, For players `row.Player`): otherwise
+it is true for every row at once and every row's steps run.
 
 **And every game must end, even when everyone plays badly.** The app proves a game by letting bots play it at
 random: they bid anything and play any allowed card. A game that ends only when someone reaches a target score
@@ -78,7 +80,7 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
    in the whole game: a variable (game, player, team or card), a card value (Rank, Suit, Color), a table, a column
    and a function never share a name, ignoring case (not a player Score and a game Score: call one Round_Score);
    only a game variable may share a column's name. Not a language word: `game`, `row`, `tables`, `owner`, `me`,
-   `this`, `here`, `and`, `or`, `not`, `true`, `false`, `yes`, `no`, `top`; a player, team or card variable and a
+   `this`, `here`, `moved`, `changed`, `and`, `or`, `not`, `true`, `false`, `yes`, `no`, `top`; a player, team or card variable and a
    column are also not a list word (`count`, `first`, `last`, `at`, `has`, `where`, `any`, `all`, `map`, `sum`,
    `max`, `min`, `sort`, `reverse`, `distinct`, `take`, `skip`, `plus`, `without`, `flat`, `cards`). Choices may
    repeat across Choice variables.
@@ -237,7 +239,9 @@ a shared Vault whose cards only Gold sees this round.
  "exceptions": [{"when": "this.rank = Ace", "value": "14"}]}
 ```
 
-Card variables can't change during play; read them in formulas (`cell(31).top.Strength`, `cell(31).cards.sum(c => c.Treasure) + cell(25).cards.sum(c => c.Treasure)`).
+Rules change a card variable only with Set Variable / Add To Variable and 5 on cards (cells, a Cards variable or a
+formula giving cards: `moved`), 23 which cards; the value is worked out per card (`this.Power + 1`) and goes with the
+card. A card variable's formula gives start values only: never worked out again (`this.Power * 2` doesn't follow). Reset Card Variables (16: 5 cards, 23 which, 12 one variable or all) gives the cards' own values back. Read them in formulas (`cell(31).top.Strength`, `cell(31).cards.sum(c => c.Treasure) + cell(25).cards.sum(c => c.Treasure)`).
 
 ## 2.4 Formulas
 
@@ -256,10 +260,10 @@ choice, player or team (`game.Phase = Bidding`), `yes`/`no`; quote one with spac
 
 | value | written | after the dot |
 |---|---|---|
-| a cell | `cell(17)`, `here`, a Cell variable `game.Pile`, a cell column `me.Hand` | `cards`, `top` (its top card) |
+| a cell | `cell(17)`, `here`, a Cell variable `game.Pile`, a cell column `me.Hand` | `cards`, `top` (its top card), `count` (how many cards: `me.Hand.count`) |
 | a card | `cell(17).top` (the top card), an item of a list | `rank`, `suit`, `color`, `name`, every card variable (`Strength`, `Trick_Points`), `cell` (where it lies) |
 | a list | `cell(17).cards`, a Cards variable `game.Taken`, a Player list variable, a cells column read for every row `tables.Seats.Hand` (then `cards(tables.Seats.Hand)` = how many cards lie in every hand) | the list words below |
-| a player | `me`, a Player variable `game.Turn` | `name`, `team` |
+| a player | `me`, a Player variable `game.Turn` | `name`, `team`, `next` / `previous` (seating order, going round: the other of two players is `me.next`; `next(2)`) |
 
 - **List words** (the same for a list of anything):
   `count`, `first`, `last`, `at(n)` (**`at(0)` is the first**; `at(-1)` the last), `has(x)`,
@@ -276,8 +280,9 @@ choice, player or team (`game.Phase = Bidding`), `yes`/`no`; quote one with spac
   - the top card: `cell(31).top.Strength`; the first card picked: `game.Played.first.rank`; where it lay:
     `game.Played.first.cell`
   - is there one: `cell(43).cards.any(c => c.rank = Ace)`; are they all: `game.Taken.all(c => c.suit = game.Trump)`
-- **`this`**: the card a condition is about, one card at a time: the card being taken or dropped in a permission
-  `when`, the card a pick may take (`which`), Move Cards' and Turn Cards' **which cards** (23), Sort Cards' keys,
+- **`this`**: the card a condition is about, one card at a time: the card being taken in a permission `when` (on a
+  direction 1 line, dropping, the card already on top of that cell, not the one moving: judge the moving card on
+  its taking line), the card a pick may take (`which`), Move Cards' and Turn Cards' **which cards** (23), Sort Cards' keys,
   a card variable's formula. `this.rank = Ace`, `this.suit = game.Lead_Suit`. **`here`** is the cell it lies in or is
   dropped on: `here.cards.count < 4`. A rule's condition has no `this`.
 - **Operators**: `+ - * /` (division rounds down), `= <> < > <= >=`, `and or not`, parentheses. Yes/No counts as
@@ -301,7 +306,13 @@ choice, player or team (`game.Phase = Bidding`), `yes`/`no`; quote one with spac
   (negative ids; an action with picks fires once, when it is done), Card Moved (1). Condition (8, `{"id": 13, "value": "<formula>"}`) fires when its formula **becomes** true (On Change,
   the default) or after every action while true (Continuous, `{"id": 11, "value": "1"}`; rarely what you want).
 - Card Moved (1): 1 from cell, 2 to cell, 0 how many cards moved at once (default 1; **0 = any number**, e.g. a
-  hand-over of several cards).
+  hand-over of several cards). In its rule (and inner rules) `moved` = the cards that moved, a list:
+  `moved.first.Cost`, `count(moved)`. Nowhere else.
+- Variable (7): 19 variable, 17 players / 20 teams (whose; may be a formula like `game.Turn`), a comparison (7 =,
+  8 <>, 5 <, 6 >), 11 behavior: 0 On Change (default), 1 Continuous, **2 Whenever it changes** (no comparison:
+  after every action that leaves a new value). For a player's or team's variable, On Change and Whenever run the
+  rule once per player (team, card) whose value changed, and the rule reads it as `changed` (`changed.Hand`). A rule must
+  not change the value it watches (it would set itself off).
 - Inner rules (`"rules"`) are branches of that moment: checked when the parent fires, run after the parent's
   actions. They never wait for something later (rule 15).
 - Game Start and buttons only start top-level rules, never inner ones.
@@ -317,8 +328,8 @@ Common actions (full list and every parameter in the catalog):
 | Turn Cards | 14 | 5 cells or Cards variables (`game.Card`), 23 which cards, 4 visibility (2 visible, 3 hidden, 1 as the cell says, 4 only the mover, 5 the mover's team), 11 visible to players: who sees the cards changes, they don't move (flip a card; a peek = Turn Cards 4, Pause, Turn Cards 1) |
 | Shuffle | 3 | 5 cell |
 | Sort Cards | 13 | 5 cells, 24 sort by (a formula per card: `this.suit`), 25 then by (for ties: `this.Strength`), 26 direction (0 low to high: lowest at the left of a fan, highest on top; 1 high to low) |
-| Set Variable | 6 | 12 variable, 9 value or formula, 10 players, 13 teams |
-| Add To Variable | 7 | 12 variable, 9 amount (formula ok), 10 players, 13 teams |
+| Set Variable | 6 | 12 variable, 9 value or formula, 10 players, 13 teams; a card variable: 5 on cards, 23 which cards |
+| Add To Variable | 7 | 12 variable, 9 amount (formula ok), 10 players, 13 teams; a card variable: 5 on cards, 23 which cards |
 | Advance Variable | 8 | 12 variable (next turn / next phase / +1), 9 steps, 14 order (a Player list) |
 | Show Message | 10 | 9 text (`{formula}` parts), 18 title, 19 style (0 toast, 1 banner (empty text clears it), 2 big title, 3 splash: big text in the middle for a moment, 4 speech bubble at a player's seat), 30 said by (speech bubble only: a player's name, `me` or a formula like `game.Current`; empty = the player who pressed or moved; with nobody it is shown as a toast) |
 | Pause | 11 | 20 seconds (players see the table before it changes) |
@@ -660,7 +671,7 @@ function and ask it by name. `"functions"` is a list beside `variables` and `tab
 ```
 
 - Called like a built-in function anywhere a formula goes: `isSet(game.Taken)`, `points(me.Hand.cards) >= 51`,
-  `not isSet(here.cards.plus(this))` in a permission, and as what cards are sorted by: with a function
+  `isSet(cell(20).cards)` in a permission, and as what cards are sorted by: with a function
   `high(card)` (the Ace on top), Sort Cards' Sort By `high(this)`, a list `me.Hand.cards.sort(c => high(c))`.
 - **Types** of inputs: `number`, `yesNo`, `text`, `player`, `team`, `cell`, `card`, `choice of Suit` (or of Rank,
   or of a Choice variable), and `list of` any of them (`list of card`, `list of player`). Every input says its

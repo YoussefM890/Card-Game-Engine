@@ -76,7 +76,25 @@
   // Under 1500 px the words give way to the number (see create-game-narrow.component.scss).
   .pill-count {
     display: none;
+    gap: 7px;
   }
+
+  // v0.51: errors and warnings apart, each with a dot of its colour
+  .n-bad, .n-warn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+
+    &::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+  }
+
+  .n-bad::before { background: var(--danger); }
+  .n-warn::before { background: var(--warning); }
 
   &.ok {
     color: var(--success);
