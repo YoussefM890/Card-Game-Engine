@@ -18,7 +18,7 @@ import {SignalRService} from "../../shared/services/signalr.service";
 import {VariableDefinition, VariableScopeEnum, VariableTypeEnum} from "../../create-game/namespace/classes/variable";
 import {BoardHighlightService} from "../../shared/services/board-highlight.service";
 import {cellsInValue, tableLights} from "../../shared/functions/formula-cells";
-import {rowTableAt} from "../../shared/functions/row-table";
+import {rowNameTables, rowTableAt} from "../../shared/functions/row-table";
 import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
 import {GoToNameDirective} from "../../shared/directives/go-to-name.directive";
 import {NameUsesService} from "../../shared/services/name-uses.service";
@@ -401,7 +401,7 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
     // v0.50: row.Hand, tables.Seats.Hand: the column lights under the board, and its cells on the board
     const partTable = rowTableAt(this.host.nativeElement);
     const tables = this.signalRService.createGameForm?.value?.tables ?? [];
-    const lit = tableLights(text, tables, partTable);
+    const lit = tableLights(text, tables, partTable, rowNameTables(this.host.nativeElement));
     for (const cell of lit.cells) cells.add(cell);
     this.boardHighlight.show(this, cells, lit.columns, partTable);
   }

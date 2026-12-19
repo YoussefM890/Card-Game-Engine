@@ -69,8 +69,33 @@ public abstract class GameWalker
         _rowTables.Select(name => TableList.FirstOrDefault(t => string.Equals(t.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)))
             .FirstOrDefault(t => t?.Column(column.Trim()) != null);
 
+    /// <summary>
+    /// v0.52: the named rows of the parts around what is read ("lane:Lanes", for "as": "lane"), given to the
+    /// formulas with <see cref="Locals"/>: lane.Facing is a column of Lanes, and "row" there is the part's around it.
+    /// </summary>
+    private readonly List<string> _rowNames = new();
+
     /// <summary>Reads what a part holds with its table, if it is written for each row of one, among the row tables.</summary>
-    private void InPart(JsonObject? part, System.Action read) => InTable(part == null ? null : Text(part["each"]), read);
+    private void InPart(JsonObject? part, System.Action read)
+    {
+        var table = part == null ? null : Text(part["each"]);
+        var name = part == null ? null : Text(part["as"])?.Trim();
+        if (table?.Trim() is not { Length: > 0 } named || string.IsNullOrEmpty(name) || name.Equals("row", StringComparison.OrdinalIgnoreCase))
+        {
+            InTable(table, read);
+            return;
+        }
+
+        _rowNames.Add($"{name}:{named}");
+        try
+        {
+            read();
+        }
+        finally
+        {
+            _rowNames.RemoveAt(_rowNames.Count - 1);
+        }
+    }
 
     private void InTable(string? table, System.Action read)
     {
@@ -88,6 +113,7 @@ public abstract class GameWalker
 
     protected GameWalker(JsonObject game)
     {
+        RuleFormat.Upgrade(game); // v0.52: an older file walked in the one-list shape
         Game = game;
         VariableList = Read<List<VariableDefinition>>("variables") ?? new();
         VariablesById = VariableList.GroupBy(v => v.Id).ToDictionary(g => g.Key, g => g.First());
@@ -180,7 +206,7 @@ public abstract class GameWalker
         if (!holder.ContainsKey(key)) return;
         At(pointer, key, where);
         ValueOf = valueOf;
-        Locals = locals ?? Array.Empty<string>();
+        Locals = _rowNames.Count == 0 ? locals ?? Array.Empty<string>() : (locals ?? Array.Empty<string>()).Concat(_rowNames).ToList();
         read(holder, key);
         ValueOf = null;
         Locals = Array.Empty<string>();
@@ -349,16 +375,37 @@ public abstract class GameWalker
             Element(name, trigger, $"{at}/triggers/{i}", EngineRegistry.GetTrigger(Int(trigger["id"]) ?? -1)?.Definition);
         }
 
-        foreach (var (action, i) in Indexed(rule["actions"]))
+        // v0.52: one list of actions, inner rules ({"rule": ...}) and "for each row" blocks; inner rules are numbered
+        // in order through the blocks (as RuleItems.Placed numbers them)
+        var counter = 0;
+        void Items(JsonNode? items, string listAt)
         {
-            var definition = EngineRegistry.GetAction(Int(action["id"]) ?? -1)?.Definition;
-            Visit(action, $"{at}/actions/{i}", "each", $"{name}: {definition?.Display ?? "action"}, for each row of", Each);
-            InPart(action, () => Element(name, action, $"{at}/actions/{i}", definition));
+            foreach (var (item, i) in Indexed(items))
+            {
+                var itemAt = $"{listAt}/actions/{i}";
+                if (item["rule"] is JsonObject inner)
+                {
+                    Rule(inner, $"{number}.{++counter}", $"{itemAt}/rule");
+                    continue;
+                }
+
+                if (item["actions"] is JsonArray list)
+                {
+                    Visit(item, itemAt, "each", $"{name}: for each row of", Each);
+                    InPart(item, () =>
+                    {
+                        Visit(item, itemAt, "where", $"{name}: for each row of {Text(item["each"])}: where", Formula);
+                        Items(list, itemAt);
+                    });
+                    continue;
+                }
+
+                var definition = EngineRegistry.GetAction(Int(item["id"]) ?? -1)?.Definition;
+                Element(name, item, itemAt, definition);
+            }
         }
 
-        var inner = rule["rules"] as JsonArray ?? new JsonArray();
-        for (var i = 0; i < inner.Count; i++)
-            Rule(inner[i] as JsonObject, $"{number}.{i + 1}", $"{at}/rules/{i}");
+        Items(rule["actions"], at);
     }
 
     private void Element(string rule, JsonObject element, string at, ElementDefinition? definition)

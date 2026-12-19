@@ -91,7 +91,7 @@ internal static class StressTestChecks
         }
 
         var rules = AllRules(game.Rules ?? new()).ToList();
-        var actions = rules.SelectMany(r => r.Actions ?? new()).ToList();
+        var actions = rules.SelectMany(r => r.Steps).ToList();
 
         // A yes/no flag nothing ever sets ("once per player" that never becomes yes)
         foreach (var variable in (game.Variables ?? new()).Where(v =>
@@ -168,7 +168,7 @@ internal static class StressTestChecks
 
         // game.Score in a message is shown as written; {game.Score} shows its value
         var variableNames = (game.Variables ?? new()).Select(v => v.Name.ToLowerInvariant()).ToHashSet();
-        var messageTexts = rules.SelectMany(r => (r.Actions ?? new())
+        var messageTexts = rules.SelectMany(r => r.Steps
                 .Where(a => a.Id is (int)ActionEnum.ShowMessage or (int)ActionEnum.EndGame)
                 .SelectMany(a => a.Parameters.Where(p => p.Id is (int)ActionParameterEnum.Value or
                     (int)ActionParameterEnum.Title))
@@ -210,7 +210,7 @@ internal static class StressTestChecks
         foreach (var rule in rules)
         {
             yield return rule;
-            foreach (var inner in AllRules(rule.Rules ?? new()))
+            foreach (var inner in AllRules(rule.InnerRules))
                 yield return inner;
         }
     }

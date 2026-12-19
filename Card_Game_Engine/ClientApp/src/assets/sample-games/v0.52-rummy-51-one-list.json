@@ -1,0 +1,3775 @@
+{
+  "rules": [
+    {
+      "description": "Game start: each player's hand",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "30"
+            },
+            {
+              "id": 9,
+              "value": "57"
+            },
+            {
+              "id": 10,
+              "value": "-1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "30"
+            },
+            {
+              "id": 9,
+              "value": "15"
+            },
+            {
+              "id": 10,
+              "value": "-2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "30"
+            },
+            {
+              "id": 9,
+              "value": "1"
+            },
+            {
+              "id": 10,
+              "value": "-3"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "30"
+            },
+            {
+              "id": 9,
+              "value": "8"
+            },
+            {
+              "id": 10,
+              "value": "-4"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Dealing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Deal: shuffle, 14 cards to each player still in, one more to the starter, who begins by discarding",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Dealing"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "27"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "27"
+            },
+            {
+              "id": 2,
+              "value": "57"
+            },
+            {
+              "id": 0,
+              "value": "14 * (not South.Out)"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "27"
+            },
+            {
+              "id": 2,
+              "value": "15"
+            },
+            {
+              "id": 0,
+              "value": "14 * (not East.Out)"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "27"
+            },
+            {
+              "id": 2,
+              "value": "1"
+            },
+            {
+              "id": 0,
+              "value": "14 * (not North.Out)"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "27"
+            },
+            {
+              "id": 2,
+              "value": "8"
+            },
+            {
+              "id": 0,
+              "value": "14 * (not West.Out)"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "27"
+            },
+            {
+              "id": 2,
+              "value": "game.Starter.Hand"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "57,15,1,8"
+            },
+            {
+              "id": 24,
+              "value": "this.Rank"
+            },
+            {
+              "id": 25,
+              "value": "this.Suit"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            },
+            {
+              "id": 9,
+              "value": "game.Starter"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "12"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "31"
+            },
+            {
+              "id": 9,
+              "value": "game.Open_With"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "8"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "9"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "28"
+            },
+            {
+              "id": 9,
+              "value": ""
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "32"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "33"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Play"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The stock is empty: the discard pile (but its top card) is shuffled into it",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(27) = 0 and cards(28) > 1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "28"
+            },
+            {
+              "id": 2,
+              "value": "27"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            },
+            {
+              "id": 22,
+              "value": "1"
+            },
+            {
+              "id": 4,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "27"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Draw from the stock",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "game.Drawn"
+            },
+            {
+              "id": 2,
+              "value": "me.Hand"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "33"
+            },
+            {
+              "id": 9,
+              "value": "cell(me.Hand).cards.all(c => isPlus(c))"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Play"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Take the discard pile's card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "game.Drawn"
+            },
+            {
+              "id": 2,
+              "value": "me.Hand"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "33"
+            },
+            {
+              "id": 9,
+              "value": "cell(me.Hand).cards.all(c => isPlus(c))"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Play"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "Not opened yet: must open (or go out) this turn",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not game.Turn.Opened"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "9"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "29"
+                  },
+                  {
+                    "id": 9,
+                    "value": "game.Drawn"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "description": "Lay down a meld",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "game.Meld"
+            },
+            {
+              "id": 2,
+              "value": "game.Spot"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "game.Spot"
+            },
+            {
+              "id": 24,
+              "value": "(total(c => (c.Rank <> Joker) * (rank(here, c.Rank) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker))) * (this.Suit + 0) + (1 - (total(c => (c.Rank <> Joker) * (rank(here, c.Rank) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker)))) * ((this.Rank = Joker) * ((total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here) > 0) * total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1), here) / max(total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here), 1) + (total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here) = 0) * (1 - (rank(here, Ace) > 0 and total(c => (c.Rank <> Joker) * (c.Rank <> Ace) * (c.Rank > cards(here)), here) > 0)) * 15) + (this.Rank <> Joker) * (this.Rank + 13 * (this.Rank = Ace) * (rank(here, Ace) > 0 and total(c => (c.Rank <> Joker) * (c.Rank <> Ace) * (c.Rank > cards(here)), here) > 0)))"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "8"
+            },
+            {
+              "id": 9,
+              "value": "((not me.Opened) or game.Opening) * ((rank(game.Meld, game.Meld.first.Rank) + rank(game.Meld, Joker) = cards(game.Meld)) * cards(game.Meld) * (min(game.Meld.first.Rank, 10) + 9 * (game.Meld.first.Rank = Ace)) + (1 - (rank(game.Meld, game.Meld.first.Rank) + rank(game.Meld, Joker) = cards(game.Meld))) * (cards(game.Meld) * game.Meld.first.Rank + cards(game.Meld) * (cards(game.Meld) - 1) / 2 - ((max(game.Meld.first.Rank + cards(game.Meld) - 1, 10) - 10) * ((max(game.Meld.first.Rank + cards(game.Meld) - 1, 10) - 10) + 1) - (max(game.Meld.first.Rank - 1, 10) - 10) * ((max(game.Meld.first.Rank - 1, 10) - 10) + 1)) / 2))"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "28"
+            },
+            {
+              "id": 9,
+              "value": "game.This_Turn, game.Meld"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "6"
+            },
+            {
+              "id": 9,
+              "value": "me.Opened or game.Turn_Points >= game.Target"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "33"
+            },
+            {
+              "id": 9,
+              "value": "cell(me.Hand).cards.all(c => isPlus(c))"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "This turn's melds reach the points to open",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Turn_Points >= game.Target"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "28"
+            },
+            {
+              "id": 9,
+              "value": ""
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "9"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "32"
+            },
+            {
+              "id": 9,
+              "value": "Yes"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{game.Turn} opens with {game.Turn_Points} points"
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Add a card to a meld",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -4,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "game.Card"
+            },
+            {
+              "id": 2,
+              "value": "game.Spot"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "game.Spot"
+            },
+            {
+              "id": 24,
+              "value": "(total(c => (c.Rank <> Joker) * (rank(here, c.Rank) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker))) * (this.Suit + 0) + (1 - (total(c => (c.Rank <> Joker) * (rank(here, c.Rank) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker)))) * ((this.Rank = Joker) * ((total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here) > 0) * total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1), here) / max(total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here), 1) + (total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here) = 0) * (1 - (rank(here, Ace) > 0 and total(c => (c.Rank <> Joker) * (c.Rank <> Ace) * (c.Rank > cards(here)), here) > 0)) * 15) + (this.Rank <> Joker) * (this.Rank + 13 * (this.Rank = Ace) * (rank(here, Ace) > 0 and total(c => (c.Rank <> Joker) * (c.Rank <> Ace) * (c.Rank > cards(here)), here) > 0)))"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "33"
+            },
+            {
+              "id": 9,
+              "value": "cell(me.Hand).cards.all(c => isPlus(c))"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Take a joker back",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -5,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "game.Table_Joker"
+            },
+            {
+              "id": 2,
+              "value": "me.Hand"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "game.Card"
+            },
+            {
+              "id": 2,
+              "value": "from(game.Table_Joker)"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "from(game.Table_Joker)"
+            },
+            {
+              "id": 24,
+              "value": "(total(c => (c.Rank <> Joker) * (rank(here, c.Rank) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker))) * (this.Suit + 0) + (1 - (total(c => (c.Rank <> Joker) * (rank(here, c.Rank) = (cards(here) - rank(here, Joker))), here) = (cards(here) - rank(here, Joker)))) * ((this.Rank = Joker) * ((total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here) > 0) * total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1), here) / max(total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here), 1) + (total(c => (c.Rank <> Joker) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 1 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) = 0) * ((rank(here, (c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 >= 1 + (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 <= 13) + rank(here, Ace) * ((c.Rank + 13 * (c.Rank = Ace) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) + 2 = 14) * (rank(here, Ace) > 0 and total(card => (card.Rank <> Joker) * (card.Rank <> Ace) * (card.Rank > cards(here)), here) > 0)) > 0), here) = 0) * (1 - (rank(here, Ace) > 0 and total(c => (c.Rank <> Joker) * (c.Rank <> Ace) * (c.Rank > cards(here)), here) > 0)) * 15) + (this.Rank <> Joker) * (this.Rank + 13 * (this.Rank = Ace) * (rank(here, Ace) > 0 and total(c => (c.Rank <> Joker) * (c.Rank <> Ace) * (c.Rank > cards(here)), here) > 0)))"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "33"
+            },
+            {
+              "id": 9,
+              "value": "cell(me.Hand).cards.all(c => isPlus(c))"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Give back",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -7,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "game.This_Turn"
+            },
+            {
+              "id": 2,
+              "value": "me.Hand"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "28"
+            },
+            {
+              "id": 9,
+              "value": ""
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "8"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 9,
+              "value": "Yes"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "33"
+            },
+            {
+              "id": 9,
+              "value": "cell(me.Hand).cards.all(c => isPlus(c))"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{game.Turn} gives back"
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "The pile's card goes back: draw from the stock",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Took_Discard"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.From_Pile"
+                  },
+                  {
+                    "id": 2,
+                    "value": "28"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "9"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Draw"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "description": "Discard",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -6,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "game.Thrown"
+            },
+            {
+              "id": 2,
+              "value": "28"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Discarded"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "Took the pile's card and didn't open: 50 points (Penalty)",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Mistakes = Penalty and not game.Turn.Opened and game.Turn_Points = 0 and game.Took_Discard"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "50"
+                  },
+                  {
+                    "id": 10,
+                    "value": "me"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Turn} took the pile's card and didn't open: +50"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Discarded a plus, a card that fits a meld on the table: 50 points (Penalty)",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Mistakes = Penalty and cards(game.Turn.Hand) > 0 and isPlus(game.Thrown.first)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "50"
+                  },
+                  {
+                    "id": 10,
+                    "value": "me"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Turn} discarded a card that fits a meld: +50"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "description": "After the discard",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Discarded"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "Only a joker is left: it may go on a meld to win",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn.Opened and cards(game.Turn.Hand) = 1 and rank(game.Turn.Hand, Joker) = 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Last Joker"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Turn} may put the joker on a meld to win"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Otherwise the turn ends",
+            "finishFirst": false,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Turn End"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
+        }
+      ]
+    },
+    {
+      "description": "The last joker went on a meld",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Last Joker and cards(game.Turn.Hand) = 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Turn End"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The last joker fits no meld: the turn ends",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -8,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Turn End"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A turn ends",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Turn End"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "An opening this turn: the next one needs more",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Opening"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "31"
+                  },
+                  {
+                    "id": 9,
+                    "value": "max(game.Target, game.Turn_Points + 1)"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "The next opening needs {game.Target} points"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "No card left: the round is won",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(game.Turn.Hand) = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "15"
+                  },
+                  {
+                    "id": 9,
+                    "value": "game.Turn"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Round Won"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Laid down less than the points to open: the round ends (Penalty)",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Mistakes = Penalty and not game.Turn.Opened and game.Turn_Points > 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "15"
+                  },
+                  {
+                    "id": 9,
+                    "value": "game.Turn"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Failed"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
+        },
+        {
+          "rule": {
+            "description": "The next player draws",
+            "finishFirst": false,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "12"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "8"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "9"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "11"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "28"
+                  },
+                  {
+                    "id": 9,
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "32"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "33"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "2"
+                  },
+                  {
+                    "id": 14,
+                    "value": "4"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Draw"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
+        }
+      ]
+    },
+    {
+      "description": "A round is won: the others count their hands",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Round Won"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "each": "Seats",
+          "as": "seat",
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "21"
+                },
+                {
+                  "id": 9,
+                  "value": "(not seat.Player.Out) * ((game.Round_Winner = seat.Player) * game.Winner_Points + (game.Round_Winner <> seat.Player) * (seat.Player.Opened * total(c => c.Hand_Points, seat.Player.Hand) + (not seat.Player.Opened) * 100))"
+                },
+                {
+                  "id": 10,
+                  "value": "seat.Player"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "seat.Player.Round_Points"
+                },
+                {
+                  "id": 10,
+                  "value": "seat.Player"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "**{game.Round_Winner}** wins the round\n**South** +{South.Round_Points}, total {South.Score}\n**East** +{East.Round_Points}, total {East.Score}\n**North** +{North.Round_Points}, total {North.Score}\n**West** +{West.Round_Points}, total {West.Score}"
+            },
+            {
+              "id": 18,
+              "value": "Round {game.Round}"
+            },
+            {
+              "id": 19,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Scored"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Laid down under the points to open (Penalty): 100 for that player, nothing for the others",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Failed"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "21"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 10,
+              "value": "-1,-2,-3,-4"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "**{game.Round_Winner}** laid down under {game.Target}: +100\n**South** {South.Score}\n**East** {East.Score}\n**North** {North.Score}\n**West** {West.Score}"
+            },
+            {
+              "id": 18,
+              "value": "Round {game.Round}"
+            },
+            {
+              "id": 19,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Scored"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "21"
+            },
+            {
+              "id": 9,
+              "value": "100"
+            },
+            {
+              "id": 10,
+              "value": "game.Round_Winner"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": "100"
+            },
+            {
+              "id": 10,
+              "value": "game.Round_Winner"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "After a round: who reached the losing score is out",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Scored"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "3"
+            },
+            {
+              "id": 14,
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Next"
+            }
+          ]
+        },
+        {
+          "each": "Seats",
+          "as": "seat",
+          "where": "not seat.Player.Out and seat.Player.Score >= game.Lose_At",
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "7"
+                },
+                {
+                  "id": 9,
+                  "value": "Yes"
+                },
+                {
+                  "id": 10,
+                  "value": "seat.Player"
+                }
+              ]
+            },
+            {
+              "id": 9,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "4"
+                },
+                {
+                  "id": 15,
+                  "value": "1"
+                },
+                {
+                  "id": 16,
+                  "value": "seat.Player"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "13"
+                },
+                {
+                  "id": 9,
+                  "value": "-1"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "{seat.Player} reaches {game.Lose_At} and is out"
+                },
+                {
+                  "id": 19,
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Next: the game ends, or another round",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Next"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "The starter is out: the next player starts",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Starter.Out"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "3"
+                  },
+                  {
+                    "id": 14,
+                    "value": "4"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Two players are out: the two left win",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Players_In <= 2"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  }
+                ]
+              },
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "Game over"
+                  },
+                  {
+                    "id": 9,
+                    "value": "The players under {game.Lose_At} win. South {South.Score}, East {East.Score}, North {North.Score}, West {West.Score}"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Otherwise another round: every card back to the stock",
+            "finishFirst": false,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 7,
+                    "value": "57,15,1,8,49,51,53,43,21,22,37,38,9,11,13,19,17,18,33,34,28"
+                  },
+                  {
+                    "id": 2,
+                    "value": "27"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  },
+                  {
+                    "id": 4,
+                    "value": "3"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-1,-2,-3,-4"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "14"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Dealing"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
+        }
+      ]
+    }
+  ],
+  "width": 8,
+  "height": 8,
+  "startingDeck": [
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    },
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    },
+    {
+      "value": 14,
+      "suit": 5
+    },
+    {
+      "value": 14,
+      "suit": 5
+    },
+    {
+      "value": 14,
+      "suit": 5
+    },
+    {
+      "value": 14,
+      "suit": 5
+    }
+  ],
+  "startingPosition": 27,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Draw",
+      "description": "Pick the stock to take its top card",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "game.Turn = me and game.Phase = Draw",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 27,
+          "from": [
+            27
+          ],
+          "prompt": "Take a card"
+        }
+      ]
+    },
+    {
+      "id": -2,
+      "name": "Take",
+      "description": "Pick the discard pile to take its top card (not in the first lap)",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "game.Turn = me and game.Phase = Draw and game.Turns >= game.Players_In and not game.Pile_Closed",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "botsPress": 1,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 27,
+          "from": [
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "id": -3,
+      "name": "Lay down",
+      "description": "Pick the cards of a set, or of a run from its lowest card up (a joker in its place), then an empty meld spot",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "game.Turn = me and game.Phase = Play and game.Turns >= game.Players_In and (me.Opened or not game.Gave_Back)",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 22,
+          "from": [
+            57,
+            15,
+            1,
+            8
+          ],
+          "which": "here = me.Hand and ((cards(game.Meld) = 0 and this.Rank <> Joker) or (cards(game.Meld) > 0 and (((rank(game.Meld, game.Meld.first.Rank) + rank(game.Meld, Joker) = cards(game.Meld)) and cards(game.Meld) < 4 and this.Rank = game.Meld.first.Rank and suit(game.Meld, this.Suit) = 0) or ((suit(game.Meld, game.Meld.first.Suit) + rank(game.Meld, Joker) = cards(game.Meld)) and this.Suit = game.Meld.first.Suit and (((game.Meld.first.Rank + cards(game.Meld)) <= 13 and this.Rank = (game.Meld.first.Rank + cards(game.Meld))) or (this.Rank = Ace and (game.Meld.first.Rank + cards(game.Meld)) = 14))) or (this.Rank = Joker and (((rank(game.Meld, game.Meld.first.Rank) + rank(game.Meld, Joker) = cards(game.Meld)) and cards(game.Meld) < 4) or ((suit(game.Meld, game.Meld.first.Suit) + rank(game.Meld, Joker) = cards(game.Meld)) and (game.Meld.first.Rank + cards(game.Meld)) <= 14))))))",
+          "min": 3,
+          "max": 0,
+          "prompt": "A set, or a run from its lowest card: {cards(game.Meld)} cards, worth {((rank(game.Meld, game.Meld.first.Rank) + rank(game.Meld, Joker) = cards(game.Meld)) * cards(game.Meld) * (min(game.Meld.first.Rank, 10) + 9 * (game.Meld.first.Rank = Ace)) + (1 - (rank(game.Meld, game.Meld.first.Rank) + rank(game.Meld, Joker) = cards(game.Meld))) * (cards(game.Meld) * game.Meld.first.Rank + cards(game.Meld) * (cards(game.Meld) - 1) / 2 - ((max(game.Meld.first.Rank + cards(game.Meld) - 1, 10) - 10) * ((max(game.Meld.first.Rank + cards(game.Meld) - 1, 10) - 10) + 1) - (max(game.Meld.first.Rank - 1, 10) - 10) * ((max(game.Meld.first.Rank - 1, 10) - 10) + 1)) / 2))}"
+        },
+        {
+          "variable": 23,
+          "from": [
+            49,
+            51,
+            53,
+            43,
+            21,
+            22,
+            37,
+            38,
+            9,
+            11,
+            13,
+            19,
+            17,
+            18,
+            33,
+            34
+          ],
+          "which": "cards(here) = 0 and ((me.Hand = 57 and (here = 49 or here = 51 or here = 53 or here = 43)) or (me.Hand = 15 and (here = 21 or here = 22 or here = 37 or here = 38)) or (me.Hand = 1 and (here = 9 or here = 11 or here = 13 or here = 19)) or (me.Hand = 8 and (here = 17 or here = 18 or here = 33 or here = 34)))",
+          "prompt": "Now pick one of your empty meld spots"
+        }
+      ],
+      "readyWhen": "cards(me.Hand) - cards(game.Meld) >= 1 or (cards(me.Hand) = cards(game.Meld) and (cards(game.Meld) >= 4 or (me.Hand = 57 and (cards(49) >= 4 or cards(51) >= 4 or cards(53) >= 4 or cards(43) >= 4)) or (me.Hand = 15 and (cards(21) >= 4 or cards(22) >= 4 or cards(37) >= 4 or cards(38) >= 4)) or (me.Hand = 1 and (cards(9) >= 4 or cards(11) >= 4 or cards(13) >= 4 or cards(19) >= 4)) or (me.Hand = 8 and (cards(17) >= 4 or cards(18) >= 4 or cards(33) >= 4 or cards(34) >= 4))))"
+    },
+    {
+      "id": -4,
+      "name": "Add to a meld",
+      "description": "Pick a card of your hand, then the meld it goes to",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "(game.Turn = me and game.Phase = Play or game.Turn = me and game.Phase = Last Joker) and me.Opened",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "picks": [
+        {
+          "variable": 24,
+          "from": [
+            57,
+            15,
+            1,
+            8
+          ],
+          "which": "here = me.Hand",
+          "prompt": "Pick the card to add"
+        },
+        {
+          "variable": 23,
+          "from": [
+            49,
+            51,
+            53,
+            43,
+            21,
+            22,
+            37,
+            38,
+            9,
+            11,
+            13,
+            19,
+            17,
+            18,
+            33,
+            34
+          ],
+          "which": "cards(here) > 0 and isMeld(here.cards.plus(game.Card))",
+          "prompt": "Now pick the meld it goes to"
+        }
+      ],
+      "readyWhen": "cards(me.Hand) >= 2 or game.Phase = Last Joker or ((me.Hand = 57 and (cards(49) >= 4 or cards(51) >= 4 or cards(53) >= 4 or cards(43) >= 4)) or (me.Hand = 15 and (cards(21) >= 4 or cards(22) >= 4 or cards(37) >= 4 or cards(38) >= 4)) or (me.Hand = 1 and (cards(9) >= 4 or cards(11) >= 4 or cards(13) >= 4 or cards(19) >= 4)) or (me.Hand = 8 and (cards(17) >= 4 or cards(18) >= 4 or cards(33) >= 4 or cards(34) >= 4))) or (cards(game.Spot) >= 3 and ((me.Hand = 57 and (game.Spot = 49 or game.Spot = 51 or game.Spot = 53 or game.Spot = 43)) or (me.Hand = 15 and (game.Spot = 21 or game.Spot = 22 or game.Spot = 37 or game.Spot = 38)) or (me.Hand = 1 and (game.Spot = 9 or game.Spot = 11 or game.Spot = 13 or game.Spot = 19)) or (me.Hand = 8 and (game.Spot = 17 or game.Spot = 18 or game.Spot = 33 or game.Spot = 34))))"
+    },
+    {
+      "id": -5,
+      "name": "Take a joker",
+      "description": "Pick the card a joker in a run stands for (in a set: the cards that complete it), then that joker",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "game.Turn = me and game.Phase = Play and me.Opened",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "picks": [
+        {
+          "variable": 24,
+          "from": [
+            57,
+            15,
+            1,
+            8
+          ],
+          "which": "here = me.Hand and this.Rank <> Joker",
+          "min": 1,
+          "max": 2,
+          "prompt": "Pick the card the joker stands for (a set: the missing cards)"
+        },
+        {
+          "variable": 25,
+          "from": [
+            49,
+            51,
+            53,
+            43,
+            21,
+            22,
+            37,
+            38,
+            9,
+            11,
+            13,
+            19,
+            17,
+            18,
+            33,
+            34
+          ],
+          "which": "this.Rank = Joker and ((isSet(here.cards) and here.cards.count < 4 and here.cards.count(c => c.rank = Joker) = 1 and here.cards.without(this).plus(game.Card).count = 4 and isSet(here.cards.without(this).plus(game.Card))) or (not isSet(here.cards) and game.Card.count = 1 and isRun(here.cards.without(this).plus(game.Card))))",
+          "prompt": "Now pick the joker it replaces"
+        }
+      ]
+    },
+    {
+      "id": -6,
+      "name": "Discard",
+      "description": "Double tap or double click a card of your hand to end your turn",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "game.Turn = me and game.Phase = Play and (game.Mistakes = Penalty or me.Opened or cards(me.Hand) <= 1 or (game.Turn_Points = 0 and not game.Took_Discard))",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "botsPress": 1,
+      "startsWith": 2,
+      "picks": [
+        {
+          "variable": 26,
+          "from": [
+            57,
+            15,
+            1,
+            8,
+            49,
+            51,
+            53,
+            43,
+            21,
+            22,
+            37,
+            38,
+            9,
+            11,
+            13,
+            19,
+            17,
+            18,
+            33,
+            34
+          ],
+          "which": "(here = me.Hand and (game.Mistakes = Penalty or cards(me.Hand) = 1 or game.All_Plus or not isPlus(this))) or (cards(me.Hand) = 0 and ((me.Hand = 57 and (here = 49 or here = 51 or here = 53 or here = 43)) or (me.Hand = 15 and (here = 21 or here = 22 or here = 37 or here = 38)) or (me.Hand = 1 and (here = 9 or here = 11 or here = 13 or here = 19)) or (me.Hand = 8 and (here = 17 or here = 18 or here = 33 or here = 34))) and cards(here) >= 4 and this.rank <> Joker and isMeld(here.cards.without(this)))"
+        }
+      ]
+    },
+    {
+      "id": -7,
+      "name": "Give back",
+      "description": "Put this turn's melds back in your hand (and the discard pile's card back on the pile)",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "game.Turn = me and game.Phase = Play and game.Mistakes = Tolerant and not me.Opened and (game.Turn_Points > 0 or game.Took_Discard)",
+      "shownWhen": "game.Mistakes = Tolerant",
+      "whenUnavailable": 1,
+      "botsPress": 1
+    },
+    {
+      "id": -8,
+      "name": "End turn",
+      "description": "Your joker fits no meld: end your turn",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "game.Turn = me and game.Phase = Last Joker",
+      "shownWhen": "",
+      "whenUnavailable": 1,
+      "botsPress": 1
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "South",
+      "description": "Seat 1",
+      "perspective": 1,
+      "teamId": -1
+    },
+    {
+      "id": -2,
+      "role": "East",
+      "description": "Seat 2",
+      "perspective": 4,
+      "teamId": -2
+    },
+    {
+      "id": -3,
+      "role": "North",
+      "description": "Seat 3",
+      "perspective": 2,
+      "teamId": -3
+    },
+    {
+      "id": -4,
+      "role": "West",
+      "description": "Seat 4",
+      "perspective": 3,
+      "teamId": -4
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [
+        {
+          "id": 1,
+          "name": "Waiting"
+        },
+        {
+          "id": 2,
+          "name": "Dealing"
+        },
+        {
+          "id": 3,
+          "name": "Draw"
+        },
+        {
+          "id": 4,
+          "name": "Play"
+        },
+        {
+          "id": 5,
+          "name": "Turn End"
+        },
+        {
+          "id": 6,
+          "name": "Round Won"
+        },
+        {
+          "id": 7,
+          "name": "Failed"
+        },
+        {
+          "id": 8,
+          "name": "Scored"
+        },
+        {
+          "id": 9,
+          "name": "Next"
+        },
+        {
+          "id": 10,
+          "name": "Over"
+        },
+        {
+          "id": 11,
+          "name": "Discarded"
+        },
+        {
+          "id": 12,
+          "name": "Last Joker"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Turn",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Starter",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "In_Play",
+      "type": 4,
+      "scope": 0,
+      "initialValue": "-1,-2,-3,-4",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 5,
+      "name": "Score",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Opened",
+      "type": 1,
+      "scope": 1,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 7,
+      "name": "Out",
+      "type": 1,
+      "scope": 1,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 8,
+      "name": "Turn_Points",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 31,
+      "name": "Target",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "51",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 32,
+      "name": "Opening",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 33,
+      "name": "All_Plus",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 9,
+      "name": "Took_Discard",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 10,
+      "name": "Pile_Closed",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 11,
+      "name": "Gave_Back",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 12,
+      "name": "Turns",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 13,
+      "name": "Players_In",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "4",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 14,
+      "name": "Round",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 15,
+      "name": "Round_Winner",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 16,
+      "name": "Mistakes",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Tolerant"
+        },
+        {
+          "id": 2,
+          "name": "Penalty"
+        }
+      ],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "askAtStart": true
+    },
+    {
+      "id": 17,
+      "name": "Winner_Points",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "-10",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "askAtStart": true,
+      "choices": [
+        -10,
+        0
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Lose_At",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "801",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "askAtStart": true,
+      "choices": [
+        301,
+        501,
+        801,
+        1001
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Open_With",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "51",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "askAtStart": true,
+      "choices": [
+        41,
+        51,
+        61,
+        71
+      ]
+    },
+    {
+      "id": 20,
+      "name": "Hand_Points",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "this.Rank",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "exceptions": [
+        {
+          "when": "this.Rank = Ace",
+          "value": "10"
+        },
+        {
+          "when": "this.Rank = Jack or this.Rank = Queen or this.Rank = King",
+          "value": "10"
+        },
+        {
+          "when": "this.Rank = Joker",
+          "value": "50"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "name": "Round_Points",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 22,
+      "name": "Meld",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 23,
+      "name": "Spot",
+      "type": 6,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 24,
+      "name": "Card",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 25,
+      "name": "Table_Joker",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 26,
+      "name": "Thrown",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 27,
+      "name": "Drawn",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 28,
+      "name": "This_Turn",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 29,
+      "name": "From_Pile",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 30,
+      "name": "Hand",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": []
+  },
+  "name": "Rummy 51 in one list",
+  "appearance": {
+    "theme": null,
+    "table": null,
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "allowUndo": false,
+  "tests": [
+    {
+      "name": "Every card is somewhere",
+      "kind": 0,
+      "formula": "cards(27,28,57,15,1,8,49,51,53,43,21,22,37,38,9,11,13,19,17,18,33,34) = 108"
+    },
+    {
+      "name": "The game ends",
+      "kind": 3,
+      "formula": "game.Phase = Over"
+    },
+    {
+      "name": "Two players are out at the end",
+      "kind": 3,
+      "formula": "game.Players_In <= 2"
+    },
+    {
+      "name": "A meld spot never holds one or two cards",
+      "kind": 1,
+      "formula": "(cards(49) > 0 and cards(49) < 3) or (cards(51) > 0 and cards(51) < 3) or (cards(53) > 0 and cards(53) < 3) or (cards(43) > 0 and cards(43) < 3) or (cards(21) > 0 and cards(21) < 3) or (cards(22) > 0 and cards(22) < 3) or (cards(37) > 0 and cards(37) < 3) or (cards(38) > 0 and cards(38) < 3) or (cards(9) > 0 and cards(9) < 3) or (cards(11) > 0 and cards(11) < 3) or (cards(13) > 0 and cards(13) < 3) or (cards(19) > 0 and cards(19) < 3) or (cards(17) > 0 and cards(17) < 3) or (cards(18) > 0 and cards(18) < 3) or (cards(33) > 0 and cards(33) < 3) or (cards(34) > 0 and cards(34) < 3)"
+    },
+    {
+      "name": "Someone opens",
+      "kind": 2,
+      "formula": "South.Opened or East.Opened or North.Opened or West.Opened"
+    }
+  ],
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "1": {
+      "id": 1,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "North hand",
+      "unused": false,
+      "mergeTo": 6,
+      "layout": "fan",
+      "take": null,
+      "reorder": true
+    },
+    "7": {
+      "id": 7,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "8": {
+      "id": 8,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "West hand",
+      "unused": false,
+      "mergeTo": 48,
+      "layout": "fan",
+      "take": null,
+      "reorder": true
+    },
+    "9": {
+      "id": 9,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 10,
+      "layout": "fan",
+      "take": null
+    },
+    "11": {
+      "id": 11,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 12,
+      "layout": "fan",
+      "take": null
+    },
+    "13": {
+      "id": 13,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 14,
+      "layout": "fan",
+      "take": null
+    },
+    "15": {
+      "id": 15,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "East hand",
+      "unused": false,
+      "mergeTo": 55,
+      "layout": "fan",
+      "take": null,
+      "reorder": true
+    },
+    "17": {
+      "id": 17,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 25,
+      "layout": "fan",
+      "take": null
+    },
+    "18": {
+      "id": 18,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 26,
+      "layout": "fan",
+      "take": null
+    },
+    "19": {
+      "id": 19,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 20,
+      "layout": "fan",
+      "take": null
+    },
+    "21": {
+      "id": 21,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 29,
+      "layout": "fan",
+      "take": null
+    },
+    "22": {
+      "id": 22,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 30,
+      "layout": "fan",
+      "take": null
+    },
+    "27": {
+      "id": 27,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Stock",
+      "unused": false,
+      "mergeTo": 35,
+      "layout": null,
+      "take": null
+    },
+    "28": {
+      "id": 28,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Discard",
+      "unused": false,
+      "mergeTo": 36,
+      "layout": "pile",
+      "take": null
+    },
+    "33": {
+      "id": 33,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 41,
+      "layout": "fan",
+      "take": null
+    },
+    "34": {
+      "id": 34,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 42,
+      "layout": "fan",
+      "take": null
+    },
+    "37": {
+      "id": 37,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 45,
+      "layout": "fan",
+      "take": null
+    },
+    "38": {
+      "id": 38,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 46,
+      "layout": "fan",
+      "take": null
+    },
+    "43": {
+      "id": 43,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 44,
+      "layout": "fan",
+      "take": null
+    },
+    "49": {
+      "id": 49,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 50,
+      "layout": "fan",
+      "take": null
+    },
+    "51": {
+      "id": 51,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 52,
+      "layout": "fan",
+      "take": null
+    },
+    "53": {
+      "id": 53,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "",
+      "unused": false,
+      "mergeTo": 54,
+      "layout": "fan",
+      "take": null
+    },
+    "56": {
+      "id": 56,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "57": {
+      "id": 57,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "South hand",
+      "unused": false,
+      "mergeTo": 62,
+      "layout": "fan",
+      "take": null,
+      "reorder": true
+    },
+    "63": {
+      "id": 63,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    }
+  },
+  "functions": [
+    {
+      "id": 1,
+      "name": "high",
+      "description": "A card's rank as a number with the Ace on top (Q-K-A)",
+      "inputs": [
+        {
+          "name": "card",
+          "type": "card"
+        }
+      ],
+      "formula": "if(card.rank = Ace, 14, card.rank)"
+    },
+    {
+      "id": 2,
+      "name": "isSet",
+      "description": "3 or 4 cards of one rank, every suit once; jokers stand for any card",
+      "inputs": [
+        {
+          "name": "cards",
+          "type": "list of card"
+        }
+      ],
+      "with": [
+        {
+          "name": "plain",
+          "formula": "cards.where(c => c.rank <> Joker)"
+        }
+      ],
+      "formula": "cards.count >= 3 and cards.count <= 4 and plain.count >= 1 and plain.all(c => c.rank = plain.first.rank) and plain.distinct(c => c.suit).count = plain.count"
+    },
+    {
+      "id": 3,
+      "name": "isRun",
+      "description": "3 or more cards of one suit in a row, the Ace low (A-2-3) or high (Q-K-A), never K-A-2; jokers fill gaps",
+      "inputs": [
+        {
+          "name": "cards",
+          "type": "list of card"
+        }
+      ],
+      "with": [
+        {
+          "name": "plain",
+          "formula": "cards.where(c => c.rank <> Joker)"
+        },
+        {
+          "name": "aceLow",
+          "formula": "plain.max(c => c.rank) - plain.min(c => c.rank) < cards.count"
+        },
+        {
+          "name": "aceHigh",
+          "formula": "plain.max(c => high(c)) - plain.min(c => high(c)) < cards.count"
+        }
+      ],
+      "formula": "cards.count >= 3 and cards.count <= 14 and plain.count >= 1 and plain.all(c => c.suit = plain.first.suit) and plain.distinct(c => c.rank).count = plain.count and (aceLow or aceHigh)"
+    },
+    {
+      "id": 4,
+      "name": "isMeld",
+      "description": "A set or a run",
+      "inputs": [
+        {
+          "name": "cards",
+          "type": "list of card"
+        }
+      ],
+      "formula": "isSet(cards) or isRun(cards)"
+    },
+    {
+      "id": 5,
+      "name": "melds",
+      "description": "Every meld spot on the table",
+      "inputs": [],
+      "formula": "list(cell(49), cell(51), cell(53), cell(43), cell(21), cell(22), cell(37), cell(38), cell(9), cell(11), cell(13), cell(19), cell(17), cell(18), cell(33), cell(34))"
+    },
+    {
+      "id": 6,
+      "name": "isPlus",
+      "description": "A real card that could be added to a meld on the table (nobody may discard one)",
+      "inputs": [
+        {
+          "name": "card",
+          "type": "card"
+        }
+      ],
+      "formula": "card.rank <> Joker and melds().any(m => m.cards.count > 0 and isMeld(m.cards.plus(card)))"
+    }
+  ],
+  "board": {
+    "fill": true,
+    "biggerCards": "mine",
+    "bestHeld": "side"
+  },
+  "tables": [
+    {
+      "id": 1,
+      "name": "Seats",
+      "key": "Player",
+      "columns": [
+        {
+          "name": "Player",
+          "type": "player"
+        }
+      ],
+      "rows": [
+        {
+          "Player": "South"
+        },
+        {
+          "Player": "East"
+        },
+        {
+          "Player": "North"
+        },
+        {
+          "Player": "West"
+        }
+      ]
+    }
+  ]
+}

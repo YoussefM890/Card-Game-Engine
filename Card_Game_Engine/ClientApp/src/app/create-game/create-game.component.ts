@@ -82,7 +82,7 @@ import {RulesBoardComponent} from "./rules-board/rules-board.component";
 import {UnappliedDialogComponent} from "./unapplied-dialog.component";
 import {builderPictures, picturesFrom} from "../_reusable-components/card/card-visuals";
 import {toGamePictures} from "./namespace/classes/card-pictures";
-import {eachField, setFunctions, setTables} from "./import-rules/game-json";
+import {copyRuleFormGroup, createRuleFormGroup, setFunctions, setTables} from "./import-rules/game-json";
 import {EditFunctionsComponent, EditFunctionsData, EditFunctionsResult} from "./edit-functions/edit-functions.component";
 import {EditTablesComponent, EditTablesData, EditTablesResult} from "./edit-tables/edit-tables.component";
 import {countTableUses} from "./namespace/classes/game-table";
@@ -1171,14 +1171,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   addRule() {
-    const ruleForm = this.fb.group({
-      description: [''],
-      finishFirst: [false],
-      triggers: this.fb.array([]),
-      actions: this.fb.array([]),
-      rules: this.fb.array([])
-    });
-    this.rules.push(ruleForm);
+    this.rules.push(createRuleFormGroup(this.fb, {}));
   }
 
   removeRule(index: number) {
@@ -1186,51 +1179,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   duplicateRule(index: number) {
-    const ruleToDuplicate = this.rules.at(index);
-    const duplicatedRule = this.duplicateRuleRecursive(ruleToDuplicate.value);
-    this.rules.insert(index + 1, duplicatedRule);
-  }
-
-  private duplicateRuleRecursive(ruleValue: any): FormGroup {
-    return this.fb.group({
-      description: [ruleValue.description ?? ''],
-      finishFirst: [!!ruleValue.finishFirst],
-      ...eachField(ruleValue),
-      triggers: this.fb.array(
-        (ruleValue.triggers || []).map((trigger: any) =>
-          this.fb.group({
-            id: [trigger.id],
-            parameters: this.fb.array(
-              (trigger.parameters || []).map((param: any) =>
-                this.fb.group({
-                  id: [param.id],
-                  value: [param.value]
-                })
-              )
-            )
-          })
-        )
-      ),
-      rules: this.fb.array(
-        (ruleValue.rules || []).map((rule: any) => this.duplicateRuleRecursive(rule))
-      ),
-      actions: this.fb.array(
-        (ruleValue.actions || []).map((action: any) =>
-          this.fb.group({
-            ...eachField(action),
-            id: [action.id],
-            parameters: this.fb.array(
-              (action.parameters || []).map((param: any) =>
-                this.fb.group({
-                  id: [param.id],
-                  value: [param.value]
-                })
-              )
-            )
-          })
-        )
-      )
-    });
+    this.rules.insert(index + 1, copyRuleFormGroup(this.fb, this.rules.at(index).value));
   }
 
   convertToFormGroup(control: AbstractControl): FormGroup {

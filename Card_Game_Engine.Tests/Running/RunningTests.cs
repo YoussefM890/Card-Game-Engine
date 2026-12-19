@@ -263,12 +263,13 @@ public class RunningTests
         """;
 
     [Fact]
-    public void An_inner_rule_that_missed_a_value_its_sibling_set_is_reported()
+    public void An_inner_rule_sees_what_the_items_above_it_did()
     {
+        // v0.52: an inner rule is decided when the list reaches it: First card sees Played = 1 (it used to see 0)
         var game = Started(SiblingTrap);
         game.Room.RuleService.FireTriggerIfFound(-1, "user-1");
-        Assert.Empty(game.Room.Grid[1].Cards); // the engine works as documented: First card saw Played = 0
-        Assert.Contains(game.Room.PendingProblems, p => p.Contains("First card") && p.Contains("would run"));
+        Assert.Single(game.Room.Grid[1].Cards);
+        Assert.DoesNotContain(game.Room.PendingProblems, p => p.Contains("would run"));
     }
 
     // Either/or: "deck has a card: move it to 1, count it" and "deck is empty: count it". After the first moves the
@@ -293,14 +294,15 @@ public class RunningTests
         }
         """;
 
-    [Fact]
-    public void Either_or_branches_that_only_differ_by_moved_cards_are_not_reported()
+    [Theory]
+    [InlineData(false, "11")] // v0.52: Empty sees the card moved by Has a card, so both run
+    [InlineData(true, "1")] // Otherwise: Empty runs only when Has a card did not
+    public void Either_or_branches_take_otherwise_to_run_one(bool otherwise, string played)
     {
-        var game = Started(EitherOr);
+        var game = Started(otherwise ? EitherOr.Replace("{\"description\": \"Empty\",", "{\"description\": \"Empty\", \"otherwise\": true,") : EitherOr);
         game.Room.RuleService.FireTriggerIfFound(-1, "user-1");
         Assert.Single(game.Room.Grid[1].Cards);
-        Assert.Equal("1", game.Shown("Played"));
-        Assert.DoesNotContain(game.Room.PendingProblems, p => p.Contains("would run"));
+        Assert.Equal(played, game.Shown("Played"));
     }
 
     // Blackjack's dealer (2026-12-12): "under 17: draw" and "17 or more: stand" under one rule. The draw takes the
@@ -325,14 +327,15 @@ public class RunningTests
         }
         """;
 
-    [Fact]
-    public void Either_or_branches_that_swapped_on_a_variable_are_not_reported()
+    [Theory]
+    [InlineData(false, "1")] // v0.52: Stand sees the 25 that Draw made, so it runs too
+    [InlineData(true, "0")] // Otherwise: the dealer draws or stands, never both
+    public void A_dealer_draws_or_stands_with_otherwise(bool otherwise, string stood)
     {
-        var game = Started(SwappedBranches);
+        var game = Started(otherwise ? SwappedBranches.Replace("{\"description\": \"Stand\",", "{\"description\": \"Stand\", \"otherwise\": true,") : SwappedBranches);
         game.Room.RuleService.FireTriggerIfFound(-1, "user-1");
         Assert.Equal("25", game.Shown("Total"));
-        Assert.Equal("0", game.Shown("Stood")); // Stand saw 16, as documented
-        Assert.DoesNotContain(game.Room.PendingProblems, p => p.Contains("would run"));
+        Assert.Equal(stood, game.Shown("Stood"));
     }
 
     // ---- Log ----

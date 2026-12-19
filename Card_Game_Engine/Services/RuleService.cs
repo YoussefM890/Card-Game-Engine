@@ -64,9 +64,8 @@ public class RuleService
 
         var run = new RunState(userId, eventText ?? EventText(trigger, userId)) { StartBefore = startBefore };
 
-        // Rule by rule: a rule's own actions, then the actions of its inner rules that match, in order.
-        // Inner rules are checked against the state at the moment of the event (before any action runs),
-        // and as an event check: "on change" conditions count as changed (nothing has run yet).
+        // Rule by rule, each rule's list in order. Its inner rules are checked when they are reached (v0.52), as an
+        // event check: "on change" conditions count as changed.
         var live = GameSnapshot.LiveOf(_room);
         var eventContext = new TriggerContext(_room, live, live) { IsEventCheck = true };
         var families = new Dictionary<string, object>();
@@ -159,6 +158,8 @@ public class RuleService
         if (run.Queue.Count == 0)
             Console.WriteLine($"Room {_room.Id}: nothing to run for \"{run.EventText}\".");
 
+        ExpandFront(run);
+
         // Step mode stops as soon as an event starts, so the host sees everything it queued.
         if (_room.Debugger is { Mode: DebugModeEnum.Step } debugger && run.Queue.Count > 0)
         {
@@ -177,8 +178,11 @@ public class RuleService
     private void Drive(RunState run, bool singleStep, bool resuming)
     {
         var ran = 0;
-        while (run.Queue.Count > 0)
+        while (true)
         {
+            // v0.52: an inner rule or a block at the front is decided now, everything above it has run
+            if (run.Question == null) ExpandFront(run);
+            if (run.Queue.Count == 0) break;
             var debugger = _room.Debugger;
             if (debugger != null)
             {
@@ -226,22 +230,26 @@ public class RuleService
         before = null!;
         if (++run.Executed > MaxChainedActions)
         {
-            // v0.51: name the rule that was about to run again (a rule that changes what it watches sets itself off)
-            var looping = run.Queue.FirstOrDefault()?.Rule is { } rule ? RuleName(rule) : "a rule";
-            Console.WriteLine($"Room {_room.Id}: more than {MaxChainedActions} chained actions, stopped at {looping}.");
+            // v0.52: name the rules that kept starting each other (those that ran again and again at the end)
+            var looping = LoopingRules(run);
+            Console.WriteLine($"Room {_room.Id}: more than {MaxChainedActions} chained actions, stopped: {looping}.");
             _room.PendingMessages.Add(new Card_Game_Engine.Engine.Actions.GameMessage(
                 "Rules stopped",
-                $"The rules ran more than {MaxChainedActions} actions in a row ({looping} keeps setting off itself " +
-                "or another rule), so they were stopped. Check rules that fire continuously or whenever a variable " +
-                "changes, and change what they watch.",
+                $"The rules ran more than {MaxChainedActions} actions in a row: {looping}, so they were stopped. " +
+                "Make one of them wait for a value the others' changes can't give (the checker names such rules).",
                 Card_Game_Engine.Engine.Actions.MessageStyleEnum.Banner, null));
-            _room.ReportRuleProblem("The rules", $"more than {MaxChainedActions} actions in a row, stopped at {looping}");
+            _room.ReportRuleProblem("A chain of rules", $"more than {MaxChainedActions} actions in a row: {looping}");
             run.Queue.Clear();
             return false;
         }
 
         var next = run.Queue[0];
         run.Queue.RemoveAt(0);
+        if (next.Rule != null)
+        {
+            run.Recent.Add(next.Rule);
+            if (run.Recent.Count > 300) run.Recent.RemoveAt(0);
+        }
         run.Waiting.Remove(RunState.WaitKey(next));
         if (next.Group == null || next.Group != run.Group)
         {
@@ -270,12 +278,9 @@ public class RuleService
             return true;
         }
 
-        // A rule's last action: were its inner rules decided too early?
-        if (next.Ends != null)
-            foreach (var batch in next.Ends)
-                TrapDetector.AfterRule(_room, batch);
-
-        // Inside a "finish first" rule, the others wait until its last action has run.
+        // Inside a "finish first" rule, the others wait until its last action has run (an inner rule or block
+        // next in it is decided first: it may add nothing).
+        if (run.Question == null) ExpandFront(run);
         if (run.Group != null && run.Queue.Count > 0 && run.Queue[0].Group == run.Group) return true;
         run.Group = null;
         run.GroupBefore = null;
@@ -400,6 +405,7 @@ public class RuleService
         if (question.Waiting.Count == 0) run.Question = null;
 
         // Inside a "finish first" rule the change is checked with the rest of the rule, at its end.
+        if (run.Question == null) ExpandFront(run);
         if (run.Group != null && run.Queue.Count > 0 && run.Queue[0].Group == run.Group) return;
         run.Group = null;
         run.GroupBefore = null;
@@ -442,16 +448,36 @@ public class RuleService
 
     private string RuleName(Rule? rule) => RuleName(_room, rule);
 
+    /// <summary>
+    /// v0.52: the rules of a loop, in the order they ran: those (counted by their number in the file, inner rules with
+    /// their rule) that ran at least a quarter as often as the busiest one in the last actions, in file order.
+    /// </summary>
+    private string LoopingRules(RunState run)
+    {
+        var byTop = run.Recent.Select(r => (Rule: r, Top: (_room.RuleNumber(r) ?? "?").Split('.')[0])).ToList();
+        if (byTop.Count == 0) return "a rule keeps starting itself or another rule";
+        var counts = byTop.GroupBy(x => x.Top).ToDictionary(g => g.Key, g => g.Count());
+        var most = counts.Values.Max();
+        var tops = byTop.Select(x => x.Top).Distinct().Where(t => counts[t] * 4 >= most)
+            .OrderBy(t => int.TryParse(t, out var n) ? n : int.MaxValue).ToList();
+        string Name(string top) => byTop.FirstOrDefault(x => (_room.RuleNumber(x.Rule) ?? "") == top).Rule is { } own
+            ? RuleName(own)
+            : $"Rule {top}";
+        return tops.Count == 1
+            ? $"{Name(tops[0])} keeps starting itself"
+            : $"{string.Join(", ", tops.Take(tops.Count - 1).Select(Name))} and {Name(tops[^1])} keep starting each other";
+    }
+
     /// <summary>How problems name a rule: its path and description, e.g. Rule 15.9 "Count the card".</summary>
     private static string RuleName(Room room, Rule? rule) => rule == null ? "An action" : $"Rule {room.RuleNumber(rule) ?? "?"}" +
         (string.IsNullOrWhiteSpace(rule.Description) ? "" : $" \"{rule.Description}\"");
 
     /// <summary>
-    /// A rule that fired: its actions, then those of its inner rules that match. Inner rules are branches of the rule
-    /// that just fired: they test the state as it is now, so "on change" conditions count as changed (the same as
-    /// inner rules of buttons and Game Start). A "finish first" rule (or one inside it) makes one group. The last
-    /// action carries how the inner rules were decided, to be checked again after it (<see cref="TrapDetector"/>).
+    /// A rule that fired: its list, in order (v0.52: actions, inner rules and blocks; an inner rule or block is decided
+    /// when it reaches the front of the queue, <see cref="ExpandFront"/>). A "finish first" rule (or one inside it)
+    /// makes one group.
     /// </summary>
+    /// <param name="context">The event the rule fired on; its inner rules are checked against the state before it.</param>
     /// <param name="happened">v0.51: what started the rule (moved, changed); its inner rules inherit it.</param>
     private List<QueuedAction> ActionsOf(Rule rule, TriggerContext context, object? group, RunState run,
         Happened? happened = null)
@@ -459,41 +485,86 @@ public class RuleService
         run.Fired.Add(rule);
         _room.Observer?.RuleFired(rule);
         var own = group ?? (rule.FinishFirst ? new object() : null);
-        var actions = rule.Actions.Select(a => new QueuedAction(a, own, rule, Happened: happened)).ToList();
+        // The rule's list starts now: what comes before its first action (inner rules, blocks) is decided now
+        var items = Items(rule.Actions, rule, own, happened, context);
+        Expand(items, run);
+        return items;
+    }
 
-        var inner = rule.Rules ?? new();
-        if (inner.Count == 0) return actions;
+    private static List<QueuedAction> Items(List<Action>? list, Rule rule, object? group, Happened? happened,
+        TriggerContext context) =>
+        (list ?? new()).Select(a => new QueuedAction(a, group, rule, happened, context, list)).ToList();
 
-        var innerContext = new TriggerContext(context.Room, context.Before, context.After) { IsEventCheck = true };
-        var decisions = new List<(Rule, bool)>(inner.Count);
-        var families = new Dictionary<string, object>();
-        // An inner rule's condition may read what started its rule (moved.first.Suit = Hearts)
-        var outer = Happening;
-        Happening = happened;
+    /// <summary>
+    /// v0.52: while the front of the queue is an inner rule or a block, decide it now (everything above it in its list
+    /// has run; a rule's list starts when the rule fires, so what comes before its first action is decided then) and put what it runs in its place. An inner rule is checked as inner rules always were, as an event
+    /// check ("on change" counts as changed) against the state before its rule's event and the game as it is now;
+    /// with "Otherwise" only when the inner rule above it did not run (no trigger: always then). A block (one row's,
+    /// once opened) runs its list when its where holds now.
+    /// </summary>
+    private void ExpandFront(RunState run) => Expand(run.Queue, run);
+
+    /// <summary>As <see cref="ExpandFront"/>, for a list of waiting items (the run's queue, or a rule's list as it fires).</summary>
+    private void Expand(List<QueuedAction> queue, RunState run)
+    {
+        while (queue.Count > 0 && !queue[0].Action.IsStep)
+        {
+            var item = queue[0];
+            queue.RemoveAt(0);
+            if (ReferenceEquals(queue, run.Queue)) run.Waiting.Remove(RunState.WaitKey(item));
+            var rule = item.Rule!;
+            var context = item.Context ?? new TriggerContext(_room, GameSnapshot.LiveOf(_room), GameSnapshot.LiveOf(_room));
+            var added = new List<QueuedAction>();
+            var outer = Happening;
+            Happening = item.Happened;
+            try
+            {
+                if (item.Action.Rule is { } inner)
+                {
+                    var ran = item.AboveRan && inner.Otherwise;
+                    if (!ran)
+                    {
+                        var now = new TriggerContext(_room, context.Before, GameSnapshot.LiveOf(_room)) { IsEventCheck = true };
+                        var occasions = inner.Triggers.Count == 0
+                            ? inner.Otherwise ? new List<Happened> { new() } : new List<Happened>()
+                            : Occasions(inner, now);
+                        foreach (var occasion in occasions)
+                            added.AddRange(ActionsOf(inner, context, item.Group, run, occasion.Over(item.Happened)));
+                        ran = occasions.Count > 0;
+                    }
+
+                    // The next item of the same list, if it is "otherwise" to this one, needs to know
+                    if (queue.Count > 0 && ReferenceEquals(queue[0].In, item.In) && queue[0].Action.Rule is { Otherwise: true })
+                        queue[0] = queue[0] with { AboveRan = ran };
+                }
+                else if (WhereHolds(item.Action, rule))
+                {
+                    added = Items(item.Action.Actions, rule, item.Group, item.Happened, context);
+                }
+            }
+            finally
+            {
+                Happening = outer;
+            }
+
+            queue.InsertRange(0, added);
+        }
+    }
+
+    /// <summary>A block's where (one row's, once opened) on the game as it is now; none: every row.</summary>
+    private bool WhereHolds(Action block, Rule rule)
+    {
+        if (string.IsNullOrWhiteSpace(block.Where)) return true;
         try
         {
-            foreach (var innerRule in inner)
-            {
-                var occasions = Occasions(innerRule, innerContext);
-                decisions.Add((innerRule, occasions.Count > 0));
-                foreach (var occasion in occasions)
-                    actions.AddRange(ActionsOf(innerRule, innerContext, own ?? FamilyGroup(innerRule, families), run,
-                        occasion.Over(happened)));
-            }
+            return Card_Game_Engine.Engine.Expressions.Expression.Evaluate(block.Where,
+                new Card_Game_Engine.Engine.Expressions.ExpressionContext(_room, GameSnapshot.LiveOf(_room))).AsBool();
         }
-        finally
+        catch (Card_Game_Engine.Engine.Expressions.ExpressionException e)
         {
-            Happening = outer;
+            _room.ReportRuleProblem($"{RuleName(rule)}: For each row, where", e.Message);
+            return false;
         }
-
-        if (actions.Count > 0)
-        {
-            var last = actions[^1];
-            var batch = new RuleBatch(rule, decisions, context.After.Variables.DeepCopy());
-            actions[^1] = last with { Ends = (last.Ends ?? Array.Empty<RuleBatch>()).Append(batch).ToList() };
-        }
-
-        return actions;
     }
 
     /// <summary>

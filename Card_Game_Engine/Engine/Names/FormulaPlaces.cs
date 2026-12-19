@@ -42,6 +42,9 @@ public sealed class FormulaPlaces : GameWalker
         }
     }
 
+    /// <summary>v0.52: every formula written in the game (whole fields and their parts), with its place.</summary>
+    public IEnumerable<(string Text, string Pointer)> All => _exact.Select(e => (e.Key, e.Value));
+
     /// <summary>The pointer of the field that holds this formula (null: none does, as written).</summary>
     public string? Of(string formula)
     {

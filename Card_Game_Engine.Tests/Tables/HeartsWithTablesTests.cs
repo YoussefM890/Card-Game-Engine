@@ -28,9 +28,9 @@ public class HeartsWithTablesTests
 
     private static global::CreateGame Library() => Read(Path.Combine(Folder(), "hearts-seat-by-seat.json"));
 
-    private static int Count(List<Rule>? rules) => (rules ?? new()).Sum(r => 1 + Count(r.Rules));
+    private static int Count(List<Rule>? rules) => (rules ?? new()).Sum(r => RuleItems.WithInner(r).Count());
 
-    private static int Steps(List<Rule>? rules) => (rules ?? new()).Sum(r => (r.Actions?.Count ?? 0) + Steps(r.Rules));
+    private static int Steps(List<Rule>? rules) => (rules ?? new()).Sum(r => RuleItems.AllSteps(r).Count());
 
     [Fact]
     public void It_opens_out_into_the_game_written_seat_by_seat()

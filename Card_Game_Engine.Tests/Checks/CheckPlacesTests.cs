@@ -24,8 +24,8 @@ public class CheckPlacesTests
 
     [Theory]
     [InlineData("Rule 2 (Deal): formula \"x\" ...", "/rules/1")]
-    [InlineData("Rule 2.2 (Even round): ...", "/rules/1/rules/1")]
-    [InlineData("Inner rules 2.1 (Phase) ...", "/rules/1/rules/0")]
+    [InlineData("Rule 2.2 (Even round): ...", "/rules/1/actions/1/rule")]
+    [InlineData("Inner rules 2.1 (Phase) ...", "/rules/1/actions/0/rule")]
     [InlineData("Rule 9: ...", "/rules")]
     [InlineData("Button \"Knock\" resets ...", "/manualTriggers/1")]
     [InlineData("Table \"Seats\" has no columns.", "/tables/0")]

@@ -70,7 +70,7 @@ public class OneNameTests(ITestOutputHelper output)
     {
         var game = Parsed().Deserialize<global::CreateGame>(Json)!;
         Assert.Equal(NothingChosen.Id, game.Rules[0].Actions[1].Id);
-        Assert.Equal(NothingChosen.Id, game.Rules[0].Rules[0].Triggers[0].Id);
+        Assert.Equal(NothingChosen.Id, game.Rules[0].InnerRules.First().Triggers[0].Id);
 
         var checks = GameChecker.Check(game);
         var step = Assert.Single(checks, c => c.Message.Contains("step 2 has nothing chosen"));
@@ -78,7 +78,7 @@ public class OneNameTests(ITestOutputHelper output)
         Assert.Equal("Rule 1 (Deal), step 2 has nothing chosen: pick what it does or remove it.", step.Message);
         Assert.Equal("/rules/0/actions/1", step.At);
         var trigger = Assert.Single(checks, c => c.Message.Contains("\"when\" 1 has nothing chosen"));
-        Assert.Equal("/rules/0/rules/0/triggers/0", trigger.At);
+        Assert.Equal("/rules/0/actions/2/rule/triggers/0", trigger.At); // v0.52: the inner rule sits in the list
         Assert.DoesNotContain(checks, c => c.Message.Contains("unknown action") || c.Message.Contains("unknown trigger") ||
                                            c.Message.Contains("does not exist"));
     }

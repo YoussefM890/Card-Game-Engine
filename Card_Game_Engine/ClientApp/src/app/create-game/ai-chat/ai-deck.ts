@@ -114,10 +114,13 @@ export function shortGame(game: any): any {
     }
     return out;
   };
+  // v0.52: a rule's list holds steps, inner rules ({"rule": ...}) and "for each row" blocks
+  const item = (i: any): any => i?.rule && typeof i.rule === 'object' ? {...i, rule: rule(i.rule)}
+    : Array.isArray(i?.actions) ? {...i, actions: i.actions.map(item)} : step(i);
   const rule = (r: any): any => {
     const out = {...r};
     if (Array.isArray(out.triggers)) out.triggers = out.triggers.map(step);
-    if (Array.isArray(out.actions)) out.actions = out.actions.map(step);
+    if (Array.isArray(out.actions)) out.actions = out.actions.map(item);
     if (Array.isArray(out.rules) && out.rules.length) out.rules = out.rules.map(rule); else delete out.rules;
     if (Array.isArray(out.actions) && out.actions.length === 0) delete out.actions;
     if (out.finishFirst === false) delete out.finishFirst;

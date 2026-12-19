@@ -62,8 +62,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Deal: shuffle and deal 26 cards each",
@@ -183,8 +182,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Send to Central: move play area card to central pile and advance turn if Flipping",
@@ -208,35 +206,34 @@
               "value": "7,1"
             }
           ]
-        }
-      ],
-      "rules": [
+        },
         {
-          "description": "Advance turn after sending in Flipping phase",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Phase = Flipping"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Advance turn after sending in Flipping phase",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Flipping"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -298,8 +295,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Set Penalty 3 (King): declare 3-card penalty",
@@ -359,8 +355,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Set Penalty 2 (Queen): declare 2-card penalty",
@@ -420,8 +415,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Set Penalty 1 (Jack): declare 1-card penalty",
@@ -481,8 +475,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Pay Penalty Card: move top pile card to central pile and reduce count",
@@ -520,8 +513,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Take Central Pile: Penalty Owner takes the whole central pile under their pile",
@@ -558,122 +550,122 @@
               "value": "3"
             }
           ]
-        }
-      ],
-      "rules": [
-        {
-          "description": "Penalty Owner is Player 1: take pile to P1",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Penalty_Owner = Player 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 0,
-                  "value": "0"
-                },
-                {
-                  "id": 1,
-                  "value": "4"
-                },
-                {
-                  "id": 2,
-                  "value": "8"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Player 1"
-                },
-                {
-                  "id": 12,
-                  "value": "1"
-                }
-              ]
-            },
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
         },
         {
-          "description": "Penalty Owner is Player 2: take pile to P2",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Penalty_Owner = Player 2"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 0,
-                  "value": "0"
-                },
-                {
-                  "id": 1,
-                  "value": "4"
-                },
-                {
-                  "id": 2,
-                  "value": "0"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Player 2"
-                },
-                {
-                  "id": 12,
-                  "value": "1"
-                }
-              ]
-            },
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Penalty Owner is Player 1: take pile to P1",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Penalty_Owner = Player 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 0,
+                    "value": "0"
+                  },
+                  {
+                    "id": 1,
+                    "value": "4"
+                  },
+                  {
+                    "id": 2,
+                    "value": "8"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Player 1"
+                  },
+                  {
+                    "id": 12,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Penalty Owner is Player 2: take pile to P2",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Penalty_Owner = Player 2"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 0,
+                    "value": "0"
+                  },
+                  {
+                    "id": 1,
+                    "value": "4"
+                  },
+                  {
+                    "id": 2,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Player 2"
+                  },
+                  {
+                    "id": 12,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -705,8 +697,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Player 2 runs out of cards: Player 1 wins",
@@ -736,8 +727,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     }
   ],
   "width": 3,

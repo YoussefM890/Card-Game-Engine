@@ -16,9 +16,37 @@
   }
 
   &.inner {
-    padding: 10px 82px 12px 12px;
+    padding: 6px 8px 10px 2px;
     background: transparent;
     border: 0;
+  }
+}
+
+// v0.52: an inner rule sits in its rule's list: its head leaves room for the box's buttons, and its IF and DO are
+// light (no second tinted box, a narrow keyword), so its steps keep the width
+.rule.inner {
+  > .rule-head {
+    padding-right: 72px;
+    align-items: center;
+  }
+
+  .steps {
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .step-group {
+    gap: 8px;
+    padding: 4px 0 4px 8px;
+    border-left-width: 2px;
+    background: transparent;
+  }
+
+  .keyword {
+    width: auto;
+    min-width: 22px;
+    max-width: 64px;
+    padding-top: 8px;
   }
 }
 
@@ -50,13 +78,18 @@
 .rule-description {
   flex: 1;
   min-width: 0;
-  // The autosize height is measured before the web font loads: never let it cut the text off.
-  min-height: 34px;
-  box-sizing: border-box;
+  // The autosize height is measured before the web font loads: never let it cut the text off. The box is sized
+  // by its content (the autosize sets the text's height): with border-box a title on two lines lost its padding and
+  // border and was cut (v0.52). 24px + padding + border = the 34px one line needs.
+  min-height: 24px;
+  box-sizing: content-box;
   resize: none;
   overflow: hidden;
-  padding: 4px 6px;
-  border: 1px solid transparent;
+  // The side spacing is a transparent border, not padding: the autosize measures without the side padding, so a
+  // title measured wider than it is shown and a narrow one was cut (v0.52). The outline draws the frame.
+  padding: 4px 0;
+  border: solid transparent;
+  border-width: 1px 6px;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text);
@@ -69,9 +102,9 @@
   }
 
   &:hover, &:focus {
-    border-color: var(--border-strong);
+    outline: 1px solid var(--border-strong);
+    outline-offset: -1px;
     background: var(--surface-2);
-    outline: none;
   }
 }
 
@@ -342,6 +375,14 @@
     color: var(--cat-condition);
   }
 
+  &.cat-block {
+    border-color: var(--cat-block, #5b3f99);
+  }
+
+  &.cat-block mat-icon {
+    color: var(--cat-block, #5b3f99);
+  }
+
   &:hover {
     border-style: solid;
     color: var(--text);
@@ -382,8 +423,14 @@
     padding: 12px 10px 14px;
 
     &.inner {
-      padding: 8px 8px 10px;
+      padding: 6px 4px 8px 2px;
     }
+  }
+
+  // an inner rule's buttons are one ⋯ there, and its drag handle sits at the head's left (rule-items)
+  .rule.inner > .rule-head {
+    padding-right: 36px;
+    padding-left: 22px;
   }
 
   .rule:not(.inner) > .rule-head {
@@ -416,4 +463,50 @@
     top: auto;
     bottom: 4px;
   }
+
+  // a step's drag handle sits on its button row, so its text keeps the width (v0.52)
+  .step > .drag-handle {
+    position: absolute;
+    left: 4px;
+    bottom: 6px;
+    padding: 0;
+  }
+
+  // the four add buttons two by two, big enough for a thumb (v0.52)
+  .add-steps {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .add-step-btn {
+    height: 44px;
+    justify-content: center;
+    margin: 0;
+    padding: 0 8px;
+    border-radius: 22px;
+  }
+
+  .rule.inner .add-step-btn {
+    gap: 3px;
+    padding: 0 4px;
+    font-size: 12px;
+    white-space: nowrap;
+
+    mat-icon {
+      width: 16px;
+      height: 16px;
+      font-size: 16px;
+    }
+  }
+
+  // the inner rule's IF and DO lines lose their indent
+  .rule.inner .step-group {
+    padding-left: 4px;
+  }
+}
+
+// v0.52: an inner rule's "Otherwise" toggle sits where a rule's "Finish first" does, in the condition colour
+.otherwise-btn.on {
+  border-color: var(--cat-condition);
+  color: var(--cat-condition);
 }

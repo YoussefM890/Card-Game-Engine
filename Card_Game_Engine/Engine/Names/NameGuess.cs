@@ -63,6 +63,7 @@ public sealed class NameGuess
     private readonly string? _takes;
     private readonly string? _table;
     private readonly List<string> _locals;
+    private readonly List<string> _localsGiven;
     private readonly List<VariableDefinition> _variables;
     private readonly CardColumns _cards;
     private readonly List<GameTable> _tables;
@@ -76,7 +77,8 @@ public sealed class NameGuess
     {
         _takes = string.IsNullOrWhiteSpace(takes) ? null : takes.Trim();
         _table = string.IsNullOrWhiteSpace(table) ? null : table.Trim();
-        _locals = (locals ?? Array.Empty<string>()).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToList();
+        _localsGiven = (locals ?? Array.Empty<string>()).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToList();
+        _locals = Expression.RowLocals(_localsGiven).Names; // (v0.52: a named row comes as "lane:Lanes")
         _variables = Read<List<VariableDefinition>>(game, "variables") ?? new();
         _cards = new CardColumns(Read<CardColumnSettings>(game, "cardColumns"));
         _tables = Read<List<GameTable>>(game, "tables") ?? new();
@@ -130,7 +132,7 @@ public sealed class NameGuess
             List<NameAt> names;
             try
             {
-                names = Expression.NamesIn(piece, _multiWord, _locals);
+                names = Expression.NamesIn(piece, _multiWord, _localsGiven);
             }
             catch (ExpressionException)
             {

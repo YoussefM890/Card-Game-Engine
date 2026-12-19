@@ -14,9 +14,9 @@ one that fits (trick-taking, capture, shedding, …). Part 4 is a complete small
 Check every line before you answer. Each one comes from a real game that broke.
 
 **First of all: seats go in a table (2.10).** A game where every seat has its own cells (a hand, a spot, a won
-pile) has `"tables": [{"name": "Seats", "key": "Player", ...}]` with one row per player, and every rule, inner
-rule, player action, permission entry and test that would be repeated per seat is written **once** with
-`"each": "Seats"`, naming `row.Hand`, `row.Spot`, `row.Player` instead of cell numbers and player ids. A game that
+pile) has `"tables": [{"name": "Seats", "key": "Player", ...}]` with one row per player, and every rule, player
+action, permission entry and test that would be repeated per seat is written **once** with `"each": "Seats"`
+(inside a rule's list: a block `{"each": "Seats", "actions": [...]}`), naming `row.Hand`, `row.Spot`, `row.Player` instead of cell numbers and player ids. A game that
 repeats the same rule or entry for seat 1, seat 2, seat 3, seat 4 is wrong: it is too long and gets cut off.
 "One per seat" anywhere below means exactly this: written once, with `"each"`. A rule with `"each"` whose trigger is a
 Condition or a Variable trigger must name `row` in it (`row.Player.Morale < 1`, For players `row.Player`): otherwise
@@ -101,10 +101,19 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
     started by that move (a card landing in an offer cell) and every Condition rule the move makes true (the hand
     it left is now empty). All of them run. When only one should, give the others a condition the first one's
     case fails (`... and cards(game.Offer) = 0`).
-15. Inner rules' conditions are checked **when the rule fires**, before its actions run. Their actions run after the
-    rule's own actions, in order. **An inner rule never waits**: what happens later (a card moved, a button, the
-    next phase) needs a top-level rule of its own, e.g. "the taker takes the offered card" is not inside "the
-    offer is placed".
+15. A rule's `"actions"` is **one list run top to bottom**: steps (actions), inner rules `{"rule": {...}}` and
+    blocks `{"each": "Seats", "where": "<condition>", "actions": [...]}`. An inner rule's condition is checked **when
+    the list reaches it**: it sees what the items above it did, not those below, and its actions run before the next
+    item. So put a step above the inner rules that read what it changes, and below those that must see the old value.
+    **Either/or**: an inner rule with `"otherwise": true` runs only if the inner rule right above it did not (if /
+    otherwise if / otherwise; with no triggers it is the plain otherwise). Two inner rules that test the same value
+    as either/or need it, because the first one's actions may change the value before the second is checked
+    (the dealer draws below 17, otherwise stands). A block runs its list once for each row of the table (`where`
+    left out: every row), with `row` = that row; it has no trigger. **Inside a block inside another "for each", name
+    both rows** with `"as"`: `{"each": "Lanes", "as": "lane", ...}` on the block and `"as": "seat"` on the rule, then
+    write `lane.Player` and `seat.Player` (a bare `row` there means the outer row). **An inner rule never waits**: what happens later
+    (a card moved, a button, the next phase) needs a top-level rule of its own, e.g. "the taker takes the offered
+    card" is not inside "the offer is placed".
 16. Multi-step automatic sequences (end of round: bonuses → scoring → winner check → next round) are a **chain of
     phases**: each step is its own rule on `game.Phase = X`, and setting the next phase is its last action.
 17. Turn-order changes inside a trick/phase must not hand the turn back to someone who already played.
@@ -122,9 +131,9 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
     the same list, then sets the next phase; rules that read it wait for that phase.
 
 **Ending**
-18. The step other rules wait for (the next phase) goes **last in the branch that changes the values**: if inner
-    rules add the scores, each inner rule sets `Phase = Round over` itself as its last action; the parent setting
-    it would let the next rule look at the old scores.
+18. The step other rules wait for (the next phase) goes **last, after every item that changes the values**: when
+    inner rules add the scores, the step `Phase = Round over` comes after them in the list, so the next rule looks
+    at the new scores.
 19. The game ends with the **End Game** action (title + message). It shows the win card, stops buttons and moves,
     and the host gets Play again (which resets everything to the start by itself). Don't add your own "Play again"
     or "Reset scores" buttons.
@@ -267,7 +276,7 @@ choice, player or team (`game.Phase = Bidding`), `yes`/`no`; quote one with spac
 
 - **List words** (the same for a list of anything):
   `count`, `first`, `last`, `at(n)` (**`at(0)` is the first**; `at(-1)` the last), `has(x)`,
-  `where(c => ...)`, `count(c => ...)`, `any(c => ...)`, `all(c => ...)`, `map(c => ...)`,
+  `where(c => ...)`, `find(c => ...)` (the one that passes, or nothing), `count(c => ...)`, `any(c => ...)`, `all(c => ...)`, `map(c => ...)`,
   `sum`, `max`, `min` (each also with `c => number`), `sort`, `sort(c => key)`, `reverse`, `take(n)`, `skip(n)`,
   `distinct`, `distinct(c => key)`, `plus(x)`, `without(x)`.
   `c => ...` names each item (any one word: `c`, `p`, `m`); inside, `c.rank` is that item's rank. A list inside
@@ -313,8 +322,8 @@ choice, player or team (`game.Phase = Bidding`), `yes`/`no`; quote one with spac
   after every action that leaves a new value). For a player's or team's variable, On Change and Whenever run the
   rule once per player (team, card) whose value changed, and the rule reads it as `changed` (`changed.Hand`). A rule must
   not change the value it watches (it would set itself off).
-- Inner rules (`"rules"`) are branches of that moment: checked when the parent fires, run after the parent's
-  actions. They never wait for something later (rule 15).
+- Inner rules (`{"rule": {...}}` in a rule's `"actions"`) are branches of that moment, checked where the list
+  reaches them. They never wait for something later (rule 15).
 - Game Start and buttons only start top-level rules, never inner ones.
 - `"parameters"` maps parameter id → value (`{"12": "7", "9": "15"}`); the long form
   `[{"id": 12, "value": "7"}, …]` works too.
@@ -547,7 +556,9 @@ The engine answers with the game on the new board. Then:
 - A part you do not mention stays exactly as the game has it. Write only the fields that change.
 - How the changes merge: lists whose parts have an `id` (players, variables, buttons, rules and inner rules,
   permission lines, tests, tables and their rows) part by part: the id and only the fields that change; a new
-  id adds a part; `{"id": 4, "remove": true}` takes one out (a rule with its inner rules); an empty list
+  id adds a part; `{"id": 4, "remove": true}` takes one out (a rule with its inner rules). A rule's `"actions"`
+  in a change replace its whole list: keep an inner rule as the game has it with `{"rule": {"id": 12}}`, and change
+  only some fields of an inner rule with `"rules": [{"id": 12, ...}]` in its rule's change. An empty list
   (`"entries": []`) takes every part of it out. Everything else field by field. A grid cell too:
   giving a cell the game marks not used a label or a visibility makes it used; write `{"unused": true}` for a
   cell the variant stops using. A group key in CURRENT GAME (`"0-6": {"unused": true}`) covers every cell in it,
@@ -611,8 +622,9 @@ button and permission line per seat.** Put the seats in a table and write each o
 - **Rules never write into a table.** What changes while playing is a variable (a cell may point at one).
 - `"key"` is the column a row is found by. A column may share its name with a game variable; every other name is unique (checklist 10).
 
-**`"each": "Seats"`** on a rule (also an inner one), on one action of a rule, a button, a permission line or a
-test: it is written once and runs once per row. Inside it, a column's name is that row's value:
+**`"each": "Seats"`** on a rule, a button, a permission line or a test, and inside a rule's list on a block of
+steps and inner rules (`{"each": "Seats", "where": "row.Player <> game.Turn", "actions": [...]}`): it is written
+once and runs once per row. Inside it, a column's name is that row's value:
 
 ```json
 {"description": "Plays a card", "each": "Seats",
@@ -638,6 +650,9 @@ Reading a table in a formula (the same way a per-player variable is read):
 | `tables.Seats.Hand` | every row's Hand (a list), anywhere: `cards(tables.Seats.Hand)`, `max(tables.Seats.Power)` |
 | `me.Hand`, `South.Hand`, `game.Turn.Hand` | the Hand in the row whose key is the player acting, South, the player in the variable Turn |
 | `tables.Seats.at(1).Hand` | the Hand of row 2 (rows count from 0) |
+| `tables.Seats.find(Power = max(tables.Seats.Power)).Player` | the Player of the one row whose Power is the highest (nothing if none; more than one is a mistake) |
+| `tables.Seats.find(Hand = this.cell).Player` | who holds this card (the row found by its Hand) |
+| `tables.Lanes.where(Player = me)` | the rows of Lanes whose Player is me (a list); several names together: `find(Player = me, Lane = 2)` |
 
   What comes before the dot is a player (`me`, a name, a Player variable such as `game.Target`) or `tables.Seats`:
   `game.Target.Hand`, never a formula in brackets. In a part with `"each"`, another column of the row is `row.Score`.
@@ -685,7 +700,7 @@ function and ask it by name. `"functions"` is a list beside `variables` and `tab
 
 # Part 3. Recipes
 
-**Wherever a recipe below says "one per seat" (a rule, an inner rule, an action, a permission entry), write it
+**Wherever a recipe below says "one per seat" (a rule, a block in a rule's list, a permission entry), write it
 once with a Seats table and `"each": "Seats"` (2.10): SLOT, HAND and the like become the columns `row.Spot`,
 `row.Hand`.** Per-seat copies written out by hand still work, but they are longer and easier to get wrong.
 
@@ -748,50 +763,48 @@ game.High_Bid > 0` → Turn = `game.Bidder`, `Phase = Trump`. Trump buttons set 
  "when": "game.Phase = Playing and game.Turn = me and cards(row.Spot) = 0"}
 ```
 
-**A card lands on a spot**: ONE rule for all seats (never one per seat), no own actions, inner rules in this
-order. Inner rules are all decided when the rule fires, so none of them may read a variable an earlier one
-changes: that is why the count comes last and the turn test reads the old count.
+**A card lands on a spot**: ONE rule for all seats (never one per seat), its list in this order: the first card
+sets the suit, special cards, the count, then the next player (it sees the new count).
 
 ```json
 {"description": "A card is played", "each": "Seats",
  "triggers": [{"id": 1, "parameters": {"2": "row.Spot"}}],
- "rules": [
-  {"description": "First card sets the suit to follow",
+ "actions": [
+  {"rule": {"description": "First card sets the suit to follow",
    "triggers": [{"id": 8, "parameters": {"13": "game.Cards_Played = 0"}}],
-   "actions": [{"id": 6, "parameters": {"12": "LEAD SUIT ID", "9": "row.Spot.top.suit"}}]},
-  {"description": "Special cards, e.g. a heart breaks hearts",
-   "triggers": [{"id": 8, "parameters": {"13": "row.Spot.top.suit = Hearts and game.Hearts_Broken = No"}}], "actions": ["..."]},
-  {"description": "Next player", "triggers": [{"id": 8, "parameters": {"13": "game.Cards_Played < 3"}}],
-   "actions": [{"id": 8, "parameters": {"12": "TURN ID"}}]},
-  {"description": "Count the card (last)", "triggers": [{"id": 8, "parameters": {"13": "true"}}],
-   "actions": [{"id": 7, "parameters": {"12": "CARDS PLAYED ID"}}]}]}
+   "actions": [{"id": 6, "parameters": {"12": "LEAD SUIT ID", "9": "row.Spot.top.suit"}}]}},
+  {"rule": {"description": "Special cards, e.g. a heart breaks hearts",
+   "triggers": [{"id": 8, "parameters": {"13": "row.Spot.top.suit = Hearts and game.Hearts_Broken = No"}}], "actions": ["..."]}},
+  {"id": 7, "parameters": {"12": "CARDS PLAYED ID"}},
+  {"rule": {"description": "Next player", "triggers": [{"id": 8, "parameters": {"13": "game.Cards_Played < 4"}}],
+   "actions": [{"id": 8, "parameters": {"12": "TURN ID"}}]}}]}
 ```
 
 **Who wins the trick:** the Power column above is each seat's card in the trick. ONE rule on four cards
-played, with ONE inner rule for all seats (never "Seat 1 wins", "Seat 2 wins", ...):
+played (never "Seat 1 wins", "Seat 2 wins", ...): the turn goes to the seat of the best card, found with `find`,
+and that seat takes the trick:
 
 ```json
 {"description": "Four cards played", "finishFirst": true,
  "triggers": [{"id": 8, "parameters": {"13": "game.Phase = Playing and game.Cards_Played = 4"}}],
- "actions": [{"id": 11, "parameters": {"20": "2"}}],
- "rules": [{"description": "The best card takes the trick", "each": "Seats",
-   "triggers": [{"id": 8, "parameters": {"13": "row.Power = max(tables.Seats.Power)"}}],
-   "actions": [
-    {"id": 7, "parameters": {"12": "ROUND POINTS ID", "9": "total(c => c.Points, tables.Seats.Spot)", "10": "row.Player"}},
-    {"id": 2, "parameters": {"7": "tables.Seats.Spot", "2": "row.Won", "0": "0"}},
-    {"id": 6, "parameters": {"12": "CARDS PLAYED ID", "9": "0"}},
-    {"id": 6, "parameters": {"12": "LEAD SUIT ID", "9": "None"}},
-    {"id": 6, "parameters": {"12": "TURN ID", "9": "row.Player"}},
-    {"id": 7, "parameters": {"12": "TRICK ID"}}]}]}
+ "actions": [
+  {"id": 11, "parameters": {"20": "2"}},
+  {"id": 6, "parameters": {"12": "TURN ID", "9": "tables.Seats.find(Power = max(tables.Seats.Power)).Player"}},
+  {"id": 7, "parameters": {"12": "ROUND POINTS ID", "9": "total(c => c.Points, tables.Seats.Spot)", "10": "game.Turn"}},
+  {"id": 2, "parameters": {"7": "tables.Seats.Spot", "2": "game.Turn.Won", "0": "0"}},
+  {"id": 6, "parameters": {"12": "CARDS PLAYED ID", "9": "0"}},
+  {"id": 6, "parameters": {"12": "LEAD SUIT ID", "9": "None"}},
+  {"id": 7, "parameters": {"12": "TRICK ID"}}]}
 ```
 
-(Words in capitals stand for your variables' ids. When Round_Points is kept per team, the first step is
-`{"id": 7, "parameters": {"12": "ROUND POINTS ID", "9": "...", "13": "row.Team"}}`.)
-Exactly one row's condition is true (the best card is trump or lead suit, and ranks don't repeat in a suit).
+(Words in capitals stand for your variables' ids. When Round_Points is kept per team, that step is
+`{"id": 7, "parameters": {"12": "ROUND POINTS ID", "9": "...", "13": "game.Turn.team"}}`.)
+Exactly one row has the highest Power (the best card is trump or lead suit, and ranks don't repeat in a suit).
+The turn is set first: once the cards move, the Power column reads empty spots.
 
-**End of round** on `game.Phase = Playing and game.Trick = 10` (9 tricks): bonuses as inner rules, last inner rule
-`Phase = Scoring`. On `game.Phase = Scoring`: made bid / failed bid / defenders' points as inner rules, last
-`Phase = Round over`. On `game.Phase = "Round over"`: a team at the target and ahead → End Game; otherwise collect
+**End of round** on `game.Phase = Playing and game.Trick = 10` (9 tricks): bonuses as inner rules, then the step
+`Phase = Scoring`. On `game.Phase = Scoring`: made bid / failed bid / defenders' points as inner rules, then the
+step `Phase = Round over`. On `game.Phase = "Round over"`: a team at the target and ahead → End Game; otherwise collect
 every card to the deck, +1 Round, Advance Dealer, `Phase = Dealing`.
 
 **Passing cards before play (Hearts):** one extra cell per seat next to its hand, seen only by that seat

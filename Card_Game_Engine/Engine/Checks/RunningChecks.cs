@@ -24,15 +24,7 @@ internal static class RunningChecks
         StartSetsStartingValue(game, variables, rules, checks);
         OnChangeWaitsForStartingValue(game, variables, rules, checks);
         VariableTriggerComparisons(variables, rules, checks);
-        var maybe = new List<string>();
-        InnerRulesReadSiblings(game, variables, rules, "", checks, maybe);
-        if (maybe.Count > 0)
-            checks.Add(new(CheckSeverityEnum.Tip,
-                $"Inner rule{(maybe.Count == 1 ? "" : "s")} {string.Join(", ", maybe.Take(6))}" +
-                $"{(maybe.Count > 6 ? $" and {maybe.Count - 6} more" : "")} check a variable an earlier inner rule of " +
-                "the same rule may change. Inner rules are all decided when their rule fires, so they see the value " +
-                "from before. Fine for either/or branches; if one is meant to see the new value, make it a rule of its " +
-                "own with a Condition trigger."));
+        EitherOrWithoutOtherwise(game, variables, rules, checks);
         PlayerValues(game, variables, rules, checks);
     }
 
@@ -46,7 +38,7 @@ internal static class RunningChecks
         var players = game.Players ?? new();
         var noOps = new List<VariableDefinition>();
         foreach (var start in rules.Where(r => r.Triggers?.Any(t => t.Id == (int)TriggerEnum.GameStart) == true))
-        foreach (var set in (start.Actions ?? new()).Where(a => a.Id == (int)ActionEnum.SetVariable))
+        foreach (var set in start.Steps.Where(a => a.Id == (int)ActionEnum.SetVariable))
         {
             var def = VariableOf(set, variables);
             var value = ValueOf(set);
@@ -68,8 +60,8 @@ internal static class RunningChecks
         }
 
         var before = GameSnapshot.LiveOf(room);
-        for (var i = 0; i < rules.Count; i++)
-        foreach (var trigger in (rules[i].Triggers ?? new()).Where(t => t.Id == (int)TriggerEnum.Condition))
+        foreach (var (rule, path) in Walk(rules, "").Where(r => !r.Path.Contains('.')))
+        foreach (var trigger in (rule.Triggers ?? new()).Where(t => t.Id == (int)TriggerEnum.Condition))
         {
             if (!ConditionTrigger.IsOnChange(trigger) || ConditionTrigger.ConditionOf(trigger) is not { } condition) continue;
             var read = noOps.FirstOrDefault(v => Reads(condition, v));
@@ -78,7 +70,7 @@ internal static class RunningChecks
             room.Quietly(() => holds = ConditionTrigger.Holds(condition, room, before));
             if (!holds) continue;
             checks.Add(new(CheckSeverityEnum.Warning,
-                $"{RuleName(rules[i], No(rules, i))} waits for \"{condition}\" to become true, but it is already " +
+                $"{RuleName(rule, path)} waits for \"{condition}\" to become true, but it is already " +
                 $"true before the game starts: {read.Name} starts as {Shown(read, players)} and Game Start sets it to " +
                 "that again, which changes nothing, so the rule never runs. Give the variable a different starting " +
                 "value, or do that part in the Game Start rule itself."));
@@ -97,7 +89,7 @@ internal static class RunningChecks
         var players = game.Players ?? new();
         var startChanges = new HashSet<int>();
         foreach (var start in rules.Where(r => r.Triggers?.Any(t => t.Id == (int)TriggerEnum.GameStart) == true))
-            startChanges.UnionWith(Changed(game, start.Actions, variables));
+            startChanges.UnionWith(Changed(game, start.Steps, variables));
 
         foreach (var (rule, path) in Walk(rules, ""))
         foreach (var trigger in (rule.Triggers ?? new()).Where(t => t.Id == (int)TriggerEnum.Variable))
@@ -148,47 +140,34 @@ internal static class RunningChecks
     }
 
     /// <summary>
-    /// Inner rules are decided when their rule fires, before any of its actions run. One that reads a variable the
-    /// rule (or an earlier inner rule) sets sees the old value: "add 1 to Cards played", then "Cards played = 4".
-    /// Sure cases are warnings: the rule's own actions or an inner rule that always runs set it, or the reader looks
-    /// at nothing else (it waits for that result). An inner rule that sets it only sometimes may be an either/or
-    /// branch ("the first card sets the lead suit" / "a later card compares with it"), so those are one tip.
-    /// Setting a variable back to its starting value (clean-up at the end of a branch) doesn't count.
+    /// v0.52: inner rules are checked when they are reached, so two in a row that both check a variable the first
+    /// changes may both run: "Total under 17: draw" then "Total 17 or more: stand" (the draw passed 17). That is how
+    /// either/or used to be written (both were decided when the rule fired); now the second needs "Otherwise". A tip,
+    /// because running both may be meant.
     /// </summary>
-    private static void InnerRulesReadSiblings(CreateGame game, List<VariableDefinition> variables, List<Rule> rules,
-        string prefix, List<GameCheck> checks, List<string> maybe)
+    private static void EitherOrWithoutOtherwise(CreateGame game, List<VariableDefinition> variables, List<Rule> rules,
+        List<GameCheck> checks)
     {
-        for (var i = 0; i < rules.Count; i++)
+        var said = new HashSet<string>();
+        foreach (var (rule, path) in Walk(rules, ""))
         {
-            var rule = rules[i];
-            var path = $"{prefix}{No(rules, i)}";
-            var inner = rule.Rules ?? new();
-            var byRule = Changed(game, rule.Actions, variables);
-            var always = new HashSet<int>(byRule);
-            var sometimes = new HashSet<int>();
-            for (var j = 0; j < inner.Count; j++)
+            var inner = rule.InnerRules.ToList();
+            var numbers = RuleItems.Numbered(new List<Rule> { rule }).Where(r => r.Number.Count(ch => ch == '.') == 1)
+                .Select(r => r.Number[(r.Number.IndexOf('.') + 1)..]).ToList();
+            for (var j = 1; j < inner.Count && j < numbers.Count; j++)
             {
-                var innerPath = $"{path}.{No(inner, j)}";
-                var reads = variables.Where(v => StateTriggersRead(inner[j], v)).ToList();
-                var sure = reads.FirstOrDefault(v => always.Contains(v.Id))
-                           ?? (reads.Count > 0 && reads.All(v => sometimes.Contains(v.Id)) && !ReadsCards(inner[j])
-                               ? reads[0]
-                               : null);
-                if (sure != null)
-                    checks.Add(new(CheckSeverityEnum.Warning,
-                        $"{RuleName(inner[j], innerPath)} checks {sure.Name}, which " +
-                        $"{(byRule.Contains(sure.Id) ? $"rule {path}" : "an earlier inner rule")} changes. Inner rules " +
-                        $"are decided when rule {path} fires, before its actions run, so it sees the old {sure.Name}. " +
-                        "To react to the new value, make it a rule of its own with a Condition trigger."));
-                else if (reads.FirstOrDefault(v => sometimes.Contains(v.Id)) is { } read)
-                    maybe.Add($"{innerPath} ({read.Name})");
-
-                // What this inner rule (and its own inner rules) changes is unseen by the inner rules after it.
-                var changes = Changed(game, Flatten(inner[j]).SelectMany(r => r.Actions ?? new()), variables);
-                (AlwaysRuns(inner[j]) ? always : sometimes).UnionWith(changes);
+                if (inner[j].Otherwise) continue;
+                var changes = Changed(game, RuleItems.AllSteps(inner[j - 1]), variables);
+                var both = variables.FirstOrDefault(v => changes.Contains(v.Id) && StateTriggersRead(inner[j - 1], v) &&
+                                                         StateTriggersRead(inner[j], v));
+                var first = $"{path}.{numbers[j - 1]}";
+                var second = $"{path}.{numbers[j]}";
+                if (both == null || !said.Add(second)) continue;
+                checks.Add(new(CheckSeverityEnum.Tip,
+                    $"Inner rules {first} and {second} both check {both.Name}, and {first} changes it. Each inner rule is " +
+                    $"checked when it is reached, so after {first} runs, {second} may run too. If only one of them " +
+                    $"should run, make {second} \"Otherwise\"."));
             }
-
-            InnerRulesReadSiblings(game, variables, inner, path + ".", checks, maybe);
         }
     }
 
@@ -198,7 +177,7 @@ internal static class RunningChecks
     {
         var players = game.Players ?? new();
         foreach (var (rule, path) in Walk(rules, ""))
-        foreach (var set in (rule.Actions ?? new()).Where(a => a.Id == (int)ActionEnum.SetVariable))
+        foreach (var set in rule.Steps.Where(a => a.Id == (int)ActionEnum.SetVariable))
         {
             if (VariableOf(set, variables) is not { Type: VariableTypeEnum.Player or VariableTypeEnum.PlayerList } def)
                 continue;
@@ -304,29 +283,8 @@ internal static class RunningChecks
     private static string RuleName(Rule rule, string path) =>
         string.IsNullOrWhiteSpace(rule.Description) ? $"Rule {path}" : $"Rule {path} ({rule.Description})";
 
-    private static IEnumerable<Rule> Flatten(Rule rule) =>
-        new[] { rule }.Concat((rule.Rules ?? new()).SelectMany(Flatten));
 
-    /// <summary>
-    /// A rule's number as the builder shows it: the copies a part for each row of a table became (one family) are
-    /// the one rule they were written as (v0.50 review: Frontline's second rule was called Rule 3).
-    /// </summary>
-    private static string No(List<Rule> rules, int index)
-    {
-        var number = 0;
-        for (var i = 0; i <= index; i++)
-            if (i == 0 || string.IsNullOrEmpty(rules[i].Family) || rules[i].Family != rules[i - 1].Family) number++;
-        return number.ToString();
-    }
-
-    private static IEnumerable<(Rule Rule, string Path)> Walk(List<Rule> rules, string prefix)
-    {
-        for (var i = 0; i < rules.Count; i++)
-        {
-            yield return (rules[i], $"{prefix}{No(rules, i)}");
-            foreach (var inner in Walk(rules[i].Rules ?? new(), $"{prefix}{No(rules, i)}."))
-                yield return inner;
-        }
-    }
+    /// <summary>Every rule with its number as the builder shows it (the copies of one "for each row" part are one).</summary>
+    private static IEnumerable<(Rule Rule, string Path)> Walk(List<Rule> rules, string prefix) =>
+        RuleItems.Numbered(rules).Select(r => (r.Rule, prefix + r.Number));
 }
-

@@ -885,10 +885,32 @@ public static partial class Expression
                 var name = DotName("card.rank or me.Hand.count");
                 var called = Peek?.Kind == TokenKind.LParen;
                 var args = called ? ParseArguments(name.Text) : new List<Node>();
+                if (called && name.Text.Trim().ToLowerInvariant() is "find" or "where" && ByColumns(args) is { } each) args = new List<Node> { each };
                 node = new Member(node, name.Text.Trim(), args) { Source = name };
             }
 
             return node;
+        }
+
+        /// <summary>
+        /// v0.52 (n-table-find): find(Player = me, Lane = 2) and where(Player = me) name the item's own values (a
+        /// table's columns, a card's or a player's variables): each "Name = value" means it.Name = value, all of
+        /// them together. Read as find(it => it.Player = me and it.Lane = 2), so the rest of the engine sees one
+        /// lambda. Null when the arguments are not all "Name = value".
+        /// </summary>
+        private static Node? ByColumns(List<Node> args)
+        {
+            if (args.Count == 0 || !args.All(a => a is Comparison { Op: "=", Left: Literal { Word: not null } })) return null;
+            const string item = "·item"; // a name nobody can write, so it never hides one of the formula's own
+            Node? body = null;
+            foreach (var comparison in args.Cast<Comparison>())
+            {
+                var column = ((Literal)comparison.Left).Word!;
+                var test = new Comparison("=", new Member(new LocalRef(item), column.Text.Trim(), new List<Node>()) { Source = column }, comparison.Right);
+                body = body == null ? test : new Logic("and", body, test);
+            }
+
+            return new Lambda(item, body!);
         }
 
         /// <summary>The name after a dot.</summary>
@@ -1189,6 +1211,8 @@ public static partial class Expression
         public Comparison(string op, Node left, Node right) => (_op, _left, _right) = (op, left, right);
         public override IReadOnlyList<Node> Parts => new[] { _left, _right };
         public string Op => _op;
+        public Node Left => _left;
+        public Node Right => _right;
 
         public override ExprValue Evaluate(ExpressionContext context)
         {

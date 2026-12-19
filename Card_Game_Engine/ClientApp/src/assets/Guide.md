@@ -289,12 +289,13 @@ A table ties things together, so a rule can be written once for all of them. The
 - **Rows are found by this column** (a tick on one column, e.g. Player): the table's key. Then `me.Hand` is the hand of the row whose player is me.
 - On a desktop a table is a grid (with a full screen button); on a phone each row is a card.
 
-**For each row of** (on a rule, an inner rule, a step, a player action, a permission line and a test): pick a table and the part is written once and runs once for every row. Inside it `row.` before a column's name stands for that row's own: "When a card is moved from `row.Hand` to `row.Spot`" is one rule for every seat, and one permission line "Allow `row.Player` taking from `row.Hand`" covers every hand. A button made for each row of a table of bids becomes one button per bid ("Bid `row.Tricks`"). With `Finish first` on, the rows that fire together run as one group.
+**For each row of** (on a rule, a player action, a permission line and a test, and as a block in a rule's DO list): pick a table and the part is written once and runs once for every row. Inside it `row.` before a column's name stands for that row's own: "When a card is moved from `row.Hand` to `row.Spot`" is one rule for every seat, and one permission line "Allow `row.Player` taking from `row.Hand`" covers every hand. A button made for each row of a table of bids becomes one button per bid ("Bid `row.Tricks`"). With `Finish first` on, the rows that fire together run as one group.
 
 **Reading a table in a formula**:
 
 - `me.Hand`, `South.Hand`, `game.Turn.Hand`: the row found by the table's key (a player, a Player variable).
 - `tables.Seats.at(1).Hand`: the second row (rows count from 0, so `at(0)` is the first).
+- `tables.Seats.find(Hand = this.cell).Player`: the row whose values you name (who holds this card); `find(Player = me, Lane = 2)` names several. It gives one row, or nothing; when more than one row matches, the host is told and the step doesn't run (use `where(Player = me)` for all of them). The Checks page warns while you build when the columns you name repeat in the table.
 - `tables.Seats.Hand`: every row's, anywhere a list goes, e.g. `cards(tables.Seats.Hand)`, `max(tables.Seats.Power)`, Move Cards from `tables.Seats.Spot`.
 - `row.next.Hand` inside a part written for each row: the next row's, going round (`row.previous`, `row.next(2)`).
 - `row.Spot.top.Rank`, `row.Player.Score`: a card or player variable of what the row's cell or player names.
@@ -341,7 +342,7 @@ Games written with `[ ]` before v0.50 are refused: Checks shows one error that s
 
 - **What comes after a dot**: a cell has `.cards`, `.top` and `.count` (how many cards lie there: `me.Hand.count`); a card has `.rank`, `.suit`, `.color`, `.name` and your card variables (`.Points`); a player has its variables (`me.Score`), its table columns (`me.Hand`) and who sits after and before it, going round: `me.next` (with two players, the other one: `me.next.Score`), `me.previous`, `me.next(2)`. `cell(12).top.suit` is the suit of the top card of cell 12, `me.Hand.count` (or `me.Hand.cards.count`) how many cards are in your hand.
 - **Lists**: every list (cards, players, cells) has the same words: `count`, `first`, `last`, `at(2)` (`at(0)` is the first, `at(-1)` the last), `has`, `sum`, `max`, `min`, `sort`, `reverse`, `take`, `skip`, `distinct`, `plus`, `without`. A list holds one kind of thing.
-- **Asking about each item**: give the item a name and say what to ask, e.g. `me.Hand.cards.count(c => c.suit = Hearts)` (how many hearts), `.where(c => c.rank > 10)`, `.any(...)`, `.all(...)`, `.map(c => c.rank)`, `.sort(c => c.rank)`.
+- **Asking about each item**: give the item a name and say what to ask, e.g. `me.Hand.cards.count(c => c.suit = Hearts)` (how many hearts), `.where(c => c.rank > 10)`, `.find(c => c.rank = 14)` (the one, or nothing), `.any(...)`, `.all(...)`, `.map(c => c.rank)`, `.sort(c => c.rank)`. To ask for items by their values, name them: `game.players.where(Score = 0)`, `tables.Lanes.find(Player = me, Lane = 2)`.
 - **`this`** is the card a condition is about: the card being moved in a permission's Only when (`this.suit = game.Lead_Suit`, follow suit), each card in Move Cards' Which Cards and in Sort Cards' Sort By.
 
 **Your own functions** (`Functions` in the builder menu, with **Variables**): a question you ask in several places, written once and asked by its name in any formula, like `max()`: `isSet(me.Hand.cards)`. Each function has:
@@ -409,7 +410,7 @@ Click the check pill in the top bar (`All good`, or how many errors and warnings
     - a rule that reads a pick but isn't started by that pick's action (the pick is empty there; fine if a rule also stores into that variable)
     - an action that starts with a click on cards the same player may also move by hand: one click then means two things and the player gets a small menu each time; deny taking from those cells in Move Permissions unless both are wanted
     - a rule for each row of a table whose "when" never uses `row` (a Condition, a Variable trigger or a count of cards): when it comes true it is true for every row at once, so every row's steps run. Set the Variable trigger's For players to `row.Player`, or name the row in the condition. A start of the game or a card moved is left alone: there every row reacting together is the meaning
-    - rule order mistakes: Game Start setting a variable to the value it already has while a rule waits for a condition on it to *become* true (it never does), an inner rule checking a variable its own rule just changed (inner rules see the values from when their rule fired), several cards dealt into a cell a player plays from, a Player variable set to something that isn't a player
+    - rule order mistakes: Game Start setting a variable to the value it already has while a rule waits for a condition on it to *become* true (it never does), two inner rules that check the same value as either/or without **Otherwise** (the first one's steps can change the value before the second is checked), several cards dealt into a cell a player plays from, a Player variable set to something that isn't a player
 - **Tips**: tidier ways to write the same thing (values that only repeat a default):
     - an action whose last pick takes any number of cards and has no Ready when: the player ends it with the confirm button
     - cells that nothing uses and that are not marked `Not used`: players see an empty square there
@@ -568,13 +569,13 @@ Instead of building everything by hand, you can describe a game and let an AI bu
 
 ### Overview
 
-Rules in CGE consist of **Triggers**, **Actions**, and optional **Inner Rules**. You can create multiple rules to design complex game logic that works with any number of players. An open rule reads as sentences in coloured groups: **WHEN** (its triggers), **DO** (its actions, in order) and **THEN** (its inner rules).
+Rules in CGE consist of **Triggers**, **Actions**, and optional **Inner Rules**. You can create multiple rules to design complex game logic that works with any number of players. An open rule reads as sentences in coloured groups: **WHEN** (its triggers) and **DO** (one list, run top to bottom: its actions, its inner rules and its "for each row" blocks).
 
 ### Adding a Rule
 
 - On the `Rules` page, click **New rule** to begin creating a new rule.
 - **Name** (optional): type a name in the rule's title box.
-- **Add steps** with the three buttons under the rule: **+ When**, **+ Do** and **+ Then check**. A rule with no trigger never runs.
+- **Add steps** with the four buttons under the rule: **+ When** (a trigger), **+ Do** (an action), **+ If (inner rule)** and **+ For each row** (a block). The last three go at the end of the DO list; **+ add here** (the dashed line under a block or an inner rule) puts one right there, and **+ add inside the block** at the end of a block. A rule with no trigger never runs.
 
 ### Reading a Rule
 
@@ -583,8 +584,7 @@ Rules start folded to one summary line, e.g. "When “Battle” is pressed · 2 
 An open rule reads as sentences in coloured groups:
 
 - **WHEN**: its triggers. Several triggers mean any one of them can start the rule.
-- **DO**: its actions, in order.
-- **THEN**: its inner rules. They run after the actions, each only if its own condition holds.
+- **DO**: one list, run top to bottom: its actions, its inner rules (a green box headed **IF**, or **OTHERWISE**) and its "for each row" blocks (a purple box headed **FOR EACH ROW OF** a table, **AS** a name for its row (empty: `row`), **WHERE** a condition). A block of one action and no condition is shown short; its unfold button opens it in full.
 
 Each step shows a sentence, such as "Move all cards from P2 Battle to P1 Won cards" or "Move 1 card from Draw deck to each of 36 cells: Seat 1 hand (9), …". Under it, the step's name (Move Cards, Card Moved) has a line of its own, and each of its values a line below it; `+ Option` beside the name adds an optional value.
 
@@ -598,14 +598,14 @@ Each rule can be managed using the buttons that appear when you hover over it:
 
 - **Duplicate**: Click the copy icon to create an exact duplicate of the rule, including all its triggers, actions, and inner rules.
 - **Delete**: Click the close/delete icon to remove the rule.
-- **Reorder**: Click and drag the drag handle (≡) to reorder rules. You can move rules up or down, and even nest them as inner rules within other rules.
+- **Reorder**: Click and drag the drag handle (≡) to reorder rules. Inside a rule, drag an action, an inner rule or a block up or down its list, or into another list (a block's, an inner rule's, another rule's). On a phone a block's or an inner rule's Duplicate and Remove are in its ⋯ menu.
 - **Finish first**: the switch at the top of a rule. While the rule runs, other rules wait until all of its actions and inner rules are done, then check once what changed. Turn it on when another rule could react to this one half-way, e.g. a bid that resets a counter the end-of-bidding rule watches.
 
 ### Managing Triggers and Actions
 
 Within each rule, triggers and actions can also be managed:
 
-- **Add**: Use **+ When**, **+ Do** or **+ Then check** under the rule.
+- **Add**: Use **+ When** or **+ Do** under the rule (or **+ Condition** / **+ Do** under an inner rule).
 - **Choose values**: click the chips under a step's name; `+ Option` adds an optional value.
 - **Duplicate**: Hover over a trigger or action and click the copy icon to duplicate it with all its parameters.
 - **Delete**: Hover over a trigger or action and click the close icon to remove it.
@@ -638,12 +638,14 @@ Within each rule, triggers and actions can also be managed:
 
 ### Using Inner Rules
 
-- **Add Inner Rules**: Click **+ Then check** within an existing rule.
+- **Add Inner Rules**: Click **+ If (inner rule)** under a rule, or **+ add here** where it should go. Turn on **Otherwise** at its top (offered when the item above it is an inner rule too).
 - **Create Complex Logic**: Inner rules allow you to implement "AND" logic within a parent rule, combining multiple conditions.
-- **Checked when the outer rule fires**: inner rules are checked against the game as it is when their outer rule fires, so they work as branches ("if slot 11 is empty, deal there").
-- **Important Note**: Inner rules evaluate based on the initial state of the game when the parent rule is triggered. Actions executed by the parent rule do not affect the inner rules during that execution cycle.
-- **What can start them**: inner rules don't have their own triggers; Game Start and player actions can't start an inner rule.
-- **Order**: When a button (or Game Start) fires, rules run one by one: a rule's own actions, then the actions of its inner rules that match, then the next rule. So put scoring before collecting cards.
+- **One list, top to bottom**: a rule's DO is one list of steps, inner rules and "for each row" blocks, run in order. An inner rule is checked when the list reaches it: it sees what the steps above it did, not those below, and its steps run before the next item. So a step that counts a card goes above the inner rule that reads the count.
+- **Otherwise**: an inner rule with Otherwise on runs only if the inner rule right above it did not ("if the total is under 17, draw; otherwise stand"). With no condition of its own it is the plain "otherwise". Use it whenever two inner rules are either/or: without it, the first one's steps may change the value and the second runs too.
+- **For each row of [table] where [condition]**: a block in the list that runs its steps and inner rules once for each row of the table (where the condition holds), with `row` = that row. It has no trigger: it runs when the list reaches it.
+- **Name the row (as)**: after the table, **as** gives the row a name of your own: in a block "For each row of Lanes **as lane**", write `lane.Player` for the lane's player, and `row` still means the row of the rule around it ("For each row of Seats"), so `lane.Player = row.Player` picks each seat's own lanes. A rule for each row can be named too ("as seat": `seat.Hand`). Name the rows whenever one "for each" is inside another: without names, `row.X` there means the outer row's X when both tables have a column X, and the checks warn about it.
+- **What can start them**: inner rules have no event of their own; Game Start and player actions can't start an inner rule.
+- **Order**: When a button (or Game Start) fires, rules run one by one: each rule's whole list, then the next rule.
 
 ---
 
@@ -1051,8 +1053,8 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 ## Notes
 
 1. **Constraints on Moves**: Without Move Permissions, anyone can move any card by hand at any time and players rely on agreeing on the rules. Turn on Move Permissions to have the game check every hand move (buttons are limited with "Available When").
-2. **Inner Rules Evaluation**: Inner rules trigger based on the initial state of the parent rule, meaning they do not consider any actions executed by the parent action during that execution cycle.
-3. **Be Careful with Infinite Loops**: The system does not prevent infinite loops automatically. Ensure your rules do not create unintended loops.
+2. **Inner Rules**: an inner rule is checked where its rule's list reaches it, after the steps above it.
+3. **Rules that start each other**: when a rule changes what another rule (or itself) watches, they can keep starting each other. The Checks page names such chains: a warning when nothing along the way can stop them, a tip when a condition ends them (the dealer draws while under 17). A game that still runs more than 1000 steps in a row is stopped, and the host is told which rules kept going.
 4. **Duplicate Actions Execution**: Actions listed in your rules all run, even identical ones; only automatic re-triggers are not queued twice.
 5. **Game Continuity**: The game is tied to players, not users. If a user disconnects, another user can be assigned to that player, and the game continues seamlessly.
 

@@ -1,6 +1,6 @@
 import {AfterViewInit, Directive, DoCheck, ElementRef, NgZone, OnDestroy, inject, input} from '@angular/core';
 import {FormulaNamesService} from "../services/formula-names.service";
-import {rowTableAt} from "../functions/row-table";
+import {rowNamesAt, rowTableAt} from "../functions/row-table";
 import {ruleWordsAt} from "../functions/rule-words";
 import {MatTooltip} from "@angular/material/tooltip";
 import {FormulaPartKind, NameOwner, formulaParts, markMissing, ownerHint} from "../functions/formula-parts";
@@ -78,6 +78,13 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
 
   rowTable(): string | null {
     return this.inkTable() ?? rowTableAt(this.input);
+  }
+
+  /** The names the formula reads as they are: the box's own (a function's inputs) and, v0.52, the named rows around it. */
+  locals(): string[] | null {
+    const rows = this.inkTable() ? [] : rowNamesAt(this.input);
+    const own = this.inkLocals();
+    return rows.length ? [...(own ?? []), ...rows] : own;
   }
   /** The missing names of the text shown (null: not known yet). */
   private missing: MissingName[] | null = null;
@@ -323,7 +330,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       if (this.input.selectionEnd !== caret) return this.closeMenu();
       // v0.50: a message is words; only its {formula} parts are formulas (as the engine fills them in)
       if (this.inkTakes() === 'text' && text.lastIndexOf('{', caret - 1) <= text.lastIndexOf('}', caret - 1)) return this.closeMenu();
-      const found = await this.complete.at(text, caret, this.rowTable(), this.inkLocals(), open, this.ruleWords());
+      const found = await this.complete.at(text, caret, this.rowTable(), this.locals(), open, this.ruleWords());
       // Typed on meanwhile, or left: this answer is for text that is gone
       if (asked !== this.asked || document.activeElement !== this.input || this.input.value !== text) return;
       if (!found?.items.length) return this.closeMenu();
@@ -587,7 +594,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     const text = this.input.value;
     const pieces = this.pieces(text).filter(p => /[\p{L}_]/u.test(p.text));
     if (!pieces.length) return;
-    const spelled = await this.read.spell(pieces.map(p => p.text), this.rowTable(), this.inkLocals());
+    const spelled = await this.read.spell(pieces.map(p => p.text), this.rowTable(), this.locals());
     if (this.input.value !== text || document.activeElement === this.input) return;
     let result = text;
     for (let i = pieces.length - 1; i >= 0; i--) {
@@ -605,7 +612,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
 
   /** The engine's reading of the field (names at their places in the whole text), or undefined while it is asked for. */
   private readingOf(text: string): ReadPart[] | undefined {
-    const table = this.rowTable(), locals = this.inkLocals(), words = this.ruleWords();
+    const table = this.rowTable(), locals = this.locals(), words = this.ruleWords();
     const all: ReadPart[] = [];
     for (const piece of this.pieces(text)) {
       if (!/[\p{L}_]/u.test(piece.text)) continue;
@@ -672,7 +679,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   private missingOf(text: string): MissingName[] | null {
     if (this.inkTakes() === 'none') return null;
     const missing = this.missing && this.missingText === text ? this.missing
-      : this.missingNames.known(text, this.takes, this.inkLocals(), this.rowTable());
+      : this.missingNames.known(text, this.takes, this.locals(), this.rowTable());
     // v0.50: the word still being typed while the list can finish it is not missing yet (no dotted line, no strip).
     // The same list while nothing is held back (drawing compares it by identity)
     if (!missing || !missing.some(m => this.beingTyped(m))) return missing;
@@ -697,7 +704,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   private look() {
     if (this.inkTakes() === 'none') return;
     const text = this.input.value;
-    this.missingNames.ask(this.input, text, this.takes, this.inkLocals(), this.rowTable()).then(found => {
+    this.missingNames.ask(this.input, text, this.takes, this.locals(), this.rowTable()).then(found => {
       if (found === null || this.input.value !== text) return;
       this.zone.run(() => {
         this.missing = found;

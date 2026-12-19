@@ -23,8 +23,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Shuffle, three cards each and four on the table",
@@ -114,8 +113,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Player 1 captures",
@@ -188,8 +186,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Player 2 captures",
@@ -262,8 +259,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Player 1 throws a card",
@@ -301,8 +297,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Player 2 throws a card",
@@ -340,8 +335,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "After a capture",
@@ -357,160 +351,162 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "Player 1 cleared the table: Chkobba",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Player 1 and cards(8) = 0 and (cards(7) > 0 or not cards(23, 2) = 0)"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "6"
-                },
-                {
-                  "id": 10,
-                  "value": "-1"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Chkobba!"
-                },
-                {
-                  "id": 19,
-                  "value": "4"
-                },
-                {
-                  "id": 30,
-                  "value": "Player 1"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Player 1 cleared the table: Chkobba",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Player 1 and cards(8) = 0 and (cards(7) > 0 or not cards(23, 2) = 0)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-1"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Chkobba!"
+                  },
+                  {
+                    "id": 19,
+                    "value": "4"
+                  },
+                  {
+                    "id": 30,
+                    "value": "Player 1"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Player 2 cleared the table: Chkobba",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Player 2 and cards(8) = 0 and (cards(7) > 0 or not cards(23, 2) = 0)"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "6"
-                },
-                {
-                  "id": 10,
-                  "value": "-2"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Chkobba!"
-                },
-                {
-                  "id": 19,
-                  "value": "4"
-                },
-                {
-                  "id": 30,
-                  "value": "Player 2"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Player 2 cleared the table: Chkobba",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Player 2 and cards(8) = 0 and (cards(7) > 0 or not cards(23, 2) = 0)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-2"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Chkobba!"
+                  },
+                  {
+                    "id": 19,
+                    "value": "4"
+                  },
+                  {
+                    "id": 30,
+                    "value": "Player 2"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "No Chkobba",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "cards(8) > 0 or (cards(7) = 0 and cards(23, 2) = 0)"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "No Chkobba",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(8) > 0 or (cards(7) = 0 and cards(23, 2) = 0)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -528,152 +524,154 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "Cards left in hand: the other player plays",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "not cards(23, 2) = 0"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "2"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Playing"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Cards left in hand: the other player plays",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not cards(23, 2) = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Playing"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "The hands are empty: three more cards each",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "cards(23, 2) = 0 and cards(7) > 0"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "7"
-                },
-                {
-                  "id": 8,
-                  "value": "23,2"
-                },
-                {
-                  "id": 0,
-                  "value": "3"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "23,2"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Rank"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Suit"
-                }
-              ]
-            },
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "2"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Playing"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "The hands are empty: three more cards each",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(23, 2) = 0 and cards(7) > 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "7"
+                  },
+                  {
+                    "id": 8,
+                    "value": "23,2"
+                  },
+                  {
+                    "id": 0,
+                    "value": "3"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "23,2"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Rank"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Suit"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Playing"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "The hands and the deck are empty: the round ends",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "cards(23, 2) = 0 and cards(7) = 0"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Round End"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "The hands and the deck are empty: the round ends",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(23, 2) = 0 and cards(7) = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Round End"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -691,121 +689,122 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "Player 1 captured last",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Last_Capture = Player 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 11,
-              "parameters": [
-                {
-                  "id": 20,
-                  "value": "0.6"
-                }
-              ]
-            },
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "8"
-                },
-                {
-                  "id": 2,
-                  "value": "27"
-                },
-                {
-                  "id": 0,
-                  "value": "0"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Scoring"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Player 1 captured last",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Last_Capture = Player 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 11,
+                "parameters": [
+                  {
+                    "id": 20,
+                    "value": "0.6"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "8"
+                  },
+                  {
+                    "id": 2,
+                    "value": "27"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Scoring"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Player 2 captured last",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Last_Capture = Player 2"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 11,
-              "parameters": [
-                {
-                  "id": 20,
-                  "value": "0.6"
-                }
-              ]
-            },
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "8"
-                },
-                {
-                  "id": 2,
-                  "value": "0"
-                },
-                {
-                  "id": 0,
-                  "value": "0"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Scoring"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Player 2 captured last",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Last_Capture = Player 2"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 11,
+                "parameters": [
+                  {
+                    "id": 20,
+                    "value": "0.6"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "8"
+                  },
+                  {
+                    "id": 2,
+                    "value": "0"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Scoring"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -922,8 +921,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "After scoring",
@@ -939,126 +937,128 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "Player 1 reached the score to play to and is ahead",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "Player 1.Score >= game.Play_To and Player 1.Score > Player 2.Score"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Over"
-                }
-              ]
-            },
-            {
-              "id": 12,
-              "parameters": [
-                {
-                  "id": 18,
-                  "value": "Player 1 wins!"
-                },
-                {
-                  "id": 9,
-                  "value": "{Player 1.Score} to {Player 2.Score} after {game.Round} rounds."
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Player 1 reached the score to play to and is ahead",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "Player 1.Score >= game.Play_To and Player 1.Score > Player 2.Score"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  }
+                ]
+              },
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "Player 1 wins!"
+                  },
+                  {
+                    "id": 9,
+                    "value": "{Player 1.Score} to {Player 2.Score} after {game.Round} rounds."
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Player 2 reached the score to play to and is ahead",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "Player 2.Score >= game.Play_To and Player 2.Score > Player 1.Score"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Over"
-                }
-              ]
-            },
-            {
-              "id": 12,
-              "parameters": [
-                {
-                  "id": 18,
-                  "value": "Player 2 wins!"
-                },
-                {
-                  "id": 9,
-                  "value": "{Player 2.Score} to {Player 1.Score} after {game.Round} rounds."
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Player 2 reached the score to play to and is ahead",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "Player 2.Score >= game.Play_To and Player 2.Score > Player 1.Score"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  }
+                ]
+              },
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "Player 2 wins!"
+                  },
+                  {
+                    "id": 9,
+                    "value": "{Player 2.Score} to {Player 1.Score} after {game.Round} rounds."
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Nobody has won yet: another round",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "(Player 1.Score < game.Play_To and Player 2.Score < game.Play_To) or Player 1.Score = Player 2.Score"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "New Round"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Nobody has won yet: another round",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "(Player 1.Score < game.Play_To and Player 2.Score < game.Play_To) or Player 1.Score = Player 2.Score"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "New Round"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -1155,8 +1155,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     }
   ],
   "width": 7,

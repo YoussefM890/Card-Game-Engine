@@ -85,6 +85,7 @@ public static class VariantMerge
     public static VariantResult Resolve(JsonObject file, string? variantId)
     {
         var game = (JsonObject)file.DeepClone();
+        RuleFormat.Upgrade(game); // v0.52: an older file (and its ways to play) in the one-list shape
         var variants = game["variants"] as JsonArray;
         game.Remove("variants");
         if (string.IsNullOrWhiteSpace(variantId)) return new(game, new(), new());
@@ -99,6 +100,7 @@ public static class VariantMerge
     {
         var warnings = new List<string>();
         game = (JsonObject)game.DeepClone();
+        RuleFormat.Upgrade(game);
         changes = (JsonObject)changes.DeepClone();
 
         // Cells move only when the variant says so ("cells": {} is enough for a new size alone). A width or height
@@ -117,6 +119,7 @@ public static class VariantMerge
         // No cell moved: each is where it was (the builder follows the cells of the game from here on)
         places ??= CellMoves.Apply(game, new Dictionary<int, int>()).Places;
         Merge(game, changes, "", warnings);
+        RuleFormat.Upgrade(game); // v0.52: a part the variant adds in an older shape reads as the game does
         return new(game, new(), warnings) { Places = places };
     }
 
@@ -130,13 +133,23 @@ public static class VariantMerge
     private static void Merge(JsonObject target, JsonObject changes, string path, List<string> warnings)
     {
         var orders = new List<(string Key, JsonArray Ids)>();
+        JsonArray? innerChanges = null;
         foreach (var (key, value) in changes.ToList())
         {
+            // v0.52: a rule's "rules" in a change are its inner rules by id, wherever they sit in its list
+            if (path == "rules" && key == "rules" && value is JsonArray inner)
+            {
+                innerChanges = inner;
+                continue;
+            }
+
             var here = Path(path, key);
             if (key.EndsWith(Order) && Lists.ContainsKey(Path(path, key[..^Order.Length])) && value is JsonArray ids)
                 orders.Add((key[..^Order.Length], ids));
             else if (value == null)
                 target.Remove(key);
+            else if (path == "rules" && key == "actions" && value is JsonArray items && target[key] is JsonArray theirs)
+                target[key] = ItemsWithInnerRules(items, theirs, warnings);
             else if (Lists.TryGetValue(here, out var part) && value is JsonArray parts)
                 MergeList(target, key, parts, here, part, warnings);
             else if (value is JsonObject fields && target[key] is JsonObject existing)
@@ -161,6 +174,94 @@ public static class VariantMerge
                 }
 
             foreach (var other in rest) list.Add(other);
+        }
+
+        if (innerChanges != null) MergeInnerRules(target, innerChanges, warnings);
+    }
+
+    /// <summary>
+    /// v0.52: a rule's list given whole by a variant. An inner rule in it that names only its id (or its id and some
+    /// fields) is the game's inner rule with that id, with those fields merged in: so a variant that changes a rule's
+    /// actions keeps the game's inner rules (their cells moved with the board) without copying them.
+    /// </summary>
+    private static JsonArray ItemsWithInnerRules(JsonArray items, JsonArray theirs, List<string> warnings)
+    {
+        JsonObject? Theirs(JsonNode? id, JsonArray list)
+        {
+            foreach (var item in list.OfType<JsonObject>())
+            {
+                if (item["rule"] is JsonObject inner && SameId(inner, id)) return inner;
+                if (item["rule"] == null && item["actions"] is JsonArray block && Theirs(id, block) is { } found) return found;
+            }
+
+            return null;
+        }
+
+        JsonArray Fill(JsonArray list)
+        {
+            var result = new JsonArray();
+            foreach (var node in list)
+            {
+                var copy = node?.DeepClone();
+                if (copy is JsonObject item && item["rule"] is JsonObject inner && inner["id"] is { } id && Theirs(id, theirs) is { } game)
+                {
+                    var merged = (JsonObject)game.DeepClone();
+                    inner.Remove("id");
+                    Merge(merged, inner, "rules", warnings);
+                    item["rule"] = merged;
+                }
+                else if (copy is JsonObject block && block["rule"] == null && block["actions"] is JsonArray blockItems)
+                    block["actions"] = Fill(blockItems);
+
+                result.Add(copy);
+            }
+
+            return result;
+        }
+
+        return Fill(items);
+    }
+
+    /// <summary>
+    /// v0.52: changes to a rule's inner rules by id: each is found in the rule's list (inside its blocks too) and merged
+    /// field by field, or taken out ("remove"); a new one goes at the end of the list.
+    /// </summary>
+    private static void MergeInnerRules(JsonObject rule, JsonArray changes, List<string> warnings)
+    {
+        if (rule["actions"] is not JsonArray items) rule["actions"] = items = new JsonArray();
+
+        (JsonArray List, JsonObject Item)? Find(JsonArray list, JsonNode? id)
+        {
+            foreach (var item in list.OfType<JsonObject>())
+            {
+                if (item["rule"] is JsonObject inner && SameId(inner, id)) return (list, item);
+                if (item["rule"] == null && item["actions"] is JsonArray block && Find(block, id) is { } found) return found;
+            }
+
+            return null;
+        }
+
+        foreach (var change in changes.OfType<JsonObject>())
+        {
+            var found = Find(items, change["id"]);
+            if (IsTrue(change[Remove]))
+            {
+                if (found is { } gone) gone.List.Remove(gone.Item);
+                continue;
+            }
+
+            if (found is { } at && at.Item["rule"] is JsonObject existing)
+            {
+                var fields = (JsonObject)change.DeepClone();
+                fields.Remove(Was);
+                fields.Remove(After);
+                Merge(existing, fields, "rules", warnings);
+                continue;
+            }
+
+            var added = (JsonObject)change.DeepClone();
+            foreach (var key in new[] { Was, After, Remove }) added.Remove(key);
+            items.Add(new JsonObject { ["rule"] = added });
         }
     }
 
@@ -244,6 +345,8 @@ public static class VariantMerge
         other = (JsonObject)other.DeepClone();
         game.Remove("variants");
         other.Remove("variants");
+        RuleFormat.Upgrade(game);
+        RuleFormat.Upgrade(other);
         EnsureIds(game);
         EnsureIds(other, game);
 
@@ -295,6 +398,8 @@ public static class VariantMerge
             var old = from[key];
             if (old == null)
                 changes[key] = value.DeepClone();
+            else if (path == "rules" && key == "actions" && old is JsonArray oldItems && value is JsonArray items)
+                RuleListDifferences(oldItems, items, changes);
             else if (Lists.ContainsKey(here) && old is JsonArray oldParts && value is JsonArray parts)
             {
                 var (list, order) = ListDifferences(oldParts, parts, here);
@@ -310,6 +415,62 @@ public static class VariantMerge
         }
 
         return changes;
+    }
+
+    /// <summary>
+    /// v0.52: what differs in a rule's list. The list itself is written only when its order or its steps differ, with
+    /// each inner rule the game already has named by its id alone (a new one in full); what changed inside an inner
+    /// rule the game has is written apart, under "rules" by id, as before inner rules sat in the list.
+    /// </summary>
+    private static void RuleListDifferences(JsonArray from, JsonArray to, JsonObject changes)
+    {
+        var old = new List<JsonObject>();
+        void Collect(JsonArray list)
+        {
+            foreach (var item in list.OfType<JsonObject>())
+                if (item["rule"] is JsonObject inner) old.Add(inner);
+                else if (item["actions"] is JsonArray block) Collect(block);
+        }
+
+        Collect(from);
+        JsonObject? Old(JsonNode? id) => id == null ? null : old.FirstOrDefault(r => SameId(r, id));
+
+        var inner = new JsonArray();
+        JsonArray Skeleton(JsonArray list, bool all)
+        {
+            var result = new JsonArray();
+            foreach (var node in list)
+            {
+                var copy = node?.DeepClone();
+                if (copy is JsonObject item && item["rule"] is JsonObject rule && (all || Old(rule["id"]) != null))
+                {
+                    if (!all && Old(rule["id"]) is { } was && Differences(was, rule, "rules") is { Count: > 0 } fields)
+                    {
+                        var change = new JsonObject { ["id"] = rule["id"]?.DeepClone(), [Was] = Print(was, "rules") };
+                        foreach (var (key, value) in fields.ToList())
+                        {
+                            fields.Remove(key);
+                            change[key] = value;
+                        }
+
+                        inner.Add(change);
+                    }
+
+                    item["rule"] = new JsonObject { ["id"] = rule["id"]?.DeepClone() };
+                }
+                else if (copy is JsonObject block && block["rule"] == null && block["actions"] is JsonArray blockItems)
+                    block["actions"] = Skeleton(blockItems, all);
+
+                result.Add(copy);
+            }
+
+            return result;
+        }
+
+        var before = Skeleton(from, true);
+        var after = Skeleton(to, false);
+        if (!Same(before, after)) changes["actions"] = after;
+        if (inner.Count > 0) changes["rules"] = inner;
     }
 
     private static (JsonArray Changes, JsonArray? Order) ListDifferences(JsonArray from, JsonArray to, string path)
@@ -420,10 +581,12 @@ public static class VariantMerge
     /// </summary>
     public static bool EnsureIds(JsonObject game, JsonObject? madeFrom = null)
     {
+        RuleFormat.Upgrade(game);
+        if (madeFrom != null) RuleFormat.Upgrade(madeFrom);
         var changed = false;
 
-        IEnumerable<JsonObject> Rules(JsonNode? list) =>
-            (list as JsonArray ?? new JsonArray()).OfType<JsonObject>().SelectMany(r => new[] { r }.Concat(Rules(r["rules"])));
+        IEnumerable<JsonObject> Rules(IEnumerable<JsonObject> list) => list.SelectMany(r => new[] { r }.Concat(Rules(InnerOf(r))));
+        IEnumerable<JsonObject> Top(JsonNode? list) => (list as JsonArray ?? new JsonArray()).OfType<JsonObject>();
 
         static string? NameOf(JsonObject part) =>
             (part["description"] ?? part["name"])?.ToString() is { Length: > 0 } name ? name : null;
@@ -459,11 +622,11 @@ public static class VariantMerge
         // description (or none) pair up in their order when both games have as many of them: a game written
         // apart (by an AI) repeats "Next player" under every seat's rule, and four rules of that name are not
         // four new rules. What is left is paired by a name that is the only one in the whole game, as before.
-        var taken = Rules(game["rules"]).Select(r => Int(r["id"])).OfType<int>().ToHashSet();
-        void PairSiblings(JsonNode? mine, JsonNode? theirs)
+        var taken = Rules(Top(game["rules"])).Select(r => Int(r["id"])).OfType<int>().ToHashSet();
+        void PairSiblings(IEnumerable<JsonObject> mine, IEnumerable<JsonObject> theirs)
         {
-            var my = (mine as JsonArray ?? new JsonArray()).OfType<JsonObject>().ToList();
-            var their = (theirs as JsonArray ?? new JsonArray()).OfType<JsonObject>().ToList();
+            var my = mine.ToList();
+            var their = theirs.ToList();
             foreach (var group in my.GroupBy(p => NameOf(p) ?? "").Select(g => g.ToList()))
             {
                 var name = NameOf(group[0]) ?? "";
@@ -481,12 +644,12 @@ public static class VariantMerge
             foreach (var part in my)
             {
                 var pair = Int(part["id"]) is { } id ? their.FirstOrDefault(t => Int(t["id"]) == id) : null;
-                if (pair != null) PairSiblings(part["rules"], pair["rules"]);
+                if (pair != null) PairSiblings(InnerOf(part), InnerOf(pair));
             }
         }
-        if (madeFrom != null) PairSiblings(game["rules"], madeFrom["rules"]);
+        if (madeFrom != null) PairSiblings(Top(game["rules"]), Top(madeFrom["rules"]));
 
-        Number(Rules(game["rules"]).ToList(), Rules(madeFrom?["rules"]).ToList());
+        Number(Rules(Top(game["rules"])).ToList(), Rules(Top(madeFrom?["rules"])).ToList());
         foreach (var path in NeedIds)
             Number(At(game, path).OfType<JsonObject>().ToList(), At(madeFrom, path).OfType<JsonObject>().ToList());
 
@@ -520,6 +683,37 @@ public static class VariantMerge
             if (SameId(list[i], id))
                 return i;
         return -1;
+    }
+
+    private static JsonArray WithoutInnerRules(JsonArray items)
+    {
+        var result = new JsonArray();
+        foreach (var item in items)
+        {
+            if (item is JsonObject o && o["rule"] != null) continue;
+            var copy = item?.DeepClone();
+            if (copy is JsonObject block && block["actions"] is JsonArray inner) block["actions"] = WithoutInnerRules(inner);
+            result.Add(copy);
+        }
+
+        return result;
+    }
+
+    /// <summary>v0.52: a rule's inner rules, in order, from its list (inside its blocks too).</summary>
+    private static IEnumerable<JsonObject> InnerOf(JsonObject rule)
+    {
+        IEnumerable<JsonObject> Walk(JsonNode? items)
+        {
+            foreach (var item in (items as JsonArray ?? new JsonArray()).OfType<JsonObject>())
+            {
+                if (item["rule"] is JsonObject inner) yield return inner;
+                else if (item["actions"] is JsonArray block)
+                    foreach (var deeper in Walk(block))
+                        yield return deeper;
+            }
+        }
+
+        return Walk(rule["actions"]);
     }
 
     private static bool SameId(JsonNode? part, JsonNode? id) => part?["id"] is { } own && id != null && own.ToJsonString() == id.ToJsonString();
@@ -567,6 +761,8 @@ public static class VariantMerge
         }
 
         own.Remove("rules");
+        // v0.52: inner rules sit in the rule's list now; they still have prints of their own
+        if (own["actions"] is JsonArray items) own["actions"] = WithoutInnerRules(items);
         if (path == "tables") own.Remove("rows"); // a table's rows have prints of their own, like inner rules
         own.Remove("id");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Canonical(own, true, !asWritten))))[..8].ToLowerInvariant();

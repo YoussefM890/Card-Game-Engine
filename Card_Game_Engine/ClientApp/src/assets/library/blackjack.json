@@ -23,8 +23,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Two cards each, one of the dealer's face down",
@@ -132,8 +131,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Hit",
@@ -171,8 +169,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Over 21: bust",
@@ -215,8 +212,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Stand: the dealer turns the hidden card over",
@@ -275,8 +271,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "The dealer draws to 17",
@@ -292,99 +287,101 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "16 or less: another card",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Dealer_total < 17"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 11,
-              "parameters": []
-            },
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "1"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "3"
-                },
-                {
-                  "id": 9,
-                  "value": "total(c => c.Card_Value, 1) + 10 * (rank(1, Ace) > 0 and total(c => c.Card_Value, 1) <= 11)"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Dealer draws"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "16 or less: another card",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Dealer_total < 17"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 11,
+                "parameters": []
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "3"
+                  },
+                  {
+                    "id": 9,
+                    "value": "total(c => c.Card_Value, 1) + 10 * (rank(1, Ace) > 0 and total(c => c.Card_Value, 1) <= 11)"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Dealer draws"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "17 or more: the dealer stands",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Dealer_total >= 17"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Settle"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "17 or more: the dealer stands",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Dealer_total >= 17"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Settle"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
         }
       ]
     },
@@ -416,8 +413,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Compare the totals",
@@ -437,132 +433,134 @@
         {
           "id": 11,
           "parameters": []
-        }
-      ],
-      "rules": [
-        {
-          "description": "The dealer busts",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Dealer_total > 21"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 12,
-              "parameters": [
-                {
-                  "id": 18,
-                  "value": "You win!"
-                },
-                {
-                  "id": 9,
-                  "value": "The dealer went over with {game.Dealer_total}. Your total: {game.Your_total}."
-                }
-              ]
-            }
-          ],
-          "rules": []
         },
         {
-          "description": "You are closer to 21",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Dealer_total <= 21 and game.Your_total > game.Dealer_total"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 12,
-              "parameters": [
-                {
-                  "id": 18,
-                  "value": "You win!"
-                },
-                {
-                  "id": 9,
-                  "value": "Your {game.Your_total} beats the dealer's {game.Dealer_total}."
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "The dealer busts",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Dealer_total > 21"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "You win!"
+                  },
+                  {
+                    "id": 9,
+                    "value": "The dealer went over with {game.Dealer_total}. Your total: {game.Your_total}."
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "The dealer is closer to 21",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Dealer_total <= 21 and game.Dealer_total > game.Your_total"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 12,
-              "parameters": [
-                {
-                  "id": 18,
-                  "value": "Dealer wins"
-                },
-                {
-                  "id": 9,
-                  "value": "The dealer's {game.Dealer_total} beats your {game.Your_total}."
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "You are closer to 21",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Dealer_total <= 21 and game.Your_total > game.Dealer_total"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "You win!"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Your {game.Your_total} beats the dealer's {game.Dealer_total}."
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Same total",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Dealer_total = game.Your_total"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 12,
-              "parameters": [
-                {
-                  "id": 18,
-                  "value": "Push"
-                },
-                {
-                  "id": 9,
-                  "value": "Both have {game.Your_total}. Nobody wins."
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "The dealer is closer to 21",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Dealer_total <= 21 and game.Dealer_total > game.Your_total"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "Dealer wins"
+                  },
+                  {
+                    "id": 9,
+                    "value": "The dealer's {game.Dealer_total} beats your {game.Your_total}."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Same total",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Dealer_total = game.Your_total"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "Push"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Both have {game.Your_total}. Nobody wins."
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     }

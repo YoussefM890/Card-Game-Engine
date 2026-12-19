@@ -4,20 +4,16 @@ using Action = Card_Game_Engine.Models.Global.Classes.Action;
 namespace Card_Game_Engine.Engine.Running;
 
 /// <summary>
-/// An action waiting to run: the "finish first" group it belongs to (null: checked on its own), the rule that listed
-/// it, and the rules whose actions end with it (their inner rules are checked again then, see
-/// <see cref="TrapDetector"/>). v0.51: what started its rule (<see cref="Happened"/>: the cards that moved, whose variable
+/// An item of a rule's list waiting to run: the "finish first" group it belongs to (null: checked on its own) and the
+/// rule that listed it. v0.51: what started its rule (<see cref="Happened"/>: the cards that moved, whose variable
 /// changed), read by its formulas as moved and changed.
+/// v0.52: the item may be an inner rule or a "for each row" block (<see cref="Action.IsStep"/> false): it is decided
+/// only when it reaches the front of the queue (<see cref="Card_Game_Engine.Services.RuleService"/>), on the game as it
+/// is then, with <see cref="Context"/> (the event its rule fired on) and <see cref="In"/> (the list it is in);
+/// <see cref="AboveRan"/>: an inner rule just above it in that list, which it is "otherwise" to, ran.
 /// </summary>
-public sealed record QueuedAction(Action Action, object? Group, Rule? Rule = null, IReadOnlyList<RuleBatch>? Ends = null,
-    Happened? Happened = null);
-
-/// <summary>
-/// A rule that fired with inner rules: how each inner rule was decided when it fired (before any of its actions
-/// ran), and the variable values then. Never changed after it is made, so copies of a run share it.
-/// </summary>
-public sealed record RuleBatch(Rule Rule, IReadOnlyList<(Rule Inner, bool Ran)> Decisions,
-    Card_Game_Engine.Engine.Variables.VariableStore VariablesThen);
+public sealed record QueuedAction(Action Action, object? Group, Rule? Rule = null, Happened? Happened = null,
+    Card_Game_Engine.Engine.TriggerContext? Context = null, List<Action>? In = null, bool AboveRan = false);
 
 /// <summary>
 /// One event being run (Game Start, a button, a hand move): the actions still waiting, in order. Lives on the room
@@ -56,6 +52,9 @@ public sealed class RunState
 
     /// <summary>Actions run for this event so far (stopped at RuleService.MaxChainedActions).</summary>
     public int Executed { get; set; }
+
+    /// <summary>v0.52: the rules of the last actions run (at most 300), to name a loop when the chain is stopped.</summary>
+    public List<Rule> Recent { get; } = new();
 
     /// <summary>Rules that fired during this event (for the Game Start check in <see cref="TrapDetector"/>).</summary>
     public HashSet<Rule> Fired { get; private init; } = new(ReferenceEqualityComparer.Instance);

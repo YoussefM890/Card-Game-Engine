@@ -20,14 +20,9 @@ public static partial class GameChecker
     {
         var tables = c.File.Tables ?? new();
 
-        void Walk(List<Rule>? rules, string number, string at)
+        foreach (var (rule, path, place) in RuleItems.Placed(c.File.Rules))
         {
-            for (var i = 0; i < (rules?.Count ?? 0); i++)
             {
-                var rule = rules![i];
-                if (rule == null) continue;
-                var path = number.Length == 0 ? $"{i + 1}" : $"{number}.{i + 1}";
-                var place = $"{at}/rules/{i}";
                 var triggers = (rule.Triggers ?? new()).Where(t => t != null).ToList();
                 if (!string.IsNullOrWhiteSpace(rule.Each) && triggers.Count > 0 && triggers.All(t => ValueTriggers.Contains(t.Id)) &&
                     !triggers.Any(t => (t.Parameters ?? new()).Any(p => Regex.IsMatch(p.Value ?? "", @"\brow\b", RegexOptions.IgnoreCase))) &&
@@ -44,10 +39,7 @@ public static partial class GameChecker
                         "leave it if every row should react together.", $"{place}/triggers/0"));
                 }
 
-                Walk(rule.Rules, path, place);
             }
         }
-
-        Walk(c.File.Rules, "", "");
     }
 }

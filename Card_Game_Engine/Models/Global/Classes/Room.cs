@@ -249,28 +249,20 @@ public class Room
     /// </summary>
     public string? RuleNumber(Rule rule) => _ruleNumbers.GetValueOrDefault(rule) ?? RulePath(rule);
 
-    private IEnumerable<(Rule Rule, string Number)> FileNumbers(List<Rule> rules, string prefix)
-    {
-        var number = 0;
-        for (var i = 0; i < rules.Count; i++)
-        {
-            if (i == 0 || string.IsNullOrEmpty(rules[i].Family) || rules[i].Family != rules[i - 1].Family) number++;
-            yield return (rules[i], prefix + number);
-            foreach (var inner in FileNumbers(rules[i].Rules ?? new(), prefix + number + "."))
-                yield return inner;
-        }
-    }
+    private static IEnumerable<(Rule Rule, string Number)> FileNumbers(List<Rule> rules, string prefix) =>
+        RuleItems.Numbered(rules).Select(r => (r.Rule, prefix + r.Number));
 
     /// <summary>Every rule with its path, in order, inner rules after their rule.</summary>
     public IEnumerable<(Rule Rule, string Path)> AllRules()
     {
-        IEnumerable<(Rule, string)> Walk(List<Rule> rules, string prefix)
+        IEnumerable<(Rule, string)> Walk(IEnumerable<Rule> rules, string prefix)
         {
-            for (var i = 0; i < rules.Count; i++)
+            var i = 0;
+            foreach (var rule in rules)
             {
-                var path = prefix + (i + 1);
-                yield return (rules[i], path);
-                foreach (var inner in Walk(rules[i].Rules ?? new(), path + "."))
+                var path = prefix + ++i;
+                yield return (rule, path);
+                foreach (var inner in Walk(rule.InnerRules, path + "."))
                     yield return inner;
             }
         }

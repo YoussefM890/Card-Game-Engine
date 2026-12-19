@@ -36,17 +36,17 @@ const NEW_TABLE = '\u0001new-table';
           }
         </p>
       }
-    } @else if (names.length || current) {
+    } @else if (names.length || current || bare()) {
       <label [class.on]="!!current" [class.quiet]="quiet() && !current" class="each-row" [appGoToName]="tableThing"
              matTooltip="Repeat this for every row of a table. Written once, it works as if you had written it once per row (once per seat), each time with that row's hand, spot and so on.">
         <mat-icon>table_rows</mat-icon>
         <select (change)="choose($any($event.target))" aria-label="For each row of a table">
           <option [selected]="!current" value="">{{ once() }}</option>
           @for (name of names; track name) {
-            <option [selected]="same(name)" [value]="name">For each row of {{ name }}{{ count(name) ? ' (' + count(name) + ' times)' : '' }}</option>
+            <option [selected]="same(name)" [value]="name">{{ bare() ? '' : 'For each row of ' }}{{ name }}{{ count(name) ? ' (' + count(name) + (bare() ? ' rows)' : ' times)') : '' }}</option>
           }
           @if (current && !known) {
-            <option [value]="current" selected>For each row of {{ current }} (no such table)</option>
+            <option [value]="current" selected>{{ bare() ? '' : 'For each row of ' }}{{ current }} (no such table)</option>
           }
           <option [value]="newTable">+ New table…</option>
         </select>
@@ -207,6 +207,11 @@ export class EachRowComponent {
 
   /** Instead of the choice, say in words what the chosen table makes of this part (nothing while none is chosen). */
   readonly note = input(false);
+  /**
+   * v0.52, a "for each row" block's head, which says "For each row of" itself: the choice lists the tables by name
+   * only, and shows even while the game has no table (it offers + New table…).
+   */
+  readonly bare = input(false);
 
   private get tables(): any[] {
     const tables = this.signalr.createGameForm?.get('tables')?.value;

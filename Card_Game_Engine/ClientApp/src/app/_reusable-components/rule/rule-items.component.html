@@ -1,0 +1,113 @@
+<div #list="cdkDropList"
+     (cdkDropListDropped)="drop($event)"
+     [cdkDropListConnectedTo]="connected"
+     [cdkDropListData]="items()"
+     [cdkDropListEnterPredicate]="canEnter"
+     cdkDropList
+     class="items-list">
+  @for (ctrl of items().controls; let j = $index; track ctrl) {
+    @switch (kindOf(ctrl)) {
+      @case ('step') {
+        <div [cdkDragData]="ctrl" cdkDrag class="item step" [attr.data-focus]="at(j) || null">
+          <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to move">
+            <mat-icon>drag_indicator</mat-icon>
+          </div>
+          <app-action [actionForm]="group(ctrl)" class="item-main"></app-action>
+          <div class="item-buttons">
+            <button (click)="duplicate(j)" aria-label="Duplicate" class="mini-btn" matTooltip="Duplicate" type="button">
+              <mat-icon>content_copy</mat-icon>
+            </button>
+            <button (click)="remove(j)" aria-label="Remove" class="mini-btn remove" matTooltip="Remove" type="button">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+          <div *cdkDragPlaceholder class="drag-placeholder"></div>
+        </div>
+      }
+      @case ('rule') {
+        <div [cdkDragData]="ctrl" cdkDrag class="item inner-rule" [class.otherwise]="!!ctrl.get('rule.otherwise')?.value">
+          <div aria-label="Drag to move" cdkDragHandle class="drag-handle" matTooltip="Drag to move">
+            <mat-icon>drag_indicator</mat-icon>
+          </div>
+          <app-rule [canOtherwise]="kindAt(j - 1) === 'rule'" [inner]="true" [place]="at(j) ? at(j) + '/rule' : ''"
+                    [ruleForm]="group(ctrl.get('rule'))" class="item-main"></app-rule>
+          <ng-container *ngTemplateOutlet="buttons; context: {j: j, what: 'inner rule'}"></ng-container>
+          <div *cdkDragPlaceholder class="drag-placeholder"></div>
+        </div>
+      }
+      @case ('block') {
+        <div [attr.data-focus]="at(j) || null" [attr.data-row-name]="rowNameMark(rowNameOf(ctrl))" [attr.data-row-table]="rowTableMark(eachOf(ctrl))" [cdkDragData]="ctrl"
+             [class.short]="isShort(ctrl)" cdkDrag class="item block">
+          <div class="block-head">
+            <div aria-label="Drag to move" cdkDragHandle class="drag-handle" matTooltip="Drag to move">
+              <mat-icon>drag_indicator</mat-icon>
+            </div>
+            <span class="kw">For each row of</span>
+            <app-each-row (valueChange)="setEach(ctrl, $event)" [bare]="true" [value]="eachOf(ctrl)" once="Pick a table"></app-each-row>
+            @if (!isShort(ctrl)) {
+              <app-row-name (valueChange)="setRowName(ctrl, $event)" [value]="rowNameOf(ctrl)"></app-row-name>
+              <span class="kw">where</span>
+              <mat-form-field appearance="outline" class="compact-field where">
+                <input [formControl]="control(ctrl.get('where'))" aria-label="Only the rows where (a condition; empty: every row)"
+                       appFormulaInk inkTakes="condition" matInput placeholder="every row">
+              </mat-form-field>
+            } @else {
+              <button (click)="openBlock(ctrl)" aria-label="Add a condition or more inside the block" class="mini-btn open-btn"
+                      matTooltip="Open: add a where, or more inside the block" type="button">
+                <mat-icon>unfold_more</mat-icon>
+              </button>
+            }
+          </div>
+          <app-rule-items [inBlock]="!isShort(ctrl)" [items]="$any(ctrl.get('actions'))" [place]="at(j)" class="block-list"></app-rule-items>
+          <ng-container *ngTemplateOutlet="buttons; context: {j: j, what: 'block'}"></ng-container>
+          <div *cdkDragPlaceholder class="drag-placeholder"></div>
+        </div>
+      }
+    }
+    <!-- after a block or an inner rule, the end of the list would be inside it: a place to add one right here -->
+    @if (kindOf(ctrl) !== 'step' && j < items().length - 1) {
+      <ng-container *ngTemplateOutlet="addLine; context: {at: j + 1, label: '+ add here'}"></ng-container>
+    }
+  }
+  @if (items().length === 0) {
+    <div class="empty-step">{{ inBlock() ? 'Nothing inside yet' : 'Nothing happens yet' }}</div>
+  }
+</div>
+@if (inBlock()) {
+  <ng-container *ngTemplateOutlet="addLine; context: {at: items().length, label: '+ add inside the block'}"></ng-container>
+}
+
+<!-- Duplicate and remove; on a phone they sit in a ⋯ menu -->
+<ng-template #buttons let-j="j" let-what="what">
+  <div class="item-buttons wide">
+    <button (click)="duplicate(j)" [attr.aria-label]="'Duplicate ' + what" [matTooltip]="'Duplicate ' + what" class="mini-btn" type="button">
+      <mat-icon>content_copy</mat-icon>
+    </button>
+    <button (click)="remove(j)" [attr.aria-label]="'Remove ' + what" [matTooltip]="'Remove ' + what" class="mini-btn remove" type="button">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+  <div class="item-buttons narrow">
+    <button [attr.aria-label]="'More for this ' + what" [matMenuTriggerFor]="more" class="mini-btn" type="button">
+      <mat-icon>more_horiz</mat-icon>
+    </button>
+    <mat-menu #more="matMenu">
+      <button (click)="duplicate(j)" mat-menu-item type="button"><mat-icon>content_copy</mat-icon>Duplicate</button>
+      <button (click)="remove(j)" mat-menu-item type="button"><mat-icon>close</mat-icon>Remove</button>
+    </mat-menu>
+  </div>
+</ng-template>
+
+<!-- A dashed line; clicked, it offers what to add there -->
+<ng-template #addLine let-at="at" let-label="label">
+  @if (addingAt === at) {
+    <div class="add-here open" role="group" aria-label="Add here">
+      <button (click)="add('step', at)" class="add-chip cat-action" type="button"><mat-icon>add</mat-icon>Do</button>
+      <button (click)="add('rule', at)" class="add-chip cat-condition" type="button"><mat-icon>add</mat-icon>If</button>
+      <button (click)="add('block', at)" class="add-chip cat-block" type="button"><mat-icon>add</mat-icon>For each row</button>
+      <button (click)="addingAt = null" aria-label="Close" class="mini-btn" type="button"><mat-icon>close</mat-icon></button>
+    </div>
+  } @else {
+    <button (click)="addingAt = at" class="add-here" type="button">{{ label }}</button>
+  }
+</ng-template>

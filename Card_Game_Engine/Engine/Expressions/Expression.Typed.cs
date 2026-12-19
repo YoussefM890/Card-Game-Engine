@@ -285,7 +285,7 @@ public static partial class Expression
         public override ExprValue Evaluate(ExpressionContext context) => throw new ExpressionException(Misplaced);
 
         public string Misplaced => $"\"{Item} => ...\" names each item of a list: it goes inside a list's where(), any(), all(), " +
-                                   "count(), sum(), max(), min(), map(), sort() or distinct(), or first in total() and adds().";
+                                   "count(), sum(), max(), min(), map(), sort(), distinct() or find(), or first in total() and adds().";
 
         public override FormulaType Infer(TypeEnv env) => env.Misplaced(this);
     }
@@ -296,7 +296,7 @@ public static partial class Expression
     /// </summary>
     private sealed class Member : Node
     {
-        public const string ListHas = "count, first, last, at(n), has(x), where(x => ...), any(x => ...), all(x => ...), " +
+        public const string ListHas = "count, first, last, at(n), has(x), where(x => ...), find(x => ...), any(x => ...), all(x => ...), " +
                                       "count(x => ...), map(x => ...), sum, max, min, sort, reverse, distinct, take(n), skip(n), " +
                                       "plus(x), without(x), flat, cards";
 
@@ -366,7 +366,8 @@ public static partial class Expression
         private Lambda Each() =>
             _args.Count == 1 && _args[0] is Lambda each
                 ? each
-                : throw new ExpressionException($".{_name}() names each item and says what to work out for it, e.g. .{_name}(c => c.rank{(_key is "where" or "any" or "all" or "count" ? " > 5" : "")}).");
+                : throw new ExpressionException($".{_name}() names each item and says what to work out for it, e.g. .{_name}(c => c.rank{(_key is "where" or "find" or "any" or "all" or "count" ? " > 5" : "")})" +
+                                                (_key is "where" or "find" ? $", or names the values it must have, e.g. .{_name}(Player = me)." : "."));
 
         private ExprValue One(ExpressionContext context) =>
             _args.Count == 1 && _args[0] is not Lambda
@@ -409,6 +410,16 @@ public static partial class Expression
                 {
                     var each = Each();
                     return Listed(items.Where(i => each.For(i, context).AsBool()).ToList());
+                }
+                case "find":
+                {
+                    // v0.52: one item or nothing; more than one is a mistake of the game, never one picked silently
+                    var each = Each();
+                    var found = items.Where(i => each.For(i, context).AsBool()).Take(3).ToList();
+                    if (found.Count > 1)
+                        throw new ExpressionException($".{_name}() expects one, and more than one {(type.Kind == FormulaKind.Row ? "row" : "item")} matches " +
+                                                      $"(of {items.Count}): use where() for all of them, or name another value so only one matches.");
+                    return found.Count == 1 ? found[0] : ExprValue.Nothing(type);
                 }
                 case "any":
                 {

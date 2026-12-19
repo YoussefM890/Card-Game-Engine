@@ -68,29 +68,18 @@ public static partial class GameChecker
     /// </summary>
     private static void CheckNothingChosen(Context c, List<GameCheck> checks)
     {
-        void Walk(List<Rule>? rules, string number, string at)
+        foreach (var (rule, path, place) in RuleItems.Placed(c.File.Rules))
         {
-            for (var i = 0; i < (rules?.Count ?? 0); i++)
-            {
-                var rule = rules![i];
-                if (rule == null) continue;
-                var path = number.Length == 0 ? $"{i + 1}" : $"{number}.{i + 1}";
-                var place = $"{at}/rules/{i}";
-                var name = string.IsNullOrWhiteSpace(rule.Description) ? $"Rule {path}" : $"Rule {path} ({rule.Description})";
-                var triggers = rule.Triggers ?? new();
-                for (var t = 0; t < triggers.Count; t++)
-                    if (triggers[t]?.Id == NothingChosen.Id)
-                        checks.Add(new(CheckSeverityEnum.Warning,
-                            $"{name}, \"when\" {t + 1} has nothing chosen: pick when the rule runs or remove it.", $"{place}/triggers/{t}"));
-                var actions = rule.Actions ?? new();
-                for (var a = 0; a < actions.Count; a++)
-                    if (actions[a]?.Id == NothingChosen.Id)
-                        checks.Add(new(CheckSeverityEnum.Warning,
-                            $"{name}, step {a + 1} has nothing chosen: pick what it does or remove it.", $"{place}/actions/{a}"));
-                Walk(rule.Rules, path, place);
-            }
+            var name = string.IsNullOrWhiteSpace(rule.Description) ? $"Rule {path}" : $"Rule {path} ({rule.Description})";
+            var triggers = rule.Triggers ?? new();
+            for (var t = 0; t < triggers.Count; t++)
+                if (triggers[t]?.Id == NothingChosen.Id)
+                    checks.Add(new(CheckSeverityEnum.Warning,
+                        $"{name}, \"when\" {t + 1} has nothing chosen: pick when the rule runs or remove it.", $"{place}/triggers/{t}"));
+            foreach (var (step, number, at) in RuleItems.PlacedSteps(rule.Actions, place))
+                if (step.Id == NothingChosen.Id)
+                    checks.Add(new(CheckSeverityEnum.Warning,
+                        $"{name}, step {number} has nothing chosen: pick what it does or remove it.", at));
         }
-
-        Walk(c.File.Rules, "", "");
     }
 }

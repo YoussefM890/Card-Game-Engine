@@ -70,8 +70,9 @@ public class VariantMergeTests
 
         var rules = game["rules"]!.AsArray();
         Assert.Equal(new[] { "Shuffle", "Deal", "Win" }, rules.Select(r => r!["description"]!.ToString()));
-        Assert.Single(rules[1]!["actions"]!.AsArray()); // the Deal rule keeps its actions
-        Assert.Equal(new[] { "Third seat" }, rules[1]!["rules"]!.AsArray().Select(r => r!["description"]!.ToString()));
+        var deal = rules[1]!["actions"]!.AsArray(); // v0.52: one list, its inner rules in it
+        Assert.Single(deal, item => item!["rule"] == null); // the Deal rule keeps its actions
+        Assert.Equal(new[] { "Third seat" }, deal.Where(item => item!["rule"] != null).Select(item => item!["rule"]!["description"]!.ToString()));
         Assert.Null(rules[0]!["after"]);
     }
 
@@ -290,7 +291,7 @@ public class VariantMergeTests
         Assert.False(VariantMerge.EnsureIds(game));
 
         Assert.Equal(8, (int)game["rules"]![0]!["id"]!);
-        Assert.Equal(9, (int)game["rules"]![0]!["rules"]![0]!["id"]!);
+        Assert.Equal(9, (int)game["rules"]![0]!["actions"]![0]!["rule"]!["id"]!); // v0.52: in the rule's list
         Assert.Equal(1, (int)game["permissions"]!["entries"]![0]!["id"]!);
         Assert.Equal(2, (int)game["tests"]![1]!["id"]!);
     }
@@ -442,7 +443,14 @@ public class VariantMergeTests
     private static void Renumber(JsonObject rule, int id)
     {
         rule["id"] = id;
-        var inner = rule["rules"] as JsonArray ?? new JsonArray();
-        for (var i = 0; i < inner.Count; i++) Renumber((JsonObject)inner[i]!, id * 10 + i);
+        var i = 0;
+        void Walk(JsonArray? items) // v0.52: the inner rules in the rule's list, inside its blocks too
+        {
+            foreach (var item in (items ?? new JsonArray()).OfType<JsonObject>())
+                if (item["rule"] is JsonObject inner) Renumber(inner, id * 10 + i++);
+                else Walk(item["actions"] as JsonArray);
+        }
+
+        Walk(rule["actions"] as JsonArray);
     }
 }

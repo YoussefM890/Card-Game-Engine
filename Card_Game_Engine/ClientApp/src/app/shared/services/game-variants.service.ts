@@ -2,6 +2,7 @@ import {Injectable, inject, signal} from '@angular/core';
 import {FormArray, FormBuilder, FormControl, FormGroup} from '@angular/forms';
 import {applyGameToForm, gameLoaded, parseGameJson, withoutEmptySteps} from '../../create-game/import-rules/game-json';
 import {ConfigService} from './config.service';
+import {everyRule} from '../../_reusable-components/rule/namespace/rule-items';
 
 /** One other way to play a game: its changes hold only what differs from the game (the server works them out). */
 export interface GameVariant {
@@ -445,15 +446,20 @@ export class GameVariantsService {
    */
   private stampIds(form: FormGroup) {
     const groups: FormGroup[] = [];
-    const collect = (rules: FormArray) => rules.controls.forEach(rule => {
-      groups.push(rule as FormGroup);
-      collect(rule.get('rules') as FormArray);
+    // v0.52: inner rules sit in a rule's list ({rule: ...}), inside its blocks too
+    const items = (list: FormArray | null) => list?.controls.forEach(item => {
+      if (item.get('rule')) rule(item.get('rule') as FormGroup);
+      else if (item.get('actions')) items(item.get('actions') as FormArray);
     });
-    collect(form.get('rules') as FormArray);
+    const rule = (group: FormGroup) => {
+      groups.push(group);
+      items(group.get('actions') as FormArray);
+    };
+    (form.get('rules') as FormArray).controls.forEach(r => rule(r as FormGroup));
     // Numbers the game itself or any variant uses are never given again: a variant's own rule 6 and a new
     // rule 6 of the game would be taken for the same rule
     const baseRules: any[] = [];
-    const walk = (rules: any[]) => (rules ?? []).forEach(rule => { baseRules.push(rule); walk(rule?.rules); });
+    const walk = (rules: any[]) => baseRules.push(...everyRule(rules));
     walk(this.base?.rules);
     const changes: any[] = this.list(form).map(v => v.changes ?? {});
     changes.forEach(c => walk(c.rules));

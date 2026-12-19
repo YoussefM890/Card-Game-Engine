@@ -87,6 +87,16 @@ public class NameCompletionTests
     }
 
     [Fact]
+    public void Find_and_where_offer_the_columns_where_a_value_is_named()
+    {
+        Assert.Contains("Hand", At("tables.Seats.find("));
+        Assert.Contains("Hand", At("tables.Seats.find(Ha"));
+        Assert.Contains("Hand", At("tables.Seats.where(Hand = 3, "));
+        Assert.DoesNotContain("count", At("tables.Seats.find("));
+        Assert.Empty(At("tables.Seats.find(Hand = "));
+    }
+
+    [Fact]
     public void A_new_word_offers_the_games_words_functions_players_and_choices()
     {
         Assert.Contains("game", At("ga"));

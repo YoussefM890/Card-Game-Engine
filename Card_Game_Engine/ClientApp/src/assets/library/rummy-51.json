@@ -91,8 +91,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Deal: shuffle, 14 cards to each player still in, one more to the starter, who begins by discarding",
@@ -359,8 +358,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "The stock is empty: the discard pile (but its top card) is shuffled into it",
@@ -411,8 +409,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Draw from the stock",
@@ -463,8 +460,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Take the discard pile's card",
@@ -514,52 +510,51 @@
               "value": "Play"
             }
           ]
-        }
-      ],
-      "rules": [
+        },
         {
-          "description": "Not opened yet: must open (or go out) this turn",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "not game.Turn.Opened"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "9"
-                },
-                {
-                  "id": 9,
-                  "value": "Yes"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "29"
-                },
-                {
-                  "id": 9,
-                  "value": "game.Drawn"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Not opened yet: must open (or go out) this turn",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not game.Turn.Opened"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "9"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "29"
+                  },
+                  {
+                    "id": 9,
+                    "value": "game.Drawn"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -655,8 +650,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "This turn's melds reach the points to open",
@@ -725,8 +719,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Add a card to a meld",
@@ -777,8 +770,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Take a joker back",
@@ -842,8 +834,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Give back",
@@ -932,78 +923,77 @@
               "value": "1"
             }
           ]
-        }
-      ],
-      "rules": [
+        },
         {
-          "description": "The pile's card goes back: draw from the stock",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Took_Discard"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "game.From_Pile"
-                },
-                {
-                  "id": 2,
-                  "value": "28"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "9"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "10"
-                },
-                {
-                  "id": 9,
-                  "value": "Yes"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Draw"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "The pile's card goes back: draw from the stock",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Took_Discard"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.From_Pile"
+                  },
+                  {
+                    "id": 2,
+                    "value": "28"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "9"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Draw"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -1042,104 +1032,104 @@
               "value": "Discarded"
             }
           ]
-        }
-      ],
-      "rules": [
-        {
-          "description": "Took the pile's card and didn't open: 50 points (Penalty)",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Mistakes = Penalty and not game.Turn.Opened and game.Turn_Points = 0 and game.Took_Discard"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "5"
-                },
-                {
-                  "id": 9,
-                  "value": "50"
-                },
-                {
-                  "id": 10,
-                  "value": "me"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "{game.Turn} took the pile's card and didn't open: +50"
-                },
-                {
-                  "id": 19,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
         },
         {
-          "description": "Discarded a plus, a card that fits a meld on the table: 50 points (Penalty)",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Mistakes = Penalty and cards(game.Turn.Hand) > 1 and isPlus(game.Thrown.first)"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "5"
-                },
-                {
-                  "id": 9,
-                  "value": "50"
-                },
-                {
-                  "id": 10,
-                  "value": "me"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "{game.Turn} discarded a card that fits a meld: +50"
-                },
-                {
-                  "id": 19,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Took the pile's card and didn't open: 50 points (Penalty)",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Mistakes = Penalty and not game.Turn.Opened and game.Turn_Points = 0 and game.Took_Discard"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "50"
+                  },
+                  {
+                    "id": 10,
+                    "value": "me"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Turn} took the pile's card and didn't open: +50"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Discarded a plus, a card that fits a meld on the table: 50 points (Penalty)",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Mistakes = Penalty and cards(game.Turn.Hand) > 0 and isPlus(game.Thrown.first)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "50"
+                  },
+                  {
+                    "id": 10,
+                    "value": "me"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Turn} discarded a card that fits a meld: +50"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -1157,82 +1147,83 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "Only a joker is left: it may go on a meld to win",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn.Opened and cards(game.Turn.Hand) = 1 and rank(game.Turn.Hand, Joker) = 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Last Joker"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "{game.Turn} may put the joker on a meld to win"
-                },
-                {
-                  "id": 19,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Only a joker is left: it may go on a meld to win",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn.Opened and cards(game.Turn.Hand) = 1 and rank(game.Turn.Hand, Joker) = 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Last Joker"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Turn} may put the joker on a meld to win"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Else the turn ends",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "not (game.Turn.Opened and cards(game.Turn.Hand) = 1 and rank(game.Turn.Hand, Joker) = 1)"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Turn End"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Else the turn ends",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not (game.Turn.Opened and cards(game.Turn.Hand) = 1 and rank(game.Turn.Hand, Joker) = 1)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Turn End"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -1264,8 +1255,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "The last joker fits no meld: the turn ends",
@@ -1290,8 +1280,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "A turn ends",
@@ -1307,283 +1296,286 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "An opening this turn: the next one needs more",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Opening"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "31"
-                },
-                {
-                  "id": 9,
-                  "value": "max(game.Target, game.Turn_Points + 1)"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "The next opening needs {game.Target} points"
-                },
-                {
-                  "id": 19,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "An opening this turn: the next one needs more",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Opening"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "31"
+                  },
+                  {
+                    "id": 9,
+                    "value": "max(game.Target, game.Turn_Points + 1)"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "The next opening needs {game.Target} points"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "No card left: the round is won",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "cards(game.Turn.Hand) = 0"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "15"
-                },
-                {
-                  "id": 9,
-                  "value": "game.Turn"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Round Won"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "No card left: the round is won",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(game.Turn.Hand) = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "15"
+                  },
+                  {
+                    "id": 9,
+                    "value": "game.Turn"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Round Won"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Laid down less than the points to open: the round ends (Penalty)",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "cards(game.Turn.Hand) > 0 and game.Mistakes = Penalty and not game.Turn.Opened and game.Turn_Points > 0"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "15"
-                },
-                {
-                  "id": 9,
-                  "value": "game.Turn"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Failed"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Laid down less than the points to open: the round ends (Penalty)",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(game.Turn.Hand) > 0 and game.Mistakes = Penalty and not game.Turn.Opened and game.Turn_Points > 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "15"
+                  },
+                  {
+                    "id": 9,
+                    "value": "game.Turn"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Failed"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "The next player draws",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "cards(game.Turn.Hand) > 0 and not (game.Mistakes = Penalty and not game.Turn.Opened and game.Turn_Points > 0)"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "12"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "8"
-                },
-                {
-                  "id": 9,
-                  "value": "0"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "9"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "10"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "11"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "28"
-                },
-                {
-                  "id": 9,
-                  "value": ""
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "32"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "33"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                }
-              ]
-            },
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "2"
-                },
-                {
-                  "id": 14,
-                  "value": "4"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Draw"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "The next player draws",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(game.Turn.Hand) > 0 and not (game.Mistakes = Penalty and not game.Turn.Opened and game.Turn_Points > 0)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "12"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "8"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "9"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "11"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "28"
+                  },
+                  {
+                    "id": 9,
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "32"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "33"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "2"
+                  },
+                  {
+                    "id": 14,
+                    "value": "4"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Draw"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -1768,8 +1760,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Laid down under the points to open (Penalty): 100 for that player, nothing for the others",
@@ -1832,216 +1823,218 @@
               "value": "Scored"
             }
           ]
-        }
-      ],
-      "rules": [
-        {
-          "description": "It was South",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Round_Winner = South"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "21"
-                },
-                {
-                  "id": 9,
-                  "value": "100"
-                },
-                {
-                  "id": 10,
-                  "value": "-1"
-                }
-              ]
-            },
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "5"
-                },
-                {
-                  "id": 9,
-                  "value": "100"
-                },
-                {
-                  "id": 10,
-                  "value": "-1"
-                }
-              ]
-            }
-          ],
-          "rules": []
         },
         {
-          "description": "It was East",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Round_Winner = East"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "21"
-                },
-                {
-                  "id": 9,
-                  "value": "100"
-                },
-                {
-                  "id": 10,
-                  "value": "-2"
-                }
-              ]
-            },
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "5"
-                },
-                {
-                  "id": 9,
-                  "value": "100"
-                },
-                {
-                  "id": 10,
-                  "value": "-2"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "It was South",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Round_Winner = South"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "21"
+                  },
+                  {
+                    "id": 9,
+                    "value": "100"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-1"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "100"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-1"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "It was North",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Round_Winner = North"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "21"
-                },
-                {
-                  "id": 9,
-                  "value": "100"
-                },
-                {
-                  "id": 10,
-                  "value": "-3"
-                }
-              ]
-            },
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "5"
-                },
-                {
-                  "id": 9,
-                  "value": "100"
-                },
-                {
-                  "id": 10,
-                  "value": "-3"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "It was East",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Round_Winner = East"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "21"
+                  },
+                  {
+                    "id": 9,
+                    "value": "100"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-2"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "100"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-2"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "It was West",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Round_Winner = West"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "21"
-                },
-                {
-                  "id": 9,
-                  "value": "100"
-                },
-                {
-                  "id": 10,
-                  "value": "-4"
-                }
-              ]
-            },
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "5"
-                },
-                {
-                  "id": 9,
-                  "value": "100"
-                },
-                {
-                  "id": 10,
-                  "value": "-4"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "It was North",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Round_Winner = North"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "21"
+                  },
+                  {
+                    "id": 9,
+                    "value": "100"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-3"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "100"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-3"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "It was West",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Round_Winner = West"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "21"
+                  },
+                  {
+                    "id": 9,
+                    "value": "100"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-4"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "100"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-4"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -2094,320 +2087,322 @@
               "value": "Next"
             }
           ]
-        }
-      ],
-      "rules": [
-        {
-          "description": "South reaches the losing score and is out",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "not South.Out and South.Score >= game.Lose_At"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "Yes"
-                },
-                {
-                  "id": 10,
-                  "value": "-1"
-                }
-              ]
-            },
-            {
-              "id": 9,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "4"
-                },
-                {
-                  "id": 15,
-                  "value": "1"
-                },
-                {
-                  "id": 16,
-                  "value": "South"
-                }
-              ]
-            },
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "13"
-                },
-                {
-                  "id": 9,
-                  "value": "-1"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "South reaches {game.Lose_At} and is out"
-                },
-                {
-                  "id": 19,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
         },
         {
-          "description": "East reaches the losing score and is out",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "not East.Out and East.Score >= game.Lose_At"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "Yes"
-                },
-                {
-                  "id": 10,
-                  "value": "-2"
-                }
-              ]
-            },
-            {
-              "id": 9,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "4"
-                },
-                {
-                  "id": 15,
-                  "value": "1"
-                },
-                {
-                  "id": 16,
-                  "value": "East"
-                }
-              ]
-            },
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "13"
-                },
-                {
-                  "id": 9,
-                  "value": "-1"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "East reaches {game.Lose_At} and is out"
-                },
-                {
-                  "id": 19,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "South reaches the losing score and is out",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not South.Out and South.Score >= game.Lose_At"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-1"
+                  }
+                ]
+              },
+              {
+                "id": 9,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "4"
+                  },
+                  {
+                    "id": 15,
+                    "value": "1"
+                  },
+                  {
+                    "id": 16,
+                    "value": "South"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "13"
+                  },
+                  {
+                    "id": 9,
+                    "value": "-1"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "South reaches {game.Lose_At} and is out"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "North reaches the losing score and is out",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "not North.Out and North.Score >= game.Lose_At"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "Yes"
-                },
-                {
-                  "id": 10,
-                  "value": "-3"
-                }
-              ]
-            },
-            {
-              "id": 9,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "4"
-                },
-                {
-                  "id": 15,
-                  "value": "1"
-                },
-                {
-                  "id": 16,
-                  "value": "North"
-                }
-              ]
-            },
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "13"
-                },
-                {
-                  "id": 9,
-                  "value": "-1"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "North reaches {game.Lose_At} and is out"
-                },
-                {
-                  "id": 19,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "East reaches the losing score and is out",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not East.Out and East.Score >= game.Lose_At"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-2"
+                  }
+                ]
+              },
+              {
+                "id": 9,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "4"
+                  },
+                  {
+                    "id": 15,
+                    "value": "1"
+                  },
+                  {
+                    "id": 16,
+                    "value": "East"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "13"
+                  },
+                  {
+                    "id": 9,
+                    "value": "-1"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "East reaches {game.Lose_At} and is out"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "West reaches the losing score and is out",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "not West.Out and West.Score >= game.Lose_At"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "Yes"
-                },
-                {
-                  "id": 10,
-                  "value": "-4"
-                }
-              ]
-            },
-            {
-              "id": 9,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "4"
-                },
-                {
-                  "id": 15,
-                  "value": "1"
-                },
-                {
-                  "id": 16,
-                  "value": "West"
-                }
-              ]
-            },
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "13"
-                },
-                {
-                  "id": 9,
-                  "value": "-1"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "West reaches {game.Lose_At} and is out"
-                },
-                {
-                  "id": 19,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "North reaches the losing score and is out",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not North.Out and North.Score >= game.Lose_At"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-3"
+                  }
+                ]
+              },
+              {
+                "id": 9,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "4"
+                  },
+                  {
+                    "id": 15,
+                    "value": "1"
+                  },
+                  {
+                    "id": 16,
+                    "value": "North"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "13"
+                  },
+                  {
+                    "id": 9,
+                    "value": "-1"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "North reaches {game.Lose_At} and is out"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "West reaches the losing score and is out",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not West.Out and West.Score >= game.Lose_At"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-4"
+                  }
+                ]
+              },
+              {
+                "id": 9,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "4"
+                  },
+                  {
+                    "id": 15,
+                    "value": "1"
+                  },
+                  {
+                    "id": 16,
+                    "value": "West"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "13"
+                  },
+                  {
+                    "id": 9,
+                    "value": "-1"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "West reaches {game.Lose_At} and is out"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -2425,160 +2420,162 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "The starter is out: the next player starts",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Starter.Out"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "3"
-                },
-                {
-                  "id": 14,
-                  "value": "4"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "The starter is out: the next player starts",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Starter.Out"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "3"
+                  },
+                  {
+                    "id": 14,
+                    "value": "4"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Two players are out: the two left win",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Players_In <= 2"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Over"
-                }
-              ]
-            },
-            {
-              "id": 12,
-              "parameters": [
-                {
-                  "id": 18,
-                  "value": "Game over"
-                },
-                {
-                  "id": 9,
-                  "value": "The players under {game.Lose_At} win. South {South.Score}, East {East.Score}, North {North.Score}, West {West.Score}"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Two players are out: the two left win",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Players_In <= 2"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  }
+                ]
+              },
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "Game over"
+                  },
+                  {
+                    "id": 9,
+                    "value": "The players under {game.Lose_At} win. South {South.Score}, East {East.Score}, North {North.Score}, West {West.Score}"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Another round: every card back to the stock",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Players_In > 2"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 7,
-                  "value": "57,15,1,8,49,51,53,43,21,22,37,38,9,11,13,19,17,18,33,34,28"
-                },
-                {
-                  "id": 2,
-                  "value": "27"
-                },
-                {
-                  "id": 0,
-                  "value": "0"
-                },
-                {
-                  "id": 4,
-                  "value": "3"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "6"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-1,-2,-3,-4"
-                }
-              ]
-            },
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "14"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Dealing"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Another round: every card back to the stock",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Players_In > 2"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 7,
+                    "value": "57,15,1,8,49,51,53,43,21,22,37,38,9,11,13,19,17,18,33,34,28"
+                  },
+                  {
+                    "id": 2,
+                    "value": "27"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  },
+                  {
+                    "id": 4,
+                    "value": "3"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-1,-2,-3,-4"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "14"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Dealing"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     }

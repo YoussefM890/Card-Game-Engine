@@ -128,13 +128,13 @@ public static class EngineModules
                 if (module != null) used.Add(module);
             }
 
-            foreach (var action in rule.Actions ?? new())
+            foreach (var action in rule.Steps)
             {
                 var module = EngineRegistry.GetAction(action.Id)?.Definition.Module;
                 if (module != null) used.Add(module);
             }
 
-            used.UnionWith(UsedBy(rule.Rules ?? new()));
+            used.UnionWith(UsedBy(rule.InnerRules.ToList()));
         }
 
         return used;

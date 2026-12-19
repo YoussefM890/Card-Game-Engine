@@ -5,6 +5,19 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.52</b>: One List of Steps, Otherwise, and "For Each Row" Blocks</summary>
+
+
+## Builder: a rule's DO is one list run top to bottom; a "for each row" block (here: each seat, named seat, where the seat is not out and reached the losing score)
+![Builder: for each row block](screenshots/v0.52/rule-for-each-block.png)
+## Builder: inner rules take their place in the list; "Otherwise" runs only when the one above did not
+![Builder: otherwise](screenshots/v0.52/rule-otherwise.png)
+## Builder: Import (this version's sample: Rummy 51 in one list)
+![Builder: Import](screenshots/v0.52/import-sample.png)
+
+</details>
+
+<details>
 <summary><b>v0.51</b>: Rules That Know What Happened, Formula Words and Grouped Checks</summary>
 
 

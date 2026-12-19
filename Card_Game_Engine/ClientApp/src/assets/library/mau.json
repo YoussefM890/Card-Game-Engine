@@ -122,8 +122,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "A turn starts",
@@ -139,122 +138,124 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "Something to play",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "((game.Turn = Seat 1 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.Turn = Seat 2 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.Turn = Seat 3 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.Turn = Seat 4 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0))"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Playing"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Something to play",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "((game.Turn = Seat 1 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.Turn = Seat 2 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.Turn = Seat 3 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.Turn = Seat 4 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0))"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Playing"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Nothing to play: draw one",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "not ((game.Turn = Seat 1 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.Turn = Seat 2 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.Turn = Seat 3 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.Turn = Seat 4 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0)) and cards(0) > 0"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Drawing"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Nothing to play: draw one",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not ((game.Turn = Seat 1 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.Turn = Seat 2 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.Turn = Seat 3 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.Turn = Seat 4 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0)) and cards(0) > 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Drawing"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Nothing to play and nothing to draw",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "not ((game.Turn = Seat 1 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.Turn = Seat 2 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.Turn = Seat 3 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.Turn = Seat 4 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0)) and cards(0) = 0"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "{game.Turn} can't play and there is nothing left to draw"
-                }
-              ]
-            },
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "10"
-                },
-                {
-                  "id": 9,
-                  "value": "1"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Nothing to play and nothing to draw",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not ((game.Turn = Seat 1 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.Turn = Seat 2 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.Turn = Seat 3 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.Turn = Seat 4 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0)) and cards(0) = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Turn} can't play and there is nothing left to draw"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -272,423 +273,426 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "Seat 1 draws",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Seat 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "31"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "31"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Colour"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Number"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-1"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "6"
-                },
-                {
-                  "id": 9,
-                  "value": "Yes"
-                },
-                {
-                  "id": 10,
-                  "value": "-1"
-                }
-              ]
-            },
-            {
-              "id": 11,
-              "parameters": [
-                {
-                  "id": 20,
-                  "value": "0.3"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Drawn"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Seat 1 draws",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Seat 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "31"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "31"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Colour"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Number"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-1"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-1"
+                  }
+                ]
+              },
+              {
+                "id": 11,
+                "parameters": [
+                  {
+                    "id": 20,
+                    "value": "0.3"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Drawn"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Seat 2 draws",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Seat 2"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "6"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "6"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Colour"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Number"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-2"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "6"
-                },
-                {
-                  "id": 9,
-                  "value": "Yes"
-                },
-                {
-                  "id": 10,
-                  "value": "-2"
-                }
-              ]
-            },
-            {
-              "id": 11,
-              "parameters": [
-                {
-                  "id": 20,
-                  "value": "0.3"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Drawn"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Seat 2 draws",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Seat 2"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "6"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "6"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Colour"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Number"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-2"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-2"
+                  }
+                ]
+              },
+              {
+                "id": 11,
+                "parameters": [
+                  {
+                    "id": 20,
+                    "value": "0.3"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Drawn"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Seat 3 draws",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Seat 3"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "1"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "1"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Colour"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Number"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-3"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "6"
-                },
-                {
-                  "id": 9,
-                  "value": "Yes"
-                },
-                {
-                  "id": 10,
-                  "value": "-3"
-                }
-              ]
-            },
-            {
-              "id": 11,
-              "parameters": [
-                {
-                  "id": 20,
-                  "value": "0.3"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Drawn"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Seat 3 draws",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Seat 3"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "1"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Colour"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Number"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-3"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-3"
+                  }
+                ]
+              },
+              {
+                "id": 11,
+                "parameters": [
+                  {
+                    "id": 20,
+                    "value": "0.3"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Drawn"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Seat 4 draws",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Seat 4"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "11"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "11"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Colour"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Number"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-4"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "6"
-                },
-                {
-                  "id": 9,
-                  "value": "Yes"
-                },
-                {
-                  "id": 10,
-                  "value": "-4"
-                }
-              ]
-            },
-            {
-              "id": 11,
-              "parameters": [
-                {
-                  "id": 20,
-                  "value": "0.3"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Drawn"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Seat 4 draws",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Seat 4"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "11"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "11"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Colour"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Number"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-4"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-4"
+                  }
+                ]
+              },
+              {
+                "id": 11,
+                "parameters": [
+                  {
+                    "id": 20,
+                    "value": "0.3"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Drawn"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -706,78 +710,79 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "Something to play now: play it or pass",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "((game.Turn = Seat 1 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.Turn = Seat 2 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.Turn = Seat 3 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.Turn = Seat 4 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0))"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Playing"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Something to play now: play it or pass",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "((game.Turn = Seat 1 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.Turn = Seat 2 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.Turn = Seat 3 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.Turn = Seat 4 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0))"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Playing"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Still nothing: the turn passes",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "not ((game.Turn = Seat 1 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.Turn = Seat 2 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.Turn = Seat 3 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.Turn = Seat 4 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0))"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "{game.Turn} draws a card and passes"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Still nothing: the turn passes",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not ((game.Turn = Seat 1 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 31) > 0) or (game.Turn = Seat 2 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 6) > 0) or (game.Turn = Seat 3 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 1) > 0) or (game.Turn = Seat 4 and total(c => c.Colour = No colour or c.Colour = game.Current_Colour or c.Number = cell(14).top.Number, 11) > 0))"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Turn} draws a card and passes"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -839,8 +844,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "A card is played on the discard",
@@ -856,421 +860,427 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "A coloured card: its colour is the one to follow",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Phase = Playing and cell(14).top.Colour <> No colour"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "3"
-                },
-                {
-                  "id": 9,
-                  "value": "cell(14).top.Colour"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "A coloured card: its colour is the one to follow",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing and cell(14).top.Colour <> No colour"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "3"
+                  },
+                  {
+                    "id": 9,
+                    "value": "cell(14).top.Colour"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "A number card",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Phase = Playing and cell(14).top.Number <= 9"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "10"
-                },
-                {
-                  "id": 9,
-                  "value": "0"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "A number card",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing and cell(14).top.Number <= 9"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Skip: the next player misses the turn",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Phase = Playing and cell(14).top.Number = Skip"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "10"
-                },
-                {
-                  "id": 9,
-                  "value": "0"
-                }
-              ]
-            },
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "2"
-                },
-                {
-                  "id": 9,
-                  "value": "game.Step"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "{game.Turn} is skipped"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Skip: the next player misses the turn",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing and cell(14).top.Number = Skip"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "2"
+                  },
+                  {
+                    "id": 9,
+                    "value": "game.Step"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Turn} is skipped"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Turn Around: play goes the other way",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Phase = Playing and cell(14).top.Number = Turn Around"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "10"
-                },
-                {
-                  "id": 9,
-                  "value": "0"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "5"
-                },
-                {
-                  "id": 9,
-                  "value": "0 - game.Step"
-                }
-              ]
-            },
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "4"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Play turns around: {game.Direction}"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Turn Around: play goes the other way",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing and cell(14).top.Number = Turn Around"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0 - game.Step"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "4"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Play turns around: {game.Direction}"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Draw Two: the next player draws 2 and misses the turn",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Phase = Playing and cell(14).top.Number = Draw Two"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "10"
-                },
-                {
-                  "id": 9,
-                  "value": "0"
-                }
-              ]
-            },
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "2"
-                },
-                {
-                  "id": 9,
-                  "value": "game.Step"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Draw Two"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Draw Two: the next player draws 2 and misses the turn",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing and cell(14).top.Number = Draw Two"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "2"
+                  },
+                  {
+                    "id": 9,
+                    "value": "game.Step"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Draw Two"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "A wild card: the player picks the colour",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Phase = Playing and cell(14).top.Colour = No colour"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "10"
-                },
-                {
-                  "id": 9,
-                  "value": "0"
-                }
-              ]
-            },
-            {
-              "id": 15,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "3"
-                },
-                {
-                  "id": 16,
-                  "value": "game.Turn"
-                },
-                {
-                  "id": 27,
-                  "value": "Choose the colour to play next"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "{game.Current_Colour}!"
-                },
-                {
-                  "id": 19,
-                  "value": "4"
-                },
-                {
-                  "id": 30,
-                  "value": "game.Turn"
-                }
-              ]
-            }
-          ],
-          "rules": [
-            {
-              "description": "After a Wild: next player",
-              "finishFirst": false,
-              "triggers": [
-                {
-                  "id": 8,
-                  "parameters": [
+          "rule": {
+            "description": "A wild card: the player picks the colour",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing and cell(14).top.Colour = No colour"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 15,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "3"
+                  },
+                  {
+                    "id": 16,
+                    "value": "game.Turn"
+                  },
+                  {
+                    "id": 27,
+                    "value": "Choose the colour to play next"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Current_Colour}!"
+                  },
+                  {
+                    "id": 19,
+                    "value": "4"
+                  },
+                  {
+                    "id": 30,
+                    "value": "game.Turn"
+                  }
+                ]
+              },
+              {
+                "rule": {
+                  "description": "After a Wild: next player",
+                  "finishFirst": false,
+                  "triggers": [
                     {
-                      "id": 13,
-                      "value": "cell(14).top.Number = Wild"
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "cell(14).top.Number = Wild"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "1"
+                        },
+                        {
+                          "id": 9,
+                          "value": "Next"
+                        }
+                      ]
                     }
                   ]
                 }
-              ],
-              "actions": [
-                {
-                  "id": 6,
-                  "parameters": [
+              },
+              {
+                "rule": {
+                  "description": "After a Wild Draw Four: the next player draws 4",
+                  "finishFirst": false,
+                  "triggers": [
                     {
-                      "id": 12,
-                      "value": "1"
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "cell(14).top.Number = Wild Draw Four"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "2"
+                        },
+                        {
+                          "id": 9,
+                          "value": "game.Step"
+                        }
+                      ]
                     },
                     {
-                      "id": 9,
-                      "value": "Next"
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "1"
+                        },
+                        {
+                          "id": 9,
+                          "value": "Draw Four"
+                        }
+                      ]
                     }
                   ]
                 }
-              ],
-              "rules": []
-            },
-            {
-              "description": "After a Wild Draw Four: the next player draws 4",
-              "finishFirst": false,
-              "triggers": [
-                {
-                  "id": 8,
-                  "parameters": [
-                    {
-                      "id": 13,
-                      "value": "cell(14).top.Number = Wild Draw Four"
-                    }
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "id": 8,
-                  "parameters": [
-                    {
-                      "id": 12,
-                      "value": "2"
-                    },
-                    {
-                      "id": 9,
-                      "value": "game.Step"
-                    }
-                  ]
-                },
-                {
-                  "id": 6,
-                  "parameters": [
-                    {
-                      "id": 12,
-                      "value": "1"
-                    },
-                    {
-                      "id": 9,
-                      "value": "Draw Four"
-                    }
-                  ]
-                }
-              ],
-              "rules": []
-            }
-          ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -1297,8 +1307,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Pass",
@@ -1323,8 +1332,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Draw Two: the player whose turn it would be draws 2 instead",
@@ -1340,371 +1348,374 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "Seat 1 draws 2",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Seat 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "31"
-                },
-                {
-                  "id": 0,
-                  "value": "2"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "31"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Colour"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Number"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-1"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Seat 1 draws 2 and misses the turn"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Seat 1 draws 2",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Seat 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "31"
+                  },
+                  {
+                    "id": 0,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "31"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Colour"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Number"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-1"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Seat 1 draws 2 and misses the turn"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Seat 2 draws 2",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Seat 2"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "6"
-                },
-                {
-                  "id": 0,
-                  "value": "2"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "6"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Colour"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Number"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-2"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Seat 2 draws 2 and misses the turn"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Seat 2 draws 2",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Seat 2"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "6"
+                  },
+                  {
+                    "id": 0,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "6"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Colour"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Number"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-2"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Seat 2 draws 2 and misses the turn"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Seat 3 draws 2",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Seat 3"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "1"
-                },
-                {
-                  "id": 0,
-                  "value": "2"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "1"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Colour"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Number"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-3"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Seat 3 draws 2 and misses the turn"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Seat 3 draws 2",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Seat 3"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "1"
+                  },
+                  {
+                    "id": 0,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "1"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Colour"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Number"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-3"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Seat 3 draws 2 and misses the turn"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Seat 4 draws 2",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Seat 4"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "11"
-                },
-                {
-                  "id": 0,
-                  "value": "2"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "11"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Colour"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Number"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-4"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Seat 4 draws 2 and misses the turn"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Seat 4 draws 2",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Seat 4"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "11"
+                  },
+                  {
+                    "id": 0,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "11"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Colour"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Number"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-4"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Seat 4 draws 2 and misses the turn"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -1722,371 +1733,374 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "Seat 1 draws 4",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Seat 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "31"
-                },
-                {
-                  "id": 0,
-                  "value": "4"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "31"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Colour"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Number"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-1"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Seat 1 draws 4 and misses the turn"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Seat 1 draws 4",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Seat 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "31"
+                  },
+                  {
+                    "id": 0,
+                    "value": "4"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "31"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Colour"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Number"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-1"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Seat 1 draws 4 and misses the turn"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Seat 2 draws 4",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Seat 2"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "6"
-                },
-                {
-                  "id": 0,
-                  "value": "4"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "6"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Colour"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Number"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-2"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Seat 2 draws 4 and misses the turn"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Seat 2 draws 4",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Seat 2"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "6"
+                  },
+                  {
+                    "id": 0,
+                    "value": "4"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "6"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Colour"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Number"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-2"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Seat 2 draws 4 and misses the turn"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Seat 3 draws 4",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Seat 3"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "1"
-                },
-                {
-                  "id": 0,
-                  "value": "4"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "1"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Colour"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Number"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-3"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Seat 3 draws 4 and misses the turn"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Seat 3 draws 4",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Seat 3"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "1"
+                  },
+                  {
+                    "id": 0,
+                    "value": "4"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "1"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Colour"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Number"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-3"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Seat 3 draws 4 and misses the turn"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Seat 4 draws 4",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Turn = Seat 4"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 1,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "11"
-                },
-                {
-                  "id": 0,
-                  "value": "4"
-                }
-              ]
-            },
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "11"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Colour"
-                },
-                {
-                  "id": 25,
-                  "value": "this.Number"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "7"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                },
-                {
-                  "id": 10,
-                  "value": "-4"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Seat 4 draws 4 and misses the turn"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Next"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Seat 4 draws 4",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Turn = Seat 4"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "11"
+                  },
+                  {
+                    "id": 0,
+                    "value": "4"
+                  }
+                ]
+              },
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "11"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Colour"
+                  },
+                  {
+                    "id": 25,
+                    "value": "this.Number"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "-4"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Seat 4 draws 4 and misses the turn"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -2134,8 +2148,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Seat 2 calls Mau",
@@ -2181,8 +2194,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Seat 3 calls Mau",
@@ -2228,8 +2240,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Seat 4 calls Mau",
@@ -2275,8 +2286,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Seat 1 is caught with one card",
@@ -2348,8 +2358,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Seat 2 is caught with one card",
@@ -2421,8 +2430,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Seat 3 is caught with one card",
@@ -2494,8 +2502,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Seat 4 is caught with one card",
@@ -2567,8 +2574,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "The draw pile runs low: the discard (but its top card) is shuffled into it",
@@ -2615,8 +2621,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Seat 1 wins",
@@ -2659,8 +2664,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Seat 2 wins",
@@ -2703,8 +2707,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Seat 3 wins",
@@ -2747,8 +2750,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Seat 4 wins",
@@ -2791,8 +2793,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Nobody can play and nothing is left to draw: a draw",
@@ -2835,8 +2836,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     }
   ],
   "width": 6,

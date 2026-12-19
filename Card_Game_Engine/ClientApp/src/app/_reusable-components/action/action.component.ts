@@ -17,7 +17,6 @@ import {ActionService} from "./namespace/action.service";
 import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
-import {EachRowComponent} from '../each-row/each-row.component';
 
 @Component({
   selector: 'app-action',
@@ -28,7 +27,6 @@ import {EachRowComponent} from '../each-row/each-row.component';
     ParameterComponent,
     ClampedSentenceComponent,
     MatIcon,
-    EachRowComponent,
   ],
   templateUrl: './action.component.html',
   styleUrl: './action.component.scss'

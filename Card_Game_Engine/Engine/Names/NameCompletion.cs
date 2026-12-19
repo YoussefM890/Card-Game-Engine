@@ -67,14 +67,18 @@ public static class NameCompletion
         var before = from - 1;
         while (before >= 0 && text[before] == ' ') before--;
         var afterDot = before >= 0 && text[before] == '.';
-        // Nothing typed yet: no list on every space, but at the start of an empty field (or asked for) what a name starts with
-        var starting = !afterDot && typed.Length == 0 && (open || text.Trim().Length == 0);
-        if (!afterDot && typed.Length == 0 && !starting) return none;
         if (typed.Length > 0 && char.IsDigit(typed[0])) return none;
-
         var schema = SchemaOf(game, out var players, out var teams);
         var rowTable = string.IsNullOrWhiteSpace(table) ? null : schema.Table(table);
         var known = Expression.MultiWordNames(players, teams, schema.Variables);
+
+        // v0.52: in find( or where( where a name is given a value: the item's own names (a table's columns), at once
+        if (!afterDot && ByValuesItem(text, before, schema, known, rowTable) is { } item)
+            return new Completions(from, to, Filtered(Of(item, schema).Where(c => c.Kind is not ("list" or "word")).ToList(), typed, true));
+
+        // Nothing typed yet: no list on every space, but at the start of an empty field (or asked for) what a name starts with
+        var starting = !afterDot && typed.Length == 0 && (open || text.Trim().Length == 0);
+        if (!afterDot && typed.Length == 0 && !starting) return none;
         var localNames = (locals ?? Array.Empty<string>()).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToList();
 
         var items = afterDot
@@ -86,12 +90,44 @@ public static class NameCompletion
     private static bool IsWord(char c) => char.IsLetterOrDigit(c) || c == '_';
 
     /// <summary>
+    /// v0.52: the item of the list whose find( or where( the caret gives a name in (right after "(" or ","):
+    /// tables.Lanes.find(Pl| offers Lanes' columns. Null: not there.
+    /// </summary>
+    private static FormulaType? ByValuesItem(string text, int before, FormulaSchema schema, IReadOnlyList<string> known, GameTable? rowTable)
+    {
+        if (before < 0 || text[before] is not ('(' or ',')) return null;
+        var depth = 0;
+        for (var k = before; k >= 0; k--)
+        {
+            if (text[k] == ')') depth++;
+            else if (text[k] == '(' && depth-- == 0)
+            {
+                var end = k;
+                while (end > 0 && text[end - 1] == ' ') end--;
+                var start = end;
+                while (start > 0 && IsWord(text[start - 1])) start--;
+                if (text[start..end].ToLowerInvariant() is not ("find" or "where")) return null;
+                var dot = start - 1;
+                while (dot >= 0 && text[dot] == ' ') dot--;
+                if (dot < 0 || text[dot] != '.') return null;
+                var list = Expression.TypeOf(text[ChainStart(text, dot)..dot].Trim(), schema, known, rowTable);
+                return list.Kind == FormulaKind.List && list.Item is { Kind: not FormulaKind.Unknown } item ? item : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// v0.50: the type of each of a function's inputs the field reads (the field sends their names: the first function
     /// with an input of that name says its type), so cards. in a function's formula offers what a list of cards has.
     /// </summary>
     private static Dictionary<string, FormulaType> LocalTypes(FormulaSchema schema, List<string> locals)
     {
         var types = new Dictionary<string, FormulaType>(StringComparer.OrdinalIgnoreCase);
+        // v0.52: a named row ("lane:Lanes") is a row of its table
+        foreach (var (name, table) in Expression.RowLocals(locals).Rows)
+            types[name] = FormulaType.RowOf(schema.Table(table)?.Name.Trim() ?? table);
         foreach (var local in locals)
         {
             var input = schema.Functions.SelectMany(f => f.Inputs).FirstOrDefault(i => Same(i.Name, local));
@@ -294,7 +330,11 @@ public static class NameCompletion
             found.Add(new(word, "value", GivenNote(word)));
         // (row only in a part for each row: above)
         found.AddRange(FormulaWords.In(WordGroup.Start).Where(w => w.Word != "row").Select(w => new Completion(w.Word, "value", w.Note)));
-        found.AddRange(locals.Select(l => new Completion(l, "value", "an input of the function")));
+        // v0.52: a named row ("lane:Lanes") is this part's row, said as row is
+        var (localNames, rows) = Expression.RowLocals(locals);
+        foreach (var (name, table) in rows)
+            found.Insert(0, new(name, "value", $"this row of {table}: {name}.{schema.Table(table)?.Columns.FirstOrDefault()?.Name.Trim()}"));
+        found.AddRange(localNames.Where(l => !rows.ContainsKey(l)).Select(l => new Completion(l, "value", "an input of the function")));
         found.AddRange(schema.Functions.Where(f => !string.IsNullOrWhiteSpace(f.Name))
             .Select(f => new Completion(f.Name.Trim(), "function", "the game's function", true)));
         found.AddRange(FormulaWords.In(WordGroup.Function).Select(w => new Completion(w.Word, "function", w.Note, true)));
@@ -370,12 +410,18 @@ public static class NameCompletion
                      @"(?<![\p{L}\p{N}_.])(game|me|owner|this|row|tables|here|moved|changed)(?![\p{L}\p{N}_])"))
         {
             var word = m.Groups[1].Value;
-            if (items.Contains(word) || localNames.Any(l => Same(l, word))) continue;
+            if (items.Contains(word) || Expression.RowLocals(localNames).Names.Any(l => Same(l, word))) continue;
             var dotted = System.Text.RegularExpressions.Regex.IsMatch(blanked[(m.Index + m.Length)..], @"^\s*\.");
             if (!dotted && !Same(word, "me")) continue;
             if (Same(word, "row") && rowTable == null) continue; // row means nothing outside a part for each row
             parts.Add(new(m.Index, m.Index + m.Length, "value", FormulaWords.Of(word, WordGroup.Start)?.What ?? GivenNote(word)));
         }
+        // v0.52: a named row (lane in lane.Facing) is a value as row is
+        foreach (var (rowName, rowOf) in Expression.RowLocals(localNames).Rows)
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(blanked,
+                         $@"(?<![\p{{L}}\p{{N}}_.]){System.Text.RegularExpressions.Regex.Escape(rowName)}(?![\p{{L}}\p{{N}}_])(?=\s*\.)",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                parts.Add(new(m.Index, m.Index + m.Length, "value", $"this row of {rowOf}"));
 
         var choices = schema.Variables.Where(v => v.Type == VariableTypeEnum.Enum).SelectMany(v => v.Options.Select(o => (o.Name, Of: v.Name)))
             .Where(o => !string.IsNullOrWhiteSpace(o.Name)).ToList();
@@ -511,7 +557,7 @@ public static class NameCompletion
                      @"(?<![\p{L}\p{N}_.])(game|me|owner|this|row|tables|here)(?=\s*\.)", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
         {
             var word = m.Groups[1].Value;
-            if (word == word.ToLowerInvariant() || localNames.Any(l => Same(l, word)) || edits.Any(e => e.Start == m.Index)) continue;
+            if (word == word.ToLowerInvariant() || Expression.RowLocals(localNames).Names.Any(l => Same(l, word)) || edits.Any(e => e.Start == m.Index)) continue;
             edits.Add((m.Index, m.Index + m.Length, word.ToLowerInvariant()));
         }
 

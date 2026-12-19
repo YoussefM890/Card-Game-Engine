@@ -6,6 +6,7 @@ import {Created, MissingNameService, NameCreatorHost, ReturnPlace} from '../../s
 import {CreatorContext, IdSource, NAME_CREATORS, taggedThings, withoutTag} from '../namespace/classes/name-creators';
 import {isDraftPage} from '../namespace/classes/draft-page';
 import {VariableScopeEnum} from '../namespace/classes/variable';
+import {ruleNumberAt} from '../../_reusable-components/rule/namespace/rule-items';
 
 /** What the builder lends the missing-name offers (create-game keeps the pages, the address and the checks). */
 export interface BuilderAccess {
@@ -278,10 +279,7 @@ export class BuilderNames implements NameCreatorHost {
 
   placeWords(section: string, mark: string | null): string {
     const game = this.game();
-    if (mark?.startsWith('/rules/')) {
-      const numbers = [...mark.matchAll(/\/rules\/(\d+)/g)].map(m => Number(m[1]) + 1);
-      return `Rule ${numbers.join('.')}`;
-    }
+    if (mark?.startsWith('/rules/')) return `Rule ${ruleNumberAt(game, mark)}`; // v0.52: inner rules in the list
     const [what, index] = (mark ?? '').split(':');
     const at = (list: string) => game?.[list]?.[Number(index)];
     switch (what) {

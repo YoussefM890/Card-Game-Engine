@@ -1,6 +1,7 @@
 import {extractJsonBlock} from "../import-rules/json-block";
 import {BoardCommand, NAME_COMMANDS, RequestParts, changesOnly, extractCommands, extractPlan, movesOf, variantNameIn} from "./ai-context";
 import {spellOutCells} from "./ai-deck";
+import {innerRulesOf} from '../../_reusable-components/rule/namespace/rule-items';
 
 /**
  * What the AI writes about a game from the builder (v0.44): only what changes, never the game again. A change
@@ -474,7 +475,8 @@ export function rulesInPlace(changes: any[], rules: any[]): any[] {
       const id = Number(rule?.id);
       if (!Number.isFinite(id) || parentsOf.has(id)) continue;
       parentsOf.set(id, parents);
-      if (Array.isArray(rule.rules)) walk(rule.rules, [...parents, id]);
+      // v0.52: a game's inner rules are in its list (a variant's changes still nest them under "rules")
+      walk([...innerRulesOf(rule.actions), ...(Array.isArray(rule.rules) ? rule.rules : [])], [...parents, id]);
     }
   };
   walk(rules, []);

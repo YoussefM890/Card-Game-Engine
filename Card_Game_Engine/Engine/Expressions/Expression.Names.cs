@@ -52,10 +52,11 @@ public static partial class Expression
     /// <param name="locals">A function's inputs and names.</param>
     public static List<NameAt> NamesIn(string text, IReadOnlyList<string>? names, IEnumerable<string>? locals = null)
     {
+        var (localNames, rows) = RowLocals(locals);
         var added = new List<int>();
         var quoted = QuoteKnownNames(text, names, added);
         var found = new List<NameAt>();
-        Find(quoted, locals?.ToList() ?? new List<string>(), found);
+        Find(quoted, localNames, rows, found);
         // Back to the text as it was written: every quote put in before a place shifts it by one
         return found.Select(n => n with
         {
@@ -64,7 +65,28 @@ public static partial class Expression
         }).ToList();
     }
 
-    private static void Find(string text, List<string> locals, List<NameAt> found)
+    /// <summary>
+    /// v0.52: a part's named row ("as": "lane") is given with the locals as "lane:Lanes" (its name and its table):
+    /// the names, and the named rows with their tables.
+    /// </summary>
+    public static (List<string> Names, Dictionary<string, string> Rows) RowLocals(IEnumerable<string>? locals)
+    {
+        var names = new List<string>();
+        var rows = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var local in locals ?? Enumerable.Empty<string>())
+        {
+            if (string.IsNullOrWhiteSpace(local)) continue;
+            var colon = local.IndexOf(':');
+            var name = (colon < 0 ? local : local[..colon]).Trim();
+            if (name.Length == 0) continue;
+            names.Add(name);
+            if (colon >= 0 && local[(colon + 1)..].Trim() is { Length: > 0 } table) rows[name] = table;
+        }
+
+        return (names, rows);
+    }
+
+    private static void Find(string text, List<string> locals, Dictionary<string, string> rows, List<NameAt> found)
     {
         var tokens = Tokenize(text);
         var items = tokens.Where((t, i) => t.Kind == TokenKind.Word && i + 1 < tokens.Count && tokens[i + 1].Kind == TokenKind.Arrow)
@@ -99,6 +121,14 @@ public static partial class Expression
                 case TokenKind.Word when next?.Kind == TokenKind.LParen:
                     found.Add(new(NameKindEnum.Call, token.Text, token.Start, token.End));
                     break;
+                // v0.52: find(Player = me), where(Lane = 2): the name before "=" is the item's own (a table's column)
+                case TokenKind.Word when ByValuesCall(i) is { } call:
+                {
+                    var chain = ChainBefore(call);
+                    found.Add(new(NameKindEnum.Member, token.Text, token.Start, token.End, null, chain.FirstOrDefault()?.ToLowerInvariant(),
+                        ColumnOf(chain)));
+                    break;
+                }
                 case TokenKind.Word when next?.Kind == TokenKind.Arrow || Keywords.Contains(token.Text) || IsLocal(token.Text):
                     break;
                 // A word with a dot after it is what the name after the dot belongs to (NS.Score): compared with nothing
@@ -109,6 +139,23 @@ public static partial class Expression
                     found.Add(new(NameKindEnum.Text, token.Text, token.Start + 1, token.End - 1, next?.Kind == TokenKind.Dot ? null : ComparedWith(i)));
                     break;
             }
+        }
+
+        // The place of "find" or "where" when the word at is a name its brackets give a value: .find(Name = ...)
+        int? ByValuesCall(int at)
+        {
+            if (At(at - 1)?.Kind is not (TokenKind.LParen or TokenKind.Comma) || At(at + 1) is not { Kind: TokenKind.Operator, Text: "=" }) return null;
+            var depth = 0;
+            for (var k = at - 1; k >= 0; k--)
+            {
+                if (tokens[k].Kind == TokenKind.RParen) depth++;
+                else if (tokens[k].Kind == TokenKind.LParen && depth-- == 0)
+                    return At(k - 1) is { Kind: TokenKind.Word } w && w.Text.ToLowerInvariant() is "find" or "where" && At(k - 2)?.Kind == TokenKind.Dot
+                        ? k - 1
+                        : null;
+            }
+
+            return null;
         }
 
         // The words of the chain before a name after a dot, first to last (a call counts by its name):
@@ -140,13 +187,16 @@ public static partial class Expression
             return words;
         }
 
-        // What a chain says the name is a column of: row.X, row.next.X ("row"); tables.T.X, tables.T.at(0).X (T)
-        static string? ColumnOf(List<string> chain)
+        // What a chain says the name is a column of: row.X, row.next.X ("row"); tables.T.X, tables.T.at(0).X (T);
+        // v0.52: lane.X, lane.next.X for a named row of Lanes (Lanes)
+        string? ColumnOf(List<string> chain)
         {
             if (chain.Count == 0) return null;
             var first = chain[0].ToLowerInvariant();
             var last = chain[^1].ToLowerInvariant();
-            if (first == "row" && chain.Skip(1).All(w => w.ToLowerInvariant() is "next" or "previous")) return "row";
+            var rowOnly = chain.Skip(1).All(w => w.ToLowerInvariant() is "next" or "previous");
+            if (rows.TryGetValue(chain[0], out var named) && rowOnly) return named;
+            if (first == "row" && rowOnly) return "row";
             if (first == "tables" && chain.Count >= 2 && (chain.Count == 2 || (chain.Count == 3 && last == "at"))) return chain[1];
             return null;
         }

@@ -1,0 +1,327 @@
+// v0.52: a rule's one list (steps, inner rules, "for each row" blocks), as drawn in the sketch: a block is a purple
+// box headed "FOR EACH ROW OF … WHERE …", an inner rule a box in the condition colour.
+:host {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  --block: var(--cat-block, #5b3f99);
+  --block-soft: var(--cat-block-soft, rgba(91, 63, 153, 0.07));
+}
+
+.items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  border-radius: var(--radius-sm);
+}
+
+.step {
+  padding: 8px 78px 8px 4px;
+
+  &:hover {
+    background: rgba(127, 127, 127, 0.08);
+  }
+}
+
+.item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.inner-rule {
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--cat-condition) 35%, transparent);
+  border-left: 3px solid var(--cat-condition);
+  background: var(--cat-condition-soft);
+}
+
+.block {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 10px 10px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--block) 35%, transparent);
+  border-left: 3px solid var(--block);
+  background: var(--block-soft);
+
+  &.short {
+    gap: 2px;
+    padding-bottom: 4px;
+  }
+}
+
+.block-head {
+  --row-name-kw: var(--block);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-right: 74px;
+
+  .drag-handle {
+    padding-top: 0;
+  }
+}
+
+.kw {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--block);
+}
+
+// The where box: the same compact formula field as a step's value (parameter.component.scss .compact-field)
+.where {
+  flex: 1 1 180px;
+  min-width: 0;
+
+  ::ng-deep {
+    .mat-mdc-form-field-subscript-wrapper {
+      display: none;
+    }
+
+    .mdc-text-field--outlined {
+      --mat-form-field-outlined-container-shape: 4px;
+      height: 28px !important;
+    }
+
+    .mat-mdc-form-field-infix {
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      min-height: 28px !important;
+      height: 28px !important;
+      display: flex;
+      align-items: center;
+    }
+
+    .mdc-notched-outline__leading,
+    .mdc-notched-outline__notch,
+    .mdc-notched-outline__trailing {
+      border-color: var(--chip-border, var(--gray-300)) !important;
+    }
+
+    input.mat-mdc-input-element {
+      font-size: 0.75rem;
+      line-height: 1.5;
+      margin-top: 2px;
+    }
+  }
+}
+
+.block-list {
+  margin-left: 26px;
+}
+
+.drag-handle {
+  padding-top: 3px;
+  color: var(--cat-block-text);
+  opacity: 0.8;
+  cursor: grab;
+
+  &:hover {
+    opacity: 1;
+  }
+
+  mat-icon {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.inner-rule > .drag-handle {
+  padding: 12px 0 0 6px;
+  color: var(--text-muted);
+}
+
+.block .drag-handle {
+  color: var(--block);
+}
+
+.item-buttons {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 2px;
+  opacity: 0.85;
+
+  &.narrow {
+    display: none;
+  }
+}
+
+.mini-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cat-block-text);
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    background: rgba(127, 127, 127, 0.18);
+  }
+
+  &.remove:hover {
+    color: var(--danger);
+  }
+}
+
+.open-btn {
+  color: var(--block);
+}
+
+.empty-step {
+  padding: 6px 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--cat-block-text);
+  opacity: 0.75;
+}
+
+.drag-placeholder {
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  border: 2px dashed var(--accent);
+  background: var(--accent-soft);
+}
+
+// "+ add here" / "+ add inside the block": a dashed line; open, the three kinds to add
+.add-here {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  margin: 2px 0 0;
+  padding: 0 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: 600 12px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-style: solid;
+    color: var(--text);
+  }
+
+  &.open {
+    flex-wrap: wrap;
+    padding: 4px 6px;
+    cursor: default;
+  }
+}
+
+:host(.block-list) > .add-here {
+  border-color: color-mix(in srgb, var(--block) 45%, transparent);
+}
+
+.add-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid;
+  border-radius: 16px;
+  background: var(--surface-0);
+  color: var(--text);
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+
+  &.cat-action { border-color: var(--cat-action); mat-icon { color: var(--cat-action); } }
+  &.cat-condition { border-color: var(--cat-condition); mat-icon { color: var(--cat-condition); } }
+  &.cat-block { border-color: var(--block); mat-icon { color: var(--block); } }
+}
+
+@media (pointer: coarse) {
+  .add-here { min-height: 40px; }
+  .add-chip { height: 40px; }
+}
+
+// A phone (upright): less indent, the buttons of a block or inner rule in a ⋯ menu, a step's under its text
+@media (max-width: 600px) {
+  .step {
+    padding: 8px 4px 42px;
+  }
+
+  .step > .item-buttons {
+    top: auto;
+    bottom: 4px;
+  }
+
+  // the drag handles leave the left column: a step's sits on its button row, an inner rule's and a block's on the
+  // head's line, so nested steps keep the width (v0.52)
+  .step > .drag-handle {
+    position: absolute;
+    left: 4px;
+    bottom: 6px;
+    padding: 0;
+  }
+
+  .inner-rule > .drag-handle {
+    position: absolute;
+    top: 8px;
+    left: 4px;
+    padding: 0;
+    z-index: 1;
+  }
+
+  .item-buttons.wide {
+    display: none;
+  }
+
+  .item-buttons.narrow {
+    display: flex;
+    top: 2px;
+    right: 2px;
+  }
+
+  .block {
+    padding: 6px 6px 8px 6px;
+  }
+
+  .block-head {
+    padding-right: 36px;
+  }
+
+  .where {
+    flex-basis: 100%;
+  }
+
+  .block-list {
+    margin-left: 6px;
+  }
+}

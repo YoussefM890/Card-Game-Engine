@@ -201,33 +201,35 @@ public class RunningCheckTests
     }
 
     [Fact]
-    public void An_inner_rule_reading_what_its_rule_just_set_is_flagged()
+    public void An_inner_rule_reading_what_a_step_above_it_set_is_fine()
     {
+        // v0.52: an inner rule is checked when the list reaches it, so it sees the steps above it: nothing to say
         var checks = Check("{" + Game + $$"""
             "manualTriggers": [{"id": -1, "name": "Play", "visibleTo": [-1, -2]}],
             "rules": [{{Rule(Button, """{"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "1"}]}""",
                 Rule(When("game.Count = 4"), Set(1, "Setup")))}}]}
             """);
-        Assert.Contains(checks, c => c.Severity == CheckSeverityEnum.Warning && c.Message.Contains("Rule 1.1 checks Count"));
+        Assert.DoesNotContain(checks, c => c.Message.Contains("checks Count") || c.Message.Contains("check Count"));
     }
 
     [Fact]
-    public void An_inner_rule_waiting_for_a_sibling_result_is_flagged_but_either_or_branches_only_get_a_tip()
+    public void Either_or_inner_rules_without_otherwise_get_a_tip()
     {
-        var waits = Check("{" + Game + $$"""
+        // Under 17: draw (Count goes up); 17 or more: stand. Both read Count and the first changes it
+        const string draw = """{"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Count < 17"}]}], "actions": [{"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "9"}]}], "rules": []}""";
+        const string stand = """{"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Count >= 17"}]}], "actions": [{"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "Play"}]}], "rules": []}""";
+        var tip = Check("{" + Game + $$"""
             "manualTriggers": [{"id": -1, "name": "Play", "visibleTo": [-1, -2]}],
-            "rules": [{{Rule(Button, "",
-                Rule(When("cards(0) > 0"), Set(3, "Seat 1")) + "," + Rule(When("game.Leader = Seat 1"), Set(2, "1")))}}]}
+            "rules": [{{Rule(Button, "", draw + "," + stand)}}]}
             """);
-        Assert.Contains(waits, c => c.Severity == CheckSeverityEnum.Warning && c.Message.Contains("Rule 1.2 checks Leader"));
+        Assert.Contains(tip, c => c.Severity == CheckSeverityEnum.Tip && c.Message.Contains("1.1 and 1.2 both check Count") &&
+                                  c.Message.Contains("\"Otherwise\""));
 
-        var branches = Check("{" + Game + $$"""
+        var otherwise = Check("{" + Game + $$"""
             "manualTriggers": [{"id": -1, "name": "Play", "visibleTo": [-1, -2]}],
-            "rules": [{{Rule(Button, "",
-                Rule(When("cards(0) = 0"), Set(2, "3")) + "," + Rule(When("cards(0) > 0 and game.Count > 2"), Set(1, "Play")))}}]}
+            "rules": [{{Rule(Button, "", draw + "," + stand.Replace("{\"triggers\"", "{\"otherwise\": true, \"triggers\""))}}]}
             """);
-        Assert.DoesNotContain(branches, c => c.Severity == CheckSeverityEnum.Warning && c.Message.Contains("checks Count"));
-        Assert.Contains(branches, c => c.Severity == CheckSeverityEnum.Tip && c.Message.Contains("1.2 (Count)"));
+        Assert.DoesNotContain(otherwise, c => c.Message.Contains("both check Count"));
     }
 
     [Fact]

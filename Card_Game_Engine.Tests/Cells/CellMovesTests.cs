@@ -72,7 +72,7 @@ public class CellMovesTests
     private static string Setting(JsonNode game, int rule, string list, int element, int setting, int? inner = null)
     {
         var node = game["rules"]![rule]!;
-        if (inner is { } i) node = node["rules"]![i]!;
+        if (inner is { } i) node = node["actions"]!.AsArray().Where(item => item?["rule"] != null).ElementAt(i)!["rule"]!; // v0.52: in the list
         return node[list]![element]!["parameters"]![setting]!["value"]!.ToString();
     }
 
@@ -186,7 +186,9 @@ public class CellMovesTests
 
         // and back: the same game
         var back = Moved(new(), width: 4, height: 2, json: game.ToJsonString());
-        Assert.True(JsonNode.DeepEquals(Parsed(), back));
+        var original = Parsed();
+        Card_Game_Engine.Models.Global.Classes.RuleFormat.Upgrade(original.AsObject()); // v0.52: written in the one-list shape
+        Assert.True(JsonNode.DeepEquals(original, back));
     }
 
     [Fact]

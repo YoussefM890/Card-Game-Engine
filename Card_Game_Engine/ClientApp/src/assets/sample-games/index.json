@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.52-rummy-51-one-list.json",
+    "version": "v0.52",
+    "title": "Rummy 51 in one list: steps, if / otherwise and \"for each row\" in order",
+    "description": "Rummy 51 as the Library has it, written with v0.52's one list. A rule's DO now runs top to bottom: steps, inner rules and \"for each row\" blocks in the order you put them, so an inner rule sees what the steps above it did. Open Rules: \"A round is won\" scores every seat with one block, For each row of Seats as seat (a new table of the four seats), where seat.Player is that seat's player; \"After a round\" puts out every seat whose score reached the limit with one block and its where (not seat.Player.Out and seat.Player.Score >= game.Lose_At), instead of four inner rules, one per seat. \"After the discard\", \"A turn ends\" and \"Next\" use Otherwise: an inner rule that runs only when the one above it did not (if / otherwise if / otherwise), so no condition is written twice. The penalty for laying down too little goes straight to game.Round_Winner. Drag steps, inner rules and blocks between lists, name a block's row with AS when one \"for each\" is inside another, and try the formula word find: tables.Seats.find(Player = game.Turn)."
+  },
+  {
     "file": "v0.51-war-with-scars.json",
     "version": "v0.51",
     "title": "War with Scars: rules that know what just happened",

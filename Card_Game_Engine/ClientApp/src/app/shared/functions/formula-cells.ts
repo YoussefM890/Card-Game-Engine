@@ -53,7 +53,7 @@ const ROW_STEPS = String.raw`(?:\s*\.\s*(?:next|previous)(?:\s*\(\s*\d*\s*\))?|\
  * before the game runs). Lights the board and the tables under it as the creator points at the formula.
  */
 export function tableLights(value: unknown, tables: { name: string, columns: { name: string, type: string }[], rows: Record<string, any>[] }[] | null | undefined,
-                            rowTable: string | null): { cells: Set<number>, columns: Set<string> } {
+                            rowTable: string | null, rows: Record<string, string> = {}): { cells: Set<number>, columns: Set<string> } {
   const cells = new Set<number>();
   const columns = new Set<string>();
   if (value == null || !tables?.length) return {cells, columns};
@@ -73,6 +73,10 @@ export function tableLights(value: unknown, tables: { name: string, columns: { n
   };
   for (const match of text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}_.])row${ROW_STEPS}\s*\.\s*([\p{L}_][\p{L}\p{N}_]*)`, 'gu')))
     take(rowTable, match[1]);
+  // v0.52: a named row (lane.Spot in a block "as lane"): its table's column
+  for (const [name, table] of Object.entries(rows))
+    for (const match of text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}_.])${name}${ROW_STEPS}\s*\.\s*([\p{L}_][\p{L}\p{N}_]*)`, 'giu')))
+      take(table, match[1]);
   for (const match of text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}_.])tables\s*\.\s*([\p{L}_][\p{L}\p{N}_]*)${ROW_STEPS}\s*\.\s*([\p{L}_][\p{L}\p{N}_]*)`, 'gu')))
     take(match[1], match[2]);
   return {cells, columns};

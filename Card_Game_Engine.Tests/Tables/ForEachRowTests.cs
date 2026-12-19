@@ -141,7 +141,7 @@ public class ForEachRowTests
                {"id": 2, "each": "Seats", "parameters": [{"id": 1, "value": "row.Spot"}, {"id": 2, "value": "row.previous.Hand"}, {"id": 0, "value": "1"}]}],
              "rules": []}
             """, buttons: """{"id": -9, "name": "Pass", "visibleTo": [-1]}"""));
-        var steps = game.Room.Rules[0].Actions;
+        var steps = RuleItems.Steps(game.Room.Rules[0].Actions).ToList(); // v0.52: inside each row's block
         Assert.Equal(new[] { "cell(1)", "cell(2)", "cell(0)" }, steps.Take(3).Select(s => Setting(s, 2)));
         Assert.Equal(new[] { "cell(2)", "cell(0)", "cell(1)" }, steps.Skip(3).Select(s => Setting(s, 2)));
     }
@@ -161,7 +161,7 @@ public class ForEachRowTests
              "actions": [{"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "1"}, {"id": 10, "value": "row.next.next.Player"}]}],
              "rules": []}
             """, buttons: """{"id": -9, "name": "Pass", "visibleTo": [-1]}"""));
-        var steps = game.Room.Rules[0].Actions;
+        var steps = RuleItems.Steps(game.Room.Rules[0].Actions).ToList(); // v0.52: inside each row's block
         Assert.Equal(new[] { "cell(2)", "cell(0)", "cell(1)" }, steps.Take(3).Select(s => Setting(s, 2)));
         Assert.Equal(new[] { "cell(2)", "cell(0)", "cell(1)" }, steps.Skip(3).Take(3).Select(s => Setting(s, 2)));
         Assert.Equal(new[] { "cell(0)", "cell(1)", "cell(2)" }, steps.Skip(6).Select(s => Setting(s, 2)));
@@ -190,7 +190,7 @@ public class ForEachRowTests
              "rules": []}
             """, buttons: """{"id": -9, "name": "Reward", "visibleTo": [-1]}"""));
         // North's Reward is empty: no step is made for that row
-        Assert.Equal(new[] { "tables.Seats.at(0).Reward + 1", "1 + 1" }, game.Room.Rules[0].Actions.Select(s => Setting(s, 9)));
+        Assert.Equal(new[] { "tables.Seats.at(0).Reward + 1", "1 + 1" }, RuleItems.Steps(game.Room.Rules[0].Actions).Select(s => Setting(s, 9)));
         game.Set("Bonus", "9");
         game.Room.RuleService.FireTriggerIfFound(-9);
         Assert.Equal((10, 2, 0), (Score(game, -1), Score(game, -2), Score(game, -3)));

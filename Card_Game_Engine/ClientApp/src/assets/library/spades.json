@@ -235,8 +235,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Bids {row.Tricks}",
@@ -282,43 +281,42 @@
               "value": "2"
             }
           ]
-        }
-      ],
-      "rules": [
+        },
         {
-          "description": "A bid of 0 is a nil bid",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "row.Tricks = 0"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Yes"
-                },
-                {
-                  "id": 10,
-                  "value": "me"
-                },
-                {
-                  "id": 12,
-                  "value": "15"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "A bid of 0 is a nil bid",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "row.Tricks = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  },
+                  {
+                    "id": 10,
+                    "value": "me"
+                  },
+                  {
+                    "id": 12,
+                    "value": "15"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "each": "Bids"
@@ -339,22 +337,26 @@
       ],
       "actions": [
         {
-          "id": 7,
-          "parameters": [
+          "each": "Seats",
+          "actions": [
             {
-              "id": 12,
-              "value": "13"
-            },
-            {
-              "id": 9,
-              "value": "row.Player.Bid"
-            },
-            {
-              "id": 13,
-              "value": "row.Team"
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "13"
+                },
+                {
+                  "id": 9,
+                  "value": "row.Player.Bid"
+                },
+                {
+                  "id": 13,
+                  "value": "row.Team"
+                }
+              ]
             }
-          ],
-          "each": "Seats"
+          ]
         },
         {
           "id": 6,
@@ -369,8 +371,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Plays a card",
@@ -386,123 +387,126 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "First card of the trick sets the suit to follow",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Cards_Played = 0"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "row.Spot.top.Suit"
-                },
-                {
-                  "id": 12,
-                  "value": "4"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "First card of the trick sets the suit to follow",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Cards_Played = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "row.Spot.top.Suit"
+                  },
+                  {
+                    "id": 12,
+                    "value": "4"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "A spade on another suit breaks spades",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Cards_Played > 0 and row.Spot.top.Suit = Spades"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Yes"
-                },
-                {
-                  "id": 12,
-                  "value": "5"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "A spade on another suit breaks spades",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Cards_Played > 0 and row.Spot.top.Suit = Spades"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  },
+                  {
+                    "id": 12,
+                    "value": "5"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Next player",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Cards_Played < 3"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "2"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Next player",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Cards_Played < 3"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "Count the card",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "1 = 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "6"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Count the card",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "1 = 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "each": "Seats"
@@ -530,23 +534,29 @@
               "value": "2"
             }
           ]
-        }
-      ],
-      "rules": [
+        },
         {
-          "description": "Takes the trick",
-          "finishFirst": false,
-          "triggers": [
+          "each": "Seats",
+          "where": "row.Power = max(tables.Seats.Power)",
+          "actions": [
             {
-              "id": 8,
+              "id": 6,
               "parameters": [
                 {
-                  "id": 13,
-                  "value": "row.Power = max(tables.Seats.Power)"
+                  "id": 9,
+                  "value": "row.Player"
+                },
+                {
+                  "id": 12,
+                  "value": "2"
                 }
               ]
             }
-          ],
+          ]
+        },
+        {
+          "each": "Seats",
+          "where": "row.Player = game.Turn",
           "actions": [
             {
               "id": 2,
@@ -633,23 +643,8 @@
                   "value": "7"
                 }
               ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "row.Player"
-                },
-                {
-                  "id": 12,
-                  "value": "2"
-                }
-              ]
             }
-          ],
-          "rules": [],
-          "each": "Seats"
+          ]
         }
       ]
     },
@@ -681,8 +676,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Scoring: bids made or failed, and nil bids",
@@ -698,199 +692,219 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "Made its bid: 10 a trick bid, 1 for each extra trick (a bag)",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "row.Team.Team_Tricks >= row.Team.Team_Bid and row.Team.Team_Bid > 0"
-                }
-              ]
-            }
-          ],
+          "each": "Sides",
           "actions": [
             {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "row.Team.Team_Bid * 10 + (row.Team.Team_Tricks - row.Team.Team_Bid)"
-                },
-                {
-                  "id": 12,
-                  "value": "11"
-                },
-                {
-                  "id": 13,
-                  "value": "row.Team"
-                }
-              ]
-            },
-            {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "row.Team.Team_Tricks - row.Team.Team_Bid"
-                },
-                {
-                  "id": 12,
-                  "value": "12"
-                },
-                {
-                  "id": 13,
-                  "value": "row.Team"
-                }
-              ]
+              "rule": {
+                "description": "Made its bid: 10 a trick bid, 1 for each extra trick (a bag)",
+                "finishFirst": false,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "row.Team.Team_Tricks >= row.Team.Team_Bid and row.Team.Team_Bid > 0"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "row.Team.Team_Bid * 10 + (row.Team.Team_Tricks - row.Team.Team_Bid)"
+                      },
+                      {
+                        "id": 12,
+                        "value": "11"
+                      },
+                      {
+                        "id": 13,
+                        "value": "row.Team"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "row.Team.Team_Tricks - row.Team.Team_Bid"
+                      },
+                      {
+                        "id": 12,
+                        "value": "12"
+                      },
+                      {
+                        "id": 13,
+                        "value": "row.Team"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
-          ],
-          "rules": [],
-          "each": "Sides"
+          ]
         },
         {
-          "description": "Failed its bid: loses 10 a trick bid",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "row.Team.Team_Tricks < row.Team.Team_Bid and row.Team.Team_Bid > 0"
-                }
-              ]
-            }
-          ],
+          "each": "Sides",
           "actions": [
             {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "row.Team.Team_Bid * -10"
-                },
-                {
-                  "id": 12,
-                  "value": "11"
-                },
-                {
-                  "id": 13,
-                  "value": "row.Team"
-                }
-              ]
+              "rule": {
+                "description": "Failed its bid: loses 10 a trick bid",
+                "finishFirst": false,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "row.Team.Team_Tricks < row.Team.Team_Bid and row.Team.Team_Bid > 0"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "row.Team.Team_Bid * -10"
+                      },
+                      {
+                        "id": 12,
+                        "value": "11"
+                      },
+                      {
+                        "id": 13,
+                        "value": "row.Team"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
-          ],
-          "rules": [],
-          "each": "Sides"
+          ]
         },
         {
-          "description": "Nil made: 100",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "row.Player.Nil_Bid = Yes and row.Player.Tricks_Won = 0"
-                }
-              ]
-            }
-          ],
+          "each": "Seats",
           "actions": [
             {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "100"
-                },
-                {
-                  "id": 12,
-                  "value": "11"
-                },
-                {
-                  "id": 13,
-                  "value": "row.Team"
-                }
-              ]
+              "rule": {
+                "description": "Nil made: 100",
+                "finishFirst": false,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "row.Player.Nil_Bid = Yes and row.Player.Tricks_Won = 0"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "100"
+                      },
+                      {
+                        "id": 12,
+                        "value": "11"
+                      },
+                      {
+                        "id": 13,
+                        "value": "row.Team"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
-          ],
-          "rules": [],
-          "each": "Seats"
+          ]
         },
         {
-          "description": "Nil broken: loses 100",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "row.Player.Nil_Bid = Yes and row.Player.Tricks_Won > 0"
-                }
-              ]
-            }
-          ],
+          "each": "Seats",
           "actions": [
             {
-              "id": 7,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "-100"
-                },
-                {
-                  "id": 12,
-                  "value": "11"
-                },
-                {
-                  "id": 13,
-                  "value": "row.Team"
-                }
-              ]
+              "rule": {
+                "description": "Nil broken: loses 100",
+                "finishFirst": false,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "row.Player.Nil_Bid = Yes and row.Player.Tricks_Won > 0"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "-100"
+                      },
+                      {
+                        "id": 12,
+                        "value": "11"
+                      },
+                      {
+                        "id": 13,
+                        "value": "row.Team"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
-          ],
-          "rules": [],
-          "each": "Seats"
+          ]
         },
         {
-          "description": "Then the bags are checked",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "1 = 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "BagCheck"
-                },
-                {
-                  "id": 12,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "Then the bags are checked",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "1 = 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "BagCheck"
+                  },
+                  {
+                    "id": 12,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -944,7 +958,6 @@
           ]
         }
       ],
-      "rules": [],
       "each": "Sides"
     },
     {
@@ -975,8 +988,7 @@
             }
           ]
         }
-      ],
-      "rules": []
+      ]
     },
     {
       "description": "Round over: check for game winner or redeal",
@@ -992,109 +1004,111 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "NS wins game (250 points, or EW fell to -200)",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "(NS.Score >= 250 or EW.Score <= -200) and NS.Score >= EW.Score"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 12,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "NS {NS.Score} - EW {EW.Score}"
-                },
-                {
-                  "id": 18,
-                  "value": "NS Wins!"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "NS wins game (250 points, or EW fell to -200)",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "(NS.Score >= 250 or EW.Score <= -200) and NS.Score >= EW.Score"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "NS {NS.Score} - EW {EW.Score}"
+                  },
+                  {
+                    "id": 18,
+                    "value": "NS Wins!"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "EW wins game (250 points, or NS fell to -200)",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "(EW.Score >= 250 or NS.Score <= -200) and EW.Score > NS.Score"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 12,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "EW {EW.Score} - NS {NS.Score}"
-                },
-                {
-                  "id": 18,
-                  "value": "EW Wins!"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "EW wins game (250 points, or NS fell to -200)",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "(EW.Score >= 250 or NS.Score <= -200) and EW.Score > NS.Score"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "EW {EW.Score} - NS {NS.Score}"
+                  },
+                  {
+                    "id": 18,
+                    "value": "EW Wins!"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "description": "No winner: advance dealer and redeal",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "NS.Score < 250 and EW.Score < 250 and NS.Score > -200 and EW.Score > -200"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "3"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Waiting"
-                },
-                {
-                  "id": 12,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": []
+          "rule": {
+            "description": "No winner: advance dealer and redeal",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "NS.Score < 250 and EW.Score < 250 and NS.Score > -200 and EW.Score > -200"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "3"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Waiting"
+                  },
+                  {
+                    "id": 12,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     }

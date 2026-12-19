@@ -1,3 +1,4 @@
+import {everyBlock, everyRule, stepsOf} from '../../../_reusable-components/rule/namespace/rule-items';
 /** Mirrors Engine/Tables/GameTable.cs: a table of the game's own (v0.45). */
 
 export type ColumnType = 'number' | 'yesNo' | 'text' | 'player' | 'players' | 'team' | 'cell' | 'cells' | 'choice';
@@ -126,18 +127,14 @@ export function countTableUses(game: any): Record<string, TableUses> {
     if (!name) return;
     (uses[name] ??= {rules: 0, steps: 0, actions: 0, lines: 0, tests: 0})[kind]++;
   };
-  const walk = (rules: any[]) => {
-    for (const rule of rules ?? []) {
-      add(rule, 'rules');
-      for (const action of rule?.actions ?? []) add(action, 'steps');
-      walk(rule?.rules);
-    }
-  };
-  walk(game?.rules);
-  for (const button of game?.manualTriggers ?? []) {
-    add(button, 'actions');
-    walk(button?.rules);
+  // v0.52: a "for each row" block counts as steps (and, in a file from before v0.52, a step or inner rule with "each")
+  const top = new Set(game?.rules ?? []);
+  for (const rule of everyRule(game?.rules)) {
+    add(rule, top.has(rule) ? 'rules' : 'steps');
+    for (const step of stepsOf(rule?.actions)) add(step, 'steps');
   }
+  for (const block of everyBlock(game?.rules)) add(block, 'steps');
+  for (const button of game?.manualTriggers ?? []) add(button, 'actions');
   for (const line of game?.permissions?.entries ?? []) add(line, 'lines');
   for (const test of game?.tests ?? []) add(test, 'tests');
   return uses;

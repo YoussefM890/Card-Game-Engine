@@ -80,8 +80,9 @@ public static partial class GameChecker
         var checks = new List<GameCheck>();
         var file = game;
         // Parts written for each row of a table (v0.45) are checked as the rules they become, row by row
-        var (opened, notOpened, notes, notColumns) = Tables.TableOpening.OpenForCheck(game);
+        var (opened, notOpened, notes, notColumns, clashes) = Tables.TableOpening.OpenForCheck(game);
         checks.AddRange(notOpened.Select(p => new GameCheck(CheckSeverityEnum.Error, p)));
+        checks.AddRange(clashes.Select(c => new GameCheck(CheckSeverityEnum.Warning, c))); // v0.52
         checks.AddRange(notes.Select(n => new GameCheck(CheckSeverityEnum.Tip, n)));
         game = opened;
         checks.AddRange(OptionNumbers.WorkOut(game).Select(p => new GameCheck(CheckSeverityEnum.Error, p)));
@@ -96,6 +97,8 @@ public static partial class GameChecker
         CheckOneName(context, checks);
         CheckNothingChosen(context, checks);
         CheckRowsFiringTogether(context, checks); // v0.51
+        CheckLists(context, checks); // v0.52
+        CheckFinds(context, checks); // v0.52
         var words = context.AllRuleWords();
         foreach (var (rule, path, picks) in context.AllRulesWithPicks())
         {
@@ -113,6 +116,7 @@ public static partial class GameChecker
         CheckAsking(context, checks);
         CheckInnerEvents(context, checks);
         CheckContinuousLoops(context, checks);
+        CheckRuleLoops(context, checks); // v0.52
         CheckStepsBetween(context, checks);
         CheckSameMoment(context, checks);
         CheckButtons(context, checks);
@@ -257,6 +261,9 @@ public static partial class GameChecker
         /// </summary>
         public string? PlaceOf(string formula) => _places.Value.Of(formula);
 
+        /// <summary>v0.52: every formula written in the game, with its place.</summary>
+        public IEnumerable<(string Text, string Pointer)> Formulas => _places.Value.All;
+
         /// <summary>
         /// v0.49: the names a [reference] could have meant, for "Did you mean": variables, the cards' own (by the
         /// game's name and the standard one) and the tables' columns.
@@ -324,23 +331,9 @@ public static partial class GameChecker
 
         public IEnumerable<(Rule Rule, string Path)> AllRules()
         {
-            IEnumerable<(Rule, string)> Walk(List<Rule>? rules, string prefix)
-            {
-                // The copies of one rule written for each row count as the one rule it is in the game file
-                var number = 0;
-                for (var i = 0; i < (rules?.Count ?? 0); i++)
-                {
-                    var rule = rules![i];
-                    if (i == 0 || string.IsNullOrEmpty(rule.Family) || rule.Family != rules[i - 1].Family) number++;
-                    var path = $"{prefix}{number}";
-                    var name = string.IsNullOrWhiteSpace(rule.Description) ? $"Rule {path}" : $"Rule {path} ({rule.Description})";
-                    yield return (rule, name);
-                    foreach (var inner in Walk(rule.Rules, path + "."))
-                        yield return inner;
-                }
-            }
-
-            return Walk(Game.Rules, "");
+            // The copies of one rule or block written for each row count as the one part it is in the game file
+            return RuleItems.Numbered(Game.Rules).Select(r => (r.Rule,
+                string.IsNullOrWhiteSpace(r.Rule.Description) ? $"Rule {r.Number}" : $"Rule {r.Number} ({r.Rule.Description})"));
         }
 
         /// <summary>
@@ -354,7 +347,7 @@ public static partial class GameChecker
             void Mark(Rule rule, HashSet<int> readable)
             {
                 picks[rule] = readable;
-                foreach (var inner in rule.Rules ?? new()) Mark(inner, readable);
+                foreach (var inner in rule.InnerRules) Mark(inner, readable);
             }
 
             foreach (var rule in Game.Rules ?? new())
@@ -392,7 +385,7 @@ public static partial class GameChecker
             {
                 var own = Card_Game_Engine.Engine.Running.RuleWords.Of(rule.Triggers, Game.Variables, outer);
                 words[rule] = own;
-                foreach (var inner in rule.Rules ?? new()) Mark(inner, own);
+                foreach (var inner in rule.InnerRules) Mark(inner, own);
             }
 
             foreach (var rule in Game.Rules ?? new()) Mark(rule, null);
@@ -469,7 +462,7 @@ public static partial class GameChecker
             CheckParameters(c, name, definition, trigger.Parameters, checks);
         }
 
-        foreach (var action in rule.Actions ?? new())
+        foreach (var action in rule.Steps)
         {
             if (action.Id == NothingChosen.Id) continue; // said once, where it is in the file (CheckNothingChosen)
             var definition = EngineRegistry.GetAction(action.Id)?.Definition;
@@ -494,7 +487,7 @@ public static partial class GameChecker
         var triggers = rule.Triggers ?? new();
         var conditionOnly = triggers.Count > 0 && triggers.All(t =>
             t.Id >= 0 && EngineRegistry.GetTrigger(t.Id)?.Definition.Kind == TriggerKindEnum.Condition);
-        if (conditionOnly && (rule.Actions ?? new()).Count == 0 && (rule.Rules ?? new()).Count == 0)
+        if (conditionOnly && (rule.Actions ?? new()).Count == 0)
             checks.Add(new(CheckSeverityEnum.Warning,
                 $"{name}: when it becomes true nothing happens (no actions). For a win check, add Show Message " +
                 "(big title) and set a Phase variable to Over."));
@@ -544,7 +537,7 @@ public static partial class GameChecker
         var options = variables.Where(Asking.IsOption).Select(v => v.Id.ToString()).ToHashSet();
         var changers = new[] { (int)ActionEnum.SetVariable, (int)ActionEnum.ChangeVariable, (int)ActionEnum.AdvanceVariable };
         foreach (var (rule, path, _) in c.AllRulesWithPicks())
-        foreach (var action in rule.Actions ?? new())
+        foreach (var action in rule.Steps)
         {
             var variableId = action.Parameters?.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Variable)?.Value;
             var variable = variables.FirstOrDefault(v => v.Id.ToString() == variableId);
@@ -655,7 +648,7 @@ public static partial class GameChecker
         foreach (var (rule, name) in c.AllRules())
         {
             if (rule.FinishFirst) continue;
-            var actions = rule.Actions ?? new();
+            var actions = rule.Steps.ToList();
             for (var i = 0; i < actions.Count; i++)
             {
                 // A copy: Set V to exactly game.W ...
@@ -737,8 +730,8 @@ public static partial class GameChecker
             var actions = new List<Action>();
             void Collect(Rule r)
             {
-                actions.AddRange(r.Actions ?? new());
-                foreach (var inner in r.Rules ?? new()) Collect(inner);
+                actions.AddRange(r.Steps);
+                foreach (var inner in r.InnerRules) Collect(inner);
             }
 
             Collect(rule);
@@ -805,37 +798,30 @@ public static partial class GameChecker
         static bool StartedByPress(Rule rule) => rule.Triggers is { Count: > 0 } triggers && triggers.All(t =>
             t.Id < 0 || EngineRegistry.GetTrigger(t.Id)?.Definition is TriggerDefinition { Kind: TriggerKindEnum.Event });
 
-        void Walk(List<Rule>? rules, string prefix, bool inner, string? pressed = null)
+        string? pressed = null;
+        var said = new HashSet<string>();
+        foreach (var (rule, path) in RuleItems.Numbered(c.Game.Rules))
         {
-            for (var i = 0; i < (rules?.Count ?? 0); i++)
+            var inner = path.Contains('.');
+            if (!inner) pressed = StartedByPress(rule) ? path : null;
+            // The copies of one inner rule in a "for each row" block are said once
+            if (inner && !said.Add(path)) continue;
+            if (inner && pressed != null && (rule.Triggers ?? new()).Any(t => t.Id == (int)TriggerEnum.CardMoved))
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"Rule {path} waits for a card move, but it is inside rule {pressed}, which a button, a player " +
+                    "action or the game start begins: inner rules see only what started their rule, and a press " +
+                    "moves no card, so this rule never runs. A move made later needs a rule of its own (not inside another)."));
+            if (!inner) continue;
+            foreach (var trigger in rule.Triggers ?? new())
             {
-                var rule = rules![i];
-                var path = $"{prefix}{i + 1}";
-                if (!inner && StartedByPress(rule)) pressed = path;
-                else if (!inner) pressed = null;
-                if (inner && pressed != null && (rule.Triggers ?? new()).Any(t => t.Id == (int)TriggerEnum.CardMoved))
-                    checks.Add(new(CheckSeverityEnum.Error,
-                        $"Rule {path} waits for a card move, but it is inside rule {pressed}, which a button, a player " +
-                        "action or the game start begins: inner rules are decided at that moment and never wait, so " +
-                        "this rule never runs. A move made later needs a rule of its own (not inside another)."));
-                if (inner)
-                {
-                    foreach (var trigger in rule.Triggers ?? new())
-                    {
-                        var definition = trigger.Id >= 0 ? EngineRegistry.GetTrigger(trigger.Id)?.Definition : null;
-                        if (trigger.Id >= 0 && definition?.Kind != TriggerKindEnum.Event) continue;
-                        checks.Add(new(CheckSeverityEnum.Error,
-                            $"Rule {path}: {(trigger.Id < 0 ? "a button" : definition!.Display)} can't start an inner " +
-                            "rule (inner rules only check conditions), so this rule never runs. Move its actions to " +
-                            "the outer rule, or make it a rule of its own."));
-                    }
-                }
-
-                Walk(rule.Rules, path + ".", true, pressed);
+                var definition = trigger.Id >= 0 ? EngineRegistry.GetTrigger(trigger.Id)?.Definition : null;
+                if (trigger.Id >= 0 && definition?.Kind != TriggerKindEnum.Event) continue;
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"Rule {path}: {(trigger.Id < 0 ? "a button" : definition!.Display)} can't start an inner " +
+                    "rule (inner rules only check conditions), so this rule never runs. Move its actions to " +
+                    "the outer rule, or make it a rule of its own."));
             }
         }
-
-        Walk(c.Game.Rules, "", false);
     }
 
     private static void CheckParameters(Context c, string name, ElementDefinition definition, List<Parameter> parameters,
@@ -1302,7 +1288,7 @@ public static partial class GameChecker
             return true;
         foreach (var (rule, _) in c.AllRules().Where(r => r.Rule.Triggers?.Any(t => t.Id == button.Id) == true))
         {
-            var actions = rule.Actions ?? new();
+            var actions = rule.Steps.ToList();
             var setsForEveryone = actions.Any(a => a.Id == (int)ActionEnum.SetVariable &&
                                                    a.Parameters.All(p => p.Id != (int)ActionParameterEnum.Players &&
                                                                          p.Id != (int)ActionParameterEnum.Teams));

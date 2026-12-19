@@ -47,7 +47,8 @@ public static class TableOpening
     public static bool Uses(CreateGame game)
     {
         if (game.Tables is { Count: > 0 }) return true;
-        bool Rule(Rule rule) => rule.Each != null || (rule.Actions ?? new()).Any(a => a.Each != null) || (rule.Rules ?? new()).Any(Rule);
+        bool Items(List<Card_Game_Engine.Models.Global.Classes.Action>? items) => (items ?? new()).Any(a => a.Each != null || (a.Rule != null && Rule(a.Rule)) || Items(a.Actions));
+        bool Rule(Rule rule) => rule.Each != null || Items(rule.Actions);
         return (game.Rules ?? new()).Any(Rule) || (game.ManualTriggers ?? new()).Any(b => b.Each != null) ||
                (game.Permissions?.Entries ?? new()).Any(e => e.Each != null) || (game.Tests ?? new()).Any(t => t.Each != null);
     }
@@ -87,9 +88,10 @@ public static class TableOpening
     /// v0.50 (PO finding 18): as <see cref="OpenWithNotes"/>, with the formulas whose row.X names no column of the
     /// part's table (said once in Problems, with the table's name), so the checker doesn't blame "row" for each row.
     /// </summary>
-    public static (CreateGame Game, List<string> Problems, List<string> Notes, HashSet<string> NotColumns) OpenForCheck(CreateGame game)
+    public static (CreateGame Game, List<string> Problems, List<string> Notes, HashSet<string> NotColumns, List<string> Clashes) OpenForCheck(
+        CreateGame game)
     {
-        if (!Uses(game)) return (game, new(), new(), new());
+        if (!Uses(game)) return (game, new(), new(), new(), new());
         var node = (JsonObject)JsonSerializer.SerializeToNode(game, Web)!;
         var opening = new Opening(node);
         opening.Run();
@@ -119,7 +121,7 @@ public static class TableOpening
             problems.Add(message);
             notColumns.UnionWith(copies);
         }
-        return (node.Deserialize<CreateGame>(Web) ?? game, problems, NotesOf(opening), notColumns);
+        return (node.Deserialize<CreateGame>(Web) ?? game, problems, NotesOf(opening), notColumns, opening.Clashes.ToList());
     }
 
     /// <summary>Opens a game file in place; returns what could not be opened.</summary>
@@ -130,11 +132,30 @@ public static class TableOpening
         return opening.Problems;
     }
 
+    /// <summary>
+    /// v0.52: a part may name its row ("as": "lane"): then lane.Facing, lane.next.Facing and lane are this row, and
+    /// "row" is left for the part around it or inside it. A word: a letter, then letters, digits or _.
+    /// </summary>
+    public static readonly Regex RowName = new($@"^{DotName}$");
+
+    /// <summary>The chain regex for a row name (row, row.next, row.previous(2), each with the column after it).</summary>
+    private static Regex ChainFor(string name) => name.Equals("row", StringComparison.OrdinalIgnoreCase)
+        ? RowChain
+        : Chains.GetOrAdd(name.ToLowerInvariant(), n => new Regex(RowChain.ToString().Replace(@"\brow\b", $@"\b{Regex.Escape(n)}\b"),
+            RegexOptions.IgnoreCase));
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Regex> Chains = new();
+
     /// <summary>One row of one table, while a part is written for it.</summary>
-    private sealed class Scope(GameTable table, int row)
+    private sealed class Scope(GameTable table, int row, string name = "row")
     {
         public GameTable Table { get; } = table;
         public int Row { get; } = row;
+
+        /// <summary>What the part calls its row (v0.52, "as"): "row" unless it named it.</summary>
+        public string Name { get; } = name;
+
+        public Regex Chain { get; } = ChainFor(name);
 
         /// <summary>The part names a cell this row leaves empty: it is not made for this row.</summary>
         public bool Empty { get; set; }
@@ -158,6 +179,15 @@ public static class TableOpening
         /// row's copy holds it (the checker says it only if a copy still has it once every table is opened).
         /// </summary>
         public Dictionary<string, HashSet<string>> NotColumns { get; } = new();
+
+        /// <summary>
+        /// v0.52: a part for each row inside another, both calling their row "row", where "row" can only mean the outer
+        /// one (a column both tables have, or the row itself): what to say, once.
+        /// </summary>
+        public HashSet<string> Clashes { get; } = new();
+
+        /// <summary>The rule (or button, line, test) being opened, for saying where a clash is.</summary>
+        private string _owner = "";
 
         /// <summary>The parts not made for a row because it leaves a cell they name empty.</summary>
         public List<(string What, string Part, string Table, string Row)> Skipped { get; } = new();
@@ -208,11 +238,16 @@ public static class TableOpening
                     continue;
                 }
 
+                if (!what.StartsWith("A ", StringComparison.Ordinal)) _owner = $"{what} {Called(part)}".Trim();
                 var each = part["each"] is JsonValue value && value.TryGetValue<string>(out var name) ? name?.Trim() : null;
+                // v0.52: what the part calls its row ("as"), "row" when it says nothing
+                var rowName = part["as"] is JsonValue asValue && asValue.TryGetValue<string>(out var called) && !string.IsNullOrWhiteSpace(called)
+                    ? called.Trim() : "row";
                 if (string.IsNullOrEmpty(each))
                 {
                     var same = (JsonObject)part.DeepClone();
                     same.Remove("each");
+                    same.Remove("as");
                     if (fixedLists) Whole(same);
                     every?.Invoke(same);
                     result.Add(same);
@@ -226,6 +261,13 @@ public static class TableOpening
                     continue;
                 }
 
+                if (!RowName.IsMatch(rowName) || (Expressions.Expression.IsEngineWord(rowName) && !rowName.Equals("row", StringComparison.OrdinalIgnoreCase)))
+                {
+                    Problems.Add($"{what} {Called(part)}calls its row \"{rowName}\": a row's name is one word (letters, digits " +
+                                 "and _, starting with a letter) that is not a word formulas already have (game, me, this...), so \"row\" was used.");
+                    rowName = "row";
+                }
+
                 // The copies of one part are one family: a rule's copies run as one group with Finish first, and
                 // the checker counts them as the one part they were written as
                 var family = $"each-{++_families}";
@@ -234,7 +276,8 @@ public static class TableOpening
                 {
                     var copy = (JsonObject)part.DeepClone();
                     copy.Remove("each");
-                    var scope = new Scope(table, row);
+                    copy.Remove("as");
+                    var scope = new Scope(table, row, rowName);
                     Fill(copy, scope);
                     if (scope.Empty)
                     {
@@ -294,10 +337,25 @@ public static class TableOpening
             }, rule =>
             {
                 if (topLevel && rule["family"] == null) Starters(rule, null);
-                if (rule["actions"] is JsonArray actions) rule["actions"] = Parts(actions, "A step");
-                if (rule["rules"] is JsonArray inner) rule["rules"] = Rules(inner, topLevel: false);
+                if (rule["actions"] is JsonArray actions) rule["actions"] = Items(actions);
             });
         }
+
+        /// <summary>
+        /// v0.52: a rule's list: its "for each row" blocks opened out in place, one block per row in row order (each
+        /// copy keeps its where, with the row put in), and the lists inside inner rules and blocks likewise.
+        /// </summary>
+        private JsonArray Items(JsonArray items) =>
+            Parts(items, "A \"for each row\" block", (copy, scope) =>
+            {
+                // An inner rule in a row's block is named for that row, as a rule for each row is: "Takes the trick (South)"
+                foreach (var item in (copy["actions"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
+                    if (item["rule"] is JsonObject inner) Describe(inner, "description", scope);
+            }, every: item =>
+            {
+                if (item["rule"] is JsonObject inner && inner["actions"] is JsonArray innerItems) inner["actions"] = Items(innerItems);
+                else if (item["actions"] is JsonArray list) item["actions"] = Items(list);
+            });
 
         /// <summary>
         /// A rule started by a "for each row" button: the copy for a row starts with that row's button; a rule
@@ -341,13 +399,17 @@ public static class TableOpening
                 case JsonObject part:
                     foreach (var (key, value) in part.ToList())
                     {
-                        if (key == "each") continue;
+                        if (key is "each" or "as") continue;
                         if (value is JsonValue text && text.TryGetValue<string>(out var written))
                         {
                             var filled = Text(written, scope, display: key is "description" or "name");
                             if (filled != written) part[key] = filled;
                         }
-                        else if (!StartsAgain(value, scope)) Fill(value, scope);
+                        else if (!StartsAgain(value, scope))
+                        {
+                            Clash(value, scope);
+                            Fill(value, scope);
+                        }
                     }
 
                     break;
@@ -369,7 +431,11 @@ public static class TableOpening
                             continue;
                         }
 
-                        if (!StartsAgain(item, scope)) Fill(item, scope);
+                        if (!StartsAgain(item, scope))
+                        {
+                            Clash(item, scope);
+                            Fill(item, scope);
+                        }
                         list.Add(item);
                     }
 
@@ -378,6 +444,54 @@ public static class TableOpening
                     break;
             }
         }
+
+        /// <summary>
+        /// v0.52: a part for each row of another table inside this one, calling its row by the same name: where that
+        /// name can only mean this (outer) row, say so once, so the writer names the rows to choose.
+        /// </summary>
+        private void Clash(JsonNode? node, Scope scope)
+        {
+            if (node is not JsonObject part || part["each"]?.ToString().Trim() is not { Length: > 0 } each) return;
+            var inner = _tables.FirstOrDefault(t => string.Equals(t.Name.Trim(), each, StringComparison.OrdinalIgnoreCase));
+            var innerName = part["as"] is JsonValue v && v.TryGetValue<string>(out var called) && !string.IsNullOrWhiteSpace(called) ? called.Trim() : "row";
+            if (inner == null || ReferenceEquals(inner, scope.Table) || !string.Equals(innerName, scope.Name, StringComparison.OrdinalIgnoreCase)) return;
+
+            var outer = scope.Table.Name.Trim();
+            var them = inner.Name.Trim();
+            var where = $"{(_owner.Length > 0 ? _owner + ": " : "")}a \"for each row of {them}\" inside the one for each row of {outer}";
+            var fix = $" Name the rows to choose (as {Suggest(them)} / as {Suggest(outer)}): {Suggest(them)}.X is a {them} row, {Suggest(outer)}.X a {outer} row.";
+            foreach (var text in Texts(part))
+            {
+                var plain = Regex.Replace(text, "\"[^\"]*\"|'[^']*'", m => new string(' ', m.Length));
+                foreach (Match chain in scope.Chain.Matches(plain))
+                {
+                    var written = chain.Value.Trim();
+                    if (!chain.Groups["name"].Success)
+                        Clashes.Add($"{where}: {written} there means the {outer} row, not the {them} row." + fix);
+                    else if (ColumnOf(chain.Groups["name"].Value, scope) is { } column && inner.Column(column.Name.Trim()) != null)
+                        Clashes.Add($"{where}: {written} there means the {outer} row's {column.Name.Trim()} (both tables have a column " +
+                                    $"{column.Name.Trim()})." + fix);
+                }
+            }
+        }
+
+        /// <summary>A row name made from a table's name: Lanes gives lane, Seats seat.</summary>
+        private static string Suggest(string table)
+        {
+            var word = Regex.Replace(table, @"[^\p{L}\p{N}_]", "");
+            if (word.Length == 0 || !char.IsLetter(word[0])) return "it";
+            word = char.ToLowerInvariant(word[0]) + word[1..];
+            return word.Length > 3 && word.EndsWith('s') && !word.EndsWith("ss") ? word[..^1] : word;
+        }
+
+        /// <summary>Every text a part holds, its inner parts' too.</summary>
+        private static IEnumerable<string> Texts(JsonNode? node) => node switch
+        {
+            JsonValue value when value.TryGetValue<string>(out var text) => new[] { text },
+            JsonObject part => part.Where(p => p.Key is not ("each" or "as" or "description" or "name")).SelectMany(p => Texts(p.Value)),
+            JsonArray list => list.SelectMany(Texts),
+            _ => Enumerable.Empty<string>(),
+        };
 
         /// <summary>
         /// A part written once (no "each"): its lists of fixed numbers may name a whole column of fixed cells
@@ -417,10 +531,15 @@ public static class TableOpening
             }
         }
 
-        /// <summary>A nested part for each row of the same table: its column names mean its own rows.</summary>
+        /// <summary>
+        /// A nested part for each row of the same table that calls its row by the same name: that name means its own
+        /// rows there. (v0.52: under another name, the outer row is still put in inside it.)
+        /// </summary>
         private static bool StartsAgain(JsonNode? node, Scope scope) =>
             node is JsonObject part && part["each"]?.ToString().Trim() is { Length: > 0 } each &&
-            string.Equals(each, scope.Table.Name.Trim(), StringComparison.OrdinalIgnoreCase);
+            string.Equals(each, scope.Table.Name.Trim(), StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(part["as"] is JsonValue v && v.TryGetValue<string>(out var called) && !string.IsNullOrWhiteSpace(called)
+                ? called.Trim() : "row", scope.Name, StringComparison.OrdinalIgnoreCase);
 
         private static TableColumn? ColumnOf(string name, Scope scope) => scope.Table.Column(name.Trim());
 
@@ -462,7 +581,7 @@ public static class TableOpening
                 return numbers.Distinct().ToList();
             }
 
-            if (scope == null || RowChain.Match(written.Trim()) is not { Success: true } chain || chain.Length != written.Trim().Length ||
+            if (scope == null || scope.Chain.Match(written.Trim()) is not { Success: true } chain || chain.Length != written.Trim().Length ||
                 !chain.Groups["name"].Success || ColumnOf(chain.Groups["name"].Value, scope) is not { } column)
                 return null;
             var cell = scope.Table.CellText(RowOf(chain.Groups["steps"].Value, scope), column);
@@ -481,13 +600,13 @@ public static class TableOpening
         /// </summary>
         private string Text(string written, Scope scope, bool display)
         {
-            if (written.IndexOf("row", StringComparison.OrdinalIgnoreCase) < 0) return written;
+            if (written.IndexOf(scope.Name, StringComparison.OrdinalIgnoreCase) < 0) return written;
             if (!display && written.IndexOf('{') < 0) return Formula(written, scope);
             return Regex.Replace(written, @"\{([^{}]*)\}", part =>
             {
                 var inside = part.Groups[1].Value;
                 // {row.Player} in a description: the cell as people read it
-                if (display && RowChain.Match(inside.Trim()) is { Success: true } chain && chain.Length == inside.Trim().Length &&
+                if (display && scope.Chain.Match(inside.Trim()) is { Success: true } chain && chain.Length == inside.Trim().Length &&
                     chain.Groups["name"].Success && ColumnOf(chain.Groups["name"].Value, scope) is { } column)
                 {
                     var cell = scope.Table.CellText(RowOf(chain.Groups["steps"].Value, scope), column);
@@ -513,7 +632,7 @@ public static class TableOpening
             var table = scope.Table.Name.Trim();
             var cell = scope.Table.Columns.FirstOrDefault(c => c.Kind is ColumnTypeEnum.Cell or ColumnTypeEnum.Cells);
             var lower = name.ToLowerInvariant();
-            var hint = lower is "top" or "cards" && cell != null ? $" {name} comes after a cell, e.g. row.{cell.Name.Trim()}.{name}."
+            var hint = lower is "top" or "cards" && cell != null ? $" {name} comes after a cell, e.g. {scope.Name}.{cell.Name.Trim()}.{name}."
                 : lower is "first" or "last" or "count" ? $" {name} comes after a list, e.g. tables.{table}.{name}." : "";
             _notAColumn = $"Formula \"{_formula}\", written for each row of {table}: {table} has no column {name}." + hint +
                           $" Its columns: {string.Join(", ", scope.Table.Columns.Select(c => c.Name.Trim()))}.";
@@ -530,7 +649,7 @@ public static class TableOpening
             {
                 var quote = formula.IndexOfAny(new[] { '"', '\'' }, i);
                 var plainEnd = quote < 0 ? formula.Length : quote;
-                result.Append(RowChain.Replace(formula[i..plainEnd], chain => Put(chain, scope) ?? chain.Value));
+                result.Append(scope.Chain.Replace(formula[i..plainEnd], chain => Put(chain, scope) ?? chain.Value));
                 if (quote < 0) break;
                 var close = formula.IndexOf(formula[quote], quote + 1);
                 var end = close < 0 ? formula.Length : close + 1;

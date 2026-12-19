@@ -1,4 +1,4 @@
-<div [class.collapsed]="collapsed" [class.inner]="inner()" [formGroup]="ruleForm()" [attr.data-focus]="place() || null" [attr.data-row-table]="rowTableMark(ruleForm().get('each')?.value)" [attr.data-rule-words]="ruleWords" class="rule">
+<div [class.collapsed]="collapsed" [class.inner]="inner()" [formGroup]="ruleForm()" [attr.data-focus]="place() || null" [attr.data-row-name]="rowNameMark(ruleForm().get('as')?.value)" [attr.data-row-table]="rowTableMark(ruleForm().get('each')?.value)" [attr.data-rule-words]="ruleWords" class="rule">
   <div class="rule-head">
     @if (!inner()) {
       <button (click)="collapsed = !collapsed" [attr.aria-expanded]="!collapsed"
@@ -6,12 +6,27 @@
         <mat-icon>{{ collapsed ? 'chevron_right' : 'expand_more' }}</mat-icon>
       </button>
     }
-    <!-- What the rule is for (optional; the AI fills it in to explain its intention) -->
-    <textarea [placeholder]="inner() ? 'Inner rule (optional note)' : 'Name this rule (optional)'" aria-label="Rule description"
-              cdkTextareaAutosize class="rule-description"
+    <!-- What the rule is for (optional; the AI fills it in to explain its intention). The box is never shorter than
+         its placeholder (the CDK's autosize): a short one, so a narrow head doesn't keep an empty second line. -->
+    <textarea [placeholder]="inner() ? 'A note (optional)' : 'Name this rule'" aria-label="Rule description"
+              #title cdkTextareaAutosize class="rule-description"
               formControlName="description" rows="1"></textarea>
-    <!-- v0.45: written once, run for every row of a table (engine: Rule.Each) -->
-    <app-each-row [group]="ruleForm()" [quiet]="collapsed || inner()"></app-each-row>
+    @if (!inner()) {
+      <!-- v0.45: written once, run for every row of a table (engine: Rule.Each); an inner rule uses a block -->
+      <app-each-row [group]="ruleForm()" [quiet]="collapsed"></app-each-row>
+      @if (!collapsed && (ruleForm().get('each')?.value || ruleForm().get('as')?.value)) {
+        <!-- v0.52: what the rule calls its row (engine: Rule.As) -->
+        <app-row-name (valueChange)="setRowName($event)" [value]="ruleForm().get('as')?.value"></app-row-name>
+      }
+    } @else if (canOtherwise() || otherwise) {
+      <!-- v0.52: checked only when the inner rule above did not run (engine: Rule.Otherwise) -->
+      <button (click)="toggleOtherwise()" [attr.aria-pressed]="otherwise" [class.on]="otherwise" class="finish-first-btn otherwise-btn"
+              matTooltip="Otherwise: checked only when the inner rule just above did not run (if … otherwise …). With no condition it then always runs."
+              type="button">
+        <mat-icon>{{ otherwise ? 'check' : 'call_split' }}</mat-icon>
+        <span>Otherwise</span>
+      </button>
+    }
     @if (!inner()) {
       <!-- Finish this rule before others react (engine: Rule.FinishFirst) -->
       <button (click)="toggleFinishFirst()" [attr.aria-pressed]="finishFirst" [class.on]="finishFirst"
@@ -23,7 +38,7 @@
     }
   </div>
 
-  @if (!collapsed) {
+  @if (!collapsed && !inner()) {
     <app-each-row [group]="ruleForm()" [note]="true"></app-each-row>
   }
 
@@ -35,7 +50,7 @@
   <div [hidden]="collapsed" class="steps">
     <!-- WHEN / IF: the triggers -->
     <div class="step-group cat-trigger">
-      <div class="keyword">{{ inner() ? 'IF' : 'WHEN' }}</div>
+      <div class="keyword">{{ conditionWord }}</div>
       <div #triggerDropList="cdkDropList"
            (cdkDropListDropped)="onTriggerDrop($event)"
            [cdkDropListConnectedTo]="getConnectedTriggerLists()"
@@ -64,90 +79,35 @@
           }
         }
         @if (triggers.controls.length === 0) {
-          <div class="empty-step">No trigger yet: this rule never runs</div>
+          <div class="empty-step">{{ !inner() ? 'No trigger yet: this rule never runs' : otherwise ? 'Runs when the inner rule above did not' : 'No condition yet: this never runs' }}</div>
         }
       </div>
     </div>
 
-    <!-- DO: the actions -->
+    <!-- DO: one list run top to bottom (v0.52): steps, inner rules and "for each row" blocks -->
     <div class="step-group cat-action">
       <div class="keyword">DO</div>
-      <div #actionDropList="cdkDropList"
-           (cdkDropListDropped)="onActionDrop($event)"
-           [cdkDropListConnectedTo]="getConnectedActionLists()"
-           [cdkDropListData]="actions"
-           cdkDropList
-           class="drop-list"
-           formArrayName="actions">
-        @for (actionCtrl of actions.controls; let j = $index; track actionCtrl) {
-          <div [cdkDragData]="actionCtrl" cdkDrag class="step" [attr.data-focus]="place() ? place() + '/actions/' + j : null">
-            <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">
-              <mat-icon>drag_indicator</mat-icon>
-            </div>
-            <app-action [actionForm]="convertToFormGroup(actionCtrl)" class="step-main"></app-action>
-            <div class="step-buttons">
-              <button (click)="duplicateAction(j)" aria-label="Duplicate" class="mini-btn" matTooltip="Duplicate" type="button">
-                <mat-icon>content_copy</mat-icon>
-              </button>
-              <button (click)="removeAction(j)" aria-label="Remove" class="mini-btn remove" matTooltip="Remove" type="button">
-                <mat-icon>close</mat-icon>
-              </button>
-            </div>
-            <div *cdkDragPlaceholder class="drag-placeholder"></div>
-          </div>
-        }
-        @if (actions.controls.length === 0) {
-          <div class="empty-step">Nothing happens yet</div>
-        }
-      </div>
-    </div>
-
-    <!-- Inner rules -->
-    <div [class.empty]="rules.controls.length === 0" class="step-group cat-condition">
-      <div class="keyword">THEN</div>
-      <div #ruleDropList="cdkDropList"
-           (cdkDropListDropped)="onRuleDrop($event)"
-           [cdkDropListConnectedTo]="getConnectedRuleLists()"
-           [cdkDropListData]="rules"
-           cdkDropList
-           class="drop-list inner-list"
-           formArrayName="rules">
-        @for (ruleCtrl of rules.controls; let i = $index; track ruleCtrl) {
-          <div [cdkDragData]="ruleCtrl" cdkDrag class="inner-rule">
-            <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">
-              <mat-icon>drag_indicator</mat-icon>
-            </div>
-            <app-rule [inner]="true" [ruleForm]="convertToFormGroup(ruleCtrl)" [place]="place() ? place() + '/rules/' + i : ''" class="step-main"></app-rule>
-            <div class="step-buttons">
-              <button (click)="duplicateInnerRule(i)" aria-label="Duplicate inner rule" class="mini-btn" matTooltip="Duplicate inner rule" type="button">
-                <mat-icon>content_copy</mat-icon>
-              </button>
-              <button (click)="removeInnerRule(i)" aria-label="Remove inner rule" class="mini-btn remove" matTooltip="Remove inner rule" type="button">
-                <mat-icon>close</mat-icon>
-              </button>
-            </div>
-            <div *cdkDragPlaceholder class="drag-placeholder"></div>
-          </div>
-        }
-        @if (rules.controls.length === 0) {
-          <div class="empty-step">No inner rules. They run after the actions above, each only if its own condition holds.</div>
-        }
-      </div>
+      <app-rule-items #doList [items]="actions" [place]="place()"></app-rule-items>
     </div>
 
     <div aria-label="Add a step" class="add-steps" role="group">
       <button (click)="addTrigger()" class="add-step-btn cat-trigger" type="button">
         <mat-icon>add</mat-icon>
-        {{ inner() ? 'If' : 'When' }}
+        {{ inner() ? 'Condition' : 'When' }}
       </button>
-      <button (click)="addAction()" class="add-step-btn cat-action" type="button">
+      <button (click)="doList.add('step')" class="add-step-btn cat-action" type="button">
         <mat-icon>add</mat-icon>
         Do
       </button>
-      <button (click)="addInnerRule()" class="add-step-btn cat-condition" matTooltip="An inner rule: runs after the actions, only if its own condition holds"
-              type="button">
+      <button (click)="doList.add('rule')" class="add-step-btn cat-condition" type="button"
+              matTooltip="An inner rule: when the list reaches it, its steps run only if its condition holds">
         <mat-icon>add</mat-icon>
-        Then check
+        If (inner rule)
+      </button>
+      <button (click)="doList.add('block')" class="add-step-btn cat-block" type="button"
+              matTooltip="Steps written once, run for every row of a table (only the rows where a condition holds)">
+        <mat-icon>add</mat-icon>
+        For each row
       </button>
     </div>
   </div>

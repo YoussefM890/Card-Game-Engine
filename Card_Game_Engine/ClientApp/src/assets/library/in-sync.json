@@ -22,40 +22,39 @@
               "value": "Deal"
             }
           ]
-        }
-      ],
-      "rules": [
+        },
         {
-          "description": "Ebb: from 100 down to 1",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Count = Ebb"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "9"
-                },
-                {
-                  "id": 9,
-                  "value": "-1"
-                }
-              ]
-            }
-          ],
-          "rules": [],
-          "id": 2
+          "rule": {
+            "description": "Ebb: from 100 down to 1",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Count = Ebb"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "9"
+                  },
+                  {
+                    "id": 9,
+                    "value": "-1"
+                  }
+                ]
+              }
+            ],
+            "id": 2
+          }
         }
       ],
       "id": 1
@@ -182,128 +181,128 @@
               "value": "3"
             }
           ]
-        }
-      ],
-      "rules": [
-        {
-          "description": "Up: each hand's lowest card on top",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Count = Up"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "10,0"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Rank"
-                },
-                {
-                  "id": 26,
-                  "value": "1"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "5"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Get ready"
-                }
-              ]
-            }
-          ],
-          "rules": [],
-          "id": 4
         },
         {
-          "description": "Ebb: each hand's highest card on top",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "game.Count = Ebb"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 13,
-              "parameters": [
-                {
-                  "id": 5,
-                  "value": "10,0"
-                },
-                {
-                  "id": 24,
-                  "value": "this.Rank"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "5"
-                },
-                {
-                  "id": 9,
-                  "value": "No"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Get ready"
-                }
-              ]
-            }
-          ],
-          "rules": [],
-          "id": 5
+          "rule": {
+            "description": "Up: each hand's lowest card on top",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Count = Up"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "10,0"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Rank"
+                  },
+                  {
+                    "id": 26,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Get ready"
+                  }
+                ]
+              }
+            ],
+            "id": 4
+          }
+        },
+        {
+          "rule": {
+            "description": "Ebb: each hand's highest card on top",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Count = Ebb"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 13,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "10,0"
+                  },
+                  {
+                    "id": 24,
+                    "value": "this.Rank"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Get ready"
+                  }
+                ]
+              }
+            ],
+            "id": 5
+          }
         }
       ],
       "id": 3
@@ -340,7 +339,6 @@
           ]
         }
       ],
-      "rules": [],
       "id": 6
     },
     {
@@ -426,7 +424,6 @@
           ]
         }
       ],
-      "rules": [],
       "id": 7
     },
     {
@@ -475,7 +472,6 @@
           ]
         }
       ],
-      "rules": [],
       "id": 8
     },
     {
@@ -524,7 +520,6 @@
           ]
         }
       ],
-      "rules": [],
       "id": 9
     },
     {
@@ -603,7 +598,6 @@
           ]
         }
       ],
-      "rules": [],
       "id": 10
     },
     {
@@ -634,7 +628,6 @@
           ]
         }
       ],
-      "rules": [],
       "id": 11
     },
     {
@@ -679,7 +672,6 @@
           ]
         }
       ],
-      "rules": [],
       "id": 12
     },
     {
@@ -696,565 +688,575 @@
           ]
         }
       ],
-      "actions": [],
-      "rules": [
+      "actions": [
         {
-          "description": "A mistake on the last Life: the game is lost",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0 and game.Lives <= 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "3"
-                },
-                {
-                  "id": 9,
-                  "value": "0"
-                }
-              ]
-            },
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 7,
-                  "value": "10,0"
-                },
-                {
-                  "id": 2,
-                  "value": "8"
-                },
-                {
-                  "id": 0,
-                  "value": "0"
-                },
-                {
-                  "id": 23,
-                  "value": "(this.Rank - cell(7).top.Rank) * game.Dir < 0"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Over"
-                }
-              ]
-            },
-            {
-              "id": 12,
-              "parameters": [
-                {
-                  "id": 18,
-                  "value": "Out of lives"
-                },
-                {
-                  "id": 9,
-                  "value": "A lower card was still in a hand. The team reached level {game.Level}."
-                }
-              ]
-            }
-          ],
-          "rules": [],
-          "id": 14
+          "rule": {
+            "description": "A Wave: the next number, by the other player",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0) and cell(7).top.Rank = game.Last_Number + game.Dir and game.Last_Player <> game.Mover"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "4"
+                  },
+                  {
+                    "id": 9,
+                    "value": "min(3, game.Shells + 1)"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Wave! +1 Shell"
+                  }
+                ]
+              }
+            ],
+            "id": 19
+          }
         },
         {
-          "description": "A mistake: a Life lost, the lower cards go to Out",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0 and game.Lives > 1"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "3"
-                },
-                {
-                  "id": 9,
-                  "value": "game.Lives - 1"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "13"
-                },
-                {
-                  "id": 9,
-                  "value": "Yes"
-                }
-              ]
-            },
-            {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 7,
-                  "value": "10,0"
-                },
-                {
-                  "id": 2,
-                  "value": "8"
-                },
-                {
-                  "id": 0,
-                  "value": "0"
-                },
-                {
-                  "id": 23,
-                  "value": "(this.Rank - cell(7).top.Rank) * game.Dir < 0"
-                }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Mistake! A lower card was still held: it goes to Out. {game.Lives} Lives left"
-                },
-                {
-                  "id": 19,
-                  "value": "1"
-                }
-              ]
-            }
-          ],
-          "rules": [
-            {
-              "description": "Easy: the level goes on",
-              "finishFirst": false,
-              "triggers": [
-                {
-                  "id": 8,
-                  "parameters": [
-                    {
-                      "id": 13,
-                      "value": "game.Mistakes = Easy and not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) = (cards(0) + cards(10)))"
-                    }
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "id": 6,
-                  "parameters": [
-                    {
-                      "id": 12,
-                      "value": "5"
-                    },
-                    {
-                      "id": 9,
-                      "value": "No"
-                    }
-                  ]
-                },
-                {
-                  "id": 6,
-                  "parameters": [
-                    {
-                      "id": 12,
-                      "value": "1"
-                    },
-                    {
-                      "id": 9,
-                      "value": "Get ready"
-                    }
-                  ]
-                }
-              ],
-              "rules": [],
-              "id": 16
-            },
-            {
-              "description": "Hard: one level down, dealt again",
-              "finishFirst": false,
-              "triggers": [
-                {
-                  "id": 8,
-                  "parameters": [
-                    {
-                      "id": 13,
-                      "value": "game.Mistakes = Hard"
-                    }
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "id": 6,
-                  "parameters": [
-                    {
-                      "id": 12,
-                      "value": "2"
-                    },
-                    {
-                      "id": 9,
-                      "value": "max(1, game.Level - 1)"
-                    }
-                  ]
-                },
-                {
-                  "id": 6,
-                  "parameters": [
-                    {
-                      "id": 12,
-                      "value": "1"
-                    },
-                    {
-                      "id": 9,
-                      "value": "Deal"
-                    }
-                  ]
-                }
-              ],
-              "rules": [],
-              "id": 17
-            },
-            {
-              "description": "Very hard: back to level 1",
-              "finishFirst": false,
-              "triggers": [
-                {
-                  "id": 8,
-                  "parameters": [
-                    {
-                      "id": 13,
-                      "value": "game.Mistakes = Very hard"
-                    }
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "id": 6,
-                  "parameters": [
-                    {
-                      "id": 12,
-                      "value": "2"
-                    },
-                    {
-                      "id": 9,
-                      "value": "1"
-                    }
-                  ]
-                },
-                {
-                  "id": 6,
-                  "parameters": [
-                    {
-                      "id": 12,
-                      "value": "1"
-                    },
-                    {
-                      "id": 9,
-                      "value": "Deal"
-                    }
-                  ]
-                }
-              ],
-              "rules": [],
-              "id": 18
-            }
-          ],
-          "id": 15
+          "rule": {
+            "description": "No mistake: play on",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0) and (cards(0) + cards(10)) > 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Play"
+                  }
+                ]
+              }
+            ],
+            "id": 20
+          }
         },
         {
-          "description": "A Wave: the next number, by the other player",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0) and cell(7).top.Rank = game.Last_Number + game.Dir and game.Last_Player <> game.Mover"
+          "rule": {
+            "description": "Both hands empty: the level is done",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "(not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0) and (cards(0) + cards(10)) = 0) or (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0 and game.Lives > 1 and game.Mistakes = Easy and total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) = (cards(0) + cards(10)))"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "rule": {
+                  "description": "A clean level: +1 Shell",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "not game.Mistake_Made and not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0)"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "4"
+                        },
+                        {
+                          "id": 9,
+                          "value": "min(3, game.Shells + 1)"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 10,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "A clean level: +1 Shell"
+                        }
+                      ]
+                    }
+                  ],
+                  "id": 22
                 }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "4"
-                },
-                {
-                  "id": 9,
-                  "value": "min(3, game.Shells + 1)"
+              },
+              {
+                "rule": {
+                  "description": "The goal level: the team wins",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.Level >= game.Goal + 0"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "1"
+                        },
+                        {
+                          "id": 9,
+                          "value": "Over"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 12,
+                      "parameters": [
+                        {
+                          "id": 18,
+                          "value": "In sync!"
+                        },
+                        {
+                          "id": 9,
+                          "value": "You finished level {game.Level} together."
+                        }
+                      ]
+                    }
+                  ],
+                  "id": 23
                 }
-              ]
-            },
-            {
-              "id": 10,
-              "parameters": [
-                {
-                  "id": 9,
-                  "value": "Wave! +1 Shell"
+              },
+              {
+                "rule": {
+                  "description": "On to the next level",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.Level < game.Goal + 0"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 7,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "2"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "1"
+                        },
+                        {
+                          "id": 9,
+                          "value": "Deal"
+                        }
+                      ]
+                    }
+                  ],
+                  "id": 24
                 }
-              ]
-            }
-          ],
-          "rules": [],
-          "id": 19
+              }
+            ],
+            "id": 21
+          }
         },
         {
-          "description": "No mistake: play on",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0) and (cards(0) + cards(10)) > 0"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "1"
-                },
-                {
-                  "id": 9,
-                  "value": "Play"
-                }
-              ]
-            }
-          ],
-          "rules": [],
-          "id": 20
+          "rule": {
+            "description": "A mistake on the last Life: the game is lost",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0 and game.Lives <= 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "3"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 7,
+                    "value": "10,0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "8"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  },
+                  {
+                    "id": 23,
+                    "value": "(this.Rank - cell(7).top.Rank) * game.Dir < 0"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  }
+                ]
+              },
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "Out of lives"
+                  },
+                  {
+                    "id": 9,
+                    "value": "A lower card was still in a hand. The team reached level {game.Level}."
+                  }
+                ]
+              }
+            ],
+            "id": 14
+          }
         },
         {
-          "description": "Both hands empty: the level is done",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "(not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0) and (cards(0) + cards(10)) = 0) or (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0 and game.Lives > 1 and game.Mistakes = Easy and total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) = (cards(0) + cards(10)))"
-                }
-              ]
-            }
-          ],
-          "actions": [],
-          "rules": [
-            {
-              "description": "A clean level: +1 Shell",
-              "finishFirst": false,
-              "triggers": [
-                {
-                  "id": 8,
-                  "parameters": [
+          "rule": {
+            "description": "A mistake: a Life lost, the lower cards go to Out",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0 and game.Lives > 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "3"
+                  },
+                  {
+                    "id": 9,
+                    "value": "game.Lives - 1"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "13"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 7,
+                    "value": "10,0"
+                  },
+                  {
+                    "id": 2,
+                    "value": "8"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  },
+                  {
+                    "id": 23,
+                    "value": "(this.Rank - cell(7).top.Rank) * game.Dir < 0"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Mistake! A lower card was still held: it goes to Out. {game.Lives} Lives left"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "rule": {
+                  "description": "Easy: the level goes on",
+                  "finishFirst": false,
+                  "triggers": [
                     {
-                      "id": 13,
-                      "value": "not game.Mistake_Made and not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) > 0)"
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.Mistakes = Easy and not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 10) = (cards(0) + cards(10)))"
+                        }
+                      ]
                     }
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "id": 6,
-                  "parameters": [
+                  ],
+                  "actions": [
                     {
-                      "id": 12,
-                      "value": "4"
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "5"
+                        },
+                        {
+                          "id": 9,
+                          "value": "No"
+                        }
+                      ]
                     },
                     {
-                      "id": 9,
-                      "value": "min(3, game.Shells + 1)"
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "1"
+                        },
+                        {
+                          "id": 9,
+                          "value": "Get ready"
+                        }
+                      ]
                     }
-                  ]
-                },
-                {
-                  "id": 10,
-                  "parameters": [
-                    {
-                      "id": 9,
-                      "value": "A clean level: +1 Shell"
-                    }
-                  ]
+                  ],
+                  "id": 16
                 }
-              ],
-              "rules": [],
-              "id": 22
-            },
-            {
-              "description": "The goal level: the team wins",
-              "finishFirst": false,
-              "triggers": [
-                {
-                  "id": 8,
-                  "parameters": [
+              },
+              {
+                "rule": {
+                  "description": "Hard: one level down, dealt again",
+                  "finishFirst": false,
+                  "triggers": [
                     {
-                      "id": 13,
-                      "value": "game.Level >= game.Goal + 0"
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.Mistakes = Hard"
+                        }
+                      ]
                     }
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "id": 6,
-                  "parameters": [
+                  ],
+                  "actions": [
                     {
-                      "id": 12,
-                      "value": "1"
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "2"
+                        },
+                        {
+                          "id": 9,
+                          "value": "max(1, game.Level - 1)"
+                        }
+                      ]
                     },
                     {
-                      "id": 9,
-                      "value": "Over"
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "1"
+                        },
+                        {
+                          "id": 9,
+                          "value": "Deal"
+                        }
+                      ]
                     }
-                  ]
-                },
-                {
-                  "id": 12,
-                  "parameters": [
+                  ],
+                  "id": 17
+                }
+              },
+              {
+                "rule": {
+                  "description": "Very hard: back to level 1",
+                  "finishFirst": false,
+                  "triggers": [
                     {
-                      "id": 18,
-                      "value": "In sync!"
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.Mistakes = Very hard"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "2"
+                        },
+                        {
+                          "id": 9,
+                          "value": "1"
+                        }
+                      ]
                     },
                     {
-                      "id": 9,
-                      "value": "You finished level {game.Level} together."
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "1"
+                        },
+                        {
+                          "id": 9,
+                          "value": "Deal"
+                        }
+                      ]
                     }
-                  ]
+                  ],
+                  "id": 18
                 }
-              ],
-              "rules": [],
-              "id": 23
-            },
-            {
-              "description": "On to the next level",
-              "finishFirst": false,
-              "triggers": [
-                {
-                  "id": 8,
-                  "parameters": [
-                    {
-                      "id": 13,
-                      "value": "game.Level < game.Goal + 0"
-                    }
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "id": 7,
-                  "parameters": [
-                    {
-                      "id": 12,
-                      "value": "2"
-                    }
-                  ]
-                },
-                {
-                  "id": 6,
-                  "parameters": [
-                    {
-                      "id": 12,
-                      "value": "1"
-                    },
-                    {
-                      "id": 9,
-                      "value": "Deal"
-                    }
-                  ]
-                }
-              ],
-              "rules": [],
-              "id": 24
-            }
-          ],
-          "id": 21
+              }
+            ],
+            "id": 15
+          }
         },
         {
-          "description": "Remember the card for the next one",
-          "finishFirst": false,
-          "triggers": [
-            {
-              "id": 8,
-              "parameters": [
-                {
-                  "id": 13,
-                  "value": "cards(7) > 0"
-                }
-              ]
-            }
-          ],
-          "actions": [
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "10"
-                },
-                {
-                  "id": 9,
-                  "value": "cell(7).top.Rank"
-                }
-              ]
-            },
-            {
-              "id": 6,
-              "parameters": [
-                {
-                  "id": 12,
-                  "value": "11"
-                },
-                {
-                  "id": 9,
-                  "value": "game.Mover"
-                }
-              ]
-            }
-          ],
-          "rules": [],
-          "id": 25
+          "rule": {
+            "description": "Remember the card for the next one",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(7) > 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  },
+                  {
+                    "id": 9,
+                    "value": "cell(7).top.Rank"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "11"
+                  },
+                  {
+                    "id": 9,
+                    "value": "game.Mover"
+                  }
+                ]
+              }
+            ],
+            "id": 25
+          }
         }
       ],
       "id": 13
@@ -3194,6 +3196,16 @@
                     "value": "3"
                   }
                 ]
+              },
+              {
+                "rule": {
+                  "id": 4
+                }
+              },
+              {
+                "rule": {
+                  "id": 5
+                }
               }
             ],
             "rules": [
@@ -3420,7 +3432,6 @@
                 ]
               }
             ],
-            "rules": [],
             "id": 26,
             "was": "new",
             "after": 9
@@ -3531,6 +3542,70 @@
             "id": 13,
             "was": "29183dca",
             "rules": [
+              {
+                "id": 19,
+                "was": "38700521",
+                "description": "A Wave: the next number, by another player",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0) and cell(7).top.Rank = game.Last_Number + game.Dir and game.Last_Player <> game.Mover"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 20,
+                "was": "ecaabbe1",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0) and (cards(0) + cards(15) + cards(4)) > 0"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 21,
+                "was": "4b1d9004",
+                "description": "Every hand empty: the level is done",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "(not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0) and (cards(0) + cards(15) + cards(4)) = 0) or (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0 and game.Lives > 1 and game.Mistakes = Easy and total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) = (cards(0) + cards(15) + cards(4)))"
+                      }
+                    ]
+                  }
+                ],
+                "rules": [
+                  {
+                    "id": 22,
+                    "was": "6673dcdd",
+                    "triggers": [
+                      {
+                        "id": 8,
+                        "parameters": [
+                          {
+                            "id": 13,
+                            "value": "not game.Mistake_Made and not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0)"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
               {
                 "id": 14,
                 "was": "86584b2c",
@@ -3682,6 +3757,21 @@
                         "value": "1"
                       }
                     ]
+                  },
+                  {
+                    "rule": {
+                      "id": 16
+                    }
+                  },
+                  {
+                    "rule": {
+                      "id": 17
+                    }
+                  },
+                  {
+                    "rule": {
+                      "id": 18
+                    }
                   }
                 ],
                 "rules": [
@@ -3695,70 +3785,6 @@
                           {
                             "id": 13,
                             "value": "game.Mistakes = Easy and not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) = (cards(0) + cards(15) + cards(4)))"
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "id": 19,
-                "was": "38700521",
-                "description": "A Wave: the next number, by another player",
-                "triggers": [
-                  {
-                    "id": 8,
-                    "parameters": [
-                      {
-                        "id": 13,
-                        "value": "not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0) and cell(7).top.Rank = game.Last_Number + game.Dir and game.Last_Player <> game.Mover"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "id": 20,
-                "was": "ecaabbe1",
-                "triggers": [
-                  {
-                    "id": 8,
-                    "parameters": [
-                      {
-                        "id": 13,
-                        "value": "not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0) and (cards(0) + cards(15) + cards(4)) > 0"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "id": 21,
-                "was": "4b1d9004",
-                "description": "Every hand empty: the level is done",
-                "triggers": [
-                  {
-                    "id": 8,
-                    "parameters": [
-                      {
-                        "id": 13,
-                        "value": "(not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0) and (cards(0) + cards(15) + cards(4)) = 0) or (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0 and game.Lives > 1 and game.Mistakes = Easy and total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) = (cards(0) + cards(15) + cards(4)))"
-                      }
-                    ]
-                  }
-                ],
-                "rules": [
-                  {
-                    "id": 22,
-                    "was": "6673dcdd",
-                    "triggers": [
-                      {
-                        "id": 8,
-                        "parameters": [
-                          {
-                            "id": 13,
-                            "value": "not game.Mistake_Made and not (total(c => (c.Rank - cell(7).top.Rank) * game.Dir < 0, 0, 15, 4) > 0)"
                           }
                         ]
                       }
@@ -3948,25 +3974,9 @@
           }
         ],
         "grid": {
-          "5": null,
-          "9": null,
-          "10": null,
           "0": {
             "label": "West",
             "mergeTo": 10
-          },
-          "4": {
-            "id": 4,
-            "visibility": 4,
-            "visibleTo": [
-              -3
-            ],
-            "visibleToTeams": [],
-            "label": "East",
-            "unused": false,
-            "mergeTo": 14,
-            "layout": "fan",
-            "take": null
           },
           "1": {
             "id": 1,
@@ -3989,6 +3999,22 @@
             "visibleToTeams": [],
             "unused": true
           },
+          "4": {
+            "id": 4,
+            "visibility": 4,
+            "visibleTo": [
+              -3
+            ],
+            "visibleToTeams": [],
+            "label": "East",
+            "unused": false,
+            "mergeTo": 14,
+            "layout": "fan",
+            "take": null
+          },
+          "5": null,
+          "9": null,
+          "10": null,
           "11": {
             "id": 11,
             "visibility": 3,
@@ -4137,6 +4163,16 @@
                     "value": "3"
                   }
                 ]
+              },
+              {
+                "rule": {
+                  "id": 4
+                }
+              },
+              {
+                "rule": {
+                  "id": 5
+                }
               }
             ],
             "rules": [
@@ -4330,7 +4366,6 @@
                 ]
               }
             ],
-            "rules": [],
             "id": 26,
             "was": "new",
             "after": 9
@@ -4381,7 +4416,6 @@
                 ]
               }
             ],
-            "rules": [],
             "id": 27,
             "was": "new",
             "after": 26
@@ -4509,6 +4543,70 @@
             "id": 13,
             "was": "29183dca",
             "rules": [
+              {
+                "id": 19,
+                "was": "f7023e52",
+                "description": "A Wave: the next number, by another player",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0) and cell(12).top.Rank = game.Last_Number + game.Dir and game.Last_Player <> game.Mover"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 20,
+                "was": "d4cb22c8",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0) and (cards(0) + cards(20) + cards(5) + cards(9)) > 0"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 21,
+                "was": "d7d496db",
+                "description": "Every hand empty: the level is done",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "(not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0) and (cards(0) + cards(20) + cards(5) + cards(9)) = 0) or (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0 and game.Lives > 1 and game.Mistakes = Easy and total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) = (cards(0) + cards(20) + cards(5) + cards(9)))"
+                      }
+                    ]
+                  }
+                ],
+                "rules": [
+                  {
+                    "id": 22,
+                    "was": "83363856",
+                    "triggers": [
+                      {
+                        "id": 8,
+                        "parameters": [
+                          {
+                            "id": 13,
+                            "value": "not game.Mistake_Made and not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0)"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
               {
                 "id": 14,
                 "was": "a95e13fe",
@@ -4660,6 +4758,21 @@
                         "value": "1"
                       }
                     ]
+                  },
+                  {
+                    "rule": {
+                      "id": 16
+                    }
+                  },
+                  {
+                    "rule": {
+                      "id": 17
+                    }
+                  },
+                  {
+                    "rule": {
+                      "id": 18
+                    }
                   }
                 ],
                 "rules": [
@@ -4673,70 +4786,6 @@
                           {
                             "id": 13,
                             "value": "game.Mistakes = Easy and not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) = (cards(0) + cards(20) + cards(5) + cards(9)))"
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "id": 19,
-                "was": "f7023e52",
-                "description": "A Wave: the next number, by another player",
-                "triggers": [
-                  {
-                    "id": 8,
-                    "parameters": [
-                      {
-                        "id": 13,
-                        "value": "not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0) and cell(12).top.Rank = game.Last_Number + game.Dir and game.Last_Player <> game.Mover"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "id": 20,
-                "was": "d4cb22c8",
-                "triggers": [
-                  {
-                    "id": 8,
-                    "parameters": [
-                      {
-                        "id": 13,
-                        "value": "not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0) and (cards(0) + cards(20) + cards(5) + cards(9)) > 0"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "id": 21,
-                "was": "d7d496db",
-                "description": "Every hand empty: the level is done",
-                "triggers": [
-                  {
-                    "id": 8,
-                    "parameters": [
-                      {
-                        "id": 13,
-                        "value": "(not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0) and (cards(0) + cards(20) + cards(5) + cards(9)) = 0) or (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0 and game.Lives > 1 and game.Mistakes = Easy and total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) = (cards(0) + cards(20) + cards(5) + cards(9)))"
-                      }
-                    ]
-                  }
-                ],
-                "rules": [
-                  {
-                    "id": 22,
-                    "was": "83363856",
-                    "triggers": [
-                      {
-                        "id": 8,
-                        "parameters": [
-                          {
-                            "id": 13,
-                            "value": "not game.Mistake_Made and not (total(c => (c.Rank - cell(12).top.Rank) * game.Dir < 0, 0, 20, 5, 9) > 0)"
                           }
                         ]
                       }
@@ -4990,7 +5039,6 @@
           }
         ],
         "grid": {
-          "10": null,
           "5": {
             "visibility": 4,
             "visibleTo": [
@@ -5011,6 +5059,7 @@
             "mergeTo": 19,
             "layout": "fan"
           },
+          "10": null,
           "16": {
             "id": 16,
             "visibility": 3,

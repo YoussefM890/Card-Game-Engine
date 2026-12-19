@@ -7,6 +7,7 @@ import {PerspectiveEnum} from "../namespace/enums/perspective.enum";
 import {FormArray, FormBuilder, FormControl, FormGroup} from "@angular/forms";
 import {Subject} from "rxjs";
 import {gridEntriesInOrder, overlayCell} from "../ai-chat/ai-deck";
+import {itemKind, upgradeRule, withoutRuleIds} from "../../_reusable-components/rule/namespace/rule-items";
 
 /**
  * Shared by the Import dialog and the AI chat: turns game-setup JSON text into the
@@ -45,6 +46,7 @@ export function parseGameJson(text: string): any {
   }
   data.grid = expandGrid(data.grid);
   data.rules.forEach(expandRuleParameters);
+  data.rules.forEach(upgradeRule); // v0.52: one list
   return data;
 }
 
@@ -97,12 +99,21 @@ function cellList(key: string): number[] {
 /** Parameters may be written as {"12": "4", "9": "Spades"} (parameter id → value) instead of a list. */
 function expandRuleParameters(rule: any) {
   if (!rule || typeof rule !== 'object') return;
-  for (const item of [...(rule.triggers ?? []), ...(rule.actions ?? [])]) {
+  const expand = (item: any) => {
     const p = item?.parameters;
     if (p && typeof p === 'object' && !Array.isArray(p)) {
       item.parameters = Object.entries(p).map(([id, value]) => ({id: Number(id), value: value == null ? value : String(value)}));
     }
-  }
+  };
+  (rule.triggers ?? []).forEach(expand);
+  // v0.52: the list holds steps, inner rules and blocks
+  const items = (list: any[]) => (Array.isArray(list) ? list : []).forEach(item => {
+    const kind = itemKind(item);
+    if (kind === 'rule') expandRuleParameters(item.rule);
+    else if (kind === 'block') items(item.actions);
+    else expand(item);
+  });
+  items(rule.actions);
   (rule.rules ?? []).forEach(expandRuleParameters);
 }
 
@@ -112,7 +123,8 @@ export {extractJsonBlock} from './json-block';
  * v0.49: a game file without the rule steps and triggers nobody has chosen yet (`{"id": null, "parameters": []}`,
  * what "Add a step" starts with). The builder keeps such a step on screen while it is being set up; what is
  * saved, played, exported or sent to the AI leaves it out, so a game file never holds one (the engine could not
- * read it before v0.49). Walks the whole file, ways to play and inner rules too. Copies only what changes.
+ * read it before v0.49). Walks the whole file, ways to play and inner rules too. Copies only what changes. v0.52: a
+ * "for each row" block's empty where is left out too.
  */
 export function withoutEmptySteps<T>(game: T): T {
   const unchosen = (step: any) => !!step && typeof step === 'object' && !Array.isArray(step) && 'id' in step
@@ -131,6 +143,10 @@ export function withoutEmptySteps<T>(game: T): T {
         if (out === node) out = {...node};
         out[key] = next;
       }
+    }
+    // v0.52: a "for each row" block with no where (or no row name) is written without it
+    if (Array.isArray(out.actions) && !out.rule && (out.where === '' || out.as === '')) {
+      out = Object.fromEntries(Object.entries(out).filter(([key, value]) => !((key === 'where' || key === 'as') && value === '')));
     }
     return out;
   };
@@ -159,7 +175,8 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
 
   // Push new values without emitting events
   data.players.forEach(player => playersArray.push(createPlayerFormGroup(fb, player), {emitEvent: false}));
-  data.rules.forEach(rule => rulesArray.push(createRuleFormGroup(fb, rule), {emitEvent: false}));
+  // v0.52: read into one list (a copy: the caller's game is left as it is)
+  data.rules.forEach(rule => rulesArray.push(createRuleFormGroup(fb, upgradeRule(JSON.parse(JSON.stringify(rule ?? {})))), {emitEvent: false}));
   data.startingDeck.forEach(card => startingDeckArray.push(createCardFormGroup(fb, card), {emitEvent: false}));
   data.manualTriggers.forEach(trigger => manualTriggersArray.push(createManualTriggerFormGroup(fb, trigger, Array.isArray(data.variables) ? data.variables : []), {emitEvent: false}));
 
@@ -265,10 +282,17 @@ export function tidyCells<T extends { grid?: any, rules?: any[] }>(game: T): T {
   }
   const step = (item: any) => Array.isArray(item?.parameters)
     ? {...item, parameters: [...item.parameters].sort((a, b) => Number(a?.id) - Number(b?.id))} : item;
+  const item = (i: any): any => {
+    switch (itemKind(i)) {
+      case 'rule': return {...i, rule: rule(i.rule)};
+      case 'block': return {...i, actions: i.actions.map(item)};
+      default: return step(i);
+    }
+  };
   const rule = (r: any): any => ({
     ...r,
     ...(Array.isArray(r?.triggers) ? {triggers: r.triggers.map(step)} : {}),
-    ...(Array.isArray(r?.actions) ? {actions: r.actions.map(step)} : {}),
+    ...(Array.isArray(r?.actions) ? {actions: r.actions.map(item)} : {}),
     ...(Array.isArray(r?.rules) ? {rules: r.rules.map(rule)} : {}),
   });
   return {...game, grid, ...(Array.isArray(game.rules) ? {rules: game.rules.map(rule)} : {})};
@@ -304,17 +328,51 @@ function createTriggerFormGroup(fb: FormBuilder, trigger: any): FormGroup {
   });
 }
 
-function createRuleFormGroup(fb: FormBuilder, rule: any): FormGroup {
+/**
+ * A rule's form (v0.52: read into one list first, see upgradeRule): its "actions" FormArray holds its items in
+ * order, each one form group: a step, `{rule: <rule form>}` or a block `{each, where, actions: [...]}`.
+ * "otherwise" is a control only while it is on, so a rule without it comes out as before.
+ */
+export function createRuleFormGroup(fb: FormBuilder, rule: any): FormGroup {
+  upgradeRule(rule);
   return fb.group({
     // v0.43: a rule keeps its id (a variant names the rule it changes by it); a rule made here gets one when needed
     ...(Number.isInteger(rule.id) ? {id: rule.id} : {}),
     description: rule.description ?? '',
     finishFirst: !!rule.finishFirst,
+    ...(rule.otherwise === true ? {otherwise: true} : {}),
     ...eachField(rule),
+    ...(typeof rule.as === 'string' && rule.as.trim() ? {as: rule.as.trim()} : {}),
     triggers: fb.array((rule.triggers ?? []).map(trigger => createTriggerFormGroup(fb, trigger))),
-    actions: fb.array((rule.actions ?? []).map(action => createActionFormGroup(fb, action))),
-    rules: fb.array((rule.rules ?? []).map(subRule => createRuleFormGroup(fb, subRule)))
+    actions: fb.array((rule.actions ?? []).map(item => createItemFormGroup(fb, item))),
   });
+}
+
+/** One item of a rule's list (v0.52): a step, an inner rule or a "for each row" block. */
+export function createItemFormGroup(fb: FormBuilder, item: any): FormGroup {
+  switch (itemKind(item)) {
+    case 'rule':
+      return fb.group({rule: createRuleFormGroup(fb, item.rule)});
+    case 'block':
+      return fb.group({
+        each: item.each ?? '',
+        as: typeof item.as === 'string' ? item.as.trim() : '',
+        where: typeof item.where === 'string' ? item.where : '',
+        actions: fb.array((item.actions ?? []).map((inner: any) => createItemFormGroup(fb, inner))),
+      });
+    default:
+      return createActionFormGroup(fb, item);
+  }
+}
+
+/** A copy of a rule (or an inner rule) as a new form, for Duplicate: the same, but no rule keeps its id. */
+export function copyRuleFormGroup(fb: FormBuilder, rule: any): FormGroup {
+  return createRuleFormGroup(fb, withoutRuleIds(rule));
+}
+
+/** A copy of one item of a list (a step, an inner rule, a block), for Duplicate. */
+export function copyItemFormGroup(fb: FormBuilder, item: any): FormGroup {
+  return createItemFormGroup(fb, withoutRuleIds({actions: [item]}).actions[0]);
 }
 
 /**

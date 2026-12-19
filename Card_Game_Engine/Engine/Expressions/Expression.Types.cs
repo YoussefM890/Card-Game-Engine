@@ -577,6 +577,9 @@ public static partial class Expression
                 case "where":
                     Body(FormulaKind.YesNo);
                     return list;
+                case "find":
+                    Body(FormulaKind.YesNo);
+                    return item;
                 case "any" or "all":
                     Body(FormulaKind.YesNo);
                     return FormulaType.YesNo;

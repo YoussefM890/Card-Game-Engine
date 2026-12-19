@@ -7,6 +7,7 @@ import {EngineCatalog, ElementDefinition, OptionSources, ParameterDefinition} fr
 import {Parameter} from "../../_reusable-components/parameter/namespace/classes/parameter";
 import {SelectOption} from "../models/classes/select-option";
 import {ParameterValueTypeEnum} from "../../_reusable-components/parameter/namespace/enums/parameter-value-type.enum";
+import {everyRule, stepsOf} from '../../_reusable-components/rule/namespace/rule-items';
 
 /**
  * Loads the engine catalog (modules, triggers and actions with their parameters) from the backend once.
@@ -166,14 +167,11 @@ export function dropDefaultParameters(game: any, catalog: EngineCatalog | null):
       }
     }
   };
-  const visit = (rules: any[]) => {
-    for (const rule of rules ?? []) {
-      (rule.triggers ?? []).forEach((t: any) => clean(t, triggers.get(t.id)));
-      (rule.actions ?? []).forEach((a: any) => clean(a, actions.get(a.id)));
-      visit(rule.rules);
-    }
-  };
-  visit(game.rules);
+  // v0.52: inner rules and the steps of blocks too
+  for (const rule of everyRule(game.rules)) {
+    (rule.triggers ?? []).forEach((t: any) => clean(t, triggers.get(t.id)));
+    stepsOf(rule.actions).forEach((a: any) => clean(a, actions.get(a.id)));
+  }
   return game;
 }
 
@@ -191,20 +189,16 @@ export function usedModules(catalog: EngineCatalog, draft: any): Set<string> {
   const actionModules = new Map(catalog.actions.map(a => [a.id, a.module]));
   const used = new Set<string>();
 
-  const visit = (ruleList: any[]) => {
-    for (const rule of ruleList ?? []) {
-      for (const trigger of rule.triggers ?? []) {
-        const module = triggerModules.get(trigger.id);
-        if (module) used.add(module);
-      }
-      for (const action of rule.actions ?? []) {
-        const module = actionModules.get(action.id);
-        if (module) used.add(module);
-      }
-      visit(rule.rules);
+  for (const rule of everyRule(draft?.rules)) {
+    for (const trigger of rule.triggers ?? []) {
+      const module = triggerModules.get(trigger.id);
+      if (module) used.add(module);
     }
-  };
-  visit(draft?.rules ?? []);
+    for (const action of stepsOf(rule.actions)) {
+      const module = actionModules.get(action.id);
+      if (module) used.add(module);
+    }
+  }
 
   const teamIds = new Set((draft?.teams ?? []).map((t: any) => t.id));
   if ((draft?.players ?? []).some((p: any) => p.teamId != null && teamIds.has(p.teamId))) used.add('teams');

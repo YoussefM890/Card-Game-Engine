@@ -32,16 +32,17 @@ public static partial class GameChecker
         if (RulePlace.Match(message) is { Success: true } rule)
         {
             // "Rule 3.2" is the second inner rule of the third rule, as written in the file
-            var at = "";
-            var rules = file.Rules;
-            foreach (var number in rule.Groups[1].Value.Split('.').Select(int.Parse))
+            // v0.52: the rule's place in the file (an inner rule sits in its rule's list), or the nearest rule above it
+            var placed = RuleItems.Placed(file.Rules);
+            var wanted = rule.Groups[1].Value;
+            while (true)
             {
-                if (rules == null || number < 1 || number > rules.Count) return at.Length > 0 ? at : "/rules";
-                at += $"/rules/{number - 1}";
-                rules = rules[number - 1]?.Rules;
+                var found = placed.FirstOrDefault(p => p.Number == wanted);
+                if (found.Rule != null) return found.Pointer;
+                var dot = wanted.LastIndexOf('.');
+                if (dot < 0) return "/rules";
+                wanted = wanted[..dot];
             }
-
-            return at;
         }
 
         if (NamedPlace.Match(message) is { Success: true } named)
