@@ -69,7 +69,7 @@ internal static class RunningChecks
             var holds = false;
             room.Quietly(() => holds = ConditionTrigger.Holds(condition, room, before));
             if (!holds) continue;
-            checks.Add(new(CheckSeverityEnum.Warning,
+            checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                 $"{RuleName(rule, path)} waits for \"{condition}\" to become true, but it is already " +
                 $"true before the game starts: {read.Name} starts as {Shown(read, players)} and Game Start sets it to " +
                 "that again, which changes nothing, so the rule never runs. Give the variable a different starting " +
@@ -226,7 +226,7 @@ internal static class RunningChecks
         var resets = (actions ?? Enumerable.Empty<Models.Global.Classes.Action>())
             .Where(a => a.Id == (int)ActionEnum.SetVariable && VariableOf(a, variables) is { } def && IsReset(def, ValueOf(a), players))
             .ToHashSet();
-        return SetBy(actions?.Where(a => !resets.Contains(a)), variables);
+        return SetBy(game, actions?.Where(a => !resets.Contains(a)), variables);
     }
 
     private static bool IsReset(VariableDefinition def, string? value, IReadOnlyList<Player> players)
@@ -254,11 +254,15 @@ internal static class RunningChecks
                                           ConditionTrigger.ConditionOf(t) is { } c &&
                                           System.Text.RegularExpressions.Regex.IsMatch(c, @"\(|\.\s*(top|cards|first|last)\b"));
 
-    /// <summary>The variables Set / Add To / Advance Variable actions change.</summary>
-    private static HashSet<int> SetBy(IEnumerable<Models.Global.Classes.Action>? actions, List<VariableDefinition> variables) =>
+    /// <summary>
+    /// The variables Set / Add To / Advance Variable actions change (v0.53: a formula in the Variable box, every
+    /// variable its column can hold).
+    /// </summary>
+    private static HashSet<int> SetBy(CreateGame game, IEnumerable<Models.Global.Classes.Action>? actions, List<VariableDefinition> variables) =>
         (actions ?? Enumerable.Empty<Models.Global.Classes.Action>())
         .Where(a => a.Id is (int)ActionEnum.SetVariable or (int)ActionEnum.ChangeVariable or (int)ActionEnum.AdvanceVariable)
-        .Select(a => VariableOf(a, variables)?.Id).Where(id => id != null).Select(id => id!.Value).ToHashSet();
+        .SelectMany(a => Tables.VariableColumns.OfStep(a.Parameters?.FirstOrDefault(p => p.Id == (int)P.Variable)?.Value, game.Tables, variables))
+        .Select(v => v.Id).ToHashSet();
 
     /// <summary>Whether a rule's own Condition or Variable triggers look at the variable.</summary>
     private static bool StateTriggersRead(Rule rule, VariableDefinition variable) =>

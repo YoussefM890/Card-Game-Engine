@@ -24,7 +24,11 @@ public class AdvanceVariableAction : IActionHandler
         Module = Modules.Variables,
         Parameters = new()
         {
-            VariableActionParams.VariableOf(VariableTypeEnum.Number, VariableTypeEnum.Enum, VariableTypeEnum.Player),
+            // (v0.53: or a formula giving one, lane.Counter)
+            VariableActionParams.VariableOf(VariableTypeEnum.Number, VariableTypeEnum.Enum, VariableTypeEnum.Player) with
+            {
+                TakesFormula = true, Description = VariableActionParams.FormulaNote,
+            },
             VariableActionParams.Players,
             VariableActionParams.Teams,
             new()
@@ -45,7 +49,7 @@ public class AdvanceVariableAction : IActionHandler
     public void Execute(Action action, ActionContext context)
     {
         var room = context.Room;
-        var def = VariableActionParams.GetVariable(action, room, "Advance Variable");
+        var def = VariableActionParams.GetVariable(action, context, "Advance Variable", Definition.Parameters[0]);
         var formulas = VariableActionParams.Formulas(context);
         var stepsText = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Value) ?? "1";
         var steps = Expression.LooksLikeFormula(stepsText)

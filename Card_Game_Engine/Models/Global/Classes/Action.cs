@@ -64,6 +64,13 @@ public class Action
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Family { get; set; }
 
+    /// <summary>
+    /// v0.53: on the copy of an opened block, which row it is ("For each row of Seats as seat: South"), for the host's
+    /// debugger; never read by the engine.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RowShown { get; set; }
+
     /// <summary>An action (a step), not an inner rule or a block.</summary>
     [JsonIgnore]
     public bool IsStep => Rule == null && Actions == null;

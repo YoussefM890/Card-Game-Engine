@@ -2,13 +2,14 @@ import {AfterViewInit, Directive, DoCheck, ElementRef, NgZone, OnDestroy, inject
 import {FormulaNamesService} from "../services/formula-names.service";
 import {rowNamesAt, rowTableAt} from "../functions/row-table";
 import {ruleWordsAt} from "../functions/rule-words";
+import {FormulaFocusService} from "../services/formula-focus.service";
 import {MatTooltip} from "@angular/material/tooltip";
 import {FormulaPartKind, NameOwner, formulaParts, markMissing, ownerHint} from "../functions/formula-parts";
 import {NameUsesService} from "../services/name-uses.service";
 import {NamedThing} from "../services/game-variants.service";
 import {MissingName, MissingNameService, Takes} from "../services/missing-name.service";
 import {Completion, Completions, FormulaCompleteService} from "../services/formula-complete.service";
-import {FormulaWord, FormulaWordsService} from "../services/formula-words.service";
+import {FormulaWord, FormulaWordsService, WordGroup} from "../services/formula-words.service";
 import {FormulaReadService, ReadPart, partsOfReading} from "../services/formula-read.service";
 import {FormulaPart} from "../functions/formula-parts";
 
@@ -29,6 +30,20 @@ import {FormulaPart} from "../functions/formula-parts";
 /** v0.49: the kinds of name that lead somewhere (coloured ones): whose names, the game's functions, values. */
 const FOLLOWED = new Set<FormulaPartKind>(['game', 'player', 'card', 'column', 'function', 'value']);
 
+/** v0.53: one of the engine's words in a formula: where it stands, and its row on the Formula words page. */
+interface EngineSpan {
+  start: number;
+  end: number;
+  word: FormulaWord;
+}
+
+/** v0.53: the groups of words that can follow what is before a dot (DotSubject of NameUsesService); none: no word of the engine's. */
+const AFTER_DOT: Record<string, WordGroup[]> = {
+  game: ['game'], cell: ['cell'], card: ['card'], player: ['player'], team: ['side'], row: ['row'],
+  table: ['list', 'row'], tables: [], cards: ['list'], cells: ['list'], players: ['list'], teams: ['list'],
+};
+const DOTTED: WordGroup[] = ['game', 'cell', 'card', 'player', 'side', 'row', 'list'];
+
 @Directive({selector: 'input[appFormulaInk]'})
 export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   private input: HTMLInputElement = inject(ElementRef).nativeElement;
@@ -40,12 +55,15 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   private uses = inject(NameUsesService);
   private missingNames = inject(MissingNameService);
   private complete = inject(FormulaCompleteService);
+  /** v0.53: the side panel's Map follows the formula field last written in */
+  private followed = inject(FormulaFocusService);
   /** v0.51: the Formula words page (the list's foot, the pill on a language word) */
   private formulaWords = inject(FormulaWordsService);
   /** The language word at the caret the pill tells about, when it is on one and on no name of the game's */
   private aboutWord: FormulaWord | undefined;
   private read = inject(FormulaReadService);
   private shownRead = -1;
+  private shownWords = -1;
   /** The last text whose reading came, and its parts (drawn for the letters not changed while the next one comes). */
   private readText = '';
   private readParts: FormulaPart[] = [];
@@ -103,6 +121,10 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   private resize: ResizeObserver | null = null;
   private readonly onFocus = () => {
     this.follow();
+    if (this.inkTakes() !== 'none')
+      this.zone.run(() => this.followed.enter({
+        input: this.input, table: this.rowTable(), locals: this.locals(), words: this.ruleWords(), takes: this.inkTakes(),
+      }));
     // v0.50: an empty formula field offers what a name starts with (game, me, row...) as soon as it is entered
     if (!this.input.value.trim()) this.askMenu();
     setTimeout(() => this.showLink(), 0);
@@ -120,6 +142,10 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   };
   /** v0.50: the page (or a panel) scrolled: the open list follows its field, and closes once the field is out of sight. */
   private readonly onScroll = (event: Event) => {
+    if (this.whyOn && event.target !== this.menu) {
+      this.zone.run(() => this.closeMenu());
+      return;
+    }
     if (!this.offered || !this.menu || this.menu.hidden || event.target === this.menu) return;
     const box = this.input.getBoundingClientRect();
     if (box.bottom < 0 || box.top > window.innerHeight) {
@@ -129,6 +155,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     this.showMenu();
   };
   private readonly onInput = () => {
+    this.zone.run(() => this.followed.typed(this.input));
     this.askMenu();
     this.draw();
     this.showLink();
@@ -159,6 +186,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     // v0.50: the caret left the word the list was for (Home, an arrow, a click elsewhere): the list goes
     const at = this.input.selectionStart ?? 0;
     const moved = event instanceof MouseEvent || (event instanceof KeyboardEvent && /^(Arrow(Left|Right)|Home|End|Page(Up|Down))$/.test(event.key));
+    if (moved && this.whyOn) this.closeMenu();
     if (moved && this.offered && (at < this.offered.from || this.input.selectionEnd !== at
         || /[^\p{L}\p{N}_]/u.test(this.input.value.slice(this.offered.from, at)))) this.closeMenu();
     if (event instanceof MouseEvent && (event.ctrlKey || event.metaKey)) {
@@ -168,7 +196,17 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
         this.go(thing);
         return;
       }
+      // v0.53: a word of the engine's opens Formula words, as a name of the game's opens where it is made
+      const caret = this.input.selectionStart;
+      const engine = caret != null && this.input.selectionEnd === caret ? this.engineAt(caret) : undefined;
+      if (engine) {
+        event.preventDefault();
+        this.openWord(engine.word, caret!);
+        return;
+      }
     }
+    // v0.53: the Map follows the caret within the field too
+    if (moved) this.zone.run(() => this.followed.typed(this.input));
     this.showLink();
   };
 
@@ -189,6 +227,13 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     if (thing) {
       event.stopPropagation();
       this.go(thing);
+      return;
+    }
+    // v0.53: a word of the engine's: Formula words, with Back to this field
+    const engine = at == null ? undefined : this.engineAt(at, true);
+    if (engine) {
+      event.stopPropagation();
+      this.openWord(engine.word, this.input.selectionStart ?? engine.end);
     }
   };
 
@@ -223,7 +268,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       const length = node.textContent?.length ?? 0;
       if (node instanceof HTMLElement) {
         const name = node.getBoundingClientRect();
-        if (x >= name.left && x < name.right) return !!this.followable(offset + 1);
+        if (x >= name.left && x < name.right) return !!this.followable(offset + 1) || !!this.engineAt(offset + 1);
       }
       offset += length;
     }
@@ -312,6 +357,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     this.input.removeEventListener('keydown', this.onKey);
     cancelAnimationFrame(this.hover);
     this.missingNames.left(this.input, null);
+    this.followed.gone(this.input);
     this.mirror?.remove();
     this.link?.remove();
     clearTimeout(this.askTimer);
@@ -333,7 +379,11 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       const found = await this.complete.at(text, caret, this.rowTable(), this.locals(), open, this.ruleWords());
       // Typed on meanwhile, or left: this answer is for text that is gone
       if (asked !== this.asked || document.activeElement !== this.input || this.input.value !== text) return;
-      if (!found?.items.length) return this.closeMenu();
+      if (!found?.items.length) {
+        // v0.53: nothing can follow here and the engine says why: one quiet line instead of nothing
+        if (found?.why) return this.showWhy(found.why);
+        return this.closeMenu();
+      }
       this.offered = found;
       this.picked = 0;
       this.showMenu();
@@ -357,7 +407,10 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       row.className = 'formula-complete-item' + (i === this.picked ? ' picked' : '');
       row.setAttribute('role', 'option');
       const name = document.createElement('span');
-      name.className = 'formula-complete-name fx-' + (['game', 'player', 'card', 'column', 'function', 'value'].includes(item.kind) ? item.kind : 'plain');
+      // v0.53: the engine's words in the list wear the colour they get in the formula (the game's functions, theirs)
+      const own = item.kind === 'function' && item.note === "the game's function";
+      name.className = 'formula-complete-name fx-' + (['list', 'word'].includes(item.kind) || (item.kind === 'function' && !own) ? 'engine'
+        : ['game', 'player', 'card', 'column', 'function', 'value'].includes(item.kind) ? item.kind : 'plain');
       name.textContent = item.text + (item.call ? '( )' : '');
       row.appendChild(name);
       if (item.note) {
@@ -371,6 +424,39 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       return row;
     }), this.menuFoot(offered.items[this.picked]));
     this.menu.querySelector('.picked')?.scrollIntoView({block: 'nearest'});
+    this.placeMenu();
+    // v0.50: the field's own tooltip (its hint) would lie over the list on a phone: hidden while the list is open
+    if (this.tooltip && !this.tooltip.disabled) {
+      this.tooltip.disabled = true;
+      this.tooltipOff = true;
+    }
+    this.setGhost();
+  }
+
+  /** v0.53: the list says why nothing can follow (the engine's `why`), as one quiet line where the list would be. */
+  private whyOn = false;
+  private showWhy(why: string) {
+    if (!this.menu) {
+      this.menu = document.createElement('div');
+      this.menu.className = 'formula-complete';
+      this.menu.setAttribute('role', 'listbox');
+      this.menu.addEventListener('mousedown', e => e.preventDefault());
+      document.body.appendChild(this.menu);
+    }
+    this.offered = null;
+    this.whyOn = true;
+    const line = document.createElement('div');
+    line.className = 'formula-complete-why';
+    line.setAttribute('role', 'status');
+    line.textContent = why;
+    this.menu.hidden = false;
+    this.menu.replaceChildren(line);
+    this.placeMenu();
+  }
+
+  /** Under the field; above it when there is no room below (a phone's keyboard); never past the screen's edge. */
+  private placeMenu() {
+    if (!this.menu) return;
     const box = this.input.getBoundingClientRect();
     const width = Math.min(Math.max(box.width, 240), 380, window.innerWidth - 8);
     this.menu.style.width = `${width}px`;
@@ -386,12 +472,6 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     const shown = Math.min(height, room);
     this.menu.style.maxHeight = `${shown}px`;
     this.menu.style.top = under ? `${Math.round(box.bottom + 4)}px` : `${Math.round(Math.max(4, box.top - shown - 4))}px`;
-    // v0.50: the field's own tooltip (its hint) would lie over the list on a phone: hidden while the list is open
-    if (this.tooltip && !this.tooltip.disabled) {
-      this.tooltip.disabled = true;
-      this.tooltipOff = true;
-    }
-    this.setGhost();
   }
 
   /**
@@ -408,7 +488,8 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     foot.textContent = word ? `More about ${word.word} in Formula words` : 'All formula words';
     foot.addEventListener('click', () => {
       this.closeMenu();
-      this.zone.run(() => this.formulaWords.open(word ? {word: word.word, of: word.group} : {}));
+      this.zone.run(() => this.formulaWords.open(word ? {word: word.word, of: word.group} : {},
+        {input: this.input, caret: this.input.selectionStart ?? this.input.value.length}));
     });
     return foot;
   }
@@ -431,6 +512,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     this.asked++;
     const wasOpen = !!this.offered;
     this.offered = null;
+    this.whyOn = false;
     if (this.menu) this.menu.hidden = true;
     if (this.tooltipOff && this.tooltip) {
       this.tooltip.disabled = false;
@@ -491,12 +573,15 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     const text = this.input.value, names = this.names.names;
     const missing = this.missingOf(text);
     const read = this.read.version();
-    if (text === this.shown && names === this.shownNames && missing === this.shownMissing && read === this.shownRead) return;
+    const knownWords = this.formulaWords.latest.length;
+    if (text === this.shown && names === this.shownNames && missing === this.shownMissing && read === this.shownRead
+      && knownWords === this.shownWords) return;
+    this.shownWords = knownWords;
     this.shown = text;
     this.shownNames = names;
     this.shownMissing = missing;
     this.shownRead = read;
-    const parts = markMissing(this.partsOf(text), missing);
+    const parts = this.withEngine(text, markMissing(this.partsOf(text), missing));
     const inked = parts.some(p => p.kind !== 'plain') || !!this.ghost;
     this.input.classList.toggle('formula-inked', inked);
     this.mirror!.hidden = !inked;
@@ -534,6 +619,88 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     if (!this.line || this.input.scrollLeft === this.scrolled) return;
     this.scrolled = this.input.scrollLeft;
     this.line.style.transform = `translateX(${-this.scrolled}px)`;
+  }
+
+  // ---- v0.53: the engine's own words (top, count, max, game...) in a colour of their own
+
+  /**
+   * The engine's words the formula really reaches: after a dot, a word of what the dot follows (top after a cell,
+   * count after a list, not top after a player), at the start a start word (game, me), a word the field's rule gives
+   * (moved), and a function before "(". A typo, or a word where the engine has none, stays plain. Only plain text
+   * is looked at (a game's name is coloured by the reading already), and never a quoted text.
+   */
+  private engineSpansIn(text: string, parts: FormulaPart[]): EngineSpan[] {
+    if (this.inkTakes() === 'none' || !this.formulaWords.latest.length) return [];
+    const pieces = this.pieces(text);
+    const given = (this.ruleWords() ?? []).map(w => w.toLowerCase());
+    const table = this.rowTable();
+    const spans: EngineSpan[] = [];
+    let at = 0;
+    for (const part of parts) {
+      const from = at;
+      at += part.text.length;
+      if (part.kind !== 'plain') continue;
+      for (const m of part.text.matchAll(/[A-Za-z_]\w*/g)) {
+        const start = from + m.index!, end = start + m[0].length;
+        const piece = pieces.find(p => start >= p.at && end <= p.at + p.text.length);
+        if (!piece || (text.slice(piece.at, start).match(/"/g)?.length ?? 0) % 2) continue;
+        const before = text.slice(0, start).trimEnd();
+        const call = text.slice(end).trimStart().startsWith('(');
+        let word: FormulaWord | undefined;
+        if (/[\w)\]]\s*\.$/.test(before) && !/\d\s*\.$/.test(before)) {
+          const subject = this.uses.dotSubject(text, before.length - 1, table);
+          const groups = subject && AFTER_DOT[subject] ? AFTER_DOT[subject] : DOTTED;
+          word = this.formulaWords.find(m[0], groups);
+        } else if (before.endsWith('.')) {
+          continue;
+        } else {
+          word = this.formulaWords.find(m[0], ['start'])
+            ?? (given.includes(m[0].toLowerCase()) ? this.formulaWords.find(m[0], ['rule']) : undefined)
+            ?? (call ? this.formulaWords.find(m[0], ['function']) : undefined);
+        }
+        if (word) spans.push({start, end, word});
+      }
+    }
+    return spans;
+  }
+
+  /** The parts with the engine's words cut out of the plain text as their own kind. */
+  private withEngine(text: string, parts: FormulaPart[]): FormulaPart[] {
+    const spans = this.engineSpansIn(text, parts);
+    if (!spans.length) return parts;
+    const out: FormulaPart[] = [];
+    let at = 0;
+    for (const part of parts) {
+      const end = at + part.text.length;
+      const inside = part.kind === 'plain' ? spans.filter(s => s.start >= at && s.end <= end) : [];
+      let cut = at;
+      for (const s of inside) {
+        if (s.start > cut) out.push({text: text.slice(cut, s.start), kind: 'plain'});
+        out.push({text: text.slice(s.start, s.end), kind: 'engine', hint: `a word of the engine: ${s.word.note}`});
+        cut = s.end;
+      }
+      if (!inside.length) out.push(part);
+      else if (cut < end) out.push({text: text.slice(cut, end), kind: 'plain'});
+      at = end;
+    }
+    return out;
+  }
+
+  /**
+   * The engine's word at a caret place (`inside`: a letter under the pointer, not the place after the last letter).
+   * Like a name of the game's, it can be followed: Ctrl+click and a middle click open its row on Formula words.
+   */
+  private engineAt(at: number, inside = false): EngineSpan | undefined {
+    const text = this.input.value;
+    const parts = markMissing(this.partsOf(text), this.missingOf(text));
+    return this.engineSpansIn(text, parts).find(s => s.start <= at && (inside ? at < s.end : at <= s.end));
+  }
+
+  /** Opens Formula words on the word; Back (the browser's, a phone's gesture, Close) returns to this field and caret. */
+  private openWord(word: FormulaWord, caret = this.input.selectionStart ?? this.input.value.length) {
+    this.hideLink();
+    this.closeMenu();
+    this.zone.run(() => this.formulaWords.open({word: word.word, of: word.group}, {input: this.input, caret}));
   }
 
   private thingAtCaret(): NamedThing | undefined {
@@ -776,9 +943,8 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       const thing = target();
       if (thing) this.go(thing);
       else if (this.aboutWord) {
-        const {word, group} = this.aboutWord;
-        this.hideLink();
-        this.zone.run(() => this.formulaWords.open({word, of: group}));
+        const about = this.aboutWord;
+        this.openWord(about);
       }
     });
     document.body.appendChild(pill);

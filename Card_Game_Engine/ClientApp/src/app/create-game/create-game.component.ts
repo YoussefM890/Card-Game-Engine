@@ -67,6 +67,7 @@ import {combineLatest, debounceTime, distinctUntilChanged, map, take} from "rxjs
 import {Team} from "./namespace/classes/team";
 import {CheckSeverityEnum, GameCheckService} from "../shared/services/game-check.service";
 import {GameCards} from "./namespace/classes/decks";
+import {GameMapComponent} from "./game-map/game-map.component";
 import {GameChecksDialogComponent} from "./game-checks-dialog/game-checks-dialog.component";
 import {EditVariablesComponent, EditVariablesData, EditVariablesResult} from "./edit-variables/edit-variables.component";
 import {VariableDefinition, VariableScopeEnum, variableScopeOptions, variableTypeOptions} from "./namespace/classes/variable";
@@ -97,7 +98,7 @@ import {dropApprovedTags} from "./namespace/classes/name-creators";
 /** The builder's pages, in menu order. */
 export type BuilderSection =
   'board' | 'deck' | 'players' | 'variables' | 'tables' | 'functions' | 'permissions' | 'rules' | 'buttons' | 'features' | 'look' |
-  'test' | 'checks' | 'import';
+  'test' | 'checks' | 'map' | 'import';
 
 interface SectionLink {
   id: BuilderSection;
@@ -354,6 +355,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     features: EditModulesComponent,
     test: TestGameComponent,
     checks: GameChecksDialogComponent,
+    map: GameMapComponent,
     import: ImportRulesComponent,
   };
 
@@ -790,6 +792,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         });
         break;
       case 'import':
+      case 'map':
         this.sectionData = {};
         break;
       case 'test': {
@@ -943,7 +946,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Errors and warnings from the last check (tips don't count). */
   get checkProblems(): number {
-    return (this.checks ?? []).filter(c => c.severity !== 2).length;
+    return (this.checks ?? []).filter(c => c.severity !== 2 && !c.safe).length;
   }
 
   get checkErrors(): number {
@@ -951,7 +954,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   get checkWarnings(): number {
-    return (this.checks ?? []).filter(c => c.severity === 1).length;
+    return (this.checks ?? []).filter(c => c.severity === 1 && !c.safe).length; // v0.53: marked safe: not counted
   }
 
   /** "2 errors, 3 warnings" (v0.51: apart, as the Checks page groups them). */
@@ -1008,6 +1011,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       {id: 'look', label: 'Look & feel', icon: 'palette'},
       {id: 'test', label: 'Test', icon: 'science', count: this.testsCount},
       {id: 'checks', label: 'Checks', icon: 'fact_check'},
+      {id: 'map', label: 'Game map', icon: 'account_tree'},
       {id: 'import', label: 'Import / export', icon: 'swap_vert'},
     ];
   }

@@ -45,7 +45,9 @@
   .keyword {
     width: auto;
     min-width: 22px;
-    max-width: 64px;
+    // v0.53: room for OTHERWISE / OTHERWISE IF (the word used to touch the text beside it)
+    max-width: 96px;
+    padding-right: 4px;
     padding-top: 8px;
   }
 }

@@ -30,6 +30,19 @@ public record GameCheck(CheckSeverityEnum Severity, string Message, string? At =
 {
     /// <summary>The <see cref="Fix"/> of a made-for-you warning: the person says it is what they meant.</summary>
     public const string Approve = "approve";
+
+    /// <summary>
+    /// v0.53 (n-mark-warning-safe): one of the checker's suspicions (a loop that may not end...), not a certain
+    /// mistake, so the person may mark it as safe. Certain findings never are.
+    /// </summary>
+    public bool Markable { get; init; }
+
+    /// <summary>v0.53: a finding that guesses what the maker meant (it may be meant): a warning of it can be marked safe.</summary>
+    public static GameCheck Guess(CheckSeverityEnum severity, string message, string? at = null) =>
+        new(severity, message, at) { Markable = severity == CheckSeverityEnum.Warning };
+
+    /// <summary>v0.53: marked as safe in the game (its words are in the game's safeChecks): shown apart, not counted.</summary>
+    public bool Safe { get; init; }
 }
 
 /// <summary>
@@ -49,7 +62,7 @@ public static partial class GameChecker
     {
         // Things made for the person are in the game file once, whatever way to play: warned about once, here
         var checks = CheckOne(game).Concat(MadeForYouChecks(game)).OrderBy(c => c.Severity).ToList();
-        if (game.Variants is not { Count: > 0 } variants) return checks;
+        if (game.Variants is not { Count: > 0 } variants) return MarkSafe(game, checks);
 
         // Every variant is a game of its own to check (v0.43); what the game itself already says isn't repeated
         // (rule and cell numbers differ from variant to variant, so lines are compared without their numbers)
@@ -69,11 +82,16 @@ public static partial class GameChecker
             if (variantGame == null) continue;
             // No At: it would point into the variant's whole game, which is not the file the builder holds
             checks.AddRange(CheckOne(variantGame).Where(c => !said.Contains(Plain(c.Message)))
-                .Select(c => new GameCheck(c.Severity, $"{name}: {c.Message}")));
+                .Select(c => c with { Message = $"{name}: {c.Message}", At = null, Fix = null }));
         }
 
-        return checks;
+        return MarkSafe(game, checks);
     }
+
+    /// <summary>v0.53: a suspicion the person marked as safe stays so while it reads the same (a renumbered rule brings it back).</summary>
+    private static List<GameCheck> MarkSafe(CreateGame game, List<GameCheck> checks) => game.SafeChecks is { Count: > 0 } safe
+        ? checks.Select(c => c.Markable && safe.Contains(c.Message) ? c with { Safe = true } : c).ToList()
+        : checks;
 
     private static List<GameCheck> CheckOne(CreateGame game)
     {
@@ -98,6 +116,8 @@ public static partial class GameChecker
         CheckNothingChosen(context, checks);
         CheckRowsFiringTogether(context, checks); // v0.51
         CheckLists(context, checks); // v0.52
+        CheckChoiceNames(context, checks); // v0.53
+        CheckPerRowSteps(context, checks); // v0.53
         CheckFinds(context, checks); // v0.52
         var words = context.AllRuleWords();
         foreach (var (rule, path, picks) in context.AllRulesWithPicks())
@@ -219,6 +239,9 @@ public static partial class GameChecker
         /// <summary>v0.50: formulas whose row.X names no column of their part's table (said once already, not per row).</summary>
         public HashSet<string> NotColumns { get; init; } = new();
 
+        /// <summary>v0.53: what the loop trials of this check have used (GameChecker.Loops.cs).</summary>
+        public TrialCount? Trials { get; set; }
+
         /// <param name="file">The game as written, before its tables were opened: where <see cref="PlaceOf"/> looks.</param>
         public Context(CreateGame game, CreateGame file)
         {
@@ -297,6 +320,17 @@ public static partial class GameChecker
 
         /// <summary>The game's default card variables (Rank, Suit, Color) with its changes.</summary>
         public CardColumns Columns { get; }
+
+        /// <summary>
+        /// v0.53: the variables a step's Variable box names: the one picked, or every one its formula may give (each
+        /// variable a Variable column it reads can hold).
+        /// </summary>
+        public List<VariableDefinition> StepVariables(string? value) =>
+            Tables.VariableColumns.OfStep(value, Game.Tables, Game.Variables, FormulaNames);
+
+        /// <summary>v0.53: the Variable box of a step's parameters (null: none).</summary>
+        public string? VariableBox(List<Parameter>? parameters) =>
+            parameters?.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Variable)?.Value?.Trim();
 
         /// <summary>Multi-word names formulas may use without quotes (players, teams, choice options).</summary>
         public List<string> FormulaNames { get; }
@@ -413,7 +447,7 @@ public static partial class GameChecker
         public bool SetByARule(int variable) =>
             AllRules().Any(r => (r.Rule.Actions ?? new()).Any(a =>
                 a.Id == (int)Models.Global.Enums.ActionEnum.SetVariable &&
-                a.Parameters.Any(p => p.Id == (int)ActionParameterEnum.Variable && p.Value?.Trim() == variable.ToString())));
+                StepVariables(VariableBox(a.Parameters)).Any(v => v.Id == variable)));
 
         public string PlayerName(int id) => Game.Players.FirstOrDefault(p => p.Id == id)?.Role ?? id.ToString();
     }
@@ -539,8 +573,8 @@ public static partial class GameChecker
         foreach (var (rule, path, _) in c.AllRulesWithPicks())
         foreach (var action in rule.Steps)
         {
-            var variableId = action.Parameters?.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Variable)?.Value;
-            var variable = variables.FirstOrDefault(v => v.Id.ToString() == variableId);
+            // (v0.53: a formula in the Variable box: the first variable it may give stands for them)
+            var variable = c.StepVariables(c.VariableBox(action.Parameters)).FirstOrDefault();
             if (variable == null) continue;
             if (changers.Contains(action.Id) && options.Contains(variable.Id.ToString()))
                 checks.Add(new(CheckSeverityEnum.Tip,
@@ -582,8 +616,9 @@ public static partial class GameChecker
         {
             var def = definition.Parameters.FirstOrDefault(p => p.Id == parameter.Id);
             if (def?.OptionSource != OptionSources.Variables || def.Key == "order") continue;
-            if (!int.TryParse(parameter.Value, out var id)) continue;
-            var variable = (c.Game.Variables ?? new()).FirstOrDefault(v => v.Id == id);
+            // v0.53: a formula giving a variable (lane.Damage): what its column holds (one kind, the column says)
+            if (!int.TryParse(parameter.Value, out var id) && !(def.TakesFormula && Tables.VariableColumns.IsFormula(parameter.Value))) continue;
+            var variable = c.StepVariables(parameter.Value).FirstOrDefault();
             var takesCardVariables = def.VariableScopes?.Contains(VariableScopeEnum.Card) == true;
             string? Given(string key) => definition.Parameters.FirstOrDefault(p => p.Key == key) is { } d
                 ? parameters!.FirstOrDefault(p => p.Id == d.Id)?.Value is { } v && !string.IsNullOrWhiteSpace(v) ? v : null
@@ -666,7 +701,7 @@ public static partial class GameChecker
                 var message = $"{name} sets {target} to game.{source} and then changes it again, and rules check after every " +
                               $"action: for a moment game.{target} = game.{source}, and the rule waiting for that fires. Give the " +
                               "rule \"finishFirst\": true to make its actions one step.";
-                if (said.Add(message)) checks.Add(new(CheckSeverityEnum.Warning, message));
+                if (said.Add(message)) checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning, message));
             }
         }
     }
@@ -728,17 +763,23 @@ public static partial class GameChecker
         {
             var rule = rules[i];
             var actions = new List<Action>();
+            // v0.53: an inner rule waiting for an event the rule's own steps can't cause (a card move when no step
+            // moves or shuffles cards; a button, a player action, the game start) never runs from this rule's own
+            // chain, so the steps behind it can't keep the trigger true (Frontline: Card Moved inner rule + Add To)
+            var anyMove = RuleItems.AllSteps(rule).Any(a => a.Id is (int)ActionEnum.MoveCard or (int)ActionEnum.ShuffleDeck);
+            bool CantRun(Rule inner) => inner.Triggers is { Count: > 0 } triggers && triggers.All(t =>
+                t.Id < 0 || t.Id == (int)TriggerEnum.GameStart || (t.Id == (int)TriggerEnum.CardMoved && !anyMove));
             void Collect(Rule r)
             {
                 actions.AddRange(r.Steps);
-                foreach (var inner in r.InnerRules) Collect(inner);
+                foreach (var inner in r.InnerRules.Where(i => !CantRun(i))) Collect(inner);
             }
 
             Collect(rule);
             if (actions.Count == 0) continue;
 
             var movesCards = actions.Any(a => a.Id is (int)ActionEnum.MoveCard or (int)ActionEnum.ShuffleDeck);
-            var changedVariables = actions.SelectMany(a => VariablesIn(EngineRegistry.GetAction(a.Id)?.Definition, a.Parameters))
+            var changedVariables = actions.SelectMany(a => VariablesIn(EngineRegistry.GetAction(a.Id)?.Definition, a.Parameters, c))
                 .ToHashSet();
 
             foreach (var trigger in rule.Triggers ?? new())
@@ -769,7 +810,7 @@ public static partial class GameChecker
 
                 if (canChange) continue;
                 var name = string.IsNullOrWhiteSpace(rule.Description) ? $"Rule {i + 1}" : $"Rule {i + 1} ({rule.Description})";
-                checks.Add(new(CheckSeverityEnum.Warning,
+                checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                     $"{name}: {definition.Display} is Continuous (it fires after every action while true) and the rule's " +
                     "actions can't make it false, so it keeps firing itself until the engine stops the chain. " +
                     "Set its Trigger Behavior to On Change."));
@@ -777,16 +818,22 @@ public static partial class GameChecker
         }
     }
 
-    /// <summary>The variable ids an action or trigger names in its variable parameters.</summary>
-    private static IEnumerable<int> VariablesIn(ElementDefinition? definition, List<Parameter>? parameters)
+    /// <summary>
+    /// The variable ids an action or trigger names in its variable parameters. v0.53: with the game, a formula in a
+    /// Variable box (lane.Damage) names every variable its column can hold.
+    /// </summary>
+    private static IEnumerable<int> VariablesIn(ElementDefinition? definition, List<Parameter>? parameters, Context? c = null)
     {
         if (definition == null) yield break;
         foreach (var parameter in parameters ?? new())
         {
             var def = definition.Parameters.FirstOrDefault(p => p.Id == parameter.Id);
-            if (def?.OptionSource == OptionSources.Variables && def.Key != "order" &&
-                int.TryParse(parameter.Value, out var id))
+            if (def?.OptionSource != OptionSources.Variables || def.Key == "order") continue;
+            if (int.TryParse(parameter.Value, out var id))
                 yield return id;
+            else if (c != null && def.TakesFormula)
+                foreach (var variable in c.StepVariables(parameter.Value))
+                    yield return variable.Id;
         }
     }
 
@@ -852,11 +899,27 @@ public static partial class GameChecker
             if (def.Default != null && value == def.Default)
                 c.DefaultValues.Add(string.Join(" ", name.Split(' ').Take(2))); // "Rule 3.1"
 
+            // v0.53: a variable picker holding text: a formula giving a variable, where the picker takes one
+            if (def.OptionSource == OptionSources.Variables && Tables.VariableColumns.IsFormula(value))
+            {
+                CheckVariableBox(c, name, definition, def, value, checks);
+                continue;
+            }
+            // v0.53: an id naming no variable (also what a formula reading a number column, lane.Points, becomes once the
+            // rows are filled in)
+            if (def.OptionSource == OptionSources.Variables && int.TryParse(value, out var variableId) &&
+                !(c.Game.Variables ?? new()).Any(v => v.Id == variableId) && !c.Columns.All.Any(v => v.Id == variableId))
+            {
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{name}: {definition.Display}'s \"{def.Display}\" is {value}, which is no variable of the game. Pick one" +
+                    (def.TakesFormula ? ", or write a formula reading a table's Variable column (lane.Damage; a number column gives a number, not a variable)." : ".")));
+                continue;
+            }
+
             // Set Variable on a Cards or Cell variable: its value is a cells setting (cells, game.Taken, from(game.Played))
+            // (v0.53: or a formula giving one: what its column holds)
             var cellsValue = definition.Key == "setVariable" && def.Key == "value"
-                ? (c.Game.Variables ?? new()).FirstOrDefault(v =>
-                    v.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell &&
-                    v.Id.ToString() == parameters!.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Variable)?.Value?.Trim())
+                ? c.StepVariables(c.VariableBox(parameters)).FirstOrDefault(v => v.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell)
                 : null;
             if (cellsValue != null)
             {
@@ -896,8 +959,7 @@ public static partial class GameChecker
             // v0.46: Set Variable on a Player list takes a list ("-1,-2", "Seat 1, Seat 2", "game.Dealer, Seat 3"), each
             // part worked out on its own, as in play (the checker read "-1,-2,-3,-4" as one formula and refused it)
             var playerListValue = definition.Key == "setVariable" && def.Key == "value" &&
-                                  (c.Game.Variables ?? new()).Any(v => v.Type == VariableTypeEnum.PlayerList &&
-                                      v.Id.ToString() == parameters!.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Variable)?.Value?.Trim());
+                                  c.StepVariables(c.VariableBox(parameters)).Any(v => v.Type == VariableTypeEnum.PlayerList);
             var isFormula = def.Key is "condition" ||
                             (def.Type == ParameterTypeEnum.VariableValue || def.Key is "value" or "steps" or "player" or "cardCount")
                             && Expression.LooksLikeFormula(value);
@@ -997,8 +1059,9 @@ public static partial class GameChecker
     /// <param name="hereAllowed">Move permission conditions and Which Cards only: "here" is the cell (and card) being checked.</param>
     /// <param name="listPlace">The formula stands where a list goes (a part of a cells setting): a table's column is every row's.</param>
     /// <param name="row">The table whose cell the formula is (v0.45): its own columns mean the row being worked out.</param>
+    /// <param name="variableBox">v0.53: a step's Variable box: the formula may give a variable itself (lane.Damage).</param>
     private static void CheckFormula(Context c, string name, string formula, List<GameCheck> checks,
-        bool hereAllowed = false, bool listPlace = false, Tables.GameTable? row = null)
+        bool hereAllowed = false, bool listPlace = false, Tables.GameTable? row = null, bool variableBox = false)
     {
         if (!hereAllowed && Expression.UsesHere(formula))
             checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses \"here\", which only has a " +
@@ -1045,7 +1108,7 @@ public static partial class GameChecker
         // v0.47: what can't work because of its types (a name a card doesn't have after its dot, a card where a
         // number goes, a wrong value for one of the game's own functions)
         // (v0.49: with the field to go to, as a missing name has)
-        foreach (var problem in Expression.TypeProblems(formula, c.Schema, c.FormulaNames, row, c.Words))
+        foreach (var problem in Expression.TypeProblems(formula, c.Schema, c.FormulaNames, row, c.Words, variableBox))
             checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {problem}", c.PlaceOf(formula)));
 
         // A formula that reads fine can still compare a choice variable with a choice it doesn't have
@@ -1136,7 +1199,7 @@ public static partial class GameChecker
             var alwaysThere = c.Game.ManualTriggers.Count(b => b.IsButton && b.VisibleTo.Contains(player.Id) &&
                                                                string.IsNullOrWhiteSpace(b.AvailableWhen));
             if (alwaysThere > MaxButtonsSeenAtOnce)
-                checks.Add(new(CheckSeverityEnum.Warning,
+                checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                     $"{player.Role} always sees {alwaysThere} buttons. Give some an \"available when\" condition and " +
                     "hide them while unavailable, so only the buttons that matter right now show."));
         }
@@ -1145,7 +1208,7 @@ public static partial class GameChecker
         {
             // A reset / deal / "X wins" button anyone can press at any time breaks the game when pressed by mistake.
             if (string.IsNullOrWhiteSpace(button.AvailableWhen) && button.VisibleTo.Count > 1 && IsResetLike(c, button))
-                checks.Add(new(CheckSeverityEnum.Warning,
+                checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                     $"Button \"{button.Name}\" resets, deals or decides the game, and every player can press it at any " +
                     "time. Give it an \"available when\" condition (e.g. the dealer only, or game.Phase = Over)."));
 
@@ -1271,7 +1334,7 @@ public static partial class GameChecker
         if (clash.Player == null) return;
         var click = action.StartsWith == Models.CreateGame.Classes.ActionStartEnum.DoubleClick ? "double click" : "click";
         var where = clash.Cells.Count > 6 ? $"{clash.Cells.Count} cells" : $"cell{(clash.Cells.Count == 1 ? "" : "s")} {string.Join(", ", clash.Cells)}";
-        checks.Add(new(CheckSeverityEnum.Warning,
+        checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
             $"{name} starts with a {click} on a card in {where}, and {clash.Player.Role} may also move those cards by hand. " +
             "A click then means two things, and the player is asked which with a small menu each time. In Move " +
             "Permissions, deny taking from those cells by hand; leave it only if both are wanted."));
@@ -1388,7 +1451,7 @@ public static partial class GameChecker
                 (int)cell.Visibility == 4 &&
                 (cell.VisibleTo.Contains(player.Id) || (player.TeamId is { } t && cell.VisibleToTeams.Contains(t))));
             if (!hasPrivate)
-                checks.Add(new(CheckSeverityEnum.Warning,
+                checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                     $"{player.Role} has no cell only they can see. If they hold a hand, make those cells visible to " +
                     $"{player.Role} (Specific). Ignore this for games where players don't see their own cards."));
 
@@ -1398,7 +1461,7 @@ public static partial class GameChecker
                 if ((int)cell.Visibility == 3 &&
                     label.Contains(player.Role, StringComparison.OrdinalIgnoreCase) &&
                     label.Contains("hand", StringComparison.OrdinalIgnoreCase))
-                    checks.Add(new(CheckSeverityEnum.Warning,
+                    checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                         $"Cell {id} (\"{label}\") is hidden from everyone, {player.Role} included."));
             }
         }
@@ -1572,12 +1635,12 @@ public static partial class GameChecker
             var turnVariable = (c.Game.Variables ?? new()).FirstOrDefault(v =>
                 v.Type == Variables.VariableTypeEnum.Player && v.Scope == Variables.VariableScopeEnum.Game);
             if (turnVariable != null && c.Game.Players.Count > 1)
-                checks.Add(new(CheckSeverityEnum.Warning,
+                checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                     $"The game tracks game.{turnVariable.Name.Trim()} but has no move permissions, so anyone can move any " +
                     "card at any time. Turn on Move Permissions and allow each player's moves only when " +
                     $"game.{turnVariable.Name.Trim()} = me (if it is a turn), so hand moves follow the turn too."));
             else if (c.Game.Players.Count > 0)
-                checks.Add(new(CheckSeverityEnum.Warning,
+                checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                     "The game has no move permissions, so every player can move any card anywhere: take cards from " +
                     "another player's hand or deck, or uncover hidden ones. Turn on Move Permissions and allow each " +
                     "player only their own cells and the shared ones (or deny all hand moves if the game is played " +
@@ -1618,7 +1681,7 @@ public static partial class GameChecker
 
         // (A game whose player actions ask for cards is played by picking them: no hand moves is its design.)
         if (settings.DenyByDefault && settings.Entries.All(e => e.Effect == PermissionEffectEnum.Deny) && !c.AnyPicks)
-            checks.Add(new(CheckSeverityEnum.Warning,
+            checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                 "Move permissions deny every move and no entry allows any, so nobody can move cards by hand. " +
                 "That's fine if the game is played only with buttons and player actions.", "/permissions"));
     }
@@ -1670,7 +1733,7 @@ public static partial class GameChecker
                 $"The starting deck lands in cell {c.Game.StartingPosition}, which is marked as not used."));
         var referenced = c.ReferencedCells.Where(unused.Contains).OrderBy(i => i).ToList();
         if (referenced.Count > 0)
-            checks.Add(new(CheckSeverityEnum.Warning,
+            checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                 $"Rules use cells {string.Join(", ", referenced)}, which are marked as not used (players won't see them). " +
                 UseCellHint));
         foreach (var (id, cell) in c.Game.Grid.Where(kv => kv.Value.Unused && !string.IsNullOrWhiteSpace(kv.Value.Label)))

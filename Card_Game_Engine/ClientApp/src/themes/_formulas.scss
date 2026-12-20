@@ -28,6 +28,17 @@
   color: var(--value-ink, var(--text-muted));
 }
 
+// v0.53: the engine's own words (top, count, first, cards, max, game, me...) and the game's own functions each have
+// a colour, so a word that is right reads apart from one that is not (a typo stays in the field's plain ink).
+// Both pass AA on each theme's fields and chips and stay apart from the four owner colours and the grey values.
+.fx-engine {
+  color: var(--engine-ink, var(--accent));
+}
+
+.fx-function {
+  color: var(--function-ink, var(--accent));
+}
+
 // v0.49: a name that names nothing of the game: a dotted line under it, nothing that changes its width (the copy
 // must keep covering the field letter for letter)
 .fx-missing {
@@ -183,6 +194,16 @@ body[class] .step-body .value-field {
   flex: none;
   font-weight: 600;
   font-family: var(--formula-font, inherit);
+}
+
+// v0.53: why nothing can follow a dot: one quiet line
+.formula-complete-why {
+  padding: 6px 10px;
+  color: var(--text-muted, #8a8a8a);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: normal;
+  @media (pointer: coarse) { padding: 9px 12px; font-size: 14px; }
 }
 
 .formula-complete-note {

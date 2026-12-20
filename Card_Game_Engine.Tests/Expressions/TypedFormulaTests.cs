@@ -224,6 +224,9 @@ public class TypedFormulaTests
     [InlineData("me.Hand.cards.size", "A card has no \".size\"")]
     [InlineData("me.Points", "A player has no \".Points\". A player has: name, team, next, previous, Score, Hand, Melds.")]
     [InlineData("game.Round.count", "\".count\" is asked of a number")]
+    // v0.53: cards(...) is how many already: the fix is named with the formula's own argument
+    [InlineData("cards(cell(11)).count = 1", "cards(cell(11)) already is how many cards: write cards(cell(11)) = 1 or cell(11).count = 1.")]
+    [InlineData("cards(cell(11)).top", "For the cards write cell(11).cards.")]
     [InlineData("me.Hand.cards.first + 1", "\"+\" needs a number, and it is given a card")]
     [InlineData("me.Hand.cards.first > 5", "compares a card with a number")]
     [InlineData("me.Hand.cards.where(c => c.rank).count(c => c)", "needs yes/no for each item, and it gives a card")]

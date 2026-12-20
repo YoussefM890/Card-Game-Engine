@@ -252,6 +252,12 @@ public enum ValueKind
 
     /// <summary>A row of a table (v0.50): row, tables.Seats.first; what is asked of it is one of its columns.</summary>
     Row,
+
+    /// <summary>
+    /// v0.53: a player's, side's or card's variable read from a Variable column (lane.Damage), not yet a value:
+    /// .of(player) says whose value (<see cref="ExprValue.Thing"/>).
+    /// </summary>
+    Variable,
 }
 
 /// <summary>
@@ -299,6 +305,27 @@ public class ExprValue
 
     public static ExprValue OfRow(Tables.TableRowRef row) => new() { Kind = ValueKind.Row, Row = row };
 
+    /// <summary>
+    /// v0.53: the variable this value is, when it was read from a Variable column (lane.Damage): what a step's
+    /// Variable box changes. A game variable's value carries it; a player's, side's or card's variable is only that
+    /// (<see cref="ValueKind.Variable"/>) until .of(...) reads one owner's value.
+    /// </summary>
+    public VariableDefinition? Thing { get; private set; }
+
+    /// <summary>v0.53: a player's, side's or card's variable itself (see <see cref="Thing"/>).</summary>
+    public static ExprValue OfThing(VariableDefinition def) => new() { Kind = ValueKind.Variable, Thing = def, Text = def.Name };
+
+    /// <summary>v0.53: the same value, knowing it is the value of that variable (a game variable read from a Variable column).</summary>
+    public ExprValue AsThing(VariableDefinition def)
+    {
+        var copy = (ExprValue)MemberwiseClone();
+        copy.Thing = def;
+        return copy;
+    }
+
+    /// <summary>v0.53: what to write where a variable is read without saying whose.</summary>
+    private string Whose() => Tables.VariableColumns.SayWhose(Thing!);
+
     public static ExprValue OfList(IReadOnlyList<ExprValue> items, FormulaType? itemType = null) =>
         new() { Kind = ValueKind.List, _items = items, ItemType = itemType };
 
@@ -330,6 +357,7 @@ public class ExprValue
         ValueKind.Cell => FormulaType.Cell,
         ValueKind.Team => FormulaType.Team,
         ValueKind.Row => FormulaType.RowOf(Row?.Table.Name),
+        ValueKind.Variable => FormulaType.VariableOf(Tables.VariableKind.Of(Thing!)),
         _ => IsPlayer ? FormulaType.Player
             : Def?.Type == VariableTypeEnum.PlayerList ? FormulaType.ListOf(FormulaType.Player)
             : Def?.Type == VariableTypeEnum.Enum ? FormulaType.ChoiceOf(Def.Name)
@@ -345,6 +373,7 @@ public class ExprValue
         ValueKind.List => Type.Words,
         ValueKind.Cell => Number == null ? "no cell" : $"cell {ToString()}",
         ValueKind.Row => $"row {Row!.Index + 1} of {Row.Table.Name.Trim()}",
+        ValueKind.Variable => $"{Tables.VariableKind.Of(Thing!).Words} variable ({Thing!.Name.Trim()})",
         _ => Number != null || Bool != null ? ToString() : $"\"{ToString()}\"",
     };
 
@@ -370,6 +399,7 @@ public class ExprValue
         if (Kind == ValueKind.Card) throw new ExpressionException("A card is not a number: say what of it, e.g. card.rank.");
         if (Kind == ValueKind.Row) throw new ExpressionException("A row is not a number: say which of its columns, e.g. row.Score.");
         if (Kind == ValueKind.List) throw new ExpressionException("A list is not a number: say what of it, e.g. list.count.");
+        if (Kind == ValueKind.Variable) throw new ExpressionException(Whose());
         if (Kind == ValueKind.Cell) throw new NothingYetException("There is no cell there (a cell was needed, and nothing was found).");
         return IsNothing ? 0 : PlainNumber();
     }
@@ -382,7 +412,8 @@ public class ExprValue
             : throw new ExpressionException($"\"{ToString()}\" is not a number."));
 
     public bool AsBool() =>
-        Kind is ValueKind.Card or ValueKind.List
+        Kind == ValueKind.Variable ? throw new ExpressionException(Whose())
+        : Kind is ValueKind.Card or ValueKind.List
             ? throw new ExpressionException($"{(Kind == ValueKind.Card ? "A card" : "A list")} is not yes/no: ask something of it, e.g. {(Kind == ValueKind.Card ? "card.rank = 7" : "list.count > 0")}.")
             : Bool ?? (Number is { } n ? n != 0
             : Text?.ToLowerInvariant() switch

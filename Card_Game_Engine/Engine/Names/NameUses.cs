@@ -256,6 +256,12 @@ public sealed class NameUses : GameWalker
         if (id != null) Used(_byId.GetValueOrDefault((NameKinds.Variable, id.Value)));
     }
 
+    /// <summary>v0.53: a Variable column's cell uses the variable it names.</summary>
+    protected override void VariableName(JsonObject holder, string key)
+    {
+        if (Text(holder[key]) is { } name) Used(Named(NameKinds.Variable, name.Trim().Trim('"')));
+    }
+
     protected override void Players(JsonObject holder, string key) => People(holder, key, NameKinds.Player);
 
     protected override void Teams(JsonObject holder, string key) => People(holder, key, NameKinds.Team);

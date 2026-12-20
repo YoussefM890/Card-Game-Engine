@@ -52,11 +52,19 @@ public static partial class GameChecker
 
                 if (column.Kind == null)
                     checks.Add(new(CheckSeverityEnum.Error,
-                        $"{name}: column {plain} has the type \"{column.Type}\". The types are number, yesNo, text, player, players, team, cell, cells and choice."));
+                        $"{name}: column {plain} has the type \"{column.Type}\". The types are number, yesNo, text, player, players, team, cell, cells, choice and variable."));
                 else if (column.Kind == ColumnTypeEnum.Choice && ChoicesOf(c, column) == null)
                     checks.Add(new(CheckSeverityEnum.Error,
                         $"{name}: column {plain} is a choice, so it says whose choices it holds: \"of\": the name of a Choice variable, Rank or Suit" +
                         (string.IsNullOrWhiteSpace(column.Of) ? "." : $" (\"{column.Of}\" is none of them).")));
+                // v0.53: a variable column says which kind of variable its cells name
+                else if (column.Kind == ColumnTypeEnum.Variable && VariableColumns.KindOf(column) == null)
+                    checks.Add(new(CheckSeverityEnum.Error,
+                        $"{name}: column {plain} holds variables, so it says which kind: \"of\": {VariableKind.Known}" +
+                        (string.IsNullOrWhiteSpace(column.Of) ? "." : $" (\"{column.Of}\" is not one).")));
+                else if (column.Kind == ColumnTypeEnum.Variable && !string.IsNullOrWhiteSpace(column.Formula))
+                    checks.Add(new(CheckSeverityEnum.Error,
+                        $"{name}: column {plain} holds variables by name: each row names its own (a formula for every row can't be one)."));
             }
 
             foreach (var row in table.Rows)
@@ -82,7 +90,10 @@ public static partial class GameChecker
             for (var row = 0; row < table.Rows.Count; row++)
             foreach (var column in table.Columns.Where(col => col.Kind != null))
                 if (table.CellText(row, column) is { } text)
-                    CheckCell(c, table, column, row, text, checks);
+                {
+                    if (column.Kind == ColumnTypeEnum.Variable) CheckVariableCell(c, table, tables.IndexOf(table), column, row, text, checks);
+                    else CheckCell(c, table, column, row, text, checks);
+                }
         }
 
         CheckColumnCircles(c, tables, checks);
@@ -203,6 +214,30 @@ public static partial class GameChecker
                         $"{name}: \"{text}\" is not one of {choices.Name}'s choices ({string.Join(", ", choices.Options.Select(o => o.Name))})."));
                 break;
         }
+    }
+
+    /// <summary>
+    /// v0.53: a Variable column's cell names a variable of the game, of the kind the column holds. Found with "Go to"
+    /// on the cell (a missing one is made there, from the cell's list: "+ New variable").
+    /// </summary>
+    private static void CheckVariableCell(Context c, GameTable table, int index, TableColumn column, int row, string text, List<GameCheck> checks)
+    {
+        var name = $"Table \"{table.Name.Trim()}\", row {row + 1}, {column.Name.Trim()}";
+        var key = table.Rows[row].Cells?.Keys.FirstOrDefault(k => string.Equals(k.Trim(), column.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+        var at = key == null ? $"/tables/{index}" : $"/tables/{index}/rows/{row}/{Names.GameWalker.Escape(key)}";
+        var variables = c.Game.Variables ?? new();
+        if (VariableColumns.Named(text, variables) is not { } variable)
+        {
+            checks.Add(new(CheckSeverityEnum.Error,
+                $"{name}: \"{text}\" is not a variable of the game. A Variable column's cell is a variable's name: make the variable " +
+                "(Variables page) or pick another." + Names.CloseNames.DidYouMean(text, variables.Select(v => v.Name.Trim())), at));
+            return;
+        }
+
+        if (VariableColumns.KindOf(column) is { } kind && !kind.Fits(variable))
+            checks.Add(new(CheckSeverityEnum.Error,
+                $"{name}: {variable.Name.Trim()} is {VariableKind.Of(variable).Words}, and the column holds {kind.Words} variables " +
+                "(one kind, so a formula reading it knows what it gives). Pick a variable of that kind, or change the column's kind.", at));
     }
 
     // ---------------------------------------------------------------- columns that need each other

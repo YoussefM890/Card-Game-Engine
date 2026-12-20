@@ -168,6 +168,11 @@ public abstract class GameWalker
     {
     }
 
+    /// <summary>v0.53: a variable by its name: a cell of a Variable column (Damage_Left).</summary>
+    protected virtual void VariableName(JsonObject holder, string key)
+    {
+    }
+
     /// <summary>Players: ids, names ("North", "me") and formulas ("game.Dealer"), in a list or a text with commas.</summary>
     protected virtual void Players(JsonObject holder, string key)
     {
@@ -347,6 +352,11 @@ public abstract class GameWalker
             case Tables.ColumnTypeEnum.Team:
                 Teams(holder, key);
                 break;
+            case Tables.ColumnTypeEnum.Variable:
+                // v0.53: a variable's name (the column's formula, which it can't have, is read as one too)
+                if (key == "formula") Formula(holder, key);
+                else VariableName(holder, key);
+                break;
             default:
                 Formula(holder, key);
                 break;
@@ -432,8 +442,9 @@ public abstract class GameWalker
 
             if (parameter.NamesCells || definitionOf?.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell)
                 Visit(setting, pointer, "value", where, Cells);
+            // (v0.53: a Variable box may hold a formula giving a variable: lane.Damage)
             else if (parameter.OptionSource == OptionSources.Variables)
-                Visit(setting, pointer, "value", where, VariableId);
+                Visit(setting, pointer, "value", where, Int(setting["value"]) != null || int.TryParse(Text(setting["value"])?.Trim(), out _) ? VariableId : Formula);
             else if (parameter.OptionSource is OptionSources.Players or OptionSources.PlayersOrMe)
                 Visit(setting, pointer, "value", where, Players);
             else if (parameter.OptionSource == OptionSources.Teams)

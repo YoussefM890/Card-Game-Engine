@@ -1,10 +1,12 @@
 import {AfterViewChecked, Component, ElementRef, ViewChild, inject} from '@angular/core';
-import {AsyncPipe} from "@angular/common";
+import {AsyncPipe, NgTemplateOutlet} from "@angular/common";
+import {FormulaTextComponent} from "../../shared/components/formula-text/formula-text.component";
 import {MatIcon} from "@angular/material/icon";
 import {MatTooltip} from "@angular/material/tooltip";
 import {Observable, tap} from "rxjs";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {DebugModeEnum, DebugRule, DebugView, LogKindEnum} from "../namespace/classes/debug";
+import {blockHead} from "../../_reusable-components/rule/namespace/rule-items";
 
 type Tab = 'rules' | 'variables' | 'log';
 
@@ -15,7 +17,7 @@ type Tab = 'rules' | 'variables' | 'log';
  */
 @Component({
   selector: 'app-debug-panel',
-  imports: [AsyncPipe, MatIcon, MatTooltip],
+  imports: [AsyncPipe, MatIcon, MatTooltip, NgTemplateOutlet, FormulaTextComponent],
   templateUrl: './debug-panel.component.html',
   styleUrl: './debug-panel.component.scss'
 })
@@ -112,6 +114,9 @@ export class DebugPanelComponent implements AfterViewChecked {
   get nextRule(): string | null {
     return this.view?.queue[0]?.rulePath ?? null;
   }
+
+  /** v0.53: a block's head, worded as in the rule editor. */
+  readonly blockHead = blockHead;
 
   logClass(kind: LogKindEnum): string {
     return ['event', 'action', 'problem', 'trap', 'pause'][kind] ?? '';

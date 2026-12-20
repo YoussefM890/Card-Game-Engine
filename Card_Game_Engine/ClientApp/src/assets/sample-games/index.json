@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.53-three-ropes.json",
+    "version": "v0.53",
+    "title": "Three Ropes: a Variable column, one step for every rope, and the Game map",
+    "description": "Red and Blue pull three ropes at once: each Pull! turns over a card for each side of each rope, and every rope moves toward the stronger side (its card plus the side's grip on that rope). Two ropes pulled to 15, or a deck too thin for another pull, ends the game: whoever holds more ropes wins. Open Tables: Ropes has two columns of the new type Variable, Pull (a number of the game: Pull_Left, Pull_Middle, Pull_Right) and Grip (a player's number: Grip_Left...), so each row names its own variables. Open Rules: \"Each rope moves toward the stronger side\" is one step in a block For each row of Ropes as rope, Add To rope.Pull, with the Variable box's formula switch on, instead of one inner rule per rope; rope.Grip.of(Red) reads Red's grip on that rope (.of says whose, for a player's variable). Then try the Game map page (after Checks): every thing of the game and where each name leads; click a box or a word to go there. And on Rules, open the side panel's Map: click in a formula box and the Map shows where each name leads from there, step by step; Put in the box writes it at the caret."
+  },
+  {
     "file": "v0.52-rummy-51-one-list.json",
     "version": "v0.52",
     "title": "Rummy 51 in one list: steps, if / otherwise and \"for each row\" in order",

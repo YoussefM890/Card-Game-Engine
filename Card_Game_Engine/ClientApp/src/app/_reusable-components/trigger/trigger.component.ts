@@ -11,7 +11,7 @@ import {Trigger} from "./namespace/classes/trigger";
 import {Parameter} from "../parameter/namespace/classes/parameter";
 import {TriggerParameterEnum} from "../parameter/namespace/enums/parameter.enums";
 import {TriggerEnum} from "./namespace/enums/trigger.enum";
-import {VariableDefinition, VariableScopeEnum} from "../../create-game/namespace/classes/variable";
+import {VariableDefinition, VariableScopeEnum, VariableTypeEnum} from "../../create-game/namespace/classes/variable";
 import {getAvailableParameters} from "../_namespace/functions";
 import {clearFormArray, ListToObject} from "../../shared/functions/global";
 import {TriggerService} from "./namespace/trigger.service";
@@ -20,6 +20,18 @@ import {SignalRService} from "../../shared/services/signalr.service";
 import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
 import {MissingNameService} from "../../shared/services/missing-name.service";
 import {ruleWordsOf} from "../../shared/functions/rule-words";
+import {CatalogService} from "../../shared/services/catalog.service";
+import {OptionSources} from "../../shared/models/classes/engine-catalog";
+import {everyStep} from "../rule/namespace/rule-items";
+import {keepSameList, notUsedWithScope, onlyApplying, pickedVariableScope} from "../_namespace/not-used";
+import {ActionEnum} from "../action/namespace/enums/action.enum";
+
+/** v0.53: the Variable trigger's comparisons: not used with "Whenever It Changes". */
+const COMPARISONS: number[] = [TriggerParameterEnum.EqualTo, TriggerParameterEnum.NotEqualTo,
+  TriggerParameterEnum.LessThan, TriggerParameterEnum.GreaterThan];
+/** TriggerBehaviourOptionEnum.WheneverItChanges, and Continuous. */
+const WHENEVER = '2';
+const CONTINUOUS = '1';
 
 /** The value of the list's last row "+ New player action…" (never a trigger's id: those are numbers). */
 const NEW_BUTTON = 'new-player-action';
@@ -44,6 +56,7 @@ export class TriggerComponent implements OnInit {
   private triggerService = inject(TriggerService);
   private signalr = inject(SignalRService);
   private missingNames = inject(MissingNameService);
+  private catalog = inject(CatalogService);
   private host: HTMLElement = inject(ElementRef).nativeElement;
   readonly newButton = NEW_BUTTON;
   /** The trigger before the list was opened ("+ New player action…" puts it back while its form is open). */
@@ -57,6 +70,13 @@ export class TriggerComponent implements OnInit {
   triggers: Trigger[] = [];
   triggersObject: { [key: string]: Trigger } = {};
   parameters: Parameter[][]
+  /** v0.53: per box, why it is greyed ("Not used with Whenever It Changes"), or null when it applies. */
+  notUsed: (string | null)[] = [];
+  /**
+   * v0.53: the rule's own list of items (steps, inner rules, blocks), to tell whether any step changes the variable a
+   * Continuous trigger watches. Null for an inner rule (only top-level rules are checked after every action).
+   */
+  readonly ruleActions = input<AbstractControl | null>(null);
 
   convertToFormGroup(control: AbstractControl): FormGroup {
     return control as FormGroup;
@@ -64,7 +84,9 @@ export class TriggerComponent implements OnInit {
 
   /** The trigger read as a sentence, with the values chosen so far. */
   get sentence(): string {
-    return renderSentence(this.triggersObject[this.triggerForm().value.id], this.parametersArray.value,
+    // v0.53: a comparison with Whenever It Changes is not used, so the sentence doesn't read it ("Phase is P1_Place")
+    const shown = this.whenever ? this.parametersArray.value.filter((p: any) => !COMPARISONS.includes(Number(p?.id))) : this.parametersArray.value;
+    return renderSentence(this.triggersObject[this.triggerForm().value.id], shown,
       cellLabelsOf(this.signalr.createGameForm?.value?.grid), true, this.signalr.createGameForm?.value);
   }
 
@@ -101,9 +123,94 @@ export class TriggerComponent implements OnInit {
   get givenWords(): { word: string, note: string }[] {
     const form = this.triggerForm();
     const gives = this.triggersObject[Number(form?.value?.id)]?.gives ?? [];
-    if (!gives.length) return [];
     const own = ruleWordsOf([form.value], this.signalr.createGameForm?.value?.variables).map(w => w.split(':')[0]);
-    return gives.filter(g => own.includes(g.word));
+    return [...gives.filter(g => own.includes(g.word)), ...this.actingWords];
+  }
+
+  /**
+   * v0.53 (PO: "me" can be read, but nothing said so): who acted, and what they picked. Under Card Moved me is the
+   * player who moved the cards; under a button or a player action me is the player who pressed it, and the cards or
+   * cell the action asked them to pick are read by their variable (game.Played).
+   */
+  private get actingWords(): { word: string, note: string }[] {
+    const id = Number(this.triggerForm()?.value?.id);
+    if (id === TriggerEnum.CardMoved) return [{word: 'me', note: 'the player who moved them'}];
+    if (!(id < 0)) return [];
+    const game = this.signalr.createGameForm?.value;
+    const manual = (game?.manualTriggers ?? []).find((t: any) => Number(t?.id) === id);
+    if (!manual) return [];
+    const clicked = Number(manual.startsWith ?? 0) !== 0;
+    const words = [{word: 'me', note: clicked ? 'the player who clicked' : 'the player who pressed it'}];
+    for (const pick of manual.picks ?? []) {
+      const variable = (game?.variables ?? []).find((v: VariableDefinition) => String(v.id) === String(pick?.variable));
+      if (!variable) continue;
+      words.push({
+        word: 'game.' + String(variable.name ?? '').trim().replace(/\s+/g, '_'),
+        note: Number(variable.type) === VariableTypeEnum.Cell ? 'the cell they picked' : 'the cards they picked',
+      });
+    }
+    return words;
+  }
+
+  /** The Variable trigger set to "Whenever It Changes": it watches every change, so a comparison is not used. */
+  get whenever(): boolean {
+    const form = this.triggerForm();
+    if (Number(form?.value?.id) !== TriggerEnum.Variable) return false;
+    const behaviour = this.parametersArray.value.find((p: any) => Number(p?.id) === TriggerParameterEnum.TriggerBehavior)?.value;
+    return String(behaviour ?? '').trim() === WHENEVER;
+  }
+
+  /**
+   * v0.53 (Frontline finding 40, builder prevents): a Continuous rule fires again after every action while its trigger
+   * holds. When no step of the rule (inner rules and blocks too) changes the variable the trigger watches, it keeps
+   * firing until the engine stops it after 1000 runs. Said beside the trigger; nothing when a step changes it.
+   */
+  get loopNote(): string | null {
+    const items = this.ruleActions();
+    const form = this.triggerForm();
+    const id = Number(form?.value?.id);
+    const definition = this.triggersObject[id];
+    const behaviour = definition?.parameters.find(p => p.key === 'triggerBehavior');
+    if (!items || !behaviour) return null;
+    const params: { id: number, value: any }[] = this.parametersArray.value;
+    const valueOf = (pid: number) => params.find(p => Number(p.id) === pid)?.value;
+    if (String(valueOf(behaviour.id) ?? behaviour.defaultValue ?? '').trim() !== CONTINUOUS) return null;
+
+    const variables: VariableDefinition[] = this.signalr.createGameForm?.value?.variables ?? [];
+    let watched: VariableDefinition[];
+    if (id === TriggerEnum.Variable) {
+      const picked = variables.find(v => String(v.id) === String(valueOf(TriggerParameterEnum.Variable) ?? '').trim());
+      watched = picked ? [picked] : [];
+    } else {
+      const box = definition.parameters.find(p => p.key === 'condition');
+      const text = String(box ? valueOf(box.id) ?? '' : '');
+      watched = variables.filter(v => readsName(text, v.name));
+      // a condition on the cards: a card move may change it, so only the variables are told
+    }
+    if (!watched.length) return null;
+
+    const steps = everyStep({actions: items.value});
+    if (watched.some(v => this.someStepChanges(steps, v))) return null;
+    const names = watched.map(v => String(v.name ?? '').trim()).join(' or ');
+    return `No step changes ${names}: this rule fires again after every action (the engine stops it after 1000 runs). ` +
+      `Add a step that sets ${names} (e.g. Set Variable or Advance Variable) at the end, or choose On Change.`;
+  }
+
+  /** Whether a step names this variable in a variable box (a formula there, such as lane.Damage, may name it). */
+  private someStepChanges(steps: any[], variable: VariableDefinition): boolean {
+    const actions = this.catalog.latest?.actions ?? [];
+    for (const step of steps) {
+      if (Number(step?.id) === ActionEnum.MoveCard || Number(step?.id) === ActionEnum.ShuffleDeck) continue;
+      const definition = actions.find(a => a.id === Number(step?.id));
+      for (const box of definition?.parameters ?? []) {
+        if (box.optionSource !== OptionSources.Variables || box.key === 'order') continue;
+        const given = String((step.parameters ?? []).find((p: any) => Number(p?.id) === box.id)?.value ?? '').trim();
+        // (no variable named: Reset Card Variables takes them all; a formula: it may name this one)
+        if (given === '') { if (Number(variable.scope) === VariableScopeEnum.Card && box.variableScopes?.includes(VariableScopeEnum.Card)) return true; continue; }
+        if (given === String(variable.id) || !/^-?\d+$/.test(given)) return true;
+      }
+    }
+    return false;
   }
 
   get parametersArray(): FormArray {
@@ -113,6 +220,8 @@ export class TriggerComponent implements OnInit {
   ngOnInit(): void {
     this.listenToTriggers()
     this.updateParameters()
+    // v0.53: what the boxes offer follows the behaviour picked (a comparison is not used with Whenever It Changes)
+    this.parametersArray.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.updateParameters());
   }
 
   addParameter() {
@@ -155,13 +264,37 @@ export class TriggerComponent implements OnInit {
   }
 
   updateParameters() {
-    this.parameters = []
+    const before = this.parameters ?? [];
+    const next: Parameter[][] = [];
+    const notUsed: (string | null)[] = [];
+    const whenever = this.whenever;
+    // v0.53: the scope of the picked variable (null: none picked yet or unknown: all are offered)
+    const definitions = this.triggersObject[this.triggerForm().value.id]?.parameters;
+    const variableId = definitions?.find(p => p.key === 'variable')?.id;
+    const game = this.signalr.createGameForm?.value;
+    const scope = variableId == null ? null : pickedVariableScope(
+      this.parametersArray.value.find((p: any) => Number(p?.id) === variableId)?.value, game?.variables ?? [], game?.tables ?? []);
     let usedParameters = new Set<TriggerParameterEnum>()
     for (let i = 0; i < this.parametersArray.length; i++) {
       const availableParameters = this.triggersObject[this.triggerForm().value.id]?.parameters;
-      this.parameters.push(getAvailableParameters(availableParameters, usedParameters));
       const parameterId = this.parametersArray.at(i).value.id;
+      // v0.53: no comparison is offered while Whenever It Changes is picked; one already set shows greyed
+      next.push(keepSameList(before[i], onlyApplying(getAvailableParameters(availableParameters, usedParameters), scope, parameterId)
+        .filter(p => !(whenever && COMPARISONS.includes(p.id)) || p.id === parameterId)));
+      const own = availableParameters?.find(p => p.id === parameterId);
+      notUsed.push(whenever && COMPARISONS.includes(Number(parameterId)) ? 'Not used with Whenever It Changes'
+        : own && parameterId != null ? notUsedWithScope(own, scope) : null);
       if (parameterId != null) usedParameters.add(parameterId);
     }
+    this.parameters = next;
+    this.notUsed = notUsed;
   }
+}
+
+/** v0.53: whether a formula reads a variable by its name (game.Phase, me.Score): the whole name, spaces as underscores. */
+function readsName(formula: string, name: string | null | undefined): boolean {
+  const text = String(name ?? '').trim();
+  if (!text || !formula) return false;
+  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[\s_]+/g, '[\\s_]+');
+  return new RegExp('(^|[^\\p{L}\\p{N}_])' + escaped + '(?![\\p{L}\\p{N}_])', 'iu').test(formula);
 }

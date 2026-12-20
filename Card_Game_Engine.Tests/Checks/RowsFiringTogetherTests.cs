@@ -12,7 +12,7 @@ public class RowsFiringTogetherTests
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
-    private static List<GameCheck> Said(string trigger) =>
+    private static List<GameCheck> Said(string trigger, string? called = null) =>
         GameChecker.Check(JsonSerializer.Deserialize<global::CreateGame>($$"""
             {
               "width": 4, "height": 1,
@@ -21,11 +21,11 @@ public class RowsFiringTogetherTests
               "tables": [{"id": 1, "name": "Seats", "key": "Player",
                           "columns": [{"name": "Player", "type": "player"}, {"name": "Hand", "type": "cell"}],
                           "rows": [{"id": 1, "Player": "North", "Hand": 0}, {"id": 2, "Player": "South", "Hand": 1}]}],
-              "rules": [{"each": "Seats", "triggers": [{{trigger}}],
+              "rules": [{"each": "Seats", {{(called == null ? "" : $"\"as\": \"{called}\",")}} "triggers": [{{trigger}}],
                          "actions": [{"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 16, "value": "row.Player"}, {"id": 3, "value": "0"}]}],
                          "rules": []}]
             }
-            """, Json)!).Where(c => c.Message.Contains("never uses row")).ToList();
+            """, Json)!).Where(c => c.Message.Contains("runs for every row of")).ToList();
 
     [Fact]
     public void A_variable_trigger_for_any_player_fires_every_row_and_is_said()
@@ -34,6 +34,18 @@ public class RowsFiringTogetherTests
         Assert.Contains("runs for every row of Seats", said.Message);
         Assert.Contains("For players to row.Player", said.Message);
         Assert.Equal("/rules/0/triggers/0", said.At);
+    }
+
+    // v0.53: a rule that calls its row "player" is judged by player.X, and the message says player.X
+    [Fact]
+    public void A_named_row_is_looked_for_and_said_by_its_name()
+    {
+        Assert.Empty(Said("""{"id": 8, "parameters": [{"id": 13, "value": "player.Player.Morale < 1"}]}""", "player"));
+        var said = Assert.Single(Said("""{"id": 7, "parameters": [{"id": 19, "value": "1"}, {"id": 5, "value": "1"}]}""", "player"));
+        Assert.Contains("never uses player", said.Message);
+        Assert.Contains("For players to player.Player", said.Message);
+        // "row" is no longer the word once the rule calls its row something else
+        Assert.Single(Said("""{"id": 8, "parameters": [{"id": 13, "value": "row.Player.Morale < 1"}]}""", "player"));
     }
 
     [Fact]

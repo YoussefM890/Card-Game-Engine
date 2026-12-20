@@ -1,4 +1,4 @@
-// The small board beside the rules: stays in view while the rules scroll.
+// The side panel beside the rules (the board, a table or the Map, v0.53): stays in view while the rules scroll.
 :host {
   display: block;
   position: sticky;
@@ -44,9 +44,82 @@
   outline: 1px solid var(--accent);
 }
 
-// Docked beside the rules: the board and every table, one under the other (no chips)
+// v0.53: one thing at a time on every screen: chips choose the board, a table or the Map
 .chips {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  overflow-x: auto;
+
+  button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: transparent;
+    color: var(--text-muted);
+    font: 600 12px var(--font-body);
+    cursor: pointer;
+
+    mat-icon {
+      font-size: 15px;
+      width: 15px;
+      height: 15px;
+    }
+
+    &.on {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    &.part:not(.on) {
+      border-color: var(--accent);
+    }
+  }
+}
+
+// (:host outweighs .grid's own display)
+:host .off {
   display: none;
+}
+
+// v0.53: the Map's way to the whole Game map page
+.whole-map {
+  margin: 0 0 6px auto;
+  display: flex;
+}
+
+.table-block .table-head {
+  margin-top: 0;
+}
+
+// v0.53: a view picked while a box is followed stays; this says so and gives the way back
+.pin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 12px;
+  color: var(--text-muted);
+
+  button {
+    padding: 2px 4px;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font: 600 12px var(--font-body);
+    cursor: pointer;
+    text-decoration: underline;
+  }
 }
 
 .edit-table {
@@ -226,43 +299,6 @@
   max-height: calc(100vh - 36px);
   box-shadow: var(--shadow-xl);
 
-  // v0.50: floating, one thing at a time: chips choose the board or a table
-  .chips {
-    display: flex;
-    gap: 6px;
-    margin-bottom: 8px;
-    overflow-x: auto;
-
-    button {
-      flex: none;
-      min-height: 32px;
-      padding: 0 12px;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      background: transparent;
-      color: var(--text-muted);
-      font: 600 12px var(--font-body);
-      cursor: pointer;
-
-      &.on {
-        background: var(--surface-2);
-        border-color: var(--accent);
-        color: var(--text);
-      }
-
-      &.part:not(.on) {
-        border-color: var(--accent);
-      }
-    }
-  }
-
-  .off {
-    display: none;
-  }
-
-  .table-block .table-head {
-    margin-top: 0;
-  }
 
   .fold {
     width: 26px;
@@ -289,7 +325,7 @@
   padding: 0;
   border-radius: 24px;
 
-  .head, .grid, .chips, .table-block {
+  .head, .grid, .chips, .table-block, .pin, app-formula-walker {
     display: none;
   }
 
@@ -343,6 +379,30 @@
 @media (max-width: 900px) {
   :host(.beside-ai) {
     right: 18px;
+  }
+}
+
+// v0.53: a phone upright: open, the panel is a sheet from the bottom, the rule stays above it
+@media (max-width: 600px) {
+  :host(:not(.folded)) {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 58vh;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+}
+
+// v0.53: a phone on its side: open, the panel stands beside the rule, half the width
+@media (max-height: 500px) and (orientation: landscape) {
+  :host(:not(.folded)) {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 50vw;
+    max-height: 100vh;
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
   }
 }
 

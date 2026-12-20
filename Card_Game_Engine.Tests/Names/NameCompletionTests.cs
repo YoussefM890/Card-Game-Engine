@@ -145,4 +145,23 @@ public class NameCompletionTests
         Assert.Contains("count", found);
         Assert.Contains("first", found);
     }
+
+    // v0.53: nothing after a dot is said, with the reason, not silently
+    [Theory]
+    [InlineData("game.Round.", "A number has nothing after a dot.")]
+    [InlineData("cards(cell(11)).", "cards(cell(11)) is a number: how many cards. For the cards write cell(11).cards")]
+    [InlineData("game.Round = 1 and (game.Round = 2).", "A yes/no has nothing after a dot.")]
+    public void A_plain_value_followed_by_a_dot_says_why_nothing_is_offered(string text, string why)
+    {
+        var answer = NameCompletion.At(Game(), text, text.Length);
+        Assert.Empty(answer.Items);
+        Assert.Equal(why, answer.Why);
+    }
+
+    [Fact]
+    public void Nothing_is_said_when_something_is_offered()
+    {
+        Assert.Null(NameCompletion.At(Game(), "game.", 5).Why);
+        Assert.Null(NameCompletion.At(Game(), "cell(11).", 9).Why);
+    }
 }

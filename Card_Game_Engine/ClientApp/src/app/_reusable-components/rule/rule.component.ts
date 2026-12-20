@@ -14,7 +14,7 @@ import {CdkTextareaAutosize, TextFieldModule} from '@angular/cdk/text-field';
 import {MatTooltip} from '@angular/material/tooltip';
 import {TriggerService} from '../trigger/namespace/trigger.service';
 import {RuleItemsComponent} from './rule-items.component';
-import {innerRulesOf, stepsOf} from './namespace/rule-items';
+import {innerRulesOf, renameRowUses, stepsOf, turnOtherwiseOff} from './namespace/rule-items';
 import {EachRowComponent} from '../each-row/each-row.component';
 import {Trigger} from '../trigger/namespace/classes/trigger';
 import {cellLabelsOf, renderSentence} from '../_namespace/sentence';
@@ -171,6 +171,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   /** v0.52: what the rule calls its row ("as"): a control only while it has one, so a rule without it comes out as before. */
   setRowName(name: string) {
     const form = this.ruleForm();
+    renameRowUses(form, form.get('as')?.value, name); // v0.53: its uses inside follow the new name
     if (!name) form.removeControl('as');
     else if (form.get('as')) form.get('as')!.setValue(name);
     else form.addControl('as', new FormControl(name));
@@ -178,7 +179,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   toggleOtherwise() {
-    if (this.otherwise) this.ruleForm().removeControl('otherwise');
+    if (this.otherwise) turnOtherwiseOff(this.ruleForm()); // v0.53: leaves an empty condition, not none
     else this.ruleForm().addControl('otherwise', new FormControl(true));
     this.ruleForm().markAsDirty();
   }

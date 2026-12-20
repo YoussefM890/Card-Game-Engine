@@ -66,6 +66,9 @@ public class CreateGame
     /// </summary>
     public List<Card_Game_Engine.Engine.Variants.GameVariant>? Variants { get; set; }
 
+    /// <summary>v0.53 (n-mark-warning-safe): the checker's suspicions the person marked as safe, by their words.</summary>
+    public List<string>? SafeChecks { get; set; }
+
     /// <summary>What the choice between variants is called in the lobby ("Players", "Rules"). Default "Variant".</summary>
     public string? VariantsLabel { get; set; }
 

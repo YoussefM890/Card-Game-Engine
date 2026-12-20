@@ -13,7 +13,8 @@ export type NameOwner = 'game' | 'player' | 'card' | 'column';
  * v0.50: the words a name is reached from (game, me, this, row, tables, owner, here) are values too, each with a
  * hint saying what it means.
  */
-export type FormulaPartKind = 'plain' | NameOwner | 'function' | 'value' | 'missing';
+/** v0.53: 'engine' is one of the engine's own words (top, count, max, game...). */
+export type FormulaPartKind = 'plain' | NameOwner | 'function' | 'value' | 'engine' | 'missing';
 
 export interface FormulaPart {
   text: string;

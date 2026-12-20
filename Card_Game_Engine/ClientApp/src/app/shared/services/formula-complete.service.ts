@@ -11,6 +11,15 @@ export interface Completion {
   note: string;
   /** Written with "(" after it. */
   call: boolean;
+  /**
+   * v0.53: where it leads, for a formula to go on after a dot (player, team, cell, card, row:Lanes, list:card);
+   * none: a value, where a formula ends.
+   */
+  leads?: string | null;
+  /** v0.53: read through this keyed table (me.Hand through Seats). */
+  key?: string | null;
+  /** v0.53: a way back to what it belongs to (card.cell). */
+  back?: boolean;
 }
 
 export interface Completions {
@@ -18,6 +27,8 @@ export interface Completions {
   from: number;
   to: number;
   items: Completion[];
+  /** v0.53: why nothing can follow (cards(...) is a number: how many cards...), shown as one line when `items` is empty. */
+  why?: string | null;
 }
 
 /**
@@ -58,6 +69,7 @@ export class FormulaCompleteService {
       const found: Completions = {
         from: Number(answer?.from) || 0, to: Number(answer?.to) || 0,
         items: Array.isArray(answer?.items) ? answer.items.filter((i: any) => typeof i?.text === 'string') : [],
+        why: typeof answer?.why === 'string' && answer.why.trim() ? answer.why.trim() : null,
       };
       if (this.kept.size > 300) this.kept.clear();
       this.kept.set(key, found);

@@ -10,16 +10,22 @@
   </mat-form-field>
   <div class="parameters" formArrayName="parameters">
     @for (paramCtrl of parametersArray.controls; track paramCtrl.value.id; let i = $index) {
-      <div class="param-row">
-        <app-parameter class="flex-grow-1"
-                       [parameterForm]="convertToFormGroup(paramCtrl)"
-                       [availableParameters]="parameters[i]"
-                       [siblings]="parametersArray"
-                       (parameterChange)="updateParameters()"
-        ></app-parameter>
-        <button (click)="removeParameter(i)" class="remove-param-btn" title="Remove">
-          <mat-icon>close</mat-icon>
-        </button>
+      <div class="param-item" [class.not-used]="!!notUsed[i]">
+        <div class="param-row">
+          <app-parameter class="flex-grow-1"
+                         [parameterForm]="convertToFormGroup(paramCtrl)"
+                         [availableParameters]="parameters[i]"
+                         [siblings]="parametersArray"
+                         (parameterChange)="updateParameters()"
+          ></app-parameter>
+          <button (click)="removeParameter(i)" class="remove-param-btn" title="Remove">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+        @if (notUsed[i]; as why) {
+          <!-- v0.53: a box that does not apply (any more): greyed, with why and a one-click remove -->
+          <p class="not-used-note">{{ why }}. <button (click)="removeParameter(i)" type="button">Remove it</button></p>
+        }
       </div>
     }
   </div>

@@ -1,7 +1,7 @@
 import {everyBlock, everyRule, stepsOf} from '../../../_reusable-components/rule/namespace/rule-items';
 /** Mirrors Engine/Tables/GameTable.cs: a table of the game's own (v0.45). */
 
-export type ColumnType = 'number' | 'yesNo' | 'text' | 'player' | 'players' | 'team' | 'cell' | 'cells' | 'choice';
+export type ColumnType = 'number' | 'yesNo' | 'text' | 'player' | 'players' | 'team' | 'cell' | 'cells' | 'choice' | 'variable';
 
 export const columnTypeOptions: { value: ColumnType, display: string, hint: string }[] = [
   {value: 'number', display: 'Number', hint: 'points, a count, a strength'},
@@ -13,7 +13,37 @@ export const columnTypeOptions: { value: ColumnType, display: string, hint: stri
   {value: 'cell', display: 'Cell', hint: 'one cell of the board'},
   {value: 'cells', display: 'Cells', hint: 'several cells of the board'},
   {value: 'choice', display: 'Choice', hint: 'of a Choice variable, a Rank or a Suit'},
+  // v0.53: each row names a variable, so one step for each row changes that row's (lane.Damage)
+  {value: 'variable', display: 'Variable', hint: 'a variable\'s name, e.g. Damage_Left'},
 ];
+
+/**
+ * v0.53: the kinds of variable a Variable column can hold, as its "of" says them (Engine/Tables/VariableColumns.cs,
+ * VariableKind.Written): whose (game, player, side, card) and the type.
+ */
+export const variableColumnKinds: { value: string, display: string, scope: number, type: number }[] =
+  (['game', 'player', 'side', 'card'] as const).flatMap((whose, scope) =>
+    ([['number', 'Number', 0], ['yesNo', 'Yes / no', 1], ['choice', 'Choice', 2], ['player', 'Player', 3],
+      ['players', 'Player list', 4], ['cards', 'Cards', 5], ['cell', 'Cell', 6]] as const)
+      .map(([type, shown, id]) => ({
+        value: `${whose} ${type}`,
+        display: `${shown} (${whose === 'game' ? 'of the game' : 'each ' + whose + '\'s'})`,
+        scope, type: id,
+      })));
+
+/** v0.53: the kind a Variable column's "of" says ("player number", "a player's number"), or null. */
+export function variableColumnKind(of: string | null | undefined): { scope: number, type: number } | null {
+  const words = (of ?? '').trim().toLowerCase().replace(/'s\b/g, '').replace(/^(a|an|the)\s+/, '').replace(/\s+/g, ' ');
+  const whose = ['game', 'player', 'side', 'card'].findIndex(w => words.startsWith(w + ' '));
+  const alias = whose < 0 && words.startsWith('team ') ? 2 : whose;
+  if (alias < 0) return null;
+  const rest = words.slice(words.indexOf(' ') + 1).trim();
+  const types: Record<string, number> = {
+    'number': 0, 'yes/no': 1, 'yesno': 1, 'yes no': 1, 'boolean': 1, 'choice': 2, 'player': 3,
+    'player list': 4, 'players': 4, 'cards': 5, 'cell': 6,
+  };
+  return rest in types ? {scope: alias, type: types[rest]} : null;
+}
 
 export interface TableColumn {
   name: string;
@@ -63,6 +93,8 @@ export function columnKind(type: string | null | undefined): ColumnType | null {
       return 'cells';
     case 'choice':
       return 'choice';
+    case 'variable':
+      return 'variable';
     default:
       return null;
   }

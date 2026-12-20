@@ -34,7 +34,7 @@ The game builder has a menu on the left with pages, instead of a row of buttons 
 
 - **Set the table**: `Board`, `Deck`, `Players & teams`.
 - **Make the rules**: `Variables`, `Move permissions` (only when that feature is on), `Rules`, `Player actions` (buttons and card clicks), `Features`.
-- At the bottom: `Look & feel`, `Test`, `Checks`, `Import / export`.
+- At the bottom: `Look & feel`, `Test`, `Checks`, `Game map` (where each name leads, see "The Game Map: Where Each Name Leads"), `Import / export`.
 
 A new game opens on `Board`, since every game starts with its table. When you go from `Play` back to `Build`, the builder opens the page you were on. On `Rules`, rules that already have steps start folded to one line; click a rule to open it.
 
@@ -283,7 +283,8 @@ New games start with a **Score** variable (a number per player, visible to every
 A table ties things together, so a rule can be written once for all of them. The usual one has a row for each seat: its player, hand, spot on the table and won pile. Click `Tables` in the builder menu (it comes with **Variables**), then `Apply` to keep the changes.
 
 - **Add one**: `New table`, then `Seats: a row per player` (a first table made from the game's players) or `An empty table`.
-- **Columns**: each has a name and a type: Number, Yes / No, Text, Player, Players, Team, Cell, Cells, or one of a Choice variable's choices (or a card's Rank or Suit).
+- **Columns**: each has a name and a type: Number, Yes / No, Text, Player, Players, Team, Cell, Cells, or one of a Choice variable's choices (or a card's Rank or Suit), or Variable.
+- **A Variable column** names a variable in each row (Damage: `Damage_Left`, `Damage_Middle`, `Damage_Right`), all of one kind the column says (a number of the game, a player's number...). Then one step changes each row's own: in a block for each row of Lanes as lane, **Add To Variable** with the formula switch on in its Variable box and `lane.Damage` adds to that lane's variable, instead of one inner rule per variable. In a formula `lane.Damage` reads the value; a player's or side's variable says whose: `lane.Hurt.of(lane.Player)`. Renaming a variable renames it in these cells too.
 - **Cells**: a cell holds a fixed value picked from what the game has (a player, a team, a cell of the board), a variable (`game.Turn`), or a formula. Rules never write into a table: to change what a cell says, point it at a variable and let a rule change the variable.
 - **A column worked out by a formula**: write the formula once on the column and every row gets it, e.g. a Power of `row.Spot.top.Rank + 20 * (row.Spot.top.Suit = game.Lead_Suit)`, where `row.Spot` is the row's own Spot. A row may still hold a value of its own.
 - **Rows are found by this column** (a tick on one column, e.g. Player): the table's key. Then `me.Hand` is the hand of the row whose player is me.
@@ -312,7 +313,7 @@ A formula reads like a sentence, one step at a time, and **what comes before the
 
 **Every word in one list: Formula words.** The builder's **Σ** button (at the top, or "Formula words" in the ⋮ menu
 on a phone) opens every word formulas know (`game`, `me`, `moved`, `top`, `count`, `max(...)`...) with what it is,
-where it can be written and an example; search it or show one kind. While you type, the foot of the list says
+where it can be written and an example; search it (the place too: typing `anywhere` finds the words that work everywhere), show one kind, or show one place (**Anywhere**, **In a rule**, **In a button**, **In a move permission**...). While you type, the foot of the list says
 "More about ..." for the word you are on, and with the caret on such a word in a formula, "About ..." above the
 field opens its row.
 
@@ -336,7 +337,7 @@ A plain word is a value: a choice, a player, a side, `yes` or `no` (`game.Phase 
 
 **Names.** A name is one word of letters, digits and `_` (a space typed in a name field becomes `_`: `Lead_Suit`). It can't be one of the words formulas use: `game`, `me`, `this`, `row`, `tables`, `owner`, `here`, `moved`, `changed`, `and`, `or`, `not`, `true`, `false`, `yes`, `no`, `top`. A player's, side's or card's variable, or a column, can't be a list word either (`count`, `first`, `last`...). **Shown as** (optional, on the Variables and Deck pages) is what players see; empty, it is the name with `_` shown as spaces.
 
-**Typing a formula.** As you type, a list under the field offers what fits: after `game.` the game's variables, after `me.` a player's, after `this.` a card's, each with a note. **Tab** or **Enter** takes the one you are on, the arrows move, **Esc** closes the list, and the rest of the first one shows in grey.
+**Typing a formula.** As you type, a list under the field offers what fits: after `game.` the game's variables, after `me.` a player's, after `this.` a card's, each with a note. **Tab** or **Enter** takes the one you are on, the arrows move, **Esc** closes the list, and the rest of the first one shows in grey. When nothing can follow a dot, the list says why: `cards(lane.Facing).` is a number (how many cards), and a number has nothing after a dot; for the cards themselves write `lane.Facing.cards`.
 
 Games written with `[ ]` before v0.50 are refused: Checks shows one error that says how to write names now.
 
@@ -367,7 +368,7 @@ Every named thing of the game (a variable and its choices, a function, a table a
 - **Removing** something that is used asks first and lists the places that use it.
 - **Renaming** a variable, choice, function, table, column, player or side renames it in every formula and every variant. A word that may mean something else too (a choice `None` that is also a card Color) is renamed and listed as "to look at".
 - **Duplicate** (Variables and Functions): the copy (`Bid 2`) is used nowhere yet.
-- **One name, one thing**: a variable (of the game, a player, a side or the cards), a table, a column and a function never share a name, ignoring case, so a formula always means one thing. A name already taken is refused where you type it, saying what has it ("The player variable Score already has this name"), and Checks finds it in imported or AI-made games. Two tables may each have a column of one name (`tables.Seats.Team`, `tables.Sides.Team` say which), and choices may repeat across choice variables. A column may also have the name of a card's variable, because each is written so it says whose it is: `this.Side` for the card's, `me.Side` or `row.Side` for the column's. A game variable is written `game.Phase` and nothing else, so no column may take its name.
+- **One name, one thing**: a variable (of the game, a player, a side or the cards), a table, a column and a function never share a name, ignoring case, so a formula always means one thing. A name already taken is refused where you type it, saying what has it ("The player variable Score already has this name"), and Checks finds it in imported or AI-made games. Two tables may each have a column of one name (`tables.Seats.Team`, `tables.Sides.Team` say which), and choices may repeat across choice variables (within one variable each choice has its own name: the Variables page refuses a second `P1_Place`, ignoring case). A column may also have the name of a card's variable, because each is written so it says whose it is: `this.Side` for the card's, `me.Side` or `row.Side` for the column's. A game variable is written `game.Phase` and nothing else, so no column may take its name.
 
 The sample game **Spades: where is each name used?** (Import page, v0.48) has names used in many places to try this on.
 
@@ -385,6 +386,19 @@ Write a formula with a name the game doesn't have yet (`me.Bonus > 2`): the name
 Players and sides are never made this way (they need a seat and cards): the bar offers the Players page instead. A thing made while a variant is open is added to the whole game. On a phone the form opens from the bottom (upright) or from the side.
 
 The sample game **Spades: make a missing name where you type it** (Import page, v0.49) starts with two things made for you and has a rule to type in.
+
+### The Game Map: Where Each Name Leads
+
+A formula walks from one thing of your game to the next with dots: `me.Hand.top.Rank` goes from a player to a cell, to a card, to its rank. The **Game map** page (after Checks) draws every thing of your game and how to get from one to another, always exactly the game you are making:
+
+- **On top**, a small drawing: The game, Player, Side (when the game has sides), Cell and Card, with the rows of your tables below in a TABLES group. Each arrow is named with what you type after the dot (`Hand`, `top`; "+2" when there are more, all of them when you point at it). A dashed arrow is a way back (`card.cell`); ◆ marks a value read through a table keyed by players (Seats keyed by Player gives `me.Hand`). Click a box to jump to its part. On a phone held upright the drawing is a row of buttons instead.
+- **Below**, one part per thing: **Reached from** (how a formula gets there, one line per starting point: "Start with: `owner`, `me`", "From the game: `.Turn`", "From a player: `.next`, `.previous`"), **Leads on** (each word and the thing it leads to: click it to jump there) and **Values** (where a formula ends: a number, yes/no, a choice). A word you made (a variable, a column, a table) is a **Go to** button that opens where it is made.
+
+The Formula words window links to the Game map too.
+
+**The Map beside the rules.** The side panel beside the rules shows one thing at a time: **Map**, **Board** or one of your tables, picked with the chips at its top. Click in a formula box and the panel shows what the box is about: a box of cells holding cell numbers (`11, 12`) or nothing yet shows the **Board** with those cells lit; a formula that reads a table (`row.Hand`, `lane.Facing`, `tables.Lanes...`) shows **that table** with the column lit; any other formula, and the caret just after a dot, shows the **Map** for that box: the words it can start with (`row`, `me`, `game`, `moved`...), then, as you pick, where each one leads, step by step (**Start › me › Hand › top**). Click a step on that bar to go back to it. A word with brackets (`find`, `where`) asks what goes inside them first. Picking a value ends the formula; **Put in the box** writes it where the caret was in the box, in place of what you were writing there (undo, colours and checks work as when you type it). When the box already holds a path at the caret (`row.Lane.`), the Map starts from there.
+
+Pick a chip yourself and the panel keeps that view while you write ("You picked Board: it stays while you write"); **Follow the box again** gives the box back the choice. **Side panel** at the top of the Rules page hides or shows the panel. On a small window it folds into a tab in the corner; on a phone held upright it opens as a sheet from the bottom (it folds away once a formula is put in), and on its side it takes the right half of the screen.
 
 ### Checking Your Game
 
@@ -588,9 +602,9 @@ An open rule reads as sentences in coloured groups:
 
 Each step shows a sentence, such as "Move all cards from P2 Battle to P1 Won cards" or "Move 1 card from Draw deck to each of 36 cells: Seat 1 hand (9), …". Under it, the step's name (Move Cards, Card Moved) has a line of its own, and each of its values a line below it; `+ Option` beside the name adds an optional value.
 
-- **A value or a formula**: a value chip has a `Σ` switch. Pick from the list (player lists include `me`, the player who acted), or switch to a formula such as `me.Score + 2`. Every box of players or sides has it too (For players, Visible To, a message's To, a move permission line's Players and Teams, a player action's Visible to), and so do a permission line's Cells: pick, or write `game.Turn`, `row.Player` or `me.Hand`; picked players become their names (`Player_1`). A step's cells (Move Cards, Card Moved's From and To Positions) are formula fields with a board button. Variable pickers list only the variables that step can use.
-- **The board beside the rules**: a small board shows every cell's number and name. Point at a position or at a formula and the cells it names light up (`23,2`, `cell(13).top.Rank`, `cards(8)`). **Board** at the top of the page hides or shows it; on a small window it floats over the corner.
-- **Your names stand out**: wherever a formula or a step is shown (Rules, Player actions, Move permissions, Test, the Deck's values), the names you made are coloured by whose they are: the game's variables, a player's (and a team's), what a card has (Rank, Suit, Color and your own card values) and a table's columns each have a colour of their own, in every theme. A path takes the colour of its last name (`game.Turn.Score` is a player's, `this.Side` a card's); dots, brackets and signs stay plain. Values (your choices, players, teams, `me`) are grey; your own functions keep the text's colour. The same colour marks each kind where you make it: a dot beside each variable on the Variables page and each column on the Tables page, an edge on the Deck page's card values. Point at a name in a step to read what it is ("a player's variable"), and **Go to** under a formula field says it too. Lists that pick a variable say whose it is after its name, in the same colour: `Phase (game)`, `Balance (player)`, `Wins (side)`, `Health (card)`. Words that stay plain belong to the engine (`total`, `cards`, `here`, `and`).
+- **A value or a formula**: a value chip has a `Σ` switch. Pick from the list (player lists include `me`, the player who acted), or switch to a formula such as `me.Score + 2`. Every box of players or sides has it too (For players, Visible To, a message's To, a move permission line's Players and Teams, a player action's Visible to), and so do a permission line's Cells: pick, or write `game.Turn`, `row.Player` or `me.Hand`; picked players become their names (`Player_1`). A step's cells (Move Cards, Card Moved's From and To Positions) are formula fields with a board button; a box of one cell (To Position, From Position) has one too, and a click on a cell there picks it and closes the board. Variable pickers list only the variables that step can use.
+- **The side panel beside the rules**: its **Board** shows every cell's number and name. Point at a position or at a formula and the cells it names light up (`23,2`, `cell(13).top.Rank`, `cards(8)`). Its chips also show your tables and the **Map** of where each name leads from the box you write in (see "The Game Map: Where Each Name Leads"). **Side panel** at the top of the page hides or shows it; on a small window it floats over the corner.
+- **Your names stand out**: wherever a formula or a step is shown (Rules, Player actions, Move permissions, Test, the Deck's values), the names you made are coloured by whose they are: the game's variables, a player's (and a team's), what a card has (Rank, Suit, Color and your own card values) and a table's columns each have a colour of their own, in every theme. A path takes the colour of its last name (`game.Turn.Score` is a player's, `this.Side` a card's); dots, brackets and signs stay plain. Values (your choices, players, teams, `me`) are grey; the engine's own words (`cell`, `cards`, `max`, and after a dot `top`, `count`, `first`...) are violet, and your own functions teal. The same colour marks each kind where you make it: a dot beside each variable on the Variables page and each column on the Tables page, an edge on the Deck page's card values. Point at a name in a step to read what it is ("a player's variable"), and **Go to** under a formula field says it too. Lists that pick a variable say whose it is after its name, in the same colour: `Phase (game)`, `Balance (player)`, `Wins (side)`, `Health (card)`. So a word that stays plain is neither yours nor the engine's: most likely a typo (`and`, `or`, `not` and signs stay plain too). **Ctrl+click** (or a middle click) on an engine word opens Formula words at that word, as it goes to your own names; **Back** returns to the rule, with the field and the caret where they were.
 
 ### Managing Rules
 
@@ -638,12 +652,12 @@ Within each rule, triggers and actions can also be managed:
 
 ### Using Inner Rules
 
-- **Add Inner Rules**: Click **+ If (inner rule)** under a rule, or **+ add here** where it should go. Turn on **Otherwise** at its top (offered when the item above it is an inner rule too).
+- **Add Inner Rules**: Click **+ If (inner rule)** under a rule, or **+ add here** where it should go. Turn on **Otherwise** at its top (offered when the item above it is an inner rule too). When an Otherwise inner rule ends up below something else (dragged, a step added above it, the inner rule above removed), the builder turns Otherwise off, because there it would do nothing; an inner rule left with no condition then gets an empty one to fill. Turn it back on once it sits below an inner rule.
 - **Create Complex Logic**: Inner rules allow you to implement "AND" logic within a parent rule, combining multiple conditions.
 - **One list, top to bottom**: a rule's DO is one list of steps, inner rules and "for each row" blocks, run in order. An inner rule is checked when the list reaches it: it sees what the steps above it did, not those below, and its steps run before the next item. So a step that counts a card goes above the inner rule that reads the count.
 - **Otherwise**: an inner rule with Otherwise on runs only if the inner rule right above it did not ("if the total is under 17, draw; otherwise stand"). With no condition of its own it is the plain "otherwise". Use it whenever two inner rules are either/or: without it, the first one's steps may change the value and the second runs too.
 - **For each row of [table] where [condition]**: a block in the list that runs its steps and inner rules once for each row of the table (where the condition holds), with `row` = that row. It has no trigger: it runs when the list reaches it.
-- **Name the row (as)**: after the table, **as** gives the row a name of your own: in a block "For each row of Lanes **as lane**", write `lane.Player` for the lane's player, and `row` still means the row of the rule around it ("For each row of Seats"), so `lane.Player = row.Player` picks each seat's own lanes. A rule for each row can be named too ("as seat": `seat.Hand`). Name the rows whenever one "for each" is inside another: without names, `row.X` there means the outer row's X when both tables have a column X, and the checks warn about it.
+- **Name the row (as)**: after the table, **as** gives the row a name of your own: in a block "For each row of Lanes **as lane**", write `lane.Player` for the lane's player, and `row` still means the row of the rule around it ("For each row of Seats"), so `lane.Player = row.Player` picks each seat's own lanes. A rule for each row can be named too ("as seat": `seat.Hand`). Naming (or renaming) the row renames every use of it inside (`row.Hand` becomes `lane.Hand`); clearing the name turns them back into `row`. Name the rows whenever one "for each" is inside another: without names, `row.X` there means the outer row's X when both tables have a column X, and the checks warn about it.
 - **What can start them**: inner rules have no event of their own; Game Start and player actions can't start an inner rule.
 - **Order**: When a button (or Game Start) fires, rules run one by one: each rule's whole list, then the next rule.
 
@@ -661,7 +675,7 @@ Within each rule, triggers and actions can also be managed:
     - **From Positions**: Specify where the card was moved from.
     - **To Positions**: Specify where the card was moved to.
     - **Card Count**: Specify how many cards were moved (0: any number).
-- **What the rule reads**: in a rule started by Card Moved (and the rules inside it), `moved` is the cards that moved, as a list: `moved.first.Cost` (one card), `count(moved)`, `moved.where(c => c.Suit = Hearts)`. The rule says it under its trigger ("In this rule: moved = ..."). Elsewhere `moved` means nothing, and the Checks page says so.
+- **What the rule reads**: in a rule started by Card Moved (and the rules inside it), `moved` is the cards that moved, as a list: `moved.first.Cost` (one card), `count(moved)`, `moved.where(c => c.Suit = Hearts)`. The rule says it under its trigger ("In this rule: moved = ..."), and who `me` is there: the player who moved the cards, under a button or a player action the player who pressed it (Formula words' `me` says it for every place). Elsewhere `moved` means nothing, and the Checks page says so.
 
 ### Deck Card Count
 
@@ -684,8 +698,8 @@ Within each rule, triggers and actions can also be managed:
 - **Parameters**:
     - **Variable**: The variable to watch.
     - **For players / For teams** (optional): Whose value to check for player or team variables (default: any). Pick them, or switch the box to a formula such as `game.Turn` ("the player whose turn it is") or `row.Player`.
-    - **Comparison**: Equal To, Not Equal To, Less Than, Greater Than. Values can be formulas. Choices compare by their order, so "Greater Than Bid" means "past bidding". Not needed with Whenever It Changes.
-    - **Trigger Behavior**: **On Change** (when the value changes and meets the condition), **Continuous** (while it meets it) or **Whenever It Changes** (after every action that leaves a new value, whatever it is; setting the same value again is no change). "When Turn changes: refill the supply, draw 1" is one rule, whatever moved the turn.
+    - **Comparison**: Equal To, Not Equal To, Less Than, Greater Than. Values can be formulas. Choices compare by their order, so "Greater Than Bid" means "past bidding". Whenever It Changes uses none: a comparison left there is greyed, "Not used with Whenever It Changes", with **Remove it**, and the trigger reads "Phase (Whenever It Changes)".
+    - **Trigger Behavior**: **On Change** (when the value changes and meets the condition), **Continuous** (while it meets it) or **Whenever It Changes** (after every action that leaves a new value, whatever it is; setting the same value again is no change). "When Turn changes: refill the supply, draw 1" is one rule, whatever moved the turn. A Continuous trigger whose rule has no step changing its variable says so under it: it would run again after every action.
 - **What the rule reads**: for a player's or a side's variable, On Change and Whenever It Changes run the rule once for each player (or side) whose value changed, and the rule reads that one as `changed`: `changed.Hand`, `changed.Score`. A card variable is watched on every card: the rule runs once for each card whose value a rule changed (or reset), `changed` is that card (`changed.Rank`), and the comparison is about each card (`this.Rank + 5`). A game variable has no `changed` (read it as `game.Turn`). A rule that changes the very value it watches would set itself off again and again: the game stops it after 1000 steps and names the rule.
 
 ### Condition
@@ -779,7 +793,7 @@ Changes who sees cards where they lie. The cards don't move.
 ### Set Variable
 
 - **Parameters**:
-    - **Variable**: The variable to set.
+    - **Variable**: The variable to set, or (formula switch) a table's Variable column read on a row: `lane.Damage` sets that row's variable.
     - **For players / For teams** (optional): Whose value to set (default: everyone's). `Me` is the player who pressed the button. Picking a player for a team variable means their team.
     - **Value**: A value matching the variable's type, or a formula such as `game.Round + 1`.
     - **Cards variable**: the value is cells (the cards lying there now) and/or other Cards variables: `game.Played`, `game.Played, game.Taken`, `12`. Empty clears it.
@@ -791,7 +805,7 @@ Changes who sees cards where they lie. The cards don't move.
 
 - **Parameters**:
     - **Variable**: A number variable (e.g. Score).
-    - **For players / For teams** (optional): Whose value to change (default: everyone's).
+    - **For players / For teams** (optional): Whose value to change (default: everyone's). Inside a part for each row of a table with a Player (or Team) column, picking a player's (or side's) variable fills it with that row's player (`row.Player`), because left empty it would change everyone's value once per row; the checks warn about such a step left empty. **+ Option** offers only what the picked variable uses: For players for a player's variable, For teams for a side's, On Cards and Which Cards for a card's.
     - **Amount**: How much to add (default 1; can be negative or a formula like `game.Bid * 10`).
     - **Card variable**: On Cards and Which Cards as for Set Variable: "Add 1 to Power on the cards at moved".
 
@@ -855,7 +869,7 @@ Changes who sees cards where they lie. The cards don't move.
 - **Use Inner Rules**: Apply inner rules for conditions requiring "AND" logic.
 - **Test Thoroughly**: Regularly test your rules to ensure they work as intended with different numbers of players.
 - **Understand Logic**: Remember, multiple triggers within a rule work as "OR" logic, while inner rules enable "AND" logic.
-- **Avoid Infinite Loops**: Be cautious when creating rules that could trigger each other indefinitely. Currently, the system does not prevent infinite loops automatically.
+- **Avoid Infinite Loops**: Be cautious when creating rules that could trigger each other indefinitely. The Checks page names such rules, and a chain of more than 1000 steps in a row is stopped while playing.
 - **Duplicate Actions**: Actions listed in your rules all run, even identical ones (e.g. two "+1 Score" for two reasons). This is also true when a Condition trigger fires the rule: a rule that lists "move 1 card" twice moves two cards. Only actions fired automatically by state checks are not queued twice.
 - **Check Often**: Click the check pill in the top bar to catch mistakes before playing.
 
@@ -934,7 +948,7 @@ In the `Host` box, `Debugger` opens a panel beside the table to see the rules wo
 - **Step**: the game stops when a move or button starts, and after every action. `Step` runs the next action, `Continue` runs the rest of the move, `Back` goes back to before the last action.
 - **Breakpoints**: the game runs until a rule with a breakpoint (click the dot beside it) is about to act, or a watched variable changes (the eye beside it in `Variables`).
 - **Waiting to run** lists the actions still queued and which rule queued them.
-- `Rules` shows every rule, whether its trigger holds now and the values its formula reads; `Variables` shows every value (hidden ones too); `Log` shows what happened, in words.
+- `Rules` shows every rule, whether its trigger holds now and the values its formula reads, with its list: a "for each row" block once per row, headed by the row ("For each row of Lanes as lane: Left"), and the steps as the builder says them; `Variables` shows every value (hidden ones too); `Log` shows what happened, in words.
 - While the debugger has stopped the game, nobody can move or press buttons and bots wait. `Off` lets the rules run straight through again.
 
 ---
@@ -1054,9 +1068,10 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 
 1. **Constraints on Moves**: Without Move Permissions, anyone can move any card by hand at any time and players rely on agreeing on the rules. Turn on Move Permissions to have the game check every hand move (buttons are limited with "Available When").
 2. **Inner Rules**: an inner rule is checked where its rule's list reaches it, after the steps above it.
-3. **Rules that start each other**: when a rule changes what another rule (or itself) watches, they can keep starting each other. The Checks page names such chains: a warning when nothing along the way can stop them, a tip when a condition ends them (the dealer draws while under 17). A game that still runs more than 1000 steps in a row is stopped, and the host is told which rules kept going.
-4. **Duplicate Actions Execution**: Actions listed in your rules all run, even identical ones; only automatic re-triggers are not queued twice.
-5. **Game Continuity**: The game is tied to players, not users. If a user disconnects, another user can be assigned to that player, and the game continues seamlessly.
+3. **Rules that start each other**: when a rule changes what another rule (or itself) watches, they can keep starting each other. The Checks page names such chains: a warning when nothing along the way can stop them, a tip when a condition ends them (the dealer draws while under 17). A game that still runs more than 1000 steps in a row is stopped, and the host is told which rules kept going. When nothing along the way can stop a chain and it hangs on a choice or a yes/no variable, the engine tries it itself before anyone plays: it sets that variable to each value the rule waits for and runs the rules. A loop it really runs into is an **error** ("As soon as Phase is P1_Attack, Rule 5 starts itself forever"); a chain that ends at every value says nothing.
+4. **Mark as safe**: the checker's guesses (a loop it couldn't try, two inner rules that may both run) have a **Mark as safe** button on the Checks page. A finding marked safe moves, greyed, into its group's **Marked safe** fold and no longer counts in the top bar; **Not safe** brings it back. The mark is saved with the game and lasts while the finding reads the same, so a renumbered rule shows it again. Errors can't be marked safe.
+5. **Duplicate Actions Execution**: Actions listed in your rules all run, even identical ones; only automatic re-triggers are not queued twice.
+6. **Game Continuity**: The game is tied to players, not users. If a user disconnects, another user can be assigned to that player, and the game continues seamlessly.
 
 ---
 

@@ -101,6 +101,8 @@ export interface NameCreatorHost {
   applied(): any;
   /** "It's right" on the Checks page: the thing at this place is no longer made for you (no pointer: every one). */
   approveAt(pointer?: string): void;
+  /** v0.53: "Mark as safe" on the Checks page (or back: not safe), by the finding's words. */
+  markSafe(message: string, safe: boolean): void;
   /** "It's right" on a page: this thing (as its page holds it) is no longer made for you. */
   approveThing(kind: string, item: any, of: string | null): void;
   /** Words for the place that holds a field ("Rule 2.1", "the function isSet"). */

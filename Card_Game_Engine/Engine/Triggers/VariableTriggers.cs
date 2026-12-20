@@ -57,6 +57,7 @@ public class VariableTrigger : ITriggerHandler, IGivesWhatHappened
                               "Picked, or a formula such as game.Turn or row.Player.",
                 Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Players,
                 CannotBeUsedWith = new() { (int)P.Team },
+                AppliesToScopes = new() { VariableScopeEnum.Player, VariableScopeEnum.Team }, // v0.53: not for a game or card variable
             },
             new()
             {
@@ -65,6 +66,7 @@ public class VariableTrigger : ITriggerHandler, IGivesWhatHappened
                               "Picked, or a formula such as me.Side.",
                 Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Teams,
                 CannotBeUsedWith = new() { (int)P.Player }, Module = Modules.Teams,
+                AppliesToScopes = new() { VariableScopeEnum.Team, VariableScopeEnum.Player }, // v0.53
             },
             Compare(P.EqualTo, "equalTo", "Equal To =", P.NotEqualTo, P.LessThan, P.GreaterThan),
             Compare(P.NotEqualTo, "notEqualTo", "Not Equal To <>", P.EqualTo),

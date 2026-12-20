@@ -109,6 +109,8 @@ public static partial class Expression
         ColumnTypeEnum.Team => FormulaType.Team,
         ColumnTypeEnum.Cell or ColumnTypeEnum.Cells => FormulaType.Cell,
         ColumnTypeEnum.Choice => FormulaType.ChoiceOf(column.Of),
+        // v0.53: a game variable's value, or a player's, side's or card's variable until .of(...) says whose
+        ColumnTypeEnum.Variable => VariableColumns.KindOf(column) is { } kind ? FormulaType.VariableOf(kind) : FormulaType.Unknown,
         _ => FormulaType.Unknown,
     };
 
@@ -124,6 +126,16 @@ public static partial class Expression
         VariableTypeEnum.Cell => FormulaType.Cell,
         _ => FormulaType.Unknown,
     };
+
+    /// <summary>v0.53: what a variable holds (<see cref="DefType"/>), for code outside the formulas.</summary>
+    internal static FormulaType TypeOfVariable(VariableDefinition def) => DefType(def);
+
+    /// <summary>
+    /// v0.53: one owner's value of a variable, as game.X, me.X or North.X reads it: the game's (owner null), a
+    /// player's (their id) or a side's (its name, or a player's id for that player's side).
+    /// </summary>
+    internal static ExprValue ValueOfVariable(VariableDefinition def, string? owner, ExpressionContext context) =>
+        Reference.Of(def.Name.Trim(), owner).Evaluate(context);
 
     /// <summary>A part worked out where a typed value goes (before a dot, as a function's input).</summary>
     private static ExprValue EvalTyped(Node node, ExpressionContext context) => node.Evaluate(context);
@@ -146,7 +158,7 @@ public static partial class Expression
     }
 
     /// <summary>A card, or a list that is nothing but a list (a Cards variable still compares as it did).</summary>
-    private static bool OnlyTyped(ExprValue value) => value.Kind is ValueKind.Card or ValueKind.Row || value is { Kind: ValueKind.List, Number: null };
+    private static bool OnlyTyped(ExprValue value) => value.Kind is ValueKind.Card or ValueKind.Row or ValueKind.Variable || value is { Kind: ValueKind.List, Number: null };
 
     /// <summary>Two values are the same one: the same card, lists with the same items in order, else as = says.</summary>
     private static bool Same(ExprValue a, ExprValue b, ExpressionContext context)
@@ -168,6 +180,7 @@ public static partial class Expression
     private static string KeyOf(ExprValue value) =>
         value.Kind == ValueKind.Card ? "c" + (value.Card?.Id.ToString(CultureInfo.InvariantCulture) ?? "-")
         : value.Kind == ValueKind.Row ? "r" + value.Row!.Table.Name + ":" + value.Row.Index.ToString(CultureInfo.InvariantCulture)
+        : value.Kind == ValueKind.Variable ? "v" + value.Thing!.Id.ToString(CultureInfo.InvariantCulture)
         : value.Kind == ValueKind.List ? "[" + string.Join(",", value.Items!.Select(KeyOf)) + "]"
         : value.Number is { } n ? "n" + n.ToString("R", CultureInfo.InvariantCulture)
         : value.Bool is { } b ? (b ? "b1" : "b0")
@@ -331,6 +344,10 @@ public static partial class Expression
 
         private ExprValue Ask(ExprValue on, ExpressionContext context)
         {
+            // v0.53: a variable read from a Variable column: .of(player) is whose value; a player's, side's or card's
+            // variable has nothing else after its dot until then
+            if (_key == "of" && on.Thing != null) return Whose(on.Thing, context);
+            if (on.Kind == ValueKind.Variable) throw new ExpressionException(VariableColumns.SayWhose(on.Thing!));
             if (ItemsOf(on, context) is { } items) return OfList(on, items, context);
             return on.Kind switch
             {
@@ -348,6 +365,28 @@ public static partial class Expression
                     "or a value that is empty."),
                 _ => throw new ExpressionException(NothingAfter(on.Type, on.Described())),
             };
+        }
+
+        /// <summary>
+        /// v0.53: lane.Damage.of(lane.Player): one owner's value of a variable read from a Variable column: a player's
+        /// (a player given), a side's (a side, or a player for their side) or a card's (a card given).
+        /// </summary>
+        private ExprValue Whose(VariableDefinition def, ExpressionContext context)
+        {
+            if (def.Scope == VariableScopeEnum.Game)
+                throw new ExpressionException($".of() says whose value is read, and {def.Name.Trim()} is the game's (one value): leave .of() out.");
+            var who = One(context);
+            if (def.Scope == VariableScopeEnum.Card)
+            {
+                if (who.Kind != ValueKind.Card) throw new ExpressionException($".of() of {def.Name.Trim()}, a card's variable, takes a card, and it was given {who.Described()}.");
+                return Reference.CardValue(def, who.Card, context);
+            }
+
+            if (who.Kind == ValueKind.Team) return ValueOfVariable(def, who.ToString(), context);
+            if (def.Scope == VariableScopeEnum.Team && who.IsNothing) throw new NothingYetException($".of(): there is no side there to ask {def.Name.Trim()} of.");
+            var player = Coerce(who, FormulaType.Player, context, () => $".of() of {def.Name.Trim()}");
+            if (player.IsNothing || player.ToString() == "") throw new NothingYetException($".of(): there is no player there to ask {def.Name.Trim()} of.");
+            return ValueOfVariable(def, player.ToString(), context);
         }
 
         /// <summary>A player (first) or a side by its name; null: neither.</summary>

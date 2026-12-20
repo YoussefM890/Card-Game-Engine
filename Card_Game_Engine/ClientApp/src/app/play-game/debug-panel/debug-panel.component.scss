@@ -431,3 +431,26 @@
 :host-context(app-table-panel) .panel-title {
   display: none;
 }
+
+// v0.53: a rule's "for each row" blocks and their items, indented under the rule (wraps on a phone)
+.items {
+  margin: 3px 0 0 18px;
+  padding: 0 0 0 8px;
+  list-style: none;
+  border-left: 2px solid var(--gray-200);
+  min-width: 0;
+
+  .items {
+    margin-left: 4px;
+  }
+
+  li {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--gray-700);
+  }
+
+  .block-head {
+    font-weight: 600;
+  }
+}

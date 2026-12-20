@@ -269,6 +269,14 @@ export class BuilderNames implements NameCreatorHost {
     this.builder.changed();
   }
 
+  markSafe(message: string, safe: boolean) {
+    const form = this.builder.form();
+    const marked = ((form.get('safeChecks')?.value ?? []) as string[]).filter(m => m !== message);
+    form.get('safeChecks')?.setValue(safe ? [...marked, message] : marked);
+    form.markAsDirty();
+    this.builder.changed();
+  }
+
   approveThing(kind: string, item: any, of: string | null) {
     const game = this.appliedCopy();
     const found = NAME_CREATORS[kind]?.find?.(game, item, of);

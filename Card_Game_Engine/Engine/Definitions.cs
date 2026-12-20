@@ -121,6 +121,25 @@ public record ParameterDefinition
     public List<Card_Game_Engine.Engine.Variables.VariableTypeEnum>? VariableTypes { get; init; }
 
     public List<Card_Game_Engine.Engine.Variables.VariableScopeEnum>? VariableScopes { get; init; }
+
+    /// <summary>
+    /// v0.53: a variable picker that also takes a formula giving a variable (a Variable column read on a row:
+    /// lane.Damage), written as text in the same setting. The builder offers the formula switch there.
+    /// </summary>
+    public bool TakesFormula { get; init; }
+
+    /// <summary>
+    /// v0.53: an optional box that only applies to the variables of these scopes (For players: Player; For teams: Team;
+    /// On Cards, Which Cards: Card). The builder offers it only when the step's picked variable is of one of them, and
+    /// greys it out when the variable is changed to another kind. Null = applies whatever the variable is.
+    /// </summary>
+    public List<Card_Game_Engine.Engine.Variables.VariableScopeEnum>? AppliesToScopes { get; init; }
+
+    /// <summary>
+    /// v0.53: a box that takes one cell (Move Cards' From Position and To Position): the builder gives it the board
+    /// button the many-cells boxes have, where a click on a cell picks it and closes the board.
+    /// </summary>
+    public bool OneCell => Holds == ParameterHoldsEnum.Cells && Type != ParameterTypeEnum.Positions;
 }
 
 /// <summary>Shared shape of trigger and action definitions.</summary>

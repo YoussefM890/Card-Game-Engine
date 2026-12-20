@@ -79,9 +79,11 @@ internal static class CardVariables
         Description = "Card variables only: the cards whose value changes. Cells (every card there), Cards variables " +
                       "such as game.Played, or a formula such as moved.",
         Type = ParameterTypeEnum.Positions,
+        AppliesToScopes = new() { VariableScopeEnum.Card }, // v0.53
     };
 
-    public static ParameterDefinition Which => ChosenCards.Which("change (card variables only)");
+    public static ParameterDefinition Which =>
+        ChosenCards.Which("change (card variables only)") with { AppliesToScopes = new() { VariableScopeEnum.Card } };
 
     /// <summary>Sets (or adds to) a card variable on the chosen cards; every value is worked out before any changes.</summary>
     public static void Change(VariableDefinition def, Action action, ActionContext context, string label, bool add)

@@ -203,6 +203,8 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   form.get('appearance').setValue(normalizeAppearance(data.appearance));
   form.get('board')?.setValue(normalizeBoard(data.board));
   form.get('allowUndo').setValue(data.allowUndo === true);
+  // v0.53: the warnings marked as safe travel with the game
+  form.get('safeChecks')?.setValue(Array.isArray(data.safeChecks) ? data.safeChecks.filter((m: any) => typeof m === 'string') : []);
   form.get('tests').setValue(Array.isArray(data.tests) ? data.tests.filter(t => typeof t?.formula === 'string') : []);
   // v0.45: the game's tables are kept exactly as written (none = no field, so a game without tables is unchanged)
   setTables(form, fb, data.tables);
@@ -260,7 +262,7 @@ export function gameAsBuilt(fb: FormBuilder, data: any): any {
     rules: fb.array([]), width: 1, height: 1, startingDeck: fb.array([]), cardColumns: [null], pictures: [null],
     startingPosition: 0, grid: {}, manualTriggers: fb.array([]), players: fb.array([]), modules: [null],
     teams: [[]], variables: [[]], permissions: [null], name: [''], appearance: [{}], board: [null],
-    allowUndo: [false], tests: [[]], description: [''],
+    allowUndo: [false], tests: [[]], description: [''], safeChecks: [[]],
   });
   applyGameToForm(form, fb, data, true);
   return tidyCells(form.value);

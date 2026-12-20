@@ -28,6 +28,7 @@ import {FormulaSwitchComponent} from "../../shared/components/formula-switch/for
 import {listParts, needsFormula, Pickable, pickedAsWritten, writtenAsPicked} from "../../shared/functions/pick-or-formula";
 import {OptionSources} from "../../shared/models/classes/engine-catalog";
 import {VariableNameComponent} from "../../shared/components/variable-name/variable-name.component";
+import {variableGivenByFormula} from "../_namespace/not-used";
 
 /** The texts a step shows players (a message, a title, a question): words, with formulas only inside {...}. */
 const MESSAGE_KEYS = new Set(['text', 'title', 'question', 'message', 'prompt', 'label']);
@@ -77,7 +78,13 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
     if (dependsOn == null || !siblings) return undefined;
     const variableId = siblings.value.find((p: any) => p.id === dependsOn)?.value;
     const variables: VariableDefinition[] = this.signalRService.createGameForm.value.variables ?? [];
-    return variables.find(v => String(v.id) === String(variableId));
+    return variables.find(v => String(v.id) === String(variableId)) ?? variableGivenByFormula(variableId, variables, this.signalRService.createGameForm.value.tables ?? []);
+  }
+
+  /** v0.53: a variable list that also takes a formula giving a variable (Set / Add To / Advance Variable: lane.Damage). */
+  get takesVariableFormula(): boolean {
+    const parameter = this.selectedParameter;
+    return parameter?.type === ParameterValueTypeEnum.Select && parameter.optionSource === OptionSources.Variables && !!parameter.takesFormula;
   }
 
   /**
@@ -102,7 +109,7 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   /** Yes/No, Choice and Player values, and lists of players or sides, can be picked or written as a formula. */
   get canBeFormula(): boolean {
     const type = this.variable?.type;
-    if (this.writesList) return true;
+    if (this.writesList || this.takesVariableFormula) return true;
     return this.selectedParameter?.type === ParameterValueTypeEnum.VariableValue &&
       (type === VariableTypeEnum.Boolean || type === VariableTypeEnum.Enum || type === VariableTypeEnum.Player);
   }
@@ -139,6 +146,8 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   /** Whether a value is one of the list's choices (by id or name), or "me" for a player. */
   private isListValue(value: any): boolean {
     if (this.writesList) return !needsFormula(listParts(value), this.listOptions);
+    // (a variable picked from the list is kept by its id)
+    if (this.takesVariableFormula) return /^\s*-?\d+\s*$/.test(String(value)) || value === NEW_VARIABLE;
     const text = String(value).trim().toLowerCase();
     switch (this.variable?.type) {
       case VariableTypeEnum.Boolean:
@@ -160,6 +169,9 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
       this.valueControl.setValue(toFormula
         ? pickedAsWritten(listParts(value), this.listOptions)
         : writtenAsPicked(value, this.listOptions).join(','));
+    } else if (this.takesVariableFormula) {
+      // A picked variable is no formula of its own (a formula reads a Variable column: lane.Damage): start afresh
+      if (value != null && this.isListValue(value) === toFormula) this.valueControl.setValue(null);
     } else if (toFormula && value != null && this.isListValue(value)) {
       // Start the formula from the picked value, written as players read it
       const option = this.variable?.options?.find(o => String(o.id) === String(value));
@@ -267,7 +279,7 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
 
   /** A variable picked from a list wears the colour of whose it is (v0.49: game, player or card), as in the sentence. */
   get pickKind(): 'game' | 'player' | 'card' | null {
-    if (this.selectedParameter?.optionSource !== 'variables') return null;
+    if (this.selectedParameter?.optionSource !== 'variables' || this.isFormula) return null;
     const picked = this.valueControl?.value;
     if (picked == null || picked === '') return null;
     const variables: VariableDefinition[] = this.signalRService.createGameForm.value.variables ?? [];
@@ -290,6 +302,8 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
       .map(kind => things.find(t => t.kind === kind && same(t.name, name) && (of == null || same(t.of ?? '', of))))
       .find(t => t?.at);
     const type = this.selectedParameter?.type;
+    // (v0.53: a formula in a variable list has the formula's own Go to)
+    if (type === ParameterValueTypeEnum.Select && this.isFormula) return undefined;
     if (type === ParameterValueTypeEnum.Select) {
       const options = Array.isArray(this.selectedParameter.args) ? this.selectedParameter.args as any[] : [];
       const option = options.find(o => String(o?.value) === String(value));
@@ -320,6 +334,8 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   get inkTakes(): Takes | 'none' | null {
     const parameter = this.selectedParameter;
     if (!parameter) return null;
+    // v0.53: a box of one cell (From Position) takes a cell too: the side panel shows the Board for its numbers
+    if (parameter.oneCell) return 'cells';
     switch (parameter.type) {
       case ParameterValueTypeEnum.Positions:
         return 'cells';
@@ -414,14 +430,17 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
     this.boardHighlight.hide(this);
   }
 
-  openPositionsSelectorModal(event: any) {
+  /** v0.53: `single` for a box of one cell: a click on a cell picks it and closes the board at once. */
+  openPositionsSelectorModal(event: any, single = false) {
     event.preventDefault();
     event.stopPropagation();
     const typed = String(this.valueControl.value ?? '');
     const shown = setToCsv(CsvToIntSet(typed));
     this.dialog.open(PositionsSelectorModalComponent, {
       data: {
-        positions: CsvToIntSet(typed)
+        positions: CsvToIntSet(typed),
+        single,
+        pickOnly: single,
       }
     }).afterClosed().subscribe((positionsString) => {
       // The value may name Cards or Cell variables (game.Taken, from(game.Played)) or be a formula: the board shows only its plain cell

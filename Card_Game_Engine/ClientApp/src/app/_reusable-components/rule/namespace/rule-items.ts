@@ -6,6 +6,9 @@
  * The engine reads the same (Models/Global/Classes/RuleItems.cs, RuleFormat.cs); everything in the builder that walks
  * a rule goes through here, so every reader agrees on the list.
  */
+import {AbstractControl, FormArray, FormControl, FormGroup, Validators} from '@angular/forms';
+import {rowNameMark, rowNameProblem} from '../../../shared/functions/row-table';
+
 export type RuleItemKind = 'step' | 'rule' | 'block';
 
 export function itemKind(item: any): RuleItemKind {
@@ -141,4 +144,77 @@ export function ruleNumberAt(game: any, pointer: string | null | undefined): str
     }
   }
   return numbers.join('.');
+}
+
+/**
+ * v0.53: an inner rule's "Otherwise" off, with an empty condition (a trigger placeholder) when it has none, so it isn't
+ * left with no condition (which would never run).
+ */
+export function turnOtherwiseOff(rule: AbstractControl | null | undefined): void {
+  const group = rule as FormGroup | null;
+  if (!group?.get('otherwise')) return;
+  group.removeControl('otherwise');
+  const triggers = group.get('triggers') as FormArray | null;
+  if (triggers && triggers.length === 0)
+    triggers.push(new FormGroup({id: new FormControl(null, Validators.required), parameters: new FormArray([])}));
+  group.markAsDirty();
+}
+
+/**
+ * v0.53: an inner rule marked Otherwise needs an inner rule right above it in its list; where it has none the mark does
+ * nothing and only gives a Checks error, so it is turned off (the user turns it on again once it sits right). Called
+ * after every change to a list (drag, add, remove).
+ */
+export function settleOtherwise(items: FormArray): void {
+  items.controls.forEach((control, j) => {
+    if (itemKind(control.value) !== 'rule' || !control.get('rule.otherwise')?.value) return;
+    if (j > 0 && itemKind(items.at(j - 1).value) === 'rule') return;
+    turnOtherwiseOff(control.get('rule'));
+  });
+}
+
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The name a part's row has in formulas: its "as", or row. */
+export function rowNameOfPart(part: AbstractControl | null | undefined): string {
+  return rowNameMark(part?.get('as')?.value) ?? 'row';
+}
+
+/**
+ * v0.53: a block's or rule's "as" name changed: every use of the old name inside it (lane.Player) becomes the new one,
+ * as renaming a variable does; an empty name is "row". Whole words only (player. at a word start, not myplayer.), and
+ * not inside a nested block or rule that names its own row the same (there the name means that row). A new name that
+ * is not a possible name is left alone (the box shows what is wrong).
+ */
+export function renameRowUses(root: AbstractControl, from: unknown, to: unknown): void {
+  if (rowNameProblem(to)) return;
+  const oldName = rowNameMark(from) ?? 'row';
+  const newName = rowNameMark(to) ?? 'row';
+  if (oldName.toLowerCase() === newName.toLowerCase() && oldName === newName) return;
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}_.])${escapeRegex(oldName)}(?=\\.)`, 'giu');
+  const visit = (control: AbstractControl, key: string, top: boolean) => {
+    if (control instanceof FormControl) {
+      if (typeof control.value !== 'string' || ['description', 'as', 'each'].includes(key)) return;
+      const next = control.value.replace(pattern, newName);
+      if (next !== control.value) {
+        control.setValue(next);
+        control.markAsDirty();
+      }
+    } else if (control instanceof FormGroup) {
+      // a nested part that has its own row of the same name: what is inside means that row
+      if (!top && control.get('actions') && control.get('each')?.value && rowNameOfPart(control).toLowerCase() === oldName.toLowerCase()) return;
+      Object.entries(control.controls).forEach(([k, c]) => visit(c, k, false));
+    } else if (control instanceof FormArray) {
+      control.controls.forEach(c => visit(c, key, false));
+    }
+  };
+  visit(root, '', true);
+}
+
+/** v0.53: the head of a "for each row" block as a line ("For each row of Lanes as lane where lane.Hp > 0"). */
+export function blockHead(each: unknown, as: unknown, where: unknown): string {
+  const name = rowNameMark(as);
+  const table = typeof each === 'string' && each.trim() ? each.trim() : 'a table';
+  const condition = typeof where === 'string' ? where.trim() : '';
+  return `For each row of ${table}${name ? ' as ' + name : ''}${condition ? ' where ' + condition : ''}`;
 }

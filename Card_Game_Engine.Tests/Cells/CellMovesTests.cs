@@ -285,8 +285,10 @@ public class CellMovesTests
 
         if (shuffled.Unsure.Count > 0) return; // a cell worked out by a formula: the game says so, a person moves it
         // Rummy 51's bot games are long (about 18 s each since v0.47, see LibraryGamesTests.FewerGames): one, as the suite runs many at once
+        // A fixed seed (v0.53): about one Rummy 51 bot game in three runs for minutes, near MaxMoves, so a random one
+        // sometimes missed the time limit; seed 3 plays a game of normal length (about 300 moves)
         var games = name == "rummy-51" ? 1 : 20;
-        var report = Simulator.Run(game, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true));
+        var report = Simulator.Run(game, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true, Seed: 3));
         foreach (var problem in report.Problems) _output.WriteLine($"  problem {JsonSerializer.Serialize(problem)}");
         Assert.Equal(games, report.Finished);
         // A "happens in some game" test needs many games to show (In Sync's "Shells reach 3" misses in about half

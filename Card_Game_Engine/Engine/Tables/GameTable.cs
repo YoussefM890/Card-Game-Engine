@@ -17,6 +17,13 @@ public enum ColumnTypeEnum
 
     /// <summary>One of the choices of a Choice variable or of a card's Rank or Suit (<see cref="TableColumn.Of"/>).</summary>
     Choice,
+
+    /// <summary>
+    /// v0.53: a variable's name (Damage_Left), of the kind the column says (<see cref="TableColumn.Of"/>: "player
+    /// number"). A step's Variable box may read it (Add To lane.Damage); elsewhere it is the variable's value
+    /// (see <see cref="VariableColumns"/>).
+    /// </summary>
+    Variable,
 }
 
 /// <summary>One column of a table: a name, a type, and optionally one formula for every row.</summary>
@@ -31,10 +38,13 @@ public class TableColumn
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool MadeForYou { get; set; }
 
-    /// <summary>number, yesNo, text, player, players, team, cell, cells or choice (see <see cref="ColumnTypeEnum"/>).</summary>
+    /// <summary>number, yesNo, text, player, players, team, cell, cells, choice or variable (see <see cref="ColumnTypeEnum"/>).</summary>
     public string Type { get; set; } = "number";
 
-    /// <summary>A choice column: the Choice variable (or Rank, Suit) whose choices it holds.</summary>
+    /// <summary>
+    /// A choice column: the Choice variable (or Rank, Suit) whose choices it holds. v0.53: a variable column: the
+    /// kind of variable its cells name, whose and what it holds ("player number", see <see cref="VariableKind"/>).
+    /// </summary>
     public string? Of { get; set; }
 
     /// <summary>
@@ -56,6 +66,7 @@ public class TableColumn
         "cell" => ColumnTypeEnum.Cell,
         "cells" => ColumnTypeEnum.Cells,
         "choice" => ColumnTypeEnum.Choice,
+        "variable" => ColumnTypeEnum.Variable,
         _ => null,
     };
 

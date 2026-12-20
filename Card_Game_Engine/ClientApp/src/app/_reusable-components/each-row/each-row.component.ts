@@ -28,7 +28,7 @@ const NEW_TABLE = '\u0001new-table';
           @if (rows.length) {
             <span>Written once, this runs <strong>{{ rows.length }} times</strong>, once for each row of {{ current }}:
               <strong>{{ rows.join(', ') }}</strong>.
-              row. and a column's name, like <code>row.{{ sample }}</code>, means that row's {{ sample }}.</span>
+              {{ rowName }}. and a column's name, like <code>{{ rowName }}.{{ sample }}</code>, means that row's {{ sample }}.</span>
           } @else if (known) {
             <span>The table {{ current }} has no rows yet, so this never runs.</span>
           } @else {
@@ -248,6 +248,12 @@ export class EachRowComponent {
     const key = String(table?.key ?? '').trim().toLowerCase();
     const columns: string[] = (table?.columns ?? []).map((c: any) => String(c?.name ?? '').trim()).filter((n: string) => n);
     return columns.find(n => n.toLowerCase() !== key) ?? columns[0] ?? 'Hand';
+  }
+
+  /** v0.53: what the part calls its row ("as"), "row" when it names none, so the note shows the name in use. */
+  get rowName(): string {
+    const named = this.group()?.get('as')?.value;
+    return typeof named === 'string' && named.trim() ? named.trim() : 'row';
   }
 
   get current(): string {

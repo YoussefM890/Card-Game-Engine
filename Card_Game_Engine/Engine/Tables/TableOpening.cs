@@ -348,6 +348,10 @@ public static class TableOpening
         private JsonArray Items(JsonArray items) =>
             Parts(items, "A \"for each row\" block", (copy, scope) =>
             {
+                // v0.53: the debugger shows each row's copy under a head saying which row it is
+                copy["rowShown"] = $"For each row of {scope.Table.Name.Trim()}" +
+                                   (scope.Name == "row" ? "" : $" as {scope.Name}") +
+                                   $": {TableCells.RowLabel(scope.Table, scope.Row, _players, _teams)}";
                 // An inner rule in a row's block is named for that row, as a rule for each row is: "Takes the trick (South)"
                 foreach (var item in (copy["actions"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
                     if (item["rule"] is JsonObject inner) Describe(inner, "description", scope);

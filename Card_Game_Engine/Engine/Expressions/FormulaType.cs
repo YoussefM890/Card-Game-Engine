@@ -21,6 +21,12 @@ public enum FormulaKind
 
     /// <summary>A row of a table (v0.50; <see cref="FormulaType.Of"/>: the table's name, when known).</summary>
     Row,
+
+    /// <summary>
+    /// v0.53: a player's, side's or card's variable read from a Variable column, before .of(...) says whose
+    /// (<see cref="FormulaType.Of"/>: player, side or card; <see cref="FormulaType.Item"/>: what its value is).
+    /// </summary>
+    Variable,
 }
 
 /// <summary>
@@ -47,6 +53,26 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
     public static FormulaType ChoiceOf(string? variable) => new(FormulaKind.Choice, string.IsNullOrWhiteSpace(variable) ? null : variable.Trim());
     public static FormulaType ListOf(FormulaType item) => new(FormulaKind.List, null, item);
     public static FormulaType RowOf(string? table) => new(FormulaKind.Row, string.IsNullOrWhiteSpace(table) ? null : table.Trim());
+
+    /// <summary>
+    /// v0.53: what a Variable column's cell gives: a game variable's value, or the variable itself for a player's, a
+    /// side's or a card's (its value read with .of(...)).
+    /// </summary>
+    public static FormulaType VariableOf(Card_Game_Engine.Engine.Tables.VariableKind kind)
+    {
+        var value = kind.Type switch
+        {
+            Card_Game_Engine.Engine.Variables.VariableTypeEnum.Number => Number,
+            Card_Game_Engine.Engine.Variables.VariableTypeEnum.Boolean => YesNo,
+            Card_Game_Engine.Engine.Variables.VariableTypeEnum.Enum => ChoiceOf(null),
+            Card_Game_Engine.Engine.Variables.VariableTypeEnum.Player => Player,
+            Card_Game_Engine.Engine.Variables.VariableTypeEnum.PlayerList => ListOf(Player),
+            Card_Game_Engine.Engine.Variables.VariableTypeEnum.Cards => ListOf(Card),
+            Card_Game_Engine.Engine.Variables.VariableTypeEnum.Cell => Cell,
+            _ => Unknown,
+        };
+        return kind.Scope == Card_Game_Engine.Engine.Variables.VariableScopeEnum.Game ? value : new(FormulaKind.Variable, kind.Whose, value);
+    }
 
     /// <summary>Every type as it is written, for messages.</summary>
     public const string Known = "number, yesNo, text, player, team, cell, card, choice of <variable>, list of <type>";
@@ -83,6 +109,7 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
     {
         FormulaKind.List => $"list of {(Item ?? Unknown).Written}",
         FormulaKind.Row => "row",
+        FormulaKind.Variable => "variable",
         FormulaKind.Choice => Of == null ? "choice" : $"choice of {Of}",
         FormulaKind.YesNo => "yesNo",
         FormulaKind.Unknown => "anything",
@@ -102,6 +129,7 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
         FormulaKind.Card => "a card",
         FormulaKind.List => $"a list of {(Item ?? Unknown).Plural}",
         FormulaKind.Row => Of == null ? "a row" : $"a row of {Of}",
+        FormulaKind.Variable => $"a {Of}'s variable (holding {(Item ?? Unknown).Words})",
         _ => "a value",
     };
 
@@ -117,6 +145,7 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
         FormulaKind.Card => "cards",
         FormulaKind.List => $"lists of {(Item ?? Unknown).Plural}",
         FormulaKind.Row => Of == null ? "rows" : $"rows of {Of}",
+        FormulaKind.Variable => $"{Of}s' variables",
         _ => "values",
     };
 
@@ -128,7 +157,8 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
     public bool Takes(FormulaType given)
     {
         if (Kind == FormulaKind.Unknown || given.Kind == FormulaKind.Unknown) return true;
-        if (given.Kind is FormulaKind.Card or FormulaKind.List or FormulaKind.Row || Kind is FormulaKind.Card or FormulaKind.List or FormulaKind.Row)
+        if (given.Kind is FormulaKind.Card or FormulaKind.List or FormulaKind.Row or FormulaKind.Variable ||
+            Kind is FormulaKind.Card or FormulaKind.List or FormulaKind.Row or FormulaKind.Variable)
             return Kind == given.Kind && (Kind != FormulaKind.List || (Item ?? Unknown).Takes(given.Item ?? Unknown)) &&
                    (Kind != FormulaKind.Row || Of == null || given.Of == null || string.Equals(Of, given.Of, StringComparison.OrdinalIgnoreCase));
         if (Kind == given.Kind)

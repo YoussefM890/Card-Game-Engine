@@ -10,6 +10,13 @@ namespace Card_Game_Engine.Tests.Names;
 public class FormulaWordsTests
 {
     [Fact]
+    public void Every_word_is_in_at_least_one_place_of_the_page_filters()
+    {
+        // v0.53 (l-v052-leftovers 13): the page filters by place, read from each word's Where sentence
+        Assert.All(FormulaWords.All, w => Assert.True(w.Places.Count > 0, $"{w.Word} ({w.Group}): \"{w.Where}\" names no place"));
+    }
+
+    [Fact]
     public void Every_function_the_engine_works_out_is_listed_and_no_other()
     {
         var listed = FormulaWords.In(WordGroup.Function).Select(w => w.Word).ToHashSet(StringComparer.OrdinalIgnoreCase);

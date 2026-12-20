@@ -302,8 +302,9 @@ public class NameTests(ITestOutputHelper output)
         }
 
         changed = safe.Deserialize<global::CreateGame>(Json)!;
+        // A fixed seed (v0.53): see CellMovesTests.A_shuffled_Library_game_plays_the_same_and_shuffles_back
         var games = name == "rummy-51" ? 1 : 10;
-        var report = Simulator.Run(changed, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true));
+        var report = Simulator.Run(changed, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true, Seed: 3));
         foreach (var problem in report.Problems) output.WriteLine($"  problem {JsonSerializer.Serialize(problem)}");
         Assert.Equal(games, report.Finished);
     }

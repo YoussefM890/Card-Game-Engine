@@ -75,6 +75,55 @@ public class OneListTests
     }
 
     [Fact]
+    public void The_debugger_shows_a_block_once_per_row_under_a_head_naming_the_row()
+    {
+        // v0.53 (l-v052-leftovers 2): the debugger's rule list draws blocks, each row's copy as it runs
+        var game = new TestGame(Game(Rule(Button, Block("Lanes", "row.Player = game.Turn", Add(4, "1")), Add(2, "1"))));
+
+        var rule = Card_Game_Engine.Engine.Running.DebugView.Build(game.Room).Rules.Single(r => r.Description == "Attack");
+
+        var blocks = rule.Items!.Where(i => i.Kind == "block").ToList();
+        Assert.Equal(6, blocks.Count);
+        Assert.All(blocks, b => Assert.StartsWith("For each row of Lanes: ", b.Text));
+        Assert.Equal("step", Assert.Single(blocks[0].Items!).Kind);
+        Assert.Equal("step", rule.Items!.Last().Kind);
+    }
+
+    [Theory]
+    [InlineData("changed", "Reset changed")]
+    [InlineData("4", "Reset the cards at cell 4")]
+    public void A_cells_box_holding_a_formula_reads_as_itself_in_a_sentence(string at, string sentence)
+    {
+        // v0.53 (l-v051-leftovers 1): not "the cards at changed"
+        var game = new TestGame(Game(Rule(Button)));
+        var step = new Card_Game_Engine.Models.Global.Classes.Action
+        {
+            Id = 16, Parameters = new() { new Parameter { Id = 5, Value = at } },
+        };
+        Assert.Equal(sentence, Card_Game_Engine.Engine.Running.Sentences.Describe(step, game.Room));
+    }
+
+    [Theory]
+    [InlineData("0", "Move all cards from cell 1 to cell 2")]
+    [InlineData("1", "Move 1 card from cell 1 to cell 2")]
+    [InlineData("3", "Move 3 cards from cell 1 to cell 2")]
+    public void A_move_reads_in_the_debugger_as_in_the_builder(string count, string sentence)
+    {
+        // v0.53: the Debugger said "Move 0 from 1 to 2" where the builder says "Move all cards from cell 1 to cell 2"
+        var game = new TestGame(Game(Rule(Button)));
+        var step = new Card_Game_Engine.Models.Global.Classes.Action
+        {
+            Id = (int)Card_Game_Engine.Models.Global.Enums.ActionEnum.MoveCard, Parameters = new()
+            {
+                new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.FromPosition, Value = "1" },
+                new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.ToPosition, Value = "2" },
+                new Parameter { Id = (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.CardCount, Value = count },
+            },
+        };
+        Assert.Equal(sentence, Card_Game_Engine.Engine.Running.Sentences.Describe(step, game.Room));
+    }
+
+    [Fact]
     public void Each_lane_strikes_and_the_phase_moves_on_once()
     {
         // Frontline (item 35): every lane of the player whose turn it is strikes the card facing it, or the HQ when

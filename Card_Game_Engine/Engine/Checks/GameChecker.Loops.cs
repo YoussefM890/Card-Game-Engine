@@ -145,12 +145,108 @@ public static partial class GameChecker
             }
             else
             {
-                message += cycle.Count == 1
-                    ? " Nothing along the way stops it: make its trigger wait for a value its change can't give, or put the change in an inner rule with a condition."
-                    : " Nothing along the way stops it: give one of them a condition the other's change can't meet.";
-                checks.Add(new(CheckSeverityEnum.Warning, message, $"/rules/{first.Index}"));
+                // v0.53: nothing along the way can stop it, so the engine itself tries it: a loop it really runs into is
+                // certain (an Error); a chain that ends at every value tried is no loop (no message)
+                var trial = Trial(c, first, steps[^1].Name, cycle.Select(n => n.Number).ToList());
+                if (trial is { Loops: false }) continue;
+                var fix = cycle.Count == 1
+                    ? " Make its trigger wait for a value its change can't give, or put the change in an inner rule with a condition."
+                    : " Give one of them a condition the other's change can't meet.";
+                if (trial is { Loops: true, Value: var value })
+                {
+                    var start = value == null ? "As soon as the game starts" : $"As soon as {steps[^1].Name} is {value}";
+                    var who = cycle.Count == 1 ? $"{first.Name} starts itself" : $"rules {string.Join(" → ", cycle.Append(first).Select(n => n.Number))} start each other";
+                    checks.Add(new(CheckSeverityEnum.Error,
+                        $"{start}, {who} forever (the engine tried it and stopped it after {Services.RuleService.MaxChainedActions} steps).{fix}",
+                        $"/rules/{first.Index}"));
+                    continue;
+                }
+
+                message += " Nothing along the way stops it: " + char.ToLowerInvariant(fix[1]) + fix[2..];
+                checks.Add(new(CheckSeverityEnum.Warning, message, $"/rules/{first.Index}") { Markable = true });
             }
         }
+    }
+
+    /// <summary>What the engine's own trial of a loop found: Loops (at Value, null: the start), or ended at every value tried.</summary>
+    private sealed record TrialResult(bool Loops, string? Value);
+
+    private sealed class TrialWatch : Running.IGameObserver
+    {
+        public int Fired;
+        /// <summary>The chain stop's words ("... Rule 5 \"row 1\" keeps starting itself"), null: no stop.</summary>
+        public string? Stopped;
+        public void RuleFired(Rule rule) => Fired++;
+        public void Problem(string text)
+        {
+            if (text.Contains("actions in a row")) Stopped ??= text;
+        }
+    }
+
+    /// <summary>
+    /// v0.53: room loads the loop trials of one check may still make (each loads the game and runs its start), so a
+    /// game with many such loops still checks quickly: past it, the checker's guess stands.
+    /// </summary>
+    private const int TrialBudget = 24;
+
+    private sealed class TrialCount
+    {
+        public int Left = TrialBudget;
+        public readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
+    }
+
+    /// <summary>
+    /// v0.53 (PO: "if it is for sure that it creates a loop it has to be an error"): the game starts in a room of its
+    /// own, then the variable that starts <paramref name="rule"/> is set to each value its trigger waits for (every
+    /// choice, yes and no when it compares with a formula). The engine's chain stop says whether it loops. Null: the
+    /// engine couldn't try it (a number, a game that won't load, a value that changes nothing): the checker's guess stands.
+    /// </summary>
+    private static TrialResult? Trial(Context c, LoopRule rule, string name, List<string> cycle)
+    {
+        // The stop counts only when it names a rule of this cycle: another loop (at the start, or one this change sets
+        // off elsewhere) says nothing about this one
+        bool Ours(string text) => cycle.Any(n => Regex.IsMatch(text, $@"\bRule {Regex.Escape(n)}(?![\d.])"));
+        if ((c.Game.Variables ?? new()).FirstOrDefault(v => string.Equals(v.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)) is not { } variable)
+            return null;
+        var allowed = rule.Watches.Where(w => w.Names.Contains(name)).Select(w => w.Values.TryGetValue(name, out var v) ? v : default)
+            .FirstOrDefault();
+        var all = variable.Type switch
+        {
+            VariableTypeEnum.Enum => variable.Options.Select(o => o.Name).ToList(),
+            VariableTypeEnum.Boolean => new List<string> { "true", "false" },
+            _ => null,
+        };
+        if (all == null) return null;
+        var values = all.Where(o => (allowed.Allowed == null || allowed.Allowed.Contains(Fixed(variable, o) ?? "")) &&
+                                    (allowed.Excluded == null || !allowed.Excluded.Contains(Fixed(variable, o) ?? ""))).Take(12).ToList();
+        var tried = 0;
+        var count = c.Trials ??= new TrialCount();
+        foreach (var value in values)
+        {
+            if (count.Left-- <= 0 || count.Clock.ElapsedMilliseconds > 1500) return null;
+            try
+            {
+                var watch = new TrialWatch();
+                var room = new Room("loop-trial") { Log = new Running.GameLog(50), Observer = watch, AllowUndo = false };
+                room.LoadGame(c.File);
+                room.RuleService.FireTriggerIfFound((int)TriggerEnum.GameStart);
+                if (watch.Stopped != null) return Ours(watch.Stopped) ? new TrialResult(true, null) : null;
+                if (room.Ended || room.RuleService.IsPaused) continue; // waits for a player or is over: says nothing
+                watch.Fired = 0;
+                room.RuleService.ProcessActions(new List<Action>
+                {
+                    new() { Id = (int)ActionEnum.SetVariable, Parameters = new() { new() { Id = 12, Value = variable.Id.ToString() }, new() { Id = 9, Value = value } } },
+                });
+                if (watch.Stopped != null) return Ours(watch.Stopped) ? new TrialResult(true, value) : null;
+                if (watch.Fired > 0 && !room.RuleService.IsPaused) tried++; // it ran and ended by itself
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        return tried > 0 && tried == values.Count ? new TrialResult(false, null) : null;
     }
 
     /// <summary>What the steps of a list change, with the conditions they sit under (inner rules, block where).</summary>
@@ -179,7 +275,8 @@ public static partial class GameChecker
             if (item.Id is (int)ActionEnum.MoveCard or (int)ActionEnum.ShuffleDeck)
                 into.Add(new Change(CardsMoved, null, guards, false));
             var ownRow = (item.Parameters ?? new()).Any(p => p.Id != 9 && Regex.IsMatch(p.Value ?? "", @"\brow\s*\."));
-            foreach (var id in VariablesIn(EngineRegistry.GetAction(item.Id)?.Definition, item.Parameters))
+            // (v0.53: a formula in the Variable box changes any variable its column can hold)
+            foreach (var id in VariablesIn(EngineRegistry.GetAction(item.Id)?.Definition, item.Parameters, c))
             {
                 if (variables.FirstOrDefault(v => v.Id == id) is not { } variable) continue;
                 var value = item.Id == (int)ActionEnum.SetVariable ? item.Parameters.FirstOrDefault(p => p.Id == 9)?.Value : null;

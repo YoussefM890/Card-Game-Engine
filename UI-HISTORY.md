@@ -5,6 +5,23 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.53</b>: Game Map, Variable Columns and Certain Loops as Errors</summary>
+
+
+## Builder: the side panel beside the rules follows the formula box you are in; here the Map with its walker (Start > rope) and what can follow
+![Builder: side panel](screenshots/v0.53/rules-side-panel.png)
+## Builder: Game map, a page of its own: each thing of the game, the words that lead from one to another, and where each is reached from
+![Builder: Game map](screenshots/v0.53/game-map.png)
+## Builder: Tables, a Variable column whose cells name variables (Grip: a player's number)
+![Builder: Tables](screenshots/v0.53/tables-variable-column.png)
+## Builder: Checks, a loop the engine itself ran into is an error; a warning marked safe sits greyed in its group's fold
+![Builder: Checks](screenshots/v0.53/checks-loop-error.png)
+## Builder: Import (this version's sample: Three Ropes)
+![Builder: Import](screenshots/v0.53/import-sample.png)
+
+</details>
+
+<details>
 <summary><b>v0.52</b>: One List of Steps, Otherwise, and "For Each Row" Blocks</summary>
 
 

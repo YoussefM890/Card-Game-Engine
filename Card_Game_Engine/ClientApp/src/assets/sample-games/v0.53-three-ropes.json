@@ -1,0 +1,816 @@
+{
+  "name": "Three Ropes",
+  "width": 4,
+  "height": 2,
+  "startingDeck": [
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    }
+  ],
+  "startingPosition": 3,
+  "players": [
+    {
+      "id": -1,
+      "role": "Red",
+      "description": "Pulls the ropes up (bottom)",
+      "perspective": 1
+    },
+    {
+      "id": -2,
+      "role": "Blue",
+      "description": "Pulls the ropes down (top)",
+      "perspective": 2
+    }
+  ],
+  "teams": [],
+  "modules": [
+    "variables"
+  ],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Pull_Left",
+      "shownAs": "Left rope",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Pull_Middle",
+      "shownAs": "Middle rope",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Pull_Right",
+      "shownAs": "Right rope",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "Grip_Left",
+      "shownAs": "Grip on Left",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 5,
+      "name": "Grip_Middle",
+      "shownAs": "Grip on Middle",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Grip_Right",
+      "shownAs": "Grip on Right",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 7,
+      "name": "Cards_up",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": 1,
+      "name": "Ropes",
+      "key": "Rope",
+      "columns": [
+        {
+          "name": "Rope",
+          "type": "text"
+        },
+        {
+          "name": "Red_Card",
+          "type": "cell"
+        },
+        {
+          "name": "Blue_Card",
+          "type": "cell"
+        },
+        {
+          "name": "Pull",
+          "type": "variable",
+          "of": "game number"
+        },
+        {
+          "name": "Grip",
+          "type": "variable",
+          "of": "player number"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Rope": "Left",
+          "Red_Card": 4,
+          "Blue_Card": 0,
+          "Pull": "Pull_Left",
+          "Grip": "Grip_Left"
+        },
+        {
+          "id": 2,
+          "Rope": "Middle",
+          "Red_Card": 5,
+          "Blue_Card": 1,
+          "Pull": "Pull_Middle",
+          "Grip": "Grip_Middle"
+        },
+        {
+          "id": 3,
+          "Rope": "Right",
+          "Red_Card": 6,
+          "Blue_Card": 2,
+          "Pull": "Pull_Right",
+          "Grip": "Grip_Right"
+        }
+      ]
+    }
+  ],
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Pull!",
+      "description": "Turn over a card for each side of each rope",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "game.Cards_up = No and cards(3) >= 6",
+      "shownWhen": "",
+      "whenUnavailable": 0
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": []
+  },
+  "allowUndo": false,
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Blue · Left"
+    },
+    "1": {
+      "id": 1,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Blue · Middle"
+    },
+    "2": {
+      "id": 2,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Blue · Right"
+    },
+    "3": {
+      "id": 3,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Deck"
+    },
+    "4": {
+      "id": 4,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Red · Left"
+    },
+    "5": {
+      "id": 5,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Red · Middle"
+    },
+    "6": {
+      "id": 6,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Red · Right"
+    },
+    "7": {
+      "id": 7,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Used cards"
+    }
+  },
+  "rules": [
+    {
+      "description": "Shuffle the deck",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Pull: a card for each side of each rope",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 7,
+              "value": "tables.Ropes.Red_Card, tables.Ropes.Blue_Card"
+            },
+            {
+              "id": 2,
+              "value": "7"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "each": "Ropes",
+          "as": "rope",
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "3"
+                },
+                {
+                  "id": 2,
+                  "value": "rope.Red_Card"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "3"
+                },
+                {
+                  "id": 2,
+                  "value": "rope.Blue_Card"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "1.5"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "7"
+            },
+            {
+              "id": 9,
+              "value": "Yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Each rope moves toward the stronger side",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Cards_up = Yes"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "each": "Ropes",
+          "as": "rope",
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "rope.Pull"
+                },
+                {
+                  "id": 9,
+                  "value": "(rope.Red_Card.top.rank + rope.Grip.of(Red)) - (rope.Blue_Card.top.rank + rope.Grip.of(Blue))"
+                }
+              ]
+            },
+            {
+              "rule": {
+                "description": "Red won this rope's pull: a better grip on it",
+                "finishFirst": false,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "rope.Red_Card.top.rank + rope.Grip.of(Red) > rope.Blue_Card.top.rank + rope.Grip.of(Blue)"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "rope.Grip"
+                      },
+                      {
+                        "id": 10,
+                        "value": "Red"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "rule": {
+                "description": "Blue won it",
+                "finishFirst": false,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "rope.Blue_Card.top.rank + rope.Grip.of(Blue) > rope.Red_Card.top.rank + rope.Grip.of(Red)"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "rope.Grip"
+                      },
+                      {
+                        "id": 10,
+                        "value": "Blue"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Ropes: Left {game.Pull_Left}, Middle {game.Pull_Middle}, Right {game.Pull_Right} (up for Red, down for Blue)"
+            },
+            {
+              "id": 19,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "7"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The game ends: two ropes pulled to 15, or too few cards for another pull",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Cards_up = No and (cards(3) < 6 or tables.Ropes.Pull.count(x => x >= 15) >= 2 or tables.Ropes.Pull.count(x => x <= -15) >= 2)"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "More ropes on Red's side",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "tables.Ropes.Pull.count(x => x > 0) > tables.Ropes.Pull.count(x => x < 0)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "Red wins!"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Red holds more ropes: Left {game.Pull_Left}, Middle {game.Pull_Middle}, Right {game.Pull_Right}."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "More on Blue's side",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "tables.Ropes.Pull.count(x => x < 0) > tables.Ropes.Pull.count(x => x > 0)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "Blue wins!"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Blue holds more ropes: Left {game.Pull_Left}, Middle {game.Pull_Middle}, Right {game.Pull_Right}."
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
+        },
+        {
+          "rule": {
+            "description": "Neither",
+            "finishFirst": false,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "A draw!"
+                  },
+                  {
+                    "id": 9,
+                    "value": "The ropes are even: Left {game.Pull_Left}, Middle {game.Pull_Middle}, Right {game.Pull_Right}."
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
+        }
+      ]
+    }
+  ]
+}

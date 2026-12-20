@@ -41,7 +41,7 @@ public static partial class GameChecker
             if (holders.FirstOrDefault(h => OneName.Same(h.Name, word.Name)) is not { } holder) continue;
             // Pointing at the game's own thing: a card's Hearts or Ace can't be renamed from where it is
             var at = word.At.StartsWith("/cardColumns", StringComparison.Ordinal) ? holder.At : word.At;
-            checks.Add(new(CheckSeverityEnum.Warning,
+            checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                 $"{Capital(word.Called)} is also the name of {holder.Called}: written on its own, {word.Name} means the " +
                 $"{word.Kind switch { NameKinds.Player => "player", NameKinds.Team => "side", _ => "choice" }}, and after a dot " +
                 "the other. Another name is clearer.", at));

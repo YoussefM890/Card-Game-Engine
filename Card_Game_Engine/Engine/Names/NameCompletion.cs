@@ -19,6 +19,19 @@ public sealed record Completion(string Text, string Kind, string Note, bool Call
 
     /// <summary>v0.50: a column's table (Go to's "of").</summary>
     public string? Of { get; init; }
+
+    /// <summary>
+    /// v0.53 (n-formula-graph): the thing the word leads to, as <see cref="NameCompletion.LeadKey"/> writes it
+    /// (player, team, cell, card, row:Lanes, list:card); null: a plain value, where a formula ends. Worked out by the
+    /// same typing the checker uses, so the Map and the walker can't disagree with what formulas give.
+    /// </summary>
+    public string? Leads { get; init; }
+
+    /// <summary>v0.53: a column read on its key's thing through a keyed table (me.Hand through Seats): that table.</summary>
+    public string? Key { get; init; }
+
+    /// <summary>v0.53: a way back to what the thing belongs to (card.cell, player.team).</summary>
+    public bool Back { get; init; }
 }
 
 /// <summary>
@@ -31,7 +44,14 @@ public sealed record ReadPart(int Start, int End, string Kind, string Hint, stri
 
 /// <param name="From">Where the word being typed starts (what a pick replaces, up to <paramref name="To"/>).</param>
 /// <param name="To">Where it ends.</param>
-public sealed record Completions(int From, int To, List<Completion> Items);
+public sealed record Completions(int From, int To, List<Completion> Items)
+{
+    /// <summary>
+    /// v0.53: why nothing is offered after a dot, when the value before it is a plain one ("a number has nothing after a
+    /// dot"; for cards(...) how to write the cards instead). Null when something is offered or nothing is known.
+    /// </summary>
+    public string? Why { get; init; }
+}
 
 /// <summary>
 /// v0.50, what a formula field offers as someone types (n-formula-autocomplete): after a dot, what the value before it
@@ -81,10 +101,94 @@ public static class NameCompletion
         if (!afterDot && typed.Length == 0 && !starting) return none;
         var localNames = (locals ?? Array.Empty<string>()).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToList();
 
+        var localTypes = LocalTypes(schema, localNames);
         var items = afterDot
-            ? Members(text, before, schema, known, rowTable, teams, LocalTypes(schema, localNames), ruleWords)
+            ? Members(text, before, schema, known, rowTable, teams, localTypes, ruleWords)
             : Words(text, schema, players, teams, rowTable, localNames, ruleWords);
-        return new Completions(from, to, Filtered(items, typed, afterDot || starting));
+        // v0.53: what each one leads to, typed as it would be written there (the walker steps by it)
+        var chain = afterDot ? text[ChainStart(text, before)..before].Trim() : null;
+        var offered = Filtered(items, typed, afterDot || starting)
+            .Select(c => c with { Leads = StartLead(chain, c) ?? LeadKey(TypeOfWord(chain, c, w => Expression.TypeOf(w, schema, known, rowTable, localTypes, ruleWords))) })
+            .ToList();
+        string? why = null;
+        if (afterDot && offered.Count == 0 && items.Count == 0 && chain is { Length: > 0 })
+            why = NothingAfter(chain, Expression.TypeOf(chain, schema, known, rowTable, localTypes, ruleWords));
+        return new Completions(from, to, offered) { Why = why };
+    }
+
+    /// <summary>v0.53: what to say when a plain value (number, yes/no, text) is followed by a dot.</summary>
+    internal static string? NothingAfter(string chain, FormulaType type)
+    {
+        if (type.Kind is not (FormulaKind.Number or FormulaKind.YesNo or FormulaKind.Text)) return null;
+        if (type.Kind == FormulaKind.Number && System.Text.RegularExpressions.Regex.Match(chain, @"^cards\s*\((?<arg>.*)\)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline) is { Success: true } m
+            && m.Groups["arg"].Value.Trim() is { Length: > 0 } arg)
+            return $"cards({arg}) is a number: how many cards. For the cards write {arg}.cards";
+        return type.Kind switch
+        {
+            FormulaKind.Number => "A number has nothing after a dot.",
+            FormulaKind.YesNo => "A yes/no has nothing after a dot.",
+            _ => "Text has nothing after a dot.",
+        };
+    }
+
+    /// <summary>
+    /// v0.53: "game" and "tables" are no values but lead on (game.Round, tables.Seats): the Game map's "game" and
+    /// "tables" things. Only as start words.
+    /// </summary>
+    private static string? StartLead(string? chain, Completion word) =>
+        chain == null && !word.Call && word.Text is var text && (text.Equals("game", StringComparison.OrdinalIgnoreCase)
+            || text.Equals("tables", StringComparison.OrdinalIgnoreCase))
+            ? text.ToLowerInvariant()
+            : null;
+
+    /// <summary>
+    /// v0.53: a thing's key, as the Map and the walker name it: player, team, cell, card, row:Table, list:card. Null
+    /// for a plain value (number, yes/no, text, choice), a list of values or of lists, and what can't be told.
+    /// </summary>
+    public static string? LeadKey(FormulaType type) => type.Kind switch
+    {
+        FormulaKind.Player => "player",
+        FormulaKind.Team => "team",
+        FormulaKind.Cell => "cell",
+        FormulaKind.Card => "card",
+        FormulaKind.Row => type.Of == null ? null : "row:" + type.Of,
+        // v0.53: a player's, side's or card's variable from a Variable column goes on to .of(...) (whose value)
+        FormulaKind.Variable => "variable",
+        FormulaKind.List when type.Item is { Kind: not (FormulaKind.List or FormulaKind.Variable) } item && LeadKey(item) is { } of => "list:" + of,
+        _ => null,
+    };
+
+    /// <summary>
+    /// v0.53: the type a word gives where it is offered (after <paramref name="chain"/>'s dot, or as a start word when
+    /// it is null). A word written with brackets is tried with a list item's yes (where, find) and then with a number
+    /// (at), as people write them.
+    /// </summary>
+    internal static FormulaType TypeOfWord(string? chain, Completion word, Func<string, FormulaType> typeOf)
+    {
+        var written = chain == null ? word.Text : $"{chain}.{word.Text}";
+        if (!word.Call) return typeOf(written);
+        foreach (var with in new[] { "(mapItem => yes)", "(1)", "()" })
+            if (typeOf(written + with) is { Kind: not FormulaKind.Unknown } type) return type;
+        return FormulaType.Unknown;
+    }
+
+    /// <summary>
+    /// v0.53: everything a value has after its dot, unfiltered and unlimited (the Game map lists all of it), each with
+    /// what it leads to. <paramref name="chain"/> is written as in a formula; <paramref name="locals"/> gives the types
+    /// of names it starts with that the game doesn't have.
+    /// </summary>
+    internal static List<(Completion Word, FormulaType Leads)> AllAfter(FormulaSchema schema, IReadOnlyList<string> known, List<Team> teams,
+        string chain, IReadOnlyDictionary<string, FormulaType> locals)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return Members(chain + ".", chain.Length, schema, known, null, teams, locals)
+            .Where(c => c.Text.Length > 0 && seen.Add(c.Text))
+            .Select(c =>
+            {
+                var leads = TypeOfWord(chain, c, w => Expression.TypeOf(w, schema, known, null, locals));
+                return (c with { Leads = LeadKey(leads) }, leads);
+            })
+            .ToList();
     }
 
     private static bool IsWord(char c) => char.IsLetterOrDigit(c) || c == '_';
@@ -136,7 +240,8 @@ public static class NameCompletion
         return types;
     }
 
-    private static FormulaSchema SchemaOf(JsonObject game, out List<Player> players, out List<Team> teams)
+    /// <summary>The names a formula can use in a game file (its variables, card columns, tables, functions, players, sides).</summary>
+    public static FormulaSchema SchemaOf(JsonObject game, out List<Player> players, out List<Team> teams)
     {
         players = Read<List<Player>>(game, "players") ?? new();
         teams = (Read<List<Team>>(game, "teams") ?? new()).Where(t => !t.Solo).ToList();
@@ -265,7 +370,12 @@ public static class NameCompletion
                 if (type.Of != null && schema.Table(type.Of) is { } table)
                     found.AddRange(table.Columns.Select(c => new Completion(c.Name.Trim(), "column", $"the column of {table.Name.Trim()}")
                         { Thing = "column", Of = table.Name.Trim() }));
-                found.AddRange(FormulaWords.In(WordGroup.Row).Select(w => new Completion(w.Word, "word", w.Note)));
+                // (of is listed with the row's words in Formula words, but it comes after a Variable column's cell)
+                found.AddRange(FormulaWords.In(WordGroup.Row).Where(w => w.Word != "of").Select(w => new Completion(w.Word, "word", w.Note)));
+                break;
+            case FormulaKind.Variable:
+                // v0.53: a player's, side's or card's variable read from a Variable column: .of(...) says whose value
+                if (FormulaWords.Of("of", WordGroup.Row) is { } of) found.Add(new Completion(of.Word, "word", of.Note, true));
                 break;
             case FormulaKind.Card:
             case FormulaKind.Cell:
@@ -294,13 +404,15 @@ public static class NameCompletion
         if (of == FormulaKind.Card && !Same(name, "cell")) return new(name, "card", $"the card's {name}");
         if (schema.Tables.FirstOrDefault(t => t.Column(name) != null) is { } table)
             return new(name, "column", $"the column of {table.Name.Trim()}, found by {table.KeyColumn?.Name.Trim()}")
-                { Thing = "column", Of = table.Name.Trim() };
+                { Thing = "column", Of = table.Name.Trim(), Key = table.Name.Trim() };
         var group = of switch
         {
             FormulaKind.Cell => WordGroup.Cell, FormulaKind.Card => WordGroup.Card,
             FormulaKind.Team => WordGroup.Side, _ => WordGroup.Player,
         };
-        return new(name, "word", (FormulaWords.Of(name, group) ?? FormulaWords.Of(name, WordGroup.Player))?.Note ?? "");
+        // v0.53: back to what the thing belongs to: a card's cell, a player's side
+        var back = (of == FormulaKind.Card && Same(name, "cell")) || (of == FormulaKind.Player && Same(name, "team"));
+        return new(name, "word", (FormulaWords.Of(name, group) ?? FormulaWords.Of(name, WordGroup.Player))?.Note ?? "") { Back = back };
     }
 
     private static string Words(VariableDefinition def)

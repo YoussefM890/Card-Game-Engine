@@ -25,11 +25,37 @@ internal static class VariableActionParams
         VariableScopes = ChangeableScopes,
     };
 
-    /// <summary>The picker of Set Variable and Add To Variable: card variables too (v0.51).</summary>
+    /// <summary>
+    /// The picker of Set Variable and Add To Variable: card variables too (v0.51), and a formula giving a variable
+    /// (v0.53, <see cref="ParameterDefinition.TakesFormula"/>).
+    /// </summary>
     public static ParameterDefinition VariableOrCardOf(params VariableTypeEnum[] types) => VariableOf(types) with
     {
         VariableScopes = ChangeableScopes.Append(VariableScopeEnum.Card).ToList(),
+        TakesFormula = true,
+        Description = FormulaNote,
     };
+
+    /// <summary>v0.53: what the Variable box of Set / Add To / Advance Variable takes.</summary>
+    public const string FormulaNote = "The variable to change: picked, or a formula that reads a Variable column of a table, " +
+                                      "e.g. lane.Damage (in a block for each row of Lanes as lane) changes that row's variable.";
+
+    /// <summary>
+    /// v0.53: the variable a step changes: the one picked (its id), or the one a formula gives (lane.Damage), which must
+    /// be of a type and scope the picker takes.
+    /// </summary>
+    public static VariableDefinition GetVariable(Action action, ActionContext context, string actionName, ParameterDefinition picker)
+    {
+        var text = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Variable);
+        if (!Card_Game_Engine.Engine.Tables.VariableColumns.IsFormula(text)) return GetVariable(action, context.Room, actionName);
+        var def = Card_Game_Engine.Engine.Tables.VariableColumns.Given(text!.Trim(), Formulas(context), actionName);
+        if (picker.VariableTypes is { Count: > 0 } types && !types.Contains(def.Type))
+            throw new ArgumentException($"{actionName}: \"{text.Trim()}\" gives {def.Name.Trim()}, a {def.Type} variable; it works on " +
+                                        $"{string.Join(" or ", types)} variables.");
+        if (picker.VariableScopes is { Count: > 0 } scopes && !scopes.Contains(def.Scope))
+            throw new ArgumentException($"{actionName}: \"{text.Trim()}\" gives {def.Name.Trim()}, a {def.Scope.ToString().ToLowerInvariant()} variable, which it can't change.");
+        return def;
+    }
 
     public static ParameterDefinition Players => new()
     {
@@ -37,6 +63,7 @@ internal static class VariableActionParams
         Description = "Player variables: these players' values. Team variables: their teams' values. " +
                       "Ids, names, or me (the player who pressed / moved).",
         Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.PlayersOrMe,
+        AppliesToScopes = new() { VariableScopeEnum.Player }, // v0.53: team variables take For teams
     };
 
     public static ParameterDefinition Teams => new()
@@ -44,6 +71,7 @@ internal static class VariableActionParams
         Id = (int)P.Teams, Key = "teams", Display = "For teams (default all)",
         Description = "Team variables: these teams' values. Player variables: their members' values.",
         Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Teams, Module = Modules.Teams,
+        AppliesToScopes = new() { VariableScopeEnum.Team }, // v0.53
     };
 
     /// <summary>The formula context of an action: the live state, "me" = the player who acted.</summary>
@@ -140,7 +168,7 @@ public class SetVariableAction : IActionHandler
     public void Execute(Action action, ActionContext context)
     {
         var room = context.Room;
-        var def = VariableActionParams.GetVariable(action, room, "Set Variable");
+        var def = VariableActionParams.GetVariable(action, context, "Set Variable", Definition.Parameters[0]);
         if (def.Scope == VariableScopeEnum.Card)
         {
             CardVariables.Change(def, action, context, "Set Variable", add: false);
@@ -209,7 +237,7 @@ public class ChangeVariableAction : IActionHandler
     public void Execute(Action action, ActionContext context)
     {
         var room = context.Room;
-        var def = VariableActionParams.GetVariable(action, room, "Add To Variable");
+        var def = VariableActionParams.GetVariable(action, context, "Add To Variable", Definition.Parameters[0]);
         if (def.Type != VariableTypeEnum.Number)
             throw new ArgumentException($"Add To Variable: {def.Name} is not a number variable.");
         if (def.Scope == VariableScopeEnum.Card)

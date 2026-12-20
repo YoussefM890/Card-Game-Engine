@@ -16,8 +16,20 @@
         @case (types.Text) {
           <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput [placeholder]="selectedParameter.description || 'Value...'"
                  [matTooltip]="selectedParameter.description">
+          @if (selectedParameter.oneCell) {
+            <!-- v0.53: a box of one cell has the board button too: a click on a cell picks it and closes the board -->
+            <button (click)="openPositionsSelectorModal($event, true)" aria-label="Pick the cell on the board" class="suffix-btn" mat-icon-button matSuffix
+                    matTooltip="Pick the cell on the board" type="button">
+              <mat-icon>grid_on</mat-icon>
+            </button>
+          }
         }
         @case (types.Select) {
+          @if (isFormula) {
+            <!-- v0.53: a formula giving a variable, read from a table's Variable column (lane.Damage) -->
+            <input appFormulaInk formControlName="value" matInput placeholder="A variable, e.g. lane.Damage"
+                   [matTooltip]="selectedParameter.description">
+          } @else {
           <!-- v0.51: a list of variables grows to its names, so "Round (game)" stays on one line -->
           <mat-select appSelectSearch (openedChange)="rememberPicked($event)" (selectionChange)="onSelectValue($event.value)"
                       [compareWith]="sameValue" formControlName="value" placeholder="Value..."
@@ -38,6 +50,7 @@
               <mat-option [value]="newVariable" class="new-row">+ New variable…</mat-option>
             }
           </mat-select>
+          }
         }
         @case (types.Positions) {
           <!-- Kept as typed: cell numbers, Cards or Cell variables (game.Taken, game.Pile, from(game.Played)) or a formula -->
@@ -105,6 +118,11 @@
             @case (variableTypes.Cell) {
               <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="A cell, game.Pile or from(game.Played)"
                      matTooltip="One cell: a cell number (7), a Cell variable (game.Pile) or from(game.Played). Empty clears it.">
+              <!-- v0.53: the board button, as for the other boxes of one cell -->
+              <button (click)="openPositionsSelectorModal($event, true)" aria-label="Pick the cell on the board" class="suffix-btn" mat-icon-button matSuffix
+                      matTooltip="Pick the cell on the board" type="button">
+                <mat-icon>grid_on</mat-icon>
+              </button>
             }
             @case (variableTypes.PlayerList) {
               @if (isFormula) {
@@ -149,7 +167,9 @@
       @if (canBeFormula) {
         <!-- Pick from the list, or write a formula (game.Dealer, cell(82).top.Suit, game.Turn, row.Player) -->
         <app-formula-switch (switched)="toggleFormula()" [formula]="isFormula" class="suffix-btn" matSuffix
-                            [writeTip]="writesList ? 'Write a formula instead, e.g. game.Turn or row.Player' : 'Write a formula instead, e.g. game.Dealer'"/>
+                            [writeTip]="writesList ? 'Write a formula instead, e.g. game.Turn or row.Player'
+                              : takesVariableFormula ? 'Write a formula instead: a table\'s Variable column, e.g. lane.Damage'
+                              : 'Write a formula instead, e.g. game.Dealer'"/>
       }
       @if (pickedThing; as thing) {
         <!-- A name picked from a list: go to where it is defined (Back returns here) -->

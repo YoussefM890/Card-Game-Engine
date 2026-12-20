@@ -38,7 +38,7 @@ public static partial class GameChecker
             if (!said.Add(call)) continue;
             var named = string.Join(" and ", columns.Select(col => col!.Name.Trim()));
             var shared = string.Join(", ", repeated.First());
-            checks.Add(new(CheckSeverityEnum.Warning,
+            checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                 $"{call} can match more than one row: {repeated.Count()} rows of {table.Name.Trim()} have the same {named} ({shared}), " +
                 "and find expects one. Use where() for all of them, or name another column so each row is told apart.", pointer));
         }

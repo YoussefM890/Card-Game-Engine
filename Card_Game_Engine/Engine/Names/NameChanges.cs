@@ -328,6 +328,14 @@ public static class NameChanges
 
         protected override void Message(JsonObject holder, string key) => Rewrite(holder, key, text => MapMessage(text, InFormula));
 
+        /// <summary>v0.53: a Variable column's cell names the variable renamed: it takes the new name.</summary>
+        protected override void VariableName(JsonObject holder, string key)
+        {
+            if (_kind != NameKinds.Variable || Text(holder[key]) is not { } name || !Is(name.Trim().Trim('"'))) return;
+            holder[key] = _to;
+            Changed++;
+        }
+
         protected override void Players(JsonObject holder, string key) => People(holder, key, NameKinds.Player);
 
         protected override void Teams(JsonObject holder, string key) => People(holder, key, NameKinds.Team);

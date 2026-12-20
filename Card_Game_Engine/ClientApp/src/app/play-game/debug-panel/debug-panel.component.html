@@ -115,6 +115,10 @@
                     }
                   </div>
                 }
+                <!-- v0.53: the rule's "for each row" blocks, their items indented as in the rule editor -->
+                @if (rule.items?.length) {
+                  <ng-container *ngTemplateOutlet="items; context: {list: rule.items}"></ng-container>
+                }
               </li>
             }
           </ul>
@@ -169,3 +173,19 @@
     </div>
   }
 </div>
+
+<!-- v0.53: a list of a rule: a block's head ("For each row of X as name where ...") with its items inside, or a step's line -->
+<ng-template #items let-list="list">
+  <ul class="items">
+    @for (item of list; track $index) {
+      @if (item.kind === 'block') {
+        <li class="block">
+          <div class="block-head"><app-formula-text [text]="item.text ? item.text + (item.where ? ' where ' + item.where : '') : blockHead(item.each, item.as, item.where)"></app-formula-text></div>
+          <ng-container *ngTemplateOutlet="items; context: {list: item.items}"></ng-container>
+        </li>
+      } @else {
+        <li class="step-line"><app-formula-text [text]="item.text ?? ''"></app-formula-text></li>
+      }
+    }
+  </ul>
+</ng-template>

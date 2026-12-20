@@ -41,11 +41,25 @@ export interface DebugTrigger {
   values: string | null;
 }
 
+/** v0.53: what a rule's list holds as the debugger draws it: a "for each row" block (with its own items) or a step's line. */
+export interface DebugItem {
+  kind: 'block' | 'step';
+  /** A step: its sentence. */
+  text?: string | null;
+  /** A block: its table, the name it gives its row, and its where. */
+  each?: string | null;
+  as?: string | null;
+  where?: string | null;
+  items?: DebugItem[] | null;
+}
+
 export interface DebugRule {
   path: string;
   description: string | null;
   depth: number;
   triggers: DebugTrigger[];
+  /** v0.53: the rule's list (blocks and steps), when the engine sends it. */
+  items?: DebugItem[] | null;
 }
 
 export interface DebugView {

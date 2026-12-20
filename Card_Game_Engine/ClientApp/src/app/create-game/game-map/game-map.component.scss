@@ -1,0 +1,117 @@
+// v0.53: the Game map page. Colours from the builder's own variables so every theme reads it.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.overview {
+  background: var(--surface-1, #fff);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: var(--radius-lg, 12px);
+  padding: 14px;
+}
+
+.drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-body, Inter, sans-serif);
+
+  .group { fill: none; stroke: var(--border-strong, #9aa7b8); stroke-width: 1.5; stroke-dasharray: 6 5; }
+  .group-name { font-size: 12px; font-weight: 700; fill: var(--text-muted, #374151); }
+  .arrow { fill: none; stroke: var(--text-faint, #5b6b82); stroke-width: 1.6; }
+  .arrow.back { stroke-dasharray: 6 5; }
+  marker path { fill: var(--text-faint, #5b6b82); }
+  .label {
+    font: 14px var(--font-mono, 'JetBrains Mono', Consolas, monospace);
+    fill: var(--text, #111827);
+    paint-order: stroke;
+    stroke: var(--surface-1, #fff);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+  .box { cursor: pointer; }
+  .box rect { fill: var(--surface-2, #fff); stroke: var(--accent, #1559c7); stroke-width: 2; }
+  .box text { font-size: 15px; font-weight: 700; fill: var(--text, #0b3d91); }
+  .box.of-table rect { stroke: var(--column-ink, #7a5bc7); }
+  
+  .box:hover rect, .box:focus rect { fill: var(--accent-soft, #eef4ff); }
+}
+
+.jumps { display: none; flex-wrap: wrap; gap: 6px; }
+.jumps a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px;
+  border: 1.5px solid var(--accent, #1559c7); color: var(--text, #0b3d91); font-weight: 600; font-size: 13px; text-decoration: none;
+}
+.jumps a.of-table { border-color: var(--column-ink, #7a5bc7); }
+
+.legend {
+  display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding-top: 10px;
+  border-top: 1px solid var(--border, #e5e7eb); font-size: 13px; color: var(--text-muted, #374151);
+}
+
+// A phone upright or a narrow window: jump buttons instead of the drawing
+@media (max-width: 700px) {
+  .drawing, .legend .drawn { display: none; }
+  .jumps { display: flex; }
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.part {
+  background: var(--surface-1, #fff);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: var(--radius-lg, 12px);
+  padding: 14px 16px;
+  scroll-margin-top: 16px;
+  outline: none;
+  transition: box-shadow var(--transition-normal, 250ms ease);
+  min-width: 0;
+
+  &.lit { box-shadow: 0 0 0 3px var(--focus-ring, #1559c7); }
+  h2 { margin: 0 0 4px; font-size: 17px; }
+  h3 { margin: 12px 0 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted, #4b5563); }
+  a { color: var(--accent, #0b3d91); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--accent-soft, #9db7e8); }
+  a:hover { border-bottom-color: currentColor; }
+  code { font-family: var(--font-mono, 'JetBrains Mono', Consolas, monospace); font-size: 13px; overflow-wrap: anywhere; }
+}
+
+.from { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--text-muted, #4b5563); line-height: 1.6; }
+.from code { white-space: nowrap; }
+.from .start { font-weight: 600; }
+
+.ways { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ways li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; }
+.ways .word { font-weight: 600; }
+.ways .to-word { color: var(--text-faint, #6b7280); }
+
+.mark { font-size: 11px; border-radius: 999px; padding: 1px 7px; background: var(--surface-3, #f1f3f6); color: var(--text-muted, #4b5563); white-space: nowrap; }
+.mark.key { background: var(--warning-soft, #fff3e0); color: var(--warning, #8a4b00); }
+
+.values { display: flex; flex-wrap: wrap; gap: 6px; }
+.value { border: 1px dashed var(--border-strong, #9aa7b8); border-radius: 6px; padding: 3px 8px; background: var(--surface-0, #fafbfc); color: var(--column-ink, inherit); }
+
+// The builder's bar stays on top of the page on a phone: a section jumped to lands below it
+@media (max-width: 700px) {
+  .part { scroll-margin-top: 170px; }
+}
+
+// A word made in the game: Go to opens where (as Go to in a formula)
+.go-to {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.value.go-to { border: 1px dashed var(--border-strong, #9aa7b8); padding: 3px 8px; background: var(--surface-0, #fafbfc); color: var(--column-ink, inherit); }
+.go-to:hover { text-decoration-style: solid; }

@@ -9,6 +9,8 @@ import {cellAreas} from "../../shared/functions/cell-areas";
 import {BoardHighlightService} from "../../shared/services/board-highlight.service";
 import {cellText, GameTable, rowKey, TableColumn, TableRow} from "../namespace/classes/game-table";
 import {columnKey} from "../../shared/functions/formula-cells";
+import {FormulaWalkerComponent} from "../formula-walker/formula-walker.component";
+import {FormulaFocusService} from "../../shared/services/formula-focus.service";
 
 /**
  * The small board beside the rules: which cell a position is. It shows the board with its numbers and names, and
@@ -16,12 +18,13 @@ import {columnKey} from "../../shared/functions/formula-cells";
  */
 @Component({
   selector: 'app-rules-board',
-  imports: [GridComponent, MatIcon, MatTooltip],
+  imports: [GridComponent, MatIcon, MatTooltip, FormulaWalkerComponent],
   templateUrl: './rules-board.component.html',
   styleUrl: './rules-board.component.scss'
 })
 export class RulesBoardComponent {
   private boardHighlight = inject(BoardHighlightService);
+  private followed = inject(FormulaFocusService);
 
   @Input() cols = 0;
   @Input() rows = 0;
@@ -39,15 +42,58 @@ export class RulesBoardComponent {
   @Output() closed = new EventEmitter<void>();
   /** "Edit on Tables": the Tables page opens. */
   @Output() openTables = new EventEmitter<void>();
+  /** v0.53: "Whole map": the Game map page opens. */
+  @Output() openMap = new EventEmitter<void>();
 
   /** Open (true) or folded into a small tab (false). Only matters while the board floats over the page. */
   readonly open = signal(false);
-  /** v0.50: while the panel floats (a phone, a small window), it shows one thing at a time: the board or a table. */
-  private readonly chosen = signal<'board' | number>('board');
-  /** The board, or a table by its place (the board again once that table is gone). */
-  view(): 'board' | number {
-    const view = this.chosen();
+  /**
+   * v0.53 (PO 2026-12-19): the side panel shows one thing at a time on every screen: the board, a table or the Map.
+   * Nothing picked (null): it follows the formula box written in (followedView), else the board. A view picked
+   * stays while you write, until "Follow the box again".
+   */
+  private readonly chosen = signal<View | null>(null);
+  /** What is shown: the one picked, or the one the box gives (the board again once a picked table is gone). */
+  view(): View {
+    const view = this.chosen() ?? this.followedView();
     return typeof view === 'number' && view >= (this.tables?.length ?? 0) ? 'board' : view;
+  }
+
+  /**
+   * v0.53 (PO 2026-12-20): what the box written in is about. A box of cells holding nothing or cell numbers (11, 12):
+   * the Board, its cells lit. The caret just after a dot: the Map (what can come next). A formula reading a table's
+   * column (row.Hand, lane.Facing, tables.Lanes...): that table, the column lit. Any other formula: the Map.
+   */
+  private followedView(): View {
+    const field = this.followed.field();
+    if (!field) return 'board';
+    const text = field.input.value;
+    if (field.takes === 'cells' && /^\s*(\d+(\s*,\s*\d+)*\s*,?\s*)?$/.test(text)) return 'board';
+    const caret = field.input.selectionStart ?? text.length;
+    if (text.slice(0, caret).trimEnd().endsWith('.')) return 'map';
+    const lit = this.boardHighlight.columns();
+    const table = (this.tables ?? []).findIndex(t =>
+      (t.columns ?? []).some(c => lit.has(columnKey(t.name ?? '', c.name ?? ''))));
+    return table >= 0 ? table : 'map';
+  }
+
+  /** A view was picked while a box is followed: the panel says so, with the way back to following. */
+  pinned(): boolean {
+    return this.chosen() !== null && !!this.followed.field();
+  }
+
+  viewName(): string {
+    const view = this.view();
+    return view === 'map' ? 'Map' : view === 'board' ? 'Board' : this.tables[view]?.name ?? 'Board';
+  }
+
+  follow() {
+    this.chosen.set(null);
+  }
+
+  /** A formula went in from the Map: on a phone the sheet folds away, so the rule shows again. */
+  putIn() {
+    if (matchMedia('(max-width: 600px)').matches) this.open.set(false);
   }
   /** v0.50: the cells a table cell or column under the board is pointed at with (they light on the board). */
   private readonly hovered = signal<ReadonlySet<number>>(new Set());
@@ -125,8 +171,10 @@ export class RulesBoardComponent {
     if (this.hovered().size) this.hovered.set(new Set());
   }
 
-  /** The chip of what the floating panel shows (the board, or a table by its place). */
-  show(view: 'board' | number) {
+  /** A chip: the board, a table by its place, or the Map. */
+  show(view: View) {
     this.chosen.set(view);
   }
 }
+
+type View = 'board' | 'map' | number;

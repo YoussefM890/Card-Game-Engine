@@ -23,7 +23,7 @@ import {VariableDefinition, VariableScopeEnum, VariableTypeEnum} from '../namesp
 import {CardColumnSettings, COLUMN_KEYS, resolveColumns} from '../namespace/classes/card-columns';
 import {
   cellText, columnKind, ColumnType, columnTypeOptions, GameTable, isSafeWord, listParts, rowKey, TableColumn, TableRow,
-  TableUses, usesText
+  TableUses, usesText, variableColumnKind, variableColumnKinds
 } from '../namespace/classes/game-table';
 
 export interface EditTablesData {
@@ -267,7 +267,12 @@ export class EditTablesComponent implements DraftPage {
 
   setType(table: GameTable, column: TableColumn, type: string) {
     column.type = type;
-    if (this.kind(column) !== 'choice') delete column.of;
+    const kind = this.kind(column);
+    if (kind === 'variable') {
+      // v0.53: the kind of variable its cells name; each row names its own (no formula for every row)
+      if (!variableColumnKind(column.of)) column.of = 'game number';
+      delete column.formula;
+    } else if (kind !== 'choice') delete column.of;
     else column.of ??= this.choiceSources[0] ?? '';
     if (this.isList(column) && this.keyColumn(table) === column) table.key = null;
   }
@@ -302,6 +307,14 @@ export class EditTablesComponent implements DraftPage {
     const own = this.data.variables.filter(v => Number(v.type) === VariableTypeEnum.Enum && v.name?.trim()).map(v => v.name.trim());
     const cards = resolveColumns(this.data.cardColumns);
     return [...own, ...COLUMN_KEYS.filter(k => !cards[k].off).map(k => cards[k].name)];
+  }
+
+  readonly variableKinds = variableColumnKinds;
+
+  /** v0.53: whether a Variable column holds this kind ("player number" = a player's number). */
+  holdsKind(column: TableColumn, kind: { scope: number, type: number }): boolean {
+    const held = variableColumnKind(column.of);
+    return !!held && held.scope === kind.scope && held.type === kind.type;
   }
 
   /** A Choice variable with whose it is ("Rank (game)"); a card's own Rank, Suit or Color: "(card)". */
@@ -386,6 +399,18 @@ export class EditTablesComponent implements DraftPage {
         const options = variable?.options ?? COLUMN_KEYS.map(k => cards[k]).find(c => c.name.trim().toLowerCase() === of)?.options ?? [];
         return options.map(o => ({value: o.name, display: o.name, reads: [(o.name ?? '').trim().toLowerCase()]}));
       }
+      case 'variable': {
+        // v0.53: the game's variables of the column's kind, by name (bare: the column already says whose, and a
+        // phone has no room for it twice)
+        const held = variableColumnKind(column.of);
+        return this.data.variables
+          .filter(v => v.name?.trim() && (!held || (Number(v.scope) === held.scope && Number(v.type) === held.type)))
+          .map(v => ({
+            value: v.name.trim(),
+            display: held ? v.name.trim() : variableWithWhose(v.name.trim(), v.scope),
+            reads: [v.name.trim().toLowerCase()],
+          }));
+      }
       default:
         return [];
     }
@@ -423,6 +448,7 @@ export class EditTablesComponent implements DraftPage {
       case 'player':
       case 'team':
       case 'choice':
+      case 'variable':
         return this.picked(row, column) ? 'one' : 'text';
       case 'players':
         return this.picked(row, column) ? 'many' : 'text';
@@ -558,6 +584,7 @@ export class EditTablesComponent implements DraftPage {
       : this.data.variables.find(v => Number(v.type) === type && v.scope === VariableScopeEnum.Game && v.name?.trim());
     if (kind === 'number') return variable ? `12 or game.${variable.name.trim()}` : '12 or a formula';
     if (kind === 'text') return 'text';
+    if (kind === 'variable') return 'a variable\'s name, e.g. Damage_Left';
     return variable ? `game.${variable.name.trim()} or a formula` : 'a variable or formula';
   }
 

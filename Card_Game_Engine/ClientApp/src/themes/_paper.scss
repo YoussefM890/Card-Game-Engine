@@ -36,6 +36,9 @@ body.theme-paper {
   --card-ink: #1f3fa8;
   --column-ink: #1d724a;
   --value-ink: #6f6353;
+  // v0.53: the engine's own words (violet) and the game's own functions (teal), apart from the four above
+  --engine-ink: #5a36b8;
+  --function-ink: #006a8e;
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Inter', 'Segoe UI', Roboto, sans-serif;
   --radius-control: 20px;

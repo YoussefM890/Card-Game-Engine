@@ -54,7 +54,7 @@ internal static class StressTestChecks
 
             if (entry.ForEveryone)
             {
-                checks.Add(new(CheckSeverityEnum.Warning,
+                checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                     $"{label} lets every player take cards from players' own cells ({string.Join(", ", privateCells.Take(6))}). " +
                     "Name the players or teams it is for, so nobody takes from someone else's hand."));
                 continue;
@@ -64,7 +64,7 @@ internal static class StressTestChecks
                 .SelectMany(p => privateCells.Where(c => !Owners(c).Contains(p.Id)).Select(c => (Player: p.Id, Cell: c)))
                 .ToList();
             if (intruders.Count > 0)
-                checks.Add(new(CheckSeverityEnum.Warning,
+                checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                     $"{label} lets {Name(intruders[0].Player)} take cards from cell {intruders[0].Cell}, which only other " +
                     "players see (another player's hand). Limit each player to their own cells and the shared ones."));
         }
@@ -99,9 +99,10 @@ internal static class StressTestChecks
         {
             // Setting it back to its starting value (a round reset) doesn't count: something must turn it on
             var start = (variable.InitialValue ?? "false").Trim().ToLowerInvariant();
+            // (v0.53: or a formula in the Variable box that can give it)
             var isSet = actions.Any(a => a.Id == SetVariable &&
-                                         a.Parameters.Any(p => p.Id == (int)ActionParameterEnum.Variable &&
-                                                               p.Value == variable.Id.ToString()) &&
+                                         Tables.VariableColumns.OfStep(a.Parameters.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Variable)?.Value,
+                                             game.Tables, game.Variables).Any(v => v.Id == variable.Id) &&
                                          (a.Parameters.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Value)?.Value ?? "")
                                          .Trim().ToLowerInvariant() is var value && value != start &&
                                          !(start == "false" && value == "no") && !(start == "true" && value == "yes"));
@@ -134,7 +135,7 @@ internal static class StressTestChecks
         }
 
         if (stacked.Count > 0)
-            checks.Add(new(CheckSeverityEnum.Warning,
+            checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                 $"Several cards are dealt into cell {string.Join(", ", stacked.Take(6))}, which a player plays from: a " +
                 "cell gives only its top card, so they can never choose. Let the cell take any card (take: any, best " +
                 "with a fan layout over merged cells), or use one cell per card and deal 1 card to each."));

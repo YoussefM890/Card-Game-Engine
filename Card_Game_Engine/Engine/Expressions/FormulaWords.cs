@@ -45,7 +45,34 @@ public enum WordGroup
 /// picture the page draws (top, moved).
 /// </summary>
 public sealed record FormulaWord(string Word, WordGroup Group, string Note, string What, string Where, string Example,
-    bool Call = false, string? Picture = null);
+    bool Call = false, string? Picture = null)
+{
+    /// <summary>
+    /// v0.53: the places the Formula words page filters by, read from <see cref="Where"/> (a sentence for people) in
+    /// this one place; every word has at least one (a test holds it), so rewording a Where can't drop a word.
+    /// </summary>
+    public IReadOnlyList<string> Places => FormulaPlaces.All.Where(p => p.Test.IsMatch(Where)).Select(p => p.Label).ToList();
+}
+
+/// <summary>v0.53: the places a formula word can be written, as the Formula words page names them, in its order.</summary>
+public static class FormulaPlaces
+{
+    public static readonly (string Label, System.Text.RegularExpressions.Regex Test)[] All =
+    {
+        ("Anywhere", Re(@"^anywhere")),
+        ("After a dot", Re(@"^after ")),
+        ("In a rule", Re(@"\brules?\b")),
+        ("In a button", Re(@"\bbuttons?\b")),
+        ("In a player action", Re(@"player actions?")),
+        ("In a move permission", Re(@"move permissions?")),
+        ("In Which Cards or Sort", Re(@"which cards|sort")),
+        ("In a step", Re(@"\bsteps?\b")),
+        ("In a table", Re(@"\btable|each row")),
+    };
+
+    private static System.Text.RegularExpressions.Regex Re(string pattern) =>
+        new(pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+}
 
 /// <summary>
 /// v0.51: the one list of the formula language's words. The page, the list as you type, the hover notes, the words
@@ -64,8 +91,12 @@ public static class FormulaWords
         new("game", WordGroup.Start, "the game: game.Round, game.players",
             "The game: its own variables (game.Round), every player (game.players) and every side (game.teams).", Anywhere, "game.Round + 1"),
         new("me", WordGroup.Start, "the player acting or looking: me.Score",
-            "The player who pressed the button or moved the card; in a button's or a permission's condition, the player looking at it.",
-            "buttons, player actions, move permissions and the rules they start", "me.Score"),
+            // v0.53: who "me" is in each place
+            "Who me is depends on where you write it. In a rule started by a button or a player action: the player who pressed it. " +
+            "Under Card Moved (and the steps it starts): the player who moved the cards. In a move permission: the player whose " +
+            "move is being checked. In a button's or a player action's condition: the player looking at the button. " +
+            "In a step's For players, \"me\" is that same player. In a rule the game itself starts (Game Start) nobody is acting, so me is nobody there.",
+            "buttons, player actions, move permissions, Card Moved and the rules they start", "me.Score"),
         new("this", WordGroup.Start, "the card asked about: this.Rank",
             "The card asked about: picked or taken, checked by Which Cards, or the card whose own value is worked out.",
             "Which Cards, Sort By, move permissions, a card variable's value", "this.Suit = Hearts"),
@@ -106,6 +137,10 @@ public static class FormulaWords
             "The next row of the table, going round to the first after the last; next(2) is two further.", "after a table's row", "row.next.Hand"),
         new("previous", WordGroup.Row, "the row before, going round",
             "The row before, going round to the last before the first.", "after a table's row", "row.previous.Hand"),
+        // v0.53: a Variable column's cell holding a player's, side's or card's variable
+        new("of", WordGroup.Row, "whose value: of(player)",
+            "After a Variable column's cell that holds a player's, side's or card's variable: whose value to read " +
+            "(a game variable's cell is its value already).", "after a Variable column", "lane.Damage.of(lane.Player)", true),
 
         // ---- after a list's dot
         new("count", WordGroup.List, "how many", "How many there are; count(x => ...) counts those that pass.", "after a list", "game.Played.count"),

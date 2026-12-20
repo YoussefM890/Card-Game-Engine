@@ -56,7 +56,7 @@ public static partial class GameChecker
                         if (type.Kind is not (FormulaKind.YesNo or FormulaKind.Unknown))
                             Say(CheckSeverityEnum.Error,
                                 $"{block}: its where \"{where}\" gives {type.Words}, not yes or no. It picks the rows the " +
-                                "block runs for: write a condition, such as row.Player = game.Turn.");
+                                $"block runs for: write a condition, such as {(string.IsNullOrWhiteSpace(item.As) ? "row" : item.As.Trim())}.Player = game.Turn."); // v0.53: the block's own name for its row
                     }
 
                     Walk(owner, item.Actions);

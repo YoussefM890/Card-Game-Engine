@@ -1,0 +1,97 @@
+@if (failed()) {
+  <div class="empty-hint"><mat-icon>cloud_off</mat-icon><span>The map can't be drawn right now: the engine didn't answer.</span></div>
+} @else if (nodes(); as nodes) {
+  <section aria-label="Overview" class="overview">
+    <svg [attr.viewBox]="'0 0 ' + width + ' ' + height" class="drawing" role="img" aria-label="How the game's things lead to each other">
+      <defs>
+        <marker id="map-arrow" markerHeight="8" markerWidth="8" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10">
+          <path d="M0 0L10 5L0 10z"/>
+        </marker>
+      </defs>
+      @if (group) {
+        <rect [attr.height]="group.h" [attr.width]="group.w" [attr.x]="group.x" [attr.y]="group.y" class="group" rx="12"/>
+        <text [attr.x]="group.x + 12" [attr.y]="group.y + 17" class="group-name">TABLES</text>
+      }
+      @for (a of arrows; track $index) {
+        <path [attr.d]="a.path" [class.back]="a.back" class="arrow" marker-end="url(#map-arrow)"/>
+      }
+      @for (a of arrows; track $index) {
+        <text [attr.x]="a.lx" [attr.y]="a.ly" class="label" text-anchor="middle"><title>{{ a.all }}</title>{{ a.label }}</text>
+      }
+      @for (b of boxes; track b.id) {
+        <a (click)="jump(b.id, $event)" (keydown.enter)="jump(b.id, $event)" [attr.href]="'#' + anchor(b.id)" class="box" [class.of-table]="b.row">
+          <rect [attr.width]="b.w" [attr.x]="b.x" [attr.y]="b.y" height="48" rx="10"/>
+          <text [attr.x]="b.x + b.w / 2" [attr.y]="b.y + 30" text-anchor="middle">{{ b.title }}</text>
+        </a>
+      }
+    </svg>
+    <nav aria-label="Jump to" class="jumps">
+      @for (n of nodes; track n.id) {
+        <a (click)="jump(n.id, $event)" [attr.href]="'#' + anchor(n.id)" [class.of-table]="n.kind === 'row' || n.kind === 'table'">{{ n.title }}</a>
+      }
+    </nav>
+    <p class="legend">
+      @if (keyed()) {<span><b>◆</b> read through a keyed table (Seats keyed by Player gives <code>me.Hand</code>)</span>}
+      <span class="drawn"><b>dashed</b>: a way back</span>
+      <span>Lists and tables have their own parts below</span>
+    </p>
+  </section>
+
+  <div class="parts">
+    @for (n of nodes; track n.id) {
+      <section [attr.id]="anchor(n.id)" [class.lit]="lit() === n.id" class="part" tabindex="-1">
+        <h2>{{ n.title }}</h2>
+        @if (n.from.length) {
+          <h3>Reached from</h3>
+          <ul class="from">
+            @for (line of fromLines(n); track line.from) {
+              <li>
+                @if (line.from) {
+                  <a (click)="jump(line.from, $event)" [attr.href]="'#' + anchor(line.from)"
+                     [title]="'Go to ' + title(line.from)">{{ line.label }}</a>:
+                } @else {
+                  <span class="start">{{ line.label }}:</span>{{ ' ' }}
+                }
+                @for (word of line.words; track $index) {
+                  <code>{{ word }}</code>@if (!$last) {<span class="sep">, </span>}
+                }
+              </li>
+            }
+          </ul>
+        }
+        @if (n.ways.length) {
+          <h3>Leads on</h3>
+          <ul class="ways">
+            @for (w of n.ways; track w.word) {
+              <li>
+                @if (madeAt(n, w.word); as made) {
+                  <button (click)="goTo(made)" class="word go-to" title="Go to where {{ w.word }} is made" type="button"><code>.{{ w.word }}</code></button>
+                } @else {
+                  <code class="word">.{{ w.word }}{{ w.call ? '(…)' : '' }}</code>
+                }
+                <span class="to-word">to</span>
+                <a (click)="jump(w.to, $event)" [attr.href]="'#' + anchor(w.to)">{{ title(w.to) }}</a>
+                @if (w.key) {<span class="mark key">◆ from {{ w.key }}</span>}
+                @if (w.back) {<span class="mark">way back</span>}
+              </li>
+            }
+          </ul>
+        }
+        @if (n.values.length) {
+          <h3>Values (a formula ends here)</h3>
+          <div class="values">
+            @for (v of n.values; track v.word) {
+              @if (madeAt(n, v.word); as made) {
+                <button (click)="goTo(made)" [title]="v.note + ' (Go to where it is made)'" class="value go-to" type="button"><code>{{ v.word }}</code></button>
+              } @else {
+                <code [title]="v.note" class="value">{{ v.word }}{{ v.call ? '(…)' : '' }}</code>
+              }
+            }
+          </div>
+        }
+      </section>
+    }
+  </div>
+} @else {
+  <div class="empty-hint"><mat-icon>hourglass_empty</mat-icon><span>Drawing the map…</span></div>
+}

@@ -30,6 +30,12 @@ export interface ParameterDefinition {
   /** For a variable picker: the variable types (VariableTypeEnum) and scopes it works with (missing = any). */
   variableTypes?: number[] | null;
   variableScopes?: number[] | null;
+  /** v0.53: a variable picker that also takes a formula giving a variable (lane.Damage). */
+  takesFormula?: boolean;
+  /** v0.53: an optional box that only applies to variables of these scopes (For players: Player...); missing = any. */
+  appliesToScopes?: number[] | null;
+  /** v0.53: a box that takes one cell: it gets the board button, a click on a cell picks it. */
+  oneCell?: boolean;
 }
 
 export interface ElementDefinition {

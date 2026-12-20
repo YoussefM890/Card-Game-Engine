@@ -101,6 +101,9 @@ export class CatalogService {
     parameter.note = definition.note;
     parameter.variableTypes = definition.variableTypes ?? null;
     parameter.variableScopes = definition.variableScopes ?? null;
+    parameter.takesFormula = definition.takesFormula ?? false;
+    parameter.appliesToScopes = definition.appliesToScopes ?? null; // v0.53
+    parameter.oneCell = definition.oneCell ?? false; // v0.53
     return parameter;
   }
 

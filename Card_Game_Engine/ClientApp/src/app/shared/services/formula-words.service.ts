@@ -18,6 +18,8 @@ export interface FormulaWord {
   /** The sentence (the page and the hover). */
   what: string;
   where: string;
+  /** v0.53: the places the page filters by (Anywhere, In a rule...), from the engine (FormulaPlaces). */
+  places?: string[];
   example: string;
   /** Written with brackets: at(0), max(a, b). */
   call: boolean;
@@ -47,6 +49,10 @@ export class FormulaWordsService {
   readonly words$: Observable<FormulaWord[]> =
     this.http.get<FormulaWord[]>(`${this.config.baseUrl}/api/names/words`).pipe(shareReplay(1));
 
+  /** v0.53: the places the page filters by, in the engine's order (Anywhere, After a dot, In a rule...). */
+  readonly places$: Observable<string[]> =
+    this.http.get<string[]>(`${this.config.baseUrl}/api/names/places`).pipe(shareReplay(1));
+
   /** The words once loaded (empty before), for the formula fields' pills and list foot. */
   latest: FormulaWord[] = [];
 
@@ -72,6 +78,11 @@ export class FormulaWordsService {
    */
   private learn(words: FormulaWord[]) {
     this.latest = words;
+    this.byGroup.clear();
+    for (const w of words) {
+      if (!this.byGroup.has(w.group)) this.byGroup.set(w.group, new Set());
+      this.byGroup.get(w.group)!.add(w.word.toLowerCase());
+    }
     const plain = (w: FormulaWord) => /^\p{L}+$/u.test(w.word);
     LANGUAGE_WORDS.clear();
     words.filter(w => (w.group === 'start' || w.group === 'rule' || w.group === 'sign') && plain(w))
@@ -83,10 +94,33 @@ export class FormulaWordsService {
     words.filter(w => w.group === 'start' || w.group === 'rule').forEach(w => SUBJECT_WORDS[w.word.toLowerCase()] = w.note);
   }
 
-  /** Opens the Formula words page, full screen as the Guide. */
-  async open(at: FormulaWordsOpen = {}) {
+  /** v0.53: the words of each group (lower case), for the colours: is this word one the engine knows here? */
+  private byGroup = new Map<WordGroup, Set<string>>();
+
+  /** v0.53: whether the engine has a word of one of these groups (any when none is given) of this name. */
+  has(word: string, groups?: WordGroup[]): boolean {
+    const key = word.toLowerCase();
+    return (groups ?? [...this.byGroup.keys()]).some(g => this.byGroup.get(g)?.has(key));
+  }
+
+  /** v0.53: the word of that name in one of the groups (the Formula words row it opens). */
+  find(word: string, groups: WordGroup[]): FormulaWord | undefined {
+    const key = word.toLowerCase();
+    return this.latest.find(w => w.word.toLowerCase() === key && groups.includes(w.group));
+  }
+
+  /**
+   * Opens the Formula words page, full screen as the Guide. v0.53: `back` is the formula field it was opened from
+   * (and its caret): Back (the browser's, a phone's gesture, or the page's own close) brings the person to that rule
+   * with the field and the caret where they were, as Back after Go to does. The page takes one step of the
+   * history for it, so Back closes the page instead of leaving the builder.
+   */
+  async open(at: FormulaWordsOpen = {}, back?: { input: HTMLInputElement, caret: number }) {
     const {FormulaWordsComponent} = await import('../../formula-words/formula-words.component');
-    this.dialog.open(FormulaWordsComponent, {
+    const token = Date.now() + Math.random();
+    // (the router's own entry data stays, so Back to the builder's address is still understood by it)
+    history.pushState({...history.state, formulaWords: token}, '');
+    const ref = this.dialog.open(FormulaWordsComponent, {
       data: at,
       maxWidth: '100vw',
       maxHeight: 'var(--vh100, 100vh)',
@@ -94,6 +128,21 @@ export class FormulaWordsService {
       width: '100%',
       panelClass: 'full-screen-dialog',
       autoFocus: false,
+      restoreFocus: false,
+    });
+    ref.afterClosed().subscribe(() => {
+      // Closed with the page's own button: the step it took goes too (not when a link on it went elsewhere)
+      if (history.state?.formulaWords === token) history.back();
+      if (!back) return;
+      const refocus = (tries = 0) => {
+        if (!back.input.isConnected) return;
+        // (the page's close may be asked again by the closing history step: wait until the field can take focus)
+        back.input.focus({preventScroll: false});
+        const caret = Math.min(back.caret, back.input.value.length);
+        back.input.setSelectionRange(caret, caret);
+        if (document.activeElement !== back.input && tries < 5) setTimeout(() => refocus(tries + 1), 80);
+      };
+      setTimeout(() => refocus(), 50);
     });
   }
 }

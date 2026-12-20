@@ -42,6 +42,9 @@ body.theme-arcade {
   --card-ink: #82a0fa;
   --column-ink: #7ef0a8;
   --value-ink: #b3aecb;
+  // v0.53: the engine's own words (violet) and the game's own functions (teal), apart from the four above
+  --engine-ink: #bda8ff;
+  --function-ink: #4ccfe0;
   --font-display: 'Baloo 2', 'Nunito', sans-serif;
   --font-body: 'Nunito', 'Segoe UI', sans-serif;
   --radius-control: 22px;

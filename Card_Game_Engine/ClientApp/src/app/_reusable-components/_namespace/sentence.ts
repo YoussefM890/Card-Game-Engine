@@ -58,8 +58,9 @@ export function renderSentence(element: SentenceElement | undefined, values: Sen
     const named = valueOfVariable(parameter, value, values, game);
     if (named != null) return named;
     const text = describe(parameter, value, cells);
+    // (v0.53: a formula giving a variable, lane.Damage, stays a formula)
     return names && text && parameter.optionSource === 'variables' && parameter.type === ParameterValueTypeEnum.Select
-      ? asName(text) : text;
+      && /^\s*-?\d+\s*$/.test(String(value)) ? asName(text) : text;
   };
   // Values the creator set, and the engine's defaults (used only where the sentence can't do without a value).
   const byKey = new Map<string, string>();
@@ -96,6 +97,14 @@ export function renderSentence(element: SentenceElement | undefined, values: Sen
     return groups.every(g => fill(g) != null) ? part : '';
   });
   text = text.replace(/(\{\w+})+/g, group => fill(group, true) ?? '…');
+  // v0.53: a cells box holding a formula (changed, moved, me.Hand) reads as itself: "Reset Scars of changed", not
+  // "of the cards at changed" (the server's Sentences does the same)
+  for (const parameter of element.parameters.filter(p => p.type === ParameterValueTypeEnum.Positions)) {
+    const raw = values.find(v => v.id === parameter.id)?.value;
+    const shown = byKey.get(parameter.key ?? String(parameter.id));
+    if (raw != null && String(raw).trim() && !/^\s*\d+(\s*,\s*\d+)*\s*$/.test(String(raw)) && shown)
+      text = text.split('the cards at ' + shown).join(shown);
+  }
   return text.replace(/\s+/g, ' ').trim();
 }
 

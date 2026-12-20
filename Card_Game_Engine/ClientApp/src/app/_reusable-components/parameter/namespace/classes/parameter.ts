@@ -25,6 +25,12 @@ export class Parameter {
   /** A variable list: the variable types and scopes it takes (none: any). "+ New variable…" starts there (v0.49). */
   variableTypes?: number[] | null;
   variableScopes?: number[] | null;
+  /** v0.53: the variable picker also takes a formula giving a variable (a Variable column read on a row: lane.Damage). */
+  takesFormula?: boolean;
+  /** v0.53: an optional box that only applies to variables of these scopes (VariableScopeEnum); null = any. */
+  appliesToScopes?: number[] | null;
+  /** v0.53: a box that takes one cell: it gets the board button, a click on a cell picks it. */
+  oneCell?: boolean;
 
   constructor(
     id: ActionParameterEnum | TriggerParameterEnum,

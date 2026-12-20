@@ -2,3 +2,31 @@
   display: block;
   min-width: 0;
 }
+
+// v0.53: a box that does not apply (not used with this kind of variable, or with Whenever It Changes): greyed,
+// with the reason and a one-click remove under it
+.param-item {
+  max-width: 100%;
+  min-width: 0;
+
+  &.not-used .param-row {
+    opacity: 0.55;
+  }
+}
+
+.not-used-note {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.35;
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}

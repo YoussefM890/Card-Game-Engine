@@ -1,0 +1,60 @@
+@if (!followed.field()) {
+  <p class="hint">Click in a formula box: the Map shows where each name leads from there, one step at a time.</p>
+} @else {
+  <p class="for">For the box <code>{{ fieldText() }}</code></p>
+  <nav aria-label="The formula so far" class="bar">
+    <button (click)="back(-1)" [class.here]="!steps().length" type="button">Start</button>
+    @for (step of steps(); track $index; let i = $index) {
+      <span aria-hidden="true" class="sep">›</span>
+      <button (click)="back(i)" [class.here]="i === steps().length - 1" type="button"><code>{{ step }}</code></button>
+    }
+  </nav>
+
+  @if (calling(); as item) {
+    <form (submit)="$event.preventDefault(); fill(inside.value)" class="calling">
+      <label>What goes in <code>{{ item.text }}( )</code>?
+        <input #inside [placeholder]="item.note" autocomplete="off" spellcheck="false" type="text">
+      </label>
+      <button class="go" type="submit">Next</button>
+      <button (click)="calling.set(null)" class="cancel" type="button">Cancel</button>
+    </form>
+  } @else if (!ended()) {
+    @if (items() === null) {
+      <p class="hint">Looking…</p>
+    } @else {
+      @if (ways().length) {
+        <h4>{{ steps().length ? 'Leads on' : 'Start with' }}</h4>
+        <ul class="ways">
+          @for (item of ways(); track item.text) {
+            <li>
+              <button (click)="pick(item)" [title]="item.note" type="button">
+                <code class="word">{{ steps().length ? '.' : '' }}{{ item.text }}{{ item.call ? '(…)' : '' }}</code>
+                <span class="to">{{ leadTitle(item.leads!) }}</span>
+                @if (item.key) {<span class="mark key">◆ {{ item.key }}</span>}
+                @if (item.back) {<span class="mark">way back</span>}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      @if (values().length) {
+        <h4>Values (the formula ends)</h4>
+        <div class="values">
+          @for (item of values(); track item.text) {
+            <button (click)="pick(item)" [title]="item.note" type="button"><code>{{ item.text }}{{ item.call ? '(…)' : '' }}</code></button>
+          }
+        </div>
+      }
+      @if (!ways().length && !values().length) {
+        <p class="hint">Nothing after this: put it in the box, or go back a step.</p>
+      }
+    }
+  }
+
+  <div class="put">
+    <code class="formula">{{ formula() || '…' }}</code>
+    <button (click)="putIn()" [disabled]="!formula()" class="go" type="button">
+      <mat-icon>input</mat-icon> Put in the box
+    </button>
+  </div>
+}

@@ -20,7 +20,14 @@ public record DebugVariable(int Id, string Name, string Value);
 /// </summary>
 public record DebugTrigger(string Text, bool? Holds, string? Values);
 
-public record DebugRule(string Path, string? Description, int Depth, List<DebugTrigger> Triggers);
+/// <summary>
+/// v0.53: an item of a rule's list as the debugger draws it: a "for each row" block (one per row, as it runs: its
+/// head says which row, its where and items have the row put in) or a step's sentence.
+/// </summary>
+public record DebugItem(string Kind, string? Text, string? Where = null, List<DebugItem>? Items = null);
+
+/// <summary>A rule; <see cref="Items"/> (v0.53) only when its list holds a block, else the rule's steps aren't sent.</summary>
+public record DebugRule(string Path, string? Description, int Depth, List<DebugTrigger> Triggers, List<DebugItem>? Items = null);
 
 /// <summary>Everything the host's debugger panel shows, sent after every change while the debugger is on.</summary>
 public record DebugView(
@@ -82,8 +89,16 @@ public record DebugView(
             r.Path,
             r.Rule.Description,
             r.Path.Count(c => c == '.'),
-            r.Rule.Triggers.Select(t => Trigger(room, t, now)).ToList())).ToList();
+            r.Rule.Triggers.Select(t => Trigger(room, t, now)).ToList(),
+            r.Rule.Actions.Any(a => a.IsBlock) ? ItemsOf(room, r.Rule.Actions) : null)).ToList();
     }
+
+    /// <summary>v0.53: a list's blocks and steps; an inner rule is a line naming it (it is listed as a rule of its own).</summary>
+    private static List<DebugItem> ItemsOf(Room room, List<Models.Global.Classes.Action> list) =>
+        list.Select(item =>
+            item.IsBlock ? new DebugItem("block", item.RowShown, item.Where, ItemsOf(room, item.Actions!))
+            : item.Rule != null ? new DebugItem("step", $"Inner rule: {item.Rule.Description ?? "(no name)"}")
+            : new DebugItem("step", Sentences.Describe(item, room))).ToList();
 
     private static DebugTrigger Trigger(Room room, Trigger trigger, TriggerContext now)
     {

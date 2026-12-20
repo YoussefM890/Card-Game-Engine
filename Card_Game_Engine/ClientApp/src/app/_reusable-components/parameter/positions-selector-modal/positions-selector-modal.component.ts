@@ -60,11 +60,12 @@ export class PositionsSelectorModalComponent implements OnInit, OnDestroy {
 
   onCellClicked(index: number) {
     if (this.unusedCells.includes(index)) return; // cards can never go to a square the game doesn't use
-    if (this.selectedCells.has(index)) {
+    if (this.selectedCells.has(index) && !this.data.pickOnly) {
       this.selectedCells.delete(index)
       this.removeStyle(index)
     } else if (this.data.single) {
-      // One cell only (a table's cell column): the cell tapped replaces the one before, and the board closes
+      // One cell only (a table's cell column; v0.53: a step's one-cell box, where the cell already picked picks again
+      // instead of clearing: pickOnly): the cell tapped replaces the one before, and the board closes
       this.selectedCells.forEach(cell => this.removeStyle(cell))
       this.selectedCells.clear()
       this.selectedCells.add(index)

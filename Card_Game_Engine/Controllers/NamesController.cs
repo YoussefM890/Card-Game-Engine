@@ -22,7 +22,12 @@ public class NamesController : ControllerBase
     public IActionResult Words() => Ok(Card_Game_Engine.Engine.Expressions.FormulaWords.All.Select(w => new
     {
         w.Word, Group = w.Group.ToString().ToLowerInvariant(), w.Note, w.What, w.Where, w.Example, w.Call, w.Picture,
+        w.Places, // v0.53: the page's place filters (FormulaPlaces)
     }));
+
+    /// <summary>v0.53: the places the Formula words page filters by, in its order.</summary>
+    [HttpGet("places")]
+    public IActionResult Places() => Ok(Card_Game_Engine.Engine.Expressions.FormulaPlaces.All.Select(p => p.Label));
 
     /// <summary>Every named thing of the game with the places that use it.</summary>
     [HttpPost("uses")]
@@ -71,6 +76,10 @@ public class NamesController : ControllerBase
     public IActionResult Complete([FromBody] CompleteRequest request) =>
         Ok(NameCompletion.At(request.Game ?? new JsonObject(), request.Text, request.Caret, request.Table, request.Locals, request.Open,
             request.Words));
+
+    /// <summary>v0.53: the Game map: every thing of the game, its ways out, values and where it is reached from (<see cref="GameMap"/>).</summary>
+    [HttpPost("map")]
+    public IActionResult Map([FromBody] JsonObject game) => Ok(GameMap.Of(game));
 
     /// <param name="Texts">The formulas to read, each where it is written (its part's table, a function's inputs).</param>
     public record ReadRequest(JsonObject? Game, List<ReadText>? Texts);

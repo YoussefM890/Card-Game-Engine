@@ -8,7 +8,11 @@
 
 <div class="words-body">
   <p class="intro">Every word a formula can use, with where it can be written. Your game's own names (its variables,
-    tables, players) are listed as you type in a formula.</p>
+    tables, players) are listed as you type in a formula.
+    @if (inBuilder) {
+      Where each of them leads is drawn on the <button (click)="openMap()" class="map-link" mat-dialog-close type="button">Game map</button>.
+    }
+  </p>
 
   <div class="search">
     <mat-icon aria-hidden="true">search</mat-icon>
@@ -20,6 +24,14 @@
     <button (click)="pick(null)" [attr.aria-pressed]="group() === null" [class.on]="group() === null" type="button">All</button>
     @for (g of groups; track g.group) {
       <button (click)="pick(g.group)" [attr.aria-pressed]="group() === g.group" [class.on]="group() === g.group" type="button">{{ g.label }}</button>
+    }
+  </div>
+
+  <div aria-label="Show the words written in one place" class="chips places" role="group">
+    <span class="chips-label">Where:</span>
+    <button (click)="pickPlace(null)" [attr.aria-pressed]="place() === null" [class.on]="place() === null" type="button">Any place</button>
+    @for (p of places(); track p.id) {
+      <button (click)="pickPlace(p.id)" [attr.aria-pressed]="place() === p.id" [class.on]="place() === p.id" type="button">{{ p.label }}</button>
     }
   </div>
 
@@ -48,7 +60,7 @@
         <span class="kind" role="cell">{{ kind(w) }}</span>
       </div>
     } @empty {
-      <p class="none">No word says "{{ search() }}"{{ group() ? ' in this kind' : '' }}. Try fewer letters or All.</p>
+      <p class="none">No word says "{{ search() }}"{{ group() || place() ? ' with these filters' : '' }}. Try fewer letters or All and Any place.</p>
     }
   </div>
 </div>

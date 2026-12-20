@@ -95,6 +95,15 @@ export class NameUsesService {
     return named(['choice', 'player', 'team', 'function', 'variable'], word[0]);
   }
 
+  /**
+   * v0.53: what the chain before the dot at `dot` is, in the words subjectOf uses (card, cards, cell, cells, player,
+   * players, team, teams, row, table, tables, game); null when it can't be told. The colours of the engine's words
+   * ask it, so a word is coloured only after what it can follow (top after a cell, not after a player).
+   */
+  dotSubject(text: string, dot: number, rowTable: string | null = null): string | null {
+    return subjectOf(this.game(), this.things(), text, dot, 0, rowTable)?.is ?? null;
+  }
+
   // ---- v0.49: a name after a dot, read as a property of what is before the dot
 
   private injector = inject(Injector);

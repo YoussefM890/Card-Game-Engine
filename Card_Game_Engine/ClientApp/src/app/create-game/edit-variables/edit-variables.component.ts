@@ -1,4 +1,4 @@
-import {Component, inject} from '@angular/core';
+import {Component, DestroyRef, inject} from '@angular/core';
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators} from "@angular/forms";
 import {MAT_DIALOG_DATA, MatDialog, MatDialogRef} from "@angular/material/dialog";
@@ -65,6 +65,7 @@ export class EditVariablesComponent implements DraftPage {
   data = inject<EditVariablesData>(MAT_DIALOG_DATA);
   private uses = inject(NameUsesService);
   private fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
   private dialogRef = inject<MatDialogRef<EditVariablesComponent, EditVariablesResult>>(MatDialogRef);
   private dialog = inject(MatDialog);
 
@@ -124,7 +125,9 @@ export class EditVariablesComponent implements DraftPage {
 
   /** v0.49: a variable has a name another thing of the game has (the builder greys Apply). */
   nameClash(): boolean {
-    return this.variablesArray.controls.some(c => !!c.get('name')?.hasError('taken'));
+    return this.variablesArray.controls.some(c => !!c.get('name')?.hasError('taken')
+      // v0.53: two choices of one variable with one name
+      || this.options(c).controls.some(o => !!o.get('name')?.hasError('taken')));
   }
 
   /** What already has a variable's name (the name rule, names-rule.ts), as the field's error. */
@@ -328,9 +331,33 @@ export class EditVariablesComponent implements DraftPage {
 
   private optionGroup(o: { id: number, name: string, number?: number, formula?: string, madeForYou?: boolean }): FormGroup {
     return this.fb.group({
-      id: [o.id], name: [o.name, Validators.required], counts: [o.formula?.trim() || (o.number ?? '')],
+      id: [o.id], name: [o.name, [Validators.required, (control: AbstractControl) => this.choiceTaken(control)]], counts: [o.formula?.trim() || (o.number ?? '')],
       // v0.49: kept until the choice is approved (changing it on this page approves it at Apply)
       madeForYou: [o.madeForYou === true],
+    });
+  }
+
+  /**
+   * v0.53: a choice with the name another choice of the same variable has (trimmed, any capitals). Choices are stored
+   * by number, so a formula naming "Place" would reach only one of them: the page refuses it where it is typed.
+   */
+  private choiceTaken(control: AbstractControl): ValidationErrors | null {
+    const group = control.parent, options = group?.parent as FormArray | null;
+    const name = String(control.value ?? '').trim().toLowerCase();
+    if (!group || !options?.controls || !name) return null;
+    const clash = options.controls.some(o => o !== group && String(o.get('name')?.value ?? '').trim().toLowerCase() === name);
+    return clash ? {taken: `Another choice of this variable is already called "${String(control.value).trim()}": give each choice its own name.`} : null;
+  }
+
+  /** v0.53: the choices of a variable look at each other again when one is typed, added, removed or moved. */
+  private watchChoices(options: FormArray) {
+    options.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      for (const o of options.controls) {
+        const name = o.get('name');
+        name?.updateValueAndValidity({emitEvent: false});
+        // Said at once, not only once the field is left
+        if (name?.hasError('taken')) name.markAsTouched();
+      }
     });
   }
 
@@ -491,6 +518,8 @@ export class EditVariablesComponent implements DraftPage {
   }
 
   private variableGroup(v: VariableDefinition): FormGroup {
+    const options = this.fb.array((v.options ?? []).map(o => this.optionGroup(o)));
+    this.watchChoices(options);
     return this.fb.group({
       id: [v.id],
       name: [v.name, [Validators.required, (control: AbstractControl) => this.nameTaken(control)]],
@@ -503,7 +532,7 @@ export class EditVariablesComponent implements DraftPage {
       min: [v.min ?? ''],
       max: [v.max ?? ''],
       // (counts: what the choice counts as, a number or a formula such as 100 / players(); see save())
-      options: this.fb.array((v.options ?? []).map(o => this.optionGroup(o))),
+      options,
       // v0.49: "made for you" (a variable made at once for a missing name) until it is approved
       madeForYou: [v.madeForYou === true],
       visibility: this.fb.group({

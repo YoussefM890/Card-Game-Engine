@@ -93,9 +93,9 @@
           @case ('rules') {
             <p>Each rule runs when its trigger happens, top to bottom. Drag a rule to reorder it.</p>
             <button (click)="toggleRulesBoard()" [attr.aria-pressed]="showRulesBoard" [class.on]="showRulesBoard"
-                    class="ghost-btn" matTooltip="A small board beside the rules: point at a position or a formula and its cells light up">
-              <mat-icon>{{ showRulesBoard ? 'grid_on' : 'grid_off' }}</mat-icon>
-              Board: {{ showRulesBoard ? 'open' : 'closed' }}
+                    class="ghost-btn" matTooltip="A panel beside the rules: the board, your tables, and the Map of where each name leads from the box you write in">
+              <mat-icon>{{ showRulesBoard ? 'view_sidebar' : 'grid_off' }}</mat-icon>
+              Side panel: {{ showRulesBoard ? 'open' : 'closed' }}
             </button>
           }
           @case ('board') {
@@ -112,6 +112,10 @@
           }
           @case ('import') {
             <p>Load a game from JSON, or copy this one to share it.</p>
+          }
+          @case ('map') {
+            <p>Every thing in this game and how a formula gets from one to another: each arrow is named with what you
+              type after the dot. Click a box or a link to jump there.</p>
           }
         }
       </header>
@@ -165,6 +169,7 @@
             <app-rules-board
               (closed)="toggleRulesBoard()"
               (openTables)="openSection('tables')"
+              (openMap)="openSection('map')"
               [tables]="gameForm.value.tables ?? []"
               [besideAi]="aiOpen"
               [class.tucked]="variantsBar.panelOpen"

@@ -567,6 +567,8 @@ export class SignalRService {
         variants: [[]],
         variantsLabel: [''],
         baseName: [''],
+        // v0.53: the checker's suspicions the person marked as safe (by their words)
+        safeChecks: [[]],
       });
     // this.createGameForm = JsonToForm(defaultGameObject);
     this.listenToPlayers();

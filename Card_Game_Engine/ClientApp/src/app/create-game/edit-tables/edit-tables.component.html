@@ -203,7 +203,7 @@
 
 <!-- A column's type, and what else it is -->
 <ng-template #typeChip let-c="column" let-table="table">
-  <span [class.key]="keyColumn(table) === c" [class.worked]="isWorkedOut(c)" class="chip">{{ typeName(c) }}{{ kind(c) === 'choice' && c.of ? ' of ' + c.of : '' }}{{ keyColumn(table) === c ? ' · key' : '' }}{{ isWorkedOut(c) ? ' · worked out' : '' }}</span>
+  <span [class.key]="keyColumn(table) === c" [class.worked]="isWorkedOut(c)" class="chip">{{ typeName(c) }}{{ (kind(c) === 'choice' || kind(c) === 'variable') && c.of ? ' of ' + c.of : '' }}{{ keyColumn(table) === c ? ' · key' : '' }}{{ isWorkedOut(c) ? ' · worked out' : '' }}</span>
 </ng-template>
 
 <!-- One cell: typed, picked from a list or picked on the board, as its column says -->
@@ -243,7 +243,7 @@
           @for (o of choices(c); track o.value) {
             <option [selected]="one(row, c) === '' + o.value" [value]="o.value">{{ o.display }}</option>
           }
-          <option [value]="WRITE">A variable or formula…</option>
+          <option [value]="WRITE">{{ kind(c) === 'variable' ? 'Type a name…' : 'A variable or formula…' }}</option>
         </select>
       }
       @case ('many') {
@@ -312,11 +312,23 @@
         </select>
       </label>
     }
+    @if (kind(c) === 'variable') {
+      <!-- v0.53: one kind per column, so lane.Damage is known to give a number before playing -->
+      <label>
+        <span>Variables of the kind</span>
+        <select (change)="c.of = $any($event.target).value">
+          @for (k of variableKinds; track k.value) {
+            <option [selected]="holdsKind(c, k)" [value]="k.value">{{ k.display }}</option>
+          }
+        </select>
+      </label>
+    } @else {
     <label class="wide">
       <span>Worked out for every row (optional)</span>
       <input (change)="setFormula(c, $any($event.target).value)" [value]="c.formula ?? ''" [inkTable]="table?.name ?? null" appFormulaInk autocomplete="off"
              placeholder="Leave empty to fill each row yourself. A formula may name the row's other columns." spellcheck="false" type="text">
     </label>
+    }
     <mat-checkbox (change)="setKey(table, c, $event.checked)" [checked]="keyColumn(table) === c" [disabled]="isList(c)" class="check"
                   matTooltip="The table's key. With Player as the key, me.Hand reads the Hand in my row and South.Hand the one in South's row.">
       Rows are found by this column <em>(one value per row, none twice)</em>

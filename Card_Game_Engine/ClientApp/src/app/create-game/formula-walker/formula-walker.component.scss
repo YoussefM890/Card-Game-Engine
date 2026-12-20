@@ -1,0 +1,235 @@
+// v0.53: the Map beside the rules, in the side panel's own colours
+:host {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+}
+
+code {
+  font-family: var(--font-mono, Consolas, monospace);
+}
+
+.hint {
+  margin: 4px 0;
+  color: var(--text-muted);
+}
+
+.for {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+
+  code {
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface-0);
+  border: 1px solid var(--border);
+
+  button {
+    min-height: 28px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--accent);
+    font: 600 12.5px var(--font-body);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--accent-soft);
+    }
+
+    &.here {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+  }
+
+  .sep {
+    color: var(--text-faint);
+  }
+}
+
+h4 {
+  margin: 12px 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.ways {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  button {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    font: 13px var(--font-body);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--accent);
+    }
+  }
+
+  .word {
+    font-weight: 700;
+  }
+
+  .to {
+    color: var(--text-muted);
+
+    &::before {
+      content: '→ ';
+    }
+  }
+}
+
+.mark {
+  font-size: 11px;
+  border-radius: 999px;
+  padding: 1px 7px;
+  background: var(--surface-3);
+  color: var(--text-muted);
+  white-space: nowrap;
+
+  &.key {
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+}
+
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  button {
+    min-height: 30px;
+    padding: 2px 8px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 6px;
+    background: var(--surface-0);
+    color: var(--column-ink, var(--text));
+    cursor: pointer;
+
+    &:hover {
+      border-style: solid;
+      border-color: var(--accent);
+    }
+  }
+}
+
+.calling {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 10px;
+
+  label {
+    flex: 1 1 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--text-muted);
+  }
+
+  input {
+    min-height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--surface-0);
+    color: var(--text);
+    font: 13px var(--font-mono, Consolas, monospace);
+  }
+}
+
+.put {
+  position: sticky;
+  bottom: -12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px -12px -12px;
+  padding: 10px 12px;
+  background: var(--surface-1);
+  border-top: 1px solid var(--border);
+
+  .formula {
+    flex: 1 1 120px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 700;
+  }
+}
+
+.go, .cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.go {
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-contrast);
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.cancel {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+@media (pointer: coarse) {
+  .bar button, .values button, .go, .cancel {
+    min-height: 40px;
+  }
+
+  .ways button {
+    min-height: 44px;
+  }
+}

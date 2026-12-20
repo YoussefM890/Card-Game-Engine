@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Card_Game_Engine.Engine.Tables;
 using Card_Game_Engine.Engine.Variables;
 
@@ -127,8 +128,9 @@ public static partial class Expression
     /// </summary>
     /// <param name="row">The table whose formula column this is (v0.50: what "row" means); null: "row" means nothing here.</param>
     /// <param name="words">v0.51: the words the rule gives (moved, changed); null: not known, nothing is said of them.</param>
+    /// <param name="variableBox">v0.53: the formula is a step's Variable box: it may give a variable itself (lane.Damage).</param>
     public static List<string> TypeProblems(string text, FormulaSchema schema, IReadOnlyList<string>? knownNames = null,
-        GameTable? row = null, Card_Game_Engine.Engine.Running.RuleWords? words = null)
+        GameTable? row = null, Card_Game_Engine.Engine.Running.RuleWords? words = null, bool variableBox = false)
     {
         try
         {
@@ -136,9 +138,10 @@ public static partial class Expression
             var parser = new Parser(Tokenize(quoted), quoted, null, schema.FunctionNames);
             var root = parser.ParseExpression();
             parser.ExpectEnd();
-            var env = new TypeEnv(schema) { RowTable = row, Words = words };
+            var env = new TypeEnv(schema) { RowTable = row, Words = words, VariableBox = variableBox };
             env.Typed(root);
-            return env.Problems.Distinct().ToList();
+            env.Finish(root);
+            return env.Problems.Select(problem => WithCardsFix(problem, text)).Distinct().ToList();
         }
         catch (ExpressionException)
         {
@@ -146,10 +149,26 @@ public static partial class Expression
         }
     }
 
+    /// <summary>
+    /// v0.53: ".count is asked of a number" where the number is cards(...) (how many cards already): the fix, with the
+    /// formula's own argument (cards(cell(11)).count = 1: write cards(cell(11)) = 1 or cell(11).count = 1).
+    /// </summary>
+    private static string WithCardsFix(string problem, string formula)
+    {
+        var asked = Regex.Match(problem, "^\"\\.(?<name>\\w+)\" is asked of a number");
+        if (!asked.Success) return problem;
+        var name = asked.Groups["name"].Value;
+        var call = Regex.Match(formula, @"\bcards\s*\((?<arg>(?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)\s*\.\s*" + Regex.Escape(name) + @"\b", RegexOptions.IgnoreCase);
+        if (!call.Success || call.Groups["arg"].Value.Trim() is not { Length: > 0 } arg) return problem;
+        return name.Equals("count", StringComparison.OrdinalIgnoreCase)
+            ? $"{problem} cards({arg}) already is how many cards: write cards({arg}) = 1 or {arg}.count = 1."
+            : $"{problem} cards({arg}) is a number: how many cards. For the cards write {arg}.cards.";
+    }
+
     /// <summary>The type a formula gives, as far as it can be told without playing (Unknown: it can't be read, or not told).</summary>
     /// <param name="locals">v0.50: names the formula reads besides the game's, with their types (a function's inputs).</param>
     public static FormulaType TypeOf(string text, FormulaSchema schema, IReadOnlyList<string>? knownNames = null, GameTable? row = null,
-        IReadOnlyDictionary<string, FormulaType>? locals = null, Card_Game_Engine.Engine.Running.RuleWords? words = null)
+        IReadOnlyDictionary<string, FormulaType>? locals = null, Card_Game_Engine.Engine.Running.RuleWords? words = null, bool variableBox = false)
     {
         try
         {
@@ -157,7 +176,7 @@ public static partial class Expression
             var parser = new Parser(Tokenize(quoted), quoted, locals?.Keys, schema.FunctionNames);
             var root = parser.ParseExpression();
             parser.ExpectEnd();
-            var env = new TypeEnv(schema) { RowTable = row, Words = words };
+            var env = new TypeEnv(schema) { RowTable = row, Words = words, VariableBox = variableBox };
             foreach (var (name, type) in locals ?? new Dictionary<string, FormulaType>()) env.Add(name, type);
             return env.Typed(root);
         }
@@ -232,10 +251,12 @@ public static partial class Expression
         {
             var before = env.Problems.Count;
             env.Add(name, env.Typed(node));
+            env.Finish(node);
             Take(k++, before);
         }
         var start = env.Problems.Count;
         env.Typed(compiled.Body);
+        env.Finish(compiled.Body);
         Take(-1, start);
         return found;
     }
@@ -276,6 +297,7 @@ public static partial class Expression
 
             var before = env.Problems.Count;
             var type = env.Typed(node);
+            env.Finish(node);
             return new(ReferenceEquals(type, FormulaType.Calling) ? FormulaType.Unknown : type, env.Problems.Skip(before).FirstOrDefault());
         }
 
@@ -310,6 +332,36 @@ public static partial class Expression
 
         /// <summary>v0.51: the words the rule the formula is in gives (moved, changed); null: not known here, nothing is said.</summary>
         public Card_Game_Engine.Engine.Running.RuleWords? Words { get; init; }
+
+        /// <summary>v0.53: a step's Variable box: the whole formula may give a variable itself (lane.Damage).</summary>
+        public bool VariableBox { get; init; }
+
+        /// <summary>v0.53: the parts that give a player's, side's or card's variable read from a column (name: the column).</summary>
+        private readonly Dictionary<Node, (string Name, string? Whose)> _variables = new(ReferenceEqualityComparer.Instance);
+
+        /// <summary>v0.53: those of them followed by .of(...), which says whose value is read.</summary>
+        private readonly HashSet<Node> _whoseSaid = new(ReferenceEqualityComparer.Instance);
+
+        private static bool IsVariable(FormulaType type) =>
+            type.Kind == FormulaKind.Variable || (type.Kind == FormulaKind.List && type.Item?.Kind == FormulaKind.Variable);
+
+        /// <summary>
+        /// v0.53: once a formula's types are told: a player's, side's or card's variable read from a column that no
+        /// .of(...) follows is a problem (but in a Variable box, where the whole formula may be the variable).
+        /// </summary>
+        public void Finish(Node root)
+        {
+            foreach (var (node, (name, whose)) in _variables)
+                if (!_whoseSaid.Contains(node) && !(VariableBox && ReferenceEquals(node, root)))
+                    Problems.Add(VariableColumns.SayWhose(name, whose switch
+                    {
+                        "side" => VariableScopeEnum.Team,
+                        "card" => VariableScopeEnum.Card,
+                        _ => VariableScopeEnum.Player,
+                    }));
+            _variables.Clear();
+            _whoseSaid.Clear();
+        }
 
         public void Add(string name, FormulaType type) => _locals.Add((name, type));
 
@@ -426,6 +478,14 @@ public static partial class Expression
         /// <summary>What is asked after a dot: it must be something that kind of value has.</summary>
         public FormulaType OfMember(Node member, Node on, string name, string key, IReadOnlyList<Node> args)
         {
+            var type = OfMemberType(on, name, key, args);
+            if (IsVariable(type))
+                _variables.TryAdd(member, (name, type.Kind == FormulaKind.List ? type.Item!.Of : type.Of));
+            return type;
+        }
+
+        private FormulaType OfMemberType(Node on, string name, string key, IReadOnlyList<Node> args)
+        {
             // A plain word before a dot is a player's or a side's name (North.Score), else it has nothing after a dot:
             // said where it is written, not found only by a bot game
             if (on is Literal { Value: { Number: null, Bool: null } word } && word.Text is { } text)
@@ -444,7 +504,9 @@ public static partial class Expression
                 return FormulaType.Unknown;
             }
 
-            return OfValue(Typed(on), name, key, args);
+            var of = Typed(on);
+            if (key == "of" && IsVariable(of)) _whoseSaid.Add(on);
+            return OfValue(of, name, key, args);
         }
 
         /// <summary>What is asked after the dot of a value of a type.</summary>
@@ -458,6 +520,17 @@ public static partial class Expression
                 if (args.Count > 1) Problems.Add($".{name}() takes one number at most: how many {what} further, e.g. {(of.Kind == FormulaKind.Row ? "row" : "me")}.{key}(2).");
                 foreach (var arg in args) NeedsNumber(arg, name);
                 return of;
+            }
+
+            // v0.53: a player's, side's or card's variable read from a Variable column: .of(whose) gives its value
+            if (of.Kind == FormulaKind.Variable) return OfVariable(of, name, key, args);
+            if (key == "of" && of.Kind != FormulaKind.Unknown)
+            {
+                foreach (var arg in args) { if (arg is Lambda each) Misplaced(each); else Typed(arg); }
+                Problems.Add($".of() says whose value of a variable is read: it comes after a Variable column holding a player's, side's or card's " +
+                             $"variable (lane.Damage.of(lane.Player)), and here it is asked of {of.Words}" +
+                             (of.Kind is FormulaKind.Player or FormulaKind.Team or FormulaKind.Card ? "." : " (a game variable has one value: leave .of() out)."));
+                return FormulaType.Unknown;
             }
 
             foreach (var arg in args)
@@ -516,6 +589,22 @@ public static partial class Expression
                                  (key is "cards" or "top" && of.Kind == FormulaKind.Number ? $" For a cell by its number write cell(17).{key}." : ""));
                     return FormulaType.Unknown;
             }
+        }
+
+        /// <summary>v0.53: lane.Damage.of(lane.Player): whose value, a player (a side: a side or a player; a card: a card).</summary>
+        private FormulaType OfVariable(FormulaType of, string name, string key, IReadOnlyList<Node> args)
+        {
+            var given = args.Select(a => a is Lambda each ? Misplaced(each) : Typed(a)).ToList();
+            if (key != "of") return FormulaType.Unknown; // (said once, when the formula is told: say whose first)
+            var whose = of.Of ?? "player";
+            if (given.Count != 1)
+                Problems.Add($".of() takes one value: whose {whose}'s value to read, e.g. .of({(whose == "card" ? "this" : "me")}).");
+            else if (whose == "card" ? !FormulaType.Card.Takes(given[0])
+                     : whose == "side" ? !FormulaType.Team.Takes(given[0]) && !FormulaType.Player.Takes(given[0])
+                     : !FormulaType.Player.Takes(given[0]))
+                Problems.Add($".of() of a {whose}'s variable takes {(whose == "card" ? "a card" : whose == "side" ? "a side or a player" : "a player")}, " +
+                             $"and it is given {given[0].Words}.");
+            return of.Item ?? FormulaType.Unknown;
         }
 
         private FormulaType OfList(FormulaType item, string name, string key, IReadOnlyList<Node> args)

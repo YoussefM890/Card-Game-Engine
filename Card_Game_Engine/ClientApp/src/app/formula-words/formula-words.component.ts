@@ -1,5 +1,6 @@
 import {Component, computed, inject, signal} from '@angular/core';
 import {toSignal} from "@angular/core/rxjs-interop";
+import {Router} from "@angular/router";
 import {MAT_DIALOG_DATA, MatDialogClose} from "@angular/material/dialog";
 import {MatToolbar} from "@angular/material/toolbar";
 import {MatIconButton} from "@angular/material/button";
@@ -21,6 +22,8 @@ const GROUPS: { group: WordGroup, label: string, kind: string }[] = [
   {group: 'sign', label: 'Signs', kind: 'sign'},
 ];
 
+
+
 /**
  * v0.51 (layer 2): the Formula words page, one list of every word formulas know, with search and a filter per
  * group (layout B, the PO's pick). Made from the engine's one list, so it says what the list as you type and the
@@ -35,17 +38,32 @@ const GROUPS: { group: WordGroup, label: string, kind: string }[] = [
 export class FormulaWordsComponent {
   private opened = inject<FormulaWordsOpen | null>(MAT_DIALOG_DATA, {optional: true}) ?? {};
   private words = toSignal(inject(FormulaWordsService).words$, {initialValue: [] as FormulaWord[]});
+  private router = inject(Router);
+  /** v0.53: opened in the builder: the game's own names are drawn on its Game map page. */
+  readonly inBuilder = this.router.url.startsWith('/create');
+
+  openMap() {
+    void this.router.navigate(['/create'], {queryParams: {page: 'map'}});
+  }
 
   readonly groups = GROUPS;
   readonly search = signal(this.opened.word ?? '');
   readonly group = signal<WordGroup | null>(this.opened.group ?? null);
+  /** v0.53: the second row of filters, by where a word can be written (null: any place). */
+  readonly place = signal<string | null>(null);
+  /** The places some word is written in, in the page's order. */
+  readonly places = computed(() => this.placeOrder()
+    .filter(label => this.words().some(w => (w.places ?? []).includes(label)))
+    .map(label => ({id: label, label})));
+  private placeOrder = toSignal(inject(FormulaWordsService).places$, {initialValue: [] as string[]});
   /** The word it was opened on, marked in the list. */
   readonly marked = (this.opened.word ?? '').toLowerCase();
 
   readonly shown = computed(() => {
     const text = this.search().trim().toLowerCase();
     const group = this.group();
-    const rows = this.words().filter(w => !group || w.group === group);
+    const place = this.place();
+    const rows = this.words().filter(w => (!group || w.group === group) && (!place || (w.places ?? []).includes(place)));
     if (!text) return rows;
     // The word itself first, then words that start so, then any that say it
     const rank = (w: FormulaWord) => {
@@ -53,7 +71,8 @@ export class FormulaWordsComponent {
       if (word === text) return 0;
       if (word.startsWith(text)) return 1;
       if (word.includes(text)) return 2;
-      return [w.note, w.what, w.where, w.example].some(t => t.toLowerCase().includes(text)) ? 3 : 9;
+      // v0.53: the place names too ("anywhere", "in a rule"), as the Where column says them
+      return [w.note, w.what, w.where, w.example, ...(w.places ?? [])].some(t => t.toLowerCase().includes(text)) ? 3 : 9;
     };
     return rows.map(w => ({w, r: rank(w)})).filter(x => x.r < 9).sort((a, b) => a.r - b.r).map(x => x.w);
   });
@@ -73,6 +92,10 @@ export class FormulaWordsComponent {
 
   pick(group: WordGroup | null) {
     this.group.set(this.group() === group ? null : group);
+  }
+
+  pickPlace(id: string | null) {
+    this.place.set(this.place() === id ? null : id);
   }
 
   typed(event: Event) {

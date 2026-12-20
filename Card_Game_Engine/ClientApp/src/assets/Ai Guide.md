@@ -83,7 +83,7 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
    `this`, `here`, `moved`, `changed`, `and`, `or`, `not`, `true`, `false`, `yes`, `no`, `top`; a player, team or card variable and a
    column are also not a list word (`count`, `first`, `last`, `at`, `has`, `where`, `any`, `all`, `map`, `sum`,
    `max`, `min`, `sort`, `reverse`, `distinct`, `take`, `skip`, `plus`, `without`, `flat`, `cards`). Choices may
-   repeat across Choice variables.
+   repeat across Choice variables, never within one (ignoring case).
 11. A "once" flag (e.g. Swapped) must be **set** by some rule, or it does nothing.
 12. Choices, players and teams are written as plain words (`game.Phase = Bidding`, `game.Turn = North`); with
     spaces, quote them: `game.Phase = "Round over"`, `game.Turn = "Seat 3"`. A player or team with spaces before a
@@ -614,8 +614,13 @@ button and permission line per seat.** Put the seats in a table and write each o
 }]
 ```
 
-- Column types: `number`, `yesNo`, `text`, `player`, `players`, `team`, `cell`, `cells`, `choice`
+- Column types: `number`, `yesNo`, `text`, `player`, `players`, `team`, `cell`, `cells`, `choice`, `variable`
   (a choice column adds `"of"`: a Choice variable's name, `Rank` or `Suit`). A list type holds several: `"16, 18"`.
+- **A `variable` column names one variable per row, so one step changes each row's own** (never one inner rule per
+  variable): `{"name": "Damage", "type": "variable", "of": "game number"}` (`"of"`: whose, `game`/`player`/`side`/`card`,
+  and what it holds, `number`/`yesNo`/`choice`/`player`/`players`/`cards`/`cell`), cells `"Damage_Left"`, `"Damage_Right"`.
+  In a block `{"each": "Lanes", "as": "lane", ...}`, Set / Add To / Advance Variable take `"12": "lane.Damage"` and
+  change that row's variable. Read, `lane.Damage` is its value; a player's or side's needs whose: `lane.Hurt.of(lane.Player)`.
 - A cell holds a fixed value (`43`, `"South"`), a variable of that type (`"game.Dealer"`) or a formula. A column
   with `"formula"` is worked out for every row each time it is read; a row may still give its own value.
   A formula may name the row's other columns (`row.Spot`) and anything else a formula can read.
@@ -624,7 +629,9 @@ button and permission line per seat.** Put the seats in a table and write each o
 
 **`"each": "Seats"`** on a rule, a button, a permission line or a test, and inside a rule's list on a block of
 steps and inner rules (`{"each": "Seats", "where": "row.Player <> game.Turn", "actions": [...]}`): it is written
-once and runs once per row. Inside it, a column's name is that row's value:
+once and runs once per row. Inside it, a column's name is that row's value. A step there that sets or adds to a
+player's (or side's) variable names whose with For players `row.Player` (For teams `row.Team`): left empty it changes
+everyone's value once per row.
 
 ```json
 {"description": "Plays a card", "each": "Seats",

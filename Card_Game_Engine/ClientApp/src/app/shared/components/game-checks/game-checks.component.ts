@@ -8,6 +8,8 @@ import {CheckSeverityEnum, GameCheck} from "../../services/game-check.service";
  * Checks page): "Go to" on a finding that says where it is, "It's right" on a "made for you" warning and one
  * "Approve all (n)" above them. v0.51, with `grouped`: the findings in foldable groups by place (each rule, each
  * player action, Variables, Board...), groups with errors first; the same message in one group once, with a count.
+ * v0.53 (n-mark-warning-safe): a suspicion of the checker (a loop that may not end...) has "Mark as safe": it moves,
+ * greyed, into its group's "Marked safe" fold and no longer counts; "Not safe" brings it back.
  */
 @Component({
   selector: 'app-game-checks',
@@ -32,6 +34,7 @@ import {CheckSeverityEnum, GameCheck} from "../../services/game-check.service";
               @if (group.errors) { <span class="count error"><mat-icon>error</mat-icon>{{ group.errors }}</span> }
               @if (group.warnings) { <span class="count warning"><mat-icon>warning</mat-icon>{{ group.warnings }}</span> }
               @if (group.tips) { <span class="count tip"><mat-icon>lightbulb</mat-icon>{{ group.tips }}</span> }
+              @if (group.safe.length) { <span class="count safe" title="Marked safe"><mat-icon>verified_user</mat-icon>{{ group.safe.length }}</span> }
             </span>
           </button>
           @if (isOpen(group)) {
@@ -39,23 +42,38 @@ import {CheckSeverityEnum, GameCheck} from "../../services/game-check.service";
               @for (item of group.items; track $index) {
                 <ng-container *ngTemplateOutlet="one; context: {$implicit: item.check, places: item.places, count: item.count}" />
               }
+              @if (group.safe.length) {
+                <button (click)="toggle(group, 'safe')" [attr.aria-expanded]="isOpen(group, 'safe')" class="safe-head" type="button">
+                  <mat-icon>{{ isOpen(group, 'safe') ? 'expand_more' : 'chevron_right' }}</mat-icon>Marked safe ({{ group.safe.length }})
+                </button>
+                @if (isOpen(group, 'safe')) {
+                  @for (item of group.safe; track $index) {
+                    <ng-container *ngTemplateOutlet="one; context: {$implicit: item.check, places: item.places, count: item.count}" />
+                  }
+                }
+              }
             </div>
           }
         </section>
       }
     } @else {
-      @for (check of checks(); track $index) {
+      @for (check of shownChecks(); track $index) {
         <ng-container *ngTemplateOutlet="one; context: {$implicit: check, places: check.at ? [check.at] : [], count: 1}" />
       }
     }
 
     <ng-template #one let-check let-places="places" let-count="count">
-      <div class="check" [class.error]="check.severity === severities.Error"
+      <div class="check" [class.safe]="check.safe" [class.error]="check.severity === severities.Error"
            [class.warning]="check.severity === severities.Warning" [class.tip]="check.severity === severities.Tip">
         <mat-icon>{{ icon(check) }}</mat-icon>
         <span class="message">{{ check.message }}@if (count > 1) {<span class="times" title="Said {{ count }} times"> ×{{ count }}</span>}</span>
-        @if (actions() && places.length) {
+        @if (actions() && (places.length || check.markable)) {
           <span class="check-actions">
+            @if (check.markable) {
+              <button (click)="markSafe.emit({message: check.message, safe: !check.safe})" class="check-btn" type="button"
+                      [title]="check.safe ? 'Count it again' : 'It is what I meant: show it apart and stop counting it'">
+                {{ check.safe ? 'Not safe' : 'Mark as safe' }}</button>
+            }
             @if (check.fix === 'approve') {
               <button (click)="approve.emit(check.at)" class="check-btn" type="button"
                       title="It is what I meant: no longer marked made for you">It's right</button>
@@ -103,8 +121,16 @@ import {CheckSeverityEnum, GameCheck} from "../../services/game-check.service";
     .count.tip mat-icon { color: #43a047; }
     .group-body { display: flex; flex-direction: column; gap: 6px; padding: 2px 10px 10px 30px; }
     .times { font-weight: 600; opacity: .8; }
+    .check.safe { opacity: .55; }
+    .check.safe mat-icon, .count.safe mat-icon { color: var(--text-muted, #9e9e9e); }
+    .safe-head {
+      align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; min-height: 30px; padding: 0 6px 0 0;
+      border: 0; background: transparent; color: var(--text-muted, inherit); font: inherit; font-size: 12px; cursor: pointer;
+    }
+    .safe-head mat-icon { font-size: 17px; width: 17px; height: 17px; }
     @media (pointer: coarse) {
       .group-head { min-height: 44px; }
+      .safe-head { min-height: 44px; }
       .check-btn { min-height: 40px; padding: 4px 14px; }
     }
     /* A phone upright: the buttons go under the words */
@@ -122,6 +148,8 @@ export class GameChecksComponent {
   readonly goTo = output<string>();
   readonly approve = output<string>();
   readonly approveAll = output<void>();
+  /** v0.53: "Mark as safe" (safe: true) or "Not safe" on a suspicion, by its words. */
+  readonly markSafe = output<{ message: string, safe: boolean }>();
   readonly severities = CheckSeverityEnum;
 
   /** v0.51: show the findings in groups by place (the builder's Checks page). */
@@ -134,13 +162,19 @@ export class GameChecksComponent {
 
   readonly groups = computed<CheckGroup[]>(() => groupChecks(this.checks(), this.game()));
 
-  isOpen(group: CheckGroup): boolean {
-    return this.toggled().has(group.key) ? !group.startsOpen : group.startsOpen;
+  /** v0.53: the list without groups leaves out what was marked safe. */
+  readonly shownChecks = computed(() => this.checks().filter(c => !c.safe));
+
+  /** A group, or (part 'safe') its "Marked safe" fold, which starts folded. */
+  isOpen(group: CheckGroup, part?: 'safe'): boolean {
+    const starts = part ? false : group.startsOpen;
+    return this.toggled().has(group.key + (part ? ':' + part : '')) ? !starts : starts;
   }
 
-  toggle(group: CheckGroup) {
+  toggle(group: CheckGroup, part?: 'safe') {
+    const key = group.key + (part ? ':' + part : '');
     const next = new Set(this.toggled());
-    next.has(group.key) ? next.delete(group.key) : next.add(group.key);
+    next.has(key) ? next.delete(key) : next.add(key);
     this.toggled.set(next);
   }
 
@@ -148,6 +182,7 @@ export class GameChecksComponent {
   readonly approvable = computed(() => this.checks().filter(c => c.fix === 'approve').length);
 
   icon(check: GameCheck): string {
+    if (check.safe) return 'verified_user';
     return check.severity === CheckSeverityEnum.Error ? 'error'
       : check.severity === CheckSeverityEnum.Warning ? 'warning' : 'lightbulb';
   }
@@ -157,6 +192,8 @@ export interface CheckGroup {
   key: string;
   title: string;
   items: { check: GameCheck, count: number, places: string[] }[];
+  /** v0.53: what was marked safe, shown last in its own fold and not counted. */
+  safe: { check: GameCheck, count: number, places: string[] }[];
   errors: number;
   warnings: number;
   tips: number;
@@ -179,17 +216,19 @@ export function groupChecks(checks: GameCheck[], game: any): CheckGroup[] {
     let group = groups.get(key);
     if (!group) {
       const order = page ? (PAGE_ORDER.indexOf(page) + 1) * 1000 + (own ? Number(index) : 0) : 99999;
-      group = {key, title: groupTitle(page, own ? Number(index) : null, game), items: [], errors: 0, warnings: 0, tips: 0, startsOpen: true, order};
+      group = {key, title: groupTitle(page, own ? Number(index) : null, game), items: [], safe: [], errors: 0, warnings: 0, tips: 0, startsOpen: true, order};
       groups.set(key, group);
     }
-    if (check.severity === CheckSeverityEnum.Error) group.errors++;
+    if (check.safe) {} // v0.53: not counted
+    else if (check.severity === CheckSeverityEnum.Error) group.errors++;
     else if (check.severity === CheckSeverityEnum.Warning) group.warnings++;
     else group.tips++;
-    const same = group.items.find(i => i.check.message === check.message && i.check.severity === check.severity && i.check.fix === check.fix);
+    const list = check.safe ? group.safe : group.items;
+    const same = list.find(i => i.check.message === check.message && i.check.severity === check.severity && i.check.fix === check.fix);
     if (same) {
       same.count++;
       if (check.at && !same.places.includes(check.at)) same.places.push(check.at);
-    } else group.items.push({check, count: 1, places: check.at ? [check.at] : []});
+    } else list.push({check, count: 1, places: check.at ? [check.at] : []});
   }
   const all = [...groups.values()];
   for (const group of all) {

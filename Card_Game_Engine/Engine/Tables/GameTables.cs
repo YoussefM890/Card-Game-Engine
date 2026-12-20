@@ -214,6 +214,18 @@ public sealed class GameTables
                 yield return ExprValue.OfVariable(def, stored);
                 break;
             }
+            case ColumnTypeEnum.Variable:
+            {
+                // v0.53: the variable the cell names (written as its name, never worked out)
+                var def = VariableColumns.Named(part, _room.Variables)
+                          ?? throw new ExpressionException($"{Where()}: \"{part}\" is not a variable of the game.");
+                if (VariableColumns.KindOf(column) is not { } kind)
+                    throw new ExpressionException($"{Where()}: a variable column says which kind of variable it holds (\"of\": {VariableKind.Known}).");
+                if (!kind.Fits(def))
+                    throw new ExpressionException($"{Where()}: {def.Name.Trim()} is {VariableKind.Of(def).Words}, and the column holds {kind.Words} variables.");
+                yield return VariableColumns.Read(def, context);
+                break;
+            }
             default:
                 throw new ExpressionException($"{Where()}: \"{column.Type}\" is not a column type.");
         }

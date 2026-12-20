@@ -1,25 +1,39 @@
-<!-- Floating (a laptop, or the AI panel open): the board folds into this small tab, and opens when it is pressed -->
-<button (click)="open.set(true)" aria-label="Open the board" class="tab" type="button">
-  <mat-icon>grid_on</mat-icon>
-  <span>Board</span>
+<!-- Floating (a laptop, or the AI panel open): the panel folds into this small tab, and opens when it is pressed -->
+<button (click)="open.set(true)" aria-label="Open the side panel" class="tab" type="button">
+  <mat-icon>{{ view() === 'map' ? 'account_tree' : 'grid_on' }}</mat-icon>
+  <span>{{ viewName() }}</span>
 </button>
 <div class="head">
-  <span class="title">Board</span>
-  <span class="hint">Point at a position to see its cells</span>
-  <button (click)="open.set(false)" aria-label="Fold the board into a tab" class="fold" matTooltip="Fold into a tab" type="button">
+  <span class="title">{{ view() === 'map' ? 'Map' : view() === 'board' ? 'Board' : 'Table' }}</span>
+  <span class="hint">
+    @switch (view()) {
+      @case ('map') { From the box you write in }
+      @case ('board') { Point at a position to see its cells }
+      @default { Read here, change on Tables }
+    }
+  </span>
+  <button (click)="open.set(false)" aria-label="Fold the side panel into a tab" class="fold" matTooltip="Fold into a tab" type="button">
     <mat-icon>expand_more</mat-icon>
   </button>
-  <button (click)="closed.emit()" aria-label="Hide the board" class="close" type="button">
+  <button (click)="closed.emit()" aria-label="Hide the side panel" class="close" type="button">
     <mat-icon>close</mat-icon>
   </button>
 </div>
-<!-- v0.50: floating (a phone, a small window), one thing at a time: the board or one of the tables -->
-@if (tables.length) {
-  <div class="chips" role="tablist" aria-label="Show the board or a table">
-    <button (click)="show('board')" [attr.aria-selected]="view() === 'board'" [class.on]="view() === 'board'" role="tab" type="button">Board</button>
-    @for (table of tables; track $index; let t = $index) {
-      <button (click)="show(t)" [attr.aria-selected]="view() === t" [class.on]="view() === t" [class.part]="isPartTable(table)" role="tab" type="button">{{ table.name }}</button>
-    }
+<!-- v0.53: one thing at a time on every screen: the board, one of the tables or the Map -->
+<div class="chips" role="tablist" aria-label="Show the board, a table or the Map">
+  <!-- The Map first: it is what the panel follows the box with, and stays in sight when the chips scroll -->
+  <button (click)="show('map')" [attr.aria-selected]="view() === 'map'" [class.on]="view() === 'map'" role="tab" type="button">
+    <mat-icon>account_tree</mat-icon>Map
+  </button>
+  <button (click)="show('board')" [attr.aria-selected]="view() === 'board'" [class.on]="view() === 'board'" role="tab" type="button">Board</button>
+  @for (table of tables; track $index; let t = $index) {
+    <button (click)="show(t)" [attr.aria-selected]="view() === t" [class.on]="view() === t" [class.part]="isPartTable(table)" role="tab" type="button">{{ table.name }}</button>
+  }
+</div>
+@if (pinned()) {
+  <div class="pin" role="status">
+    <span>You picked {{ viewName() }}: it stays while you write.</span>
+    <button (click)="follow()" type="button">Follow the box again</button>
   </div>
 }
 <app-grid
@@ -68,4 +82,9 @@
       </table>
     </div>
   </div>
+}
+<!-- v0.53: the Map, walking a formula from the box written in -->
+@if (view() === 'map') {
+  <button (click)="openMap.emit()" class="edit-table whole-map" type="button">The whole game map<mat-icon>north_east</mat-icon></button>
+  <app-formula-walker (put)="putIn()"></app-formula-walker>
 }

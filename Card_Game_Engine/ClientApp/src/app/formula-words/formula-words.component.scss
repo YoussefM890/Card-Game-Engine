@@ -115,6 +115,19 @@
   }
 }
 
+// v0.53: the second row (by place) always wraps, so a phone shows every place without sideways scrolling
+.chips.places {
+  flex-wrap: wrap;
+  overflow: visible;
+  align-items: center;
+  margin-top: 0;
+
+  .chips-label {
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+}
+
 .count {
   margin: 6px 0 8px;
   color: var(--text-faint);
@@ -262,4 +275,16 @@ code {
 .none {
   margin: 16px 0;
   color: var(--text-muted);
+}
+
+// v0.53: the way to the builder's Game map page, read as a link in the sentence
+.map-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }

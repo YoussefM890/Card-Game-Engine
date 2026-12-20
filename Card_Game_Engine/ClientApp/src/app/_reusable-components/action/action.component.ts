@@ -17,6 +17,7 @@ import {ActionService} from "./namespace/action.service";
 import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
+import {keepSameList, notUsedWithScope, onlyApplying, pickedVariableScope} from "../_namespace/not-used";
 
 @Component({
   selector: 'app-action',
@@ -44,6 +45,8 @@ export class ActionComponent implements OnInit {
   actions: Action[] = [];
   actionsObject: { [key: string]: Action } = {};
   parameters: Parameter[][];
+  /** v0.53: per box, why it is greyed ("not used with a player variable"), or null when it applies. */
+  notUsed: (string | null)[] = [];
 
   /** The action read as a sentence, with the values chosen so far. */
   get sentence(): string {
@@ -59,6 +62,8 @@ export class ActionComponent implements OnInit {
   ngOnInit(): void {
     this.listenToActions()
     this.updateParameters()
+    // v0.53: what the boxes offer follows the variable picked (and a changed variable greys what no longer applies)
+    this.parametersArray.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.updateParameters());
   }
 
   convertToFormGroup(control: AbstractControl): FormGroup {
@@ -75,14 +80,25 @@ export class ActionComponent implements OnInit {
   }
 
   updateParameters() {
-    this.parameters = []
+    const before = this.parameters ?? [];
+    const next: Parameter[][] = [];
+    const notUsed: (string | null)[] = [];
     let usedParameters = new Set<ActionParameterEnum>()
+    const definitions = this.actionsObject[this.actionForm().value.id]?.parameters;
+    // v0.53: the scope of the picked variable (null: none picked yet, or a formula of an unknown kind: all are offered)
+    const variableId = definitions?.find(p => p.key === 'variable')?.id;
+    const form = this.signalr.createGameForm?.value;
+    const scope = variableId == null ? null : pickedVariableScope(
+      this.parametersArray.value.find((p: any) => p.id === variableId)?.value, form?.variables ?? [], form?.tables ?? []);
     for (let i = 0; i < this.parametersArray.length; i++) {
-      const availableParameters = this.actionsObject[this.actionForm().value.id]?.parameters;
-      this.parameters.push(getAvailableParameters(availableParameters, usedParameters));
       const parameterId = this.parametersArray.at(i).value.id;
+      next.push(keepSameList(before[i], onlyApplying(getAvailableParameters(definitions, usedParameters), scope, parameterId)));
+      const own = definitions?.find(p => p.id === parameterId);
+      notUsed.push(own && parameterId != null ? notUsedWithScope(own, scope) : null);
       if (parameterId != null) usedParameters.add(parameterId);
     }
+    this.parameters = next;
+    this.notUsed = notUsed;
   }
 
   removeParameter(index: number) {

@@ -202,6 +202,10 @@
                     <mat-icon>close</mat-icon>
                   </button>
                 </div>
+                <!-- v0.53: two choices of one variable may not share a name (choices are stored by number: a formula naming it would reach only one) -->
+                @if (option.get('name')?.getError('taken'); as problem) {
+                  <p class="choice-error" role="alert">{{ problem }}</p>
+                }
               }
             </div>
             <button (click)="addOption(variable)" class="add-choice" color="primary" mat-stroked-button>

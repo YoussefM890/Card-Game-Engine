@@ -254,7 +254,7 @@ public static partial class Expression
     /// </summary>
     public static readonly IReadOnlySet<string> BuiltInMembers = Member.ListHas.Split(',')
         .Select(m => m.Trim().Split('(')[0].Trim())
-        .Concat(new[] { "cell", "name", "team", "players", "cards" })
+        .Concat(new[] { "cell", "name", "team", "players", "cards", "of" }) // (v0.53: lane.Damage.of(me))
         .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The words a formula reads as the engine's own (me, here, this, game, row, and, or, not, yes...): never a game's name.</summary>

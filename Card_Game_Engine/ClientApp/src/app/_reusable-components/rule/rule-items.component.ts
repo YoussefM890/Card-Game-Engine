@@ -1,18 +1,22 @@
 import {NgTemplateOutlet} from '@angular/common';
-import {ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, forwardRef, inject, input} from '@angular/core';
-import {AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {ChangeDetectorRef, Component, DestroyRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, effect, forwardRef, inject, input} from '@angular/core';
+import {AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {CdkDrag, CdkDragDrop, CdkDropList, DragDropModule, moveItemInArray} from '@angular/cdk/drag-drop';
 import {MatIcon} from '@angular/material/icon';
 import {MatTooltip} from '@angular/material/tooltip';
 import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu';
 import {Subscription} from 'rxjs';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActionComponent} from '../action/action.component';
 import {RuleComponent} from './rule.component';
 import {EachRowComponent} from '../each-row/each-row.component';
 import {RuleDragDropService} from './rule-drag-drop.service';
 import {FormulaInkDirective} from '../../shared/directives/formula-ink.directive';
 import {copyItemFormGroup, createItemFormGroup} from '../../create-game/import-rules/game-json';
-import {itemKind, RuleItemKind} from './namespace/rule-items';
+import {itemKind, renameRowUses, RuleItemKind, rowNameOfPart, settleOtherwise} from './namespace/rule-items';
+import {ActionService} from '../action/namespace/action.service';
+import {Action} from '../action/namespace/classes/action';
+import {columnKind} from '../../create-game/namespace/classes/game-table';
 import {rowNameMark, rowTableMark} from '../../shared/functions/row-table';
 import {RowNameComponent} from '../each-row/row-name.component';
 import {MatFormField} from '@angular/material/form-field';
@@ -58,7 +62,9 @@ export class RuleItemsComponent implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
   private dragDrop = inject(RuleDragDropService);
   private cdr = inject(ChangeDetectorRef);
+  private destroyRef = inject(DestroyRef);
   private signalr = inject(SignalRService);
+  private actionService = inject(ActionService);
   readonly rowTableMark = rowTableMark;
   readonly rowNameMark = rowNameMark;
 
@@ -77,7 +83,32 @@ export class RuleItemsComponent implements OnInit, OnDestroy {
     if (list) this.dragDrop.registerActionList(list);
   }
 
+  /** v0.53: the actions the builder offers, to know which parameters a step can take (For players, For teams). */
+  private actionDefs: Record<number, Action> = {};
+  /** v0.53: the variable each step had when last seen (to act only when it is changed, never on one that was there). */
+  private seenVariable = new WeakMap<AbstractControl, string>();
+  @ViewChildren(ActionComponent) private stepViews?: QueryList<ActionComponent>;
+  private listSub?: Subscription;
+
+  /**
+   * v0.53: every change to this list (drag, add, remove, edits inside) goes through here: an inner rule marked
+   * Otherwise with no inner rule right above it is turned off, and a step whose variable was just set to a player's or
+   * a side's inside a "for each row" gets that row's player (or team) in For players (For teams).
+   */
+  private readonly watchList = effect(onCleanup => {
+    const items = this.items();
+    this.scanSteps(items, false);
+    this.listSub = items.valueChanges.subscribe(() => {
+      settleOtherwise(items);
+      this.scanSteps(items, true);
+    });
+    onCleanup(() => this.listSub?.unsubscribe());
+  });
+
   ngOnInit(): void {
+    this.actionService.actions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(actions => {
+      this.actionDefs = Object.fromEntries(actions.map(a => [a.id, a]));
+    });
     this.dragDrop.trackPointer();
     this.sub = this.dragDrop.listsChanged$.subscribe(() => {
       if (this.destroyed) return;
@@ -131,6 +162,7 @@ export class RuleItemsComponent implements OnInit, OnDestroy {
 
   setRowName(block: AbstractControl, name: string) {
     const group = block as FormGroup;
+    renameRowUses(block, group.get('as')?.value, name); // v0.53: its uses inside follow the new name
     if (group.get('as')) group.get('as')!.setValue(name);
     else group.addControl('as', new FormControl(name));
     block.markAsDirty();
@@ -148,6 +180,54 @@ export class RuleItemsComponent implements OnInit, OnDestroy {
 
   openBlock(block: AbstractControl) {
     this.opened.add(block);
+  }
+
+  /** v0.53: the variable param value of a step (its id), or null. */
+  private variableOf(step: AbstractControl, def: Action | undefined): string | null {
+    const picker = def?.parameters.find(p => p.key === 'variable');
+    if (!picker) return null;
+    const param = (step.get('parameters') as FormArray | null)?.controls.find(c => c.value?.id === picker.id);
+    const value = param?.value?.value;
+    return value == null || value === '' ? null : String(value);
+  }
+
+  /** The nearest "for each row" around a list item: the block (or rule) with its table, and its name for the row. */
+  private enclosingRow(step: AbstractControl): AbstractControl | null {
+    for (let node: AbstractControl | null = step.parent; node; node = node.parent) {
+      if (node instanceof FormGroup && String(node.get('each')?.value ?? '').trim() && node.get('actions')) return node;
+    }
+    return null;
+  }
+
+  /** v0.53: the step's variable was just set to a player's or side's inside a "for each row": give it that row's player/team. */
+  private scanSteps(items: FormArray, act: boolean) {
+    for (const step of items.controls) {
+      if (itemKind(step.value) !== 'step') continue;
+      const def = this.actionDefs[step.value.id];
+      const variable = this.variableOf(step, def);
+      const before = this.seenVariable.get(step);
+      this.seenVariable.set(step, variable ?? '');
+      if (!act || before === undefined || before === (variable ?? '') || variable == null) continue;
+      this.fillRowOwner(step, def!, variable);
+    }
+  }
+
+  private fillRowOwner(step: AbstractControl, def: Action, variable: string) {
+    const row = this.enclosingRow(step);
+    const game = this.signalr.createGameForm?.value;
+    const variableDef = (game?.variables ?? []).find((v: any) => String(v?.id) === variable);
+    if (!row || !variableDef) return;
+    const team = variableDef.scope === 2;
+    if (variableDef.scope !== 1 && !team) return;
+    const wanted = def.parameters.find(p => p.key === (team ? 'teams' : 'players'));
+    const params = step.get('parameters') as FormArray;
+    if (!wanted || params.controls.some(c => c.value?.id === wanted.id)) return;
+    const table = (game?.tables ?? []).find((t: any) => String(t?.name ?? '').trim().toLowerCase() === String(row.get('each')?.value).trim().toLowerCase());
+    const column = (table?.columns ?? []).find((c: any) => columnKind(c?.type) === (team ? 'team' : 'player'));
+    if (!column) return;
+    params.push(this.fb.group({id: [wanted.id, Validators.required], value: [`${rowNameOfPart(row)}.${column.name}`, Validators.required]}));
+    this.stepViews?.find(v => v.actionForm() === step)?.updateParameters();
+    step.markAsDirty();
   }
 
   /** Adds an item of the kind at `at` (the end when not given). */

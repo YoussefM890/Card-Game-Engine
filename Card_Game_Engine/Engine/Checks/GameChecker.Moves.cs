@@ -63,7 +63,7 @@ public static partial class GameChecker
             if (takes.Count > 0 && drops.Count == 0)
             {
                 var by = takes.Select(t => t.By).FirstOrDefault(b => b >= 0);
-                checks.Add(new(CheckSeverityEnum.Warning,
+                checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                     $"{name} can pick up cards from {Where(takes.Select(t => t.Cell).ToList())}" +
                     (by is { } line ? $" ({Line(line)})" : "") +
                     " but can't put them anywhere: the card always goes back. In Move Permissions, add a line that " +
@@ -83,7 +83,7 @@ public static partial class GameChecker
 
         // Some players move cards and these never can: most likely a line left out for them
         if (anyoneMoves && nothing.Count > 0)
-            checks.Add(new(CheckSeverityEnum.Warning,
+            checks.Add(GameCheck.Guess(CheckSeverityEnum.Warning,
                 $"{string.Join(", ", nothing.Select(p => string.IsNullOrWhiteSpace(p.Role) ? $"Player {p.Id}" : p.Role.Trim()))} " +
                 $"can't move any card by hand: no move permission line allows {(nothing.Count == 1 ? "them" : "these players")} " +
                 "anything, while other players move cards. Add their lines (or one for every player), unless they " +
