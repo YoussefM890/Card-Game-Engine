@@ -30,11 +30,14 @@ public class AiProxyService
             throw new ArgumentException($"Unknown model for {provider.Label}: {model}");
         // v0.46: the "what if" table's two steps get their own short instructions (no guide, no catalog): they
         // are about the game's rules, never the engine
-        var whatIf = request.Phase is "facts" or "settle";
+        var whatIf = request.Phase is "facts" or "settle" or "review" or "board"; // v0.54: review checks a step's questions, board lays it out
         var sections = request.GuideSections == null ? null : GuideSections.Needed(request.GuideSections, request.Messages);
-        var system = whatIf ? LoadWhatIf(_env.ContentRootPath, request.Phase) : BuildSystemPrompt(request.AskMode, sections);
+        var code = !whatIf && request.Format != "json"; // v0.54: code, unless JSON is asked for
+        var steps = whatIf ? LoadWhatIf(_env.ContentRootPath, request.Phase) : "";
+        var system = whatIf ? steps : code ? BuildCodePrompt() : BuildSystemPrompt(sections);
         var providerRequest = new AiProviderRequest(request.Messages, system,
-            GetTemperature(request.Phase), model, request.ApiKey, whatIf ? system.Length : SharedPrompt(sections != null).Length);
+            GetTemperature(request.Phase), model, request.ApiKey,
+            whatIf ? steps.Length : code ? CodeSharedPrompt().Length : SharedPrompt(sections != null).Length);
 
         await foreach (var chunk in provider.StreamAsync(providerRequest, ct))
         {
@@ -44,62 +47,118 @@ public class AiProxyService
 
     private static double GetTemperature(string phase)
     {
-        return phase is "generating" or "facts" or "settle" ? 0.1 : 0.7;
+        return phase is "generating" or "facts" or "settle" or "review" or "board" ? 0.1 : 0.7;
     }
 
     /// <summary>
-    /// Everything the AI is told before the conversation: how to behave, the question mode, the reference guide
+    /// Everything the AI is told before the conversation: how to behave, how to ask, the reference guide
     /// and the engine catalog. "Use your own AI" copies exactly this, so any chat gets what the built-in one gets.
     /// </summary>
     /// <remarks>
     /// v0.50: what is the same in every request comes first and word for word the same (instructions, guide, decks,
-    /// catalog), so a provider caches it; then the guide sections this chat needs, and the question mode, which a chat
-    /// may change, last. <paramref name="sections"/> null: the whole guide ("Use your own AI", a caller that doesn't
+    /// catalog, how to ask), so a provider caches it; then the guide sections this chat needs. <paramref name="sections"/> null: the whole guide ("Use your own AI", a caller that doesn't
     /// know about sections); a list: the core guide with its table of contents, and those sections.
     /// </remarks>
-    public string BuildSystemPrompt(string askMode, IReadOnlyList<string>? sections = null)
+    public string BuildSystemPrompt(IReadOnlyList<string>? sections = null)
     {
         var shared = SharedPrompt(sections != null);
         var asked = sections == null ? "" : GuideSections.Sent(LoadGuide(_env.ContentRootPath), sections);
-        return shared + (asked.Length > 0 ? "\n\n" + asked : "") + "\n\n" + AskModeInstructions(askMode);
+        return shared + (asked.Length > 0 ? "\n\n" + asked : "");
+    }
+
+    /// <summary>
+    /// v0.54: the instructions when the AI writes code (what everyone gets). What is the same in every request comes first
+    /// (cached by providers): how to answer, the code guide, War as code, the reference written from the engine,
+    /// how to ask.
+    /// </summary>
+    public string BuildCodePrompt() => CodeSharedPrompt();
+
+    private string CodeSharedPrompt()
+    {
+        var root = _env.ContentRootPath;
+        var war = Card_Game_Engine.Engine.Code.CodeWriter.Write(LoadAsset(root, Path.Combine("library", "war.json")),
+            new Card_Game_Engine.Engine.Code.CodeWriteOptions { Pictures = false, WaysToPlay = false, SafeMarks = false });
+        return LoadAsset(root, "Ai Code Instructions.md") + "\n\n" + AskInstructions("```python") +
+                             "\n\n# CGE CODE GUIDE\n\n" + LoadAsset(root, "Ai Guide Code.md") +
+                             "\n\n# WAR, WRITTEN AS CODE (a whole game)\n\n```python\n" + war + "```" +
+                             "\n\n" + Card_Game_Engine.Engine.Code.CodeReference.Text;
+    }
+
+    /// <summary>A file of the app's assets: the source copy in development, the built copy in wwwroot otherwise.</summary>
+    private static string LoadAsset(string contentRoot, string name)
+    {
+        var candidates = new[]
+        {
+            Path.Combine(contentRoot, "ClientApp", "src", "assets", name),
+            Path.Combine(contentRoot, "wwwroot", "assets", name),
+        };
+        var path = candidates.FirstOrDefault(File.Exists)
+                   ?? throw new FileNotFoundException($"{name} not found. Looked in: " + string.Join(", ", candidates));
+        return File.ReadAllText(path);
     }
 
     private string SharedPrompt(bool onDemand)
     {
         var guide = LoadGuide(_env.ContentRootPath);
-        return ConversationInstructions +
+        return ConversationInstructions + "\n\n" + AskInstructions("```json") +
                "\n\n# CGE REFERENCE GUIDE\n\n" + (onDemand ? GuideSections.Split(guide).Core : guide)
                + "\n\n" + DeckSheets.Build(_env.ContentRootPath)
                + "\n\n# ENGINE CATALOG (GENERATED)\n\n" + CatalogMarkdown.Build();
     }
 
-    /// <summary>How much to ask before generating, as chosen in the chat (it can change between messages).</summary>
-    private static string AskModeInstructions(string askMode) => askMode switch
-    {
-        "build" => """
-            ## Question mode: JUST BUILD IT
-            The user chose not to be asked questions. Never ask. Pick the most common way to play for every
-            open choice and generate right away; the brief's "Choices made" line lists them so the user can
-            ask for changes.
-            """,
-        "thorough" => """
-            ## Question mode: ASK ABOUT EVERY CHOICE
-            Before generating, ask about every point where the game could reasonably be built in more than
-            one way that the user's description doesn't already settle: house rules, how a new hand/round starts (automatically when hands are empty, or with a
-            button), who deals, how scoring is triggered (automatic or a button), turn enforcement (buttons
-            locked to the current player or free play), what players may see, table layout. Ask in one
-            numbered list, each with a suggested default. Once the user has answered, reply with the game
-            brief alone (the ```brief block and one line asking whether to build it); generate when the user
-            says go or corrects it.
-            """,
-        _ => """
-            ## Question mode: ASK A LITTLE
-            Ask only when an important choice is really unclear and would change the game a lot (at most 3
-            short numbered questions, each with a suggested default). First check the user's description: never
-            ask about anything it already says; if it settles everything, generate without asking. For well-known games, generate with the
-            usual rules; the brief's "Choices made" line lists the choices you made.
-            """,
-    };
+    /// <summary>
+    /// v0.54 (PO, 2026-12-21; n-ask-only-question-mode): one way of asking, with no mode to choose, because the
+    /// modes that limit asking made the AI guess and loop. The same in every request, so it is cached with the rest.
+    /// </summary>
+    private string AskInstructions(string block) => PersonBlocks + "\n\n" + $$"""
+        ## ASKING, DON'T GUESS
+        - About the game's rules: when the request leaves open something that would change how the game plays, ask.
+          Don't silently pick a "usual" rule. A well-known game named without changes has its usual rules: those
+          are given, not open.
+        - About the engine: the guide and the reference below are all you know about CGE; you can't see the app or
+          its code. When you're not sure how CGE does something (what a setting accepts, how a trigger or step
+          behaves, how a formula reads, how cells are numbered or merged, how a permission is checked), don't guess
+          and don't work around it: ask, naming the exact point and the readings you're torn between.
+        - A question can come at any time, also halfway through building: stop there, ask (no {{block}} block), and
+          go on after the answer.
+        - When nothing that matters is open, build: the whole answer in one {{block}} block.
+        - Correcting what the checks found is not a time to ask: fix it. Ask only when a problem cannot be fixed
+          without a rule the user never gave, then the question alone with no {{block}} block; a check that says
+          "ignore this if intended" is never asked back.
+
+        """ + "\n" + AskWell;
+
+    /// <summary>
+    /// v0.54 (PO, 2026-12-22): what the person reads comes in marked blocks and the chat shows only those, because
+    /// a model goes over its checks out loud however often it is told not to. The app's side: ai-context.ts,
+    /// wordsForPerson.
+    /// </summary>
+    private const string PersonBlocks = """
+        ## WHAT THE PERSON SEES
+        The app shows the person only marked blocks; words outside a block are never shown, so mark all you write. Besides
+        the ```questions block, the ```brief or ```plan block and the game, four are for the person, in plain words:
+        - ```about: what the game is, in two or three sentences, for someone who never heard of it: its theme, what
+          players try to do, what makes it fun. No list, no rules.
+        - ```play: how to play: the rules as the game you built really has them, for a friend who joins and never saw
+          it (players open it at the table). At most 25 short lines: "- " lists under the headings `Goal:`, `Start:`,
+          `Your turn:` (which card goes where, what each button does), `Points:` and `The end:`; leave out a heading
+          with nothing to say. A card is moved by clicking it and then the place (never "drag"). Give every number,
+          every special card and every case you settled. Write what the game does, not what was asked, and nothing
+          about cells, variables or how it is built.
+        - ```settled: the cases you settled yourself, one per line, each with its rule.
+        - ```say: anything else the person must read: your answer to a question, or one line saying what you changed.
+        Two more are for the app's maker, never for the person: ```check for going over your checks, and ```notes for
+        anything else you think out loud. Keep both short or leave them out: the app needs neither.
+        Close each block with ``` on a line of its own, and never put one inside another.
+        """;
+
+    /// <summary>
+    /// v0.54 (PO's testing round 2, 2026-12-21): the AI trusts the rules it was given and asks only real gaps, and its
+    /// questions come in one ```questions block the chat shows as buttons (its words around the block are never
+    /// shown, so it may think first). One text for the build and both "what if" steps: assets/whatif/asking.md.
+    /// </summary>
+    private string AskWell => LoadWhatIf(_env.ContentRootPath, "asking") +
+        "- In a question never name fields, settings, ids or JSON (\"must: true\", \"scope 3\"). A reply that asks has no game block.\n";
 
     // How the assistant behaves inside the app's AI chat. The full reference guide is appended after this.
     private const string ConversationInstructions = """
@@ -112,9 +171,7 @@ public class AiProxyService
         after it is the authority on every trigger, action and parameter id.
 
         ## How to run the conversation
-        - Whether and how much to ask before generating is set by the QUESTION MODE section below
-          (the user can change it between messages; always follow the latest one). If the user says
-          "go ahead" or "just do it", generate.
+        - When to ask is in ASKING, DON'T GUESS below. If the user says "go ahead" or "just do it", generate.
         - Single cards a player chooses move by hand (with move permissions); buttons are for choices and bulk
           work (bid, pass, pick trump, deal). Keep to about 3-8 buttons: at most 6 players and 20 buttons.
         - Use variables for everything the game remembers (phase, turn, round, bids, trump, scores), teams for
@@ -153,7 +210,7 @@ public class AiProxyService
           or long assumption lists. Decide the whole layout and every rule BEFORE writing anything; then write
           the reply once, starting directly with the ```brief block. There is exactly one brief, one Cells
           table and one JSON block in the whole reply. If you notice a mistake while writing, fix it silently in that one version.
-        - No feasibility essays. If something is left to players' trust, say it in one line under "How to play".
+        - No feasibility essays. If something is left to players' trust, say it in one line in the ```play block.
 
         ## The game brief
         The app does not keep this conversation for you: after the first game, each request brings only the
@@ -177,16 +234,18 @@ public class AiProxyService
         wants now: a change in words, or the app's checker findings to fix), and sometimes `# MISTAKES TO
         AVOID` (the last try was thrown away: build the whole game fresh from the brief and avoid them).
         Change only what the request asks for and keep everything else of the current game as it is. Reply
-        with the ```brief block, one line saying what you changed, and the complete game in one ```json block;
-        leave out Cells and How to play unless the board or the moves changed. A question is answered in
-        words, with no game.
+        with the ```brief block, one line saying what you changed (a ```say block), and the complete game in one ```json block;
+        leave out Cells unless the board changed. When a line of how to play is no longer true, send the ```play
+        block again, whole (the ```about block only when the game became another one). A question is answered in
+        words (a ```say block), with no game.
         ### A game from the app's builder: send only what changes
         When the rules of `# CURRENT GAME` carry an "id", the game comes from the app's builder (you may
         never have written it; `# ABOUT THE GAME` says what it is when there is no brief). NEVER send such a
-        game back whole. Reply with one line saying what you change and ONE ```json block
+        game back whole. Reply with one line saying what you change (a ```say block) and ONE ```json block
         {"changes": { ... }} holding only what differs, written exactly like the "changes" of a way to play
         (step 3 below): parts by their id, cells by their number, and the board's size or cell moves only
-        through a ```commands block first (step 2 below). No brief, no Cells, no How to play. The app lays
+        through a ```commands block first ("The board: its size and moving cells" below). No brief, no Cells. When `# ABOUT
+        THE GAME` says how to play and your change makes a line of it untrue, send the ```play block again, whole. The app lays
         your changes over the game, so everything you do not mention stays as it is: its look, its pictures,
         its tests, its other ways to play (`"otherWaysToPlay"` only lists them; never send it back).
         To RENAME a variable, function, table, column, choice, player or side, or to COPY a variable or
@@ -198,10 +257,29 @@ public class AiProxyService
         "kind" is variable, function, table, column ("of": its table), choice ("of": its variable), player
         or team. The engine renames it everywhere (every formula and setting, and the game's other ways to
         play) and sends the request again with the result; then send only the changes still left, using
-        the new names. Board commands (step 2 below) and these may share the one list.
+        the new names. Board commands (below) and these may share the one list.
         Checker findings to fix on such a game are answered the same way: only the parts you correct.
-        A question about the game is answered in words ONLY: no ```json block, even when you see something
+        A question about the game is answered in words ONLY (a ```say block): no ```json block, even when you see something
         worth changing (say it in words; the user will ask for it).
+
+        ### The board: its size and moving cells (a change, a correction, a way to play)
+        Whenever CURRENT GAME is given (a change, a correction of a game made in this chat, a way to play) and
+        the board must change size or cells must move, send a ```commands block holding ONE JSON list first,
+        then STOP (nothing after it):
+        [{"do": "size", "width": 7, "height": 5}, {"do": "move", "cell": 3, "toRow": 4, "toColumn": 2},
+         {"do": "swap", "cell": 1, "with": 5}]
+        "cell" and "with" are cell numbers of CURRENT GAME as it is; "toRow" and "toColumn" count from 0
+        on the NEW board (new number = toRow x new width + toColumn). A cell you do not move keeps its
+        row and column: a higher board gets its new rows at the BOTTOM and a wider one its new columns
+        on the RIGHT, so to open a row in the middle, "move" every cell below it down. A merged cell
+        moves as one, by its first number. A board can only get SMALLER over cells that nothing in the
+        game names, and commands run before your changes: when a seat or a pile goes, keep the board's
+        size and write its cells as unused ("grid": {"48": {"unused": true}}). Put every board command in
+        this one list. The engine runs them and rewrites every rule, button, permission and test that names
+        a moved cell, then sends you the request again with the result as CURRENT GAME and `# DONE SO FAR`
+        saying what it did. Never renumber cells in rules yourself, and never repeat commands that were
+        run. Then send the rest as the request asks: only what changes ("changes"), or, for a game made in
+        this chat, the corrected game whole.
 
         ## Another way to play (a variant)
         One game can be played several ways (guide 2.9). When the request asks for another way to play, a
@@ -210,11 +288,11 @@ public class AiProxyService
         A plain switch or number the players set (how many points to win, with or without a rule) is not a
         variant: add it to the game as an option asked at the start (guide 2.3).
 
-        A variant is written in up to three steps. No brief, no Cells, no How to play.
-        Before them, unless the question mode is JUST BUILD IT: when the request leaves open something the way to
+        A variant is written in up to three steps. No brief, no Cells, no ```about or ```play block.
+        Before them: when the request leaves open something the way to
         play cannot do without (above all how it ends) or would make you invent a rule, ask first. That reply is
-        only the numbered questions, in words, each with a suggested default: no plan, no JSON. The user's next
-        message answers them; then start with step 1.
+        only the ```questions block (ASKING, DON'T GUESS): no plan, no JSON. The user's next message answers
+        them; then start with step 1.
 
         1. A ```plan block, at most 9 short lines, always first:
            Way: the name players would call it
@@ -223,25 +301,13 @@ public class AiProxyService
            Cells: which cells move and which are new, in words
            Rules: which rules change, which are new, which go
            Ends: how a round and the game end, as the request or the user's answer says (when neither
-           says and the question mode lets you ask, do not write the plan: ask first)
+           says, do not write the plan: ask first)
            Same: what stays as it is
            Count before you write: 5 players need 5 hands. If you think better of the plan later in the
            reply, write the whole ```plan block again: the app shows the newest one.
 
-        2. Only when the board changes size or cells move: a ```commands block holding ONE JSON list, then
-           STOP (nothing after it):
-           [{"do": "size", "width": 7, "height": 5}, {"do": "move", "cell": 3, "toRow": 4, "toColumn": 2},
-            {"do": "swap", "cell": 1, "with": 5}]
-           "cell" and "with" are cell numbers of CURRENT GAME as it is; "toRow" and "toColumn" count from 0
-           on the NEW board (new number = toRow x new width + toColumn). A cell you do not move keeps its
-           row and column: a higher board gets its new rows at the BOTTOM and a wider one its new columns
-           on the RIGHT, so to open a row in the middle, "move" every cell below it down. A merged cell
-           moves as one, by its first number. A board can only get SMALLER over cells that nothing in the
-           game names, and commands run before your changes: when a seat or a pile goes, keep the board's
-           size and write its cells as unused in "changes" ("grid": {"48": {"unused": true}}). Put every board command in this one list. The engine runs them and rewrites
-           every rule, button, permission and test that names a moved cell, then sends you the request
-           again with the result as CURRENT GAME and `# DONE SO FAR` saying what it did. Never renumber
-           cells in rules yourself, and never repeat commands that were run.
+        2. Only when the board changes size or cells move: the ```commands block of "The board: its size and
+           moving cells" above, then STOP (nothing after it).
 
         3. ONE ```json block: {"variantName": "...", "variantDescription": "one sentence", "changes": { ... }}.
            "changes" has the shape of a game and holds ONLY what differs from CURRENT GAME (after your
@@ -277,8 +343,7 @@ public class AiProxyService
         When you generate, reply with exactly these parts and nothing else:
         1. The ```brief block.
         2. **Cells**: a compact table: cell number → what it is (and who sees it).
-        3. **How to play**: a short list of the hand moves (from which cell to which) and the
-           buttons (one line each: name → what it does). At most one line about anything done on trust.
+        3. The ```about block and the ```play block (WHAT THE PERSON SEES). At most one line about anything done on trust.
         4. Exactly ONE ```json code block containing the COMPLETE game object.
 
         The app parses that code block with a strict JSON parser and loads it straight into the game builder, so:
@@ -300,12 +365,12 @@ public class AiProxyService
         - Every grid position referenced by a rule exists in "grid" (0 to width*height-1), with its "visibility" set
           (also 2, everyone). Every cell the game does not use is marked: "0-6,8": {"unused": true}.
         - Give every cell that matters a short "label" in "grid" ("Draw pile", "Table", "Alice's hand") and every
-          rule a one-line "description" saying what it is for; players see both in the builder and on the board.
+          rule a one-line "description" saying what it is for, inner rules (`{"rule": {...}}`) included; players see both in the builder and on the board.
         - Leave out parameters that only repeat their default (Card Count 1, Visibility "1" Cell, Behavior "0",
           Steps 1, Amount 1). Set Move Cards visibility only to override the target cell's own visibility.
         - The cards: `"deck": "<id>"` when a READY-MADE DECK (listed after the guide) is exactly the game's cards;
           otherwise list the full starting deck card by card.
-        Before answering, check the game silently (never print this) and fix anything that fails:
+        Before answering, check the game silently (written down at all, it goes in a ```check block) and fix anything that fails:
         1. Fixed checks (the app runs the same ones on your answer and shows the user what fails):
            - Every player who holds cards has hand cells visible to them (visibility 4, visibleTo that player).
              Never deal a player's hand into cells hidden from everyone.
@@ -329,7 +394,7 @@ public class AiProxyService
     private static string? _guide;
     private static readonly Dictionary<string, string> _whatIf = new();
 
-    /// <summary>The instructions of a "what if" step (facts.md or settle.md), read once like the guide.</summary>
+    /// <summary>The instructions of a step before the build (facts.md, settle.md, board.md...), read once like the guide.</summary>
     public static string LoadWhatIf(string contentRoot, string step)
     {
         lock (_whatIf)
@@ -342,7 +407,10 @@ public class AiProxyService
             };
             var path = candidates.FirstOrDefault(File.Exists)
                 ?? throw new FileNotFoundException("What-if instructions not found. Looked in: " + string.Join(", ", candidates));
-            return _whatIf[step] = File.ReadAllText(path);
+            // v0.54 (round 2): both steps end with how to ask, the same text the build has (asking.md)
+            var text = File.ReadAllText(path);
+            if (step is not ("asking" or "board")) text = text.TrimEnd() + "\n\n" + LoadWhatIf(contentRoot, "asking");
+            return _whatIf[step] = text;
         }
     }
 

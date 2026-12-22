@@ -171,6 +171,11 @@
       font-weight: 600;
     }
   }
+
+  .row-name {
+    flex-shrink: 0;
+    color: var(--gray-600);
+  }
 }
 
 .path {

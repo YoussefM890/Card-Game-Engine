@@ -1,0 +1,165 @@
+:host { display: block; min-width: 0; }
+
+// v0.54, the board step: a small picture of the board, in the Board page's colours
+.board-card {
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) 10px;
+  background: var(--bg-secondary);
+  container-type: inline-size;
+  color: var(--text-primary);
+  font-size: 0.92em;
+  line-height: 1.4;
+}
+
+// the board the game is built on stands out; one that was not taken steps back
+.chosen { border-color: var(--accent); }
+.earlier { border-left-color: var(--border-color); }
+.earlier .board { opacity: 0.55; }
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--accent); }
+  .hint { margin-left: auto; font-weight: 400; font-size: 0.9em; color: var(--text-secondary); }
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 52px));
+  grid-template-rows: repeat(var(--rows), 46px);
+  gap: 4px;
+  justify-content: center;
+  margin: 0 0 var(--space-2);
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 1px;
+  overflow: hidden;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+
+  // the cards, as the table lays them, faint under the name
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  rect { fill: currentColor; fill-opacity: 0.08; stroke: currentColor; stroke-opacity: 0.4; stroke-width: 1; }
+
+  .name {
+    position: relative;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+  &.tall .name { display: block; writing-mode: vertical-rl; white-space: nowrap; }
+
+  small { position: absolute; right: 3px; bottom: 1px; font-size: 8px; font-weight: 500; }
+  .dot { position: absolute; top: 3px; left: 3px; width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; }
+  // as the Board page marks where the cards start
+  &.starts { outline: 2px dashed var(--accent); outline-offset: 1px; }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--space-2);
+}
+
+.chips-label { color: var(--text-secondary); font-size: 0.9em; }
+
+.chip {
+  padding: 3px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9em;
+  cursor: pointer;
+
+  &.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+  &.seat::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 5px;
+    border: 1px solid var(--text-secondary);
+    border-radius: 50%;
+    background: var(--seat);
+  }
+  &:disabled { cursor: default; }
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.note { margin: var(--space-2) 0; color: var(--text-secondary); font-size: 0.95em; }
+
+// what the colours and the dashes mean, for who never opened the Board page
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  margin: 0 0 var(--space-2);
+  color: var(--text-secondary);
+  font-size: 0.85em;
+
+  span { white-space: nowrap; }
+  i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; vertical-align: -1px; }
+  .all { background: var(--c-green, #a2d752); }
+  .none { background: var(--c-red, #ff9696); }
+  .start { border: 1px dashed var(--accent); }
+}
+
+.missing {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0;
+
+  span { flex: 1 1 0; min-width: 9em; }
+  mat-icon { font-size: 17px; width: 17px; height: 17px; color: var(--warning, #e0a030); }
+}
+
+.link {
+  border: 0;
+  padding: 4px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+// a board of six or seven columns on a phone: the squares are narrower than a short word
+@container (max-width: 290px) {
+  .cell { font-size: 9.5px; }
+  .board { gap: 3px; }
+}
+
+// a phone on its side has little height: flat rows, so more of the board is seen at once
+@media (max-height: 500px) {
+  .board { grid-template-rows: repeat(var(--rows), 24px); grid-template-columns: repeat(var(--columns), minmax(0, 72px)); gap: 3px; }
+  .cell { font-size: 9.5px; padding: 0 1px; }
+  .cell .name { -webkit-line-clamp: 2; }
+}

@@ -47,6 +47,13 @@
   text-underline-offset: 3px;
 }
 
+// v0.54: an or where and and or meet without brackets (a warning, not an error): a wavy line, width unchanged
+.fx-mixed {
+  text-decoration: underline wavy var(--warning, #f0b429);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
 // In a sentence the names are bold too (in a field they can't be: see the directive); values aren't names.
 .fx-name {
   font-weight: 800;

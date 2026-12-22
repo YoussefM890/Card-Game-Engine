@@ -42,7 +42,7 @@ export class AiWayService {
     if (!work) return;
     for (;;) {
       if (reply.streaming || reply.handoff !== undefined) return;
-      if (reply.error || !reply.content) {
+      if (reply.error || reply.cut || !reply.content) { // (a reply cut short is not whole: nothing is made of it)
         // A correction that never arrived (the AI failed, the connection broke): what it wrote before stays
         if (work.fixes > 0 && work.result && work.answer) {
           reply.content = work.answer;

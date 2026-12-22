@@ -1,0 +1,102 @@
+using System.Reflection;
+using System.Text;
+using System.Text.Json.Serialization;
+using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.Global.Classes;
+using Card_Game_Engine.Models.Global.Enums;
+
+namespace Card_Game_Engine.Engine.Code;
+
+/// <summary>
+/// v0.54: the code form's reference, written from the engine itself (the catalog's steps and triggers with their
+/// settings, the classes' properties, the formula words), so a new action, setting or property is in it the day it
+/// is added. Part of what the AI is told when it writes code (GET api/code/reference shows it).
+/// </summary>
+public static class CodeReference
+{
+    private static string? _text;
+
+    public static string Text => _text ??= Write();
+
+    private static string Write()
+    {
+        var text = new StringBuilder();
+        text.AppendLine("# CODE REFERENCE (written from the engine: every step, trigger and setting there is)");
+        text.AppendLine();
+        text.AppendLine("A setting's code name is shown as `name=`. The ones in `step(a, b)` are usually written without their name, in that order; " +
+                        "the ones after \"Then:\" may follow them without their name too, in their order, or go anywhere by name. \"Named only\": always with the name.");
+        text.AppendLine("A setting left out has its default (shown as `= value`). Choices of a setting are words, written bare: `style=big_in_the_middle`.");
+
+        text.AppendLine();
+        text.AppendLine("## Steps (the lines of a rule)");
+        foreach (var action in EngineRegistry.Catalog.Actions) Element(text, action);
+
+        text.AppendLine();
+        text.AppendLine("## Triggers (in @when(...): a trigger by its name, a button, or a condition)");
+        foreach (var trigger in EngineRegistry.Catalog.Triggers.Where(t => t.Id != (int)TriggerEnum.Condition)) Element(text, trigger);
+
+        text.AppendLine();
+        text.AppendLine("## Things made at the top (X = Kind(...)), with their settings by name");
+        Thing(text, "Player(\"role\", ...)", typeof(Models.Global.Classes.Player), new[] { "sits= bottom | top | left | right", "team=Side" },
+            "id", "role", "teamId", "perspective");
+        Thing(text, "Team(\"name\", ...)", typeof(Models.Global.Classes.Team), Array.Empty<string>(), "id", "name");
+        Thing(text, "Cell(row=, column=, ...)", typeof(Models.CreateGame.Classes.GridItem),
+            new[] { "wide=", "tall=", "sees= everyone | nobody | [Player_1, Side_1]" }, "id", "visibility", "visibleTo", "visibleToTeams", "mergeTo", "name");
+        Thing(text, "PlayerAction(\"what it does\", ...)", typeof(Models.CreateGame.Classes.ManualTrigger), new[] { "shown_to=[Player_1, ...]" },
+            "id", "description", "visibleTo");
+        Thing(text, "Table(columns={...}, rows=[...], ...)", typeof(Tables.GameTable), Array.Empty<string>(), "id", "columns", "rows");
+        text.AppendLine($"- Variables: game.X / player.X / team.X / card.X = {string.Join(", ", CodeWriter.TypeNames.Values.Select(v => v == "Choice" ? "Choice(\"a\", \"b\", start=\"a\")" : v + "(start)"))}; " +
+                        "settings: " + string.Join(", ", Properties(typeof(VariableDefinition), "id", "name", "type", "scope", "initialValue", "options", "visibility", "exceptions")
+                            .Append("seen_by").Append("exceptions")) + ".");
+        text.AppendLine("- Checks Simulate runs: " + string.Join(", ", Enum.GetValues<Simulation.GameTestKindEnum>().Select(k => $"{CodeNames.Of(k)}(\"what\", formula)")) + ".");
+
+        text.AppendLine();
+        text.AppendLine("## Formula words (the functions every game has)");
+        text.AppendLine(string.Join(", ", Expression.BuiltInFunctions.OrderBy(f => f, StringComparer.Ordinal)));
+        return text.ToString();
+    }
+
+    private static void Element(StringBuilder text, ElementDefinition element)
+    {
+        var order = CodeNames.InOrder(element);
+        var unnamed = order.Take(CodeNames.Unnamed(element)).ToList();
+        text.Append($"- `{CodeNames.Of(element)}({string.Join(", ", unnamed.Select(CodeNames.Of))})` {element.Display}");
+        if (!string.IsNullOrWhiteSpace(element.Description)) text.Append($": {OneLine(element.Description!).TrimEnd('.')}");
+        // only a step with required settings may give more without their names (two texts could be either way round)
+        if (element.Required.All(g => g.Length == 0)) order = unnamed;
+        var others = order.Skip(unnamed.Count).ToList();
+        if (others.Count > 0) text.Append(". Then: " + string.Join("; ", others.Select(Setting)));
+        var named = element.Parameters.Where(p => !order.Contains(p)).ToList();
+        if (named.Count > 0) text.Append(". Named only: " + string.Join("; ", named.Select(Setting)));
+        text.AppendLine();
+    }
+
+    private static string Setting(ParameterDefinition parameter)
+    {
+        var line = CodeNames.Of(parameter) + "=";
+        if (parameter.Options.Count > 0) line += " " + string.Join(" | ", parameter.Options.Select(CodeNames.Of));
+        if (parameter.CodeWords.Count > 0) line += " a number | " + string.Join(" | ", parameter.CodeWords.Values);
+        if (parameter.Default != null)
+        {
+            var option = parameter.Options.FirstOrDefault(o => o.Value.ToString() == parameter.Default);
+            line += $" = {(option != null ? CodeNames.Of(option) : parameter.Default)}";
+        }
+
+        return line;
+    }
+
+    private static void Thing(StringBuilder text, string head, Type type, string[] own, params string[] left) =>
+        text.AppendLine($"- {head}: {string.Join(", ", own.Concat(Properties(type, left)))}");
+
+    private static IEnumerable<string> Properties(Type type, params string[] left) =>
+        type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.CanWrite && p.GetCustomAttribute<JsonIgnoreAttribute>() is not { Condition: JsonIgnoreCondition.Always })
+            .Select(p => JsonNamingPolicyName(p.Name))
+            .Where(n => !left.Contains(n, StringComparer.OrdinalIgnoreCase) && n != "madeForYou") // the builder's own mark
+            .Select(n => CodeNames.Safe(CodeNames.Snake(n)) + "=");
+
+    private static string JsonNamingPolicyName(string name) => char.ToLowerInvariant(name[0]) + name[1..];
+
+    private static string OneLine(string text) => string.Join(" ", text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim()));
+}

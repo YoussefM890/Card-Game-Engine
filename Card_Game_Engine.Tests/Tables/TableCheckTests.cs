@@ -65,7 +65,8 @@ public class TableCheckTests
         var checks = Check(Game(
             columns: """{"name": "Held", "type": "number", "formula": "cards(row.Hand)"}, {"name": "Trump", "type": "choice", "of": "Lead"}""",
             south: "\"Trump\": \"Hearts\"",
-            rules: Rule("me.Held > 0 and cards(tables.Seats.Spot) = 3 and me.Spot.top.Rank = 5 and tables.Seats.at(1).Player.Score = 0")));
+            // (v0.54: a player by name: in a rule a condition starts nobody acts, so "me" there is a checker error)
+            rules: Rule("South.Held > 0 and cards(tables.Seats.Spot) = 3 and South.Spot.top.Rank = 5 and tables.Seats.at(1).Player.Score = 0")));
         Assert.DoesNotContain(checks, c => c.Severity == CheckSeverityEnum.Error);
         // The cells a table names are cells the game uses
         Assert.DoesNotContain(checks, c => c.Message.Contains("plain cell") && c.Message.Contains(" 4,"));

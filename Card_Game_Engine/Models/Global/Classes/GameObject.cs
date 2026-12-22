@@ -96,6 +96,9 @@ public class GameObject
     /// <summary>The variant the room plays ("" = the game itself).</summary>
     public string VariantId { get; set; } = "";
 
+    /// <summary>v0.54: the game says how it is played (the client asks for the words when someone opens them).</summary>
+    public bool HasHowToPlay { get; set; }
+
     /// <summary>What the choice between variants is called ("Players").</summary>
     public string? VariantsLabel { get; set; }
 

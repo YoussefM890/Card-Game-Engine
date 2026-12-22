@@ -12,7 +12,7 @@ public class RowsFiringTogetherTests
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
-    private static List<GameCheck> Said(string trigger, string? called = null) =>
+    private static List<GameCheck> Said(string trigger, string? called = null, string buttons = "") =>
         GameChecker.Check(JsonSerializer.Deserialize<global::CreateGame>($$"""
             {
               "width": 4, "height": 1,
@@ -21,6 +21,7 @@ public class RowsFiringTogetherTests
               "tables": [{"id": 1, "name": "Seats", "key": "Player",
                           "columns": [{"name": "Player", "type": "player"}, {"name": "Hand", "type": "cell"}],
                           "rows": [{"id": 1, "Player": "North", "Hand": 0}, {"id": 2, "Player": "South", "Hand": 1}]}],
+              "manualTriggers": [{{buttons}}],
               "rules": [{"each": "Seats", {{(called == null ? "" : $"\"as\": \"{called}\",")}} "triggers": [{{trigger}}],
                          "actions": [{"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 16, "value": "row.Player"}, {"id": 3, "value": "0"}]}],
                          "rules": []}]
@@ -46,6 +47,19 @@ public class RowsFiringTogetherTests
         Assert.Contains("For players to player.Player", said.Message);
         // "row" is no longer the word once the rule calls its row something else
         Assert.Single(Said("""{"id": 8, "parameters": [{"id": 13, "value": "row.Player.Morale < 1"}]}""", "player"));
+    }
+
+    // v0.54: Opus 5.6's Golf: Player 1 pressed Draw and Player 2 got a card too
+    [Fact]
+    public void One_button_for_everybody_runs_every_row_and_is_said()
+    {
+        const string press = """{"id": -1, "parameters": []}""";
+        var said = Assert.Single(Said(press, buttons: """{"id": -1, "name": "Draw", "visibleTo": [1, 2], "availableWhen": "game.Turn = me"}"""));
+        Assert.Contains("\"Draw\" is not made for each row of Seats: one press runs all 2 rows' steps", said.Message);
+        Assert.Equal("/rules/0/triggers/0", said.At);
+        Assert.Empty(Said(press, buttons: """{"id": -1, "name": "Draw", "each": "Seats", "visibleTo": ["row.Player"], "availableWhen": "game.Turn = me"}"""));
+        // "Count": every seat counts, whoever presses
+        Assert.Empty(Said(press, buttons: """{"id": -1, "name": "Count", "visibleTo": [1, 2]}"""));
     }
 
     [Fact]

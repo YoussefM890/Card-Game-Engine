@@ -67,7 +67,7 @@ public sealed class DebugSession
 
         if (next.Rule != null && room.RulePath(next.Rule) is { } path && Matches(path))
         {
-            PauseReason = $"Breakpoint on Rule {path}";
+            PauseReason = $"Breakpoint on {Sentences.RuleName(room, next.Rule)}";
             return true;
         }
 

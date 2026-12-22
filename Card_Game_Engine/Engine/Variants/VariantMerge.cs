@@ -523,13 +523,17 @@ public static class VariantMerge
     /// exactly as it was. Each variant's differences are worked out again against the moved game, so none of them
     /// names an old cell number. What a variant already had to be checked for is handed on in Unsure.
     /// </summary>
-    public static CellMoveResult MoveCells(JsonObject file, IReadOnlyDictionary<int, int> moves, int? width = null, int? height = null)
+    public static CellMoveResult MoveCells(JsonObject file, IReadOnlyDictionary<int, int> moves, int? width = null, int? height = null) =>
+        MoveCells(file, new CellPlan { Moves = moves, Width = width, Height = height });
+
+    /// <summary>The same for any change to the board (v0.54).</summary>
+    public static CellMoveResult MoveCells(JsonObject file, CellPlan plan)
     {
         var game = (JsonObject)file.DeepClone();
         var variants = (game["variants"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new();
         game.Remove("variants");
         EnsureIds(game);
-        var moved = CellMoves.Apply(game, moves, width, height);
+        var moved = CellMoves.Apply(game, plan);
         if (moved.Game == null) return moved;
 
         var unsure = moved.Unsure.ToList();
@@ -547,7 +551,7 @@ public static class VariantMerge
             var cells = new Dictionary<int, int>();
             var ownBoard = Int(target["width"]) != Int(game["width"]) || Int(target["height"]) != Int(game["height"])
                            || before.Places!.Any(p => p.Key != p.Value);
-            var followed = ownBoard ? null : CellMoves.Apply(target, moves, width, height);
+            var followed = ownBoard ? null : CellMoves.Apply(target, plan);
             if (followed?.Game != null)
             {
                 target = followed.Game;

@@ -24,15 +24,17 @@ export function fencedBlocks(message: string): FencedBlock[] {
     const text = line.trim();
     const opener = /^```([A-Za-z][\w-]*)?\s*$/.exec(text);
     if (!open) {
-      if (opener) open = {lang: (opener[1] ?? '').toLowerCase(), lines: []};
+      // (an AI also opens one at the end of a sentence: "Here it is: ```json")
+      const late = opener ?? /```([A-Za-z][\w-]*)$/.exec(text);
+      if (late) open = {lang: (late[1] ?? '').toLowerCase(), lines: []};
       continue;
     }
     if (opener?.[1]) {
       // A new block starts while one is still open: the open one was broken off
       close(false);
       open = {lang: opener[1].toLowerCase(), lines: []};
-    } else if (text === '```') {
-      close(true);
+    } else if (/^```(?:$|\S*\s)/.test(text)) {
+      close(true); // (also with words behind it on the same line)
     } else if (text.endsWith('```')) {
       open.lines.push(line.slice(0, line.lastIndexOf('```')));
       close(true);

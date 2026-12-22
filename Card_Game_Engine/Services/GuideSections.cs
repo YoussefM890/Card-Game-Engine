@@ -62,7 +62,7 @@ public static class GuideSections
 
         var contents = new StringBuilder("\n# Guide sections sent when asked\n\n")
             .AppendLine("These parts of the guide are not above. Before you write a game that needs one you don't have yet (those " +
-                        "you have are under \"Guide sections you asked for\"), reply with only a guide block naming them, one per " +
+                        "you have are at the end of your instructions, under \"# Guide sections you asked for\"), reply with only a guide block naming them, one per " +
                         "line, and nothing else. A game that uses tables (row., tables.), ways to play, functions or cards of its " +
                         "own without its section is sent back, so ask first:")
             .AppendLine().AppendLine("```guide").AppendLine("tables").AppendLine("```").AppendLine()

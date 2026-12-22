@@ -575,6 +575,36 @@ public static partial class Expression
 
     private static readonly object NoNames = new();
 
+    /// <summary>
+    /// v0.54: the formula mixes and and or at one level without brackets ("A and B or C" reads as (A and B) or C).
+    /// False for a formula that doesn't parse (the checker says that apart).
+    /// </summary>
+    public static bool MixesAndOr(string text, IReadOnlyList<string>? knownNames = null) => MixedOrs(text, knownNames).Count > 0;
+
+    /// <summary>v0.54: where the or words of <see cref="MixesAndOr"/> are in the text as written (start, end); empty: none.</summary>
+    public static List<(int Start, int End)> MixedOrs(string text, IReadOnlyList<string>? knownNames = null)
+    {
+        List<int> mixed;
+        try
+        {
+            var quoted = QuoteKnownNames(text, knownNames);
+            var parser = new Parser(Tokenize(quoted), quoted);
+            parser.ParseExpression();
+            mixed = parser.MixedOrs;
+        }
+        catch (ExpressionException)
+        {
+            return new();
+        }
+
+        if (mixed.Count == 0) return new();
+        // The or words as written: outside quotes, not part of a longer name (quoting names adds no or)
+        var blanked = System.Text.RegularExpressions.Regex.Replace(text, "\"[^\"]*\"", m => new string(' ', m.Length));
+        var words = System.Text.RegularExpressions.Regex.Matches(blanked, @"(?<![\p{L}\p{N}_.])or(?![\p{L}\p{N}_])",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase).Select(m => (m.Index, m.Index + m.Length)).ToList();
+        return mixed.Where(i => i < words.Count).Select(i => words[i]).ToList();
+    }
+
     private static Node Parsed(string text, IReadOnlyList<string>? names)
     {
         var cache = ParsedByNames.GetValue(names ?? NoNames, _ => new());
@@ -823,27 +853,64 @@ public static partial class Expression
             if (Peek != null) throw new ExpressionException($"Unexpected \"{Peek.Text}\" in \"{_source}\".");
         }
 
-        public Node ParseExpression() => ParseOr();
+        /// <summary>
+        /// How deep a formula may go (v0.54): brackets inside each other while it is read, parts inside each other in what
+        /// was read (a + a + a is one inside the next). Without a limit one long enough ends the whole server, because a
+        /// full stack can't be caught. The deepest real game has 12 brackets.
+        /// </summary>
+        private const int MostNested = 100, MostParts = 1000;
+
+        private int _nested;
+
+        private Node Nested(Func<Node> read)
+        {
+            if (++_nested > MostNested) throw new ExpressionException($"This formula has more than {MostNested} parts inside each other: write it simpler.");
+            var node = read();
+            _nested--;
+            return node;
+        }
+
+        /// <summary>A part made of parts that were read before it.</summary>
+        private static T Made<T>(T node) where T : Node
+        {
+            node.Height = 1 + node.Parts.Select(p => p.Height).DefaultIfEmpty(0).Max();
+            if (node.Height > MostParts) throw new ExpressionException($"This formula is too long (more than {MostParts} parts in a row): split it over variables or a function.");
+            return node;
+        }
+
+        public Node ParseExpression() => Nested(ParseOr);
+
+        /// <summary>
+        /// v0.54: the or words (counted from 0 in the order written) at a level where and and or meet without
+        /// brackets (A and B or C). Empty: none.
+        /// </summary>
+        public List<int> MixedOrs { get; } = new();
 
         private Node ParseOr()
         {
-            var left = ParseAnd();
+            var left = ParseAnd(out var ands);
+            var ors = new List<int>();
             while (IsWord("or"))
             {
+                ors.Add(_tokens.Take(_pos).Count(t => t.Kind == TokenKind.Word && string.Equals(t.Text, "or", StringComparison.OrdinalIgnoreCase)));
                 _pos++;
-                left = new Logic("or", left, ParseAnd());
+                left = Made(new Logic("or", left, ParseAnd(out var more)));
+                ands |= more;
             }
 
+            if (ors.Count > 0 && ands) MixedOrs.AddRange(ors);
             return left;
         }
 
-        private Node ParseAnd()
+        private Node ParseAnd(out bool joined)
         {
+            joined = false;
             var left = ParseNot();
             while (IsWord("and"))
             {
                 _pos++;
-                left = new Logic("and", left, ParseNot());
+                joined = true;
+                left = Made(new Logic("and", left, ParseNot()));
             }
 
             return left;
@@ -854,7 +921,7 @@ public static partial class Expression
             if (IsWord("not"))
             {
                 _pos++;
-                return new Not(ParseNot());
+                return Made(new Not(Nested(ParseNot)));
             }
 
             return ParseComparison();
@@ -866,7 +933,7 @@ public static partial class Expression
             if (IsOp("=", "<>", "<", ">", "<=", ">="))
             {
                 var op = _tokens[_pos++].Text;
-                return new Comparison(op, left, ParseAdditive());
+                return Made(new Comparison(op, left, ParseAdditive()));
             }
 
             return left;
@@ -878,7 +945,7 @@ public static partial class Expression
             while (IsOp("+", "-"))
             {
                 var op = _tokens[_pos++].Text;
-                left = new Arithmetic(op, left, ParseMultiplicative());
+                left = Made(new Arithmetic(op, left, ParseMultiplicative()));
             }
 
             return left;
@@ -890,7 +957,7 @@ public static partial class Expression
             while (IsOp("*", "/"))
             {
                 var op = _tokens[_pos++].Text;
-                left = new Arithmetic(op, left, ParseUnary());
+                left = Made(new Arithmetic(op, left, ParseUnary()));
             }
 
             return left;
@@ -901,7 +968,7 @@ public static partial class Expression
             if (IsOp("-"))
             {
                 _pos++;
-                return new Arithmetic("-", new Literal(ExprValue.Of(0)), ParseUnary());
+                return Made(new Arithmetic("-", new Literal(ExprValue.Of(0)), Nested(ParseUnary)));
             }
 
             return ParsePostfix(ParsePrimary());
@@ -917,7 +984,7 @@ public static partial class Expression
                 var called = Peek?.Kind == TokenKind.LParen;
                 var args = called ? ParseArguments(name.Text) : new List<Node>();
                 if (called && name.Text.Trim().ToLowerInvariant() is "find" or "where" && ByColumns(args) is { } each) args = new List<Node> { each };
-                node = new Member(node, name.Text.Trim(), args) { Source = name };
+                node = Made(new Member(node, name.Text.Trim(), args) { Source = name });
             }
 
             return node;
@@ -937,11 +1004,11 @@ public static partial class Expression
             foreach (var comparison in args.Cast<Comparison>())
             {
                 var column = ((Literal)comparison.Left).Word!;
-                var test = new Comparison("=", new Member(new LocalRef(item), column.Text.Trim(), new List<Node>()) { Source = column }, comparison.Right);
-                body = body == null ? test : new Logic("and", body, test);
+                var test = Made(new Comparison("=", Made(new Member(new LocalRef(item), column.Text.Trim(), new List<Node>()) { Source = column }), comparison.Right));
+                body = body == null ? test : Made(new Logic("and", body, test));
             }
 
-            return new Lambda(item, body!);
+            return Made(new Lambda(item, body!));
         }
 
         /// <summary>The name after a dot.</summary>
@@ -1048,7 +1115,7 @@ public static partial class Expression
             _locals.Add(item.Text);
             try
             {
-                return new Lambda(item.Text, ParseExpression());
+                return Made(new Lambda(item.Text, ParseExpression()));
             }
             finally
             {
@@ -1064,13 +1131,13 @@ public static partial class Expression
             if (!Call.Known.Contains(known))
             {
                 // One of the game's own functions (v0.47); where they are not known here, it is looked up when worked out
-                if (_functions == null || _functions.Contains(name, StringComparer.OrdinalIgnoreCase)) return new OwnCall(name, args);
+                if (_functions == null || _functions.Contains(name, StringComparer.OrdinalIgnoreCase)) return Made(new OwnCall(name, args));
                 throw new ExpressionException(UnknownFunction(name, _functions));
             }
 
             if (known is "players" or "teams" && args.Count != 0)
                 throw new ExpressionException($"{known}() takes nothing: it is how many {(known == "players" ? "players" : "sides")} play, e.g. 100 / {known}().");
-            return new Call(known, args);
+            return Made(new Call(known, args));
         }
     }
 
@@ -1079,6 +1146,9 @@ public static partial class Expression
     private abstract class Node
     {
         public abstract ExprValue Evaluate(ExpressionContext context);
+
+        /// <summary>How many parts lie inside each other below this one (0: a value by itself).</summary>
+        public int Height { get; set; }
 
         /// <summary>The parts this one is made of, for code that reads a formula without working it out.</summary>
         public virtual IReadOnlyList<Node> Parts => Array.Empty<Node>();
@@ -1136,6 +1206,9 @@ public static partial class Expression
         public override ExprValue Evaluate(ExpressionContext context) =>
             (context.Taking ?? context.Card) is { } card
                 ? ExprValue.OfCard(card)
+                // a pick of a cell: the card on top there (none on an empty cell, as .top says), as a permission has it
+                : context is { InFunction: false, Picking: true, Cell: { } cell }
+                ? ExprValue.OfCard(context.State.Grid.FirstOrDefault(g => g.Id == cell)?.Cards.FirstOrDefault())
                 : throw new ExpressionException(context.InFunction
                     ? "\"this\" has no meaning inside a function: give the function the card as an input."
                     : "\"this\" is the card a condition is about (a pick, a permission, Which Cards, a card variable); here there is none.");
@@ -1304,6 +1377,12 @@ public static partial class Expression
                 return (byNumber, byNumber == 0);
             }
 
+            // v0.54: a choice against nothing (the rank of an empty pile's top card): nothing is no choice, so it is the
+            // same as none of them and counts 0, as beside a number. It was read as the first choice: an Ace had
+            // the rank of an empty pile, and a 1 was not above one.
+            if (def is { Type: VariableTypeEnum.Enum } && (a.IsNothing || b.IsNothing))
+                return a.IsNothing && b.IsNothing ? (0, true) : (a.AsNumber().CompareTo(b.AsNumber()), false);
+
             if (def != null)
             {
                 try
@@ -1398,14 +1477,15 @@ public static partial class Expression
                 {
                     VariableTypeEnum.Number => ExprValue.Of(0),
                     VariableTypeEnum.Boolean => ExprValue.Of(false),
-                    _ => ExprValue.OfText(""),
+                    // no rank: "" beside a word, 0 beside a number (an empty pile's top.Rank >= 9 is simply not true)
+                    _ => ExprValue.Nothing(null),
                 };
             }
 
             if (def.Id == CardBuiltIns.NameId) return ExprValue.OfText(card.Name);
             var stored = CardBuiltIns.IsBuiltIn(def)
                 ? context.Room.Columns.Stored(def, card, context.Room)
-                : context.Room.CardValues.Get(card, def);
+                : context.Room.CardValues.Get(card, def, context.State.Variables);
             return ExprValue.OfVariable(def, stored);
         }
 

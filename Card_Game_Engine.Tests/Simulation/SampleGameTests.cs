@@ -23,10 +23,12 @@ public class SampleGameTests
         return File.ReadAllText(Path.Combine(dir!.FullName, "Card_Game_Engine", "ClientApp", "src", "assets", "sample-games", file));
     }
 
-    [Fact]
-    public void Three_ropes_checks_clean_and_every_bot_game_ends()
+    [Theory]
+    [InlineData("v0.53-three-ropes.json")]
+    [InlineData("v0.54-lighthouse.json")]
+    public void A_sample_checks_clean_and_every_bot_game_ends(string file)
     {
-        var json = Sample("v0.53-three-ropes.json");
+        var json = Sample(file);
         var checks = GameChecker.Check(JsonSerializer.Deserialize<global::CreateGame>(json, Json)!);
         foreach (var check in checks) _output.WriteLine($"{check.Severity}: {check.Message}");
         Assert.DoesNotContain(checks, c => c.Severity == CheckSeverityEnum.Error);

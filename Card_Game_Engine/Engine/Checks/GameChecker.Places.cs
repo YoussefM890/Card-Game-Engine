@@ -15,7 +15,7 @@ public static partial class GameChecker
     private static readonly Regex NamedPlace = new(@"^(Button|Player action|Table|Variable|Card variable|Function) ""([^""]+)""");
     private static readonly Regex PermissionPlace = new(@"^Move permission (\d+)\b");
     private static readonly Regex BoardPlace = new(
-        @"^(The board\b|Nothing uses the|Cells? \d|Several cards are dealt|A formula reads one card of cell|\d+ cells? )");
+        @"^(The board\b|Nothing uses |Cells? \d|Several cards are dealt|A formula reads one card of cell|\d+ cells? )");
     private static readonly Regex PlayersPlace = new(@"^(Player( \d+)? (sits|has no cell|always sees)|\d+ players\b|Two players|A player\b|Team\b|Two teams|A team\b)");
     private static readonly Regex RulesPlace = new(@"^\d+ (Move Cards actions|parameters are set)");
 

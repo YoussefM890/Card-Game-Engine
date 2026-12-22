@@ -46,7 +46,9 @@ foreach (var providerType in typeof(IAiProvider).Assembly.GetTypes()
     builder.Services.AddScoped(typeof(IAiProvider), providerType);
 }
 
-builder.Services.AddControllersWithViews();
+// A game nests its rules (an if in a for in a rule): as deep as the hub and the engine read it, not the 32 levels of a
+// controller, which refused a game with nine ifs inside each other.
+builder.Services.AddControllersWithViews().AddJsonOptions(options => options.JsonSerializerOptions.MaxDepth = 64);
 // Games travel to the hub as one message (CreateGame); the 32 KB default rejected bigger games and closed the
 // connection without a word. 4 MB leaves room for large boards and long rule lists.
 builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 4 * 1024 * 1024);

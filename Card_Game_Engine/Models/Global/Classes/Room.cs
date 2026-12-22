@@ -238,7 +238,10 @@ public class Room
 
     private Dictionary<Rule, string> _rulePaths = new(ReferenceEqualityComparer.Instance);
 
-    /// <summary>A rule's place in the game as the builder numbers it: "15", "15.9" (null for a rule not in the game).</summary>
+    /// <summary>
+    /// A rule's own place among the rules as they run: "15", "15.9" (null for a rule not in the game). It tells one
+    /// rule from another (breakpoints, counting); people are told <see cref="RuleNumber"/>, the builder's number.
+    /// </summary>
     public string? RulePath(Rule rule) => _rulePaths.GetValueOrDefault(rule);
 
     private Dictionary<Rule, string> _ruleNumbers = new(ReferenceEqualityComparer.Instance);
@@ -248,6 +251,55 @@ public class Room
     /// copies of a rule written once for each row of a table (v0.45): they all carry the number of that one rule.
     /// </summary>
     public string? RuleNumber(Rule rule) => _ruleNumbers.GetValueOrDefault(rule) ?? RulePath(rule);
+
+    private readonly Dictionary<Rule, List<string>> _ruleRows = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// v0.54: what to call a rule when telling people about it: its description or, without one, what starts it (an
+    /// inner rule: its condition), with every row it was made for ("Draws a card (Player 2)"). Null: nothing to say.
+    /// </summary>
+    public string? RuleTitle(Rule rule)
+    {
+        // A copy of a rule without a description has only its row's name as one
+        var own = string.IsNullOrWhiteSpace(rule.Description) || rule.Description == rule.RowLabel ? null : rule.Description;
+        var text = own;
+        if (text == null)
+        {
+            var starts = string.Join(" or ", rule.Triggers.Select(t => Sentences.Describe(t, this)));
+            text = !rule.Otherwise ? starts : starts == "" ? "Otherwise" : $"Otherwise: {starts}";
+        }
+
+        var rows = (_ruleRows.GetValueOrDefault(rule) ?? new()).Where(r => own == null || r != rule.RowLabel).Distinct().ToList();
+        if (rows.Count > 0) text = $"{text} ({string.Join(", ", rows)})".Trim();
+        return text == "" ? null : text;
+    }
+
+    /// <summary>v0.54: only the rows a rule was made for ("Player 2"); null: it is not a copy for a row.</summary>
+    public string? RuleRow(Rule rule) =>
+        _ruleRows.GetValueOrDefault(rule) is { Count: > 0 } rows ? string.Join(", ", rows.Distinct()) : null;
+
+    /// <summary>The rows each rule was made for: its own and those of the rules and blocks it is inside.</summary>
+    private void KeepRuleRows()
+    {
+        void Keep(Rule rule, List<string> outer)
+        {
+            var rows = rule.RowLabel == null || outer.LastOrDefault() == rule.RowLabel ? outer : outer.Append(rule.RowLabel).ToList();
+            _ruleRows[rule] = rows;
+            Walk(rule.Actions, rows);
+        }
+
+        void Walk(List<Action>? items, List<string> rows)
+        {
+            foreach (var item in items ?? new())
+            {
+                if (item.Rule != null) Keep(item.Rule, rows);
+                else if (item.Actions != null) Walk(item.Actions, item.RowLabel == null ? rows : rows.Append(item.RowLabel).ToList());
+            }
+        }
+
+        _ruleRows.Clear();
+        foreach (var rule in Rules) Keep(rule, new());
+    }
 
     private static IEnumerable<(Rule Rule, string Number)> FileNumbers(List<Rule> rules, string prefix) =>
         RuleItems.Numbered(rules).Select(r => (r.Rule, prefix + r.Number));
@@ -304,6 +356,9 @@ public class Room
 
     /// <summary>The game's name and default look, sent to players as they are.</summary>
     public string? GameName { get; set; }
+
+    /// <summary>v0.54: the words behind "How to play" on the table, of the way the room plays; null: the game has none.</summary>
+    public Card_Game_Engine.Models.HowToPlayView? HowToPlay { get; set; }
 
     /// <summary>
     /// False from Save &amp; play until the host presses Start game (Game Start runs once). Until then players see
@@ -418,6 +473,7 @@ public class Room
             ? createGame.Permissions ?? new Card_Game_Engine.Engine.Permissions.MovePermissionSettings()
             : new Card_Game_Engine.Engine.Permissions.MovePermissionSettings();
         GameName = string.IsNullOrWhiteSpace(createGame.Name) ? null : createGame.Name.Trim();
+        HowToPlay = Card_Game_Engine.Models.HowToPlayView.Of(createGame);
         Started = false;
         Ended = false;
         AllowUndo = createGame.AllowUndo;
@@ -879,6 +935,7 @@ public class Room
         Rules.AddRange(newRules);
         _rulePaths = AllRules().ToDictionary(r => r.Rule, r => r.Path,
             (IEqualityComparer<Rule>)ReferenceEqualityComparer.Instance);
+        KeepRuleRows();
         _ruleNumbers = FileNumbers(Rules, "").ToDictionary(r => r.Rule, r => r.Number,
             (IEqualityComparer<Rule>)ReferenceEqualityComparer.Instance);
     }

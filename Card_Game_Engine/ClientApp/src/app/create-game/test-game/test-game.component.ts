@@ -235,6 +235,13 @@ export class TestGameComponent implements OnDestroy {
     return report.rules.filter(r => r.fired === 0);
   }
 
+  /** The buttons bots press whenever they may, each with its text: often why a rule never got its turn (v0.54). */
+  randomButtons(): string[] {
+    const buttons: any[] = this.data.game?.manualTriggers ?? [];
+    return [...new Set(buttons.filter(b => !b.botsPress && !b.startsWith && !b.picks?.length)
+      .map(b => String(b.description || b.name || '').trim()).filter(Boolean))];
+  }
+
   /** Up to 12 equal ranges over the numbers (whole numbers when the spread is small). */
   bins(numbers: number[] | null | undefined): Bin[] {
     if (!numbers?.length) return [];

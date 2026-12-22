@@ -52,11 +52,12 @@ public class AiController : ControllerBase
     }
 
     /// <summary>
-    /// The full instructions the built-in chat sends the AI (behaviour, question mode, guide, catalog), for
+    /// The full instructions the built-in chat sends the AI (behaviour, how to ask, guide, catalog), for
     /// "Use your own AI": the user pastes them into their own chat.
     /// </summary>
     [HttpGet("prompt")]
-    public string Prompt([FromQuery] string askMode = "light") => _aiProxy.BuildSystemPrompt(askMode);
+    public string Prompt([FromQuery] string? format = null) =>
+        format == "json" ? _aiProxy.BuildSystemPrompt() : _aiProxy.BuildCodePrompt();
 
     [HttpPost("chat")]
     public async Task Chat([FromBody] AiChatRequest request, CancellationToken cancellationToken)

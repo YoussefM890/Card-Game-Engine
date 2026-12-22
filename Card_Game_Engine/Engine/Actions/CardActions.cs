@@ -15,7 +15,7 @@ public class ShuffleDeckAction : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.ShuffleDeck, Key = "shuffleDeck", Display = "Shuffle Deck", Sentence = "Shuffle the cards at {atPositions}",
+        Id = (int)ActionEnum.ShuffleDeck, Key = "shuffleDeck", Code = "shuffle", Display = "Shuffle Deck", Sentence = "Shuffle the cards at {atPositions}",
         Required = new() { new[] { (int)P.AtPositions } },
         Description = "Shuffles the cards at the given positions.",
         Parameters = new()
@@ -53,7 +53,7 @@ public class MoveCardActionHandler : IActionHandler
 
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.MoveCard, Key = "moveCard", Display = "Move Cards", Sentence = "Move {cardCount}[ where {which}][ (leaving {leave} on top)] from {fromPosition}{fromPositions} to {toPosition}{toPositions}[, {visibility}][, visible to {visibleTo}][, visible to team {visibleToTeams}]",
+        Id = (int)ActionEnum.MoveCard, Key = "moveCard", Code = "move_cards", Display = "Move Cards", Sentence = "Move {cardCount}[ where {which}][ (leaving {leave} on top)] from {fromPosition}{fromPositions} to {toPosition}{toPositions}[, {visibility}][, visible to {visibleTo}][, visible to team {visibleToTeams}]",
         Required = new() { new[] { (int)P.FromPosition, (int)P.FromPositions }, new[] { (int)P.ToPosition, (int)P.ToPositions } },
         Description = "Moves cards from one or more positions to one or more positions.",
         Parameters = new()
@@ -82,7 +82,8 @@ public class MoveCardActionHandler : IActionHandler
             },
             new()
             {
-                Id = (int)P.CardCount, Key = "cardCount", Display = "Card Count (default is 1)",
+                Id = (int)P.CardCount, Key = "cardCount", Code = "count", Display = "Card Count (default is 1)",
+                CodeWords = new() { ["0"] = "all" },
                 Description = "Number of cards to move to each cell (0 to move all; to several cells they are dealt out evenly), " +
                               "or a formula like game.To_Draw " +
                               "(a formula that gives 0 moves nothing)",

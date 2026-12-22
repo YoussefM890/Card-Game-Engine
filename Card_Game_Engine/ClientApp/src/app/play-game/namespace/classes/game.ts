@@ -105,6 +105,7 @@ export class Game {
   variants?: { id: string; name: string; description?: string | null }[] // v0.43: the ways to play (the game itself first, id ""); empty: none
   variantId?: string // the variant the room plays ("" = the game itself)
   variantsLabel?: string | null // what the choice is called ("Players")
+  hasHowToPlay?: boolean // v0.54: the game says how it is played (the words are asked for when opened)
   question?: QuestionView | null // v0.41: the question the rules wait on (Ask), as this viewer sees it
 
   constructor(grid: GridItem[] = [], players: Player[] = [], width: number = 0, height: number = 0) {

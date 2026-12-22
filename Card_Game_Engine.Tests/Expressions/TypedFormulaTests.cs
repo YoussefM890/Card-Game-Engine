@@ -170,6 +170,24 @@ public class TypedFormulaTests
     public void If_and_everything_written_before(string formula, double expected) =>
         Assert.Equal(expected, Number(formula));
 
+    /// <summary>v0.54: an empty pile's top card has no rank; asked against a number it broke the condition ("" is not a number).</summary>
+    [Theory]
+    [InlineData("cell(0).cards.where(c => c.rank > 99).first.rank >= 9", false)]
+    [InlineData("cell(0).cards.where(c => c.rank > 99).first.rank = 2", false)]
+    [InlineData("cell(0).cards.where(c => c.rank > 99).first.rank + 1 = 1", true)]
+    [InlineData("cell(0).cards.where(c => c.rank > 99).first.rank = Ace", false)]
+    [InlineData("cell(0).cards.where(c => c.rank > 99).first.suit = Hearts", false)]
+    [InlineData("cell(0).cards.where(c => c.rank > 99).first.suit <> Hearts", true)]
+    // beside a card's own rank or suit: every one is above it (the list's first choice too) and none is the same
+    [InlineData("cell(0).cards.all(c => c.suit > cell(0).cards.where(d => d.rank > 99).first.suit)", true)]
+    [InlineData("cell(0).cards.all(c => c.rank > cell(0).cards.where(d => d.rank > 99).first.rank)", true)]
+    [InlineData("cell(0).cards.any(c => c.rank = cell(0).cards.where(d => d.rank > 99).first.rank)", false)]
+    [InlineData("cell(0).cards.any(c => c.suit = cell(0).cards.where(d => d.rank > 99).first.suit)", false)]
+    [InlineData("cell(0).cards.where(d => d.rank > 99).first.rank < cell(0).cards.first.rank", true)]
+    [InlineData("cell(0).cards.where(d => d.rank > 99).first.rank = cell(0).cards.where(d => d.rank > 98).first.rank", true)]
+    public void A_card_that_is_not_there_has_no_rank_and_counts_nothing(string formula, bool expected) =>
+        Assert.Equal(expected, YesNo(formula));
+
     [Fact]
     public void A_number_with_a_point_is_still_a_number() => Assert.Equal(4.5, Number("3.5 + 1"));
 

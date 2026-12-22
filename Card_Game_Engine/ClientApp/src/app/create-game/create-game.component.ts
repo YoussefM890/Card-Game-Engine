@@ -1,9 +1,8 @@
 import {VariantsBarComponent} from "./variants-bar/variants-bar.component";
 import {GameVariantsService} from "../shared/services/game-variants.service";
-import {BoardSettings, normalizeBoard} from "../shared/functions/board-size";
+import {BoardPageComponent} from "./board-page/board-page.component";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, inject, DestroyRef, viewChild} from '@angular/core';
-import {GridComponent} from "../_reusable-components/grid/grid.component";
 import {MatIconButton} from "@angular/material/button";
 import {
   AbstractControl,
@@ -20,6 +19,7 @@ import {AddToLibraryComponent} from "./add-to-library/add-to-library.component";
 import {LibraryService} from "../shared/services/library.service";
 import {LibraryPick, LibraryPickerComponent} from "../shared/components/library-picker/library-picker.component";
 import {AiChatComponent} from "./ai-chat/ai-chat.component";
+import {AiChatService} from "./ai-chat/ai-chat.service";
 import {MatDialog} from "@angular/material/dialog";
 import {MatCheckbox} from "@angular/material/checkbox";
 
@@ -37,7 +37,7 @@ import {
 } from '../shared/functions/global';
 import {EditDeckComponent, EditDeckData, EditDeckResult} from "./edit-deck/edit-deck.component";
 import {visibilityOptions} from './namespace/constants/visibility-options';
-import {GridItem, isPlainCell, newCell} from "./namespace/classes/grid-item";
+import {GridItem} from "./namespace/classes/grid-item";
 import {VisibilityOption} from "./namespace/classes/visibility-option";
 
 import {ManualTrigger} from "./namespace/classes/manual-trigger";
@@ -74,11 +74,10 @@ import {VariableDefinition, VariableScopeEnum, variableScopeOptions, variableTyp
 import {EditPermissionsComponent, EditPermissionsData} from "./edit-permissions/edit-permissions.component";
 import {emptyPermissions, MovePermissionSettings} from "./namespace/classes/move-permission";
 import {SectionHostComponent} from "./section-host/section-host.component";
+import {AboutPageComponent} from "./about-page/about-page.component";
 import {AppearancePickerComponent} from "../shared/components/appearance-settings/appearance-picker.component";
 import {Appearance, ThemeService} from "../shared/services/theme.service";
 import {MatSnackBar} from "@angular/material/snack-bar";
-import {LAYOUT_CHOICES} from "../_reusable-components/cell-cards/cell-layouts";
-import {cellAreas, corners} from "../shared/functions/cell-areas";
 import {RulesBoardComponent} from "./rules-board/rules-board.component";
 import {UnappliedDialogComponent} from "./unapplied-dialog.component";
 import {builderPictures, picturesFrom} from "../_reusable-components/card/card-visuals";
@@ -98,7 +97,7 @@ import {dropApprovedTags} from "./namespace/classes/name-creators";
 /** The builder's pages, in menu order. */
 export type BuilderSection =
   'board' | 'deck' | 'players' | 'variables' | 'tables' | 'functions' | 'permissions' | 'rules' | 'buttons' | 'features' | 'look' |
-  'test' | 'checks' | 'map' | 'import';
+  'about' | 'test' | 'checks' | 'map' | 'import';
 
 interface SectionLink {
   id: BuilderSection;
@@ -110,7 +109,7 @@ interface SectionLink {
 @Component({
   selector: 'app-create-game',
   imports: [
-    GridComponent,
+    BoardPageComponent,
     VariantsBarComponent,
     MatIconButton,
     ReactiveFormsModule,
@@ -123,6 +122,7 @@ interface SectionLink {
     DragDropModule,
     SectionHostComponent,
     AppearancePickerComponent,
+    AboutPageComponent,
     RulesBoardComponent,
     MissingNameComponent,
   ],
@@ -171,163 +171,14 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   gameForm: FormGroup;
   visibilityOptions: VisibilityOption[] = visibilityOptions;
   perspectiveOptions: PerspectiveOption[] = perspectiveOptions
-  selectedVisibilityOption: VisibilityOption = this.visibilityOptions[0];
   itemStyles: Record<number, CssStyle[]> = {};
   /** What the Deck page edits; a new object makes the page load the game again. */
   deckData: EditDeckData | null = null;
   userInfo: UserInfo
   showRoomId = false;
   players: Player[] = [];
+  playerIds: number[] = [];
   teams: Team[] = [];
-  /**
-   * What clicking a cell on the grid page does: paint its visibility (default), give it a label, place the
-   * starting deck, mark it as not used, merge cells (two corners), or paint a layout and take setting.
-   */
-  tool: 'paint' | 'label' | 'deck' | 'unused' | 'merge' | 'layout' | 'move' = 'paint';
-  /** Move tool (v0.43): the cell picked, waiting for where it goes. */
-  moveFrom: number | null = null;
-  /** Move tool: the square picked holds a cell too, and the person has to say what happens to it. */
-  moveAsk: { from: number, to: number } | null = null;
-  /** What the last move or new board size did, or why it was refused. */
-  moveNote: { text: string, problems: string[], unsure: string[] } | null = null;
-  /** Where each cell is named in the game (rules, buttons, permissions...), by cell number. */
-  cellUses: Record<number, string[]> = {};
-  boardBusy = false;
-  labelText = '';
-
-  /** Merge tool: the first corner clicked, waiting for the second. */
-  mergeStart: number | null = null;
-
-  /** Layout tool: what clicking a cell gives it. */
-  layoutChoice = 'pile';
-  takeChoice: 'top' | 'any' = 'top';
-  /** v0.39: players who see the cards may drag them into their own order (a spread layout only). */
-  reorderChoice = false;
-  readonly layoutChoices = LAYOUT_CHOICES;
-
-  /** v0.50: a Pile shows only its top card, so "Any card" makes no sense for it: choosing Pile goes back to the top card. */
-  chooseLayout(layout: string) {
-    this.layoutChoice = layout;
-    if (layout === 'pile') this.takeChoice = 'top';
-  }
-
-  /** What the chosen layout looks like, in words. */
-  get layoutHint(): string {
-    const layout = LAYOUT_CHOICES.find(l => l.value === this.layoutChoice)?.description ?? '';
-    return this.takeChoice === 'any' && this.layoutChoice === 'pile'
-      ? 'Players pick any card but only the top one shows: choose Fan or Row for a hand.'
-      : layout;
-  }
-
-  /** Turns a tool on, or back to painting visibility when it's already on. */
-  setTool(tool: 'paint' | 'label' | 'deck' | 'unused' | 'merge' | 'layout' | 'move') {
-    this.tool = this.tool === tool ? 'paint' : tool;
-    this.mergeStart = null;
-    this.moveFrom = null;
-    this.moveAsk = null;
-    if (this.tool === 'move') this.variants.cellUses(this.gameForm).then(uses => this.cellUses = uses);
-  }
-
-  // ---- Moving cells (v0.43): a cell's number is its place, so the server gives every mention the new number
-
-  /** The cell a square belongs to: itself, or the merged cell that covers it. */
-  private cellAt(index: number): number {
-    const width = this.widthControl.value;
-    for (const [first, last] of Object.entries(this.cellMerges)) {
-      const f = Number(first);
-      if (index !== f && Math.floor(index / width) >= Math.floor(f / width) && Math.floor(index / width) <= Math.floor(last / width)
-        && index % width >= f % width && index % width <= last % width) return f;
-    }
-    return index;
-  }
-
-  /** "Deck (3)" or "cell 3". */
-  cellName(index: number): string {
-    const label = (this.gameForm.get('grid').value ?? {})[index]?.label;
-    return label ? `${label} (${index})` : `cell ${index}`;
-  }
-
-  get moveHint(): string {
-    if (this.moveFrom === null) return 'Tap the cell to move. Every rule, button and permission that names it follows.';
-    const uses = this.cellUses[this.moveFrom]?.length ?? 0;
-    return `${this.cellName(this.moveFrom)} is picked${uses ? `, used in ${uses} ${uses === 1 ? 'place' : 'places'}` : ''}. ` +
-      'Now tap where it goes (tap it again to let go).';
-  }
-
-  private moveCell(square: number) {
-    if (this.boardBusy) return;
-    const grid = (this.gameForm.get('grid').value ?? {}) as Record<number, GridItem>;
-    const index = this.cellAt(square);
-    this.moveAsk = null;
-    if (this.moveFrom === null) {
-      if (grid[index]?.unused) {
-        this.moveNote = {text: 'That square is not used: pick a cell.', problems: [], unsure: []};
-        return;
-      }
-      this.moveFrom = index;
-      this.moveNote = null;
-      return;
-    }
-    if (index === this.moveFrom) {
-      this.moveFrom = null;
-      return;
-    }
-    // A square counts as taken when something would be lost or renamed by landing on it
-    const there = grid[index];
-    const taken = !there?.unused && (!!there || (this.cellUses[index]?.length ?? 0) > 0
-      || this.gameForm.get('startingPosition').value === index);
-    if (taken) this.moveAsk = {from: this.moveFrom, to: index};
-    else this.applyMoves({[this.moveFrom]: index}, `${this.cellName(this.moveFrom)} moved to square ${index}.`);
-  }
-
-  finishMove(how: 'swap' | 'replace' | 'cancel') {
-    const ask = this.moveAsk;
-    this.moveAsk = null;
-    if (!ask || how === 'cancel') return;
-    if (how === 'swap') this.applyMoves({[ask.from]: ask.to, [ask.to]: ask.from}, `${this.cellName(ask.from)} and ${this.cellName(ask.to)} changed places.`);
-    else this.applyMoves({[ask.from]: ask.to}, `${this.cellName(ask.from)} is used instead of ${this.cellName(ask.to)}.`);
-  }
-
-  /** Asks the server to move cells or resize the board, and shows what it did or why it refused. */
-  private async applyMoves(moves: Record<number, number>, done: string, width?: number, height?: number) {
-    if (this.boardBusy) return;
-    this.boardBusy = true;
-    try {
-      const result = await this.variants.moveCells(this.gameForm, moves, width, height);
-      this.moveFrom = null;
-      if (!result) {
-        this.moveNote = {text: 'The server could not be reached, so nothing was changed.', problems: [], unsure: []};
-      } else if (!result.game) {
-        // A cell many rules name gives one line per place: the first few say enough
-        const problems = result.problems ?? [];
-        this.moveNote = {
-          text: 'Nothing was changed, because:', unsure: [],
-          problems: problems.length > 5 ? [...problems.slice(0, 4), `...and ${problems.length - 4} more places like these.`] : problems,
-        };
-      } else {
-        this.moveNote = {text: done, problems: [], unsure: result.unsure ?? []};
-        this.fillGridStyles(this.gameForm.get('grid').value);
-        this.signalrService.markGameEdited();
-        this.cellUses = await this.variants.cellUses(this.gameForm);
-      }
-    } finally {
-      this.boardBusy = false;
-      this.cdr.markForCheck();
-    }
-  }
-
-  onGridCellClick(index: number) {
-    switch (this.tool) {
-      case 'label': return this.setCellLabel(index);
-      case 'unused': return this.toggleCellUnused(index);
-      case 'deck': return this.setDeckCell(index);
-      case 'merge': return this.mergeCells(index);
-      case 'layout': return this.paintLayout(index);
-      case 'move': return this.moveCell(index);
-      default: return this.changeCellVisibility(index);
-    }
-  }
-
   /** Variables feature on: shows the Variables button. */
   variablesEnabled = false;
 
@@ -341,6 +192,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   /** The AI panel beside the page. */
   aiOpen = false;
   readonly aiChatComponent = AiChatComponent;
+  private aiChat = inject(AiChatService);
   /** Last check of the game, for the status pill (null = not checked yet). */
   checks: any[] | null = null;
   checking = false;
@@ -594,8 +446,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Another game is on screen (a variant was opened, dropped or made a game of its own): show it afresh. */
   onVariantShown(edited = true) {
-    this.setTool('paint');
-    this.moveNote = null;
     this.fillDisplay(this.gameForm);
     if (edited) this.signalrService.markGameEdited();
     this.openSection(this.section);
@@ -651,6 +501,19 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       this.buildSectionData(this.section);
       this.refreshChecks();
     }
+    // v0.54: the board the AI suggests, opened on the Board page to be changed before the game is built. Where the
+    // panel lies over the page it closes (the page's own line leads back to it)
+    if (result === 'board' || result === 'board-changed') {
+      this.fillDisplay(this.gameForm);
+      this.openSection('board');
+      this.refreshChecks();
+      if (result === 'board' && matchMedia('(max-width: 1500px)').matches) this.aiOpen = false;
+    }
+  }
+
+  /** The Board page shows a board the AI suggested, whose game is not built yet. */
+  get suggestedBoardOpen(): boolean {
+    return !!this.aiChat.whatIfRun?.choice?.editing;
   }
 
   /** The Deck page changed something: the game follows at once (the page has no Apply). */
@@ -1008,6 +871,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
   get bottomLinks(): SectionLink[] {
     return [
+      {id: 'about', label: 'How to play', icon: 'menu_book'},
       {id: 'look', label: 'Look & feel', icon: 'palette'},
       {id: 'test', label: 'Test', icon: 'science', count: this.testsCount},
       {id: 'checks', label: 'Checks', icon: 'fact_check'},
@@ -1069,6 +933,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       // players stream does, and a stale player list would strip the new players from cell visibility.
       const players: Player[] = this.playersArray.value;
       this.players = players;
+      this.playerIds = players.map(p => p.id);
       this.teams = teams;
       const baseOptions = visibilityOptions.filter(
         option => option.value !== VisibilityEnum.Specific
@@ -1091,9 +956,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
           `make the cell visible to everyone on ${team.name}`
         );
       });
-      const previous = this.selectedVisibilityOption?.value;
       this.visibilityOptions = [...baseOptions, ...playerOptions, ...teamOptions];
-      this.selectedVisibilityOption = this.visibilityOptions.find(o => o.value === previous) ?? this.visibilityOptions[0];
       this.updateGridForm();
     });
   }
@@ -1197,20 +1060,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     }, {} as Record<number, CssStyle[]>);
   }
 
-  /** A new board size (v0.43): every cell keeps its row and column, and what names it follows its new number. */
-  changeWidth(delta: number) {
-    this.resizeBoard(this.widthControl.value + delta, this.heightControl.value);
-  }
-
-  changeHeight(delta: number) {
-    this.resizeBoard(this.widthControl.value, this.heightControl.value + delta);
-  }
-
-  private resizeBoard(width: number, height: number) {
-    if (width < 1 || height < 1) return;
-    this.applyMoves({}, `The board is now ${width} wide and ${height} high. Every cell kept its row and column.`, width, height);
-  }
-
   updateGridForm() {
     console.log("players at updateGridForm", this.players);
     const currentGrid = this.gameForm.get("grid").value as Record<number, GridItem>;
@@ -1289,52 +1138,10 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     return labels;
   }
 
-  /** Gives a cell the label being typed (an empty label removes it). */
-  setCellLabel(index: number) {
-    const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
-    const label = this.labelText.trim();
-    const cell = grid[index] ?? newCell(index);
-    if (label) {
-      cell.label = label;
-    } else {
-      delete cell.label;
-    }
-    // A plain visible cell with no label needs no entry.
-    if (isPlainCell(cell)) {
-      delete grid[index];
-    } else {
-      grid[index] = cell;
-    }
-    this.saveGrid(grid);
-  }
-
   /** Cells marked as not used, for the preview. */
   get unusedCellIds(): number[] {
     const grid = (this.gameForm.get('grid').value ?? {}) as Record<number, GridItem>;
     return Object.keys(grid).filter(key => grid[key]?.unused).map(Number);
-  }
-
-  /** Places the starting deck in a cell (then leaves the mode). */
-  setDeckCell(index: number) {
-    this.gameForm.get('startingPosition').setValue(index);
-    this.tool = 'paint';
-  }
-
-  /** Marks a cell as not used by the game, or as used again. */
-  toggleCellUnused(index: number) {
-    const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
-    const cell = grid[index] ?? newCell(index);
-    if (cell.unused) {
-      delete cell.unused;
-    } else {
-      cell.unused = true;
-    }
-    if (isPlainCell(cell)) {
-      delete grid[index];
-    } else {
-      grid[index] = cell;
-    }
-    this.saveGrid(grid);
   }
 
 
@@ -1348,116 +1155,9 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     return merges;
   }
 
-  /** "Fan · any card" on cells with a layout or take setting, for the preview. */
-  get cellBadges(): Record<number, string> {
-    const grid = (this.gameForm.get('grid').value ?? {}) as Record<number, GridItem>;
-    const badges: Record<number, string> = {};
-    for (const key of Object.keys(grid)) {
-      const cell = grid[key];
-      const parts = [
-        cell?.layout ? (LAYOUT_CHOICES.find(l => l.value === cell.layout)?.display ?? cell.layout) : null,
-        cell?.take === 'any' ? 'any card' : null,
-        cell?.reorder ? 'reorder' : null,
-      ].filter(p => p);
-      if (parts.length) badges[Number(key)] = parts.join(' · ');
-    }
-    return badges;
-  }
-
-  /**
-   * Merge tool: the first click picks a corner, the second merges the rectangle between the two into one cell
-   * (it keeps the top-left square's number). Clicking a merged cell first splits it again.
-   */
-  mergeCells(index: number) {
-    const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
-    const width = this.widthControl.value;
-    if (this.mergeStart === null) {
-      if (grid[index]?.mergeTo != null) {
-        delete grid[index].mergeTo;
-        if (isPlainCell(grid[index])) delete grid[index];
-        this.saveGrid(grid);
-      } else {
-        this.mergeStart = index;
-      }
-      return;
-    }
-    const {first, last} = corners(this.mergeStart, index, width);
-    this.mergeStart = null;
-    if (first === last) return;
-    // Merged cells inside the new rectangle are replaced by it.
-    for (const key of Object.keys(grid).map(Number)) {
-      const inside = Math.floor(key / width) >= Math.floor(first / width) && Math.floor(key / width) <= Math.floor(last / width) &&
-        key % width >= first % width && key % width <= last % width;
-      if (inside && grid[key]?.mergeTo != null) {
-        delete grid[key].mergeTo;
-        if (isPlainCell(grid[key])) delete grid[key];
-      }
-    }
-    const cell = grid[first] ?? newCell(first);
-    cell.mergeTo = last;
-    grid[first] = cell;
-    this.saveGrid(grid);
-  }
-
-  /** Layout tool: gives the clicked cell the chosen layout and take setting (Pile and Top card are the defaults). */
-  paintLayout(index: number) {
-    const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
-    const cell = grid[index] ?? newCell(index);
-    if (this.layoutChoice === 'pile') delete cell.layout; else cell.layout = this.layoutChoice;
-    if (this.takeChoice === 'top' || this.layoutChoice === 'pile') delete cell.take; else cell.take = this.takeChoice;
-    if (this.reorderChoice && this.layoutChoice !== 'pile') cell.reorder = true; else delete cell.reorder;
-    if (isPlainCell(cell)) delete grid[index]; else grid[index] = cell;
-    this.saveGrid(grid);
-  }
-
-  /** Keeps the edited grid and redraws the colours of its cells. */
-  private saveGrid(grid: Record<number, GridItem>) {
-    this.gameForm.setControl('grid', JsonToForm(grid));
-    this.fillGridStyles(grid);
-  }
-
-  /**
-   * Paints who sees a cell. A cell that was never painted has no colour (everyone sees it), whatever else it has
-   * (a label, merged squares, a layout). Painting the same choice again takes the colour off:
-   * - All Players / No Players: paint it, or take it off when it's already that;
-   * - a player or a team: added to or removed from the ones who see the cell (on a cell painted All Players, a
-   *   player is taken out of everyone); removing the last one takes the colour off.
-   */
-  changeCellVisibility(index: number) {
-    const grid = this.gameForm.get('grid').value as Record<number, GridItem>;
-    const selected = this.selectedVisibilityOption;
-    const teamId = typeof selected.value === 'string' && selected.value.startsWith('team:')
-      ? Number(selected.value.slice(5)) : null;
-    const playerId = teamId === null && (selected.value as number) < 0 ? selected.value as number : null;
-    const toggle = (list: number[], id: number) => list.includes(id) ? list.filter(x => x !== id) : [...list, id];
-
-    const cell: GridItem = grid[index] ?? newCell(index);
-    const was = cell.visibility ?? null; // null: not painted
-    let players = was === VisibilityEnum.Specific ? [...(cell.visibleTo ?? [])] : [];
-    let teams = was === VisibilityEnum.Specific ? [...(cell.visibleToTeams ?? [])] : [];
-    let now: VisibilityEnum | null;
-
-    if (teamId !== null) {
-      teams = toggle(teams, teamId);
-      now = players.length || teams.length ? VisibilityEnum.Specific : null;
-    } else if (playerId !== null) {
-      players = was === VisibilityEnum.All
-        ? this.players.map(p => p.id).filter(id => id !== playerId)
-        : toggle(players, playerId);
-      now = players.length || teams.length ? VisibilityEnum.Specific : null;
-    } else {
-      now = was === selected.value ? null : selected.value as VisibilityEnum;
-    }
-
-    if (now === null) delete cell.visibility; else cell.visibility = now;
-    cell.visibleTo = now === VisibilityEnum.Specific ? players : [];
-    cell.visibleToTeams = now === VisibilityEnum.Specific ? teams : [];
-    if (isPlainCell(cell)) delete grid[index]; else grid[index] = cell;
-    this.saveGrid(grid);
-  }
-
   getStylesForGridItem(item: GridItem): CssStyle[] {
     const styles: CssStyle[] = [];
+    if (item.unused) return styles; // no cards ever lie there: who sees it says nothing
 
     if (item.visibility === VisibilityEnum.All) {
       const option = this.visibilityOptions.find(opt => opt.value === VisibilityEnum.All);
@@ -1514,30 +1214,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     };
   }
 
-
-  /** The board preview fits the screen's height: its cells are 3:4 cards. */
-  get previewMaxWidth(): string {
-    const cols = this.widthControl.value || 1;
-    const rows = this.heightControl.value || 1;
-    return `calc((var(--vh100, 100vh) - 230px) * ${(0.75 * cols / rows).toFixed(3)})`;
-  }
-
-  /** The table's size settings (v0.39); every field at its default when the game has none. */
-  get board(): BoardSettings {
-    return this.gameForm.get('board')?.value ?? {fill: true, biggerCards: null, bestHeld: null};
-  }
-
-  /** Changes one table size setting; a game with them all at their defaults stores none (as before v0.39). */
-  setBoard(change: Partial<BoardSettings>) {
-    this.gameForm.get('board').setValue(normalizeBoard({...this.board, ...change}));
-  }
-
-  readonly biggerCardsChoices: { value: 'group' | 'none' | null, display: string }[] = [
-    {value: null, display: 'Only you'}, {value: 'group', display: 'You and your group'}, {value: 'none', display: 'None'},
-  ];
-  readonly bestHeldChoices: { value: 'upright' | 'side' | null, display: string }[] = [
-    {value: null, display: 'Any way'}, {value: 'upright', display: 'Upright'}, {value: 'side', display: 'On its side'},
-  ];
 
   get widthControl() {
     return this.gameForm.get('width');

@@ -17,6 +17,10 @@ export enum LogKindEnum {
 
 export interface DebugAction {
   rulePath: string | null;
+  /** The builder's number of the rule (v0.54): what people are shown; the path tells rules apart. */
+  ruleNumber: string | null;
+  /** The row a rule written for each row runs for here ("Player 2"): two waiting copies look the same without it. */
+  ruleRow: string | null;
   ruleDescription: string | null;
   text: string;
 }
@@ -26,6 +30,7 @@ export interface DebugLogLine {
   kind: LogKindEnum;
   text: string;
   rulePath: string | null;
+  ruleNumber: string | null;
 }
 
 export interface DebugVariable {
@@ -55,6 +60,7 @@ export interface DebugItem {
 
 export interface DebugRule {
   path: string;
+  number: string;
   description: string | null;
   depth: number;
   triggers: DebugTrigger[];

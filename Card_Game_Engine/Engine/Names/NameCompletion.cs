@@ -441,7 +441,9 @@ public static class NameCompletion
         foreach (var word in words?.Names() ?? Enumerable.Empty<string>())
             found.Add(new(word, "value", GivenNote(word)));
         // (row only in a part for each row: above)
-        found.AddRange(FormulaWords.In(WordGroup.Start).Where(w => w.Word != "row").Select(w => new Completion(w.Word, "value", w.Note)));
+        // v0.54: in a rule where nobody acts (Game Start, a condition) "me" is nobody: not offered
+        found.AddRange(FormulaWords.In(WordGroup.Start).Where(w => w.Word != "row" && !(w.Word == "me" && words is { Acts: false }))
+            .Select(w => new Completion(w.Word, "value", w.Note)));
         // v0.52: a named row ("lane:Lanes") is this part's row, said as row is
         var (localNames, rows) = Expression.RowLocals(locals);
         foreach (var (name, table) in rows)
@@ -591,6 +593,10 @@ public static class NameCompletion
                 leads.Add(new(part.End + word.Index, part.End + word.Index + word.Length, next.Kind, hint));
         }
         parts = parts.Concat(leads).OrderBy(p => p.Start).ToList();
+        // v0.54: and and or without brackets: the or is marked where the checker's warning is (the builder underlines it)
+        foreach (var (start, end) in Expression.MixedOrs(text, known))
+            parts.Add(new(start, end, "mixed", "and with or without brackets: this reads as (A and B) or C. Put brackets around the part you mean."));
+        parts = parts.OrderBy(p => p.Start).ToList();
         return parts;
     }
 

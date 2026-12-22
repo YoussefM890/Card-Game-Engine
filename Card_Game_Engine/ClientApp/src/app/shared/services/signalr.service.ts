@@ -171,6 +171,11 @@ export class SignalRService {
     this.hubConnection.invoke('ReorderCard', cell, cardId, toIndex);
   }
 
+  /** v0.54: what the game at the table is and how it is played (null: it does not say). */
+  public async howToPlay(): Promise<{ description?: string | null, text?: string | null } | null> {
+    return await this.hubConnection.invoke('HowToPlay') ?? null;
+  }
+
   public confirmPicks() {
     this.hubConnection.invoke('ConfirmPicks');
   }
@@ -560,6 +565,8 @@ export class SignalRService {
         name: [''],
         // v0.44: what the game is and how it is played, in words (the AI reads it; asked once in the AI chat)
         description: [''],
+        // v0.54: how it is played, for the players ("How to play" on the table)
+        howToPlay: [''],
         appearance: [{}],
         board: [null],
         allowUndo: [false],

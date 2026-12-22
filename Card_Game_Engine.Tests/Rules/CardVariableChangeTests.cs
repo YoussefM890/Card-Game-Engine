@@ -119,6 +119,33 @@ public class CardVariableChangeTests
         Assert.Equal("9", game.Shown("Seen"));
     }
 
+    // v0.54: "before" was read with the values the cards have now, so a condition on them never became true and the game
+    // got stuck ("both players turned two cards", counted on the cards)
+    [Fact]
+    public void A_condition_that_reads_what_a_rule_set_on_cards_becomes_true()
+    {
+        var game = new TestGame(Game(PowerUpOnThePile + """
+            , {"description": "A strong card lies there", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "total(c => c.Power, 1) >= 10"}]}],
+               "actions": [{"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "1"}]}], "rules": []}
+            """));
+        Move(game, 0, 1, 1);
+        Assert.Equal("1", game.Shown("Seen"));
+        Move(game, 0, 1, 1); // still true: it does not become true again
+        Assert.Equal("1", game.Shown("Seen"));
+    }
+
+    [Fact]
+    public void Counting_cards_by_what_a_rule_set_on_them_sees_the_change()
+    {
+        // the older "how many cards" trigger, with a filter on the card variable (10 = Power)
+        var game = new TestGame(Game(PowerUpOnThePile + """
+            , {"description": "A strong card lies there", "triggers": [{"id": 2, "parameters": [{"id": 3, "value": "1"}, {"id": 12, "value": "(,v10,2,12,)"}, {"id": 6, "value": "0"}, {"id": 11, "value": "0"}]}],
+               "actions": [{"id": 7, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "1"}]}], "rules": []}
+            """));
+        Move(game, 0, 1, 1);
+        Assert.Equal("1", game.Shown("Seen"));
+    }
+
     [Fact]
     public void On_change_on_a_card_variable_compares_each_card()
     {

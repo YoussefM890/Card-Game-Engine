@@ -46,6 +46,11 @@
             <span class="notes-count">{{ count }}</span>
           </button>
         }
+        @if (hasRules()) {
+          <button (click)="showRules.emit()" aria-label="How to play" class="corner-btn" matTooltip="How to play" type="button">
+            <mat-icon>menu_book</mat-icon>
+          </button>
+        }
         @if (sliding() && flow().length) {
           <button (click)="toggleOpen()" [attr.aria-expanded]="open()" [class.on]="open()"
                   aria-label="Show the panels" class="corner-btn slide-btn" matTooltip="Players, log and more" type="button">

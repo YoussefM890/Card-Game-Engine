@@ -12,7 +12,9 @@ export interface CountItem {
 }
 
 export interface RuleStat {
+  /** Tells a rule from the others; people are shown `number`, the builder's (the same for every row's copy). */
   path: string;
+  number: string;
   description?: string | null;
   fired: number;
   games: number;

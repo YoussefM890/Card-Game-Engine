@@ -61,7 +61,10 @@
           @for (action of view.queue; track $index) {
             <li [class.next]="$index === 0">
               @if (action.rulePath) {
-                <span [matTooltip]="action.ruleDescription ?? ''" class="path">{{ action.rulePath }}</span>
+                <span [matTooltip]="action.ruleDescription ?? ''" class="path">{{ action.ruleNumber }}</span>
+                @if (action.ruleRow) {
+                  <span class="row-name">{{ action.ruleRow }}</span>
+                }
               } @else {
                 <span class="path hand">move</span>
               }
@@ -99,8 +102,8 @@
                   <button (click)="toggleBreakpoint(view, rule.path)" [attr.aria-pressed]="hasBreakpoint(view, rule.path)"
                           [class.set]="hasBreakpoint(view, rule.path)" class="bp" type="button"
                           [matTooltip]="hasBreakpoint(view, rule.path) ? 'Remove the breakpoint' : 'Stop before this rule (or its inner rules) acts'"
-                          [attr.aria-label]="'Breakpoint on rule ' + rule.path"></button>
-                  <span class="path">{{ rule.path }}</span>
+                          [attr.aria-label]="'Breakpoint on rule ' + rule.number + (rule.description ? ', ' + rule.description : '')"></button>
+                  <span class="path">{{ rule.number }}</span>
                   <span class="desc">{{ rule.description || '(no description)' }}</span>
                 </div>
                 @for (trigger of rule.triggers; track $index) {
@@ -147,7 +150,7 @@
               <li [class]="logClass(line.kind)">
                 <span class="step">{{ line.kind === kinds.Action ? line.step : '' }}</span>
                 @if (line.rulePath) {
-                  <span class="path">{{ line.rulePath }}</span>
+                  <span class="path">{{ line.ruleNumber }}</span>
                 }
                 <span class="text">{{ line.text }}</span>
               </li>

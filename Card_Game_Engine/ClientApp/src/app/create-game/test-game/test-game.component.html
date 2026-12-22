@@ -272,16 +272,25 @@
         </p>
         <ul class="never">
           @for (rule of rulesNeverFired(r); track rule.path) {
-            <li><span class="path">{{ rule.path }}</span> {{ rule.description || '(no description)' }}</li>
+            <li><span class="path">{{ rule.number }}</span> {{ rule.description || '(no description)' }}</li>
           }
         </ul>
+        @if (randomButtons(); as buttons) {
+          @if (buttons.length) {
+            <p class="muted">
+              Bots press these buttons at random, also when there is still something to play:
+              <b>{{ buttons.join(', ') }}</b>. If one ends a turn or gives up a move, set "Bots press it" to "Only when
+              stuck" on the Player actions page and run it again.
+            </p>
+          }
+        }
       }
       <h3 class="sub">How often each rule ran</h3>
       @if (rulesFired(r); as fired) {
         <ul class="bars">
           @for (rule of fired; track rule.path) {
             <li>
-              <span class="label"><span class="path">{{ rule.path }}</span> {{ rule.description || '' }}</span>
+              <span class="label"><span class="path">{{ rule.number }}</span> {{ rule.description || '' }}</span>
               <span class="bar-track"><span [style.width.%]="barWidth(rule.fired, mostFired(fired))"
                                             class="bar"></span></span>
               <span class="value" [matTooltip]="'In ' + rule.games + ' of ' + r.games + ' games'">

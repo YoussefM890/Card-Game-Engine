@@ -74,16 +74,8 @@
   }
 }
 
-// With the AI panel open beside the page (wide screens) the board and deck pages give their cells less room.
+// With the AI panel open beside the page (wide screens) the deck page gives its cards less room (the Board page does it itself).
 .page.with-ai {
-  .board-page .tool-panel {
-    flex-basis: 260px;
-  }
-
-  .board-page .preview-panel {
-    flex-basis: 360px;
-  }
-
   .deck-page .deck-panel {
     flex-basis: 360px;
   }

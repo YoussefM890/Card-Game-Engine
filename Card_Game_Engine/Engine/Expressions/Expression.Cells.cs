@@ -15,6 +15,9 @@ public sealed class FormulaCells
 
     /// <summary>The cell's new number.</summary>
     public required Func<int, int> NewNumber { get; init; }
+
+    /// <summary>v0.54: what to write in place of a cell's number instead (its name in code); null = its new number.</summary>
+    public Func<int, string?>? NewText { get; init; }
 }
 
 public static partial class Expression
@@ -72,7 +75,7 @@ public static partial class Expression
                 if (Number(node) is { } number)
                 {
                     var token = ((Literal)node).Source!;
-                    edits.Add((token.Start, token.End, game.NewNumber(number).ToString(CultureInfo.InvariantCulture)));
+                    edits.Add((token.Start, token.End, game.NewText?.Invoke(number) ?? game.NewNumber(number).ToString(CultureInfo.InvariantCulture)));
                     return;
                 }
 

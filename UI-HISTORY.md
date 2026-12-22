@@ -5,6 +5,27 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.54</b>: The AI Writes Code, a Board First and How to Play</summary>
+
+
+## Ask AI: the questions in one box: only what the rules leave open, each with a suggested answer
+![Ask AI: questions](screenshots/v0.54/ask-ai-questions.png)
+## Ask AI: the board before the game is built, seen from each seat; build with it, change it in the chat or edit it yourself
+![Ask AI: the board](screenshots/v0.54/ask-ai-board.png)
+## Ask AI: a new game says what it is and how it is played
+![Ask AI: a new game](screenshots/v0.54/ask-ai-game.png)
+## Builder: Board, one panel for the cell you click, corners to drag, rows and columns to add, undo and redo
+![Builder: Board](screenshots/v0.54/board-page.png)
+## Builder: How to play, written once and shown as players will read it
+![Builder: How to play](screenshots/v0.54/how-to-play-page.png)
+## Play table: How to play, behind the book button
+![Play table: How to play](screenshots/v0.54/how-to-play-table.png)
+## Builder: Import (this version's sample: Lighthouse)
+![Builder: Import](screenshots/v0.54/import-sample.png)
+
+</details>
+
+<details>
 <summary><b>v0.53</b>: Game Map, Variable Columns and Certain Loops as Errors</summary>
 
 

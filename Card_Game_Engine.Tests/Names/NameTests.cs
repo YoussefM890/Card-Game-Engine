@@ -4,6 +4,7 @@ using Card_Game_Engine.Engine.Checks;
 using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Names;
 using Card_Game_Engine.Engine.Simulation;
+using Card_Game_Engine.Engine.Variants;
 using Xunit.Abstractions;
 
 namespace Card_Game_Engine.Tests.Names;
@@ -185,6 +186,16 @@ public class NameTests(ITestOutputHelper output)
 
     // ---------------------------------------------------------------- every Library game
 
+    /// <summary>The file without what its ways to play change, then the game each way to play makes.</summary>
+    private static List<JsonNode> Played(JsonObject file)
+    {
+        var variants = (file["variants"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new();
+        var plain = WithoutPrints(file);
+        foreach (var variant in (plain["variants"] as JsonArray)?.OfType<JsonObject>() ?? Enumerable.Empty<JsonObject>()) variant.Remove("changes");
+        return variants.Select(v => VariantMerge.Resolve(file, v["id"]!.ToString()))
+            .Select(r => { Assert.Empty(r.Problems); return WithoutPrints(r.Game!); }).Prepend(plain).ToList();
+    }
+
     private static JsonNode WithoutPrints(JsonNode game)
     {
         var copy = game.DeepClone();
@@ -279,9 +290,10 @@ public class NameTests(ITestOutputHelper output)
         }
 
         // A way to play is written again from the renamed game, so its "was" prints (what the game's part looked like
-        // when the variant was made) are printed afresh: In Sync's are older than its rules. Everything else is the same.
-        Assert.True(JsonNode.DeepEquals(WithoutPrints(original), WithoutPrints(back)),
-            $"renaming back did not give the same game: {FirstDifference(WithoutPrints(original), WithoutPrints(back), "")}");
+        // when the variant was made) are printed afresh, and what the game gives it by itself is left out (v0.54: a
+        // square a moved cell left is not used without a word). The game it makes is the same, and so is everything else.
+        foreach (var (was, now) in Played(original).Zip(Played(back)))
+            Assert.True(JsonNode.DeepEquals(was, now), $"renaming back did not give the same game: {FirstDifference(was, now, "")}");
 
         var before = GameChecker.Check(original.Deserialize<global::CreateGame>(Json)!);
         var changed = game.Deserialize<global::CreateGame>(Json)!;

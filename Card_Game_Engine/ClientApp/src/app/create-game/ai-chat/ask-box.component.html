@@ -1,0 +1,89 @@
+<!-- v0.54 (round 2): the AI's questions as buttons; the person clicks an answer or types their own -->
+<div class="ask-card">
+  @if (waiting) {
+    @let all = allQuestions();
+    <div class="ask-tabs">
+      @for (q of all; track $index) {
+        <button (click)="goTo($index)" [class.on]="state.at === $index" [class.done]="answered(state.list[$index])"
+                [attr.aria-current]="state.at === $index ? 'step' : null" class="ask-tab" type="button">
+          <mat-icon>{{ answered(state.list[$index]) ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+          {{ q.header }}
+        </button>
+      }
+      <button (click)="goTo(all.length)" [class.on]="state.at === all.length"
+              [attr.aria-current]="state.at === all.length ? 'step' : null" class="ask-tab send-tab" type="button">
+        <mat-icon>send</mat-icon>
+        Send
+      </button>
+    </div>
+    @if (state.at < all.length) {
+      @let q = all[state.at];
+      <div class="ask-question">{{ q.question }}</div>
+      <div class="ask-options">
+        @for (o of q.options; track $index) {
+          <button (click)="pickAnswer($index)" [class.picked]="state.list[state.at]?.pick === $index"
+                  [attr.aria-pressed]="state.list[state.at]?.pick === $index" class="ask-option" type="button">
+            <span class="ask-num">{{ $index + 1 }}</span>
+            <span class="ask-label">{{ o }}</span>
+            @if (q.suggested === $index) {
+              <span class="ask-suggested">{{ q.fromRules ? 'From your rules' : 'Suggested' }}</span>
+            }
+          </button>
+        }
+        <input (keydown.enter)="$event.preventDefault(); nextQuestion()"
+               (ngModelChange)="ownAnswer($event)" [class.picked]="!!state.list[state.at]?.own?.trim()"
+               [ngModel]="state.list[state.at]?.own" class="ask-own" placeholder="Or say it in your own words…"
+               type="text">
+      </div>
+      <div class="ask-nav">
+        <button (click)="goTo(state.at - 1)" [disabled]="state.at === 0" mat-button type="button">Back</button>
+        <span class="ask-count">{{ state.at + 1 }} of {{ all.length }}</span>
+        <button (click)="nextQuestion()" mat-button type="button">
+          {{ answered(state.list[state.at]) ? 'Next' : 'Skip' }}
+        </button>
+      </div>
+    } @else {
+      @for (q of all; track $index) {
+        <button (click)="goTo($index)" [class.open]="!answered(state.list[$index])" class="ask-review" type="button">
+          <span class="ask-review-head">{{ q.header }}</span>
+          <span class="ask-review-answer">{{ answerShown(q, state.list[$index]) }}</span>
+        </button>
+      }
+      @if (message.settled?.length) {
+        <button (click)="state.rules = !state.rules" [attr.aria-expanded]="state.rules" class="ask-rules" type="button">
+          <mat-icon>{{ state.rules ? 'expand_less' : 'expand_more' }}</mat-icon>
+          Taken from your rules ({{ message.settled!.length }})
+        </button>
+        @if (state.rules) {
+          @for (x of message.settled; track $index) {
+            <div class="ask-rule">
+              <div class="ask-rule-text">
+                <span class="ask-review-head">{{ x.asked?.header ?? x.question }}</span>
+                <span class="ask-rule-answer">{{ x.answer }}</span>
+              </div>
+              <button (click)="toggleSettled(x)" [attr.aria-label]="(isChanged(x) ? 'Undo: ' : 'Change: ') + (x.asked?.header ?? x.question)"
+                      class="ask-rule-change" type="button">
+                {{ isChanged(x) ? 'Undo' : 'Change' }}
+              </button>
+            </div>
+          }
+        }
+      }
+      <div class="ask-nav">
+        <span class="ask-hint">A question you skip gets the suggested answer.</span>
+        <button (click)="sendAnswers()" [disabled]="busy" color="primary" mat-raised-button
+                type="button">
+          Send answers
+        </button>
+      </div>
+    }
+  } @else {
+    <div class="ask-title">
+      <mat-icon>help_outline</mat-icon>
+      The AI asked
+    </div>
+    @for (q of questions; track $index) {
+      <div class="ask-past"><span class="ask-review-head">{{ q.header }}</span> {{ q.question }}</div>
+    }
+  }
+</div>

@@ -2215,7 +2215,7 @@
         ],
         "direction": 1,
         "when": "game.Phase = Asking and game.Turn = me",
-        "visibilities": [],
+        "visibilities": [1],
         "description": "Seat 1: ask a player by dropping it on their hand"
       },
       {
@@ -2229,7 +2229,7 @@
         ],
         "direction": 1,
         "when": "game.Phase = Fishing and game.Turn = me",
-        "visibilities": [],
+        "visibilities": [1],
         "description": "Seat 1: the fished card"
       },
       {
@@ -2258,7 +2258,7 @@
         ],
         "direction": 1,
         "when": "game.Phase = Asking and game.Turn = me",
-        "visibilities": [],
+        "visibilities": [1],
         "description": "Seat 2: ask a player by dropping it on their hand"
       },
       {
@@ -2272,7 +2272,7 @@
         ],
         "direction": 1,
         "when": "game.Phase = Fishing and game.Turn = me",
-        "visibilities": [],
+        "visibilities": [1],
         "description": "Seat 2: the fished card"
       },
       {
@@ -2301,7 +2301,7 @@
         ],
         "direction": 1,
         "when": "game.Phase = Asking and game.Turn = me",
-        "visibilities": [],
+        "visibilities": [1],
         "description": "Seat 3: ask a player by dropping it on their hand"
       },
       {
@@ -2315,7 +2315,7 @@
         ],
         "direction": 1,
         "when": "game.Phase = Fishing and game.Turn = me",
-        "visibilities": [],
+        "visibilities": [1],
         "description": "Seat 3: the fished card"
       },
       {

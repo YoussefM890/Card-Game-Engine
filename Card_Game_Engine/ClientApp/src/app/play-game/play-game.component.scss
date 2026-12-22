@@ -85,6 +85,13 @@
   white-space: nowrap;
   animation: banner-in 300ms ease-out;
 
+  transition: opacity 120ms ease;
+
+  // A long message stands in its place for a moment (game-messages, toast-place.ts)
+  .bar-covered > & {
+    opacity: 0;
+  }
+
   &.waiting, &.watching {
     background: var(--table-chip);
     color: var(--table-ink);

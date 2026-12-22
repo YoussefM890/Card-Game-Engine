@@ -119,6 +119,8 @@ public static partial class GameChecker
         CheckChoiceNames(context, checks); // v0.53
         CheckPerRowSteps(context, checks); // v0.53
         CheckFinds(context, checks); // v0.52
+        CheckMeWhereNobodyActs(context, checks); // v0.54
+        CheckAndOr(context, checks); // v0.54
         var words = context.AllRuleWords();
         foreach (var (rule, path, picks) in context.AllRulesWithPicks())
         {
@@ -1479,7 +1481,6 @@ public static partial class GameChecker
             .Concat(c.Game.Grid.Where(kv => !string.IsNullOrWhiteSpace(kv.Value.Label)).Select(kv => kv.Key))
             .Where(i => i >= 0 && i < c.CellCount)
             .ToHashSet();
-        used.Remove(c.Game.StartingPosition); // where the starting deck lands (often the draw pile)
 
         // A merged cell takes up every square of its area (v0.35): a hand along the bottom faces one along the top
         // even though their corner cells aren't opposite each other. A covered square counts as its area's cell.
@@ -1495,11 +1496,13 @@ public static partial class GameChecker
         // A player's own cell must face another player's own cell; a shared cell must face a shared cell.
         bool IsPrivate(int cell) => c.Game.Grid.TryGetValue(owner.GetValueOrDefault(cell, cell), out var item) &&
                                     (int)item.Visibility == 4;
-        var lonely = used.Where(i => !used.Contains(c.CellCount - 1 - i))
+        // Where the starting deck lands (often the one draw pile) needs no partner, but it is one for the cell across
+        bool IsStart(int cell) => owner.GetValueOrDefault(cell, cell) == c.Game.StartingPosition;
+        var lonely = used.Where(i => !used.Contains(c.CellCount - 1 - i) && !IsStart(i))
             .Select(i => owner.GetValueOrDefault(i, i)).Distinct().OrderBy(i => i).ToList();
         var mismatched = used
             .Where(i => used.Contains(c.CellCount - 1 - i) && i < c.CellCount - 1 - i)
-            .Where(i => IsPrivate(i) != IsPrivate(c.CellCount - 1 - i))
+            .Where(i => IsPrivate(i) != IsPrivate(c.CellCount - 1 - i) && !IsStart(i) && !IsStart(c.CellCount - 1 - i))
             .Select(i => owner.GetValueOrDefault(i, i)).Distinct()
             .OrderBy(i => i)
             .ToList();
@@ -1508,8 +1511,9 @@ public static partial class GameChecker
         if (lonely.Count > 0)
             checks.Add(new(CheckSeverityEnum.Tip,
                 $"The board isn't symmetric: cells {string.Join(", ", lonely.Take(8))}" +
-                $"{(lonely.Count > 8 ? ", …" : "")} have no matching cell on the opposite side. If that's not on " +
-                "purpose, mirror each player's area and keep shared cells near the middle; if it is, ignore this."));
+                $"{(lonely.Count > 8 ? ", …" : "")} have no matching cell on the opposite side. A player's area usually matches " +
+                "the opponent's turned half round about the board's centre (what is bottom-left for one is top-right for the " +
+                "other); shared cells sit in the middle. Ignore this if the layout is on purpose."));
         if (mismatched.Count > 0)
             checks.Add(new(CheckSeverityEnum.Tip,
                 "The board isn't symmetric: " + string.Join(", ", mismatched.Take(6).Select(i =>
@@ -1523,7 +1527,7 @@ public static partial class GameChecker
 
     /// <summary>
     /// Board size (v0.35): every row makes all the cards smaller, so two tips. Empty edges: rows or columns at a side
-    /// of the board that nothing uses (counted from each side on its own). Rows seen: players on the left and right
+    /// of the board that nothing uses (counted from each side on its own), and (v0.54) empty ones in between. Rows seen: players on the left and right
     /// see the board turned a quarter, so its width is their height. Tips only: shrinking a board renumbers its
     /// cells, which a quick fix shouldn't attempt.
     /// </summary>
@@ -1546,13 +1550,30 @@ public static partial class GameChecker
             int left = used.Min(i => i % width), right = width - 1 - used.Max(i => i % width);
             string Side(int n, string side, string line) =>
                 n == 0 ? "" : n == 1 ? $"the {side} {line}" : $"the {side} {n} {line}s";
+            // v0.54 (PO's testing round 1): empty rows and columns between used ones too, counted as the builder
+            // counts them (from 1, rows from the top, columns from the left)
+            string Inner(IEnumerable<int> lines, string line)
+            {
+                var list = lines.Select(n => (n + 1).ToString()).ToList();
+                return list.Count switch
+                {
+                    0 => "",
+                    1 => $"{line} {list[0]}",
+                    _ => $"{line}s {string.Join(", ", list.Take(list.Count - 1))} and {list[^1]}",
+                };
+            }
+
+            var rowsUsed = used.Select(i => i / width).ToHashSet();
+            var columnsUsed = used.Select(i => i % width).ToHashSet();
             var empty = new[] { Side(top, "top", "row"), Side(bottom, "bottom", "row"),
-                                Side(left, "left", "column"), Side(right, "right", "column") }
+                                Side(left, "left", "column"), Side(right, "right", "column"),
+                                Inner(Enumerable.Range(top, height - top - bottom).Where(r => !rowsUsed.Contains(r)), "row"),
+                                Inner(Enumerable.Range(left, width - left - right).Where(col => !columnsUsed.Contains(col)), "column") }
                 .Where(s => s != "").ToList();
             if (empty.Count > 0)
                 checks.Add(new(CheckSeverityEnum.Tip,
-                    $"Nothing uses {string.Join(", ", empty)} of the board. A smaller board shows bigger cards " +
-                    "(changing its size renumbers the cells, so the rules that name them change too)."));
+                    $"Nothing uses {string.Join(", ", empty)} of the board. A smaller board shows bigger cards; resizing " +
+                    "keeps every rule that names a cell in step."));
         }
 
         var sideways = c.Game.Players.Any(p => (int)p.Perspective is 3 or 4);
@@ -1654,7 +1675,8 @@ public static partial class GameChecker
         {
             var entry = settings.Entries[i];
             // (the copies of one line written for each row count as the one line it is in the game file)
-            if (i == 0 || string.IsNullOrEmpty(entry.Family) || entry.Family != settings.Entries[i - 1].Family) line++;
+            var first = i == 0 || string.IsNullOrEmpty(entry.Family) || entry.Family != settings.Entries[i - 1].Family;
+            if (first) line++;
             var name = string.IsNullOrWhiteSpace(entry.Description)
                 ? $"Move permission {line}"
                 : $"Move permission {line} ({entry.Description})";
@@ -1673,6 +1695,12 @@ public static partial class GameChecker
                 (entry.Effect == PermissionEffectEnum.Deny || entry.Direction == PermissionDirectionEnum.TakeFrom))
                 checks.Add(new(CheckSeverityEnum.Tip,
                     $"{name}: visibility choices only matter on Allow entries that cover dropping; they are ignored here.", at));
+            // v0.54: in a game that says which moves are allowed, "any choice" is rarely meant: a card could be played face down
+            else if (entry.Visibilities.Count == 0 && settings.DenyByDefault && first &&
+                     entry.Effect == PermissionEffectEnum.Allow && entry.Direction != PermissionDirectionEnum.TakeFrom)
+                checks.Add(GameCheck.Guess(CheckSeverityEnum.Tip,
+                    $"{name}: the player may choose who sees each card they put there, also face down where everyone should see it. " +
+                    "Set its Visibility choices to Cell, so the card lies as the cell shows it.", at));
             if (entry.Visibilities.Any(v => !Enum.IsDefined(typeof(Models.Global.Enums.ParameterOptions.ActionOptions.VisibilityOptionEnum), v)))
                 checks.Add(new(CheckSeverityEnum.Error, $"{name}: unknown visibility choice in {string.Join(", ", entry.Visibilities)}.", at));
         }

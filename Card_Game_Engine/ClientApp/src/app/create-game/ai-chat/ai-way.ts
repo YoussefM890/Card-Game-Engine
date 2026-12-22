@@ -23,14 +23,73 @@ export const WAY_LEAD = 'This asks for another way to play the current game (a v
 
 export const WAY_FIX_LEAD = 'Correct the way to play below (not the current game) and send it again, whole, with "variantName".';
 /** How a request to fix a way to play ends (the checker's findings come before it). */
+/**
+ * v0.54 (PO's testing round 1): in which form the build after the "what if" table answers about the current game.
+ * One place knows the form, as for the rest of a way to play or a change, so code is never asked for as ```json.
+ */
+export function settledForm(format: 'json' | 'code' = 'json'): string {
+  return format === 'code'
+    ? ' Reply in the form asked for the current game: one ```python block; a way to play starts with way_to_play(...), a ' +
+      'change holds only what changes.'
+    : ' Reply in the form asked for the current game: a way to play is the ```json block with "variantName" and its ' +
+      '"changes", a change only its "changes". For a way to play, when writing it whole is clearly easier than ' +
+      'changing, the whole game with "variantName" is accepted too: the app works out what differs.';
+}
+
+/** v0.54: a fix round fixes (an answer without a game block is shown as the AI's words, and the user answers it). */
+export const NO_QUESTIONS = ' Answer with the fix. Ask only when a problem cannot be fixed without a rule the user never gave: then the question alone, with no game block; a check that says to ignore it if intended is never asked back.';
+
 export const WAY_FIX_ENDING = 'Please fix them (ignore any that are intended) and send the way to play again, whole: ' +
-  'the ```json block with "variantName" and its "changes" against CURRENT GAME.';
+  'the ```json block with "variantName" and its "changes" against CURRENT GAME.' + NO_QUESTIONS;
 
 export const CHANGE_FIX_LEAD = 'Correct the changes below (YOUR CHANGES TO CORRECT; CURRENT GAME is the game before them) ' +
   'and send them again, whole.';
 /** How a request to fix a changed game ends. */
 export const CHANGE_FIX_ENDING = 'Please fix them (ignore any that are intended for this game) and send only what changes, ' +
-  'as "changes" against CURRENT GAME.';
+  'as "changes" against CURRENT GAME.' + NO_QUESTIONS;
+
+/**
+ * v0.54 (PO's testing round 1): what a fix request adds when the checker's board tip is among the findings: how to
+ * resize, in the AI's form (people read the tip in the builder too, so the tip itself says nothing of commands).
+ */
+export function boardHow(findings: string[], code: boolean): string {
+  if (!findings.some(f => /Nothing uses |rows tall as/.test(f))) return '';
+  return code
+    ? '\nTo make the board smaller or move cells, send `board(rows=, columns=)` and each moved cell\'s `Cell(...)` line ' +
+      'again, in the change form: everything that names a cell follows.'
+    : '\nTo make the board smaller or move cells, you may answer the short way instead of the whole game: board commands ' +
+      'first (a ```commands block: size, move, swap; see "The board: its size and moving cells" in your instructions), then only what changes ' +
+      'as "changes". The engine keeps every rule, button, permission and test that names a cell in step.';
+}
+
+/** Tells a fix of the game that its board is not part of the fix. */
+export const BOARD_STAYS = 'The person accepted the board: its size, cells, labels and seats stay as they are (the app puts them back). ' +
+  'Who sees a cell and how its cards are drawn may change, unless the person chose it (the app keeps what they chose).';
+
+/** The looks the person chose for cells of the accepted board, put back in a game a fix changed. */
+export function keepLooks(was: any, now: any, cells: number[] | undefined) {
+  for (const id of cells ?? []) {
+    const mine = was.grid?.[id], theirs = now.grid?.[id];
+    if (!mine || !theirs) continue;
+    for (const key of ['visibility', 'visibleTo', 'visibleToTeams', 'layout', 'take', 'reorder']) {
+      if (mine[key] == null) delete theirs[key];
+      else theirs[key] = structuredClone(mine[key]);
+    }
+  }
+}
+
+/** What a changed game did to the accepted board's shape, in words for the AI (null: nothing). */
+export function boardMoved(was: any, now: any): string | null {
+  const tell = (what: string) => `The board is accepted by the person and stays as it is, but this changes it (${what}). Leave its size, ` +
+    'cells, labels and seats alone and use the cells there are.';
+  if (was.width !== now.width || was.height !== now.height) return tell(`its size becomes ${now.width} by ${now.height}`);
+  const shape = (cell: any) => JSON.stringify([(cell?.label ?? '').trim(), cell?.mergeTo ?? null, !!cell?.unused]);
+  for (const id of new Set([...Object.keys(was.grid ?? {}), ...Object.keys(now.grid ?? {})])) {
+    if (shape(was.grid?.[id]) !== shape(now.grid?.[id])) return tell(`cell ${id}${was.grid?.[id]?.label ? ` "${was.grid[id].label}"` : ''}`);
+  }
+  const seats = (game: any) => JSON.stringify((game.players ?? []).map((p: any) => [String(p.id), Number(p.perspective)]).sort());
+  return seats(was) === seats(now) ? null : tell('the seats');
+}
 
 /** What the app made of a way to play, or of a change to the game, once the AI was done. */
 export interface WayResult {
@@ -44,6 +103,8 @@ export interface WayResult {
   changes: any | null;
   /** The game itself with the ids the changes name its parts by. */
   game: any | null;
+  /** v0.54, code: the whole file the answer gave (ways to play included): a correction is laid over it. */
+  file?: any;
   /** The changes in words, one line per part of the game. */
   lines: string[];
   problems: string[];
@@ -82,6 +143,11 @@ export interface WayWork {
   renames?: { kind: string, from: string, to: string, of?: string | null }[];
   /** What the engine did, in the order it did it. */
   steps: string[];
+  /**
+   * v0.54: the board moves the AI's commands made, in order: a change to the game is laid over the builder's game
+   * after the same moves ran there, so the game's other ways to play follow them too.
+   */
+  boards?: { moves: Record<number, number>, width: number, height: number }[];
   /** The AI's newest plan (it may write the plan again in a later round). */
   plan: string | null;
   /**
@@ -92,8 +158,16 @@ export interface WayWork {
   /** Why it stopped before a result. */
   note?: string;
   result?: WayResult;
+  /** v0.54, code: the finished way to play this request corrects ("Ask the AI to fix these"): the answer is laid over it. */
+  corrects?: WayResult;
   /** The AI's answer `result` was made from (a later answer that can't be used never replaces it). */
   answer?: string;
+  /** v0.54: 'code' when the AI is shown the game as code and answers in code, which the engine reads (api/code). Absent: JSON. */
+  format?: 'json' | 'code';
+  /** v0.54: a fix of a game on a board the person accepted: it may not change the board. */
+  boardStays?: boolean;
+  /** The cells of that board whose look the person chose: a fix may not change it. */
+  keptLooks?: number[];
 }
 
 /** What this needs from the app around it. */
@@ -121,6 +195,9 @@ export interface WayEngine {
  */
 export function endsAsking(text: string, work: WayWork | null): boolean {
   if (work && (work.result || work.rounds || work.stage === 'done')) return false;
+  // v0.54 (round 2): questions come in a ```questions block, with no game block after it
+  const asks = text.lastIndexOf('```questions');
+  if (asks >= 0) return !/```(?:json|python|plan|commands)\b/.test(text.slice(asks));
   const tail = text.slice(text.lastIndexOf('```') + 3);
   return /\?\s*(\*\*)?\s*$/m.test(tail) && !/```json/.test(tail);
 }
@@ -150,6 +227,7 @@ export async function withIds(engine: WayEngine, game: any): Promise<any> {
 export async function afterAnswer(work: WayWork, text: string, engine: WayEngine, changed: () => void = () => {}):
   Promise<RequestParts | 'done' | null> {
   if (work.stage === 'done') return null;
+  if (work.format === 'code') return codeAnswer(work, text, engine, changed);
   work.plan = extractPlan(text) ?? work.plan;
   // Board commands come first, also when the changes came in the same reply: those were written before the
   // board changed, so the AI is asked for them again. The same list sent twice was run once: it is not run again.
@@ -166,8 +244,9 @@ export async function afterAnswer(work: WayWork, text: string, engine: WayEngine
     work.rounds++;
     work.stage = 'board';
     changed();
-    // Board commands belong to a way to play; renames and copies alone may come before a change to the game
-    const way = work.asked || variantNameIn(text) !== null || (Array.isArray(commands) && commands.some(c => !NAME_COMMANDS.includes(c?.do)));
+    // v0.54 (PO's testing round 1): board commands come before a change to the game too (and its fix rounds), not
+    // only a way to play: the engine keeps every rule in step, which the AI would otherwise renumber by hand
+    const way = work.asked || variantNameIn(text) !== null;
     let done = await runCommands(work, commands, engine);
     if (early) done += '\nThe changes you sent together with the commands were not used: they were written before the game changed.';
     work.stage = 'changes';
@@ -277,8 +356,8 @@ async function fixRound(work: WayWork, text: string, engine: WayEngine): Promise
     lead: way ? WAY_FIX_LEAD : CHANGE_FIX_LEAD, ...(way ? {variant: written} : {changes: written}),
     done: (work.plan ? `Your plan:\n${work.plan}\n\n` : '') +
       (work.steps.length ? `What happened so far:\n- ${work.steps.join('\n- ')}\n\n` : '') +
-      `The app laid what you wrote over CURRENT GAME, ran the checker on the result and let bots play it. It found:\n- ${found.join('\n- ')}\n\n` +
-      (way ? WAY_FIX_ENDING : CHANGE_FIX_ENDING),
+      `The app laid what you wrote over CURRENT GAME, ran the checker on the result and let bots play it. It found:\n- ${found.join('\n- ')}\n` +
+      boardHow(found, false) + '\n' + (way ? WAY_FIX_ENDING : CHANGE_FIX_ENDING),
   };
 }
 
@@ -331,6 +410,7 @@ async function runCommands(work: WayWork, commands: BoardCommand[] | string, eng
   const named = commands.filter(c => NAME_COMMANDS.includes(c?.do));
   const board = commands.filter(c => !NAME_COMMANDS.includes(c?.do));
   let asked: ReturnType<typeof movesOf> | null = null;
+  if (board.length && work.boardStays) return failed(BOARD_STAYS);
   try {
     if (board.length) asked = movesOf(board, work.start.width, work.start.height); // one that can't be read stops all
   } catch (e: any) {
@@ -367,13 +447,14 @@ async function runCommands(work: WayWork, commands: BoardCommand[] | string, eng
   work.renames = [...(work.renames ?? []), ...names.renames];
   work.steps.push(...names.steps);
   const now = '\nNow send the rest: the ```json block with "changes" (and "variantName" for a way to play), written ' +
-    'against CURRENT GAME as it is now.';
+    'against CURRENT GAME as it is now' + (work.fixes > 0 ? ': every change again, whole, with the new cell numbers.' : '.');
   if (!asked) {
     work.start = engine.asBuilt(names.game);
     return `The engine ran your commands. CURRENT GAME above is the result:${lines}\nDo not change those places again.` + now;
   }
   work.places = compose(work.places, moved.places ?? {});
   work.moved = compose(work.moved ?? null, moved.places ?? {});
+  work.boards = [...(work.boards ?? []), {moves: asked.moves, width: asked.width, height: asked.height}];
   work.start = engine.asBuilt(moved.game);
   const count = Object.keys(asked.moves).length;
   work.steps.push(`Board ${asked.width}×${asked.height}` + (count ? `, ${count} ${count === 1 ? 'cell' : 'cells'} moved` : ''));
@@ -421,6 +502,9 @@ async function build(text: string, work: WayWork, engine: WayEngine): Promise<Wa
       if (laid.places) places = compose(places, laid.places);
       const full = {...laid.game};
       for (const key of ['variants', 'variantsLabel', 'baseName']) delete full[key];
+      const moved = work.boardStays && result.kind === 'change' ? boardMoved(work.start, full) : null;
+      if (moved) throw new Error(moved);
+      if (work.boardStays && result.kind === 'change') keepLooks(work.start, full, work.keptLooks);
       result.full = engine.asBuilt(full);
       if (result.kind === 'change') {
         // The game itself, changed: there is nothing to save beside it. What changed is counted by the app
@@ -547,7 +631,7 @@ export function failedTests(report: any): string[] {
  * went wrong, which rules never ran and which buttons were never pressed, how one game went on at its end, its
  * variables and cards then and, for a game that got stuck, what each seat could do then.
  */
-export function whyBotsFailed(report: any): string[] {
+export function whyBotsFailed(report: any, game?: any): string[] {
   const lines: string[] = [];
   const count = (n: number, what: string) => n ? [`${n} ${what}`] : [];
   const how = [...count(report.stuck ?? 0, 'got stuck (nobody could do anything)'), ...count(report.crashed ?? 0, 'crashed'),
@@ -557,11 +641,15 @@ export function whyBotsFailed(report: any): string[] {
   const rules: any[] = report.rules ?? [];
   const never = rules.filter(r => r.fired === 0);
   if (never.length && never.length < rules.length) {
-    lines.push('Rules that never ran in any game: ' + never.slice(0, 12).map(r => `${r.path} (${r.description})`).join('; ') +
+    lines.push('Rules that never ran in any game: ' + never.slice(0, 12).map(r => `${r.number}${r.description ? ` (${r.description})` : ''}`).join('; ') +
       (never.length > 12 ? `; and ${never.length - 12} more` : '') + '.');
   } else if (never.length) {
     lines.push('No rule ran in any game.');
   }
+  // v0.54: a rule often never runs because bots end the turn at random first
+  const random = never.length ? (game?.manualTriggers ?? []).filter((b: any) => !b.botsPress && !b.startsWith && !b.picks?.length)
+    .map((b: any) => b.name || b.description).filter(Boolean) : [];
+  if (random.length) lines.push(`Buttons bots press at random, also while they still have a move: ${[...new Set(random)].slice(0, 8).join(', ')}.`);
   const unpressed = (report.buttons ?? []).filter((b: any) => b.count === 0).map((b: any) => b.text);
   if (unpressed.length) lines.push(`Buttons never pressed: ${[...new Set(unpressed)].slice(0, 8).join(', ')}.`);
   // The end of one game, a line said once however often it came
@@ -585,4 +673,200 @@ export function whyBotsFailed(report: any): string[] {
     if (cells.length) lines.push(`Cards in each cell then: ${cells.join(', ')}`);
   }
   return lines;
+}
+
+// ---------------------------------------------------------------- v0.54: the AI writes code (on trial)
+
+/** The answer holds a game or changes in JSON and no code. */
+export function jsonInstead(text: string): boolean {
+  return pythonBlock(text) === null && extractJsonBlock(text) !== null;
+}
+
+export const CODE_WAY_LEAD = 'This asks for another way to play the current game (a variant), not for a change to the game itself. ' +
+  'Answer with one ```python block: way_to_play("Its name", "What it is, in one sentence") on its first line, then only what ' +
+  'differs from CURRENT GAME (things and rules that change, new ones, remove(...), board(...) when the board changes).';
+
+/** How a request to fix a way to play, or a game, ends when the AI writes code. */
+export const CODE_ENDING_WAY = (name: string) => `Send the corrections as one \`\`\`python block: way_to_play(${JSON.stringify(name)}) on its first line, ` +
+  'then only what changes in CURRENT GAME (it is the game with this way to play), each thing or rule you change written whole.' + NO_QUESTIONS;
+export const CODE_ENDING_CHANGE = 'Send the corrections as one ```python block with only what changes in CURRENT GAME (it is the game with your ' +
+  'change), each thing or rule you change written whole.' + NO_QUESTIONS;
+
+/** The last ```python block of an answer (null: none). A block cut off at the end is taken as it is. */
+export function pythonBlock(text: string): string | null {
+  const blocks = [...text.matchAll(/```(?:python|py)[ \t]*\r?\n([\s\S]*?)(?:```|$)/g)];
+  return blocks.length ? blocks[blocks.length - 1][1] : null;
+}
+
+/** A game as the AI is shown it in code (no pictures; its other ways to play by name only). */
+export async function codeFor(engine: WayEngine, game: any, ways?: any[]): Promise<string> {
+  // (what it is and how to play go in front of it, in words)
+  const {variants, pictures, description, howToPlay, ...plain} = game ?? {};
+  const written = await engine.post('code/write', {game: plain});
+  if (!written?.code) throw new Error(written?.problem ?? 'The game could not be written as code.');
+  const others = (ways ?? variants ?? []).filter((v: any) => v?.name).map((v: any) => v.description ? `${v.name}: ${v.description}` : v.name);
+  return written.code + (others.length ? `\n# Other ways to play this game has: ${others.join('; ')}\n` : '');
+}
+
+/** The code answer is in: laid over the game by the engine, proved, and sent back with what was found (by line). */
+async function codeAnswer(work: WayWork, text: string, engine: WayEngine, changed: () => void): Promise<RequestParts | 'done' | null> {
+  const code = pythonBlock(text);
+  if (code === null) {
+    if (work.fixes > 0 && work.result) {
+      work.steps.push('The AI sent no corrected version: this is the one before.');
+      work.stage = 'done';
+      changed();
+      return 'done';
+    }
+    // The changes came in JSON: asked for again as code (they can't be laid over a game shown as code)
+    if (jsonInstead(text) && work.autoFix && work.fixes < MAX_FIXES) {
+      work.fixes++;
+      work.stage = 'fixing';
+      changed();
+      return {
+        code: true, game: await codeFor(engine, work.start, work.others), about: work.about, lead: work.asked ? CODE_WAY_LEAD : undefined,
+        done: 'You answered in JSON, which the app can\'t lay over this game. Send the same changes again as one ```python block:\n\n```json\n' +
+          extractJsonBlock(text) + '\n```',
+      };
+    }
+    return null; // words: the chat shows them
+  }
+  work.stage = 'checking';
+  changed();
+  const prior = work.result ?? work.corrects;
+  const over = prior?.file ?? {...work.start, variants: work.others ?? []};
+  const named = /^\s*way_to_play\s*\(/m.test(code);
+  const way = named || (work.asked && (!prior || prior.kind === 'way'));
+  // asked for a way to play, the answer forgot its first line: it is still the way to play, never a change to the game
+  const sent = way && !named ? `way_to_play(${JSON.stringify(prior?.kind === 'way' ? prior.name : 'Another way to play')})\n` + code : code;
+  const result: WayResult = {kind: way ? 'way' : 'change', name: 'Another way to play', description: '', full: null, changes: null,
+    game: null, lines: [], problems: [], warnings: [], facts: ''};
+  let applied: any;
+  try {
+    // (a fix that sends the whole game again, on an accepted board: read over that board, which it was told to leave out)
+    const whole = work.boardStays && !way && /^\s*game\s*\(/m.test(code);
+    applied = whole ? {kind: 'game', ...await engine.post('board/lay', {board: {...work.start, kept: work.keptLooks ?? []}, code: sent})}
+      : await engine.post('code/apply', {game: over, code: sent});
+  } catch (e: any) {
+    result.problems.push(e?.message ?? String(e));
+  }
+  if (applied && !applied.file) result.problems.push(...(applied.problems ?? []).map((p: any) => p.text ?? p.message ?? p));
+  const moved = applied?.file && work.boardStays && applied.kind !== 'way' ? boardMoved(work.start, applied.file) : null;
+  if (moved) result.problems.push(moved);
+  else if (applied?.file) {
+    if (work.boardStays && applied.kind !== 'way') keepLooks(work.start, applied.file, work.keptLooks);
+    await codeResult(work, applied, result, engine);
+  }
+
+  if (!result.full) {
+    if (work.autoFix && work.fixes < MAX_FIXES) {
+      work.fixes++;
+      work.stage = 'fixing';
+      changed();
+      return {
+        code: true, game: await codeFor(engine, over), about: work.about, yours: code,
+        lead: way ? CODE_WAY_LEAD : undefined,
+        done: `The app could not use your code:\n- ${result.problems.join('\n- ')}\n\nCorrect YOUR CODE TO CORRECT and send it again, ` +
+          'whole, as one ```python block (it is laid over CURRENT GAME).',
+      };
+    }
+    if (work.result) work.steps.push(`The corrected version could not be used (${result.problems[0] ?? 'unreadable'}): this is the one before.`);
+    else work.result = result;
+    work.stage = 'done';
+    changed();
+    return 'done';
+  }
+
+  work.result = result;
+  work.answer = text;
+  const fix = await codeFixRound(work, engine);
+  work.stage = fix ? 'fixing' : 'done';
+  changed();
+  return fix ?? 'done';
+}
+
+/** What the engine's file gives: the way to play's full game and its changes, or the changed game. */
+async function codeResult(work: WayWork, applied: any, result: WayResult, engine: WayEngine): Promise<void> {
+  const file = applied.file;
+  result.file = file;
+  result.warnings.push(...(applied.notes ?? []));
+  const plain = (game: any) => {
+    const copy = {...game};
+    for (const key of ['variants', 'variantsLabel', 'baseName', 'pictures']) delete copy[key];
+    return copy;
+  };
+  if (applied.kind === 'way') {
+    result.kind = 'way';
+    const variant = (file.variants ?? []).find((v: any) => v.id === applied.wayId) ?? {};
+    result.name = variant.name ?? result.name;
+    result.description = variant.description ?? '';
+    const laid = await engine.post('variants/resolve', {game: file, variant: applied.wayId});
+    if (!laid?.game) {
+      result.problems.push(...(laid?.problems ?? ['The way to play could not be laid over the game.']));
+      return;
+    }
+    result.warnings.push(...(laid.warnings ?? []));
+    result.full = engine.asBuilt(plain(laid.game));
+    result.changes = variant.changes ?? null;
+    result.game = engine.asBuilt(plain(file));
+    result.lines = engine.describe(variant.changes ?? {});
+    if (result.lines.length === 0) result.problems.push('It changes nothing: it is the game itself.');
+  } else {
+    result.kind = 'change';
+    result.full = engine.asBuilt(plain(file));
+    const diff = await engine.post('variants/diff', {game: work.origin ?? work.start, other: result.full, cells: {}});
+    result.lines = diff?.changes ? engine.describe(diff.changes) : [];
+    if (diff?.changes && result.lines.length === 0) result.problems.push('It changes nothing.');
+  }
+  const [b, f] = [work.base, result.full];
+  const versus = (mine: any, theirs: any) => mine === theirs ? `${mine}` : `${mine} (the game: ${theirs})`;
+  const facts = [
+    `${versus(f.players?.length ?? 0, b.players?.length ?? 0)} players`,
+    `board ${versus(`${f.width}×${f.height}`, `${b.width}×${b.height}`)}`,
+    `${versus(f.startingDeck?.length ?? 0, b.startingDeck?.length ?? 0)} cards`,
+  ];
+  result.facts = facts.join(' · ') + (facts.some(fact => fact.includes('(the game:')) ? '' : ', all as in the game');
+}
+
+/**
+ * As fixRound, for code: the result proved against the game, and what is new goes back with the line of the
+ * result's code it is about. CURRENT GAME is then the result itself (a way to play: the game with it applied).
+ */
+async function codeFixRound(work: WayWork, engine: WayEngine): Promise<RequestParts | null> {
+  const result = work.result!;
+  if (!work.autoFix || !engine.prove || work.fixes >= MAX_FIXES || !result.full) return null;
+  let mine: Awaited<ReturnType<NonNullable<WayEngine['prove']>>>, base: typeof mine;
+  try {
+    base = await engine.prove(result.kind === 'way' ? work.base : work.origin ?? work.start);
+    mine = await engine.prove(result.full);
+  } catch {
+    return null;
+  }
+  const plain = (s: string) => s.replace(/\d+/g, '#');
+  const known = new Set([...base.errors, ...base.warnings, ...(base.tips ?? [])].map(plain));
+  const errors = mine.errors.filter(e => !known.has(plain(e)));
+  const bots = base.bots.length ? [] : [...mine.bots];
+  const failing = new Set((base.tests ?? []).map(plain));
+  bots.push(...(mine.tests ?? []).filter(t => !failing.has(plain(t))));
+  const warnings = mine.warnings.filter(w => !known.has(plain(w)));
+  if (!errors.length && !bots.length && !warnings.length) return null;
+
+  // the line of each checker message in the result's code
+  const lineOf = new Map<string, number>();
+  try {
+    for (const c of await engine.post('code/check', {game: result.full})) if (c.line > 0) lineOf.set(c.message, c.line);
+  } catch { /* no lines then */ }
+  const at = (m: string) => lineOf.has(m) ? `line ${lineOf.get(m)}: ` : '';
+  const tips = (mine.tips ?? []).filter(t => !known.has(plain(t)));
+  const found = [...errors.map(e => `${at(e)}Error: ${e}`), ...warnings.map(w => `${at(w)}Warning: ${w}`), ...bots,
+    ...tips.map(t => `${at(t)}Tip: ${t}`)];
+  work.fixes++;
+  const way = result.kind === 'way';
+  return {
+    code: true, game: await codeFor(engine, result.full, work.others), about: work.about,
+    done: (work.steps.length ? `What happened so far:\n- ${work.steps.join('\n- ')}\n\n` : '') +
+      `The app laid your code over the game, ran the checker on the result and let bots play it. CURRENT GAME is that result` +
+      `${way ? ` (the game with the way to play "${result.name}")` : ''}. It found:\n- ${found.join('\n- ')}\n` +
+      boardHow(found, true) + '\n' + (way ? CODE_ENDING_WAY(result.name) : CODE_ENDING_CHANGE),
+  };
 }

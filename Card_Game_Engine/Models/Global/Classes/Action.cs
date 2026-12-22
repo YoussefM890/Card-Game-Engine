@@ -71,6 +71,10 @@ public class Action
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? RowShown { get; set; }
 
+    /// <summary>v0.54: on the copy of an opened block, only the row's name ("South"); see <see cref="Rule.RowLabel"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RowLabel { get; set; }
+
     /// <summary>An action (a step), not an inner rule or a block.</summary>
     [JsonIgnore]
     public bool IsStep => Rule == null && Actions == null;

@@ -89,6 +89,60 @@ public class ForEachRowTests
     }
 
     [Fact]
+    public void Simulate_and_the_debugger_number_rules_as_the_builder_does_and_say_which_row()
+    {
+        var file = Game(rules: """
+            {"each": "Seats", "description": "Plays", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "row.Player.Score = 99"}]}],
+             "actions": [{"rule": {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Total > 5"}]}], "actions": []}},
+                         {"rule": {"otherwise": true, "triggers": [], "actions": []}}]},
+            {"triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Go = 7"}]}],
+             "actions": [{"rule": {"description": "Both fell", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Go = 7"}]}], "actions": []}}]}
+            """);
+        var expected = new[]
+        {
+            "1 Plays (South)", "1.1 game.Total > 5 (South)", "1.2 Otherwise (South)",
+            "1 Plays (West)", "1.1 game.Total > 5 (West)", "1.2 Otherwise (West)",
+            "1 Plays (North)", "1.1 game.Total > 5 (North)", "1.2 Otherwise (North)",
+            "2 game.Go = 7", "2.1 Both fell",
+        };
+
+        var report = Card_Game_Engine.Engine.Simulation.Simulator.Run(JsonSerializer.Deserialize<global::CreateGame>(file, Json)!,
+            new Card_Game_Engine.Engine.Simulation.SimulationOptions(Games: 1, MaxMoves: 5));
+        Assert.Equal(expected, report.Rules.Select(r => $"{r.Number} {r.Description}"));
+        Assert.Equal(report.Rules.Count, report.Rules.Select(r => r.Path).Distinct().Count());
+
+        var room = new TestGame(file).Room;
+        Assert.Equal(expected, Card_Game_Engine.Engine.Running.DebugView.Build(room).Rules.Select(r => $"{r.Number} {r.Description}"));
+        // v0.54: only the row, for the steps waiting in the debugger
+        Assert.Equal(new string?[] { "South", "West", "North", null }, room.Rules.Select(room.RuleRow));
+    }
+
+    [Fact]
+    public void A_cell_a_row_gives_is_told_by_its_label_and_a_formula_as_itself()
+    {
+        var room = new TestGame(Game(rules: "")).Room;
+        room.Grid[2].Label = "Hand";
+        var name = Card_Game_Engine.Engine.Running.Sentences.CellsName;
+        Assert.Equal("Hand (2)", name(room, new[] { "cell(2)" }));
+        Assert.Equal(name(room, new[] { "2" }), name(room, new[] { "cell(2)" }));
+        Assert.Equal("moved", name(room, new[] { "moved" }));
+        Assert.Equal("cell(row.Next)", name(room, new[] { "cell(row.Next)" }));
+    }
+
+    [Fact]
+    public void A_rule_inside_row_blocks_is_told_apart_by_every_row_it_is_for()
+    {
+        var game = new TestGame(Game(rules: """
+            {"description": "Checks", "triggers": [{"id": 0, "parameters": []}], "actions": [
+              {"each": "Seats", "as": "a", "actions": [{"each": "Seats", "as": "b", "actions": [
+                {"rule": {"description": "Beats", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Total = 9"}]}], "actions": []}}]}]}]}
+            """));
+        var titles = game.Room.AllRules().Skip(1).Select(r => $"{game.Room.RuleNumber(r.Rule)} {game.Room.RuleTitle(r.Rule)}").ToList();
+        Assert.Equal(9, titles.Distinct().Count());
+        Assert.All(titles, t => Assert.StartsWith("1.1 Beats", t));
+    }
+
+    [Fact]
     public void The_room_keeps_the_game_as_it_was_written()
     {
         var game = new TestGame(Game(rules: """

@@ -127,9 +127,14 @@ export class GameCheckService {
 
   /** Asked at the end of every fix request: a model that reasons in its reply writes the game several times and runs out of room. */
   static readonly ANSWER_ONCE = 'Work it out silently: no reasoning, no drafts, no "let me check". ' +
-    'Reply with at most five short lines saying what you changed, then the JSON exactly once.';
+    'Reply with at most five short lines saying what you changed, then the game block exactly once.';
 
-  static fixRequest(checks: GameCheck[], ending = 'Please fix them (ignore any that are intended for this game) and send the complete corrected game.',
+  /** How a request to fix a whole game ends. */
+  static readonly FIX_ENDING = 'Please fix them (ignore any that are intended for this game) and send the complete corrected game. ' +
+    'Answer with the fix. Ask only when a problem cannot be fixed without a rule the user never gave: then the ' +
+    'question alone, with no game block; a check that says to ignore it if intended is never asked back.';
+
+  static fixRequest(checks: GameCheck[], ending = GameCheckService.FIX_ENDING,
                     more: string[] = []): string {
     const told = checksForAi(checks);
     const lines = told

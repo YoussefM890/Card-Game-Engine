@@ -108,7 +108,8 @@ export class AiGameService {
     delete game.variants;
     delete game.variantsLabel;
     delete game.baseName;
-    delete game.description; // in words it goes in front of the game (# ABOUT THE GAME), once
+    delete game.description; // in words they go in front of the game (# ABOUT THE GAME), once
+    delete game.howToPlay;
     const short = shortGame(withDeckName(game, this.decks));
     if (ways.length) short.otherWaysToPlay = ways; // so it doesn't write one that exists
     return JSON.stringify(short);
@@ -170,7 +171,7 @@ export class AiGameService {
       proof.long = report.hitMoveCap ?? 0;
       // A game or two that random bots keep going is not a broken game (the Library's Crazy Eights: 2 in 100)
       proof.passes = report.games > 0 && proof.broken === 0 && report.finished >= Math.ceil(report.games * 0.9);
-      if (!proof.passes) proof.why = whyBotsFailed(report);
+      if (!proof.passes) proof.why = whyBotsFailed(report, game);
       proof.tests = failedTests(report);
     } catch (e: any) {
       proof.simError = e?.message ?? String(e);

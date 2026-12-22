@@ -30,6 +30,12 @@ public class Rule : IJsonOnDeserialized
     /// </summary>
     public string? Family { get; set; }
 
+    /// <summary>
+    /// v0.54: on a copy made for a row, which row it is ("South"), for saying which one ran; never read by the rules.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RowLabel { get; set; }
+
     public List<Trigger> Triggers { get; set; } = new();
 
     /// <summary>The rule's list, in order: actions, inner rules ({"rule": ...}) and blocks.</summary>
@@ -53,6 +59,13 @@ public class Rule : IJsonOnDeserialized
 
     /// <summary>What the rule is for, written by the creator or the AI. Not used by the engine.</summary>
     public string? Description { get; set; }
+
+    /// <summary>
+    /// v0.54: the rule's name in code (one word), when it is not the one worked out from its description (see
+    /// Engine/Code). Never shown to people; left out of the file when empty.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Name { get; set; }
 
     /// <summary>
     /// "Finish this rule before others react": while this rule's actions (and its inner rules') run, no other rule

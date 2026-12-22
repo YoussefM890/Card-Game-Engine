@@ -1,0 +1,118 @@
+<div [class.chosen]="choice.accepted" [class.earlier]="!waiting && !choice.accepted" class="board-card">
+  <div class="title">
+    <mat-icon>{{ choice.accepted ? 'check_circle' : 'grid_on' }}</mat-icon>
+    <span>{{ title }}</span>
+    @if (choice.accepted) {
+      <span class="hint">The game is built on this board.</span>
+    } @else if (waiting) {
+      <span class="hint">Nothing is built yet.</span>
+    } @else {
+      <span class="hint">An earlier board, not the one used.</span>
+    }
+  </div>
+
+  @if (choice.boards.length > 1 && !choice.editing) {
+    <div aria-label="Boards to choose from" class="chips" role="group">
+      @for (b of choice.boards; track $index) {
+        <button (click)="pick($index)" [attr.aria-pressed]="choice.at === $index" [class.on]="choice.at === $index"
+                [disabled]="!waiting && !canGoBack" class="chip" type="button">{{ b.name }}</button>
+      }
+    </div>
+  }
+
+  <div [attr.aria-label]="'The board as ' + (board.players[seat]?.role ?? 'everyone') + ' sees it'"
+       [style.--columns]="drawn.columns" [style.--rows]="drawn.rows" class="board" role="img">
+    @for (cell of drawn.cells; track cell.id) {
+      <div [class.starts]="cell.starts" [class.tall]="cell.area.rows > cell.area.cols" [style.background]="cell.back" [style.color]="cell.ink"
+           [style.grid-column]="cell.area.col + ' / span ' + cell.area.cols"
+           [style.grid-row]="cell.area.row + ' / span ' + cell.area.rows" [title]="cell.tip" class="cell">
+        <svg [attr.viewBox]="'0 0 ' + cell.size.w + ' ' + cell.size.h" aria-hidden="true">
+          @for (card of cell.cards; track $index) {
+            <rect [attr.height]="card.height" [attr.transform]="'rotate(' + card.rotate + ' ' + card.x + ' ' + card.y + ')'"
+                  [attr.width]="card.width" [attr.x]="card.x - card.width / 2" [attr.y]="card.y - card.height / 2" rx="3"></rect>
+          }
+        </svg>
+        @if (cell.seat) {
+          <i [style.background]="cell.seat" class="dot"></i>
+        }
+        <span class="name">{{ cell.own }}</span>
+        @if (cell.word) {
+          <small>{{ cell.word }}</small>
+        }
+      </div>
+    }
+  </div>
+  @if (board.players.length > 1) {
+    <div aria-label="See it as" class="chips" role="group">
+      <span class="chips-label">See it as</span>
+      @for (p of board.players; track p.id) {
+        <button (click)="seat = $index" [attr.aria-pressed]="seat === $index" [class.on]="seat === $index"
+                [style.--seat]="seatColour($index)" class="chip seat" type="button">{{ p.role }}</button>
+      }
+    </div>
+  }
+  <p class="key">
+    <span><i class="all"></i>everyone sees</span>
+    <span><i class="none"></i>nobody sees</span>
+    <span><i class="start"></i>the cards start here</span>
+  </p>
+
+  @if (waiting && choice.notStarted) {
+    <div class="missing" role="alert">
+      <mat-icon>warning_amber</mat-icon>
+      <span>The server could not be reached, so nothing was sent. Your answers and your board are still here: try again.</span>
+    </div>
+  }
+
+  @if (waiting && choice.editing) {
+    @for (label of edited?.gone ?? []; track label) {
+      <div class="missing">
+        <mat-icon>warning_amber</mat-icon>
+        <span>No cell for: <b>{{ label }}</b></span>
+        <button (click)="putBack.emit(label)" class="link" type="button">Put it back</button>
+      </div>
+    }
+    @if (edited?.added?.length) {
+      <p class="note">New: {{ edited!.added.join(', ') }}. The AI is told, and may ask what it is for.</p>
+    }
+    <div class="actions">
+      <button (click)="build.emit()" [disabled]="busy" color="accent" mat-raised-button>
+        {{ edited?.gone?.length ? 'Build without ' + (edited!.gone.length === 1 ? 'it' : 'them') : yours || changed ? 'Build with my board' : 'Build with this board' }}
+      </button>
+      <button (click)="say.emit()" [disabled]="busy" mat-stroked-button>
+        <mat-icon>chat</mat-icon>
+        Change it in the chat
+      </button>
+      <button (click)="stopEditing.emit()" [disabled]="busy" mat-button>
+        {{ changed ? 'Back to the board before my edits' : 'Stop editing' }}
+      </button>
+    </div>
+    <p class="note">This is your Board page as it is now. Move, add, rename or remove cells there and it follows. What you
+      type below is changed on this board, and the rest stays as you made it.</p>
+  } @else if (waiting && asking) {
+    <p class="note">The Board page will show this board instead of {{ inBuilder }}. What you did not save there is lost.</p>
+    <div class="actions">
+      <button (click)="onEdit()" [disabled]="busy" color="accent" mat-raised-button>Open the board</button>
+      <button (click)="asking = false" mat-button>Keep {{ inBuilder }}</button>
+    </div>
+  } @else if (waiting) {
+    <div class="actions">
+      <button (click)="build.emit()" [disabled]="busy" color="accent" mat-raised-button>{{ yours ? 'Build with my board' : 'Build with this board' }}</button>
+      <button (click)="say.emit()" [disabled]="busy" mat-stroked-button>
+        <mat-icon>chat</mat-icon>
+        Change it in the chat
+      </button>
+      <button (click)="onEdit()" [disabled]="busy" mat-button>
+        <mat-icon>edit</mat-icon>
+        Edit it myself
+      </button>
+    </div>
+  } @else if (canGoBack) {
+    <div class="actions">
+      <button (click)="goBack.emit()" [disabled]="busy" mat-stroked-button>
+        <mat-icon>undo</mat-icon>
+        Go back to this board
+      </button>
+    </div>
+  }
+</div>

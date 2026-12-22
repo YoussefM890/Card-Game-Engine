@@ -1,7 +1,11 @@
+import {AiQuestion, PersonWords, QUESTIONS_AGAIN, SettledQuestion, brokenQuestions, plainQuestions, questionsIn, questionsText, reviewRequest, reviewedQuestions, withoutQuestions} from "./ai-questions";
 import {Injectable, NgZone, inject} from '@angular/core';
 import {ConfigService} from "../../shared/services/config.service";
 import {RequestParts, requestFor} from "./ai-context";
-import {questionsOf} from "./what-if";
+import {lastJsonBlock, questionsOf} from "./what-if";
+import {AcceptedBoard, BoardChoice, BoardsMade, boardsIn} from "./ai-board";
+import type {WhatIfRun} from "./what-if";
+import {aiFormat} from "./ai-code";
 
 export type AiRole = 'user' | 'assistant';
 
@@ -58,10 +62,24 @@ export interface AiMessage {
    * v0.46, the "what if" table: a step before the build (the facts, then the cases). Only its questions are shown
    * (`content`); the whole answer with its JSON is `raw`. These turns are never sent with a later request.
    */
-  whatIf?: 'facts' | 'settle';
+  whatIf?: 'facts' | 'settle' | 'board';
+  /** v0.54: the boards to choose from before the game is built (drawn as a card). */
+  boards?: BoardChoice;
   raw?: string;
-  /** A user message shown shorter than what it says to the AI (the build request after the "what if" table). */
-  display?: string;
+  /**
+   * v0.54 (PO's testing round 1): a user turn the app wrote itself (Fix it, Generate now, the build after the "what
+   * if" table...). It is never drawn: the chat shows what the person typed and what the AI answers them. The AI gets
+   * it as any turn.
+   */
+  app?: boolean;
+  /** The person pressed Stop (`error` says so): nothing more is done with what had come in. */
+  stopped?: boolean;
+  /** v0.54: the AI kept asking for guide pages instead of answering (its block is never shown; `error` says so). */
+  guideStuck?: boolean;
+  /** v0.54 (round 2): a "what if" step's questions, read from its ```questions block (shown as buttons). */
+  questions?: AiQuestion[] | null;
+  /** v0.54 (round 2): answers taken from the person's rules, shown under theirs before they send ("Change"). */
+  settled?: SettledQuestion[];
 }
 
 /** The choice that has no server AI: the user copies the prompt into their own chat and pastes the reply. */
@@ -87,13 +105,21 @@ export class AiChatService {
    * How much the AI asks before building: "build" (just do it), "light" (only big gaps) or "thorough"
    * (ask about every design choice). Can be changed mid-chat; it applies from the next message.
    */
-  askMode: 'build' | 'light' | 'thorough' = 'light';
   busy = false;
   /**
    * What the chat is about (v0.44): the game open in the builder ("this": requests carry it and change it) or a
    * new game described from nothing.
    */
   about: 'this' | 'new' = 'new';
+  /**
+   * v0.54: the request being gone through before its game is built. Kept here, not in the panel, so closing the panel
+   * (a phone has no room for it beside the Board page) loses no question and no board.
+   */
+  whatIfRun: WhatIfRun | null = null;
+  /** A step before the build that failed or was stopped, kept for "Try again": its reply, and what was asked of the board. */
+  failedStep: { reply: AiMessage, run: WhatIfRun, change: string } | null = null;
+  /** v0.54: the board the person accepted: the game being built, and its fixes, are put on it. */
+  fixedBoard: AcceptedBoard | null = null;
   /** The reply whose game was loaded into the builder last: from then on the builder's game is the current one. */
   loadedReply: AiMessage | null = null;
   /** The game each reply was asked about (what a way to play in that reply is added to). */
@@ -107,6 +133,10 @@ export class AiChatService {
   guideSections = new Set<string>();
   /** The text the last request carried (the server adds a section it plainly uses: GuideSections.Needed). */
   private lastSent = '';
+  /** v0.54 (round 2): the messages of the last request, for asking for an unreadable questions block again. */
+  private lastSentList: { role: string, content: string }[] = [];
+  /** v0.54 (round 2): the questions the review dropped in this request's "what if" steps (the chat reads and clears it). */
+  droppedByReview: SettledQuestion[] = [];
   /** "Use your own AI" has sent its instructions in this conversation (later steps only carry new text). */
   private ownStarted = false;
   private abort?: AbortController;
@@ -218,6 +248,9 @@ export class AiChatService {
     this.stop();
     this.messages = [];
     this.ownStarted = false;
+    this.whatIfRun = null;
+    this.failedStep = null;
+    this.fixedBoard = null;
     this.loadedReply = null;
     this.bases.clear();
     this.askedToDescribe = false;
@@ -248,14 +281,15 @@ export class AiChatService {
     this.ownStarted = true;
     return `${prompt}\n\n---\n\n# THE CONVERSATION\n\nYou are now talking with me, the user, in a plain chat (not inside the app). ` +
       `Follow the instructions above exactly as if you were the built-in assistant. When you build the game, put the ` +
-      `complete configuration in one \`\`\`json block: I will paste your reply back into the app.` +
+      (aiFormat() === 'code' ? `complete game as code in one \`\`\`python block: I will paste your reply back into the app.`
+        : `complete configuration in one \`\`\`json block: I will paste your reply back into the app.`) +
       (earlier ? `\n\nWhat we said so far:\n\n${earlier}` : '') +
       `\n\nMy message:\n\n${text.trim()}`;
   }
 
-  /** The built-in chat's full instructions for the current question mode (GET /api/ai/prompt). */
+  /** The built-in chat's full instructions (GET /api/ai/prompt). */
   fetchPrompt(): Promise<string> {
-    return fetch(`${this.apiBase}/prompt?askMode=${this.askMode}`)
+    return fetch(`${this.apiBase}/prompt?format=${aiFormat()}`)
       .then(r => r.ok ? r.text() : Promise.reject(new Error(`${r.status} ${r.statusText}`)));
   }
 
@@ -269,16 +303,25 @@ export class AiChatService {
    * The AI is sent the least that says everything (ai-context.ts), not the whole chat.
    * @param parts What the request carries besides the chat (ai-context.ts): the builder's game, mistakes to avoid.
    */
-  async send(text: string, onUpdate: () => void, phase: 'gathering' | 'generating' = 'gathering', parts: RequestParts = {}, display?: string) {
+  /**
+   * @param app v0.54: the turn is the app's own (never drawn); the text is the line its answer shows while the AI
+   * works ("Fixing what the checks found…"; empty: none). Undefined: the person's own turn.
+   */
+  async send(text: string, onUpdate: () => void, phase: 'gathering' | 'generating' = 'gathering', parts: RequestParts = {}, app?: string) {
     if (this.busy || !text.trim()) return;
     this.busy = true;
 
-    this.messages.push({role: 'user', content: text.trim(), display});
-    const reply: AiMessage = {role: 'assistant', content: '', streaming: true, workingSince: Date.now()};
+    this.messages.push(app === undefined ? {role: 'user', content: text.trim()} : {role: 'user', content: text.trim(), app: true});
+    const reply: AiMessage = {role: 'assistant', content: '', streaming: true, workingSince: Date.now(), shown: app || undefined};
     this.messages.push(reply);
     onUpdate();
     await this.stream(reply, text, onUpdate, phase, parts);
     await this.readGuide(reply, text, onUpdate, phase, parts);
+    await this.repairQuestions(reply, onUpdate, phase, parts);
+    if (app && reply.shown === app) this.zone.run(() => {
+      reply.shown = undefined;
+      onUpdate();
+    });
   }
 
   /**
@@ -289,13 +332,21 @@ export class AiChatService {
    */
   private async readGuide(reply: AiMessage, text: string, onUpdate: () => void, phase: 'gathering' | 'generating',
                           parts: RequestParts) {
+    let again = false;
     for (let round = 0; round < 2; round++) {
       if (reply.error || reply.cut || reply.handoff !== undefined) return;
       const had = new Set([...this.guideSections, ...guideUsed(this.lastSent)]);
-      const wanted = /```json/.test(reply.content) ? guideUsed(reply.content, true) : guideAsked(reply.content);
+      const game = /```json/.test(reply.content);
+      const wanted = game ? guideUsed(reply.content, true) : guideAsked(reply.content);
       const asked = wanted.filter(key => !had.has(key));
-      if (!asked.length) return;
+      // v0.54 (PO's testing round 1): asked for pages it already has (it did not find them): one more round saying where
+      const stale = !game && !asked.length && wanted.length > 0 && !again;
+      if (!asked.length && !stale) break;
+      if (stale) again = true;
       asked.forEach(key => this.guideSections.add(key));
+      const names = (asked.length ? asked : wanted).join(', ');
+      const note = `The guide sections you asked for (${names}) are at the end of your instructions, under ` +
+        `"# Guide sections you asked for". Don't ask for them again: answer the request now.`;
       this.busy = true;
       this.zone.run(() => {
         reply.shown ??= 'Reading the guide…';
@@ -304,12 +355,20 @@ export class AiChatService {
         reply.thinkingSince = undefined;
         onUpdate();
       });
-      await this.stream(reply, text, onUpdate, phase, parts);
+      await this.stream(reply, text, onUpdate, phase, parts, undefined, note);
       this.zone.run(() => {
         if (reply.shown === 'Reading the guide…') reply.shown = undefined;
         onUpdate();
       });
     }
+    // Still only a guide block: the block is never shown, a plain line is (with Ask again)
+    if (!reply.error && !reply.cut && reply.handoff === undefined && guideAsked(reply.content).length && !/```(?:json|python)/.test(reply.content))
+      this.zone.run(() => {
+        reply.error = 'The AI kept asking for guide pages instead of answering. Ask again, or pick another AI.';
+        reply.guideStuck = true;
+        reply.content = '';
+        onUpdate();
+      });
   }
 
   /**
@@ -332,6 +391,37 @@ export class AiChatService {
     onUpdate();
     await this.stream(reply, asked.content, onUpdate, 'generating', parts);
     await this.readGuide(reply, asked.content, onUpdate, 'generating', parts);
+    await this.repairQuestions(reply, onUpdate, 'generating', parts);
+  }
+
+  /**
+   * v0.54 (round 2, Fable's review): a ```questions block that cannot be read is asked for again once, in a turn
+   * the app writes and never draws (the reply would otherwise show whole, thinking included). Still unreadable:
+   * the questions show as plain words, without what came before the block. Returns the first reply when it was
+   * asked again (a "what if" step keeps its facts block from it).
+   */
+  private async repairQuestions(reply: AiMessage, onUpdate: () => void, phase: 'gathering' | 'generating' | 'facts' | 'settle' | 'review' | 'board',
+                                parts: RequestParts): Promise<string | null> {
+    if (reply.error || reply.handoff !== undefined || !brokenQuestions(reply.content)) return null;
+    const first = reply.content;
+    const messages = [...this.lastSentList, {role: 'assistant', content: first}, {role: 'user', content: QUESTIONS_AGAIN}];
+    this.busy = true;
+    this.zone.run(() => {
+      reply.content = '';
+      reply.cut = undefined;
+      reply.streaming = true;
+      reply.thinkingSince = undefined;
+      onUpdate();
+    });
+    await this.stream(reply, QUESTIONS_AGAIN, onUpdate, phase, parts, messages);
+    this.zone.run(() => {
+      if (!reply.error && !questionsIn(reply.content)) {
+        const plain = plainQuestions(reply.content) ?? plainQuestions(first);
+        if (plain) reply.content = plain;
+      }
+      onUpdate();
+    });
+    return first;
   }
 
   /**
@@ -339,7 +429,7 @@ export class AiChatService {
    * the whole message the AI gets; the server answers with the step's own short instructions (no guide). Only the
    * reply's questions are shown; returns the whole reply ('' when it failed).
    */
-  async step(shown: string, request: string, onUpdate: () => void, step: 'facts' | 'settle'): Promise<string> {
+  async step(shown: string, request: string, onUpdate: () => void, step: 'facts' | 'settle', person: PersonWords): Promise<string> {
     if (this.busy) return '';
     this.busy = true;
     if (shown) this.messages.push({role: 'user', content: shown, whatIf: step});
@@ -348,10 +438,17 @@ export class AiChatService {
     this.messages.push(reply);
     onUpdate();
     await this.stream(reply, request, onUpdate, step, {}, [{role: 'user', content: request}]);
-    const raw = reply.error ? '' : reply.content;
+    this.cutIsError(reply);
+    const first = await this.repairQuestions(reply, onUpdate, step, {});
+    // A block sent again holds only the questions: the step's ```json block (facts, verdicts) is the first reply's
+    const facts = first && !/```json/.test(reply.content) ? (first.match(/```json\s*\n[\s\S]*?```/g) ?? []).at(-1) : undefined;
+    let raw = reply.error ? '' : facts ? `${reply.content}\n\n${facts}` : reply.content;
+    raw = await this.reviewQuestions(reply, request, raw, onUpdate, person);
     this.zone.run(() => {
       reply.raw = raw;
-      reply.content = reply.error ? reply.content : questionsOf(raw);
+      const asked = reply.error ? null : questionsIn(raw);
+      reply.questions = asked;
+      reply.content = reply.error ? '' : asked ? questionsText(asked) : plainQuestions(raw) ?? questionsOf(raw);
       reply.shown = undefined;
       // No questions this round: nothing to show (an empty bubble stayed in the chat)
       if (!reply.error && !reply.content.trim()) this.messages.splice(this.messages.indexOf(reply), 1);
@@ -360,9 +457,106 @@ export class AiChatService {
     return raw;
   }
 
+  /** A step's reply that is not whole says nothing the next step can use. */
+  private cutIsError(reply: AiMessage) {
+    if (!reply.cut || reply.error) return;
+    reply.error = reply.cut === 'broken' ? 'The connection to the server broke before the answer was whole.'
+      : 'The model reached the longest reply it can write before the answer was whole.';
+    reply.cut = undefined;
+  }
+
+  /**
+   * v0.54: the board step. The AI describes one player's side (assets/whatif/board.md), `make` has the engine make the
+   * board from it; what it could not make goes back to the AI once, unseen. The boards show as a card.
+   * @param shown What the person typed (a change to the board), '' when nothing.
+   * @param ifNone What stays in the chat when no board could be made: a line saying so, or nothing.
+   */
+  async boardStep(shown: string, request: string, onUpdate: () => void, make: (boards: any[]) => Promise<BoardsMade>,
+                  ifNone: 'keep' | 'drop'): Promise<{ boards?: BoardChoice, failed?: boolean }> {
+    if (this.busy) return {failed: true};
+    this.busy = true;
+    if (shown) this.messages.push({role: 'user', content: shown, whatIf: 'board'});
+    const reply: AiMessage = {role: 'assistant', content: '', streaming: true, whatIf: 'board', workingSince: Date.now(),
+      shown: 'Laying out the board…'};
+    this.messages.push(reply);
+    onUpdate();
+    const messages = [{role: 'user', content: request}];
+    let made: BoardsMade | null = null, problem = '';
+    for (let round = 0; round < 2 && !made?.boards.length; round++) {
+      if (round) this.zone.run(() => {
+        this.busy = true;
+        reply.content = '';
+        reply.streaming = true;
+        reply.thinkingSince = undefined;
+        onUpdate();
+      });
+      await this.stream(reply, request, onUpdate, 'board', {}, messages);
+      this.cutIsError(reply);
+      if (reply.error) break;
+      const read = boardsIn(reply.content);
+      try {
+        made = read ? await make(read) : null;
+        problem = !read ? 'The ```board block could not be read as JSON.' : made!.problems.join('\n');
+      } catch (e: any) {
+        reply.error = `The board could not be made: ${e?.message ?? e}`;
+        break;
+      }
+      messages.push({role: 'assistant', content: reply.content}, {role: 'user',
+        content: `${made?.repeated ? 'The app did not show that board' : 'The app could not make that board'}:\n${problem}\n\nSend the \`\`\`board block again, corrected.`});
+    }
+    const boards: BoardChoice | undefined = made?.boards.length ? {boards: made.boards, at: 0} : undefined;
+    this.zone.run(() => {
+      reply.raw = reply.content;
+      reply.shown = undefined;
+      reply.boards = boards;
+      const none = made?.repeated
+        ? 'The AI only came back with a board you already saw, so it is not shown again. Say the change in other words, or edit ' +
+          'the board yourself. To take an earlier board, use the button on its card.'
+        : 'The AI\'s answer could not be made into a board, so the board above stays. Say the change in other words, or edit the ' +
+          'board yourself.';
+      reply.content = boards || reply.error || ifNone === 'drop' ? '' : none;
+      if (!reply.error && !boards && ifNone === 'drop') this.messages.splice(this.messages.indexOf(reply), 1);
+      onUpdate();
+    });
+    return {boards, failed: !!reply.error};
+  }
+
+  /**
+   * v0.54 (round 2, trial; PO: "separate concerns"): before a step's questions are shown, a second request checks
+   * each against the person's words and drops what is settled, cannot happen or plays the same. It starts fresh:
+   * it sees the request and the questions, not the first answer's thinking. Its reply goes after the step's (its
+   * block is then the last one, and "Show thinking" shows both); with every question dropped, none is left.
+   */
+  private async reviewQuestions(reply: AiMessage, request: string, raw: string, onUpdate: () => void, person: PersonWords): Promise<string> {
+    const asked = raw ? questionsIn(raw) : null;
+    if (!asked) return raw;
+    const check: AiMessage = {role: 'assistant', content: '', streaming: true};
+    this.busy = true;
+    this.zone.run(() => {
+      reply.shown = 'Checking the questions…';
+      onUpdate();
+    });
+    await this.stream(check, '', onUpdate, 'review', {}, [{role: 'user', content: reviewRequest(request, asked)}]);
+    const known = person.known || lastJsonBlock(raw)?.known === true;
+    const verdict = check.error ? null : reviewedQuestions(check.content, asked, {words: person.words, known});
+    if (!verdict) return raw; // the review failed or cannot be read: the questions stay as they were
+    // What it settled goes to the later steps and the build with its answer, so none asks it again
+    this.droppedByReview.push(...verdict.settled);
+    const kept = verdict.ask;
+    // The review's words, then the questions kept as the last block (what the chat shows)
+    const review = `\n\n--- Checked before asking ---\n\n${withoutQuestions(check.content)}` +
+      (kept.length ? '\n\n```questions\n' + JSON.stringify(kept) + '\n```' : '');
+    if (kept.length) return raw + review;
+    // Every question dropped: only the step's ```json block is left (words before it would be read as questions);
+    // the review's lines go after it, where nothing reads them as questions
+    const data = (raw.match(/```json\s*\n[\s\S]*?```/g) ?? []).at(-1);
+    return data ? data + withoutQuestions(review) : raw;
+  }
+
   /** Streams the AI's answer to the user message in front of `reply` into it (or to `messages` when given). */
-  private async stream(reply: AiMessage, text: string, onUpdate: () => void, phase: 'gathering' | 'generating' | 'facts' | 'settle',
-                       parts: RequestParts, messages?: { role: string, content: string }[]) {
+  /** @param note v0.54: a line the request carries at its end, hidden from the chat (a guide round says where its pages are). */
+  private async stream(reply: AiMessage, text: string, onUpdate: () => void, phase: 'gathering' | 'generating' | 'facts' | 'settle' | 'review' | 'board',
+                       parts: RequestParts, messages?: { role: string, content: string }[], note?: string) {
     // The "what if" steps are not part of the chat a later request carries: the build gets what they settled
     const history = this.messages.slice(0, this.messages.indexOf(reply))
       .filter(m => !m.error && m.content && !m.whatIf)
@@ -378,14 +572,17 @@ export class AiChatService {
         this.zone.run(() => reply.handoff = handoff);
         return;
       }
-      const sent = messages ?? requestFor(history, parts);
+      let sent = messages ?? requestFor(history, parts);
+      if (note && sent.length) sent = sent.map((m, i) => i === sent.length - 1 ? {...m, content: `${m.content}\n\n${note}`} : m);
       this.lastSent = sent.map(m => m.content).join('\n');
+      this.lastSentList = sent;
       const response = await fetch(`${this.apiBase}/chat`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
-          messages: sent, provider: choice.provider, model: choice.model, phase, askMode: this.askMode,
+          messages: sent, provider: choice.provider, model: choice.model, phase,
           guideSections: [...this.guideSections],
+          format: aiFormat(),
           apiKey: this.keyFor(choice.provider) || undefined,
         }),
         signal: this.abort.signal,
@@ -431,7 +628,9 @@ export class AiChatService {
     } catch (e: any) {
       if (e?.name !== 'AbortError') {
         reply.error = `Could not reach the AI: ${e?.message ?? e}`;
-      } else if (!reply.content) {
+      } else {
+        // An error, so that no step, guide page or fix goes on after it
+        reply.stopped = true;
         reply.error = 'Stopped.';
       }
     } finally {

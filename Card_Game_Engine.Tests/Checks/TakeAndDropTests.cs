@@ -38,6 +38,18 @@ public class TakeAndDropTests
         Assert.Equal("/permissions/entries/0", said.At);
     }
 
+    // v0.54: in four of twelve AI games a player could lay a card face down on a pile everyone should see
+    [Fact]
+    public void A_drop_line_that_lets_players_choose_who_sees_the_card_is_said()
+    {
+        static List<GameCheck> Tips(global::CreateGame game) => GameChecker.Check(game).Where(c => c.Message.Contains("may choose who sees each card")).ToList();
+        const string take = """{"effect": 0, "direction": 0, "cells": [0]}, """;
+        var said = Assert.Single(Tips(Game(take + """{"effect": 0, "direction": 1, "cells": [1]}""")));
+        Assert.Equal((CheckSeverityEnum.Tip, "/permissions/entries/1"), (said.Severity, said.At));
+        Assert.Empty(Tips(Game(take + """{"effect": 0, "direction": 1, "cells": [1], "visibilities": [1]}""")));
+        Assert.Empty(Tips(Game(take + """{"effect": 0, "direction": 1, "cells": [1]}""", denyByDefault: false))); // a free table
+    }
+
     [Fact]
     public void Taking_and_dropping_is_fine()
     {

@@ -1,0 +1,254 @@
+<div class="columns">
+<section class="tool-panel">
+  <div class="tools" role="toolbar" aria-label="Board tools">
+    @for (t of tools; track t.id) {
+      <button (click)="setTool(t.id)" [attr.aria-pressed]="tool === t.id" [class.selected]="tool === t.id" [matTooltip]="t.tip" class="tool-btn">
+        <mat-icon>{{ t.icon }}</mat-icon>
+        {{ t.name }}
+      </button>
+    }
+  </div>
+
+  @if (tool === 'select' && picked.length) {
+    <div class="cell-card">
+      <div class="cell-head">
+        <div>
+          <div class="cell-title">{{ pickedTitle }}</div>
+          @if (one !== null) { <app-used-in [name]="'' + one" [thingId]="one" kind="cell"></app-used-in> }
+        </div>
+        <button (click)="picked = []; moving = false" aria-label="Pick nothing" class="icon-btn"><mat-icon>close</mat-icon></button>
+      </div>
+
+      @if (!pickedUnused) {
+        <label class="field">
+          Name
+          <input (focus)="startTyping()" (ngModelChange)="setLabel($event)" [ngModel]="pickedLabel"
+                 [placeholder]="one === null ? 'The same name for all of them' : 'e.g. Draw pile, Table, Alice\'s hand'" class="text">
+        </label>
+
+        <div class="field">
+          Who sees it
+          <div class="chips">
+            @for (option of seenByOptions; track option.value) {
+              <button (click)="setSeenBy(option)" [attr.aria-pressed]="pickedSeenBy(option)" [class.selected]="pickedSeenBy(option)" class="chip">
+                <span [style.background]="option.background" class="dot"></span>{{ option.display }}
+              </button>
+            }
+          </div>
+          <div class="hint">Nothing chosen: everyone sees it.</div>
+        </div>
+
+        <div class="pair">
+          <label class="field">
+            Cards lie as a
+            <select (ngModelChange)="setLayout({layout: $event})" [ngModel]="pickedLayout" [title]="layoutHint(pickedLayout)">
+              @for (choice of layoutChoices; track choice.value) {
+                <option [title]="choice.description" [value]="choice.value">{{ choice.display }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            Players may take
+            <select (ngModelChange)="setLayout({take: $event})" [disabled]="pickedLayout === 'pile'" [ngModel]="pickedTake">
+              <option value="top">The top card</option>
+              <option value="any">Any card</option>
+            </select>
+          </label>
+        </div>
+        @if (pickedLayout !== 'pile') {
+          <label class="check" title="Players who see the cards drag them into their own order (a hand). Everyone sees the new order; no rule sees it.">
+            <input (ngModelChange)="setLayout({reorder: $event})" [ngModel]="pickedReorder" type="checkbox"> Players may reorder them
+          </label>
+        }
+      }
+
+      <div class="chips">
+        @if (one !== null) {
+          @if (!pickedUnused) {
+            <button (click)="startMoving()" [class.selected]="moving" class="chip"
+                    matTooltip="Then click where it goes. (Or drag it.)"><mat-icon>open_with</mat-icon> Move</button>
+            <button (click)="setDeck(one)" [class.selected]="start === one" class="chip"
+                    matTooltip="The starting deck is placed on this cell"><mat-icon>layers</mat-icon> Deck starts here</button>
+          }
+        } @else {
+          <button (click)="mergePicked()" [disabled]="busy" class="chip"><mat-icon>crop_free</mat-icon> Merge into one cell</button>
+        }
+        <button (click)="setUnused(picked, !pickedUnused)" [class.selected]="pickedUnused" class="chip"
+                matTooltip="The game doesn't use it: hidden on the board, and no card can be moved there"><mat-icon>block</mat-icon> Not used</button>
+      </div>
+
+      @if (oneArea; as area) {
+        @if (!pickedUnused) {
+          <div class="lines">
+            <span class="line-name">Size</span>
+            <span class="stepper">
+              <button (click)="resizeBy(0, -1)" [disabled]="busy || area.cols === 1" aria-label="Less wide" class="round-btn"><mat-icon>remove</mat-icon></button>
+              {{ area.cols }} wide
+              <button (click)="resizeBy(0, 1)" [disabled]="busy || area.cols === width" aria-label="Wider" class="round-btn"><mat-icon>add</mat-icon></button>
+            </span>
+            <span class="stepper">
+              <button (click)="resizeBy(-1, 0)" [disabled]="busy || area.rows === 1" aria-label="Less high" class="round-btn"><mat-icon>remove</mat-icon></button>
+              {{ area.rows }} high
+              <button (click)="resizeBy(1, 0)" [disabled]="busy || area.rows === height" aria-label="Higher" class="round-btn"><mat-icon>add</mat-icon></button>
+            </span>
+            @if (area.rows * area.cols > 1) {
+              <button (click)="split()" [disabled]="busy" class="chip"><mat-icon>grid_view</mat-icon> Split</button>
+            }
+          </div>
+        }
+        <div class="lines">
+          <span class="line-name">Row {{ area.row + 1 }}</span>
+          <button (click)="line('insertRow', area.row)" [disabled]="busy" class="chip">Add above</button>
+          <button (click)="line('insertRow', area.row + area.rows)" [disabled]="busy" class="chip">Add below</button>
+          <button (click)="line('removeRow', area.row)" [disabled]="busy || height === 1" class="chip">Remove</button>
+        </div>
+        <div class="lines">
+          <span class="line-name">Column {{ area.col + 1 }}</span>
+          <button (click)="line('insertColumn', area.col)" [disabled]="busy" class="chip">Add left</button>
+          <button (click)="line('insertColumn', area.col + area.cols)" [disabled]="busy" class="chip">Add right</button>
+          <button (click)="line('removeColumn', area.col)" [disabled]="busy || width === 1" class="chip">Remove</button>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="hint">{{ hint }}</div>
+  }
+
+  @switch (tool) {
+    @case ('paint') {
+      <div class="chips">
+        @for (option of seenByOptions; track option.value) {
+          <button (click)="brush = option" [attr.aria-pressed]="brush?.value === option.value" [class.selected]="brush?.value === option.value" class="chip">
+            <span [style.background]="option.background" class="dot"></span>{{ option.display }}
+          </button>
+        }
+      </div>
+    }
+    @case ('label') {
+      <input [(ngModel)]="labelText" aria-label="Cell name" class="text" placeholder="e.g. Draw pile, Table, Alice's hand">
+    }
+    @case ('layout') {
+      <div class="pair">
+        <label class="field">
+          Cards lie as a
+          <select (ngModelChange)="chooseLayout($event)" [ngModel]="layout">
+            @for (choice of layoutChoices; track choice.value) {
+              <option [title]="choice.description" [value]="choice.value">{{ choice.display }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          Players may take
+          <select [(ngModel)]="take" [disabled]="layout === 'pile'">
+            <option value="top">The top card</option>
+            <!-- v0.50: a Pile shows only its top card, so only that one can be taken -->
+            <option value="any">Any card</option>
+          </select>
+        </label>
+      </div>
+      <label class="check" title="Players who see the cards drag them into their own order (a hand). Everyone sees the new order; no rule sees it.">
+        <input [(ngModel)]="reorder" [disabled]="layout === 'pile'" type="checkbox"> Players may reorder them
+      </label>
+      <div class="hint">{{ layoutHint(layout) }}</div>
+    }
+  }
+
+  <div class="group">
+    <div class="group-title">Board size</div>
+    <div class="lines">
+      <span class="stepper">
+        <button (click)="line('removeColumn', width - 1)" [disabled]="busy || width === 1" aria-label="Fewer columns" class="round-btn"><mat-icon>remove</mat-icon></button>
+        {{ width }} wide
+        <button (click)="line('insertColumn', width)" [disabled]="busy" aria-label="More columns" class="round-btn"><mat-icon>add</mat-icon></button>
+      </span>
+      <span class="stepper">
+        <button (click)="line('removeRow', height - 1)" [disabled]="busy || height === 1" aria-label="Fewer rows" class="round-btn"><mat-icon>remove</mat-icon></button>
+        {{ height }} high
+        <button (click)="line('insertRow', height)" [disabled]="busy" aria-label="More rows" class="round-btn"><mat-icon>add</mat-icon></button>
+      </span>
+    </div>
+    <div class="hint">At the right and at the bottom. Pick a cell to add or remove a row or column beside it.</div>
+  </div>
+
+  <div class="group">
+    <div class="group-title">While playing</div>
+    <div class="chips">
+      <button (click)="setBoard({fill: !board.fill})" [class.selected]="!!board.fill" class="chip">
+        <mat-icon>{{ board.fill ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> Fill the table
+      </button>
+    </div>
+    <div class="hint">Fill the table: the board uses the whole table. Every card on the table has one size; rows and columns get room from what they hold.</div>
+    @if (board.fill) {
+      <div class="small-title">Bigger cards on each player's screen</div>
+      <div class="chips">
+        @for (choice of biggerCardsChoices; track choice.display) {
+          <button (click)="setBoard({biggerCards: choice.value})" [class.selected]="(board.biggerCards ?? null) === choice.value" class="chip">{{ choice.display }}</button>
+        }
+      </div>
+      <div class="hint">Only you: cells only that player sees (their hand). You and your group: cells they see with other named players or their team (never cells everyone sees).</div>
+    }
+    <div class="small-title">Best on a phone held</div>
+    <div class="chips">
+      @for (choice of bestHeldChoices; track choice.display) {
+        <button (click)="setBoard({bestHeld: choice.value})" [class.selected]="(board.bestHeld ?? null) === choice.value" class="chip">{{ choice.display }}</button>
+      }
+    </div>
+    <div class="hint">Players holding their phone the other way see a hint to turn it.</div>
+  </div>
+</section>
+
+<section class="preview-panel">
+  <div class="over-board">
+    <!-- (not disabled when a step can't be taken back: the button then says why) -->
+    <button (click)="step(true)" [attr.aria-label]="stepTip(true)" [disabled]="busy || !next(true)" [matTooltip]="stepTip(true)" class="icon-btn"><mat-icon>undo</mat-icon></button>
+    <button (click)="step(false)" [attr.aria-label]="stepTip(false)" [disabled]="busy || !next(false)" [matTooltip]="stepTip(false)" class="icon-btn"><mat-icon>redo</mat-icon></button>
+    <div aria-live="polite" class="words">
+      @if (drag?.began && dragWords) { <b>{{ dragWords }}</b> }
+      @else if (moving) { <b>{{ hint }}</b> }
+      @else if (note) {
+        {{ note.text }}
+        @if (note.instead; as instead) { <button (click)="useInstead()" class="link">{{ instead.words }}</button> }
+      }
+    </div>
+  </div>
+  @if (note && (note.problems.length || note.unsure.length)) {
+    <div [class.bad]="note.problems.length > 0" class="note">
+      @for (line of note.problems; track line) { <div class="note-line">{{ line }}</div> }
+      @if (note.unsure.length) {
+        <div>Check these yourself:</div>
+        @for (line of note.unsure; track line) { <div class="note-line">{{ line }}</div> }
+      }
+    </div>
+  }
+
+  <div #stage (lostpointercapture)="cancel()" (pointercancel)="cancel()" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)"
+       [class.busy]="busy" [class.drawing]="tool !== 'select' && tool !== 'label'" [class.dragging]="drag?.began" [style.max-width]="maxWidth" class="stage">
+    <app-grid
+      (cellClick)="onCell($event)"
+      [cellBadges]="view.badges"
+      [cols]="width"
+      [deckCell]="start"
+      [displayCellIndex]="true"
+      [itemStyles]="itemStyles"
+      [labels]="view.labels"
+      [mergeStart]="mergeStart"
+      [merges]="view.merges"
+      [rows]="height"
+      [unusedCells]="view.unused"
+    ></app-grid>
+    <!-- What is picked and where a drag would go, drawn over the same squares -->
+    <div [style.grid-template-columns]="'repeat(' + width + ', 1fr)'" [style.grid-template-rows]="'repeat(' + height + ', 1fr)'" class="overlay">
+      @for (area of pickedAreas; track $index) {
+        <div [ngStyle]="place(area)" class="frame">
+          @if (one !== null && !isBlank(one)) {
+            @for (corner of ['tl', 'tr', 'bl', 'br']; track corner) {
+              <span [attr.data-corner]="corner" [class]="'corner ' + corner"></span>
+            }
+          }
+        </div>
+      }
+      @if (ghost; as area) { <div [ngStyle]="place(area)" class="ghost"></div> }
+    </div>
+  </div>
+</section>
+</div>

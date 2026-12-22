@@ -3133,7 +3133,7 @@
         -3,
         -4
       ],
-      "availableWhen": "(game.Turn = me and game.Phase = Play or game.Turn = me and game.Phase = Last Joker) and me.Opened",
+      "availableWhen": "((game.Turn = me and game.Phase = Play) or (game.Turn = me and game.Phase = Last Joker)) and me.Opened",
       "shownWhen": "",
       "whenUnavailable": 0,
       "picks": [

@@ -100,9 +100,18 @@
           }
           @case ('board') {
             <p>The table's cells: how many, who can see each one, and their labels.</p>
+            @if (suggestedBoardOpen && !aiOpen) {
+              <button (click)="toggleAi()" class="ghost-btn on">
+                <mat-icon>auto_awesome</mat-icon>
+                Back to the AI, to build with this board
+              </button>
+            }
           }
           @case ('deck') {
             <p>Everything about the game's cards: what a card has, and the cards the game starts with.</p>
+          }
+          @case ('about') {
+            <p>In your words, for the players: they open it from the book button on the table, and in the lobby.</p>
           }
           @case ('look') {
             <p>How the game looks when it's played. Each player can still pick their own look.</p>
@@ -189,204 +198,9 @@
         }
 
         @case ('board') {
-          <div class="board-page">
-            <section class="tool-panel">
-              <div class="dimension-controls">
-                <div class="dimension-row">
-                  <span class="dimension-label">Width</span>
-                  <button (click)="changeWidth(-1)" aria-label="Fewer columns" class="round-btn">
-                    <mat-icon>remove</mat-icon>
-                  </button>
-                  <span class="dimension-value">{{ widthControl.value }}</span>
-                  <button (click)="changeWidth(1)" aria-label="More columns" class="round-btn">
-                    <mat-icon>add</mat-icon>
-                  </button>
-                </div>
-                <div class="dimension-row">
-                  <span class="dimension-label">Height</span>
-                  <button (click)="changeHeight(-1)" aria-label="Fewer rows" class="round-btn">
-                    <mat-icon>remove</mat-icon>
-                  </button>
-                  <span class="dimension-value">{{ heightControl.value }}</span>
-                  <button (click)="changeHeight(1)" aria-label="More rows" class="round-btn">
-                    <mat-icon>add</mat-icon>
-                  </button>
-                </div>
-              </div>
-
-              <div class="tool-group">
-                <div class="tool-title">Table size</div>
-                <div class="visibility-buttons">
-                  <button (click)="setBoard({fill: !board.fill})" [class.selected]="!!board.fill" class="paint-btn">
-                    <mat-icon>{{ board.fill ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> Fill the table
-                  </button>
-                </div>
-                <div class="tool-hint">Fill the table: the board uses the whole table. Every card on the table has one size; rows and columns get room from what they hold.</div>
-                @if (board.fill) {
-                  <div class="tool-title small">Bigger cards on each player's screen</div>
-                  <div class="visibility-buttons">
-                    @for (choice of biggerCardsChoices; track choice.display) {
-                      <button (click)="setBoard({biggerCards: choice.value})" [class.selected]="(board.biggerCards ?? null) === choice.value"
-                              class="paint-btn">{{ choice.display }}</button>
-                    }
-                  </div>
-                  <div class="tool-hint">Only you: cells only that player sees (their hand). You and your group: cells they see with other named players or their team (never cells everyone sees).</div>
-                }
-                <div class="tool-title small">Best on a phone held</div>
-                <div class="visibility-buttons">
-                  @for (choice of bestHeldChoices; track choice.display) {
-                    <button (click)="setBoard({bestHeld: choice.value})" [class.selected]="(board.bestHeld ?? null) === choice.value"
-                            class="paint-btn">{{ choice.display }}</button>
-                  }
-                </div>
-                <div class="tool-hint">Players holding their phone the other way see a hint to turn it.</div>
-              </div>
-
-              <div class="tool-group">
-                <div class="tool-title">Paint who sees a cell</div>
-                <div class="visibility-buttons">
-                  @for (visibility of visibilityOptions; track visibility.value) {
-                    <button
-                      (click)="selectedVisibilityOption = visibility; tool = 'paint'; mergeStart = null"
-                      [class.selected]="selectedVisibilityOption.value === visibility.value && tool === 'paint'"
-                      class="paint-btn">
-                      <span [style.background]="visibility.background" class="paint-dot"></span>
-                      {{ visibility.display }}
-                    </button>
-                  }
-                </div>
-                <div class="tool-hint">A cell without a colour is seen by everyone. Click a cell again with the same choice to take its colour off.</div>
-              </div>
-
-              <div class="tool-group">
-                <div class="tool-title">Other tools</div>
-                <div class="visibility-buttons">
-                  <button (click)="setTool('label')" [class.selected]="tool === 'label'"
-                          class="paint-btn" matTooltip="Then click cells to give them this label (empty = remove)">
-                    <mat-icon>label</mat-icon>
-                    Label cells
-                  </button>
-                  <button (click)="setTool('deck')" [class.selected]="tool === 'deck'"
-                          class="paint-btn"
-                          matTooltip="Then click the cell where the starting deck is placed (e.g. the draw pile)">
-                    <mat-icon>layers</mat-icon>
-                    Deck starts here
-                  </button>
-                  <button (click)="setTool('unused')" [class.selected]="tool === 'unused'"
-                          class="paint-btn"
-                          matTooltip="Then click cells the game doesn't use: they are hidden on the board and cards can't be moved there">
-                    <mat-icon>block</mat-icon>
-                    Not used
-                  </button>
-                </div>
-                @if (tool === 'label') {
-                  <input [(ngModel)]="labelText" aria-label="Cell label" class="label-input"
-                         placeholder="e.g. Draw pile, Table, Alice's hand">
-                }
-              </div>
-
-              <div class="tool-group">
-                <div class="tool-title">Move cells</div>
-                <div class="visibility-buttons">
-                  <button (click)="setTool('move')" [class.selected]="tool === 'move'" class="paint-btn"
-                          matTooltip="Tap a cell, then where it goes. Every rule, button, permission and test that names it follows.">
-                    <mat-icon>open_with</mat-icon>
-                    Move cells
-                  </button>
-                </div>
-                @if (tool === 'move') {
-                  <div class="tool-hint" role="status">{{ moveHint }}</div>
-                  @if (moveAsk; as ask) {
-                    <div class="move-ask">
-                      <div>{{ cellName(ask.to) }} is already there.</div>
-                      <div class="visibility-buttons">
-                        <button (click)="finishMove('swap')" class="paint-btn"><mat-icon>swap_horiz</mat-icon> Swap them</button>
-                        <button (click)="finishMove('replace')" class="paint-btn"><mat-icon>call_merge</mat-icon> Use {{ cellName(ask.from) }} instead</button>
-                        <button (click)="finishMove('cancel')" class="paint-btn">Cancel</button>
-                      </div>
-                      <div class="tool-hint">Use instead: {{ cellName(ask.to) }}'s settings go, and what named it now means {{ cellName(ask.from) }}.</div>
-                    </div>
-                  }
-                }
-                @if (moveNote; as note) {
-                  <div [class.bad]="note.problems.length > 0" class="move-note" role="status">
-                    <div>{{ note.text }}</div>
-                    @for (line of note.problems; track line) {
-                      <div class="move-line">{{ line }}</div>
-                    }
-                    @if (note.unsure.length > 0) {
-                      <div>Check these yourself:</div>
-                      @for (line of note.unsure; track line) {
-                        <div class="move-line">{{ line }}</div>
-                      }
-                    }
-                  </div>
-                }
-              </div>
-
-              <div class="tool-group">
-                <div class="tool-title">Hands and piles</div>
-                <div class="visibility-buttons">
-                  <button (click)="setTool('merge')" [class.selected]="tool === 'merge'" class="paint-btn"
-                          matTooltip="Click two corners to make the squares between them one bigger cell (e.g. a hand along a row). Click a merged cell to split it.">
-                    <mat-icon>crop_free</mat-icon>
-                    Merge cells
-                  </button>
-                  <button (click)="setTool('layout')" [class.selected]="tool === 'layout'" class="paint-btn"
-                          matTooltip="Then click cells to give them how their cards are laid out and which cards players may take">
-                    <mat-icon>style</mat-icon>
-                    Card layout
-                  </button>
-                </div>
-                @if (tool === 'merge') {
-                  <div class="tool-hint">{{ mergeStart === null ? 'Click the first corner (or a merged cell to split it)' : 'Now click the opposite corner' }}</div>
-                }
-                @if (tool === 'layout') {
-                  <div class="layout-choices">
-                    <label>
-                      Layout
-                      <select [ngModel]="layoutChoice" (ngModelChange)="chooseLayout($event)" aria-label="Card layout">
-                        @for (choice of layoutChoices; track choice.value) {
-                          <option [value]="choice.value" [title]="choice.description">{{ choice.display }}</option>
-                        }
-                      </select>
-                    </label>
-                    <label>
-                      Players may take
-                      <select [(ngModel)]="takeChoice" aria-label="Which cards players may take">
-                        <option value="top">The top card</option>
-                        <!-- v0.50: a Pile shows only its top card, so only that one can be taken -->
-                        <option value="any" [disabled]="layoutChoice === 'pile'">Any card</option>
-                      </select>
-                    </label>
-                    <label class="check-choice" title="Players who see the cards drag them into their own order (a hand). Everyone sees the new order; no rule sees it.">
-                      <input type="checkbox" [(ngModel)]="reorderChoice" [disabled]="layoutChoice === 'pile'">
-                      Players may reorder
-                    </label>
-                    <div class="tool-hint">{{ layoutHint }}</div>
-                  </div>
-                }
-              </div>
-            </section>
-
-            <section class="preview-panel">
-              <app-grid
-                (cellClick)="onGridCellClick($event)"
-                [cols]="widthControl.value"
-                [deckCell]="gameForm.get('startingPosition').value ?? 0"
-                [displayCellIndex]="true"
-                [itemStyles]="itemStyles"
-                [labels]="cellLabels"
-                [merges]="cellMerges"
-                [mergeStart]="tool === 'move' ? moveFrom : mergeStart"
-                [cellBadges]="cellBadges"
-                [rows]="heightControl.value"
-                [style.max-width]="previewMaxWidth"
-                [unusedCells]="unusedCellIds"
-                class="preview-grid"
-              ></app-grid>
-            </section>
-          </div>
+          <!-- v0.54: a component of its own, with undo and redo -->
+          <app-board-page (changed)="fillGridStyles(gameForm.get('grid').value)" [form]="gameForm" [itemStyles]="itemStyles"
+                          [playerIds]="playerIds" [seenByOptions]="visibilityOptions"></app-board-page>
         }
 
         @case ('deck') {
@@ -394,6 +208,10 @@
             <app-edit-deck (changed)="onDeckChanged($event)" [data]="deckData"
                            [problemsWith]="deckProblems"></app-edit-deck>
           }
+        }
+
+        @case ('about') {
+          <app-about-page [form]="gameForm"></app-about-page>
         }
 
         @case ('look') {

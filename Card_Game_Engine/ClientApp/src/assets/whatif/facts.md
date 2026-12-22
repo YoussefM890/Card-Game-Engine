@@ -10,23 +10,21 @@ leave it out or write null: never guess. A missing fact is useful (the program a
 harmful (nobody notices it).
 
 When a CURRENT GAME is attached, the request CHANGES that game (a new way to play it, or a change). Read the
-current game's rules from its description, brief and JSON, then write the facts of the WHOLE game as it will be
+current game's rules from its description, brief and game block, then write the facts of the WHOLE game as it will be
 played after the change, not only the change. Anything the request does not change stays as the current game
 has it.
 
 ## Your reply
 
 1. Questions about the facts, if any: what the request leaves unclear or contradicts, and anything you could only
-   guess. Ask every one that changes how the game plays; there is no limit. Number them; each one short and
-   plain, with the answer you would suggest ("Suggested: ..."). If two things the person asked for clash, say
-   so and ask which they want: never drop or narrow one yourself.
+   guess, as a ```questions block (how: below).
 2. Then the form, as one ```json block, with what is known so far (unknowns left out).
 
-No questions: send only the ```json block. When the person has answered your questions, put the answers in the
-form and ask again only about what is still unclear (often nothing). Nothing else in the reply: no plan, no
-build, no reasoning shown.
-The person sees only your questions, as a player would: start with question 1, and never name case
-numbers, the form or its fields ("notSaid", "facts").
+No questions: no ```questions block. When the person has answered your questions, put the answers in the form and
+ask again only about what is still unclear (often nothing). Nothing is built here: no plan, no build.
+
+In a question never name case numbers, the form, its fields or their values ("notSaid", "facts", "must: true").
+How to ask, and when, follows (the same for every step).
 
 ## The form
 

@@ -23,6 +23,7 @@ import {
   effectOptions,
   MovePermission,
   MovePermissionSettings,
+  MoveVisibilityEnum,
   moveVisibilityOptions,
   normalizePermissions,
   PermissionDirectionEnum,
@@ -153,7 +154,9 @@ export class EditPermissionsComponent implements DoCheck, OnDestroy {
   addEntry() {
     const entry: MovePermission = {
       effect: PermissionEffectEnum.Deny, playerIds: [], teamIds: [], cells: [],
-      direction: PermissionDirectionEnum.TakeFrom, when: '', visibilities: [], description: '',
+      direction: PermissionDirectionEnum.TakeFrom, when: '', description: '',
+      // once it allows dropping: a card lies as its cell shows it (any choice would let a player lay it face down)
+      visibilities: [MoveVisibilityEnum.Cell],
     };
     this.settings.entries.push(entry);
   }

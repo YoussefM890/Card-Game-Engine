@@ -22,11 +22,16 @@
     }
 
     @for (message of chat.messages; track $index) {
+      <!-- v0.54: a turn the app wrote itself (Fix it, Generate now...) is never drawn -->
+      @if (!message.app) {
       <div class="message" [class.user]="message.role === 'user'" [class.assistant]="message.role === 'assistant'">
         <div class="bubble">
           @if (message.role === 'user') {
-            <div class="user-text">{{ message.display ?? message.content }}</div>
+            <div class="user-text">{{ message.content }}</div>
           } @else {
+            @if (gameWords(message); as words) {
+              <app-game-words [about]="words.about" [rules]="words.rules"></app-game-words>
+            }
             @if (brief(message); as lines) {
               <div class="brief-card selectable">
                 <div class="brief-title">
@@ -43,6 +48,18 @@
                   </div>
                 }
               </div>
+            }
+            @if (message.boards; as boards) {
+              <app-board-card (build)="acceptBoard()" (edit)="editBoard()" (putBack)="putBack($event)" (stopEditing)="stopEditingBoard()"
+                              (goBack)="goBackTo(message)" (say)="sayBoardChange()"
+                              [busy]="chat.busy || preparing" [canGoBack]="canGoBack(message)" [choice]="boards"
+                              [edited]="boardWaits(message) ? boardOnPage() : null" [final]="boardWaits(message) ? finalBoard() : null"
+                              [inBuilder]="builderHasGame ? builderName : ''" [waiting]="boardWaits(message)"></app-board-card>
+            }
+            <!-- v0.54 (round 2): the AI's questions as buttons; the person clicks an answer or types their own -->
+            @if (asks(message); as qs) {
+              <app-ask-box (answers)="onAnswers($event)" [busy]="chat.busy || preparing" [message]="message" [questions]="qs"
+                           [waiting]="isWaiting(message)"></app-ask-box>
             }
             @if (displayText(message)) {
               <markdown [data]="displayText(message)" class="markdown"></markdown>
@@ -112,7 +129,7 @@
                     The model reached the longest reply it can write. A second try often fits; a bigger model
                     fits more.
                   } @else {
-                    The reply ended in the middle of the JSON. The app can't tell why: the model's length limit,
+                    The reply ended in the middle of the game. The app can't tell why: the model's length limit,
                     or the AI program stopping early. A second try often fits.
                   }
                 </p>
@@ -123,7 +140,7 @@
                       Ask again
                     </button>
                   } @else {
-                    <button (click)="buildAgain('- The reply was cut off: keep the JSON short (the guide\'s short forms).')"
+                    <button (click)="buildAgain('- The reply was cut off: keep the game short (the guide\'s short forms).')"
                             [disabled]="chat.busy" color="accent" mat-raised-button>
                       <mat-icon>replay</mat-icon>
                       Build again from the brief
@@ -262,7 +279,7 @@
                   }
                 }
               </div>
-            } @else if (gameJson(message); as json) {
+            } @else if (gameJson(message) ?? unreadCode(message); as json) {
               <div class="game-card" [class.invalid]="parseError(message)">
                 <div class="game-card-header">
                   <mat-icon>{{ parseError(message) ? 'error_outline' : 'style' }}</mat-icon>
@@ -342,13 +359,15 @@
                       </button>
                     }
                   }
-                  <button (click)="toggleJson(message)" mat-button>
-                    <mat-icon>code</mat-icon>
-                    {{ openJson.has(message) ? 'Hide' : 'View' }} JSON
-                  </button>
-                  <button (click)="copyJson(message)" mat-icon-button matTooltip="Copy JSON">
-                    <mat-icon>content_copy</mat-icon>
-                  </button>
+                  @if (gameJson(message)) {
+                    <button (click)="toggleJson(message)" mat-button>
+                      <mat-icon>code</mat-icon>
+                      {{ openJson.has(message) ? 'Hide' : 'View' }} JSON
+                    </button>
+                    <button (click)="copyJson(message)" mat-icon-button matTooltip="Copy JSON">
+                      <mat-icon>content_copy</mat-icon>
+                    </button>
+                  }
                 </div>
 
                 @if (openJson.has(message)) {
@@ -358,9 +377,29 @@
             }
 
             @if (message.error) {
+              <div class="error-text" [class.stopped]="message.stopped">
+                <mat-icon>{{ message.stopped ? 'stop_circle' : 'warning' }}</mat-icon>
+                <span>{{ message.error }}</span>
+              </div>
+              @if (canTryAgain(message)) {
+                <div class="game-actions">
+                  <button (click)="tryAgain(message)" color="accent" mat-raised-button>
+                    <mat-icon>replay</mat-icon>
+                    Try again
+                  </button>
+                </div>
+              }
+            }
+            @if (nothingToShow(message)) {
               <div class="error-text">
                 <mat-icon>warning</mat-icon>
-                <span>{{ message.error }}</span>
+                <span>The AI's answer holds no game and no words for you.</span>
+              </div>
+              <div class="game-actions">
+                <button (click)="askAgain(message)" color="accent" mat-raised-button>
+                  <mat-icon>replay</mat-icon>
+                  Try again
+                </button>
               </div>
             }
             @if (message.streaming && message.workingSince && message.handoff === undefined) {
@@ -369,6 +408,7 @@
           }
         </div>
       </div>
+      }
     }
     @if (toDescribe) {
       <div class="message user">
@@ -406,7 +446,7 @@
     <textarea #input (input)="autoGrow()" (keydown)="onKeydown($event)" [(ngModel)]="draft" [disabled]="chat.busy || !!toDescribe"
               aria-label="Describe your game, or answer the AI's questions. Enter sends, Shift+Enter starts a new line."
               class="composer-input"
-              [placeholder]="wayMode ? 'Describe the other way to play…' : chat.about === 'this' ? 'Change it, or ask about it…' : 'Describe your game…'"
+              [placeholder]="whatIf?.step === 'board' && whatIf?.choice ? (sayingBoard ? 'For example: put the draw pile on my left' : 'What should change?') : wayMode ? 'Describe the other way to play…' : chat.about === 'this' ? 'Change it, or ask about it…' : 'Describe your game…'"
               rows="1" title="Enter sends, Shift+Enter starts a new line"></textarea>
     @if (chat.busy) {
       <button (click)="chat.stop()" class="send-btn" color="warn" mat-mini-fab matTooltip="Stop">
@@ -447,16 +487,6 @@
         } @else {
           <button (click)="pickChoice(p.id)" [class.picked]="chat.choice === p.id" mat-menu-item type="button">{{ p.label }}{{ chat.usable(p) ? '' : ' (add your key)' }}</button>
         }
-      }
-    </mat-menu>
-    <button [matMenuTriggerFor]="askMenu" [disabled]="chat.busy" class="chip" type="button"
-            aria-label="How much the AI asks before building" title="How much the AI asks before building. You can change it any time.">
-      <span class="chip-text">{{ askLabel() }}</span>
-      <mat-icon>arrow_drop_down</mat-icon>
-    </button>
-    <mat-menu #askMenu="matMenu">
-      @for (o of askOptions; track o.value) {
-        <button (click)="chat.askMode = o.value" [class.picked]="chat.askMode === o.value" mat-menu-item type="button">{{ o.label }}</button>
       }
     </mat-menu>
     <button (click)="toggleSettings()" [class.active]="showSettings" class="gear" mat-icon-button

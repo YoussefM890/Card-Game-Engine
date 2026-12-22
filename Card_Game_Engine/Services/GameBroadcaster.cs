@@ -156,6 +156,7 @@ public class GameBroadcaster
             Variants = room.GameFile == null ? new() : Card_Game_Engine.Engine.Variants.VariantGames.Choices(room.GameFile),
             VariantId = room.VariantId ?? "",
             VariantsLabel = room.GameFile?.VariantsLabel,
+            HasHowToPlay = room.HowToPlay != null,
             Question = QuestionFor(room, playerId),
             AllowUndo = room.AllowUndo,
             CanUndo = room.AllowUndo && room.LastUndo is { } undo && !room.IsDebugPaused

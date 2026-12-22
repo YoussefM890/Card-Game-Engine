@@ -45,6 +45,7 @@ import {CardMotion, CardMotionKind} from "./namespace/classes/game";
 import {PickingView} from "./namespace/classes/picking";
 import {ActionStartEnum} from "../create-game/namespace/classes/manual-trigger";
 import {TablePanelDirective, TablePanelsComponent} from "./table-panels/table-panels.component";
+import {HowToPlayComponent} from "./how-to-play/how-to-play.component";
 import {TablePanelsService} from "../shared/services/table-panels.service";
 import {VariableScopeEnum} from "../create-game/namespace/classes/variable";
 import {AskFieldComponent} from "./ask-field/ask-field.component";
@@ -476,6 +477,16 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   /** Copies the room's invite link (a phone offers its share sheet first). */
+  /** What the game is and how it is played, for whoever asks (v0.54). */
+  async openHowToPlay() {
+    const words = await this.signalrService.howToPlay().catch(() => null);
+    if (!words) return;
+    const way = this.game?.variantId ? this.game.variants?.find(v => v.id === this.game!.variantId) ?? null : null;
+    this.dialog.open(HowToPlayComponent, {
+      data: {name: this.game?.name ?? '', ...words, way}, width: '620px', maxWidth: '96vw', maxHeight: '90dvh', autoFocus: 'dialog',
+    });
+  }
+
   async inviteFriends() {
     const url = `${location.origin}/join/${this.userInfo?.roomId}`;
     const phone = window.matchMedia?.('(pointer: coarse)').matches;
@@ -639,9 +650,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.clearHint();
     if (this.selectedCellId === item.id) {
       this.cycleVisibilityOption();
-    } else if (this.selectedCellId !== null && this.selectedVisibilityOption !== null &&
-      this.canDrop(this.selectedCellId, item.id, this.selectedVisibilityOption)) {
-      this.moveCard(this.selectedCellId, item.id, this.selectedVisibilityOption);
+    } else if (this.selectedCellId !== null && this.layOn(item.id)) {
+      this.moveCard(this.selectedCellId, item.id, this.layOn(item.id)!);
     } else if (this.movesBySource.has(item.id) && !this.cardsBySource.has(item.id)) {
       // (In a cell where any card may be taken, the player clicks the card itself: onCardClick.)
       this.selectedCellId = item.id;
@@ -658,8 +668,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    * it again changes its visibility, like a pile); else it counts as a click on the cell.
    */
   private handMoveCard(cell: GridItem, cardId: number) {
-    const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id &&
-      this.selectedVisibilityOption !== null && this.canDrop(this.selectedCellId, cell.id, this.selectedVisibilityOption);
+    const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id && !!this.layOn(cell.id);
     if (dropping || !this.cardsBySource.get(cell.id)?.has(cardId)) {
       this.handMoveCell(cell);
       return;
@@ -700,8 +709,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    * that very card is picked up, by its place, as handMoveCard does for a card they see.
    */
   private handMoveUnseen(cell: GridItem, index: number) {
-    const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id &&
-      this.selectedVisibilityOption !== null && this.canDrop(this.selectedCellId, cell.id, this.selectedVisibilityOption);
+    const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id && !!this.layOn(cell.id);
     if (dropping) {
       this.handMoveCell(cell);
       return;
@@ -742,8 +750,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const handMove = () => unseen ? this.handMoveUnseen(cell, index!)
       : cardId !== null && cell.cards ? this.handMoveCard(cell, cardId) : this.handMoveCell(cell);
     // A card already in hand going to this cell: the drop comes first.
-    const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id &&
-      this.selectedVisibilityOption !== null && this.canDrop(this.selectedCellId, cell.id, this.selectedVisibilityOption);
+    const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id && !!this.layOn(cell.id);
     const actions = index === null || dropping ? [] : this.startsFor(cell.id, index, ActionStartEnum.Click);
     if (actions.length === 0) {
       handMove();
@@ -884,38 +891,46 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.updateItemStyles();
   }
 
-  /** Whether the picked-up card may go to a cell with this visibility choice. */
-  private canDrop(from: number, to: number, option: play_game.VisibilityOption): boolean {
-    const target = this.movesBySource.get(from)?.find(t => t.to === to);
-    return !!target && (target.visibilities === null || target.visibilities.includes(Number(option.value)));
+  /** The ways a card may lie on a place it can go to ("Team" is no way in a game without teams, unless it is the only one). */
+  private waysToLie(target: { visibilities: number[] | null }): play_game.VisibilityOption[] {
+    const allowed = this.visibilityOptions.filter(option =>
+      target.visibilities === null || target.visibilities.includes(Number(option.value)));
+    const real = allowed.filter(option => this.hasTeams || option.value !== play_game.VisibilityEnum.Team);
+    return real.length ? real : allowed;
   }
 
-  /** The visibility choices the game allows somewhere for the picked-up card. */
-  private allowedOptions(from: number): play_game.VisibilityOption[] {
-    const targets = this.movesBySource.get(from) ?? [];
-    return this.visibilityOptions.filter(option =>
-      targets.some(t => t.visibilities === null || t.visibilities.includes(Number(option.value))));
+  /**
+   * How the picked-up card is laid on this cell: as the player chose, or the cell's only way when it has one, so
+   * nobody has to choose what is already decided (v0.54). Null: it can't go there (as chosen).
+   */
+  private layOn(to: number): play_game.VisibilityOption | null {
+    const target = this.selectedCellId === null || this.selectedVisibilityOption === null ? undefined
+      : this.movesBySource.get(this.selectedCellId)?.find(t => t.to === to);
+    if (!target) return null;
+    const ways = this.waysToLie(target);
+    return ways.length === 1 ? ways[0] : ways.find(option => option === this.selectedVisibilityOption) ?? null;
+  }
+
+  /** What "Place as" offers for the picked-up card: the ways of every place that has more than one. */
+  get placeChoices(): play_game.VisibilityOption[] {
+    if (this.selectedCellId === null) return [];
+    const open = (this.movesBySource.get(this.selectedCellId) ?? []).map(t => this.waysToLie(t)).filter(ways => ways.length > 1);
+    return this.visibilityOptions.filter(option => open.some(ways => ways.includes(option)));
   }
 
   /**
    * The choices to cycle through: the layers the player switched on that the game allows. If none of
-   * those is allowed, every allowed one (so a card can always be moved where the game lets it).
+   * those is allowed, every allowed one (so a card can always be moved where the game lets it). With nothing to
+   * choose anywhere: one way of a place it can go to, which only colours the picked-up card.
    */
   private usableOptions(): play_game.VisibilityOption[] {
     if (this.selectedCellId === null) return [];
-    const allowed = this.allowedOptions(this.selectedCellId);
-    const chosen = allowed.filter(option => !option.disabled);
-    return chosen.length ? chosen : allowed;
-  }
-
-  /**
-   * The visibility layers are hidden when the game only ever allows Cell (the card simply takes the
-   * visibility of the cell it is put on), since there is nothing to choose.
-   */
-  get showVisibilityLayers(): boolean {
-    const targets = [...this.movesBySource.values()].flat();
-    if (targets.length === 0) return true;
-    return !targets.every(t => t.visibilities?.length === 1 && t.visibilities[0] === Number(play_game.VisibilityEnum.Cell));
+    const choices = this.placeChoices;
+    if (choices.length === 0) {
+      return (this.movesBySource.get(this.selectedCellId) ?? []).slice(0, 1).flatMap(t => this.waysToLie(t)).slice(0, 1);
+    }
+    const chosen = choices.filter(option => !option.disabled);
+    return chosen.length ? chosen : choices;
   }
 
   /** Shows one random legal move or available button for a few seconds. */
@@ -1242,10 +1257,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       this.itemStyles[this.selectedCellId] = this.pickedCard !== null
         ? [new CssStyle(CssStyleEnum.PickGlow, this.selectedVisibilityOption.background)]
         : [new CssStyle(CssStyleEnum.BoxShadow, `0 0 10px 5px ${this.selectedVisibilityOption.background}`)];
-      const option = this.selectedVisibilityOption;
       this.blockedCells = new Set(this.grid
         .map(g => g.id)
-        .filter(id => id !== this.selectedCellId && !this.canDrop(this.selectedCellId, id, option)));
+        .filter(id => id !== this.selectedCellId && !this.layOn(id)));
     }
     if (this.hint?.from !== undefined && this.hint?.to !== undefined) {
       const glow = [new CssStyle(CssStyleEnum.BoxShadow, '0 0 12px 6px #ffc107')];

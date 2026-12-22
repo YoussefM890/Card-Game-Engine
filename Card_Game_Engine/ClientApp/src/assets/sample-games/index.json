@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.54-lighthouse.json",
+    "version": "v0.54",
+    "title": "Lighthouse: a whole game the AI wrote from its rules",
+    "description": "Three keepers win or lose together: build four towers up to a 9 or 10 before the Storms put out the lamps. The AI wrote this game from a page of rules, in one answer and under two minutes; the cards' pictures and the words on the How to play page were added after. Load it and look at what v0.54 adds: How to play (in the builder's menu) holds what the game is and its rules, and players open them from the book button on the table and in the lobby. Every rule and every inner rule has a title. On Board, click a cell to change all of it in one panel, drag it to move it, pull its corners to make it bigger, add or remove a row or column, and take anything back with the undo arrow; \"used in\" goes to each place that names the cell. Then open Ask AI and describe a game of your own: it asks only what your rules leave open, shows you the board before it builds, and lists the cases it settled itself."
+  },
+  {
     "file": "v0.53-three-ropes.json",
     "version": "v0.53",
     "title": "Three Ropes: a Variable column, one step for every rope, and the Game map",

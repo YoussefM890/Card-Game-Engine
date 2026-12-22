@@ -14,7 +14,8 @@ export type NameOwner = 'game' | 'player' | 'card' | 'column';
  * hint saying what it means.
  */
 /** v0.53: 'engine' is one of the engine's own words (top, count, max, game...). */
-export type FormulaPartKind = 'plain' | NameOwner | 'function' | 'value' | 'engine' | 'missing';
+// v0.54: `mixed` is an or where and and or meet without brackets (the checker's warning, shown at the formula)
+export type FormulaPartKind = 'plain' | NameOwner | 'function' | 'value' | 'engine' | 'missing' | 'mixed';
 
 export interface FormulaPart {
   text: string;

@@ -346,6 +346,12 @@ public class GameEngineController : Hub
     }
 
     /// <summary>
+    /// v0.54: what the game in the caller's room is and how it is played; null when it does not say. Asked for when
+    /// someone opens it, so the words do not travel with every move.
+    /// </summary>
+    public Card_Game_Engine.Models.HowToPlayView? HowToPlay() => _roomsService.GetRoomByUserId(Me)?.HowToPlay;
+
+    /// <summary>
     /// v0.39: the player drags a card of a cell that lets players reorder to another place in it (0 = the top).
     /// The order is kept on the server and everyone gets it; no rule runs.
     /// </summary>

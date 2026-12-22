@@ -13,6 +13,22 @@ public class BoardSizeCheckTests
         "[" + string.Join(",", sides.Select((s, i) =>
             "{\"id\": " + -(i + 1) + ", \"role\": \"Seat " + (i + 1) + "\", \"perspective\": " + s + "}")) + "]";
 
+    /// <summary>v0.54 (PO's testing round 3): the deck's own cell needs no partner, but it is one for the cell across.</summary>
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(4, true)]
+    public void The_cell_across_from_the_starting_deck_is_not_alone(int start, bool tip)
+    {
+        // 3 by 3: a pile in each of two opposite corners; the deck starts on one of them, or in the middle and one pile is gone
+        var other = tip ? "" : "\"0\": {\"id\": 0, \"visibility\": 3, \"label\": \"Seat 2 pile\"},";
+        var checks = Check($$$"""
+            {"width": 3, "height": 3, "startingPosition": {{{start}}}, "players": {{{Players(1, 2)}}},
+             "grid": { {{{other}}} "4": {"id": 4, "visibility": 2, "label": "Table"}, "8": {"id": 8, "visibility": 3, "label": "Seat 1 pile"}},
+             "rules": []}
+            """);
+        Assert.Equal(tip, checks.Any(c => c.Message.Contains("isn't symmetric")));
+    }
+
     [Fact]
     public void Empty_edges_are_named_side_by_side()
     {
@@ -27,6 +43,24 @@ public class BoardSizeCheckTests
         var tip = Assert.Single(checks, c => c.Message.StartsWith("Nothing uses"));
         Assert.Equal(CheckSeverityEnum.Tip, tip.Severity);
         Assert.Contains("the top row, the bottom row, the left 2 columns, the right 3 columns", tip.Message);
+    }
+
+    /// <summary>v0.54 (PO's testing round 1): an empty row or column between used ones is named too, as the builder counts.</summary>
+    [Fact]
+    public void Empty_rows_and_columns_in_between_are_named()
+    {
+        // 4 wide, 4 tall: rows 1, 2 and 4 used, row 3 empty; columns 1, 2 and 4 used, column 3 empty
+        var checks = Check($$$"""
+            {"width": 4, "height": 4, "startingPosition": 5, "players": {{{Players(1, 2)}}},
+             "grid": {"0": {"id": 0, "visibility": 2, "label": "A"},
+                      "5": {"id": 5, "visibility": 3, "label": "Deck"},
+                      "15": {"id": 15, "visibility": 2, "label": "B"}},
+             "rules": []}
+            """);
+        var tip = Assert.Single(checks, c => c.Message.StartsWith("Nothing uses"));
+        Assert.StartsWith("Nothing uses row 3, column 3 of the board.", tip.Message);
+        Assert.Contains("resizing keeps every rule that names a cell in step", tip.Message);
+        Assert.Equal("/grid", tip.At);
     }
 
     [Fact]

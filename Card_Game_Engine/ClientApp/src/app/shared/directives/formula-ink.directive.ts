@@ -585,6 +585,10 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     const inked = parts.some(p => p.kind !== 'plain') || !!this.ghost;
     this.input.classList.toggle('formula-inked', inked);
     this.mirror!.hidden = !inked;
+    // v0.54: and with or without brackets is said at the formula, on hover (the or is underlined)
+    const mixed = parts.find(part => part.kind === 'mixed')?.hint;
+    if (mixed) this.input.title = mixed;
+    else if (this.input.title.startsWith('and with or without brackets')) this.input.removeAttribute('title');
     this.line!.replaceChildren(...(inked ? parts : []).map(part => {
       if (part.kind === 'plain') return document.createTextNode(part.text);
       const name = document.createElement('span');

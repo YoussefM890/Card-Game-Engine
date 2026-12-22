@@ -83,7 +83,7 @@ input, select {
 
 .test {
   display: grid;
-  grid-template-columns: 150px minmax(120px, 1fr) minmax(200px, 2.2fr) auto;
+  grid-template-columns: 150px minmax(120px, 1fr) minmax(200px, 2.2fr) auto auto;
   gap: 8px;
   align-items: center;
 
@@ -483,7 +483,8 @@ input, select {
 
 @media (max-width: 760px) {
   .test {
-    grid-template-columns: 1fr auto;
+    // (minmax: "For each row of Lanes (6 times)" may not push the line off the screen)
+    grid-template-columns: minmax(0, 1fr) auto;
 
     .kind, .name, .formula {
       grid-column: 1 / -1;

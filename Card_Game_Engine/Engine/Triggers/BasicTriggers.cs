@@ -13,7 +13,7 @@ public class GameStartTrigger : ITriggerHandler
 {
     public TriggerDefinition Definition { get; } = new()
     {
-        Id = (int)TriggerEnum.GameStart, Key = "gameStart", Display = "Game Start", Sentence = "The game starts",
+        Id = (int)TriggerEnum.GameStart, Key = "gameStart", Code = "game_starts", Display = "Game Start", Sentence = "The game starts",
         Description = "Fires once when the game is started.",
         Kind = TriggerKindEnum.Event,
     };
@@ -36,6 +36,7 @@ public class CardMovedTrigger : ITriggerHandler, Card_Game_Engine.Engine.Running
             new()
             {
                 Id = (int)P.CardCount, Key = "cardCount", Display = "Card Count", Default = "1",
+                CodeWords = new() { ["0"] = "any" },
                 Description = "How many cards must move at once (0: any number, e.g. a whole set or a hand-over)",
             },
         },
@@ -181,7 +182,7 @@ public class DeckCardCountTriggerHandler : ITriggerHandler
         var onChange = RetrievalUtils.GetIntParameterValue(parameters, P.TriggerBehavior,
             (int)TriggerBehaviourOptionEnum.Continuous) == (int)TriggerBehaviourOptionEnum.OnChange;
         return !onChange || context.IsEventCheck ||
-               !TriggerFunctions.IsDeckCardCountMatching(triggerParams, context.Before.Grid, context.Room.CardValues);
+               !TriggerFunctions.IsDeckCardCountMatching(triggerParams, context.Before.Grid, context.Room.CardValues.At(context.Before.Variables));
     }
 }
 
@@ -189,7 +190,7 @@ public class FormulaTrigger : ITriggerHandler
 {
     public TriggerDefinition Definition { get; } = new()
     {
-        Id = (int)TriggerEnum.Formula, Key = "formula", Display = "Formula", Sentence = "{condition}",
+        Id = (int)TriggerEnum.Formula, Key = "formula", Code = "formula_trigger", Display = "Formula", Sentence = "{condition}",
         Required = new() { new[] { (int)P.Condition } },
         Description = "Matches when a formula condition over the game state is true.",
         Parameters = new()
@@ -210,6 +211,6 @@ public class FormulaTrigger : ITriggerHandler
         // cards(4) = 0), worked out the same way (true after every action while it holds).
         return TriggerFunctions.IsLegacyChain(condition!)
             ? TriggerFunctions.IsFormulaMatching(condition!, context.After.Grid, context.After.Players)
-            : ConditionTrigger.Holds(condition!, context.Room, context.After);
+            : ConditionTrigger.Holds(condition!, context.Room, context.After, context.Me);
     }
 }

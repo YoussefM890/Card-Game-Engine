@@ -31,6 +31,112 @@ export function withoutBrief(text: string): string {
     .replace(/```(?:brief|plan|commands)[ \t]*\r?\n[\s\S]*$/, '');
 }
 
+/** A reply that holds a game (its brief, the game or what changes in it), not an answer in words. */
+export function holdsGame(text: string): boolean {
+  return /```(?:brief|python|py)\b/.test(text) ||
+    /```(?:json)?\s*\n\s*\{[\s\S]*?"(?:rules|players|startingDeck|changes|variantName)"\s*:/.test(text);
+}
+
+/** The app runs on the maker's own computer, not on a hosted address. */
+const ON_THIS_COMPUTER = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+
+/**
+ * The marked blocks of words in a reply: the heading the app gives each, and who sees it. This table is the one
+ * place that says what a hosted app shows and what only the maker's own computer does (the AI is told about the
+ * blocks in AiProxyService.PersonBlocks).
+ */
+const WORD_BLOCKS = {
+  say: {heading: '', seenBy: 'everyone'},
+  settled: {heading: '**Cases I settled myself**', seenBy: 'everyone'},
+  check: {heading: '**The AI\'s own checks**', seenBy: 'this computer'},
+  notes: {heading: '**The AI\'s notes**', seenBy: 'this computer'},
+} as const;
+export type WordBlock = keyof typeof WORD_BLOCKS;
+
+/** The reply marks what the person reads. */
+export function hasPersonBlock(text: string): boolean {
+  return /```(?:say|about|play|settled|check|notes)\b/.test(text);
+}
+
+/** What the AI says about the game it made (v0.54): what it is, and the rules as it built them. They go with the game. */
+export interface GameWords {
+  about: string | null;
+  rules: string | null;
+}
+
+/** The game's words in a reply (its ```about and ```play blocks, the newest of each, also one still being written). */
+export function gameWordsIn(text: string): GameWords {
+  const newest = (kind: string) => {
+    const found = [...text.matchAll(new RegExp('```' + kind + '[ \\t]*\\r?\\n([\\s\\S]*?)(?:```|$)', 'g'))].map(m => m[1].trim());
+    return found.filter(words => words && !/^\W*none\W*$/i.test(words)).pop() ?? null;
+  };
+  return {about: newest('about'), rules: newest('play')};
+}
+
+/** The game's words after several replies, newest first: a reply that only corrects something leaves them out. */
+export function newestGameWords(replies: string[]): GameWords {
+  const words = replies.map(gameWordsIn);
+  return {about: words.find(w => w.about)?.about ?? null, rules: words.find(w => w.rules)?.rules ?? null};
+}
+
+/**
+ * v0.54 (PO's idea): the words of a reply meant for the person: its marked blocks and nothing else, because a model
+ * thinks out loud and goes over its checks however often it is told not to. One still being written shows as far as
+ * it is. A reply without any mark (an older one, or a model that forgot) is read by its headings instead. What the game
+ * is and how to play it are drawn on their own (gameWordsIn).
+ */
+export function wordsForPerson(text: string, only: WordBlock[] = ['say', 'settled'], local = ON_THIS_COMPUTER): string {
+  if (!hasPersonBlock(text)) return only.includes('say') ? wordsByHeading(text) : settledByHeading(text);
+  const kinds = (Object.keys(WORD_BLOCKS) as WordBlock[])
+    .filter(kind => WORD_BLOCKS[kind].seenBy === 'everyone' ? only.includes(kind) : local);
+  return kinds.flatMap(kind =>
+    [...text.matchAll(new RegExp('```' + kind + '[ \\t]*\\r?\\n([\\s\\S]*?)(?:```|$)', 'g'))]
+      .map(m => m[1].replace(PERSON_PARTS_LINE, '').trim()).filter(words => words && !/^\W*none\W*$/i.test(words))
+      .map(words => WORD_BLOCKS[kind].heading ? `${WORD_BLOCKS[kind].heading}\n\n${words}` : words)).join('\n\n');
+}
+
+const PERSON_PARTS = /^[\s#*_>-]*(how to play|cases i settled myself)\b/i;
+/** A heading the model wrote inside its block (the app writes its own). */
+const PERSON_PARTS_LINE = /^\s*[#*_>\s-]*(how to play|cases i settled myself)[*_:\s]*(?:\r?\n|$)/i;
+const PLAY_HEADS = /^[\s#*_>-]*(hand moves?|moves?|card moves?|buttons?|player actions?|on your turn|your turn)\b/i;
+const LIST_LINE = /^\s*(?:[-*\u2022]|\d+[.)])\s+/;
+const CHECK_MARK = /[\u2713\u2714\u2705\u2717\u2718\u274c\u2611]|\[[xX ]\]/;
+
+function settledByHeading(text: string): string {
+  const words = wordsByHeading(text);
+  const at = words.search(/^.*cases i settled myself/im);
+  return at >= 0 ? words.slice(at).trim() : '';
+}
+
+/** The backup: "How to play" and "Cases I settled myself" found by their headings, up to where the AI's own words begin. */
+function wordsByHeading(text: string): string {
+  const kept: string[] = [];
+  let inside = false;
+  let listed = false;
+  for (const line of text.replace(/```[\s\S]*?(```|$)/g, '\n').split('\n')) {
+    if (PERSON_PARTS.test(line)) {
+      if (kept.length) kept.push('');
+      kept.push(line);
+      [inside, listed] = [true, false];
+    } else if (!inside) {
+      continue;
+    } else if (!line.trim() || PLAY_HEADS.test(line)) {
+      kept.push(line);
+    } else if (CHECK_MARK.test(line)) {
+      inside = false;
+    } else if (LIST_LINE.test(line) || (listed && /^\s{2,}\S/.test(line))) {
+      kept.push(line);
+      listed = true;
+    } else if (!/^\s*(#|\*\*[^*]+\*\*:?\s*$)/.test(line) && !/:\s*$/.test(line) && (!listed || /\btrust/i.test(line))) {
+      kept.push(line); // a sentence before the list, or the one line about what is left to trust
+    } else {
+      inside = false;
+    }
+  }
+
+  return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 /**
  * The newest plan of a way to play in a reply (a ```plan block, also one still being written), or null. The AI
  * may write it again when it thinks better of it: the newest one counts.
@@ -197,6 +303,10 @@ export interface RequestParts {
   changes?: string;
   /** What the game is about in words, when there is no brief: the Library's description or the maker's own. */
   about?: string;
+  /** v0.54: `game` is code (the AI answers in code), not JSON. */
+  code?: boolean;
+  /** v0.54: the AI's code that could not be used, to correct. */
+  yours?: string;
   /** A way to play in the making: its plan and what the engine has done so far (a hidden round's request). */
   done?: string;
 }
@@ -223,10 +333,11 @@ export function requestFor(history: Turn[], with_: RequestParts = {}): Turn[] {
   if (asked) parts.push(`# WHAT THE USER ASKED FOR\n\n${asked}`);
   if (brief) parts.push(`# GAME BRIEF\n\n${brief}`);
   else if (with_.about) parts.push(`# ABOUT THE GAME\n\n${with_.about}`);
-  if (game) parts.push('# CURRENT GAME\n\n```json\n' + game + '\n```');
+  if (game) parts.push('# CURRENT GAME\n\n```' + (with_.code ? 'python' : 'json') + '\n' + game + '\n```');
   if (with_.done) parts.push(`# DONE SO FAR\n\n${with_.done}`);
   if (with_.variant) parts.push('# WAY TO PLAY TO CORRECT\n\n```json\n' + with_.variant + '\n```');
   if (with_.changes) parts.push('# YOUR CHANGES TO CORRECT\n\n```json\n' + with_.changes + '\n```');
+  if (with_.yours) parts.push('# YOUR CODE TO CORRECT\n\n```python\n' + with_.yours + '\n```');
   if (with_.mistakes) parts.push(`# MISTAKES TO AVOID\n\nThe last try had these problems:\n${with_.mistakes}`);
   parts.push(`# REQUEST\n\n${with_.lead ? with_.lead + '\n\n' : ''}${request}`);
   return [{role: 'user', content: parts.join('\n\n')}];

@@ -1,0 +1,388 @@
+:host {
+  // The panels follow the room the page has (the menu and the AI panel take some of the window)
+  display: block;
+  container-type: inline-size;
+}
+
+.columns {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.tool-panel {
+  flex: 0 1 clamp(270px, 36%, 380px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+}
+
+.preview-panel {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 12px 20px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.tool-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 2px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 500 12px var(--font-body);
+  cursor: pointer;
+}
+
+.chip {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 11px;
+  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 500 13px var(--font-body);
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.tool-btn,
+.chip {
+  &:hover:not(:disabled) {
+    border-color: var(--text-muted);
+  }
+
+  &.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+
+.chips,
+.lines {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.line-name {
+  min-width: 66px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+
+  & + .stepper {
+    margin-left: 8px;
+  }
+}
+
+.round-btn,
+.icon-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+.cell-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  > .field {
+    flex: none;
+  }
+}
+
+.cell-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cell-title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.field {
+  flex: 1 1 120px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+
+  .hint {
+    font-weight: 400;
+  }
+}
+
+.pair {
+  display: flex;
+  gap: 10px;
+}
+
+.text,
+select {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-0);
+  color: var(--text);
+  font: 14px var(--font-body);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.group-title {
+  font-weight: 700;
+}
+
+.small-title {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+// ---------- the board ----------
+.over-board {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-bottom: 10px;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.note {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &.bad {
+    border: 1px solid var(--error, #c0392b);
+  }
+}
+
+.note-line {
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.stage {
+  position: relative;
+  margin: 0 auto;
+  user-select: none;
+
+  &.drawing {
+    cursor: crosshair;
+  }
+
+  &.dragging {
+    cursor: grabbing;
+  }
+
+  &.busy {
+    opacity: 0.7;
+  }
+}
+
+// The same squares as app-grid's (grid.component.scss: gap and padding)
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 4px;
+  padding: 2px;
+  pointer-events: none;
+}
+
+.frame,
+.ghost {
+  z-index: 2;
+  border-radius: var(--radius-sm);
+}
+
+.frame {
+  position: relative;
+  outline: 3px solid var(--accent);
+  outline-offset: 0;
+  // A finger on the picked cell drags it; anywhere else it scrolls the page
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.dragging .frame {
+  opacity: 0.45;
+}
+
+.ghost {
+  border: 3px dashed var(--accent);
+  background: var(--accent-soft);
+}
+
+.corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--surface-0);
+  background: var(--accent);
+  touch-action: none;
+
+  // Easier to take hold of than it looks
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+
+  &.tl { top: -8px; left: -8px; cursor: nwse-resize; }
+  &.tr { top: -8px; right: -8px; cursor: nesw-resize; }
+  &.bl { bottom: -8px; left: -8px; cursor: nesw-resize; }
+  &.br { bottom: -8px; right: -8px; cursor: nwse-resize; }
+}
+
+@media (max-width: 768px) {
+  .overlay {
+    gap: 2px;
+  }
+}
+
+// One under the other (a phone, a narrow window, the AI panel open): the board first, what is picked right under it
+@container (max-width: 640px) {
+  .columns {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tool-panel,
+  .preview-panel {
+    flex: none;
+  }
+
+  .preview-panel {
+    order: -1;
+    padding: 8px 10px 12px;
+  }
+
+  .round-btn,
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .chip {
+    min-height: 38px;
+  }
+}

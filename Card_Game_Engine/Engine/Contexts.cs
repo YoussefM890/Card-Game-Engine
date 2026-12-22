@@ -50,6 +50,13 @@ public class TriggerContext
     /// changed yet, so "on change" conditions are treated as changed.
     /// </summary>
     public bool IsEventCheck { get; init; }
+
+    /// <summary>
+    /// v0.54: the player acting (who pressed the button, did the player action or moved the cards), as the steps of the
+    /// rule see them: so "me" in an inner rule's condition is the same player as in the rule's steps. Null where
+    /// nobody acts (a rule the game starts) and while the top level's own triggers are decided.
+    /// </summary>
+    public int? Me { get; init; }
 }
 
 /// <summary>What an action handler gets: the room to change and who caused the action (null for rules).</summary>

@@ -1,3 +1,7 @@
+import type {AcceptedBoard, BoardChoice, MadeBoard} from "./ai-board";
+import type {RequestParts} from "./ai-context";
+import type {SettledQuestion} from "./ai-questions";
+
 /*
     v0.46, the "what if" table (PO's idea, 2026-12-13; prototype in .planning/whatif): before anything is built, an
     AI writes the game's facts in a fixed form (assets/whatif/facts.md) and this program, with no AI, lists every
@@ -164,6 +168,27 @@ export function whatIfCases(f: any): WhatIfCase[] {
   return out;
 }
 
+/** A request being gone through before it is built: its facts, what could happen, then its board. */
+export interface WhatIfRun {
+  request: string, parts: RequestParts, game?: string, about?: string, way: boolean, step: 'facts' | 'settle' | 'board',
+  qa: string[], facts: any, cases: WhatIfCase[], verdicts: any, asked: string,
+  /** v0.54: the steps that already stopped for the person's answers (each stops once at most). */
+  stopped?: ('facts' | 'settle')[],
+  /** v0.54: what a step asked a second time, not shown: the build asks it only if it still matters. */
+  dropped?: string[],
+  /** v0.54 (round 2): what the review found settled by the request (the later steps and the build never ask it). */
+  reviewed?: SettledQuestion[],
+  /** v0.54 (round 2): the settled answers already shown to the person with a question box (each once). */
+  shownSettled?: SettledQuestion[],
+  /** v0.54, the board step: the boards shown (the card waits while this is not accepted), and what the AI wrote for them. */
+  choice?: BoardChoice,
+  /** Every board they were shown, or made by hand (never made again by the AI), and every change they asked for. */
+  shown?: MadeBoard[],
+  wishes?: string[],
+  /** The board the game is built on. */
+  board?: AcceptedBoard,
+}
+
 /** The last ```json block of a reply, read as an AI writes it (// comments and trailing commas forgiven). */
 export function lastJsonBlock(text: string): any | null {
   const block = [...(text ?? '').matchAll(/```json\s*\n([\s\S]*?)```/g)].at(-1)?.[1];
@@ -175,14 +200,25 @@ export function lastJsonBlock(text: string): any | null {
   }
 }
 
-/** What the person sees of a facts or settle reply: the words before its JSON block. */
+/**
+ * The questions a facts or settle reply asks in words, when it has no ```questions block (a model that forgot it): the
+ * numbered questions before its JSON block, or the last paragraph of a reply that stopped there to ask. Everything
+ * else it wrote is its own thinking, also when a "?" is in it: '' then.
+ */
 export function questionsOf(text: string): string {
+  const said = /```say[ \t]*\r?\n([\s\S]*?)(?:```|$)/.exec(text ?? '')?.[1];
+  if (said !== undefined) return said.includes('?') ? said.trim() : '';
   const at = (text ?? '').search(/```json/);
-  const questions = (at < 0 ? text : text.slice(0, at)).trim();
-  // The user sees only the questions: notes the AI wrote before the first one are left out (v0.46)
-  const first = questions.search(/^\s*(\*\*)?(Q)?1[.)]/m);
-  return (first > 0 ? questions.slice(first) : questions).trim();
+  const words = (at < 0 ? text ?? '' : text.slice(0, at)).trim();
+  const numbered = /^[ \t]*(?:\*\*)?Q?1[.)][^\n]*(?:\n(?![ \t]*(?:\*\*)?Q?\d+[.)])[^\n]*)*/m.exec(words);
+  if (numbered && numbered[0].includes('?')) return words.slice(numbered.index).trim();
+  const last = words.split(/\n\s*\n/).at(-1)!.trim();
+  return at < 0 && last.endsWith('?') ? last : '';
 }
+
+/** v0.54 (round 2): answers that follow from the person's rules, which the build lists for them in its ```settled block. */
+export const TOLD_HEADING = 'Follows from a rule the person gave (use it, and list each one in the ```settled block with its rule, so ' +
+  'the person sees it):';
 
 /** The settled rules handed to the build: the agreed facts and every case with its answer. */
 export function settledRules(facts: any, cases: WhatIfCase[], verdicts: any): string {
@@ -192,6 +228,10 @@ export function settledRules(facts: any, cases: WhatIfCase[], verdicts: any): st
     if (!v || v.verdict === 'skip') return null;
     return `- ${c.case} -> ${v.answer ?? ''}`.trim();
   }).filter(Boolean);
+  // v0.54 (round 2): answers that follow from a rule the person may not have thought of are used and told to them
+  const told = cases.map(c => byId.get(c.id)).filter(v => v && v.verdict === 'settled' && String(v.told ?? '').trim())
+    .map(v => `- ${v.answer ?? ''} (the rule: ${String(v.told).trim()})`);
   return 'The game\'s facts, as agreed with the user:\n```json\n' + JSON.stringify(facts) + '\n```\n\n' +
-    'What happens in each case (settled with the user; follow these exactly):\n' + lines.join('\n');
+    'What happens in each case (settled with the user; follow these exactly):\n' + lines.join('\n') +
+    (told.length ? '\n\n' + TOLD_HEADING + '\n' + told.join('\n') : '');
 }

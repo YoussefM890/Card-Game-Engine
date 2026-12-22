@@ -218,6 +218,28 @@ public class VariantMergeTests
         Assert.True(VariantMerge.Same(wideBefore, wide.Game));
     }
 
+    /// <summary>v0.54: the Board page's changes reach the ways to play as a move does.</summary>
+    [Fact]
+    public void A_row_put_into_the_game_reaches_the_ways_on_its_board_only()
+    {
+        var file = Parsed();
+        file["variants"]!.AsArray().Add(Parsed("""{ "id": "wide", "name": "Wide", "changes": { "cells": { "1": 3 }, "width": 4 } }"""));
+        var wideBefore = VariantMerge.Resolve(file, "wide").Game!;
+        var (width, height) = ((int)file["width"]!, (int)file["height"]!);
+
+        var made = BoardEdit.Apply(file, new BoardChange { Kind = "insertRow", To = 0 }).Result;
+
+        Assert.Empty(made.Problems);
+        Assert.Equal(height + 1, (int)made.Game!["height"]!);
+        var same = VariantMerge.Resolve(made.Game, "3p");
+        Assert.Empty(same.Warnings);
+        Assert.Equal("Deck", same.Game!["grid"]![$"{width}"]!["label"]!.ToString());
+        Assert.Equal($"cards({width}) = 0", same.Game["rules"]![2]!["triggers"]![0]!["parameters"]![0]!["value"]!.ToString());
+        var wide = VariantMerge.Resolve(made.Game, "wide");
+        Assert.Empty(wide.Warnings);
+        Assert.True(VariantMerge.Same(wideBefore, wide.Game));
+    }
+
     [Fact]
     public void A_game_changed_where_a_variant_changes_it_too_is_reported()
     {

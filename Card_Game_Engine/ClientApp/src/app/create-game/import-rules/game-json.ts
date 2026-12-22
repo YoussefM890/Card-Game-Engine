@@ -19,7 +19,7 @@ import {itemKind, upgradeRule, withoutRuleIds} from "../../_reusable-components/
  * in AI output), then fills in missing top-level arrays. Throws an Error with a readable
  * message if the text still isn't usable.
  */
-export function parseGameJson(text: string): any {
+export function parseGameJson(text: string, board?: { width: number, height: number }): any {
   const cleaned = removeTrailingCommas(stripJsonComments(text.trim()));
   let data: any;
   try {
@@ -41,6 +41,8 @@ export function parseGameJson(text: string): any {
     if (!Array.isArray(data[key])) throw new Error(`"${key}" must be a list.`);
   }
   data.grid ??= {};
+  // v0.54: a game written for a board the person accepted is told to leave its size out
+  if (board) [data.width, data.height] = [board.width, board.height];
   if (typeof data.width !== 'number' || typeof data.height !== 'number') {
     throw new Error('"width" and "height" must be numbers.');
   }
@@ -200,6 +202,9 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   if (!sameGame || typeof data.description === 'string') {
     form.get('description')?.setValue(typeof data.description === 'string' ? data.description : '');
   }
+  if (!sameGame || typeof data.howToPlay === 'string') {
+    form.get('howToPlay')?.setValue(typeof data.howToPlay === 'string' ? data.howToPlay : '');
+  }
   form.get('appearance').setValue(normalizeAppearance(data.appearance));
   form.get('board')?.setValue(normalizeBoard(data.board));
   form.get('allowUndo').setValue(data.allowUndo === true);
@@ -264,6 +269,7 @@ export function gameAsBuilt(fb: FormBuilder, data: any): any {
     teams: [[]], variables: [[]], permissions: [null], name: [''], appearance: [{}], board: [null],
     allowUndo: [false], tests: [[]], description: [''], safeChecks: [[]],
   });
+  if (typeof data.howToPlay === 'string') (form as FormGroup).addControl('howToPlay', fb.control(''));
   applyGameToForm(form, fb, data, true);
   return tidyCells(form.value);
 }

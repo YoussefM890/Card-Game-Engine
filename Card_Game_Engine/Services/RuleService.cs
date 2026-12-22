@@ -484,6 +484,9 @@ public class RuleService
     {
         run.Fired.Add(rule);
         _room.Observer?.RuleFired(rule);
+        // v0.54: its inner rules know who acts, as its steps do (ExecuteAction gets the run's user)
+        if (context.Me == null && run.UserId != null && _room.GetPlayerIdForUser(run.UserId) is { } me)
+            context = new TriggerContext(_room, context.Before, context.After) { IsEventCheck = context.IsEventCheck, Me = me };
         var own = group ?? (rule.FinishFirst ? new object() : null);
         // The rule's list starts now: what comes before its first action (inner rules, blocks) is decided now
         var items = Items(rule.Actions, rule, own, happened, context);
@@ -524,7 +527,7 @@ public class RuleService
                     var ran = item.AboveRan && inner.Otherwise;
                     if (!ran)
                     {
-                        var now = new TriggerContext(_room, context.Before, GameSnapshot.LiveOf(_room)) { IsEventCheck = true };
+                        var now = new TriggerContext(_room, context.Before, GameSnapshot.LiveOf(_room)) { IsEventCheck = true, Me = context.Me };
                         var occasions = inner.Triggers.Count == 0
                             ? inner.Otherwise ? new List<Happened> { new() } : new List<Happened>()
                             : Occasions(inner, now);

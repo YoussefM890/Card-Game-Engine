@@ -100,10 +100,7 @@ export class SeatPlatesComponent {
       watch.observe(wrap);
       const board = wrap.querySelector('.grid-container');
       if (board) watch.observe(board);
-      this.destroyRef.onDestroy(() => {
-        watch.disconnect();
-        ((this.host.nativeElement as HTMLElement).closest('.play-table') as HTMLElement | null)?.style.removeProperty('--top-plate-bottom');
-      });
+      this.destroyRef.onDestroy(() => watch.disconnect());
     });
   }
 
@@ -114,7 +111,6 @@ export class SeatPlatesComponent {
     if (!wrap) return;
     const origin = host.getBoundingClientRect();
     const next = new Map<number, Spot>();
-    this.handBottoms.clear();
     for (const plate of this.plates()) {
       let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
       for (const id of plate.cellIds) {
@@ -127,7 +123,6 @@ export class SeatPlatesComponent {
         }
       }
       if (left === Infinity) continue;
-      this.handBottoms.set(plate.playerId, bottom);
       const across = plate.side === 'above' || plate.side === 'below';
       const x = plate.side === 'left' ? left - GAP_SIDE : plate.side === 'right' ? right + GAP_SIDE : (left + right) / 2;
       let y = plate.side === 'above' ? top - GAP : plate.side === 'below' ? bottom + GAP : (top + bottom) / 2;
@@ -145,36 +140,6 @@ export class SeatPlatesComponent {
       return !!o && Math.abs(o.x - s.x) < 0.5 && Math.abs(o.y - s.y) < 0.5 && Math.abs(o.span - s.span) < 0.5;
     });
     if (!same) this.spots.set(next);
-    // The plates have their places now (or move): the top plate's bottom edge is told to the table
-    requestAnimationFrame(() => this.publishTopPlate());
-  }
-
-  /** Where each player's cells and cards end (viewport px), from the last measure. */
-  private readonly handBottoms = new Map<number, number>();
-
-  /**
-   * The bottom edge of the top player's seat (the plate and the cards under it), in px from the table's top (0
-   * without one), as `--top-plate-bottom` on the `.play-table`: the toasts line up under it, so they cover neither
-   * that player's name nor their cards (PO, 2026-12-11). A hand that reaches far down the table (over 40% of it)
-   * would push the toasts into the middle: then only the plate is kept free.
-   */
-  private publishTopPlate() {
-    const host = this.host.nativeElement as HTMLElement;
-    const table = host.closest('.play-table') as HTMLElement | null;
-    if (!table) return;
-    const area = table.getBoundingClientRect();
-    let bottom = 0;
-    for (const el of Array.from(host.querySelectorAll<HTMLElement>('.plate.above'))) {
-      const r = el.getBoundingClientRect();
-      // Only a plate in the upper part of the table: an "above" plate of a lower row does not count
-      if (r.height <= 0 || r.top - area.top >= area.height * 0.35) continue;
-      // The count badge hangs a little under the cards
-      const hand = (this.handBottoms.get(Number(el.dataset['playerId'])) ?? 0) + 8 - area.top;
-      const seat = hand > 0 && hand <= area.height * 0.4 ? hand : r.bottom - area.top;
-      bottom = Math.max(bottom, Math.ceil(seat));
-    }
-    if (bottom > 0) table.style.setProperty('--top-plate-bottom', `${bottom}px`);
-    else table.style.removeProperty('--top-plate-bottom');
   }
 
   spot(plate: Plate): Spot | null {

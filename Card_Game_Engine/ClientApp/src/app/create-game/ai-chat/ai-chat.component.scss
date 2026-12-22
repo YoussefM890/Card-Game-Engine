@@ -259,6 +259,10 @@
   font-size: 0.9em;
   white-space: pre-wrap;
 
+  &.stopped {
+    color: var(--text-muted);
+  }
+
   mat-icon {
     flex-shrink: 0;
   }
@@ -535,12 +539,6 @@
   line-height: 1.4;
   cursor: pointer;
 
-  input {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    margin: 1px 0 0;
-  }
 }
 
 .ai-settings-hint {
@@ -658,3 +656,8 @@ button.active {
   font-size: 12px;
   opacity: 0.8;
 }
+
+// A bubble that asks takes the chat's width: the answers are buttons to click
+.bubble:has(> app-ask-box) { width: 85%; }
+@media (max-width: 600px) { .bubble:has(> app-ask-box) { width: 94%; } }
+.bubble:has(> app-board-card) { width: 100%; max-width: 100%; padding: 0; border: 0; background: none; }

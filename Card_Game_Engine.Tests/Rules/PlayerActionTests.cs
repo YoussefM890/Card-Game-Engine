@@ -290,6 +290,20 @@ public class PlayerActionTests
     }
 
     [Fact]
+    public void In_a_cell_picks_condition_this_is_the_card_on_top_there()
+    {
+        // (v0.54: it said that there is no card, so a "pick one of your face-down places" could never be picked)
+        var game = Game("""
+            {"id": -1, "name": "Point", "visibleTo": [-1], "picks": [{"variable": 4, "from": [2, 3, 4, 5], "which": "this.Rank = 2"}]}
+            """, """
+            {"description": "Point", "triggers": [{"id": -1, "parameters": []}], "actions": [], "rules": []}
+            """);
+        Assert.True(PickEngine.StartByButton(game.Room, Me, game.Room.ManualTriggers[0]));
+        Assert.Equal(new[] { Other }, PickEngine.View(game.Room, Me)!.CanPickCells); // the 2 of Hearts; empty cells have none
+        Assert.True(game.Room.PendingProblems.Count == 0, string.Join("; ", game.Room.PendingProblems));
+    }
+
+    [Fact]
     public void A_cell_can_be_picked_and_is_simply_that_cell_in_the_rules()
     {
         var game = Game("""

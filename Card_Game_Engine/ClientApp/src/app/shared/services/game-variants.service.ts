@@ -20,6 +20,22 @@ export interface CellMoveResult {
   places: Record<number, number>;
 }
 
+/** One change to the board on the Board page (v0.54, Engine/Cells/BoardEdit.cs says what each means). */
+export interface BoardChange {
+  kind: 'move' | 'replace' | 'resize' | 'merge' | 'split' | 'insertRow' | 'insertColumn' | 'removeRow' | 'removeColumn';
+  cell?: number;
+  to?: number;
+  first?: number;
+  last?: number;
+}
+
+/** What such a change gave: also a line for the person, the cell to have picked, and the cell it changed places with. */
+export interface BoardEditResult extends CellMoveResult {
+  said: string;
+  selected: number | null;
+  took: number | null;
+}
+
 /** One place a named thing is used (v0.48): in words, and where it is in the game file (a JSON pointer). */
 export interface NamePlace {
   where: string;
@@ -326,11 +342,20 @@ export class GameVariantsService {
    * rule, button, permission line and test that names a moved cell follows. The server does it (api/cells/move).
    */
   async moveCells(form: FormGroup, moves: Record<number, number>, width?: number, height?: number): Promise<CellMoveResult | null> {
+    return this.changeCells(form, 'cells/move', {moves, width, height});
+  }
+
+  /** One change a person makes on the Board page (POST api/cells/edit): what names a cell follows, as in a move. */
+  async editBoard(form: FormGroup, change: BoardChange): Promise<BoardEditResult | null> {
+    return this.changeCells<BoardEditResult>(form, 'cells/edit', {change});
+  }
+
+  private async changeCells<T extends CellMoveResult>(form: FormGroup, path: string, what: object): Promise<T | null> {
     // The game itself with variants: the whole file goes, so the server keeps every variant right (one on the
     // game's own board gets the same move, one on a board of its own stays as it was)
     const whole = this.editing() === '' && this.list(form).length > 0;
     const game = whole ? await this.fileAsIs(form) : this.shown(form);
-    const result: CellMoveResult | null = await this.post('cells/move', {game, moves, width, height});
+    const result: T | null = await this.post(path, {game, ...what});
     if (!result?.game) return result;
     this.load(form, result.game, true);
     if (whole && Array.isArray(result.game.variants)) form.get('variants')!.setValue(result.game.variants);
@@ -344,6 +369,18 @@ export class GameVariantsService {
       this.places = next;
     }
     return result;
+  }
+
+  /** Where the open way to play has each cell of the game now (null: no way is open). */
+  placesNow(): Record<number, number> | null {
+    return this.places && {...this.places};
+  }
+
+  /** The game as it was before a move, or after it (Undo and Redo on the Board page). */
+  restore(form: FormGroup, game: any, places: Record<number, number> | null) {
+    this.load(form, game, true);
+    if (Array.isArray(game.variants) && form.get('variants')) form.get('variants')!.setValue(game.variants);
+    this.places = places;
   }
 
   /** Where each cell is named (POST api/cells/uses), by cell number. */

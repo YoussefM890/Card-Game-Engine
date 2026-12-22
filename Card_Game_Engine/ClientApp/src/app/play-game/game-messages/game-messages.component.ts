@@ -6,6 +6,7 @@ import {AnimationClockService} from "../namespace/animation-clock.service";
 import {SoundService} from "../../shared/services/sound.service";
 import {MessageTextComponent} from "./message-text.component";
 import {parseMessageText, plainMessageText} from "./message-text";
+import {Box, cross, fitsLane, overBar, toastLane, topInLane, topOverBar} from "./toast-place";
 
 /** A toast stays this long, plus a little per character (long ones need reading time), at most MAX. */
 const TOAST_MS = 3500, TOAST_PER_CHAR_MS = 50, TOAST_MAX_MS = 8000;
@@ -40,7 +41,7 @@ const SPLASH_MS = 1600, SPLASH_PER_CHAR_MS = 45, SPLASH_MAX_MS = 5000, SPLASH_FA
 
 /**
  * Shows the messages rules send to this player over the table, in the game's own look: toasts (small pills
- * under the turn banner, gone by themselves), one banner (a slim ribbon under the turn banner until replaced,
+ * with the turn banner, where no card lies, gone by themselves: toast-place.ts), one banner (a slim ribbon under the turn banner until replaced,
  * cleared by an empty banner, or closed), one big title (centred, until closed) and splashes (very big text
  * in the middle for a moment, one after another).
  */
@@ -80,17 +81,13 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
   @ViewChild('ribbon') set ribbonEl(ribbon: ElementRef<HTMLElement> | undefined) {
     this.ribbonObserver?.disconnect();
     this.ribbonObserver = null;
-    const host = this.host.nativeElement;
     if (!ribbon || typeof ResizeObserver === 'undefined') {
-      host.style.removeProperty('--ribbon-bottom');
       this.ribbon.emit(0);
       return;
     }
     const el = ribbon.nativeElement;
     this.ribbonObserver = new ResizeObserver(() => this.zone.run(() => {
       const bottom = el.offsetTop + el.offsetHeight;
-      // The toasts line up under the ribbon, never on it
-      host.style.setProperty('--ribbon-bottom', `${bottom}px`);
       this.ribbon.emit(bottom);
     }));
     this.ribbonObserver.observe(el);
@@ -98,6 +95,8 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.ribbonObserver?.disconnect();
+    this.barObserver?.disconnect();
+    this.table()?.classList.remove('bar-covered');
     this.bubbleResize?.disconnect();
     this.toastTimers.forEach(t => clearTimeout(t.timer));
     this.bubbles.forEach(b => clearTimeout(b.timer));
@@ -117,9 +116,15 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
     // SignalR callbacks can arrive outside Angular's zone; handle each message inside it so the view updates.
     this.signalrService.gameMessage$.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(message => this.zone.run(() => this.receive(message)));
-    this.signalrService.game$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(game => this.lastGame = game);
+    this.signalrService.game$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(game => {
+      this.lastGame = game;
+      this.placeToastsSoon(); // the bar may be gone, or another one
+    });
     if (typeof ResizeObserver !== 'undefined') {
-      this.bubbleResize = new ResizeObserver(() => this.placeBubbles());
+      this.bubbleResize = new ResizeObserver(() => {
+        this.placeBubbles();
+        this.placeToasts();
+      });
       this.bubbleResize.observe(this.host.nativeElement);
     }
     // As the board's animation moves on, show the messages it has reached.
@@ -173,21 +178,117 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** At most two toasts on screen; the rest wait, and the ones on screen go sooner while others wait. */
+  /** At most two toasts on screen (fewer when there is no room for two); the rest wait. */
   private addToast(message: GameMessage) {
     if (this.toasts.length >= TOASTS_AT_ONCE) {
       this.toastQueue.push(message);
-      const now = Date.now();
-      this.toastTimers.forEach((t, toast) => {
-        const sooner = Math.max(t.shownAt + TOAST_WAITING_MS, now);
-        if (sooner < t.endAt) this.scheduleToast(toast, sooner - now, t.shownAt);
-      });
+      this.hurryToasts();
       return;
     }
     this.toasts = [...this.toasts, message];
+    this.newest = message;
+    this.placeToastsSoon();
     const length = plainMessageText((message.title ?? '') + (message.text ?? '')).length;
     const normal = Math.min(TOAST_MS + TOAST_PER_CHAR_MS * length, TOAST_MAX_MS);
     this.scheduleToast(message, this.toastQueue.length > 0 ? Math.min(normal, TOAST_WAITING_MS) : normal, Date.now());
+  }
+
+  /** The ones on screen go sooner while others wait. */
+  private hurryToasts() {
+    const now = Date.now();
+    this.toastTimers.forEach((t, toast) => {
+      const sooner = Math.max(t.shownAt + TOAST_WAITING_MS, now);
+      if (sooner < t.endAt) this.scheduleToast(toast, sooner - now, t.shownAt);
+    });
+  }
+
+  // ---- where the toasts stand (v0.54)
+
+  /** A toast that came and has no place yet: it can still wait its turn when there is no room beside the other. */
+  private newest: GameMessage | null = null;
+  private barObserver: ResizeObserver | null = null;
+  private bar: HTMLElement | null = null;
+
+  /** Once what is on screen is drawn. */
+  private placeToastsSoon() {
+    requestAnimationFrame(() => this.placeToasts());
+  }
+
+  /**
+   * Puts the toasts with the turn bar, where no card lies. One that doesn't fit there takes the bar's place for as
+   * long as it stays, alone.
+   */
+  private placeToasts() {
+    const table = this.table(), group = this.host.nativeElement.querySelector<HTMLElement>('.toasts');
+    if (!table || !group) return;
+    const pills = Array.from(group.children) as HTMLElement[];
+    const barEl = table.querySelector<HTMLElement>('.turn-banner'), cornerEl = table.closest('.stage')?.querySelector('.corner');
+    this.watchBar(barEl);
+    if (pills.length === 0 || pills.length !== this.toasts.length) {
+      if (pills.length === 0) {
+        table.classList.remove('bar-covered');
+        cornerEl?.classList.remove('behind');
+      }
+      return;
+    }
+    const area = table.getBoundingClientRect();
+    const box = (el: Element | null | undefined): Box | null => {
+      const r = el?.getBoundingClientRect();
+      return r && r.width > 0 ? {left: r.left - area.left, top: r.top - area.top, right: r.right - area.left, bottom: r.bottom - area.top} : null;
+    };
+    const bar = box(barEl), corner = box(cornerEl);
+    const taken = Array.from(table.querySelectorAll('.board-wrap :is(.plate, app-card, .cell-name, .grid-item:not(.unused)), .banner'))
+      .map(box).filter((b): b is Box => !!b);
+    const lane = toastLane(area, bar, taken, corner);
+
+    const put = (spot: string, left: number, right: number) => {
+      group.className = `toasts ${spot}`;
+      group.style.left = `${left}px`;
+      group.style.right = `${right}px`;
+    };
+    put(lane.spot, lane.box.left, Math.max(0, area.width - lane.box.right));
+    const fits = fitsLane(lane, group.offsetHeight, pills.length);
+    if (!fits && pills.length > 1) {
+      this.zone.run(() => this.oneToastLess());
+      return;
+    }
+    if (fits || !bar) {
+      group.style.top = `${topInLane(lane, bar, group.offsetHeight, pills[0].offsetHeight)}px`;
+    } else {
+      const over = overBar(lane, area, corner);
+      put('over', over.left, over.right);
+      group.style.top = `${topOverBar(bar, taken, group.offsetHeight, lane, corner)}px`;
+    }
+    // Three lines on a phone can reach the corner buttons: they give way for as long as the message stays
+    cornerEl?.classList.toggle('behind', !fits && !!corner && cross(box(group)!, corner));
+    table.classList.toggle('bar-covered', !fits && !!bar);
+    this.newest = null;
+    pills.forEach(pill => pill.style.visibility = 'visible');
+  }
+
+  /** No room for two: the one that just came waits its turn; else (the bar grew) the older one has been read. */
+  private oneToastLess() {
+    const newest = this.newest;
+    if (!newest || !this.toasts.includes(newest)) {
+      this.closeToast(this.toasts[0]);
+      return;
+    }
+    this.newest = null;
+    this.forgetToast(newest);
+    this.toastQueue.unshift(newest);
+    this.hurryToasts();
+    this.placeToastsSoon();
+  }
+
+  /** The bar changes its words (and size) while toasts are up. */
+  private watchBar(bar: HTMLElement | null) {
+    if (bar === this.bar || typeof ResizeObserver === 'undefined') return;
+    this.bar = bar;
+    this.barObserver?.disconnect();
+    this.barObserver = null;
+    if (!bar) return;
+    this.barObserver = new ResizeObserver(() => this.placeToastsSoon());
+    this.barObserver.observe(bar);
   }
 
   private scheduleToast(toast: GameMessage, ms: number, shownAt: number) {
@@ -297,12 +398,17 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
 
   /** A tap puts a toast away before its time. */
   closeToast(toast: GameMessage) {
+    this.forgetToast(toast);
+    // The next one in line takes the place
+    while (this.toasts.length < TOASTS_AT_ONCE && this.toastQueue.length > 0) this.addToast(this.toastQueue.shift()!);
+    this.placeToastsSoon();
+  }
+
+  private forgetToast(toast: GameMessage) {
     const t = this.toastTimers.get(toast);
     if (t) clearTimeout(t.timer);
     this.toastTimers.delete(toast);
     this.toasts = this.toasts.filter(x => x !== toast);
-    // The next one in line takes the place
-    while (this.toasts.length < TOASTS_AT_ONCE && this.toastQueue.length > 0) this.addToast(this.toastQueue.shift()!);
   }
 
   closeBanner() {

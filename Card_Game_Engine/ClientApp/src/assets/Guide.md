@@ -34,7 +34,7 @@ The game builder has a menu on the left with pages, instead of a row of buttons 
 
 - **Set the table**: `Board`, `Deck`, `Players & teams`.
 - **Make the rules**: `Variables`, `Move permissions` (only when that feature is on), `Rules`, `Player actions` (buttons and card clicks), `Features`.
-- At the bottom: `Look & feel`, `Test`, `Checks`, `Game map` (where each name leads, see "The Game Map: Where Each Name Leads"), `Import / export`.
+- At the bottom: `How to play` (the game in your words, for the players), `Look & feel`, `Test`, `Checks`, `Game map` (where each name leads, see "The Game Map: Where Each Name Leads"), `Import / export`.
 
 A new game opens on `Board`, since every game starts with its table. When you go from `Play` back to `Build`, the builder opens the page you were on. On `Rules`, rules that already have steps start folded to one line; click a rule to open it.
 
@@ -104,16 +104,21 @@ Under **While playing**:
 
 #### The Board Page
 
-- **Set the board size**: On the `Board` page, use the − / + buttons next to `Width` and `Height` to set the grid size (e.g. 9x5). The preview fits the screen.
-- **Grid Reference**: Each cell in the grid is numbered, making it easier to reference in your game rules.
-- **Paint who sees a cell**: choose `All Players`, `No Players`, one player or one team, then click cells to paint them (see below).
-- **Other tools**: `Label cells`, `Deck starts here`, `Not used` and `Move cells` (see below).
+Each cell has a number, its place on the board, and most have a name. The first tool, `Pick`, does nearly everything; the others do one thing to many cells at once.
+
+- **Click a cell** to see and change everything about it: its name, who sees it, how its cards lie, its size, whether the deck starts there or the game doesn't use it.
+- **Drag a cell** to move it. On a phone, tap it first, then drag it (or tap `Move` and then the place).
+- **Drag a corner** of the picked cell to make it bigger or smaller (or use the − / + buttons of its `Size`).
+- **Draw over empty squares** to pick several, then change them all together or `Merge into one cell`.
+- **Undo and Redo** are the arrows above the board, or Ctrl+Z and Ctrl+Y.
+- **Rows and columns**: with a cell picked, add a row above or below it or a column beside it, or remove its row or column. `Board size` adds and removes at the bottom and at the right.
+- **Many cells at once**: choose `Who sees it`, `Name`, `Card layout`, `Not used` or `Merge`, then click cells or draw over them.
 
 #### Paint Who Sees a Cell
 
 Define which players can see each cell by default. A cell without a colour was never painted: everyone sees it. That is so whatever else the cell has (a label, merged squares, a card layout).
 
-1. **Visibility Options**: Under "Paint who sees a cell" you'll see buttons for:
+1. **Visibility Options**: with a cell picked, or with the tool `Who sees it` (to paint many cells), you'll see buttons for:
 
 - **All Players (Green)**: Cell is visible to all players
 - **No Players (Red)**: Cell is hidden from all players
@@ -121,8 +126,8 @@ Define which players can see each cell by default. A cell without a colour was n
 
 2. **Apply Visibility to Cells**:
 
-- Click on a visibility option button to select it
-- Click on grid cells to apply that visibility setting
+- With a cell picked, click the buttons: each is switched on or off for it
+- With the tool `Who sees it`, choose one, then click cells or draw over them
 - Cells use gradient conic coloring to show which players can see them
 
 3. **Multi-Player Visibility**:
@@ -141,31 +146,29 @@ Define which players can see each cell by default. A cell without a colour was n
 
 5. **Team Visibility**: When the game has teams, each team gets a button too. Clicking a cell with a team button makes it visible to everyone on that team (click again to remove the team).
 
-#### Label Cells
+#### Name Cells
 
-Give cells short names like "Draw pile", "Table" or "South hand":
+Give cells short names like "Draw pile", "Table" or "South hand": pick the cell and type in `Name`. To give many cells the same name, use the tool `Name`: type it, then click them (nothing typed: they lose theirs).
 
-1. Click `Label cells` under Other tools on the `Board` page.
-2. Type the label, then click the cells it applies to (an empty label removes it).
-
-Labels show in the grid preview (the name in the middle of the cell, its number small in a corner) and on the table during play: inside a cell while it is empty, next to it once it holds cards. Each player can change that for themselves (see "Your Own Look").
+Names show in the grid preview (the name in the middle of the cell, its number small in a corner) and on the table during play: inside a cell while it is empty, next to it once it holds cards. Each player can change that for themselves (see "Your Own Look").
 
 #### Where the Deck Starts
 
-Click `Deck starts here`, then click the cell where the starting deck is placed when the game is created, usually the draw pile. The preview marks it with an orange "Deck" badge (cell 0 by default).
+Pick the cell where the starting deck is placed when the game is created, usually the draw pile, and click `Deck starts here`. The preview marks it with an orange "Deck" badge (cell 0 by default).
 
 #### Cells Not Used
 
-Click `Not used`, then click the cells your game doesn't need (click again to use a cell again). They are crossed out in the preview, left blank on the board during play, and cards can never be moved there by hand.
+Click the tool `Not used`, then click the squares your game doesn't need or draw over them (click one again to use it again). They are crossed out in the preview, left blank on the board during play, and cards can never be moved there by hand.
 
 #### Move Cells
 
-A cell's number is its place on the board, and rules, buttons, permissions and tests name cells by number. `Move cells` moves a cell and gives every place that names it the new number, so nothing has to be fixed by hand.
+A cell's number is its place on the board, and rules, buttons, permissions and tests name cells by number. When you move a cell, change its size, or add a row or a column, every place that names it gets the new number, so nothing has to be fixed by hand (a picked cell says in how many places it is used).
 
-- Click `Move cells`, tap the cell to move (the hint says in how many places it is used), then tap where it goes.
-- **An empty or unused square**: the cell moves there. The square it left becomes Not used.
-- **A square that holds a cell**: choose `Swap them` (the two change places), `Use ... instead` (the first cell takes the place and the name of the second: what named the second now means the first, and the second's settings go) or `Cancel`.
-- **Width and Height** work the same way: every cell keeps its row and column, and what names it follows. A size that would drop a cell a rule still names is refused, with the places that name it.
+- **Squares only trade places**: the empty squares a cell lands on go to where it was. A square that was Not used stays Not used.
+- **Where a cell is already**, the two change places. If they don't fit any other way, they also trade their sizes. After it, `Use ... instead` lets the first cell take the place and the name of the second: what named the second now means the first, and the second goes.
+- **A cell made bigger over another one**, or merged with it, takes it in: what named the other now names the whole.
+- **Made smaller**, the squares it leaves become like the board's other empty squares.
+- **A row or column put through a merged cell** makes it bigger, one taken out makes it smaller. One with a cell a rule still names stays, and the page says which places name it.
 - Now and then a formula works a cell number out (`10 + game.Seat`) or compares cells by order (`here < 12`). Those are listed under "Check these yourself" after the move.
 - **In a game with variants**: a move made in `The game` is also made in every variant that uses the game's own board. A variant with a board of its own (another size, cells in other places) keeps its board exactly as it was. Either way no variant is left naming an old cell number.
 
@@ -173,8 +176,8 @@ A cell's number is its place on the board, and rules, buttons, permissions and t
 
 A cell can be bigger than one square, show all of its cards, and let players take any of them. These are three separate settings; a cell you don't touch works as before (one square, a neat pile, only the top card can be taken).
 
-- **Merge cells**: under "Hands and piles" click `Merge cells`, then click two corners: the squares between them become one bigger cell (a hand along the bottom row, a discard pile in the middle). The merged cell keeps the first corner's number. Click a merged cell to split it again.
-- **Card layout**: click `Card layout`, pick a layout and which cards players may take, then click the cells to give them that. Layouts only change how the cards look:
+- **Merge**: drag a corner of the picked cell over the squares it should cover (a hand along the bottom row, a discard pile in the middle), or use the tool `Merge` and draw over them (or click two corners). `Split`, or a click with the tool `Merge`, makes it single cells again: the first keeps the name.
+- **Card layout**: with the cell picked, choose what its cards lie as and which cards players may take. Layouts only change how the cards look:
     - **Pile**: a neat pile, only the top card shows (the default)
     - **Scatter**: a messy pile, every card lands a little off and turned; the newest lies in the middle, on top, so everyone sees which card was played last (a discard pile)
     - **Fan**: a hand held in an arc, facing the middle of the table
@@ -187,9 +190,9 @@ A cell can be bigger than one square, show all of its cards, and let players tak
 
 A typical hand: merge a row of squares, give it `Fan` and `Any card`, and paint it visible to its player only. The other players see the backs of the cards, so they know how many are left.
 
-#### Table Size
+#### While Playing: Table Size
 
-The `Table size` box on the `Board` page decides how big the cards are. A game that leaves it alone looks as before.
+The box `While playing` on the `Board` page decides how big the cards are. A game that leaves it alone looks as before.
 
 - **Fill the table** (on for a new game): the board uses the table's whole width and height instead of card-shaped squares. Switch it off for a board of equal, card-shaped squares. It is where every player starts: each may switch it for their own screen while playing. Rows and columns get room from what they hold (your own hand more, rows of `Not used` squares less) and every card on the table has one size, as big as the tightest cell allows.
 - **Bigger cards on each player's screen** (with Fill the table): `Only you` (the default: a cell only that player sees, such as their hand, gets bigger cards on their own screen), `You and your group` (also cells they see with other named players or their team, never cells everyone sees) or `None`.
@@ -251,7 +254,7 @@ Turn on **Move Permissions** on the `Features` page, then click `Move permission
     - **Moving**: taking a card from the cells, putting a card onto them, or both.
     - **Cells**: click the button to pick cells on the board (none picked = every cell).
     - **Only when** (optional): a formula; `me` is the player moving, `here` the cell, and `this` the card being taken from the cell (the top card, or the card picked where players may take any card) or, for a cell cards are dropped on, the card already on top there (not the one moving: judge that one on its Taking from line, e.g. `this.Cost <= me.Balance`), so one line can cover a whole hand and still judge each card: `this.Suit = game.Lead_Suit` (follow suit), `cards(here) = 0` (only empty cells). The note under each line's Only when says which it is for that line.
-    - **Visibility choices** (Allow lines that cover putting cards down): the visibility options a player gets there. Only `Cell` means no choice is asked: the card takes the cell's visibility.
+    - **Visibility choices** (Allow lines that cover putting cards down): the visibility options a player gets there. Only `Cell` means no choice is asked: the card takes the cell's visibility. A new line starts with that; none picked lets the player choose, also face down.
 3. **Order matters**: when several lines match a move, the **lowest** one wins. Drag lines to reorder them.
 4. **What the lines add up to** is said under them as you change them, from the same checks as the Checks page: a player who may pick cards up but put them nowhere (with "Deny every move", a move needs a Taking from line **and** a Dropping onto line), may put cards down but pick none up, or may do nothing while others move cards. **Line N** shows the line it is about.
 
@@ -431,6 +434,12 @@ Click the check pill in the top bar (`All good`, or how many errors and warnings
     - cells the game uses that don't say who sees their cards (everyone does; set it so it is a choice)
     - a table with one row per player and no key: `me.Opponent` can't find the player's row; make the Player column the key
 
+### How to Play: the Rules in Your Words
+
+Click `How to play` at the bottom of the builder menu to write, for the players, what the game is (one or two sentences) and how it is played. The page shows beside it what they will read. A short line ending with `:` is a heading, `- ` starts a list and `**two stars**` make words bold.
+
+Players open it with the book button on the table, and in the lobby before the game starts. A game the AI makes comes with both texts; change them as you like. It is the text players read and nothing more: a rule written only here does nothing in the game.
+
 ### Look & feel
 
 Click `Look & feel` at the bottom of the builder menu to choose how the game looks when it is played:
@@ -463,7 +472,7 @@ A player action is something a player does during the game: a button they press,
 - **Ask for cards**: adds a **pick**, something the player chooses before the action's rules run. An action can have several picks, in order. Each pick fills a variable, and rules read the pick by that variable's name. A button can ask for cards too: pressing it starts the picking. Each pick has:
     - **Name**: the variable the pick fills. Choose a Cards variable (the player picks cards) or a Cell variable (the player picks a cell), or choose `New cards pick…` / `New cell pick…` and type a name: that creates the variable, and it then shows on the `Variables` page. The variable's type says what is picked. Two picks of one action need different variables; different actions may share them (both players' Capture fill the same Played and Taken).
     - **From cells**: the cells to pick from. Type numbers or use the board button. Empty means any cell.
-    - **Which**: a condition checked for each card (or cell). `this` is the one being clicked, e.g. `this.Suit = game.Played.first.Suit`. Empty means any.
+    - **Which**: a condition checked for each card (or cell). `this` is the card being clicked, e.g. `this.Suit = game.Played.first.Suit`; for a cell pick `here` is the cell and `this` the card on top of it. Empty means any.
     - **At least / At most** (cards only): how many cards. At most `0` means any number.
     - **Prompt**: what the player reads while this pick is open. Parts in `{ }` are formulas, e.g. `Pick cards that add up to {game.Played.first.Rank}`.
     - **Show what can be picked**: the cards that fit glow. Switch it off when finding the right cards is part of the game.
@@ -512,7 +521,7 @@ The rules of an action run once, when it is done. Picking is private: nothing ha
 A variant is another way to play the same game: for 3 or 4 players, with teams, with a house rule. The bar at the top of the builder shows which one you are editing: `The game` or one of its variants.
 
 - **Add one**: click `+ Variant`, name it ("3 players") and `Add`. It starts as a copy of what is on screen and opens at once.
-- **Edit it like any game**: add a player, make the board bigger (`Move cells` and Width / Height keep the rules right), change a rule, take a button out. Only what differs from the game is saved, so a variant stays small.
+- **Edit it like any game**: add a player, make the board bigger (moving cells and adding rows keep the rules right), change a rule, take a button out. Only what differs from the game is saved, so a variant stays small.
 - **The game still leads**: change a rule in `The game` and every variant gets the change, unless the variant changed that same rule itself. Then the variant keeps its own version and the Checks page tells you to look at it ("The game's rule ... was changed after a variant changed it too").
 - **`This variant`** opens its names (what the choice is called, e.g. "Players"; what the game itself is called among them, e.g. "2 players"; the variant's name and a few words about it) and:
   - `What differs`: what the variant changes, part by part, each with `Back to the game's` to drop that part's changes.
@@ -545,26 +554,27 @@ Instead of building everything by hand, you can describe a game and let an AI bu
 
 1. **Open Ask AI**: Click `Ask AI` in the top bar. It opens as a panel beside the page and can stay open while you work.
 2. **Describe Your Game**: Write the game's rules in your own words (players, dealing, turns, scoring, who sees which cards). You can also click one of the example prompts.
-3. **Answer Questions**: How much the AI asks is set with `Questions` under the message box (you can change it at any time):
-    - **Just build it**: no questions; the AI picks the usual rules and lists the choices it made.
-    - **Ask a little** (default): at most 3 short questions, only when something important is unclear.
-    - **Ask about every choice**: the AI asks about every point the game could be built differently (e.g. start the next hand automatically or with a button).
-
-    Reply, or click `Generate now` to let it use the defaults.
-
-    For a new game or a new way to play, the AI first asks about the rules you gave (each question with a usual answer you can accept), then about what could happen that your rules don't say (a player who goes out while offering a card, two moves at the same time). It builds once you have answered, adds a test for a rule you settled when it can, and lists the cases it settled itself.
-4. **Read the Result**: The AI replies with:
-    - **Cells**: what each grid cell is used for and who can see it
-    - **How to Play**: which cards to move by hand and what each button does
+3. **Answer Questions**: The AI asks only what your rules leave open and what would change the game (a player has to draw and the draw pile is empty). The questions come in one box: click an answer or type your own, then `Send answers`. One answer of each is marked `Suggested`, and a question you skip gets it.
+    - **Taken from your rules**: when your rules already answer something you may not have thought of, the AI doesn't ask: it says how it reads them, on the box's last page. `Change` gives another answer.
+    - `Generate now` builds at once, without questions.
+4. **Choose the Board**: before a new game is built, the AI shows its board. Nothing is built until you say so. `See it as` shows it from each player's seat.
+    - `Build with this board` builds the game on exactly this board.
+    - `Change it in the chat`: say what should be different, and a new board comes back.
+    - `Edit it myself` opens it on the Board page. The card in the chat follows what you do there, `Build with my board` uses it, and you can still ask for a change in the chat: the rest stays as you made it.
+    - Earlier boards stay in the chat, each with `Go back to this board`.
+5. **Read the Result**: The AI replies with:
+    - **What the game is and How to play**: the texts its players will read (see How to Play)
+    - **The game brief**: the game in a few plain lines (players, cards, a turn, scoring, the end). It is how the AI keeps the game in mind: a later request carries your first description, the brief and the newest game, not the whole chat
+    - **Cases I settled myself**: what it decided where your rules said nothing. Something wrong? Say it in the chat
     - **A Game Card**: a summary of the generated setup (players, rules, cards, buttons, grid size)
     - **Checks**: the same checks as the `Checks` page, and under them a line about bot games: the app plays 20 games with bots and says whether they reached the end. Click `Ask the AI to fix these` to send what was found back to the AI
-    - **The game brief**: above all of it, the game in a few plain lines (players, cards, the table, a turn, scoring, the end, the choices made). It is how the AI keeps the game in mind: a later request carries your first description, the brief and the newest game, not the whole chat
-5. **Load the Game**: Click `Load into game builder` on the game card. The players, grid, cell visibility, deck, buttons and rules are filled in, and you can edit everything by hand as usual.
-6. **Refine**: Keep chatting to change the game ("make the deck 32 cards", "add a reset scores button"). For a game the AI wrote in this chat, every reply contains the complete updated setup.
+6. **Load the Game**: Click `Load into game builder` on the game card. The players, grid, cell visibility, deck, buttons and rules are filled in, and you can edit everything by hand as usual.
+7. **Refine**: Keep chatting to change the game ("make the deck 32 cards", "add a reset scores button"). The AI sends only what changes, and the rest of the game stays as it is.
 
 - **A game that is open in the builder**: the chip under the message box says what the chat is about: `About:` the open game, or `About: a new game` (click it to switch). About the open game you can ask questions ("Explain how this game works") or ask for a change. The AI then writes only what changes: the card lists `What changed` in words, and `Load into game builder` keeps everything else as it is (pictures, look, tests, the game's variants). While a variant is open in the builder, the request is about that variant. A game made by hand is asked once for a few words on what it is and how it is played; they are kept in the game (`Send without` skips it).
 - **Add a way to play**: click `Add a way to play` under the message box and describe it ("a version for 3 players", "a quick game with 5 cards each"). It is offered for a game that passes its checks and whose bot games reach the end. The answer comes as one card: the AI's plan, the steps (`Plan`, `Board`, `Changes`, `Checks`), then what the app counted itself (players, board, cards) and `What it changes in the game`. When the board has to grow or cells have to move, the AI only says what goes where: the app moves the cells and every rule, button, permission and test that names them follows. `Add to the game` saves it as a variant of the game in the builder (see Variants of a Game); the game itself and its other variants stay as they are.
 - **Fixed by itself**: for a change or a way to play of a game from the builder, what the app finds wrong (a checker error, bot games that don't reach the end, one of the game's own tests failing) goes back to the AI by itself, at most twice. The card then shows a fifth step, `Fix 1 of 2`.
+- **A step that failed** (no connection, the AI's limit): `Try again` repeats only that step; your answers and your board stay.
 - **A reply that was cut off**: the app says why when it knows (the model's longest reply, a broken connection). `Ask again` sends the same request once more; `Build again from the brief` starts the game fresh from its brief.
 - **Ready-made decks**: when one of the app's decks (see Decks) is exactly the game's cards, the AI names it and the app fills in the cards and their pictures.
 
@@ -973,6 +983,7 @@ The board is drawn on a card table.
 - **Players panel**: each assigned player with their user's name, their team badge, and the player variables you may see (e.g. Score, your own Bid).
 - **Variables panel**: game and team variables you may see (e.g. Round, Phase, Current, team scores), when the game has any.
 - **Cell names**: a cell with a label shows it: inside the cell while it is empty, next to it once it holds cards.
+- **How to play**: the book button at the top of the table opens the rules, when the game has them.
 - **Table log**: a panel with a list of recent moves.
 - **Host box**: The room creator also sees a `Host` panel with `Restart`, `Seats`, `Bots`, `Debugger` and `Play as`. `Restart` starts over: the board and every value go back to the start.
 - **Undo**: in games that allow it, `Undo` in the dock takes back your last move or button press.

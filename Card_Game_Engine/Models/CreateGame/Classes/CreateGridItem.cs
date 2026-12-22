@@ -26,6 +26,13 @@ public class GridItem
     /// <summary>A short name shown on the cell, e.g. "Draw pile" or "Alice's hand".</summary>
     public string? Label { get; set; }
 
+    /// <summary>
+    /// v0.54: the cell's name in code (one word), when it is not the one worked out from its label or place (see
+    /// Engine/Code). Never shown to people; left out of the file when empty.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Name { get; set; }
+
     /// <summary>A cell the game doesn't use: hidden on the board and never a place to move cards to.</summary>
     public bool Unused { get; set; }
 

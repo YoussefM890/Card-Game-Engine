@@ -11,6 +11,7 @@ export function ruleWordsOf(triggers: { id?: any, parameters?: { id?: any, value
   const words = new Set<string>();
   for (const trigger of triggers ?? []) {
     const id = Number(trigger?.id);
+    if (id < 0) words.add('acts'); // v0.54: a button or player action: someone acts, so "me" means them
     if (id === TriggerEnum.CardMoved) words.add('moved');
     if (id !== TriggerEnum.Variable) continue;
     const valueOf = (p: number) => String((trigger.parameters ?? []).find(x => Number(x?.id) === p)?.value ?? '').trim();

@@ -5,7 +5,8 @@
   </app-nav>
 
   <!-- The table's colours (--table-ink...) also reach the grips and the copies around the table -->
-  <app-table-panels [class]="'play-body table-' + look.table" [started]="!!game?.started">
+  <app-table-panels (showRules)="openHowToPlay()" [class]="'play-body table-' + look.table" [hasRules]="!!game?.hasHowToPlay && !!game?.started"
+                    [started]="!!game?.started">
     <main [class]="'table-area table-' + look.table">
       <div #tableEl (click)="onTableClick($event)" class="play-table">
         <!-- Messages rules send to this player (Show Message), over the board -->
@@ -137,6 +138,12 @@
               } @else {
                 <h2>Waiting for the host</h2>
                 <p>{{ mySeatName ? 'You are ' + mySeatName + '. ' : '' }}The game starts when the host starts it.</p>
+              }
+              @if (game?.hasHowToPlay) {
+                <button (click)="openHowToPlay()" class="dock-btn" type="button">
+                  <mat-icon>menu_book</mat-icon>
+                  How to play
+                </button>
               }
               @if (game?.variants?.length) {
                 <!-- v0.43: the ways to play this game; the host picks, the seats and options below follow -->
@@ -296,18 +303,16 @@
                 </button>
               </div>
             }
-            @if (showVisibilityLayers && selectedCellId !== null && !drafting) {
+            @if (placeChoices.length && !drafting) {
               <div aria-label="Place the card as" class="place-as" role="group">
                 <span class="place-label">Place as</span>
-                @for (option of visibilityOptions; track option.value) {
-                  @if (option.value !== '5' || hasTeams) {
-                    <button (click)="pickVisibility(option)"
-                            [class.current]="selectedVisibilityOption === option"
-                            [class.off]="option.disabled"
-                            [matTooltip]="option.description" class="place-btn" type="button">
-                      {{ option.display }}
-                    </button>
-                  }
+                @for (option of placeChoices; track option.value) {
+                  <button (click)="pickVisibility(option)"
+                          [class.current]="selectedVisibilityOption === option"
+                          [class.off]="option.disabled"
+                          [matTooltip]="option.description" class="place-btn" type="button">
+                    {{ option.display }}
+                  </button>
                 }
               </div>
             }

@@ -77,6 +77,12 @@ public sealed record RuleWords(bool Moved, FormulaType? Changed)
     public static readonly RuleWords None = new(false, null);
 
     /// <summary>
+    /// v0.54: someone acts in this rule (a button or player action, or Card Moved started it or the rule it is inside),
+    /// so "me" means that player. Not a word of its own: where it is false, "me" means nobody in the rule's conditions.
+    /// </summary>
+    public bool Acts { get; init; }
+
+    /// <summary>
     /// What a rule's formulas may read: what its own triggers give, with what the rule it is inside gives. Card
     /// Moved gives moved; a Variable trigger on a player's, a side's or a card's variable, On change or Whenever it
     /// changes, gives changed as that player, side or card.
@@ -85,10 +91,12 @@ public sealed record RuleWords(bool Moved, FormulaType? Changed)
         RuleWords? outer = null)
     {
         var moved = outer?.Moved ?? false;
+        var acts = outer?.Acts ?? false;
         FormulaType? changed = null;
         foreach (var trigger in triggers ?? Enumerable.Empty<Trigger>())
         {
-            if (trigger.Id == (int)Card_Game_Engine.Models.Global.Enums.TriggerEnum.CardMoved) moved = true;
+            if (trigger.Id < 0) acts = true; // a button or a player action
+            if (trigger.Id == (int)Card_Game_Engine.Models.Global.Enums.TriggerEnum.CardMoved) moved = acts = true;
             if (trigger.Id != (int)Card_Game_Engine.Models.Global.Enums.TriggerEnum.Variable) continue;
             string? Value(Card_Game_Engine.Models.Global.Enums.TriggerParameterEnum id) =>
                 trigger.Parameters?.FirstOrDefault(p => p.Id == (int)id)?.Value?.Trim();
@@ -109,7 +117,7 @@ public sealed record RuleWords(bool Moved, FormulaType? Changed)
             changed = changed == null || changed == type ? type : FormulaType.Unknown;
         }
 
-        return new RuleWords(moved, changed ?? outer?.Changed);
+        return new RuleWords(moved, changed ?? outer?.Changed) { Acts = acts };
     }
 
     /// <summary>The words as the builder sends them ("moved", "changed:player", "changed:team", "changed:card"); null: not known.</summary>
@@ -121,7 +129,7 @@ public sealed record RuleWords(bool Moved, FormulaType? Changed)
             : list.Contains("changed:team") ? FormulaType.Team
             : list.Contains("changed:card") ? FormulaType.Card
             : list.Contains("changed") ? FormulaType.Unknown : null;
-        return new RuleWords(list.Contains("moved"), changed);
+        return new RuleWords(list.Contains("moved"), changed) { Acts = list.Contains("acts") || list.Contains("moved") };
     }
 
     /// <summary>The words as names (for the list as you type): moved, changed.</summary>

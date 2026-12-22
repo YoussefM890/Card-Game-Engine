@@ -14,23 +14,39 @@
   font-size: calc(16px * var(--text-scale, 1));
 }
 
+// With the turn banner, where no card lies (v0.54): the component measures the room there and sets left, right and
+// top (toast-place.ts); the class says where that is.
 .toasts {
   position: absolute;
-  // Under the turn banner, the ribbon when one is up, and the top player's plate (the seat plates say where it ends)
-  top: calc(max(var(--turn-bottom, 58px), var(--ribbon-bottom, 0px), var(--top-plate-bottom, 0px)) + 6px);
+  top: 30px;
   left: 0;
   right: 0;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px 8px;
+
+  &.beside {
+    justify-content: flex-end;
+  }
+
+  &.above {
+    justify-content: flex-start;
+  }
+
+  &.free {
+    flex-direction: column;
+  }
 }
 
 .msg-toast {
   pointer-events: auto;
   cursor: pointer;
-  max-width: min(420px, calc(100% - 24px));
-  padding: 8px 20px;
+  max-width: 100%;
+  padding: 7px 18px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   font-size: calc(15px * var(--text-scale, 1));
   border-radius: 24px;
   background: var(--msg-bg);
@@ -110,7 +126,7 @@
   }
 }
 
-// A phone on its side: the turn banner stands at the left and the buttons at the right, so the messages take the
+// A phone on its side: the turn banner stands at the left and the buttons at the right, so the ribbon takes the
 // top between them (the board's columns, as in play-game.component.scss).
 @media (max-height: 500px) and (orientation: landscape) {
   .banner {
@@ -120,10 +136,13 @@
     max-width: none;
   }
 
-  .toasts {
-    top: max(8px, calc(var(--ribbon-bottom, 0px) + 6px), calc(var(--top-plate-bottom, 0px) + 6px));
-    left: 104px;
-    right: 116px;
+  // In the banner's narrow column
+  .toasts:is(.under, .over) .msg-toast {
+    width: 100%;
+    padding: 6px 7px;
+    border-radius: 14px;
+    font-size: calc(13.5px * var(--text-scale, 1));
+    line-height: 1.2;
   }
 }
 

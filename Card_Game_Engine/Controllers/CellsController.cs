@@ -34,6 +34,18 @@ public class CellsController : ControllerBase
         });
     }
 
+    /// <param name="Change">One change a person makes on the Board page (<see cref="BoardEdit"/>).</param>
+    public record EditRequest(JsonObject? Game, BoardChange? Change);
+
+    /// <summary>The game with that change to its board, or why it can't be done; in words, for the person (v0.54).</summary>
+    [HttpPost("edit")]
+    public IActionResult Edit([FromBody] EditRequest request)
+    {
+        if (request.Game == null || request.Change == null) return BadRequest("No game or no change was sent.");
+        var (result, said, selected, took) = BoardEdit.Apply(request.Game, request.Change);
+        return Ok(new { game = result.Game, problems = result.Problems, unsure = result.Unsure, places = result.Places, said, selected, took });
+    }
+
     /// <summary>The cells of the moved board that nothing uses and that are not marked as not used (a bigger
     /// board and a moved cell leave such cells): whoever moved them is told, to mark them.</summary>
     private static List<int> PlainCells(JsonObject? game)

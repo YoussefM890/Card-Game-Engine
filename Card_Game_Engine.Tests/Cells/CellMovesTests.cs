@@ -139,14 +139,14 @@ public class CellMovesTests
     }
 
     [Fact]
-    public void A_merged_cell_keeps_its_size_and_leaves_its_square_not_used()
+    public void A_merged_cell_keeps_its_size_and_leaves_its_squares_not_used()
     {
         var game = Moved(new() { [4] = 2 });
 
         Assert.Equal("Hand", game["grid"]!["2"]!["label"]!.ToString());
         Assert.Equal(3, (int)game["grid"]!["2"]!["mergeTo"]!);
         Assert.True((bool)game["grid"]!["4"]!["unused"]!);
-        Assert.Null(game["grid"]!["5"]); // was under the area: a plain square again
+        Assert.True((bool)game["grid"]!["5"]!["unused"]!); // v0.54: every square it covered, not only its first
     }
 
     [Fact]

@@ -1,5 +1,5 @@
 import {
-  Component, computed, contentChildren, Directive, effect, ElementRef, HostListener, inject, input, OnDestroy, signal,
+  Component, computed, contentChildren, Directive, effect, ElementRef, HostListener, inject, input, OnDestroy, output, signal,
   TemplateRef, viewChild
 } from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
@@ -92,6 +92,10 @@ export class TablePanelsComponent implements OnDestroy {
 
   /** The game is being played (not the lobby before it): only then are the copies on the table drawn. */
   readonly started = input(true);
+
+  /** v0.54: the game says how it is played: the corner has a button for it. */
+  readonly hasRules = input(false);
+  readonly showRules = output<void>();
 
   /** The copies on the table now. None in the lobby: there is nothing to read yet and they lie over the seats. */
   readonly widgets = computed(() => {

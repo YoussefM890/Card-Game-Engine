@@ -13,7 +13,8 @@
 
 <div class="toasts" aria-live="polite">
   @for (toast of toasts; track toast) {
-    <div (click)="closeToast(toast)" class="msg-toast" role="status">
+    <!-- (shown once it has its place) -->
+    <div (click)="closeToast(toast)" class="msg-toast" role="status" style="visibility: hidden">
       @if (toast.title) {
         <strong><app-message-text [text]="toast.title"></app-message-text></strong>
       }

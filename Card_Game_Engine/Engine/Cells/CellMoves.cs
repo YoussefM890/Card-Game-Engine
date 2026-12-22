@@ -16,6 +16,36 @@ namespace Card_Game_Engine.Engine.Cells;
 public sealed record CellMoveResult(JsonObject? Game, List<string> Problems, List<string> Unsure, Dictionary<int, int> Places);
 
 /// <summary>
+/// Everything one change to the board does to its cells (v0.54, made by <see cref="BoardEdit"/>); a plain move only has moves
+/// and a new size. Cells are named by their old number, squares of the new board by their new one.
+/// </summary>
+public sealed record CellPlan
+{
+    public IReadOnlyDictionary<int, int> Moves { get; init; } = new Dictionary<int, int>();
+    public int? Width { get; init; }
+    public int? Height { get; init; }
+
+    /// <summary>Cells that cover another number of squares now.</summary>
+    public Dictionary<int, (int Rows, int Columns)> Sizes { get; init; } = new();
+
+    /// <summary>Cells that became part of another one: what named them names that one.</summary>
+    public Dictionary<int, int> Into { get; init; } = new();
+
+    /// <summary>Squares that become a cell: they had no settings, or were not used.</summary>
+    public HashSet<int> New { get; init; } = new();
+
+    /// <summary>Where each old row went (null: it was taken out), when rows were put in or taken out. The same for columns.</summary>
+    public int?[]? Rows { get; init; }
+    public int?[]? Columns { get; init; }
+
+    /// <summary>What a square of the new board without a cell is: true for Not used, false for a plain empty cell.</summary>
+    public Dictionary<int, bool>? Blank { get; init; }
+
+    /// <summary>Squares of the new board that become a cell seen by the same players as this (old) cell.</summary>
+    public Dictionary<int, int> SeenAs { get; init; } = new();
+}
+
+/// <summary>
 /// Moves cells on the board (v0.43). A cell's number is its place (row x width + column), so when a cell moves,
 /// everything in the game that names it by number is given the new number: the grid, merged areas, the deck's
 /// start, rule settings, formulas, buttons, picks, permission lines, variables and tests. The engine and saved
@@ -39,8 +69,13 @@ public static class CellMoves
 
     /// <param name="game">A game file. It is not changed: the result holds a copy.</param>
     /// <param name="moves">Old number to new number (on the new board) for the cells that move.</param>
-    public static CellMoveResult Apply(JsonObject game, IReadOnlyDictionary<int, int> moves, int? width = null, int? height = null)
+    public static CellMoveResult Apply(JsonObject game, IReadOnlyDictionary<int, int> moves, int? width = null, int? height = null) =>
+        Apply(game, new CellPlan { Moves = moves, Width = width, Height = height });
+
+    /// <param name="game">A game file. It is not changed: the result holds a copy.</param>
+    public static CellMoveResult Apply(JsonObject game, CellPlan plan)
     {
+        var (moves, width, height) = (plan.Moves, plan.Width, plan.Height);
         var problems = new List<string>();
         var unsure = new List<string>();
         game = (JsonObject)game.DeepClone();
@@ -71,13 +106,32 @@ public static class CellMoves
                     covered.Add(square);
         }
 
-        bool IsCell(int id) => id >= 0 && id < oldWidth * oldHeight && !covered.Contains(id) && !IsUnused(entries.GetValueOrDefault(id));
+        bool IsCell(int id) => id >= 0 && id < oldWidth * oldHeight && !covered.Contains(id) &&
+                               (plan.New.Contains(id) || !IsUnused(entries.GetValueOrDefault(id)));
         string Called(int id) => entries.GetValueOrDefault(id)?["label"]?.ToString() is { Length: > 0 } label ? $"cell {id} ({label})" : $"cell {id}";
 
         int? SameSpot(int id)
         {
             var (row, column) = (id / oldWidth, id % oldWidth);
-            return row < newHeight && column < newWidth ? row * newWidth + column : null;
+            if (plan.Rows == null && plan.Columns == null)
+                return row < newHeight && column < newWidth ? row * newWidth + column : null;
+            // Rows or columns were put in or taken out: a cell is where the first of its rows and columns still is
+            var (rows, columns) = spans.GetValueOrDefault(id, (1, 1));
+            var (nowRow, nowColumn) = (Left(plan.Rows, row, rows).FirstOrDefault(), Left(plan.Columns, column, columns).FirstOrDefault());
+            return nowRow is { } r && nowColumn is { } c && r < newHeight && c < newWidth ? r * newWidth + c : null;
+        }
+
+        static IEnumerable<int?> Left(int?[]? went, int first, int count) =>
+            Enumerable.Range(first, count).Select(i => went == null ? i : went[i]).Where(i => i != null);
+
+        // How many squares a cell covers after the change: an area grows with a row put into it
+        (int Rows, int Columns) SizeOf(int id)
+        {
+            if (plan.Sizes.TryGetValue(id, out var said)) return said;
+            var (rows, columns) = spans.GetValueOrDefault(id, (1, 1));
+            int Now(int?[]? went, int first, int count) =>
+                Left(went, first, count).ToList() is { Count: > 0 } left ? left[^1]!.Value - left[0]!.Value + 1 : count;
+            return (Now(plan.Rows, id / oldWidth, rows), Now(plan.Columns, id % oldWidth, columns));
         }
 
         // ---- where every cell goes
@@ -98,7 +152,7 @@ public static class CellMoves
         var grid = new SortedDictionary<int, JsonObject>();
         var areas = new Dictionary<int, int>(); // square: the cell that is there now, or whose area covers it
         var order = moves.Keys
-            .Concat(Enumerable.Range(0, oldWidth * oldHeight).Where(id => IsCell(id) && !moves.ContainsKey(id))
+            .Concat(Enumerable.Range(0, oldWidth * oldHeight).Where(id => IsCell(id) && !moves.ContainsKey(id) && !plan.Into.ContainsKey(id))
                 .OrderBy(id => !entries.ContainsKey(id)))
             .ToList();
         foreach (var from in order)
@@ -110,7 +164,7 @@ public static class CellMoves
                 to = spot;
             }
 
-            var (rows, columns) = spans.GetValueOrDefault(from, (1, 1));
+            var (rows, columns) = SizeOf(from);
             var fits = to / newWidth + rows <= newHeight && to % newWidth + columns <= newWidth;
             var squares = fits ? Squares(to, rows, columns, newWidth).ToList() : new();
             var inTheWay = squares.Where(areas.ContainsKey).Select(square => areas[square]).Distinct().ToList();
@@ -126,16 +180,38 @@ public static class CellMoves
             foreach (var square in squares) areas[square] = from;
             places[from] = to;
 
-            if (entries.GetValueOrDefault(from) is not { } entry) continue; // a plain cell has no settings to carry
-            var moved = (JsonObject)entry.DeepClone();
+            var entry = entries.GetValueOrDefault(from);
+            var swallowed = plan.Into.Where(i => i.Value == from).OrderBy(i => i.Key).Select(i => entries.GetValueOrDefault(i.Key)).OfType<JsonObject>().ToList();
+            if (entry == null && rows * columns == 1 && swallowed.Count == 0) continue; // a plain cell has no settings to carry
+            var moved = entry == null || IsUnused(entry) ? Plain() : (JsonObject)entry.DeepClone();
+            foreach (var part in swallowed) TakeSettings(moved, part);
             moved["id"] = to;
-            if (spans.ContainsKey(from)) moved["mergeTo"] = to + (rows - 1) * newWidth + columns - 1;
-            grid[to] = moved;
+            if (rows * columns > 1) moved["mergeTo"] = to + (rows - 1) * newWidth + columns - 1;
+            else if (spans.ContainsKey(from)) moved.Remove("mergeTo");
+            if (entry == null || !IsPlain(moved)) grid[to] = moved;
         }
 
-        // A square a cell left, and a square that was Not used, is Not used (unless a cell or an area is there now)
-        var empty = moves.Keys.Concat(entries.Where(e => IsUnused(e.Value)).Select(e => e.Key))
-            .Select(SameSpot).OfType<int>().Where(square => !areas.ContainsKey(square));
+        foreach (var (square, like) in plan.SeenAs)
+        {
+            if (areas.ContainsKey(square) || entries.GetValueOrDefault(like) is not { } seen || seen["visibility"] == null) continue;
+            var cell = Plain();
+            cell["id"] = square;
+            foreach (var key in SeenBy) if (seen[key] is { } value) cell[key] = value.DeepClone();
+            grid[square] = cell;
+            areas[square] = like;
+        }
+
+        // A square a cell left, and a square that was Not used, is Not used (unless a cell or an area is there now, or the
+        // plan says what the square is)
+        var left = moves.Keys.SelectMany(id =>
+        {
+            var (rows, columns) = spans.GetValueOrDefault(id, (1, 1));
+            return Enumerable.Range(0, rows).SelectMany(r => Enumerable.Range(0, columns).Select(c => id + r * oldWidth + c));
+        });
+        var empty = left.Concat(entries.Where(e => IsUnused(e.Value)).Select(e => e.Key))
+            .Select(SameSpot).OfType<int>().Where(square => plan.Blank?.ContainsKey(square) != true)
+            .Concat((plan.Blank ?? new()).Where(b => b.Value).Select(b => b.Key))
+            .Where(square => !areas.ContainsKey(square));
         foreach (var square in empty)
             grid[square] = new JsonObject
             {
@@ -147,6 +223,7 @@ public static class CellMoves
         int NewNumber(int id)
         {
             if (id < 0 || id >= oldWidth * oldHeight) throw new NoPlace($"names cell {id}, which is not on the board");
+            if (plan.Into.TryGetValue(id, out var whole)) id = whole;
             if (moves.TryGetValue(id, out var to)) return to;
             return SameSpot(id) ?? throw new NoPlace($"names {Called(id)}, which would fall off the board");
         }
@@ -160,6 +237,32 @@ public static class CellMoves
         game["width"] = newWidth;
         game["height"] = newHeight;
         return new(game, problems, unsure.Distinct().ToList(), places);
+    }
+
+    private static readonly string[] SeenBy = { "visibility", "visibleTo", "visibleToTeams" };
+
+    private static JsonObject Plain() => new() { ["visibleTo"] = new JsonArray(), ["visibleToTeams"] = new JsonArray() };
+
+    /// <summary>A cell that says nothing: the grid leaves it out.</summary>
+    private static bool IsPlain(JsonObject cell) =>
+        cell["visibility"] == null && cell["mergeTo"] == null && !IsUnused(cell) && Text(cell["label"]) is not { Length: > 0 } &&
+        Text(cell["layout"]) is not { Length: > 0 } && Text(cell["take"]) is not { Length: > 0 } && cell["reorder"]?.ToString() != "true";
+
+    /// <summary>What a cell doesn't say itself (its label, who sees it, how its cards lie, which may be taken) it takes from a part of it.</summary>
+    private static void TakeSettings(JsonObject cell, JsonObject part)
+    {
+        if (IsUnused(part)) return;
+        void Take(string asks, params string[] keys)
+        {
+            if (cell[asks]?.ToString() is { Length: > 0 } || part[asks]?.ToString() is not { Length: > 0 }) return;
+            foreach (var key in keys)
+                if (part[key] is { } value) cell[key] = value.DeepClone();
+        }
+
+        Take("label", "label");
+        Take("visibility", SeenBy);
+        Take("layout", "layout", "reorder");
+        Take("take", "take");
     }
 
     /// <summary>

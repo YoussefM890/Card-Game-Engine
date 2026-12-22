@@ -37,8 +37,8 @@ public class ConditionTrigger : ITriggerHandler
         var condition = RetrievalUtils.GetStringParameterValue(trigger.Parameters, P.Condition);
         if (string.IsNullOrWhiteSpace(condition)) return false;
 
-        if (!Holds(condition, context.Room, context.After)) return false;
-        return !IsOnChange(trigger) || context.IsEventCheck || !Holds(condition, context.Room, context.Before);
+        if (!Holds(condition, context.Room, context.After, context.Me)) return false;
+        return !IsOnChange(trigger) || context.IsEventCheck || !Holds(condition, context.Room, context.Before, context.Me);
     }
 
     /// <summary>The condition text of a Condition trigger (null if it has none).</summary>
@@ -52,11 +52,11 @@ public class ConditionTrigger : ITriggerHandler
         RetrievalUtils.GetIntParameterValue(trigger.Parameters, P.TriggerBehavior,
             (int)TriggerBehaviourOptionEnum.OnChange) == (int)TriggerBehaviourOptionEnum.OnChange;
 
-    internal static bool Holds(string condition, Room room, GameSnapshot state)
+    internal static bool Holds(string condition, Room room, GameSnapshot state, int? me = null)
     {
         try
         {
-            return Expression.Evaluate(condition, new ExpressionContext(room, state)).AsBool();
+            return Expression.Evaluate(condition, new ExpressionContext(room, state, me)).AsBool();
         }
         catch (ExpressionException e)
         {

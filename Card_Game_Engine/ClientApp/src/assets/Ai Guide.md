@@ -46,17 +46,36 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
    `"layout": "row"` and `"take": "any"`.
 2. **Each player's cells are on their own side** (perspective: 1 bottom, 2 top, 3 left, 4 right): their hand row or
    column at that edge, their play spot just inside it. Cell id = row × width + column (0-based).
-3. Shared cells (table, deck, market) go near the middle **when the game allows it**; symmetry is nice, not
-   required. Never rebuild a correct board only to make it symmetric.
+3. Shared cells (deck, discard, market) go in the middle, or at one side as one tall cell, **when the game
+   allows it**. With two players facing each other, the opponent's area is yours turned half round about the
+   board's centre: what is at your bottom-left is at their top-right ("symmetric" means this, not a mirror).
+   So your left place lies across from their **right** one: places that face each other are those on the same
+   column, whatever they are called.
+   Symmetry is nice, not required: never rebuild a correct board only for it.
 4. **Every cell says what it is.** A cell the game uses has a label and says who sees its cards
    (`"label": "Seat 1 hand"`, `"visibility"` 2 everyone, 3 nobody, 4 the players in `"visibleTo"`), also when
    everyone does. Every cell the game does not use is marked, several in one key:
    `"0-6,8,12": {"unused": true}` (nothing else in it). A cell left out of `"grid"` is an empty square players
    see: the checker asks for it to be marked.
-   **Keep the board small: every row makes all the cards smaller.** At most 7 rows as each seat sees it (players on
-   the left and right see the board turned, so its width is their height): 4 players 7 × 7, 3 players (bottom, left,
-   right) 7 × 6, 2 players (top, bottom) at most 7 rows, width is free. A hand needs no square per card: a 5-square
-   fan holds 13 cards. No empty rows or columns at the edges.
+   **Use the smallest board that holds the game: every row makes all the cards smaller, and an unused square is
+   wasted table.** Before writing the board, list what it must hold (each seat's hand and spots, the shared piles)
+   and fit that with nothing left over:
+   - No empty row or column, at the edges or in between. Things that belong side by side (three lanes) take
+     neighbouring squares, not every second one.
+   - A hand is one cell merged across the squares beside it; it needs no row of its own with empty squares, and
+     no square per card (a 5-square fan holds 13 cards).
+   - A pile that would leave squares empty beside it is one tall or wide merged cell (a shared pile at the side,
+     two rows tall).
+   - The board need not be square: it fills the table, so 5 x 4 is as good as 5 x 5.
+   - At most 7 rows as each seat sees it (players on the left and right see the board turned, so its width is
+     their height): 4 players at most 7 x 7, 3 players (bottom, left, right) 7 x 6.
+   One good board (not the only one), two players and three lanes on 5 x 4: row 1 holds the top player's hand
+   merged across columns 2 to 4 (`"1": {"mergeTo": 3, ...}`), the draw pile in column 1 (cell 0) and a pile in
+   column 5 (cell 4); rows 2 and 3 hold the lanes side by side, one square per lane and seat (cells 6, 7, 8 the
+   top player's spots, 11, 12, 13 the bottom player's); the shared discard is one tall cell at the side, column 5
+   rows 2 and 3 (`"9": {"mergeTo": 14, "layout": "scatter", ...}`); row 4 holds the bottom player's hand across
+   columns 2 to 4 (`"16": {"mergeTo": 18, ...}`) with a pile in column 1 (cell 15). Only squares 5, 10 and 19 are
+   unused (`"5,10,19": {"unused": true}`).
 
 **Moves and permissions**
 5. Every game with 2+ players uses move permissions (`"modules"` includes `"permissions"`,
@@ -146,6 +165,10 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
     (`"parameters": {"12": "4", "9": "Spades"}`); leave out empty `"rules"`, `"actions"` and `"parameters"`.
     Never shrink the game itself (fewer cards, fewer players) to make it shorter.
 22. In message text, `{Gold.Score}` shows the value; outside `{ }` nothing is read: `Gold.Score` is shown as written.
+23. **Players can see every number that decides something.** When a rule counts with another number than the one a
+    card, a player or the table shows (a bonus from a neighbour, a doubled trick, a penalty), show the real one where
+    it counts: in that moment's message with where it comes from ("{game.Hit} damage: {game.Base} + {game.Bonus} from
+    the neighbour"), or on the card itself while it lasts (Set Variable on its card variable, given back when it ends).
 
 ---
 
@@ -264,7 +287,8 @@ choice, player or team (`game.Phase = Bidding`), `yes`/`no`; quote one with spac
   player in the variable Turn), `owner.Score` (in a step that works per player: the player it is for),
   `game.players.Score` = every player's value (a list: `max(game.players.Score)`; `game.teams.Score` for teams).
   A name with spaces is quoted before the dot: `"Seat 1".Score`. `me` = the player who pressed the button or
-  moved the card (in button and permission conditions: the player looking at it).
+  moved the card, in the rule's steps and in its inner rules' conditions alike (in button and permission
+  conditions: the player looking at it). In a rule Game Start or a condition starts nobody acts: name the player.
 - **Values and what comes after their dot:**
 
 | value | written | after the dot |
@@ -353,9 +377,10 @@ Common actions (full list and every parameter in the catalog):
 
 - `shownWhen` (optional): the button exists only while true (left out: always). `availableWhen`: usable while true (left out: at any time, also out of turn); otherwise greyed
   out (`whenUnavailable` 0) or hidden (1).
-- `"botsPress": 1` (optional) on a button or player action a player may use at any time but rarely does (a Draw or Pass that is
-  there even when they have a card to play): test bots press it only when they can do nothing else. Without it
-  random bots press it all game long and test games don't end.
+- `"botsPress": 1` (optional, buttons and player actions): test bots press it only when they can do nothing else. Without
+  it they press it at random, also while they still have moves. Decide it for every button: **1 when pressing early only
+  gives up moves the player could still make** (End Turn, Done, Pass, a Draw there even with a card to play), else parts
+  of the game are never tested and test games may not end. **Not when stopping early is a real choice** (Stand, Fold, Knock).
 - Hand moves are for single cards a player chooses; buttons are for choices and bulk work (bid, pass, pick trump,
   deal). Keep to 3-8 buttons, at most 20.
 
@@ -433,7 +458,7 @@ Its rule: Move Cards from `game.Chosen` to the pass cell.
 - **Clicks on the same card.** A click action (click a card, then a second one: a pair) and a double-click action
   (a card straight to its place) on the same card **don't clash**: a quick second click on the same card starts
   the double-click action instead. What clashes is two things that both start with **one** click on the same
-  card: a click action and moving that card by hand (tap it, then tap where it goes, or drag it), or two click
+  card: a click action and moving that card by hand (click it, then click where it goes), or two click
   actions. Every click on such a card then shows a small menu asking which. To avoid it, start one of them with a
   double click (`startsWith` 2), or deny taking from those cells by hand (2.7).
 - **Only one possible move: the game can make it.** When a player has exactly one move and nothing about it is a
@@ -455,8 +480,10 @@ Its rule: Move Cards from `game.Chosen` to the pass cell.
  "when": "game.Phase = Playing and game.Turn = me", "description": "Seat 1: play from this hand cell"}
 ```
 
-- effect 0 allow, 1 deny; direction 0 take from, 1 drop onto, 2 both; `visibilities` limits the "place as" choices
-  on drop (e.g. [2] face up).
+- effect 0 allow, 1 deny; direction 0 take from, 1 drop onto, 2 both.
+- **`"visibilities": [1]` on every line that covers dropping**: the card lies as the cell shows it and the player is
+  asked nothing. Empty, the player may choose for each card who sees it, also face down on a pile everyone sees.
+  2 face up, 3 face down, 4 only the player who moved it, 5 their side; several numbers = the player chooses.
 - A move needs a take entry for the source **and** a drop entry for the target.
 - A broken `when` formula counts as false and is reported to the host.
 - In `when`, **`this`** is the card being checked: in a take entry, `this.suit`, `this.rank`, `this.Strength`
@@ -735,14 +762,15 @@ time with `"each": "Seats"`; never write it out per seat):
    {"name": "Player", "type": "player"}, {"name": "Hand", "type": "cell"},
    {"name": "Spot", "type": "cell"}, {"name": "Won", "type": "cell"},
    {"name": "Power", "type": "number",
-    "formula": "row.Spot.top.Strength + 20 * (row.Spot.top.suit = game.Trump) + 10 * (row.Spot.top.suit = game.Lead_Suit)"}],
+    "formula": "row.Spot.top.Strength + 100 * (row.Spot.top.suit = game.Trump) + 20 * (row.Spot.top.suit = game.Lead_Suit)"}],
  "rows": [{"id": 1, "Player": "Seat 1", "Hand": 43, "Spot": 31, "Won": 42},
           {"id": 2, "Player": "Seat 2", "Hand": 13, "Spot": 25, "Won": 48},
           {"id": 3, "Player": "Seat 3", "Hand": 1,  "Spot": 17, "Won": 6},
           {"id": 4, "Player": "Seat 4", "Hand": 7,  "Spot": 23, "Won": 0}]}]
 ```
 
-(No trump: leave that term out of Power. **With teams** add a column `{"name": "Team", "type": "team"}` with each
+(Keep the weights apart: the lead suit adds more than the strongest card (20 > 14), trump more than a lead card can
+reach (100 > 34), or two cards get the same Power and the trick has no winner. No trump: leave that term out of Power. **With teams** add a column `{"name": "Team", "type": "team"}` with each
 row's team name (`"Team": "North-South"`), give both partners' rows the same Won cell, and write a team's
 variable for the row as parameter **13** `"row.Team"`, never parameter 10 with a player: a player is not a team.
 In a formula, `row.Team.Tricks_Won` is that row's team's value.)
@@ -766,7 +794,7 @@ game.High_Bid > 0` → Turn = `game.Bidder`, `Phase = Trump`. Trump buttons set 
 ```json
 {"effect": 0, "each": "Seats", "playerIds": ["row.Player"], "cells": ["row.Hand"], "direction": 0,
  "when": "game.Phase = Playing and game.Turn = me and cards(row.Spot) = 0 and (game.Lead_Suit = None or this.suit = game.Lead_Suit or row.Hand.cards.count(c => c.suit = game.Lead_Suit) = 0)"},
-{"effect": 0, "each": "Seats", "playerIds": ["row.Player"], "cells": ["row.Spot"], "direction": 1, "visibilities": [2],
+{"effect": 0, "each": "Seats", "playerIds": ["row.Player"], "cells": ["row.Spot"], "direction": 1, "visibilities": [1],
  "when": "game.Phase = Playing and game.Turn = me and cards(row.Spot) = 0"}
 ```
 

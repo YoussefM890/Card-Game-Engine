@@ -42,6 +42,15 @@ public class CreateGame
     /// <summary>The game's name, shown in the builder and on the table.</summary>
     public string? Name { get; set; }
 
+    /// <summary>What the game is, in two or three sentences (v0.54: read here; before, only the builder kept it).</summary>
+    public string? Description { get; set; }
+
+    /// <summary>
+    /// v0.54: how to play, the rules as the game has them, for someone who joins and never saw it. Plain text: lines,
+    /// "- " for a list, **bold** (shared/functions/rules-text.ts). Never part of the rules themselves.
+    /// </summary>
+    public string? HowToPlay { get; set; }
+
     /// <summary>How the game looks by default (cosmetic only; players may pick their own look).</summary>
     public Card_Game_Engine.Engine.Appearance.GameAppearance? Appearance { get; set; }
 

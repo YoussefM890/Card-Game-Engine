@@ -49,6 +49,22 @@ public static class CardBuiltIns
         _ => "3",
     };
 
+    /// <summary>
+    /// v0.54: the id a choice of a game's own Rank, Suit or Color has when none is said, for a game written as code. A
+    /// standard name keeps the standard id (it is the picture the card shows), "No colour" is no suit, and the game's own
+    /// choices count from 101: with 1, 2, 3... a card of the second colour would be drawn as a diamond.
+    /// </summary>
+    public static int ChoiceId(string column, string name, int index)
+    {
+        name = name.Trim();
+        var standard = Find(column)?.Options.FirstOrDefault(o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (standard != null) return standard.Id;
+        if (column.Equals("suit", StringComparison.OrdinalIgnoreCase) &&
+            (name.Equals("None", StringComparison.OrdinalIgnoreCase) || name.StartsWith("No ", StringComparison.OrdinalIgnoreCase)))
+            return (int)SuitEnum.Other;
+        return 101 + index;
+    }
+
     private static VariableDefinition Numbered(VariableDefinition def)
     {
         foreach (var option in def.Options) option.Number = option.Id;
@@ -306,12 +322,24 @@ public class CardValueTable
     private readonly Dictionary<(int Card, int Variable), string> _values = new();
     private readonly HashSet<(int Card, int Variable)> _computing = new();
     private readonly CardValueOrder.Result _order;
+    private readonly VariableStore? _moment;
 
     public CardValueTable(Room room)
     {
         _room = room;
         _order = CardValueOrder.Of(room.Variables);
     }
+
+    private CardValueTable(CardValueTable now, VariableStore moment)
+    {
+        (_room, _values, _computing, _order, _moment) = (now._room, now._values, now._computing, now._order, moment);
+    }
+
+    /// <summary>
+    /// v0.54: the cards' values as they were with these game values. A condition that waits to become true also looks
+    /// at the moment before; read as they are now, a value a rule just set never seemed to have changed.
+    /// </summary>
+    public CardValueTable At(VariableStore values) => new(this, values);
 
     /// <summary>
     /// Works out every card variable for every card on the board and returns the table with the problems found
@@ -346,10 +374,10 @@ public class CardValueTable
     /// <summary>
     /// The stored (canonical) value of a creator's card variable for a card: the value a rule set on it (v0.51,
     /// kept with the game's other values, so a new game and the debugger's steps back bring it back too), else
-    /// the card's own value.
+    /// the card's own value. <paramref name="values"/>: at another moment (see <see cref="At"/>).
     /// </summary>
-    public string Get(Card card, VariableDefinition def) =>
-        def.Scope == VariableScopeEnum.Card && _room.VariableValues.Get(def.Id, card.Id) is { } set ? set : Own(card, def);
+    public string Get(Card card, VariableDefinition def, VariableStore? values = null) =>
+        def.Scope == VariableScopeEnum.Card && (values ?? _moment ?? _room.VariableValues).Get(def.Id, card.Id) is { } set ? set : Own(card, def);
 
     /// <summary>
     /// The card's own value of a card variable: what its formulas and exceptions gave when the game started (PO,

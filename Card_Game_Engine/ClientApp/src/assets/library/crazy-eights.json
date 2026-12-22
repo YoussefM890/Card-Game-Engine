@@ -1444,7 +1444,7 @@
         ],
         "direction": 1,
         "when": "game.Phase = Playing and game.Turn = me",
-        "visibilities": [],
+        "visibilities": [1],
         "description": "Play onto the discard"
       }
     ]

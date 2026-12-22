@@ -116,7 +116,7 @@ public class SimulationReport
         return room.AllRules().Select(r =>
         {
             var (fired, games) = byPath.GetValueOrDefault(r.Path);
-            return new RuleStat(r.Path, r.Rule.Description, fired, games);
+            return new RuleStat(r.Path, room.RuleNumber(r.Rule) ?? r.Path, room.RuleTitle(r.Rule), fired, games);
         }).ToList();
     }
 
@@ -144,8 +144,11 @@ public class SimulationReport
 
 public record CountItem(string Text, int Count, int Games);
 
-/// <summary>A rule by its builder path ("15.9"): times it fired in all games, and in how many games.</summary>
-public record RuleStat(string Path, string? Description, int Fired, int Games);
+/// <summary>
+/// A rule: times it fired in all games, and in how many games. Path tells it from the others, Number is the builder's
+/// ("15.9"; every row's copy of a rule has the same one, and the description says which row).
+/// </summary>
+public record RuleStat(string Path, string Number, string? Description, int Fired, int Games);
 
 /// <summary>
 /// A variable (per owner): lowest and highest value seen in any game, average at the end, the end values of number

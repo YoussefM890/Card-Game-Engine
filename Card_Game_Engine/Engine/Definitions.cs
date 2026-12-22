@@ -47,7 +47,15 @@ public static class Modules
 }
 
 /// <summary>One choice of a Select or MultiSelect parameter. Value keeps its JSON type (number or string).</summary>
-public record OptionDefinition(object Value, string Display, string? Description = null);
+public record OptionDefinition(object Value, string Display, string? Description = null)
+{
+    /// <summary>
+    /// v0.54: the choice's name in code (visibility=hidden), where the rule (Display in snake_case, see
+    /// Engine/Code/CodeNames) reads badly. Not part of the catalog the browser gets.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Key { get; init; }
+}
 
 /// <summary>
 /// What a parameter's text is, for code that reads or rewrites every game (see Engine/Cells/CellMoves): a plain
@@ -82,6 +90,20 @@ public record ParameterDefinition
     public required string Key { get; init; }
     public required string Display { get; init; }
     public string? Description { get; init; }
+
+    /// <summary>
+    /// v0.54: the setting's name in code where the rule (Key in snake_case, see Engine/Code/CodeNames) reads badly
+    /// (Move Cards' cardCount is count=). Not part of the catalog the browser gets.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Code { get; init; }
+
+    /// <summary>
+    /// v0.54: values that stand for a word, as code writes them (Move Cards' count 0 = all). The writer prints the
+    /// word, the reader takes both. Not part of the catalog the browser gets.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Dictionary<string, string> CodeWords { get; init; } = new();
 
     /// <summary>
     /// A short line the builder shows under the box itself (Description is only a tooltip): for what a creator must
@@ -149,6 +171,13 @@ public abstract record ElementDefinition
 
     /// <summary>Stable machine name, e.g. "moveCard". Ids stay the format stored in game JSON.</summary>
     public required string Key { get; init; }
+
+    /// <summary>
+    /// v0.54: the step's or trigger's name in code where the rule (Key in snake_case, see Engine/Code/CodeNames)
+    /// reads badly (moveCard is move_cards). Not part of the catalog the browser gets.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Code { get; init; }
 
     public required string Display { get; init; }
     public string? Description { get; init; }
