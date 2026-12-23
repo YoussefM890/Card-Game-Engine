@@ -53,4 +53,11 @@ public class GridItem
     /// server and seen by everyone (as backs, where they can't see the faces). Not a move: no rule sees it.
     /// </summary>
     public bool? Reorder { get; set; }
+
+    /// <summary>
+    /// v0.55, Outline when empty: whether the empty cell shows its outline and name. Left out = by itself (only where
+    /// players take, put or pick cards), always, or never. Looks only.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Outline { get; set; }
 }

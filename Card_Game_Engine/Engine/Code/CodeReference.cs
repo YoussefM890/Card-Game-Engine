@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text;
 using System.Text.Json.Serialization;
+using Card_Game_Engine.Engine.CardShows;
 using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.Global.Classes;
@@ -52,9 +53,33 @@ public static class CodeReference
         text.AppendLine("- Checks Simulate runs: " + string.Join(", ", Enum.GetValues<Simulation.GameTestKindEnum>().Select(k => $"{CodeNames.Of(k)}(\"what\", formula)")) + ".");
 
         text.AppendLine();
+        OnTheCards(text);
+
+        text.AppendLine();
         text.AppendLine("## Formula words (the functions every game has)");
         text.AppendLine(string.Join(", ", Expression.BuiltInFunctions.OrderBy(f => f, StringComparer.Ordinal)));
         return text.ToString();
+    }
+
+    /// <summary>v0.55: the values drawn on the cards, with every look, place, change and drawing there is.</summary>
+    private static void OnTheCards(StringBuilder text)
+    {
+        static string Names(IEnumerable<string> names) => string.Join(", ", names.Select(CardShowNames.InCode));
+        static string Looks(CardLookGroupEnum group) => string.Join(", ", CardShowNames.Looks.Where(l => l.Group == group).Select(l =>
+            CardShowNames.InCode(l.Id) + (l.Id == l.Name.ToLowerInvariant() ? "" : $" ({l.Name.ToLowerInvariant()})")));
+        static string Effects(CardEffectUseEnum use) => Names(CardShowNames.Effects.Where(e => e.Use == use).Select(e => e.Id));
+
+        text.AppendLine($"## Values on the cards: on_card(this.X, ...), at most {CardShow.Most} (looks only, no rule reads them)");
+        text.AppendLine("- Settings: " + string.Join(", ", Properties(typeof(CardShow), "id", "value")) + ". One left out is what the look comes with.");
+        text.AppendLine($"- look=, numbers and badges (these write words too, but not digital, fraction and word): {Looks(CardLookGroupEnum.Numbers)}.");
+        text.AppendLine($"- look=, bars and gauges (these and the next two need full=, a Max on the variable, or a start above 0): {Looks(CardLookGroupEnum.Bars)}.");
+        text.AppendLine($"- look=, one piece per point: {Looks(CardLookGroupEnum.Pieces)}.");
+        text.AppendLine($"- look=, the whole card, no at=: {Looks(CardLookGroupEnum.Card)}.");
+        text.AppendLine($"- at= {string.Join(" | ", CardShowNames.Places.Select(CardShowNames.InCode))}; higher= {string.Join(" | ", CardShowNames.Higher)}; " +
+                        $"number_at= {string.Join(" | ", CardShowNames.Seats)}; color_mode= {string.Join(" | ", CardShowNames.ColorModes)}; travel= {string.Join(" | ", CardShowNames.Travels.Keys)}.");
+        text.AppendLine($"- down=[...] and up=[...], at most {CardShowNames.MostEffects} each. For going down: {Effects(CardEffectUseEnum.Down)}. For going up: {Effects(CardEffectUseEnum.Up)}. " +
+                        $"Either way: {Effects(CardEffectUseEnum.Both)}.");
+        text.AppendLine($"- shape= (badge, liquid) and icon=: {Names(CardShowNames.Figures.Keys)}.");
     }
 
     private static void Element(StringBuilder text, ElementDefinition element)

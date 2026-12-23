@@ -22,6 +22,7 @@ public class Room
         CardContainerService = new CardContainerService(this);
         RuleService = new RuleService(this);
         PlayerService = new PlayerService(this);
+        Table = new TableSteps(this);
     }
 
     public string Id { get; private set; }
@@ -336,6 +337,9 @@ public class Room
     /// <summary>Counts the actions rules run: each one is a step the board animates on its own.</summary>
     public int MotionStep { get; set; }
 
+    /// <summary>v0.55: the table after each step since the last broadcast, for the board to play the steps on.</summary>
+    public TableSteps Table { get; }
+
     /// <summary>Until when people are still watching the last update's animation (bots wait for it).</summary>
     public DateTime AnimationBusyUntil { get; set; } = DateTime.MinValue;
 
@@ -460,6 +464,7 @@ public class Room
         }
 
         PendingMotions.Clear();
+        Table.Forget();
         AnimationBusyUntil = DateTime.MinValue;
 
         Players = createGame.Players;
@@ -500,8 +505,20 @@ public class Room
         (CardValues, var problems) = CardValueTable.Build(this);
         setupProblems.AddRange(problems);
         SetCardInfo();
+        CardShows = new Card_Game_Engine.Engine.CardShows.CardShowValues(this, createGame.CardShows);
+        _playerCells = PlayerCells.Of(this);
         return setupProblems;
     }
+
+    /// <summary>v0.55: the cells players use themselves (null: every one). A game's settings don't change while it is played.</summary>
+    private HashSet<int>? _playerCells;
+
+    private bool IsQuiet(GridItem item) => item.Outline switch
+    {
+        CellOutlineEnum.Always => false,
+        CellOutlineEnum.Never => true,
+        _ => _playerCells?.Contains(item.Id) == false,
+    };
 
     /// <summary>
     /// Writes on every card what players read when they point at it face up: the creator's card variables they may
@@ -537,6 +554,9 @@ public class Room
             card.Info = lines.Count > 0 ? string.Join("\n", lines) : null;
         }
     }
+
+    /// <summary>v0.55: the values the game draws on its cards (null before a game is loaded).</summary>
+    public Card_Game_Engine.Engine.CardShows.CardShowValues? CardShows { get; private set; }
 
     /// <summary>The game as Save &amp; play sent it: Restart / Play again rebuild from it.</summary>
     public global::CreateGame? SavedGame { get; private set; }
@@ -575,7 +595,8 @@ public class Room
     {
         if (SavedGame == null) throw new InvalidOperationException("There is no game to restart.");
         var collect = CollectMotions(SavedGame.StartingPosition);
-        var problems = LoadGame(SavedGame);
+        var problems = new List<string>();
+        Table.Across(() => problems = LoadGame(SavedGame), () => MotionStep);
         PendingMotions.AddRange(collect);
         Started = true;
         return problems;
@@ -598,7 +619,8 @@ public class Room
             motions.Add(new RecordedMotion
             {
                 Kind = CardMotionKindEnum.Move, Step = step, From = position, To = startingPosition,
-                Count = cell.Cards.Count,
+                Count = cell.Cards.Count, Flying = MotionTiming.Flying(cell.Cards.Count, cell.Layout, Grid[startingPosition].Layout),
+                CardIds = cell.Cards.Select(card => card.Id).Reverse().ToList(),
                 TopCard = CardTransfer.Of(top),
                 SeenBy = PlayersWhoSee(top, cell),
                 SeenBySpectators = CanSee(top, cell, null),
@@ -674,28 +696,19 @@ public class Room
     public List<GridTransferItem> GetTransferGrid(string userId)
     {
         var playerId = GetPlayerIdForUser(userId);
+        CardShows?.Refresh();
 
         return Grid.Select(item =>
         {
-            // A face-down card is sent without anything that identifies it (not even its id, which would let
-            // a player follow a card they saw earlier): the browser only learns there is a card.
-            CardTransfer Seen(Card card) =>
-                DetermineCardVisibility(card, item, playerId) ? CardTransfer.Of(card) : CardTransfer.FaceDown();
-
-            var topCard = item.Cards.FirstOrDefault();
-            // Layouts that spread the cards out get as many as they show, from the top (each by the same rule).
-            var shown = CellLayouts.ShowsSeveral(item.Layout)
-                ? item.Cards.Take(CellLayouts.ShownCount(item.Layout)).Select(Seen).ToList()
-                : null;
-
+            var cards = CardsOf(item, playerId);
             return new GridTransferItem
             {
                 Id = item.Id,
                 Mine = ShowsBigger(item, playerId),
                 OwnerId = OwnerOf(item),
-                TopCard = topCard == null ? null : shown?[0] ?? Seen(topCard),
-                Cards = shown,
-                Count = item.Cards.Count,
+                TopCard = cards.TopCard,
+                Cards = cards.Cards,
+                Count = cards.Count,
                 Label = item.Label,
                 Unused = item.Unused,
                 SpanColumns = item.SpanColumns,
@@ -704,8 +717,61 @@ public class Room
                 Layout = item.Layout == CellLayoutEnum.Pile ? null : CellLayouts.Name(item.Layout),
                 Take = item.Take == CellTakeEnum.Top ? null : CellLayouts.Name(item.Take),
                 CanReorder = CanReorder(item, playerId),
+                Quiet = !item.Unused && IsQuiet(item),
             };
         }).ToList();
+    }
+
+    /// <summary>
+    /// A cell's cards as one viewer sees them (null = a spectator). The board and every step of an update are made
+    /// here and nowhere else, so a step can't show a card the board would hide.
+    /// </summary>
+    private CellCards CardsOf(GridItem item, int? playerId)
+    {
+        // A face-down card is sent without anything that identifies it (not even its id, which would let
+        // a player follow a card they saw earlier): the browser only learns there is a card.
+        CardTransfer Seen(Card card) =>
+            DetermineCardVisibility(card, item, playerId) ? CardTransfer.Of(card) : CardTransfer.FaceDown();
+
+        var topCard = item.Cards.FirstOrDefault();
+        // Layouts that spread the cards out get as many as they show, from the top (each by the same rule).
+        var shown = CellLayouts.ShowsSeveral(item.Layout)
+            ? item.Cards.Take(CellLayouts.ShownCount(item.Layout)).Select(Seen).ToList()
+            : null;
+        return new CellCards(item.Id, topCard == null ? null : shown?[0] ?? Seen(topCard), shown, item.Cards.Count);
+    }
+
+    /// <summary>
+    /// v0.55: the table after each pending step as one user sees it: only the cells whose look changes for them, so a
+    /// step never even tells that something happened to cards they can't see.
+    /// </summary>
+    public List<TableStepView> GetTransferSteps(string userId)
+    {
+        var playerId = GetPlayerIdForUser(userId);
+        var steps = new List<TableStepView>(Table.Pending.Count);
+        foreach (var step in Table.Pending)
+        {
+            var cells = new List<CellCards>();
+            var sorted = false;
+            var had = new Dictionary<int, CardTransfer>();
+            foreach (var change in step.Cells)
+            {
+                var before = CardsOf(change.Before, playerId);
+                var after = CardsOf(change.After, playerId);
+                if (after.LooksLike(before)) continue;
+                cells.Add(after);
+                sorted |= after.SortedFrom(before);
+                foreach (var card in before.Seen) had[card.Id] = card;
+            }
+
+            if (cells.Count == 0) continue;
+            // A card this viewer saw before the step and still sees, telling other numbers
+            var changing = CardShows is not { Shows.Count: > 0 } shows ? 0 : cells.SelectMany(c => c.Seen)
+                .Where(card => had.ContainsKey(card.Id)).Select(card => shows.ChangeMs(had[card.Id].Shows, card.Shows)).DefaultIfEmpty(0).Max();
+            steps.Add(new TableStepView(step.Step, cells, sorted, changing));
+        }
+
+        return MotionTiming.ValueTimes(steps);
     }
 
     /// <summary>The one player who sees a cell's cards when no one else does (a hand), or null.</summary>
@@ -744,6 +810,8 @@ public class Room
     /// </summary>
     public List<CardMotion> GetTransferMotions(string userId)
     {
+        // Too much to watch: the board jumps to the end, so there is nothing to play
+        if (Table.TooMany) return new();
         var playerId = GetPlayerIdForUser(userId);
         var motions = new List<CardMotion>(PendingMotions.Count);
         foreach (var motion in PendingMotions)
@@ -767,11 +835,29 @@ public class Room
                 (playerId is { } id ? landed.SeenBy.Contains(id) : landed.SeenBySpectators)
                     ? landed.Card
                     : CardTransfer.FaceDown()).ToList();
+            var (places, landsAt) = PlacesOf(motion);
             motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, motion.Count, card,
-                motion.Seconds, cards, Places: motion.Places.Count > 0 ? motion.Places : null));
+                motion.Seconds, cards, Places: places, LandsAt: landsAt, Flying: motion.Flying));
         }
 
         return motions;
+    }
+
+    /// <summary>
+    /// Where a move's cards lay before its step and lie after it (places in the cell, 0 = top, never which cards they
+    /// are). One action may make several moves, so this is read off the table around the whole step.
+    /// </summary>
+    private (List<int>? From, List<int>? To) PlacesOf(RecordedMotion motion)
+    {
+        var changes = Table.Pending.FirstOrDefault(s => s.Step == motion.Step)?.Cells;
+        List<int>? Find(GridItem? cell) => cell == null
+            ? null
+            : motion.CardIds.Select(id => cell.Cards.FindIndex(card => card.Id == id)).ToList();
+
+        var from = Find(changes?.FirstOrDefault(c => c.Before.Id == motion.From)?.Before)
+                   ?? (motion.Places.Count > 0 ? motion.Places : null);
+        var to = changes?.FirstOrDefault(c => c.After.Id == motion.To)?.After;
+        return (from, to != null && CellLayouts.ShowsSeveral(to.Layout) ? Find(to) : null);
     }
 
     /// <summary>Whether this player (null = a spectator) sees the card face up where it lies.</summary>

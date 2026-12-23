@@ -124,6 +124,18 @@ export interface BoardTracks {
   cardHeight?: number | null;
 }
 
+/** The board part of the way (0 to 1) from one size to another, for a board that glides there. */
+export function tracksBetween(from: BoardTracks, to: BoardTracks, part: number): BoardTracks {
+  const mid = (a: number, b: number) => a + (b - a) * part;
+  const each = (a: number[], b: number[]) => b.map((size, i) => mid(a[i] ?? size, size));
+  return {
+    columns: each(from.columns, to.columns), rows: each(from.rows, to.rows), rowGaps: each(from.rowGaps, to.rowGaps),
+    colGap: mid(from.colGap, to.colGap), width: mid(from.width, to.width), height: mid(from.height, to.height),
+    unitWidth: mid(from.unitWidth, to.unitWidth), unitHeight: mid(from.unitHeight, to.unitHeight),
+    cardHeight: from.cardHeight && to.cardHeight ? mid(from.cardHeight, to.cardHeight) : to.cardHeight,
+  };
+}
+
 /**
  * The sizes of a board's tracks in a space of `width` x `height` px. `gapUnder[i]`: row i may show a name under
  * it (it gets the name gap instead of the plain one). `content`: what the tracks hold (with fill).

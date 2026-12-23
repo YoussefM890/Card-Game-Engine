@@ -1,6 +1,7 @@
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {picturesFrom} from "../_reusable-components/card/card-visuals";
-import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, DOCUMENT, inject, DestroyRef, effect, untracked} from '@angular/core';
+import {valuesOnTable} from "../shared/card-values/card-shows";
+import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, DOCUMENT, inject, DestroyRef, Injector, NgZone, afterNextRender, effect, untracked} from '@angular/core';
 import {GameMessagesComponent} from "./game-messages/game-messages.component";
 import {GridComponent} from "../_reusable-components/grid/grid.component";
 
@@ -22,7 +23,7 @@ import {SignalRService} from "../shared/services/signalr.service";
 import {UserInfo} from "../shared/models/classes/user-info";
 import {NavComponent} from "../_reusable-components/nav/nav.component";
 import {generateGridDimensionsFromHeight} from "../_reusable-components/grid/namespace/functions";
-import {boardTracks, BoardTracks, tableCardHeight, trackContent} from "../shared/functions/board-size";
+import {boardTracks, BoardTracks, tableCardHeight, trackContent, tracksBetween} from "../shared/functions/board-size";
 import {namesOutside, rowsWithNamesUnder} from "../_reusable-components/grid/cell-names";
 import {Subscription} from "rxjs";
 import {MatDialog} from "@angular/material/dialog";
@@ -37,11 +38,11 @@ import {MoveSource, MoveTarget} from "./namespace/classes/moves";
 import {BotPanelComponent} from "./bot-panel/bot-panel.component";
 import {DebugPanelComponent} from "./debug-panel/debug-panel.component";
 import {ResolvedAppearance, ThemeService} from "../shared/services/theme.service";
-import {CardMotionPlayer, speedFactor} from "./namespace/card-motion-player";
+import {CardMotionPlayer, nameBacks, speedFactor} from "./namespace/card-motion-player";
 import {SoundService} from "../shared/services/sound.service";
 import {GamePicturesService} from "../shared/services/game-pictures.service";
 import {ALL_STEPS, AnimationClockService} from "./namespace/animation-clock.service";
-import {CardMotion, CardMotionKind} from "./namespace/classes/game";
+import {CardMotion, CardMotionKind, CellCards} from "./namespace/classes/game";
 import {PickingView} from "./namespace/classes/picking";
 import {ActionStartEnum} from "../create-game/namespace/classes/manual-trigger";
 import {TablePanelDirective, TablePanelsComponent} from "./table-panels/table-panels.component";
@@ -53,6 +54,22 @@ import {MessageTextComponent} from "./game-messages/message-text.component";
 import {SeatPlatesComponent} from "./seat-plates/seat-plates.component";
 import {AskField, QuestionView} from "./namespace/classes/game";
 
+/** The board glides to a new size this long. */
+const BOARD_GLIDE_MS = 260;
+/** Laying the board out takes this device too long to do it at every frame of a glide. */
+const SLOW_DRAW_MS = 24;
+
+/** The next frame drawn (a hidden page draws none: it goes on after a moment). */
+function nextFrame(): Promise<void> {
+  return new Promise(resolve => {
+    const late = setTimeout(resolve, 100);
+    requestAnimationFrame(() => {
+      clearTimeout(late);
+      resolve();
+    });
+  });
+}
+
 /** Room beside the board for a name drawn outside it: over or under a row, and beside a side seat's cells (px). */
 const NAME_STRIP = 22;
 /** A strip that holds a seat plate (a little taller than a name) */
@@ -62,6 +79,28 @@ const NAME_STRIP_EDGE = 16;
 
 import {InstallService} from '../shared/services/install.service';
 import {InstallOfferComponent} from '../shared/components/install-offer/install-offer.component';
+/** A tap on the table: on which card or cell, when it went down and up (ms), and where. */
+interface BoardTap {
+  cell: number;
+  /** The card's place in the cell (0 = the top one); null: the cell itself. */
+  index: number | null;
+  cardId: number | null;
+  down: number;
+  up: number;
+  x: number;
+  y: number;
+}
+
+/**
+ * From the end of one tap to the start of the next: more is two taps, not a double one. Measured between the two (not from
+ * tap to tap), so it doesn't matter how long the finger rests; phones take 300 ms, computers up to 500.
+ */
+const DOUBLE_TAP_MS = 450;
+/** A second tap this near the first (px) is on the same card, whatever lies there by now. */
+const SAME_SPOT = 14;
+/** A tap this short before the cards stop moving still counts, as soon as they do. */
+const EARLY_TAP_MS = 800;
+
 @Component({
   selector: 'app-play-game',
   imports: [
@@ -92,6 +131,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private dialog = inject(MatDialog);
   private themeService = inject(ThemeService);
   private cdr = inject(ChangeDetectorRef);
+  private injector = inject(Injector);
+  private zone = inject(NgZone);
   private clock = inject(AnimationClockService);
   private sound = inject(SoundService);
   private snackbar = inject(MatSnackBar);
@@ -189,12 +230,16 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private lastPoint = {x: 0, y: 0};
 
   /**
-   * The last card clicked, to tell a double click (the same card again within DOUBLE_CLICK_MS). Timed here, not
+   * The last card clicked, to tell a double click (the same card again within DOUBLE_TAP_MS). Timed here, not
    * with the dblclick event, which phones don't send reliably. `doubleAction` is the double-click action that
    * card could start when it was clicked (the answer to the first click may not have come back yet).
    */
-  private lastTap: { cell: number, index: number, at: number, doubleAction: number | null } | null = null;
-  private static readonly DOUBLE_CLICK_MS = 330;
+  private lastTap: (BoardTap & { doubleAction: number | null }) | null = null;
+  /** The last tap that did its thing, and the ones made while cards were still moving. */
+  private answered: BoardTap | null = null;
+  private earlyTaps: BoardTap[] = [];
+  /** When the press of the coming click began. */
+  private pressedAt: number | null = null;
 
   /** Room owner: the bot panel is open. */
   showBots = false;
@@ -210,6 +255,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private feedId = 0;
 
   @ViewChild('tableEl') tableEl: ElementRef<HTMLElement>;
+  @ViewChild(GameMessagesComponent) private messages?: GameMessagesComponent;
+  @ViewChild('board') private boardView?: GridComponent;
 
   /**
    * The turn banner's bottom edge, given to the table as --turn-bottom (v0.42): the game's messages are laid
@@ -220,7 +267,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private ribbonBottom = 0;
 
   onRibbon(bottom: number) {
-    if (bottom === this.ribbonBottom) return;
+    if (bottom === this.ribbonBottom || this.boardHeld) return;
     this.ribbonBottom = bottom;
     this.positionGrid();
   }
@@ -238,7 +285,15 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.bannerObserver.observe(el);
   }
   private resizeObserver: ResizeObserver | null = null;
-  private readonly motionPlayer = new CardMotionPlayer(() => this.tableEl?.nativeElement ?? null, this.sound);
+  private readonly motionPlayer = new CardMotionPlayer({
+    board: () => this.tableEl?.nativeElement ?? null,
+    cell: id => this.grid.find(g => g.id === id),
+    show: cells => this.showCells(cells),
+    settle: () => this.settleBoard(),
+    holdValues: () => valuesOnTable.hold(new Map(this.grid.flatMap(cell => cell.cards ?? (cell.topCard ? [cell.topCard] : []))
+      .filter(card => card.id && card.isFaceUp).map(card => [card.id, card.shows ?? []]))),
+    releaseValues: (slower, atOnce) => valuesOnTable.release(slower, atOnce),
+  }, this.sound);
   private readonly pictures = inject(GamePicturesService);
   private lookSub: Subscription;
 
@@ -272,7 +327,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   ngAfterViewInit(): void {
     // The board fits the table: re-measure when the table changes size (window, side panels).
     if (typeof ResizeObserver !== 'undefined' && this.tableEl) {
-      this.resizeObserver = new ResizeObserver(() => this.positionGrid());
+      this.resizeObserver = new ResizeObserver(() => {
+        // The app's top bar, or the browser's own on a phone, came or went: cards in the air go with the table
+        this.motionPlayer.follow();
+        this.positionGrid();
+      });
       this.resizeObserver.observe(this.tableEl.nativeElement);
     }
   }
@@ -512,11 +571,19 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    * settings say (board-size.ts; without them every square is card-shaped, 3 wide by 4 high, as before v0.39).
    */
   positionGrid() {
+    // Cards are in the air: a board that moves now would leave them flying to where their places were
+    if (this.boardHeld) {
+      this.sizeWaits = true;
+      return;
+    }
+    this.sizeWaits = false;
     const table = this.tableEl?.nativeElement;
     if (!table || !this.cols || !this.rows) {
       this.gridStyles = generateGridDimensionsFromHeight(this.cols, this.rows, 0.8, 1.25, 0.8, 0);
       return;
     }
+    // Where the board is now: setting the room around it (below) already moves it
+    const from = this.boardEl?.getBoundingClientRect();
     // Rows keep room for a cell name under them only where one may be drawn (v0.39)
     const names = this.look?.cellNames ?? 'always';
     const gapUnder = rowsWithNamesUnder(this.grid, this.rows, this.cols, names);
@@ -530,6 +597,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     // top row, under the bottom row or beside a side seat, and a second row of buttons): the styles add those to
     // their own padding, and the padding is measured, so the styles decide it alone.
     const wrap = table.querySelector('.board-wrap') as HTMLElement | null;
+    const roomBefore = wrap?.style.cssText;
     if (wrap) {
       // Seat plates take the strips of the hands' names (and keep them whatever the choice of names is)
       const strip = this.showPlates ? PLATE_STRIP : NAME_STRIP;
@@ -564,7 +632,121 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const content = board.fill ? trackContent(this.grid, this.rows, this.cols) : null;
     const tracks = boardTracks(this.cols, this.rows, board, gapUnder, availableWidth, availableHeight, content);
     if (board.fill) tracks.cardHeight = tableCardHeight(tracks, this.grid);
-    if (JSON.stringify(tracks) === JSON.stringify(this.tracks)) return;
+    // The same size may still stand somewhere else (a phone upright: as wide as it can be, lower under a message)
+    const roomIsSame = wrap?.style.cssText === roomBefore;
+    if (roomIsSame && JSON.stringify(tracks) === JSON.stringify(this.tracksAim)) return;
+    // On a table that keeps its own size (a message or a second row of buttons wants room) the board glides there; a
+    // window being dragged, or a board that shows for the first time, is simply drawn.
+    const size = `${table.clientWidth}x${table.clientHeight}`;
+    const glides = !!from && !!this.tracks && size === this.tableSize && !!this.game?.started && !this.look.reduceMotion;
+    this.tableSize = size;
+    if (JSON.stringify(tracks) !== JSON.stringify(this.tracksAim)) this.tracksAim = tracks;
+    if (this.settling && this.tracks) return; // settle draws it, on the way there
+    if (!glides) {
+      this.glide++; // a glide going on is over: the table itself has another size
+      this.landBoard();
+      this.drawTracks(this.tracksAim!);
+      return;
+    }
+    this.boardWas ??= from!;
+    afterNextRender(() => {
+      if (!this.boardHeld) this.settle();
+    }, {injector: this.injector});
+  }
+
+  private get boardEl(): HTMLElement | null {
+    return this.tableEl?.nativeElement.querySelector('.board-wrap app-grid') ?? null;
+  }
+
+  /** An update is playing: the board keeps its size but between two steps (settleBoard). */
+  private boardHeld = false;
+  /** Something asked for another size meanwhile. */
+  private sizeWaits = false;
+  /** The board is being settled: whoever does that lets it glide. */
+  private settling = false;
+  /** Where the board was when the last step ended, before what that step set off (a message) could move it. */
+  private boardWas: DOMRect | null = null;
+  private gliding: Promise<void> = Promise.resolve();
+  /** The glide going on (a newer one takes over), and the size it goes to. */
+  private glide = 0;
+  private tracksAim: BoardTracks | null = null;
+  private tableSize = '';
+
+  /** Between two steps of an update nothing is in the air: the board takes the place and size it needs now. */
+  private async settleBoard(): Promise<void> {
+    await this.gliding;
+    // Mostly there is nothing to settle, and then nothing is worked out: this runs before every step
+    const was = this.boardWas, now = was && this.boardEl?.getBoundingClientRect();
+    const stands = !was || !now || (Math.abs(was.left - now.left) < 1 && Math.abs(was.top - now.top) < 1);
+    if (this.boardHeld && stands && !this.sizeWaits && (this.messages?.ribbonNow() ?? 0) <= this.ribbonBottom) return;
+    this.settle(() => {
+      this.cdr.detectChanges();
+      // It only makes room while the update plays (a message came up). It takes it back at the end, so it never
+      // goes to and fro.
+      this.ribbonBottom = Math.max(this.ribbonBottom, this.messages?.ribbonNow() ?? 0);
+      this.positionGrid();
+    });
+    this.boardHeld = true;
+    await this.gliding;
+  }
+
+  /** Makes a change that may move or resize the board, and lets the board glide there from where it was last seen. */
+  private settle(change: () => void = () => undefined) {
+    const from = this.boardWas ?? this.boardEl?.getBoundingClientRect();
+    this.boardWas = null;
+    this.boardHeld = false;
+    this.settling = true;
+    change();
+    this.cdr.detectChanges();
+    this.settling = false;
+    this.gliding = this.zone.runOutsideAngular(() => this.glideBoard(from));
+  }
+
+  /**
+   * The board goes from where and how big it was drawn to what positionGrid found for it, laid out anew at every
+   * frame: a stretched picture of it would not match its hands, whose cards lie differently in another space. A device
+   * too slow for that takes the size at once and only the way there glides.
+   */
+  private async glideBoard(from: DOMRect | undefined): Promise<void> {
+    const el = this.boardEl, size = this.tracks, aim = this.tracksAim;
+    if (!el || !aim) return;
+    const glide = ++this.glide;
+    const draw = (tracks: BoardTracks) => {
+      if (tracks === this.tracks) return;
+      this.drawTracks(tracks);
+      this.cdr.detectChanges();
+      this.boardView?.measureCells();
+      this.cdr.detectChanges();
+    };
+    const to = () => (el.style.translate = '', el.getBoundingClientRect());
+    el.classList.add('gliding');
+    const still = !from?.width || !size || document.visibilityState === 'hidden' || this.look.reduceMotion;
+    const start = performance.now();
+    let sized = size === aim;
+    for (let part = still ? 1 : 0; glide === this.glide; part = Math.min(1, (performance.now() - start) / BOARD_GLIDE_MS)) {
+      const eased = 1 - (1 - part) ** 3;
+      const began = performance.now();
+      if (part > 0) draw(part === 1 || sized ? aim : tracksBetween(size!, aim, eased));
+      if (part === 1) break;
+      sized ||= performance.now() - began > SLOW_DRAW_MS;
+      // Its middle goes straight from the old place to the new one
+      const now = to(), left = 1 - eased;
+      const x = from!.left + from!.width / 2 - now.left - now.width / 2, y = from!.top + from!.height / 2 - now.top - now.height / 2;
+      if (size === aim && Math.abs(x) < 1 && Math.abs(y) < 1) break; // it stands where it stood
+      el.style.translate = `${x * left}px ${y * left}px`;
+      await nextFrame();
+    }
+    if (glide === this.glide) this.landBoard();
+  }
+
+  private landBoard() {
+    const el = this.boardEl;
+    if (!el) return;
+    el.style.translate = '';
+    el.classList.remove('gliding');
+  }
+
+  private drawTracks(tracks: BoardTracks) {
     this.tracks = tracks;
     this.gridStyles = {width: `${tracks.width}px`, height: `${tracks.height}px`};
   }
@@ -690,12 +872,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    * (index null), a pile's card is its card at place 0.
    */
   onCellClick(item: GridItem) {
-    if (this.animating) return;
-    if (item.topCard && !item.cards) {
-      this.boardClick(item, 0, item.topCard.id || null);
-    } else {
-      this.boardClick(item, null, null);
-    }
+    if (item.topCard && !item.cards) this.tapped(item, 0, item.topCard.id || null);
+    else this.tapped(item, null, null);
   }
 
   /** A card clicked in a spread-out cell: by its place (0 = the top card); face-down cards have id 0. */
@@ -727,8 +905,42 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onCardClick(cell: GridItem, cardId: number, index: number) {
-    if (this.animating) return;
-    this.boardClick(cell, index, cardId || null);
+    this.tapped(cell, index, cardId || null);
+  }
+
+  /** A click on the board, now or, while an update still plays, right after it when it came just before the end. */
+  private tapped(item: GridItem, index: number | null, cardId: number | null) {
+    const up = performance.now(), tap: BoardTap = {cell: item.id, index, cardId, down: this.pressedAt ?? up, up, ...this.lastPoint};
+    this.pressedAt = null;
+    if (!this.animating) {
+      this.tapCard(tap);
+      return;
+    }
+    // The second tap of a double tap whose first one set these cards moving has nothing more to say
+    const before = this.earlyTaps[this.earlyTaps.length - 1] ?? this.answered;
+    if (!this.earlyTaps.length && before?.cell === tap.cell && tap.down - before.up <= DOUBLE_TAP_MS) return;
+    this.earlyTaps.push(tap);
+  }
+
+  /** The cards have stopped: the taps made just before count now, on the same cards, wherever they lie by now. */
+  private catchUpTaps() {
+    const taps = this.earlyTaps.filter(tap => performance.now() - tap.up <= EARLY_TAP_MS);
+    this.earlyTaps = [];
+    for (const tap of taps) {
+      const item = this.grid.find(cell => cell.id === tap.cell);
+      if (item?.cards && tap.cardId) tap.index = item.cards.findIndex(card => card.id === tap.cardId);
+      if (item && tap.index !== -1) this.tapCard(tap);
+    }
+  }
+
+  private tapCard(tap: BoardTap) {
+    this.answered = tap;
+    // The second tap of a double tap is on the first one's card, also when that has risen from under the finger
+    const last = this.lastTap;
+    if (last && tap.down - last.up <= DOUBLE_TAP_MS && Math.hypot(tap.x - last.x, tap.y - last.y) <= SAME_SPOT &&
+      this.cardIdAt(last.cell, last.index!) === last.cardId) tap = {...tap, cell: last.cell, index: last.index, cardId: last.cardId};
+    const cell = this.grid.find(item => item.id === tap.cell);
+    if (cell) this.boardClick(cell, tap.index, tap.cardId, tap);
   }
 
   /**
@@ -738,9 +950,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    * several things; everything else is the hand move as before. A second click on the same card soon after is a
    * double click; the first one has already done its own thing.
    */
-  private boardClick(cell: GridItem, index: number | null, cardId: number | null) {
+  private boardClick(cell: GridItem, index: number | null, cardId: number | null, tap: BoardTap) {
     this.pickMenu = null;
-    if (index !== null && this.isDoubleClick(cell.id, index)) return;
+    if (index !== null && this.isDoubleClick(cell.id, index, tap)) return;
     if (this.drafting) {
       this.signalrService.pickCard(cell.id, index, cardId, null, false);
       return;
@@ -807,13 +1019,12 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    * card the first click may have picked up by hand. The action: one the card could start before any picking (as
    * it was at the first click, or now), or, with this card the one picked, one the picking bar offers.
    */
-  private isDoubleClick(cell: number, index: number): boolean {
-    const now = Date.now();
+  private isDoubleClick(cell: number, index: number, tap: BoardTap): boolean {
     const last = this.lastTap;
-    const second = !!last && last.cell === cell && last.index === index && now - last.at <= PlayGameComponent.DOUBLE_CLICK_MS;
+    const second = !!last && last.cell === cell && last.index === index && tap.down - last.up <= DOUBLE_TAP_MS;
     if (!second) {
       const doubleAction = this.drafting ? null : this.startsFor(cell, index, ActionStartEnum.DoubleClick)[0]?.actionId ?? null;
-      this.lastTap = {cell, index, at: now, doubleAction};
+      this.lastTap = {...tap, doubleAction};
       return false;
     }
     this.lastTap = null;
@@ -872,6 +1083,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   @HostListener('document:pointerdown', ['$event'])
   onPointerDown(event: PointerEvent) {
     this.lastPoint = {x: event.clientX, y: event.clientY};
+    this.pressedAt = event.timeStamp;
     if (this.pickMenu && !(event.target as HTMLElement)?.closest?.('.pick-menu')) this.pickMenu = null;
   }
 
@@ -1065,9 +1277,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   /**
-   * Shows the next queued update. With card moves to play, the board switches to the new cards first (each
-   * destination hidden until its card lands), the moves play step by step, and only then do scores, buttons and
-   * legal moves update. Meanwhile the player's clicks wait.
+   * Shows the next queued update. With card moves to play, the board goes through the update step by step (it shows
+   * what was true at each one, card-motion-player), and only then do scores, buttons and legal moves update.
+   * Meanwhile the player's clicks wait.
    */
   private async playNext() {
     const gameObject = this.queue.shift();
@@ -1084,7 +1296,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     // log: the last game's moves name cells this game may not have.
     if (!gameObject.started) this.feed = [];
     this.logMotions(motions);
-    const animate = motions.length > 0 && !this.skipNextAnimation && !this.look.reduceMotion &&
+    const steps = gameObject.steps ?? [];
+    // The steps are played on the table they started from: one this screen has not shown yet just appears
+    const sameTable = !!this.game && this.grid.length === gameObject.grid.length &&
+      this.cols === gameObject.width && this.rows === gameObject.height;
+    const animate = (motions.length > 0 || steps.length > 1 || steps.some(step => step.values)) && sameTable && !this.skipNextAnimation && !this.look.reduceMotion &&
       document.visibilityState !== 'hidden' &&
       !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     this.skipNextAnimation = false;
@@ -1108,25 +1324,33 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       // v0.50: the first Start. The lobby is on screen, not the table, so the deal had no board to fly over and the
       // cards just appeared dealt (Restart animated, as the table was already there). The table is shown first, with
       // the cards as the lobby had them (the deck), and the deal plays over it.
-      if (gameObject.started && this.game && !this.game.started) this.game = {...this.game, started: true};
+      const tableIsNew = !!gameObject.started && !this.game!.started;
+      if (tableIsNew) this.game = {...this.game!, started: true};
+      const numbers = [...motions, ...steps].map(m => m.step);
+      this.clock.set(Math.min(...numbers) - 1);
       this.cdr.detectChanges();
-      // Remember how the touched piles look now, before the board switches to the new state.
-      this.motionPlayer.captureStandIns(motions);
-      this.grid = [...gameObject.grid];
-      if (this.cols != gameObject.width || this.rows != gameObject.height) {
-        this.cols = gameObject.width;
-        this.rows = gameObject.height;
+      if (tableIsNew) {
+        // The board was not on screen yet: it gets its size, and its cells theirs, before cards fly over it
+        this.positionGrid();
+        this.cdr.detectChanges();
+        this.boardView?.measureCells();
       }
-      this.cdr.detectChanges();
-      this.positionGrid();
-      this.cdr.detectChanges();
-      this.clock.set(motions[0].step - 1);
-      await this.motionPlayer.play(motions, this.look, speedFactor(this.look.animationSpeed),
-        step => this.clock.set(step));
-      this.clock.set(motions[motions.length - 1].step);
+      // Outside Angular: every card that lands would have it look through the whole app. What changes is drawn by
+      // showCells, and the messages a step shows go into Angular by themselves (the clock).
+      await this.zone.runOutsideAngular(() => this.motionPlayer.play(motions, steps, this.look,
+        speedFactor(this.look.animationSpeed), step => {
+          this.boardWas = this.boardEl?.getBoundingClientRect() ?? null;
+          this.clock.set(step);
+        }));
+      this.settle(() => {
+        this.clock.set(Math.max(...numbers));
+        this.cdr.detectChanges();
+        this.ribbonBottom = this.messages?.ribbonNow() ?? 0;
+        this.applyState(gameObject);
+      });
+    } else {
+      this.applyState(gameObject);
     }
-
-    this.applyState(gameObject);
     // This update has landed: a moment worth a picture for the game's card in My games? (Counted per update,
     // not only when nothing is queued: with fast bots the next move always arrives before the board rests.)
     this.cdr.detectChanges();
@@ -1135,9 +1359,21 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.queue.length === 0) {
       this.animating = false;
       this.clock.set(ALL_STEPS);
+      this.zone.run(() => this.catchUpTaps());
     } else {
       await this.playNext();
     }
+  }
+
+  /** Draws these cells with these cards at once: one step of an update (card-motion-player). */
+  private showCells(cells: CellCards[]) {
+    const now = new Map(cells.map(cell => [cell.id, cell]));
+    this.grid = this.grid.map(item => {
+      const cell = now.get(item.id);
+      return cell ? {...item, topCard: cell.topCard ?? undefined, cards: cell.cards, count: cell.count} : item;
+    });
+    // Inside Angular (the moves play outside it): a card drawn here is clicked later
+    this.zone.run(() => this.cdr.detectChanges());
   }
 
   /** Shows a game state: board, buttons, legal moves, players and scores. */
@@ -1149,6 +1385,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.panels.gameFills.set(gameObject.board?.fill !== false);
     this.panels.gameOn.set(!!gameObject.started);
     if (!gameObject.ended) this.winCardHidden = false;
+    // The same table as its last step showed: its face-down cards keep their elements
+    const last = new Map(this.grid.map(cell => [cell.id, cell]));
+    for (const cell of gameObject.grid) if (cell.cards) nameBacks(last.get(cell.id)?.cards, cell.cards);
     this.grid = [...gameObject.grid];
     this.manualTriggers = gameObject.manualTriggers;
     this.movesBySource = new Map((gameObject.moves ?? []).map((m: MoveSource) => [m.from, m.targets]));

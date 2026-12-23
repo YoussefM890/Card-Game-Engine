@@ -1,0 +1,128 @@
+.zoom {
+  position: fixed;
+  inset: 0;
+  // Over the table and its dialogs, like a tooltip
+  z-index: 1100;
+  pointer-events: none;
+
+  // A finger's next tap closes it (card-zoom.service: a tap on a card is that card's tap too)
+  &.touch {
+    display: flex;
+    justify-content: center;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    background: rgba(0, 0, 0, 0.45);
+    animation: zoom-dim 0.15s ease;
+
+    .panel {
+      pointer-events: auto;
+    }
+  }
+
+  &.top {
+    align-items: flex-start;
+  }
+
+  &.bottom {
+    align-items: flex-end;
+  }
+
+  &.left, &.right {
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  &.right {
+    justify-content: flex-end;
+  }
+}
+
+.panel {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  // A long hold must not select anything in it
+  user-select: none;
+  animation: zoom-in 0.15s ease;
+
+  .at > & {
+    position: absolute;
+  }
+}
+
+.big {
+  flex: none;
+  height: var(--card-height, min(50vh, 86vw * 4 / 3, 360px));
+  aspect-ratio: 3 / 4;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55));
+
+  // On its side a phone has little height: the card takes nearly all of it
+  .left &, .right & {
+    height: min(84vh, 420px);
+  }
+}
+
+.words {
+  box-sizing: border-box;
+  max-width: 198px;
+  max-height: var(--card-height, 84vh);
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow: hidden;
+
+  p {
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+  }
+
+  .name, .value {
+    color: var(--text);
+    font-size: 16px;
+  }
+
+  .value span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+}
+
+// A phone upright: the words go under the card, in as many columns as fit
+.touch.top, .touch.bottom {
+  .panel {
+    flex-direction: column;
+  }
+
+  .words {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 2px 16px;
+    width: min(92vw, 420px);
+    max-width: none;
+  }
+
+  .name {
+    grid-column: 1 / -1;
+  }
+}
+
+:host-context(.reduce-motion) .zoom, :host-context(.reduce-motion) .panel {
+  animation: none;
+}
+
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes zoom-dim {
+  from {
+    background: transparent;
+  }
+}

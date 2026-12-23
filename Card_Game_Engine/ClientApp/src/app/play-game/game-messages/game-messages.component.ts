@@ -77,10 +77,12 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
    */
   readonly ribbon = output<number>();
   private ribbonObserver: ResizeObserver | null = null;
+  private ribbonShown: HTMLElement | null = null;
 
   @ViewChild('ribbon') set ribbonEl(ribbon: ElementRef<HTMLElement> | undefined) {
     this.ribbonObserver?.disconnect();
     this.ribbonObserver = null;
+    this.ribbonShown = ribbon?.nativeElement ?? null;
     if (!ribbon || typeof ResizeObserver === 'undefined') {
       this.ribbon.emit(0);
       return;
@@ -91,6 +93,12 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
       this.ribbon.emit(bottom);
     }));
     this.ribbonObserver.observe(el);
+  }
+
+  /** Where the ribbon ends right now (the board asks between two steps, before the observer has told it). */
+  ribbonNow(): number {
+    const el = this.ribbonShown;
+    return el ? el.offsetTop + el.offsetHeight : 0;
   }
 
   ngOnDestroy() {

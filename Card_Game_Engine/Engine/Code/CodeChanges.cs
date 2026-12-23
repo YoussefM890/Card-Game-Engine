@@ -237,6 +237,7 @@ public static class CodeChanges
         {
             var k when k.StartsWith("check:", StringComparison.Ordinal) => JsonSerializer.Serialize(k[6..]),
             var k when k.StartsWith("var:", StringComparison.Ordinal) => p.Name,
+            var k when k.StartsWith("shown:", StringComparison.Ordinal) => JsonSerializer.Serialize(k[6..]),
             var k when k.StartsWith("name:", StringComparison.Ordinal) => k[5..],
             _ => null,
         }).OfType<string>().ToList();
@@ -438,9 +439,10 @@ public static class CodeChanges
             var text = string.Join("\n", lines[(starts[i] - 1)..Math.Min(end, lines.Length)]).TrimEnd();
             var key = KeyOf(statement, parser);
             if (key == null) continue; // a note, pass
+            var twice = key.Value.Group == "on_card" ? parts.Count(p => p.Group == "on_card" && p.Name == key.Value.Name) : 0;
             parts.Add(new Part
             {
-                Key = key.Value.Key, Group = key.Value.Group, Name = key.Value.Name, Text = text, Line = starts[i],
+                Key = twice > 0 ? $"{key.Value.Key}#{twice + 1}" : key.Value.Key, Group = key.Value.Group, Name = key.Value.Name, Text = text, Line = starts[i],
                 Statement = statement, FromAnswer = fromAnswer,
             });
         }
@@ -468,6 +470,8 @@ public static class CodeChanges
                 return null;
             case PyExprStmt { Value: PyCall { Name: { } call } c } when CheckCalls.Contains(call):
                 return ($"check:{(c.Args.FirstOrDefault() is PyConst { Kind: PyConstKind.Str } t ? t.Value : parser.Source(c))}", "check", $"the check \"{(c.Args.FirstOrDefault() as PyConst)?.Value}\"");
+            case PyExprStmt { Value: PyCall { Name: "on_card" } shown }:
+                return (ShownKey(shown, parser), "on_card", ShownKey(shown, parser)[6..]);
             case PyExprStmt { Value: PyCall { Name: "extra" } e }:
                 return ($"extra:{(e.Args.FirstOrDefault() as PyConst)?.Value}", "extra", $"extra(\"{(e.Args.FirstOrDefault() as PyConst)?.Value}\")");
             case PyExprStmt { Value: PyCall { Name: { } call } }:
@@ -475,6 +479,29 @@ public static class CodeChanges
             default:
                 return ($"other:{statement.Line}", "other", $"line {statement.Line}");
         }
+    }
+
+    /// <summary>
+    /// What tells one value on the cards from another: its name, else the card variable it shows (on_card(this.Health) is
+    /// "Health"), so an answer that writes Health's line again changes it, also from a variable to a formula named the same.
+    /// </summary>
+    private static string ShownKey(PyCall call, PyParser parser) => "shown:" + (
+        call.Keywords.FirstOrDefault(k => k.Name == "name").Value is PyConst { Kind: PyConstKind.Str } name ? name.Value.Trim()
+        : (call.Args.FirstOrDefault() ?? call.Keywords.FirstOrDefault(k => k.Name == "value").Value) switch
+        {
+            PyAttr { Value: PyName { Id: "this" } } variable => variable.Name.Replace('_', ' '),
+            { } value => parser.Source(value),
+            null => "",
+        });
+
+    /// <summary>The part of the game an answer's part stands in for; a value shown twice (a bar and a number): the one with the same look first.</summary>
+    private static int PlaceOf(List<Part> merged, Part part)
+    {
+        static string? Look(Part p) => p.Statement is PyExprStmt { Value: PyCall c } && c.Keywords.FirstOrDefault(k => k.Name == "look").Value is PyName n ? n.Id : null;
+        if (part.Group == "on_card" && merged.FindIndex(p => p.Group == part.Group && p.Name == part.Name && !p.FromAnswer && Look(p) == Look(part)) is var same and >= 0)
+            return same;
+        return part.Group == "on_card" ? merged.FindIndex(p => p.Group == part.Group && p.Name == part.Name && !p.FromAnswer)
+            : merged.FindIndex(p => p.Key == part.Key && !p.FromAnswer);
     }
 
     // ---------------------------------------------------------------- remove(...)
@@ -494,7 +521,8 @@ public static class CodeChanges
                 {
                     PyName name => $"name:{name.Id}",
                     PyAttr { Value: PyName { Id: "game" or "player" or "team" or "card" }, Name: var variable } => $"var:{variable}",
-                    PyConst { Kind: PyConstKind.Str } text => $"check:{text.Value}",
+                    PyConst { Kind: PyConstKind.Str } text => $"check:{text.Value}", // or a value on the cards (Merge)
+                    PyCall { Name: "on_card" } shown => ShownKey(shown, parser),
                     _ => null,
                 };
                 if (key == null) problems.Add(new(arg.Line, $"remove takes names, not {parser.Source(arg)}: remove(Battle, game.Cards_up, deal)"));
@@ -756,6 +784,7 @@ public static class CodeChanges
         foreach (var (key, line) in removed)
         {
             var index = merged.FindIndex(p => p.Key == key);
+            if (index < 0 && key.StartsWith("check:", StringComparison.Ordinal)) index = merged.FindIndex(p => p.Key == "shown:" + key[6..]);
             if (index < 0 && gone.Contains(key)) continue; // a cell the board's move took out already
             if (index < 0) problems.Add(new(line, $"the game has no {key[(key.IndexOf(':') + 1)..]} to remove"));
             else merged.RemoveAt(index);
@@ -771,7 +800,7 @@ public static class CodeChanges
             }
 
             if (part.Group == "rule") Unplace(part);
-            var at = merged.FindIndex(p => p.Key == part.Key && !p.FromAnswer);
+            var at = PlaceOf(merged, part);
             if (at >= 0)
             {
                 CarryId(merged[at], part);
@@ -874,11 +903,12 @@ public static class CodeChanges
         PyCall? Call(Part p) => p.Statement switch
         {
             PyAssign { Value: PyCall c } => c,
+            PyExprStmt { Value: PyCall { Name: "on_card" } c } => c,
             PyDef d => d.Decorators.OfType<PyCall>().FirstOrDefault(x => x.Name == "function"),
             _ => null,
         };
 
-        if (answer.Group is not ("Player" or "Team" or "Table" or "PlayerAction" or "variable" or "function")) return;
+        if (answer.Group is not ("Player" or "Team" or "Table" or "PlayerAction" or "variable" or "function" or "on_card")) return;
         if (Call(game)?.Keywords.FirstOrDefault(k => k.Name == "id").Value is not { } id) return;
         var call = Call(answer);
         if (call?.Keywords.Any(k => k.Name == "id") == true) return;

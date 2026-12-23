@@ -84,6 +84,8 @@ public class CardContainerService
                 if (CellLayouts.TryParseTake(gridItem?.Take, out var take)) cell.Take = take;
                 else problems.Add($"Cell {cell.Id}: take is \"{gridItem!.Take}\"; it can be top or any.");
                 cell.Reorder = gridItem?.Reorder == true;
+                if (CellLayouts.TryParseOutline(gridItem?.Outline, out var outline)) cell.Outline = outline;
+                else problems.Add($"Cell {cell.Id}: outline is \"{gridItem!.Outline}\"; it can be always or never (leave it out for automatic).");
                 _grid.Add(cell);
             }
         }

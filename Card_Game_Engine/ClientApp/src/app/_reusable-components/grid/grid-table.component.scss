@@ -28,10 +28,16 @@
       &.merged, &.spread {
         border-radius: 10px;
       }
+
+      // An empty cell only the rules use (Outline when empty)
+      &.quiet {
+        border-color: transparent;
+        background: none;
+      }
     }
 
     @media (hover: hover) {
-      &.empty:hover {
+      &.empty:not(.quiet):hover {
         box-shadow: none;
         border-color: color-mix(in srgb, var(--table-ink) 30%, transparent);
       }
@@ -55,7 +61,8 @@
       }
     }
 
-    &.arriving app-card {
+    // A pile's card a copy of turns over (card-motion-player) shows when that is done.
+    app-card.in-flight {
       visibility: hidden;
     }
 
@@ -135,6 +142,15 @@
     align-items: center;
   }
 
+  // A cell drawn as one card: the name goes by that outline, not by the (often wider or higher) square (cell-names.ts)
+  .cell-name.as-wide {
+    justify-self: center;
+  }
+
+  .cell-name.as-high {
+    align-self: center;
+  }
+
   // The text never goes below its smallest size (cell-names.ts): a name that no longer fits is cut with "..."
   .cell-name.inside .name-text {
     max-height: 100%;
@@ -149,14 +165,14 @@
   // A name is whole or not shown (never a line cut across): as many lines as the cell's height holds (a line is at
   // most 17 px * 1.15 high and the box is 90% of the cell), one line with "..." when two do not fit.
   @container (max-height: 66px) {
-    .cell-name.inside .name-text {
+    .cell-name.inside:not(.fitted) .name-text {
       -webkit-line-clamp: 2;
       line-clamp: 2;
     }
   }
 
   @container (max-height: 44px) {
-    .cell-name.inside .name-text {
+    .cell-name.inside:not(.fitted) .name-text {
       -webkit-line-clamp: 1;
       line-clamp: 1;
       // Smaller letters before "...": the size at which the whole name fits the one line (over the size set inline)

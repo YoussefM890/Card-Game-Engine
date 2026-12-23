@@ -52,6 +52,25 @@ public class CheckController : ControllerBase
     }
 
     /// <summary>
+    /// v0.55: what each deck card would show on its face, worked out by the engine (the Deck page's "On the card").
+    /// </summary>
+    [HttpPost("card-shows")]
+    public async Task<IActionResult> CardShows()
+    {
+        CreateGame? game;
+        try
+        {
+            game = await JsonSerializer.DeserializeAsync<CreateGame>(Request.Body, Options);
+        }
+        catch (JsonException e)
+        {
+            return BadRequest(new { problems = new[] { $"The game JSON can't be read: {e.Message}" } });
+        }
+
+        return game == null ? BadRequest() : Ok(Card_Game_Engine.Engine.CardShows.CardShowReport.For(game));
+    }
+
+    /// <summary>
     /// What each of the game's own functions answers, worked out from its formula (v0.47: the builder's Functions
     /// page shows it, never asks it), and what each part worked out first gives, each with the first thing wrong in
     /// it, in the order of the game's functions.

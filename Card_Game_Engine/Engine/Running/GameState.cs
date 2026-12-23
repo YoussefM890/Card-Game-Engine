@@ -57,6 +57,7 @@ public sealed class GameState
         room.Log.RestoreStep(_logStep);
         // The board jumps there: nothing to animate.
         room.PendingMotions.Clear();
+        room.Table.Forget();
         room.AnimationBusyUntil = DateTime.MinValue;
     }
 }

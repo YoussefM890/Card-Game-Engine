@@ -5,46 +5,10 @@
 .deck-page {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 14px;
 }
 
-// ---------- decks ----------
-.decks-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: -12px;
-}
-
-.deck-note {
-  margin-left: 8px;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-// ---------- the cards ----------
-.cards-area {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  align-items: flex-start;
-}
-
-.tool-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  padding: 20px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-}
-
-.add-tools {
-  flex: 1 1 300px;
-  max-width: 380px;
-}
+// (the tabs, the row of buttons and the lines of the values are in edit-deck-tabs.component.scss)
 
 .tool-title {
   margin-bottom: 10px;
@@ -57,13 +21,13 @@
 
 .tick-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 4px;
 }
 
 .value-buttons {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: 8px;
 }
 
@@ -97,19 +61,10 @@
 }
 
 .deck-panel {
-  flex: 999 1 480px;
-  min-width: 0;
   padding: 20px;
   border-radius: var(--radius-lg);
   background: var(--surface-1);
   border: 1px solid var(--border);
-}
-
-.deck-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
 }
 
 .link-btn {
@@ -145,8 +100,8 @@
 // The deck as a grid of cards: click one to edit it, the corner mark takes it out.
 .deck-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(68px, 9vw, 100px), 1fr));
+  gap: 12px;
 }
 
 .deck-card {
@@ -261,10 +216,6 @@
   border: 1px solid var(--border);
 }
 
-.area-head h3 {
-  margin: 0 0 6px;
-}
-
 .intro {
   margin: 0 0 12px;
   opacity: 0.75;
@@ -287,7 +238,6 @@
 .variable-card {
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 12px 12px 0;
 
   &.off {
     background: var(--surface-2);
@@ -491,10 +441,6 @@
   margin-bottom: 8px;
 }
 
-.add-variable {
-  margin-top: 14px;
-}
-
 .card-problem {
   margin: 0 0 8px;
   font-size: 13px;
@@ -524,7 +470,7 @@
 
 // The card values table: a row per deck card, a column per card variable
 .card-table {
-  margin-top: 24px;
+  margin-bottom: 20px;
 
   .card-table-header {
     display: flex;

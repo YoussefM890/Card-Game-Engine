@@ -12,7 +12,7 @@
   transform-origin: 50% 50%;
   // Two quick taps are a double click (timed by the board): the phone must not zoom in on them.
   touch-action: manipulation;
-  // A long press shows the card (see the component), it never selects or opens a save-image callout.
+  // Holding a card shows it big (CardZoomService), it never selects or opens a save-image callout.
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -31,7 +31,13 @@
 
 .placed {
   // Cards that stay slide to their new places when a card arrives, leaves or the cell is put in order.
+  // Their size does not slide along: every frame of it would draw the inside of each card anew.
   transition: left 0.26s ease, top 0.26s ease, transform 0.26s ease, translate 0.15s ease, filter 0.15s ease;
+}
+
+// The whole board glides to a new size (play-game, glideBoard): its cards go with it, not on their own as well.
+:host-context(.gliding) .placed {
+  transition: none;
 }
 
 // v0.39: cards you may drag into your own order. A finger drags them instead of scrolling the page; the card
@@ -83,7 +89,7 @@
   box-shadow: 0 0 10px 2px color-mix(in srgb, var(--table-accent, var(--accent, #ffc107)) 45%, transparent), 0 6px 14px rgba(0, 0, 0, 0.3);
 }
 
-// A card arriving by a flight (card-motion-player) shows when it lands.
+// A card a copy of flies or turns (card-motion-player) shows when that has landed.
 .placed.in-flight {
   visibility: hidden;
 }
@@ -137,6 +143,11 @@
   text-align: center;
   text-shadow: none !important;
   pointer-events: none;
+}
+
+// The number says what lies here: it waits until the last card on its way has landed.
+:host(:has(.in-flight)) .count {
+  opacity: 0;
 }
 
 .count {

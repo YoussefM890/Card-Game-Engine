@@ -31,6 +31,8 @@ import {applyGameToForm, parseGameJson} from "../../create-game/import-rules/gam
 import {filterDictBySize} from "../functions/global";
 import {GridItem} from "../../create-game/namespace/classes/grid-item";
 import {roomPictures} from "../../_reusable-components/card/card-visuals";
+import {receiveCardShows} from "../card-values/card-shows";
+import {CardShowView} from "../card-values/model";
 import {normalizePictures, toGamePictures} from "../../create-game/namespace/classes/card-pictures";
 
 /** A game to put in the room being created (library, My games), and what to do with it. */
@@ -253,6 +255,8 @@ export class SignalRService {
     // The loaded game's own card pictures: once per game and per join, never with a move
     this.hubConnection.on('ReceivePictures', (pictures: any) =>
       roomPictures.set(toGamePictures(normalizePictures(pictures))));
+    // v0.55: how the values on its cards look, the same way
+    this.hubConnection.on('ReceiveCardShows', (views: CardShowView[] | null) => receiveCardShows(views));
     this.hubConnection.on('ReceiveNoRoom', () => {
       // The server doesn't have us in a room. A page that still shows one (a reconnect after the server restarted
       // or after our seat was given up, or a reload of the table) goes home; the home page and invite links stay.
@@ -554,6 +558,8 @@ export class SignalRService {
         // The game's changes to Rank, Suit and Color (null = the standard ones).
         cardColumns: [null],
         pictures: [null],
+        // v0.55: the values drawn on the cards (null = none)
+        cardShows: [null],
         startingPosition: 0,
         grid: {},
         manualTriggers: this.fb.array([]),

@@ -1,0 +1,49 @@
+<app-dialog-header [title]="data.title" icon="grid_view"></app-dialog-header>
+<mat-dialog-content class="content">
+  <p class="muted">
+    @if (many) {
+      Pick up to {{ most }}: they are seen together. None: only the amount changes.
+    } @else if (data.part === 'look') {
+      Each one plays on your own card. Pick the closest: its place, size, colors and shape can be changed afterwards.
+    } @else {
+      How the amount gets from the old value to the new one, shown from 10 to 3. A change of one point has nothing in
+      between, so there they look alike.
+    }
+  </p>
+  @if (groups.length > 2) {
+    <nav aria-label="Groups" class="jumps">
+      @for (group of groups; track group.name) {
+        <button (click)="jump($index)" class="jump" type="button">{{ group.name }}</button>
+      }
+    </nav>
+  }
+  @for (group of groups; track group.name) {
+    <section class="group">
+      @if (group.name) {
+        <h3 class="group-title">{{ group.name }}</h3>
+      }
+      <div class="tiles">
+        @for (entry of group.tiles; track entry.tile.id; let i = $index) {
+          <button (click)="pick(entry.tile)" [attr.aria-pressed]="isPicked(entry.tile)" [attr.data-tile]="entry.tile.id"
+                  [class.picked]="isPicked(entry.tile)" [disabled]="isFull(entry.tile)" class="tile" type="button">
+            <span class="tile-card" data-values-over>
+              <app-card [card]="cardOf(entry, i)" [lively]="true" [shows]="entry.shows"></app-card>
+            </span>
+            <span class="tile-name">
+              {{ entry.tile.name }}
+              @if (isPicked(entry.tile)) {
+                <mat-icon>check_circle</mat-icon>
+              }
+            </span>
+            <span class="tile-text">{{ entry.tile.text }}</span>
+          </button>
+        }
+      </div>
+    </section>
+  }
+</mat-dialog-content>
+@if (many) {
+  <mat-dialog-actions align="end">
+    <button (click)="done()" color="primary" mat-raised-button type="button">Done</button>
+  </mat-dialog-actions>
+}

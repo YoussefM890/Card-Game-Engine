@@ -38,10 +38,31 @@ export interface CardMotion {
   cards?: Card[] | null;
   /** Move: the place (0 = top) each moved card had in the cell it left, in landing order, so a card back flies from its own place. */
   places?: number[] | null;
+  /** Move onto a spread-out cell: the place each card has there after the step, in landing order (-1: gone again). */
+  landsAt?: number[] | null;
+  /** Move: how many cards are drawn flying (a move between two piles flies as a small stack). */
+  flying?: number;
   /** Flip: the card's place in its cell (0 = the top card). */
   index?: number | null;
   /** Flip: whether this viewer sees the card's face afterwards. */
   faceUp?: boolean | null;
+}
+
+/** A cell's cards as this viewer sees them: the same three fields as on the board (GridItem). */
+export interface CellCards {
+  id: number;
+  topCard?: Card | null;
+  cards?: Card[] | null;
+  count?: number;
+}
+
+/** v0.55: the table after one step: the cells that changed for this viewer, complete. `sorted`: cards changed places among themselves. */
+export interface TableStepView {
+  step: number;
+  cells: CellCards[];
+  sorted: boolean;
+  /** How long the board gives the values changing on its cards before it goes on, in ms at normal speed (0: none change). */
+  values?: number;
 }
 
 export interface UserPlayerAssignment {
@@ -100,6 +121,7 @@ export class Game {
   appearance?: Appearance | null // The game's default look
   board?: BoardSettings | null // v0.39: how the table is sized (outer ring, fill the table); null = as before
   motions?: CardMotion[] // Moves and shuffles since the last update, to animate
+  steps?: TableStepView[] // v0.55: the table after each step since the last update, to play them on
   picking?: PickingView | null // v0.38: what this player can pick now (null: the game has no action with picks)
   options?: AskField[] // v0.41: the game's options (asked at the start) with their chosen values
   variants?: { id: string; name: string; description?: string | null }[] // v0.43: the ways to play (the game itself first, id ""); empty: none

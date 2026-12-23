@@ -1,8 +1,6 @@
 <div class="card-wrapper">
   <div #cardElm [class]="card().isFaceUp ? 'card' : ownBack ? 'card back own-back' : 'card back back-' + look.cardBack"
-       #tip="matTooltip" [matTooltip]="info" [matTooltipDisabled]="!info" [matTooltipShowDelay]="350" matTooltipClass="card-info-tip"
-       matTooltipTouchGestures="off" (pointerdown)="onPress($event)" (pointermove)="onPressMove($event)" (pointerup)="onRelease()"
-       (pointercancel)="onRelease()" (click)="swallowClick($event)" (contextmenu)="onContext($event)">
+       [attr.aria-description]="(card().isFaceUp && card().info) || null">
     @if (card().isFaceUp) {
       @let pic = picture;
       @switch (pic.kind) {
@@ -25,6 +23,9 @@
             </span>
           }
         }
+      }
+      @if (hasValues()) {
+        <svg #values aria-hidden="true"></svg>
       }
     } @else if (ownBack) {
       <img [src]="ownBack" [style]="ownStyle" alt="Face-down card" class="card-image own-picture" draggable="false"/>

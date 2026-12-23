@@ -280,6 +280,16 @@ public abstract class GameWalker
             }
         }
 
+        // v0.55: the values drawn on the cards
+        foreach (var (show, index) in Indexed(Game["cardShows"]))
+        {
+            var name = $"On the card: {(Text(show["name"]) is { Length: > 0 } shown ? shown : Text(show["value"]))}";
+            foreach (var key in new[] { "value", "normal", "full", "empty" })
+                Visit(show, $"/cardShows/{index}", key, name, Formula);
+            if (!string.Equals(Text(show["when"])?.Trim(), CardShows.CardShow.WhenNotNormal, StringComparison.OrdinalIgnoreCase))
+                Visit(show, $"/cardShows/{index}", "when", name, Formula);
+        }
+
         foreach (var (test, index) in Indexed(Game["tests"]))
         {
             var name = Text(test["name"]) is { Length: > 0 } testName ? $"Test \"{testName}\"" : $"Test {index + 1}";

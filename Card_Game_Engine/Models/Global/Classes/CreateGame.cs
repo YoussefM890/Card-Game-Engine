@@ -60,6 +60,9 @@ public class CreateGame
     /// <summary>The game's own card pictures (a deck card shows one with face "pic:id"). Never part of the rules.</summary>
     public Card_Game_Engine.Engine.Appearance.GamePictures? Pictures { get; set; }
 
+    /// <summary>v0.55: the values drawn on the cards (see Engine/CardShows). Never part of the rules.</summary>
+    public List<Card_Game_Engine.Engine.CardShows.CardShow>? CardShows { get; set; }
+
     /// <summary>Anyone may take back their last move or button press, with everything it set off.</summary>
     public bool AllowUndo { get; set; }
 

@@ -1,0 +1,128 @@
+using System.Text.RegularExpressions;
+using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.Global.Classes;
+
+namespace Card_Game_Engine.Engine.CardShows;
+
+/// <summary>
+/// v0.55: a value drawn on every card (<c>cardShows</c> in the game JSON): its health in a heart at the bottom right, its
+/// attack on a shield. What it shows, how it looks, where it sits and how a change is seen are separate settings; each one
+/// left out is what the look comes with. The server works out the numbers (<see cref="CardShowValues"/>); the look, the
+/// place and the change belong to the browser (ClientApp/src/app/shared/card-values); <see cref="CardShowNames"/> has their names.
+/// Looks only: rules never read any of it.
+/// </summary>
+public partial class CardShow
+{
+    /// <summary>More than this on one card can't be read on a phone.</summary>
+    public const int Most = 4;
+
+    public int Id { get; set; }
+
+    /// <summary>A formula about the card: "this.Health", "this.Attack + drummers(this)".</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(Card_Game_Engine.Utils.Global.FlexibleStringConverter))]
+    public string? Value { get; set; }
+
+    /// <summary>What players read for it. Empty: the card variable's own name.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>What it normally is (above it: raised, below: lowered). Empty: the value the card started with.</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(Card_Game_Engine.Utils.Global.FlexibleStringConverter))]
+    public string? Normal { get; set; }
+
+    /// <summary>What a full bar or heart stands for. Empty: the variable's Max, else Normal.</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(Card_Game_Engine.Utils.Global.FlexibleStringConverter))]
+    public string? Full { get; set; }
+
+    /// <summary>What an empty bar stands for (a temperature that starts at -10). Left out: the variable's Min, else 0.</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(Card_Game_Engine.Utils.Global.FlexibleStringConverter))]
+    public string? Empty { get; set; }
+
+    /// <summary>When it is drawn. Empty: always; <see cref="WhenNotNormal"/>; or a condition about the card.</summary>
+    public string? When { get; set; }
+
+    public const string WhenNotNormal = "not normal";
+
+    // ---- how it looks and changes: kept and passed on, read by the browser
+
+    public string? Look { get; set; }
+    public string? At { get; set; }
+    public double? X { get; set; }
+    public double? Y { get; set; }
+    public double? Size { get; set; }
+
+    /// <summary>The number's own size (left out: as big as the rest), and where it sits: "on" the shape, in its "corner", "beside" it.</summary>
+    public double? NumberSize { get; set; }
+    public string? NumberAt { get; set; }
+
+    public double? Strength { get; set; }
+    public List<string>? Colors { get; set; }
+    public string? ColorMode { get; set; }
+    public string? Shape { get; set; }
+    public string? Icon { get; set; }
+
+    /// <summary>What the look "word" says: above full, full, half, low and empty.</summary>
+    public List<string>? Words { get; set; }
+
+    public bool? Number { get; set; }
+    public bool? Mark { get; set; }
+    public bool? Blink { get; set; }
+
+    /// <summary>"good" (default), "bad" (a cost: more is worse) or "neither": the colors of a change.</summary>
+    public string? Higher { get; set; }
+
+    public string? Travel { get; set; }
+    public List<string>? Down { get; set; }
+    public List<string>? Up { get; set; }
+
+    /// <summary>How long a change takes to be seen, in milliseconds. The rules' next step waits for it on the board.</summary>
+    public int? Duration { get; set; }
+
+    public double? Force { get; set; }
+
+    /// <summary>A change is seen in this time unless the value says otherwise (the browser's default is the same).</summary>
+    public const int UsualDuration = 700;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int DurationMs => Math.Clamp(Duration ?? UsualDuration, 0, 3000);
+
+    [GeneratedRegex(@"^\s*this\s*\.\s*(?:""([^""]+)""|([^\s.()+\-*/<>=,""]+))\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex OnlyAVariable();
+
+    /// <summary>The card variable this shows as it is ("this.Health"), or null for a formula that works something out.</summary>
+    public VariableDefinition? Variable(IEnumerable<VariableDefinition> cardVariables)
+    {
+        var match = OnlyAVariable().Match(Value ?? "");
+        if (!match.Success) return null;
+        var name = (match.Groups[1].Success ? match.Groups[1] : match.Groups[2]).Value.Trim();
+        return cardVariables.FirstOrDefault(v => string.Equals(v.Name.Trim(), name, StringComparison.OrdinalIgnoreCase));
+    }
+}
+
+/// <summary>A value of the game's cards as the room reads it: the setting with what it stands for looked up once.</summary>
+/// <param name="Variable">The card variable it shows as it is, or null for a formula.</param>
+public sealed record RoomCardShow(CardShow Show, VariableDefinition? Variable)
+{
+    /// <summary>What players read for it.</summary>
+    public string Name => !string.IsNullOrWhiteSpace(Show.Name) ? Show.Name.Trim() : Variable?.Shown ?? $"Value {Show.Id}";
+
+    /// <summary>
+    /// The values a room's cards show. One that is a card variable players may not see is left out (the checker says so):
+    /// the variable's own "Players can see it" decides, wherever it would be read.
+    /// </summary>
+    public static List<RoomCardShow> Of(List<CardShow>? shows, CardColumns columns, List<VariableDefinition> variables)
+    {
+        var cardVariables = variables.Where(v => v.Scope == VariableScopeEnum.Card).Concat(columns.All).ToList();
+        return (shows ?? new()).Where(s => s != null && !string.IsNullOrWhiteSpace(s.Value)).Take(CardShow.Most)
+            .Select(s => new RoomCardShow(s, s.Variable(cardVariables)))
+            .Where(s => s.Variable == null || PlayersSee(s.Variable, columns)).ToList();
+    }
+
+    public static bool PlayersSee(VariableDefinition variable, CardColumns columns) => CardBuiltIns.IsBuiltIn(variable)
+        ? variable.Id == CardBuiltIns.NameId || columns.ShownToPlayers(variable)
+        : variable.Visibility.Audiences.Contains(AudienceEnum.All);
+}
+
+/// <summary>
+/// A value as the browser is told about it, once per loaded game: the setting, and the name players read.
+/// </summary>
+public sealed record CardShowView(CardShow Show, string Name);

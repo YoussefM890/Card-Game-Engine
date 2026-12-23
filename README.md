@@ -77,14 +77,22 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 ![Builder: How to play](screenshots/v0.54/how-to-play-page.png)
 ## Builder: Player actions (from v0.38)
 ![Builder: Player actions](screenshots/v0.38/builder-player-actions.png)
-## Builder: Deck (from v0.36)
-![Builder: Deck](screenshots/v0.36/builder-deck.png)
+## Play table: values on the cards change as each step plays (from v0.55)
+![Play table: values on the cards](screenshots/v0.55/values-change.png)
+## Play table: a card held or pointed at, shown big with its values (from v0.55)
+![Play table: a card shown big](screenshots/v0.55/card-zoom.png)
+## Builder: Deck, in four parts: Cards, Values, On the card, Pictures (from v0.55)
+![Builder: Deck](screenshots/v0.55/deck-cards.png)
+## Builder: Deck, On the card: what a value shows, its look, its place and how a change is seen (from v0.55)
+![Builder: On the card](screenshots/v0.55/deck-on-the-card.png)
+## Builder: Deck, the library of looks, each playing on your own card (from v0.55)
+![Builder: the library of looks](screenshots/v0.55/deck-look-library.png)
 ## Builder: Decks (from v0.37)
 ![Builder: Decks](screenshots/v0.37/builder-decks.png)
 ## Builder: Look & feel (from v0.29)
 ![Builder: Look & feel](screenshots/v0.29/look-and-feel.png)
-## Builder: Import / export (from v0.54)
-![Builder: Import / export](screenshots/v0.54/import-sample.png)
+## Builder: Import / export (from v0.55)
+![Builder: Import / export](screenshots/v0.55/import-sample.png)
 ## Ask AI: it asks only what your rules leave open; click an answer or type your own (from v0.54)
 ![Ask AI: questions](screenshots/v0.54/ask-ai-questions.png)
 ## Ask AI: the board comes first; build with it, have it changed or edit it yourself (from v0.54)
@@ -323,6 +331,7 @@ A cell can be bigger than one square, show all of its cards, and let players tak
     - **Cascade**: a column stepping down (solitaire)
 - **Players may take**: `The top card` (the default) or `Any card`. With any card, a player picks the card they want from the cell; move permissions still decide which ones are allowed, and the others are dimmed.
 - **Players may reorder** (spread-out layouts): players drag a card of the cell to another place in it to put their cards in their own order (a hand). The new order is kept by the game and everyone sees it; no rule runs and it is not a move.
+- **Outline when empty**: whether the empty cell shows its outline and name on the table. `Automatic` (the default) shows them where players take, put or pick cards themselves; a cell only the rules use (a discard pile they fill, a deck they deal from) stays blank until a card lands. Pick `Always` for an empty place players should know about (where the cards they pass will lie), `Never` to keep a cell blank.
 
 A typical hand: merge a row of squares, give it `Fan` and `Any card`, and paint it visible to its player only. The other players see the backs of the cards, so they know how many are left.
 
@@ -337,7 +346,7 @@ The box `While playing` on the `Board` page decides how big the cards are. A gam
 
 #### The Deck Page
 
-Everything about the game's cards is on the `Deck` page, and it is kept as you edit (there is no Apply).
+Everything about the game's cards is on the `Deck` page, and it is kept as you edit (there is no Apply). It has four parts: `Cards`, `Values`, `On the card` and `Pictures`.
 
 **Decks**
 
@@ -374,10 +383,24 @@ Every card has a value for each card variable. Rules read them as `this.Rank`, `
 - **Rank, Suit and Color** come with every game. Rename them (`Rank` → `Number`, `Suit` → `Colour`), change their choices (add `Skip` or `Crimson`, rename, reorder, remove), or switch one off. Each Rank choice counts as a number in formulas and when sorting: make the Ace count 14 by changing its number. Removing a choice removes the cards that have it (you are asked first). The ↺ button ("Back to the standard Rank") undoes your changes.
 - **Color** is Red for Hearts and Diamonds, Black for Clubs and Spades. `Change how it's worked out` turns that into a value and exceptions you can edit.
 - **Your own card variables**: `Add a card variable` for anything else a card has, e.g. Blackjack points or Hearts penalties. It is a Number, a Yes / No or a Choice. Its value is a value or a formula about the card (`min(this.Rank, 10)`); add **Exceptions** to give some cards another value ("Cards where this.Rank = Ace get 14"), the first one that matches wins. A card variable can use other card variables (`this.Points * 2`), as long as they don't use each other in a loop. **Rules can change a card's value** during play (Set Variable and Add To Variable on the cards you name, e.g. "when a unit is deployed, it gets +1 Power"): the new value goes with the card wherever it moves. A card variable's formula fills in every card's value once, when the game starts, so nobody types them by hand; it is not worked out again, so a value worked out from another one (`this.Power * 2`) keeps its start value when a rule changes Power (change both, or write `this.Power * 2` where you read it). **Reset Card Variables** gives cards their own values back (a new round that deals the same cards again); a new game always starts with them.
-- **Card values** (the table at the bottom) lists every card with each card variable's value. Type in a box to give that one card its own value: it is pinned (📌) and the formula no longer changes it, so even two copies of the same card can differ. Clear the box, or click the pin, to let the formula decide again.
-- **Players can see it**: when ticked, players read the value by pointing at a face-up card. In a game that changed Rank, Suit or Color, those show too.
+- **Table of every card** (in `Values`) lists every card with each card variable's value. Type in a box to give that one card its own value: it is pinned (📌) and the formula no longer changes it, so even two copies of the same card can differ. Clear the box, or click the pin, to let the formula decide again.
+- **Players can see it**: when ticked, players read the value on the big card (see Looking at a Card Closely). `Show it on the card` draws it on the card itself. In a game that changed Rank, Suit or Color, those show too.
 
-Card values never change during the game. The sample game **Chkobba** (Import page, v0.37) uses the ready-made 40 cards and gives Rank its own numbers on the Deck page (Queen counts 8, Jack 9, King 10), so its formulas read `this.Rank`; it is played with the Chkobba cards, pictures that come with the app. The sample game **Mau** (Import page, v0.36) is played with cards of its own: four colours, numbers, Skip, Turn Around, Draw Two and Wild cards, each with its own picture.
+The sample game **Chkobba** (Import page, v0.37) uses the ready-made 40 cards and gives Rank its own numbers on the Deck page (Queen counts 8, Jack 9, King 10), so its formulas read `this.Rank`; it is played with the Chkobba cards, pictures that come with the app. The sample game **Mau** (Import page, v0.36) is played with cards of its own: four colours, numbers, Skip, Turn Around, Draw Two and Wild cards, each with its own picture.
+
+#### On the Card: Show Values
+
+A card can show its own values: health in a heart that empties, attack on a sword, a counter that fills. When a rule changes one, everybody sees it happen at that moment. Only looks: rules never read them, and whoever can't see a card's face can't see its values.
+
+- **Add one**: `Deck` page, `On the card`, then click a card variable (or `A formula`). The **library** opens with every look playing on your own card; click one and it is finished: each look comes with a place, colors and a way to change that suit it. The first row has ready ones for health, attack, cost, points, counters and timers. A card holds 4 values at most.
+- **Looks**: 56 of them, in four groups: numbers and badges (badge, edge tab, flap clock), bars and gauges (health bar, ring, hourglass, thermometer), counted pieces (hearts in a row, coins, dice) and the card itself (cracks, frost, closing doors, a line around the card). A look that counts pieces says how far it counts; above it stays full and adds a "+".
+- **What it shows**: a card variable, or a formula about the card that may read the table too (`this.Attack + drummers(this)`): it is worked out again after every step. **Normal** is what it normally is (left blank: what the card started with), **Full at** and **Empty at** are the ends of a bar (left blank: the variable's Highest and Lowest, else Normal and 0). It can show always, only while it isn't normal, or on a condition.
+- **Look**: colors, shape or icon (47 drawings, with a search), your own words for the look `A word`, and how the number is written.
+- **Place**: drag it on the card, or pick a corner or a side. The icon and its number each have their own size, and the number sits on the icon, in its corner or beside it. In a hand only the left side of a card is free.
+- **When it changes**: how the amount gets there (it counts, runs point by point, leaves a pale trail) and up to three effects for going down and three for going up (a floating number, a shake, claws, confetti). **More is good, bad or neither** decides the color of a change: a cost that goes up is red.
+- **Try it**: the buttons under the card change the value so you see it happen, and the row below shows the card at every size and in a hand.
+- **On small cards** the first two values show; the others are seen on a big card (see Looking at a Card Closely).
+- A value of a variable players may not see stays off the cards: the page and the checks say so. A slow device plays fewer effects by itself; with `Reduce motion` on, the number simply changes.
 
 ### Move Permissions
 
@@ -1155,8 +1178,14 @@ Card moves are animated: cards slide from cell to cell one action at a time, shu
 
 - A card flies face up only to players who could see it at that moment; others see its back.
 - A card flying to a fan, row, scatter or other spread-out cell lands exactly on its own place and appears there only when it lands. The cards already there slide to make room instead of jumping. A card leaving a hand flies from where it was.
-- Scores, buttons and messages update when the cards have landed.
+- The table is right at every step: a value on a card or a message changes at the moment its step plays, not before the cards that cause it have landed. Scores and buttons update at the end of the move.
 - While cards are moving the board waits (banner: "Cards on the move…"), so clicks can't jump ahead. Bots also wait for the cards.
+
+### Looking at a Card Closely
+
+- **On a phone**: hold a finger on a card whose face you see: it opens big, with its values under it. Let go and it stays; a tap anywhere closes it, and a tap on a card closes it and counts for that card.
+- **With a mouse**: rest the pointer on a card that says more than its rank and suit (a picture with text, values of its own).
+- It never plays the card, and a drag in your hand still drags it.
 
 ### Moving Cards
 

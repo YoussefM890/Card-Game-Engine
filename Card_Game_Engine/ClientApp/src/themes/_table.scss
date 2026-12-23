@@ -89,12 +89,6 @@
   border: 0 !important;
 }
 
-// What pointing at a card lists (one "Name: value" per line).
-.card-info-tip .mdc-tooltip__surface {
-  white-space: pre-line;
-  text-align: left;
-}
-
 // ---- Card faces drawn in CSS (the classic face uses the card images) ----
 .drawn-face {
   position: absolute;
@@ -186,4 +180,58 @@
       color: #1d7a3e;
     }
   }
+}
+
+// v0.55: the values drawn on a card (shared/card-values), on the table, in the air and in the builder.
+.drawn-values {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+
+  text {
+    font-family: var(--font-body, 'Inter', 'Segoe UI', Roboto, sans-serif);
+    font-weight: 800;
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke-linejoin: round;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .low {
+    animation: card-value-low 0.9s ease-in-out infinite;
+  }
+
+  &.outside {
+    inset: auto;
+    overflow: visible;
+    z-index: 2;
+  }
+}
+
+@keyframes card-value-low {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.reduce-motion .drawn-values .low {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawn-values .low {
+    animation: none;
+  }
+}
+
+// What leaves a card (a floating number) is drawn over the whole table, above the flying cards.
+.drawn-values-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  pointer-events: none;
 }

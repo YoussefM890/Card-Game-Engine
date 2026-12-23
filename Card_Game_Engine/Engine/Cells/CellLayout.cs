@@ -42,6 +42,15 @@ public enum CellTakeEnum
     Any = 1,
 }
 
+/// <summary>v0.55: whether a cell draws its outline and name while it holds no card. Looks only.</summary>
+public enum CellOutlineEnum
+{
+    /// <summary>On the cells players use themselves (<see cref="PlayerCells"/>), the default.</summary>
+    Auto = 0,
+    Always = 1,
+    Never = 2,
+}
+
 public static class CellLayouts
 {
     /// <summary>How many of a cell's cards players receive for a layout (from the top).</summary>
@@ -72,6 +81,14 @@ public static class CellLayouts
         take = CellTakeEnum.Top;
         if (string.IsNullOrWhiteSpace(text)) return true;
         return Enum.TryParse(text.Trim(), true, out take) && Enum.IsDefined(take);
+    }
+
+    /// <summary>An outline setting from its JSON name (any case); null or empty is the default, Auto.</summary>
+    public static bool TryParseOutline(string? text, out CellOutlineEnum outline)
+    {
+        outline = CellOutlineEnum.Auto;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        return Enum.TryParse(text.Trim(), true, out outline) && Enum.IsDefined(outline);
     }
 
     public static string Name(CellLayoutEnum layout) => layout.ToString().ToLowerInvariant();

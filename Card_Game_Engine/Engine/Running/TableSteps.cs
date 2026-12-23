@@ -1,0 +1,138 @@
+using Card_Game_Engine.Engine.Cells;
+using Card_Game_Engine.Models.Global.Classes;
+
+namespace Card_Game_Engine.Engine.Running;
+
+/// <summary>
+/// v0.55: what the table looked like after every step since the last broadcast, so the board can play an update on a
+/// table that is true at each step instead of on its end. After each action the cells that differ are copied, whatever
+/// changed them: an action never has to say what it touched, so a new kind of action is shown right by itself.
+/// Display only: rules never read it. Nothing is kept while nobody watches (Simulate, tests), because their speed
+/// counts.
+/// </summary>
+public sealed class TableSteps
+{
+    /// <summary>
+    /// More steps than this in one update is no longer something to watch (rules that ran away): the board jumps to
+    /// the end instead of being sent all of it.
+    /// </summary>
+    public const int Most = 300;
+
+    private readonly Room _room;
+
+    /// <summary>Every cell as the people in the room have it (copies), or null: not known, start from the table now.</summary>
+    private List<GridItem>? _shown;
+
+    private readonly List<TableStep> _pending = new();
+
+    public TableSteps(Room room) => _room = room;
+
+    /// <summary>The steps since the last broadcast, in order: only those that changed a cell.</summary>
+    public IReadOnlyList<TableStep> Pending => _pending;
+
+    /// <summary>There were too many steps to watch (see <see cref="Most"/>).</summary>
+    public bool TooMany { get; private set; }
+
+    private bool Watched => _room.Observer == null && _room.Users.Count > 0;
+
+    /// <summary>An action is about to run: with nothing pending, what people see is the table as it is now.</summary>
+    public void Before()
+    {
+        if (!Watched) Forget();
+        else if (_pending.Count == 0 && !TooMany) Compare();
+    }
+
+    /// <summary>An action has run: keeps every cell it changed, as this step left it.</summary>
+    public void After(int step)
+    {
+        if (!Watched || TooMany) return;
+        var changes = Compare();
+        if (changes.Count == 0) return;
+        if (_pending.Count == Most)
+        {
+            _pending.Clear();
+            TooMany = true;
+            return;
+        }
+
+        _pending.Add(new TableStep(step, changes));
+    }
+
+    /// <summary>The steps were sent: the next one starts from here.</summary>
+    public void Sent()
+    {
+        _pending.Clear();
+        TooMany = false;
+    }
+
+    /// <summary>The table was replaced (another game, an undo): nothing of it is a step.</summary>
+    public void Forget()
+    {
+        _pending.Clear();
+        TooMany = false;
+        _shown = null;
+    }
+
+    /// <summary>
+    /// Replaces the table as one step (the cards collected for a new game): what people saw before it stays what the
+    /// step starts from, though <paramref name="replace"/> forgets it.
+    /// </summary>
+    public void Across(System.Action replace, Func<int> step)
+    {
+        Before();
+        var shown = _shown;
+        replace();
+        if (!Watched) return;
+        _shown = shown;
+        After(step());
+    }
+
+    /// <summary>Brings <see cref="_shown"/> up to the table as it is and says which cells had changed.</summary>
+    private List<CellChange> Compare()
+    {
+        var changes = new List<CellChange>();
+        var grid = _room.Grid;
+        _room.CardShows?.Refresh();
+        if (_shown == null || _shown.Count != grid.Count)
+        {
+            _shown = grid.Select(cell => cell.DeepCopy()).ToList();
+            return changes;
+        }
+
+        for (var i = 0; i < grid.Count; i++)
+        {
+            if (Same(_shown[i], grid[i])) continue;
+            var now = grid[i].DeepCopy();
+            changes.Add(new CellChange(_shown[i], now));
+            _shown[i] = now;
+        }
+
+        return changes;
+    }
+
+    /// <summary>The same cards in the same order, seen by the same people and telling the same values.</summary>
+    private static bool Same(GridItem a, GridItem b)
+    {
+        if (a.Cards.Count != b.Cards.Count) return false;
+        for (var i = 0; i < a.Cards.Count; i++)
+        {
+            Card x = a.Cards[i], y = b.Cards[i];
+            if (x.Id != y.Id || x.Visibility != y.Visibility || x.FaceValue != y.FaceValue || x.Suit != y.Suit ||
+                x.Face != y.Face || x.Name != y.Name || x.Info != y.Info || !SameShows(x.Shows, y.Shows) ||
+                !x.VisibleTo.SequenceEqual(y.VisibleTo) || !x.VisibleToTeams.SequenceEqual(y.VisibleToTeams))
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>The same values drawn on a card.</summary>
+    public static bool SameShows(List<CardShows.ShownValue>? a, List<CardShows.ShownValue>? b) =>
+        ReferenceEquals(a, b) || (a ?? new()).SequenceEqual(b ?? new());
+}
+
+/// <summary>One step (one action a rule or a player ran) and the cells it changed.</summary>
+public sealed record TableStep(int Step, List<CellChange> Cells);
+
+/// <summary>A cell before and after a step (copies, never the live cell).</summary>
+public sealed record CellChange(GridItem Before, GridItem After);

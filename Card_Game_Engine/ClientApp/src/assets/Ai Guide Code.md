@@ -1,4 +1,4 @@
-# CGE game guide for AI, code form (v0.54)
+# CGE game guide for AI, code form (v0.55)
 
 You write card games for the Card Game Engine (CGE) as **Python-looking code**. The engine never runs it: it reads
 it with its own reader and turns it into the game the builder shows. Write ordinary Python spelling; what each line
@@ -162,7 +162,10 @@ reorder a hand. `bots_press=last_resort` (2.8) makes them use a button only when
 22. **Players can see every number that decides something.** When a rule counts with another number than the one a
     card, a player or the table shows (a bonus from a neighbour, a doubled trick, a penalty), show the real one where
     it counts: in that moment's message with where it comes from (`f"{game.Hit} damage: {game.Base} + {game.Bonus}
-    from the neighbour"`), or on the card itself while it lasts (`set_variable(card.Power, ...)`, given back when it ends).
+    from the neighbour"`), or on the card itself, always right, with the same formula the rule uses
+    (`on_card(this.Power + bonus(this), name="Power", normal=this.Power)`, 2.14).
+23. **What rules change on a card is seen on the card**: a card variable rules set (health, a counter, frozen) or
+    compare (attack, cost) and players must know gets an `on_card(...)` line (2.14). Never for the rank and suit.
 
 ---
 
@@ -178,6 +181,7 @@ board(rows=7, columns=7)                       the board, then one line per cell
 deck = standard_52(starts_at=Stock)            the cards
 hand_moves = [Move(...), ...]                  who may move cards by hand
 game.Phase = Choice(...)                       variables, each on its owner
+on_card(this.Health, look=liquid)              values drawn on the cards (optional)
 Seats = Table(...)                             tables
 def points(cards: "list of card"): ...         the game's own functions
 Bid = PlayerAction(...)                        buttons and player actions
@@ -207,6 +211,8 @@ square.
   a layout that shows the cards.
 - `reorder=True`: the players who see the cell may drag its cards into their own order (a rummy hand). No rule
   sees the order.
+- `outline="always"` / `"never"`, looks only: an empty cell shows its outline and name by itself where players take, put
+  or pick cards; `"always"` shows them on a cell only rules use too (a pass or battle place).
 - Board settings (optional): `board(rows=7, columns=7, fill=False)` gives card-shaped squares instead of using the
   whole table; `bigger_cards="mine"` (default), `"group"` or `"none"`; `best_held="upright"` or `"side"` shows
   phone players a "turn your phone" hint.
@@ -558,6 +564,39 @@ Lines at the end that the app's bot games test after every move: `always("Every 
 cards(Stock, tables.Seats.Hand) == 52)`, `never("...", formula)`, `sometimes("...", formula)`,
 `at_end("Someone wins", game.Phase == "Over")`; `each=Seats` checks every row.
 
+## 2.14 Values on the cards (when cards have health, attack, a cost, a counter...)
+
+`on_card(...)`, one line per value, draws a card variable on every card, wherever its face is seen. A change is seen
+as it happens: the heart empties, "-2" floats off. Looks only: rules never read it.
+
+```python
+card.Health = Number(3, max=5)
+card.Attack = Number(2)
+card.Cost = Number(1)
+card.Asleep = YesNo(No)
+
+on_card(this.Health, look=liquid, shape=heart)
+on_card(this.Attack + drummers(this), name="Attack", normal=this.Attack, look=badge, shape=sword, at=bottom_left, colors="#ffd166")
+on_card(this.Cost, look=badge, shape=gem, at=top_left, higher=bad)
+on_card(this.Asleep, look=badge, shape=circle, icon=moon, at=top_right)
+```
+
+- **The value** is a card variable or a formula about the card (`this`); everyone reads the same, so no `me`. When a
+  rule counts with a worked-out number, show that same formula with a `name=`: card and rule can't disagree.
+- Its variables are `seen_by=everyone` (the default), else nothing is shown. A Yes/No shows its icon while it is Yes, a
+  Choice its word (`look=tab`, `flag`, `pill` or `badge`).
+- `normal=`: what it normally is (left out: what the card started with); above it the number turns green, below it red.
+  `higher=bad` for a cost, where more is worse. `full=`: what a full bar stands for (left out: the variable's
+  `max=`, else normal); `empty=` when a bar doesn't start at 0.
+- `when=not_normal` or a condition (`when=this.Shield > 0`) shows it only then.
+- **At most four, each at its own place** (`at=`), the most important first: a small card shows only the first two. In a
+  fanned hand only the left side of a card is free, so what decides which card to play goes left.
+- **A look for each kind**: health `liquid` with `shape=heart`, `bar` or `icons`; attack `badge` with `shape=sword`; cost
+  `badge` with `shape=gem`; points `badge` with `shape=star`; a counter `ring`; turns left `hourglass`; a word `tab`;
+  drama on the whole card `cracks`, `burnt`, `frozen` (nothing at full, all of it at empty).
+- A look comes with a place, colors and effects that suit it: leave out the rest unless the user asks for it. All
+  names are in the reference, "Values on the cards".
+
 ---
 
 # Part 3. Recipes
@@ -887,7 +926,7 @@ and everything that names a cell follows) or with the whole file again.
 write stays exactly as it is.
 - A `def` or a top-level name the game has (`Seats = ...`, `Draw = PlayerAction(...)`, `game.Phase = ...`,
   `hand_moves = ...`, a cell) **replaces that thing whole**: send the whole rule, button or table again, changed.
-  A check with the same text replaces that check.
+  A check with the same text replaces that check, and an `on_card(...)` line of the same variable or `name=` that value.
 - A new name adds one. A new rule goes at the end, or where `@after(rule)` / `@before(rule)` says, above its `@when`:
 
 ```python
@@ -906,7 +945,7 @@ def too_long():
 ```
 
 - `remove(Name, ...)` takes things out (players, sides, cells, variables as `game.X`, tables, functions, buttons,
-  rules): `remove(Hearts, Diamonds, call_hearts, call_diamonds)`. Whatever still names a removed thing must be
+  rules, a check or a value on the cards by its text, `remove("Health")`): `remove(Hearts, Diamonds, call_hearts, call_diamonds)`. Whatever still names a removed thing must be
   sent again, changed, or removed too: the reader lists each place.
 - `rename(old, new)` renames a variable, choice, player, side, table, function, button, cell or rule **everywhere**
   (every formula follows, and the game's other ways to play). Never rewrite the places yourself:

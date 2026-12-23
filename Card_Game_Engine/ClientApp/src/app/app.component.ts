@@ -11,13 +11,14 @@ import {FormBuilder, FormGroup, ReactiveFormsModule} from "@angular/forms";
 
 
 
+import {CardZoomComponent} from "./shared/components/card-zoom/card-zoom.component";
 import {SignalRService} from "./shared/services/signalr.service";
 import {ThemeService} from "./shared/services/theme.service";
 import {InstallService} from "./shared/services/install.service";
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ReactiveFormsModule],
+  imports: [RouterOutlet, ReactiveFormsModule, CardZoomComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })

@@ -8,10 +8,10 @@ Player_2 = Player("Top player", sits=top, team=None)
 # ---- Board: one line per cell (row and column count from 1)
 board(rows=3, columns=5)
 P2_Deck = Cell(row=1, column=1, label="P2 Deck", sees=nobody)
-P2_Battle = Cell(row=1, column=2, wide=3, label="P2 Battle", sees=everyone, layout="row")
+P2_Battle = Cell(row=1, column=2, wide=3, label="P2 Battle", sees=everyone, layout="row", outline="always")
 P2_Won_cards = Cell(row=1, column=5, label="P2 Won cards", sees=nobody)
 P1_Won_cards = Cell(row=3, column=1, label="P1 Won cards", sees=nobody)
-P1_Battle = Cell(row=3, column=2, wide=3, label="P1 Battle", sees=everyone, layout="row")
+P1_Battle = Cell(row=3, column=2, wide=3, label="P1 Battle", sees=everyone, layout="row", outline="always")
 P1_Deck = Cell(row=3, column=5, label="P1 Deck", sees=nobody)
 
 # ---- Deck

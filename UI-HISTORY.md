@@ -5,6 +5,27 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.55</b>: Values on the Cards and a Table That Is Right at Every Step</summary>
+
+
+## Play table: hits, healing and bonuses seen on the cards, each at its own step
+![Play table: values change](screenshots/v0.55/values-change.png)
+## Play table: health, attack, cost and a moon for a unit that still sleeps
+![Play table: values on the cards](screenshots/v0.55/play-values.png)
+## Play table: hold a finger on a card, or rest the mouse on it, to read it big
+![Play table: a card shown big](screenshots/v0.55/card-zoom.png)
+## Builder: Deck in four parts; every card shows its values
+![Builder: Deck](screenshots/v0.55/deck-cards.png)
+## Builder: Deck, On the card: the card beside the settings of each value, with buttons to try a change
+![Builder: On the card](screenshots/v0.55/deck-on-the-card.png)
+## Builder: Deck, the library: 56 looks playing on the maker's own card
+![Builder: the library of looks](screenshots/v0.55/deck-look-library.png)
+## Builder: Import (this version's sample: Frontline)
+![Builder: Import](screenshots/v0.55/import-sample.png)
+
+</details>
+
+<details>
 <summary><b>v0.54</b>: The AI Writes Code, a Board First and How to Play</summary>
 
 

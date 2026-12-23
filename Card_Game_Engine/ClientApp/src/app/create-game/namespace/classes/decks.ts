@@ -5,6 +5,8 @@ import {
   cardNameOf, columnsToSettings, normalizeCardColumns, resolveColumns,
 } from "./card-columns";
 import {GamePictureSettings, PICTURE_LIMITS, normalizePictures, picturesSize} from "./card-pictures";
+import {CardShow} from "../../../shared/card-values/model";
+import {normalizeCardShows} from "../../../shared/card-values/settings";
 import {AudienceEnum, VariableDefinition, VariableScopeEnum, VariableTypeEnum} from "./variable";
 
 /*
@@ -18,6 +20,8 @@ export interface GameCards {
   cardColumns: CardColumnSettings | null;
   variables: VariableDefinition[];
   pictures: GamePictureSettings | null;
+  /** v0.55: the values drawn on the cards. */
+  cardShows: CardShow[] | null;
 }
 
 /** A deck as it is kept in a file, in My decks and in the app's ready-made list. */
@@ -31,6 +35,8 @@ export interface Deck {
   variables: VariableDefinition[];
   startingDeck: Card[];
   pictures: GamePictureSettings | null;
+  /** v0.55: the values drawn on its cards (decks saved before have none). */
+  cardShows?: CardShow[] | null;
 }
 
 /** What using a deck made of the game's cards, and what the creator should know about it. */
@@ -64,6 +70,7 @@ export function deckOf(game: GameCards, name: string, description?: string): Dec
     variables: copy((game.variables ?? []).filter(isCardVariable)),
     startingDeck: cards,
     pictures: usedPictures(cards, game.pictures),
+    ...(game.cardShows?.length ? {cardShows: copy(game.cardShows)} : {}),
   };
 }
 
@@ -86,6 +93,9 @@ export function normalizeDeck(value: any, fallbackName = 'Deck'): Deck {
       initialValue: v.initialValue == null ? '' : String(v.initialValue),
       options: (Array.isArray(v.options) ? v.options : []).filter((o: any) => Number.isInteger(o?.id))
         .map((o: any) => ({id: o.id, name: String(o.name ?? '')})),
+      ...(typeof v.shownAs === 'string' && v.shownAs.trim() ? {shownAs: v.shownAs.trim()} : {}),
+      ...(typeof v.min === 'number' ? {min: v.min} : {}),
+      ...(typeof v.max === 'number' ? {max: v.max} : {}),
       visibility: {
         audiences: Array.isArray(v.visibility?.audiences) && v.visibility.audiences.length === 0 ? [] : [AudienceEnum.All],
         playerIds: [], teamIds: [],
@@ -112,6 +122,7 @@ export function normalizeDeck(value: any, fallbackName = 'Deck'): Deck {
     if (picturesSize(pictures.items) > PICTURE_LIMITS.total || Object.keys(pictures.items).length > PICTURE_LIMITS.count)
       throw new Error(`has too many pictures (a game may have ${PICTURE_LIMITS.count}, ${PICTURE_LIMITS.total / 1_000_000} MB together)`);
   }
+  const shows = normalizeCardShows(value.cardShows);
   const description = value.cgeDeck && typeof value.description === 'string' ? value.description.trim() : '';
   return {
     cgeDeck: 1,
@@ -121,6 +132,7 @@ export function normalizeDeck(value: any, fallbackName = 'Deck'): Deck {
     variables,
     startingDeck: cards,
     pictures,
+    ...(shows ? {cardShows: shows} : {}),
   };
 }
 
@@ -184,6 +196,7 @@ export function replaceDeck(game: GameCards, deck: Deck): DeckChange {
       cardColumns: copy(deck.cardColumns),
       variables: [...copy(others), ...placed.variables],
       pictures: deck.pictures ? {...deck.pictures, items: {...deck.pictures.items}} : null,
+      cardShows: copy(deck.cardShows),
     },
     notes,
   };
@@ -199,6 +212,14 @@ function withGameNames(text: string | null | undefined, theirs: ResolvedColumns,
     out = out.replace(new RegExp(`(?<=\\.)${name}(?![\\p{L}\\p{N}_])`, 'giu'), () => mine[key].name);
   }
   return out;
+}
+
+/** A deck's values on the cards, with the game's names for Rank, Suit and Color. */
+function withShowNames(shows: CardShow[] | null | undefined, theirs: ResolvedColumns, mine: ResolvedColumns): CardShow[] | null {
+  return shows?.length ? copy(shows).map(show => {
+    for (const key of ['value', 'normal', 'full', 'empty', 'when'] as const) if (show[key]) show[key] = withGameNames(show[key], theirs, mine);
+    return show;
+  }) : null;
 }
 
 /**
@@ -309,6 +330,8 @@ export function addDeck(game: GameCards, deck: Deck): DeckChange {
       cardColumns: columnsToSettings(mine),
       variables: [...copy(others), ...placed.variables],
       pictures,
+      // How the values look is the game's choice; a game that shows none takes the deck's
+      cardShows: game.cardShows?.length ? copy(game.cardShows) : withShowNames(deck.cardShows, theirs, mine),
     },
     notes,
   };

@@ -168,7 +168,9 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
 23. **Players can see every number that decides something.** When a rule counts with another number than the one a
     card, a player or the table shows (a bonus from a neighbour, a doubled trick, a penalty), show the real one where
     it counts: in that moment's message with where it comes from ("{game.Hit} damage: {game.Base} + {game.Bonus} from
-    the neighbour"), or on the card itself while it lasts (Set Variable on its card variable, given back when it ends).
+    the neighbour"), or on the card itself with the same formula the rule uses (`cardShows`, 2.12).
+24. **What rules change on a card is seen on the card**: a card variable rules set (health, a counter, frozen) or
+    compare (attack, cost) and players must know gets an entry in `cardShows` (2.12). Never for the rank and suit.
 
 ---
 
@@ -225,6 +227,8 @@ A grid key may name several cells that share the entry: a range `"8-12"`, a list
 - `"reorder": true` (optional): the players who see the cell's cards may drag them into their own order (a hand in
   a rummy). Everyone sees the new order; no rule sees it. Only with a layout that shows the cards. A drag to
   reorder is not a click: it never starts a click action on that card nor asks "which?".
+- `"outline"`: `"always"` or `"never"` (optional), looks only: an empty cell shows its outline and name by itself where
+  players take, put or pick cards; `"always"` shows them on a cell only rules use too (a pass or battle place).
 
 The game's `"board"` (optional, leave it out for the usual table): the board uses the whole table (Fill the table
 is on by default; `{"fill": false}` gives card-shaped squares of one size instead), with one card size on the table and each player's own hand bigger (`"biggerCards"`: `"mine"` default,
@@ -729,6 +733,37 @@ function and ask it by name. `"functions"` is a list beside `variables` and `tab
   function may call itself, with `if` to stop). It does not read `me`, `this` or `here`: pass them in.
   `with` gives a name to a part worked out first, read by the names below it and the formula.
 - A function changes nothing; one name each, one word (letters, digits and `_`).
+
+## 2.12 Values on the cards (when cards have health, attack, a cost, a counter...)
+
+`"cardShows"`, a list beside `variables`, draws card variables on every card, wherever its face is seen. A change is
+seen as it happens: the heart empties, "-2" floats off. Looks only: rules never read it.
+
+```json
+"cardShows": [
+  {"id": 1, "value": "this.Health", "look": "liquid", "shape": "heart"},
+  {"id": 2, "value": "this.Attack + drummers(this)", "name": "Attack", "normal": "this.Attack", "look": "badge", "shape": "sword",
+   "at": "bottom left", "colors": ["#ffd166", "#ffd166", "#ffd166"]},
+  {"id": 3, "value": "this.Cost", "look": "badge", "shape": "gem", "at": "top left", "higher": "bad"},
+  {"id": 4, "value": "this.Asleep", "look": "badge", "shape": "circle", "icon": "moon", "at": "top right"}
+]
+```
+
+- **value**: a card variable or a formula about the card (`this`); everyone reads the same, so no `me`. When a rule
+  counts with a worked-out number, show that same formula with a `name`: card and rule can't disagree.
+- Its variables must be visible to everyone (`"visibility": {"audiences": [0]}`). A Yes/No shows its icon while it is
+  Yes, a Choice its word (look `tab`, `flag`, `pill` or `badge`).
+- `normal`: what it normally is (left out: what the card started with); above it the number turns green, below it red.
+  `"higher": "bad"` for a cost, where more is worse. `full`: what a full bar stands for (left out: the variable's
+  `max`, else normal); `empty` when a bar doesn't start at 0.
+- `"when": "not normal"` or a condition (`"this.Shield > 0"`) shows it only then.
+- **At most four, each at its own place** (`at`: top left, top, top right, left, center, right, bottom left, bottom, bottom
+  right), the most important first: a small card shows only the first two. In a fanned hand only the left side is free.
+- **Looks**: health `liquid` with shape `heart`, `bar` or `icons`; attack `badge` with shape `sword`; cost `badge` with
+  shape `gem`; points `badge` with shape `star`; a counter `ring`; turns left `hourglass`; a word `tab`; the whole card
+  `cracks`, `burnt`, `frozen` (nothing at full, all of it at empty). A look comes with a place, colors and effects that
+  suit it: leave out the rest. `down` and `up` (at most three each) are its effects: `float`, `shake`, `hit`, `slash`,
+  `glow`, `shine`, `bandage`. The user picks others in the builder.
 
 ---
 

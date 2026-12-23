@@ -1386,6 +1386,7 @@ public static partial class GameChecker
         }
 
         CheckCardColumns(c, checks);
+        CheckCardShows(c, checks);
 
         foreach (var variable in all.Where(v => v.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell &&
                                                 v.Scope != VariableScopeEnum.Game))
@@ -1794,7 +1795,7 @@ public static partial class GameChecker
                 $"Rules use cells {string.Join(", ", used.Select(s => $"{s} (covered by merged cell {coveredBy[s]})"))}: " +
                 "a merged cell is one cell with the first corner's number; use that number."));
         foreach (var (id, cell) in c.Game.Grid.Where(kv => coveredBy.ContainsKey(kv.Key)))
-            if (!string.IsNullOrWhiteSpace(cell.Label) || cell.Layout != null || cell.Take != null)
+            if (!string.IsNullOrWhiteSpace(cell.Label) || cell.Layout != null || cell.Take != null || cell.Outline != null)
                 checks.Add(new(CheckSeverityEnum.Tip,
                     $"Cell {id} is covered by merged cell {coveredBy[id]}, so its own settings do nothing."));
 
@@ -1805,6 +1806,9 @@ public static partial class GameChecker
                     $"Cell {id}: \"{cell.Layout}\" is not a layout (pile, scatter, fan, row, grid, cascade)."));
             if (!Cells.CellLayouts.TryParseTake(cell.Take, out var take))
                 checks.Add(new(CheckSeverityEnum.Error, $"Cell {id}: take is \"{cell.Take}\"; it can be top or any."));
+            if (!Cells.CellLayouts.TryParseOutline(cell.Outline, out _))
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"Cell {id}: outline is \"{cell.Outline}\"; it can be always or never (leave it out for automatic)."));
             if (take != Cells.CellTakeEnum.Any) continue;
             if (!Cells.CellLayouts.ShowsSeveral(layout))
                 checks.Add(new(CheckSeverityEnum.Tip,

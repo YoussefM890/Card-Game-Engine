@@ -11,6 +11,7 @@ import {MovePermissionSettings} from "./move-permission";
 import {GameTest} from "./game-test";
 import {CardColumnSettings} from "./card-columns";
 import {GamePictureSettings} from "./card-pictures";
+import {CardShow} from "../../../shared/card-values/model";
 
 export class Game {
   rules: Rule[]
@@ -19,6 +20,8 @@ export class Game {
   cardColumns?: CardColumnSettings | null
   /** The game's own card pictures (a deck card shows one with face "pic:id"). */
   pictures?: GamePictureSettings | null
+  /** v0.55: the values drawn on the cards (shared/card-values). */
+  cardShows?: CardShow[] | null
   /** The cell the starting deck is placed in when the game is created (often the draw pile). */
   startingPosition?: number
   grid: Record<number, GridItem>

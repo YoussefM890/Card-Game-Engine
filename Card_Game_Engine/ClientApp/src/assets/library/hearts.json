@@ -1990,7 +1990,8 @@
       "unused": false,
       "mergeTo": 11,
       "layout": "row",
-      "take": null
+      "take": null,
+      "outline": "always"
     },
     "12": {
       "id": 12,
@@ -2023,7 +2024,8 @@
       "unused": false,
       "mergeTo": 29,
       "layout": "row",
-      "take": null
+      "take": null,
+      "outline": "always"
     },
     "16": {
       "id": 16,
@@ -2061,7 +2063,8 @@
       "unused": false,
       "mergeTo": 33,
       "layout": "row",
-      "take": null
+      "take": null,
+      "outline": "always"
     },
     "23": {
       "id": 23,
@@ -2139,7 +2142,8 @@
       "unused": false,
       "mergeTo": 39,
       "layout": "row",
-      "take": null
+      "take": null,
+      "outline": "always"
     },
     "40": {
       "id": 40,

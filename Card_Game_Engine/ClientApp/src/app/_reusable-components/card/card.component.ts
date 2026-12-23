@@ -1,29 +1,30 @@
-import {Component, ElementRef, OnDestroy, ViewChild, input, inject} from '@angular/core';
-import {MatTooltip} from "@angular/material/tooltip";
+import {AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild, computed, effect, input, inject, untracked, viewChild} from '@angular/core';
 import {Subscription} from 'rxjs';
+import {CardZoomService} from "../../shared/services/card-zoom.service";
 import {ResolvedAppearance, ThemeService} from "../../shared/services/theme.service";
 import {
   CardPicture, GamePictures, cardImagePath, cardPicture, gamePictures, nameFontSize, ownBackOf, ownPictureStyle, rankShort, smallPicture, suitClass,
   suitSymbol
 } from "./card-visuals";
-
-/** How long a finger rests on a card with info before the info shows (same as a tooltip's delay on a phone). */
-const LONG_PRESS_MS = 450;
+import {CardValues} from "../../shared/card-values/card-values";
+import {roomCardShows, sameValues, valuesOnTable} from "../../shared/card-values/card-shows";
+import {ShownValue} from "../../shared/card-values/model";
+import {ReadyShow, isThere} from "../../shared/card-values/settings";
+import {Card} from "../../play-game/namespace/classes/card";
 
 /**
  * One playing card. Face up it shows its picture: a standard card's picture in the face style in use (theme
  * service), one of the game's own pictures, or, without a picture, its name. Face down it shows the card back in
- * use, or the game's own back. Pointing at a face-up card lists the values players may see (card.info).
+ * use, or the game's own back. Holding or pointing at a face-up card of a game shows it big, with what it says in words
+ * (CardZoomService). The values the game shows on its cards (card.shows) are drawn over the picture (shared/card-values).
  */
 @Component({
   selector: 'app-card',
-  imports: [MatTooltip],
   templateUrl: './card.component.html',
   styleUrl: './card.component.scss'
 })
-export class CardComponent implements OnDestroy {
+export class CardComponent implements AfterViewInit, OnDestroy {
   @ViewChild('cardElm') cardElement: ElementRef;
-  @ViewChild('tip') private tip?: MatTooltip;
   readonly card = input<any>(undefined);
   /**
    * For a page that shows many small cards: a vector picture is shown as a small bitmap copy of it, which costs
@@ -36,6 +37,11 @@ export class CardComponent implements OnDestroy {
    */
   readonly pictures = input<GamePictures | null>(null);
 
+  /** v0.55: how the values on this card look. Left out: as the game in the room shows them. */
+  readonly shows = input<ReadyShow[] | null>(null);
+  /** A value that changes is seen changing at once (the builder's card; on the table a step says when). */
+  readonly lively = input(false);
+
   look: ResolvedAppearance;
   private sub: Subscription;
 
@@ -44,68 +50,73 @@ export class CardComponent implements OnDestroy {
 
     this.look = themeService.current;
     this.sub = themeService.appearance$.subscribe(look => this.look = look);
+    const zone = inject(NgZone);
+    effect(() => {
+      const svg = this.valuesSvg()?.nativeElement ?? null, card: Card | undefined = this.card(), shows = this.showsHere();
+      // Outside Angular: a change draws for every picture on the screen, and nothing else of the app follows from it
+      untracked(() => zone.runOutsideAngular(() => this.drawValues(svg, card, shows)));
+    });
+  }
+
+  // ---- the values on the card (v0.55)
+  private readonly valuesSvg = viewChild<ElementRef<SVGSVGElement>>('values');
+  private readonly showsHere = computed(() => this.shows() ?? roomCardShows());
+  readonly hasValues = computed(() => {
+    const card: Card | undefined = this.card();
+    return !!card?.isFaceUp && !!card.shows?.length && this.showsHere().length > 0;
+  });
+  private values: { svg: SVGSVGElement, drawing: CardValues, card: number | undefined, shows: ReadyShow[] } | null = null;
+
+  private drawValues(svg: SVGSVGElement | null, card: Card | undefined, shows: ReadyShow[]) {
+    if (this.values && this.values.svg !== svg) this.dropValues();
+    if (!svg || !card) return;
+    const isNew = !this.values;
+    const values = this.values ??= {svg, drawing: new CardValues(svg), card: card.id, shows};
+    if (isNew) watchSize(svg, values.drawing);
+    const other = isNew || values.card !== card.id || values.shows !== shows;
+    Object.assign(values, {card: card.id, shows});
+    const now = (card.shows ?? []).filter(isThere), {drawing} = values;
+    const as = (these: ShownValue[]) => (other || !sameValues(drawing.now, these)) && drawing.set(shows, these);
+    // While cards of this step still move, it keeps showing what it showed
+    const held = valuesOnTable.heldFor(card.id)?.filter(isThere);
+    if (held && !sameValues(held, now)) {
+      as(held);
+      valuesOnTable.wait(drawing, shows, now);
+      return;
+    }
+    valuesOnTable.forget(drawing);
+    if (this.lively() && !other) {
+      if (this.look.reduceMotion) as(now); else if (!sameValues(drawing.now, now)) drawing.play(shows, now);
+    } else {
+      as(now);
+    }
+  }
+
+  private dropValues() {
+    if (!this.values) return;
+    unwatchSize(this.values.svg);
+    valuesOnTable.forget(this.values.drawing);
+    this.values.drawing.destroy();
+    this.values = null;
+  }
+
+  // ---- seen big (v0.55)
+  private readonly zoom = inject(CardZoomService);
+  private readonly zoomable = computed<Card | null>(() => {
+    const card: Card | undefined = this.card();
+    return card?.isFaceUp && card.id > 0 && !this.small() ? card : null;
+  });
+
+  ngAfterViewInit() {
+    this.zoom.add(this.cardElement.nativeElement, {
+      card: this.zoomable, hasMore: () => !!this.card()?.info || !!this.card()?.shows?.length || this.picture.kind !== 'standard',
+    });
   }
 
   ngOnDestroy(): void {
+    this.dropValues();
     this.sub?.unsubscribe();
-    this.endPress();
-    this.hideTouchInfo();
-  }
-
-  // ---- A finger shows the card's info by a long press (v0.42). The text stays until the next press anywhere
-  // (not a moment after the finger lifts), and the release of that long press is not a click on the card.
-  private pressTimer: ReturnType<typeof setTimeout> | null = null;
-  private pressAt: { x: number, y: number } | null = null;
-  private longPressed = false;
-  private hideOnPress: ((e: Event) => void) | null = null;
-
-  onPress(event: PointerEvent) {
-    if (event.pointerType === 'mouse' || !this.info) return;
-    this.endPress();
-    this.pressAt = {x: event.clientX, y: event.clientY};
-    this.pressTimer = setTimeout(() => {
-      this.pressTimer = null;
-      this.longPressed = true;
-      this.tip?.show(0);
-      this.hideTouchInfo();
-      this.hideOnPress = () => this.hideTouchInfo(true);
-      // armed on the next turn so this very press does not end it
-      setTimeout(() => this.hideOnPress && document.addEventListener('pointerdown', this.hideOnPress, true), 0);
-    }, LONG_PRESS_MS);
-  }
-
-  onPressMove(event: PointerEvent) {
-    if (this.pressTimer && this.pressAt && Math.hypot(event.clientX - this.pressAt.x, event.clientY - this.pressAt.y) > 10) this.endPress();
-  }
-
-  onRelease() {
-    this.endPress();
-    // the click that follows a long press is not a pick; if none comes, the flag ends soon
-    if (this.longPressed) setTimeout(() => this.longPressed = false, 400);
-    // a browser may close the tooltip when the finger lifts (a synthesized mouse leave): it stays till the next press
-    if (this.hideOnPress) for (const wait of [0, 120]) setTimeout(() => this.hideOnPress && this.tip?.show(0), wait);
-  }
-
-  swallowClick(event: MouseEvent) {
-    if (!this.longPressed) return;
-    this.longPressed = false;
-    event.stopPropagation();
-  }
-
-  /** No save/copy menu from a long press on a phone (a card with info shows its text instead). */
-  onContext(event: Event) {
-    if (this.longPressed || (this.pressTimer && this.info)) event.preventDefault();
-  }
-
-  private endPress() {
-    if (this.pressTimer) clearTimeout(this.pressTimer);
-    this.pressTimer = null;
-  }
-
-  private hideTouchInfo(hide = false) {
-    if (this.hideOnPress) document.removeEventListener('pointerdown', this.hideOnPress, true);
-    if (hide) this.tip?.hide(0);
-    this.hideOnPress = null;
+    this.zoom.remove(this.cardElement.nativeElement);
   }
 
   get picture(): CardPicture {
@@ -150,10 +161,27 @@ export class CardComponent implements OnDestroy {
   get altText(): string {
     return this.card()?.name || 'Card';
   }
+}
 
-  /** What pointing at the card shows: nothing for a face-down card or a card with nothing to add. */
-  get info(): string {
-    const card = this.card();
-    return card?.isFaceUp && card?.info ? card.info : '';
-  }
+/** One observer for all cards with values: a small card shows fewer of them, bigger. */
+const sized = new Map<Element, CardValues>();
+let sizes: ResizeObserver | null = null;
+/** How wide the last card measured was: the best guess for a new one until it is measured too. */
+let lastWidth = 0;
+
+function watchSize(svg: SVGSVGElement, drawing: CardValues) {
+  drawing.size(lastWidth);
+  sized.set(svg, drawing);
+  sizes ??= new ResizeObserver(entries => entries.forEach(entry => {
+    const width = entry.contentRect.width;
+    if (!width) return;
+    lastWidth = width;
+    sized.get(entry.target)?.size(width);
+  }));
+  sizes.observe(svg);
+}
+
+function unwatchSize(svg: SVGSVGElement) {
+  sizes?.unobserve(svg);
+  sized.delete(svg);
 }

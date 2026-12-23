@@ -202,7 +202,7 @@ export interface CheckGroup {
 }
 
 /** The builder's pages in their menu order: groups of one page follow it (rules by their number). */
-const PAGE_ORDER = ['grid', 'startingPosition', 'startingDeck', 'cardColumns', 'players', 'teams', 'variables', 'tables',
+const PAGE_ORDER = ['grid', 'startingPosition', 'startingDeck', 'cardColumns', 'cardShows', 'players', 'teams', 'variables', 'tables',
   'functions', 'permissions', 'rules', 'manualTriggers', 'tests'];
 
 /** v0.51: findings in groups by place, groups with errors first, then in the menu's order; a group's errors first. */
@@ -212,7 +212,7 @@ export function groupChecks(checks: GameCheck[], game: any): CheckGroup[] {
     const [page, index] = (check.at ?? '').split('/').slice(1);
     const own = ['rules', 'manualTriggers', 'tables'].includes(page) && index != null && /^\d+$/.test(index);
     const key = !page ? 'game' : own ? `${page}/${index}` : page === 'startingPosition' ? 'grid'
-      : page === 'teams' ? 'players' : page === 'cardColumns' ? 'startingDeck' : page;
+      : page === 'teams' ? 'players' : page === 'cardColumns' || page === 'cardShows' ? 'startingDeck' : page;
     let group = groups.get(key);
     if (!group) {
       const order = page ? (PAGE_ORDER.indexOf(page) + 1) * 1000 + (own ? Number(index) : 0) : 99999;
@@ -251,7 +251,7 @@ function groupTitle(page: string | undefined, index: number | null, game: any): 
     case 'permissions': return 'Move permissions';
     case 'grid': case 'startingPosition': return 'Board';
     case 'players': case 'teams': return 'Players & teams';
-    case 'startingDeck': case 'cardColumns': return 'Deck';
+    case 'startingDeck': case 'cardColumns': case 'cardShows': return 'Deck';
     case 'tests': return 'Tests';
     default: return page;
   }

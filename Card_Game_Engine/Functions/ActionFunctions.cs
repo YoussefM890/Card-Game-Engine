@@ -156,6 +156,7 @@ public class ActionFunctions
                 {
                     Kind = CardMotionKindEnum.Move, Step = _room.MotionStep, From = group.Key, To = toPosition,
                     Count = group.Count(),
+                    Flying = MotionTiming.Flying(group.Count(), _grid[group.Key].Layout, toGridItem.Layout),
                     Places = group.Select(c => places.TryGetValue(c, out var place) ? place : -1).ToList(),
                     TopCard = landsOnTop ? CardTransfer.Of(top!) : null,
                     SeenBy = landsOnTop ? _room.PlayersWhoSee(top!, toGridItem) : new(),
@@ -164,6 +165,7 @@ public class ActionFunctions
                         ? group.Select(c => new LandedCard(CardTransfer.Of(c), _room.PlayersWhoSee(c, toGridItem),
                             _room.CanSee(c, toGridItem, null))).ToList()
                         : null,
+                    CardIds = group.Select(c => c.Id).ToList(),
                 });
             }
         }

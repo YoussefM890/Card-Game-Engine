@@ -25,9 +25,13 @@ public class CardTransfer
     /// <summary>The card's values players may see, one per line; null = nothing to add.</summary>
     public string? Info { get; set; }
 
+    /// <summary>v0.55: the values drawn on the card; null = none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<Card_Game_Engine.Engine.CardShows.ShownValue>? Shows { get; set; }
+
     /// <summary>A card the viewer sees face up.</summary>
     public static CardTransfer Of(Card card) =>
-        new(card.Id, card.FaceValue, card.Suit, card.Name, true) { Face = card.Face, Info = card.Info };
+        new(card.Id, card.FaceValue, card.Suit, card.Name, true) { Face = card.Face, Info = card.Info, Shows = card.Shows };
 
     /// <summary>A card the viewer can't see: no id, value, suit, name or picture.</summary>
     public static CardTransfer FaceDown() => new(0, 0, (int)SuitEnum.Other, "Face-down card", false);

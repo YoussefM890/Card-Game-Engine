@@ -1,3 +1,4 @@
+import {CardShowView, ShownValue} from "../card-values/model";
 import {Injectable, inject} from '@angular/core';
 import {withoutPictures} from "../../create-game/namespace/classes/card-pictures";
 import {ConfigService} from "./config.service";
@@ -38,6 +39,15 @@ export interface CardValuesResult {
    */
   cards: { index: number, name: string, rank: number, suit: number, values: Record<number, string>, pinned: number[] }[];
   problems: string[];
+}
+
+/** Mirrors the backend CardShowsResult (POST api/check/card-shows): per deck card its values, and why a formula fails. */
+export interface CardShowsResult {
+  cards: ShownValue[][];
+  /** Per deck card, the ids of its values that are not shown at the start (cards has them all the same). */
+  hidden: number[][];
+  values: CardShowView[];
+  problems: Record<number, string>;
 }
 
 const CLEANUP_KEY = 'cge.import.removeDefaults';
@@ -115,6 +125,18 @@ export class GameCheckService {
       return await response.json();
     } catch (e: any) {
       return {variables: [], cards: [], problems: [`The card values could not be worked out: ${e?.message ?? e}`]};
+    }
+  }
+
+  /** v0.55: what each deck card would show on its face, worked out by the engine (null: it could not be asked). */
+  async cardShows(game: any): Promise<CardShowsResult | null> {
+    try {
+      const response = await fetch(`${this.apiBase}/check/card-shows`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(withoutPictures(game)),
+      });
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
     }
   }
 

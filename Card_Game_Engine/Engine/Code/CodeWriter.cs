@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Card_Game_Engine.Engine.CardShows;
 using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.CreateGame.Classes;
 using Card_Game_Engine.Models.Global.Classes;
@@ -96,6 +97,7 @@ public sealed class CodeWriter
         Deck();
         HandMoves();
         Variables();
+        OnTheCards();
         Tables();
         Functions();
         Buttons();
@@ -544,6 +546,43 @@ public sealed class CodeWriter
             Line($"{Owned(variable)} = {VariableCode(variable, i)}");
         }
     }
+
+    /// <summary>v0.55: a line for each value drawn on the cards: on_card(this.Health, look=liquid, at=bottom_right).</summary>
+    private void OnTheCards()
+    {
+        if (_file["cardShows"] is not JsonArray { Count: > 0 } shows) return;
+        Section("Values on the cards");
+        foreach (var (show, i) in Indexed(shows))
+        {
+            var at = $"/cardShows/{i}";
+            Mark(at);
+            string? Said(string key) => Text(show[key]) is { Length: > 0 } text ? text : null;
+            var args = new List<string> { _values.Code.GetValueOrDefault($"{at}/value") ?? Str(Text(show["value"]) ?? "") };
+            if (Said("name") is { } name) args.Add($"name={Str(name)}");
+            foreach (var key in new[] { "look", "at" })
+                if (Said(key) is { } said) args.Add($"{key}={ShowName(key, said)}");
+            if (Int(show["id"]) is { } id && (id != i + 1 || _options.AllIds)) args.Add($"id={id}");
+            foreach (var (key, value) in show)
+            {
+                if (key is "id" or "value" or "name" or "look" or "at" || value is null) continue;
+                var code = key switch
+                {
+                    "when" when string.Equals(Text(value)?.Trim(), CardShow.WhenNotNormal, StringComparison.OrdinalIgnoreCase) => CardShowNames.InCode(CardShow.WhenNotNormal),
+                    "down" or "up" when value is JsonArray effects => $"[{string.Join(", ", effects.Select(e => ShowName(key, Text(e) ?? "")))}]",
+                    "colors" when value is JsonArray { Count: 3 } colors && colors.All(c => Text(c) != null && Text(c) == Text(colors[0])) => Str(Text(colors[0])!),
+                    _ when CardShowNames.Takes(key) && Text(value) is { } text => text.Length == 0 ? null : ShowName(key, text),
+                    _ when Text(value) is "" => null,
+                    _ => _values.Code.GetValueOrDefault($"{at}/{key}") ?? Literal(value),
+                };
+                if (code != null) args.Add($"{CodeNames.Snake(key)}={code}");
+            }
+
+            Line($"on_card({string.Join(", ", args)})");
+        }
+    }
+
+    /// <summary>A look, a place, an effect: a word where the engine knows it, a text in quotes else.</summary>
+    private static string ShowName(string setting, string name) => CardShowNames.Of(setting).Contains(name) ? CardShowNames.InCode(name) : Str(name);
 
     /// <summary>A variable on its owner: game.Phase, player.Score ("Cards up" is game.Cards_up, with name="Cards up" where it is made).</summary>
     internal static string Owned(VariableDefinition variable) =>

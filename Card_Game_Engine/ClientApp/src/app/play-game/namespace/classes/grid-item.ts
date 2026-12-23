@@ -29,6 +29,8 @@ export class GridItem {
   take?: string | null
   /** v0.39: this viewer may drag the cell's cards into their own order (sent by the server). */
   canReorder?: boolean
+  /** v0.55: while it holds no card, neither its outline nor its name is drawn. */
+  quiet?: boolean
   /** v0.39, Fill the table: this viewer's board draws its cards bigger (the game's board.biggerCards, sent by the server). */
   mine?: boolean
   /** v0.42: the one player who sees this cell's cards while the others don't (a hand); the table puts their plate beside it. */

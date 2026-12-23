@@ -19,11 +19,13 @@ export class GridItem {
   take?: string | null;
   /** Reorder (v0.39): the players who see the cards may drag them into their own order. */
   reorder?: boolean | null;
+  /** Outline when empty (v0.55): "always" or "never"; left out = automatic (only cells players use themselves). */
+  outline?: string | null;
 }
 
 /** A cell entry that says nothing (never painted, no label, not merged...): the grid can drop it. */
 export function isPlainCell(cell: GridItem): boolean {
-  return !cell.label && !cell.unused && cell.mergeTo == null && !cell.layout && !cell.take && !cell.reorder &&
+  return !cell.label && !cell.unused && cell.mergeTo == null && !cell.layout && !cell.take && !cell.reorder && !cell.outline &&
     cell.visibility == null && !cell.visibleTo?.length && !cell.visibleToTeams?.length;
 }
 

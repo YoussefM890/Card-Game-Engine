@@ -49,6 +49,9 @@ public class GridItem
     /// <summary>The players who see the cards may drag them into their own order (v0.39).</summary>
     public bool Reorder { get; set; }
 
+    /// <summary>Whether it shows its outline and name while empty (v0.55, looks only).</summary>
+    public CellOutlineEnum Outline { get; set; }
+
     public GridItem DeepCopy()
     {
         var newGridItem = new GridItem(Id, Visibility, new List<int>(VisibleTo), new List<int>(VisibleToTeams))
@@ -61,6 +64,7 @@ public class GridItem
             Layout = Layout,
             Take = Take,
             Reorder = Reorder,
+            Outline = Outline,
         };
         foreach (var card in Cards)
         {
@@ -72,6 +76,7 @@ public class GridItem
                 PinnedValues = card.PinnedValues, // fixed for the whole game: shared, never changed
                 Face = card.Face,
                 Info = card.Info,
+                Shows = card.Shows, // written new each time, never changed in place
             });
         }
 

@@ -33,11 +33,13 @@ public class GameBroadcaster
         // Who can act is the same for every viewer: worked out once, not once per viewer
         var acting = ActingPlayers(room);
         var objects = room.Users.Select(user => (user.Id, Game: Build(room, user.Id, withMotions: true, acting))).ToList();
-        // People watch these moves play out; bots wait until they have (see BotService).
-        var watchMs = MotionTiming.EstimateMs(room.PendingMotions, room.Appearance?.AnimationSpeed);
+        // People watch these moves play out; bots wait until everyone has seen what they were sent (see BotService).
+        var watchMs = objects.Select(o => MotionTiming.EstimateMs(o.Game.Motions, o.Game.Steps, room.Appearance?.AnimationSpeed))
+            .DefaultIfEmpty(0).Max();
         var start = room.AnimationBusyUntil > DateTime.UtcNow ? room.AnimationBusyUntil : DateTime.UtcNow;
         room.AnimationBusyUntil = start.AddMilliseconds(watchMs);
         room.PendingMotions.Clear();
+        room.Table.Sent();
         foreach (var (userId, game) in objects)
             await _hub.Clients.User(userId).SendAsync("ReceiveGameObject", game);
         await Messages(room);
@@ -88,12 +90,16 @@ public class GameBroadcaster
     public async Task Pictures(Room room)
     {
         foreach (var user in room.Users)
-            await _hub.Clients.User(user.Id).SendAsync("ReceivePictures", room.Pictures);
+            await PicturesTo(room, user.Id);
     }
 
     /// <summary>The pictures for someone who joined or came back after the game was loaded.</summary>
-    public Task PicturesTo(Room room, string userId) =>
-        _hub.Clients.User(userId).SendAsync("ReceivePictures", room.Pictures);
+    public async Task PicturesTo(Room room, string userId)
+    {
+        await _hub.Clients.User(userId).SendAsync("ReceivePictures", room.Pictures);
+        // v0.55: how the values on the cards look, the same way: once, never with a move
+        await _hub.Clients.User(userId).SendAsync("ReceiveCardShows", room.CardShows?.Views() ?? new());
+    }
 
     /// <summary>The table for one user who joined or came back; a host also gets the game's notes again.</summary>
     public async Task GameObjectTo(Room room, string userId)
@@ -166,6 +172,7 @@ public class GameBroadcaster
             Appearance = room.Appearance,
             Board = room.Board,
             Motions = withMotions ? room.GetTransferMotions(userId) : new(),
+            Steps = withMotions ? room.GetTransferSteps(userId) : new(),
         };
     }
 

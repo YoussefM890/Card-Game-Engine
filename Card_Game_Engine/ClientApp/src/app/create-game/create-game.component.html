@@ -206,7 +206,7 @@
         @case ('deck') {
           @if (deckData) {
             <app-edit-deck (changed)="onDeckChanged($event)" [data]="deckData"
-                           [problemsWith]="deckProblems"></app-edit-deck>
+                           [problemsWith]="deckProblems" [shownBy]="shownOnCards"></app-edit-deck>
           }
         }
 

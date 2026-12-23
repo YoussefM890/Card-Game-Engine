@@ -1433,6 +1433,8 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
         const renamed = await this.variants.renameNames(this.signalr.createGameForm, work.renames);
         if (!renamed.game) throw new Error(renamed.problems.join(' '));
       }
+      // v0.55: this is the whole game, so no values on the cards means that they were taken off
+      if (same && made?.kind === 'change') data.cardShows ??= [];
       // v0.54: the board moves of the AI's commands too, so the game's other ways to play keep their cells in step
       if (same && made?.kind === 'change') {
         for (const board of work?.boards ?? []) {

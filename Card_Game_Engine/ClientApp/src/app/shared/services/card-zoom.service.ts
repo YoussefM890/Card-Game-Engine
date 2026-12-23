@@ -1,0 +1,184 @@
+import {Injectable, NgZone, computed, inject, signal} from '@angular/core';
+import {Card} from "../../play-game/namespace/classes/card";
+
+/** A card on the page that can be shown big. */
+export interface ZoomSource {
+  /** The card as it is now (a signal, so the big one follows it); null while there is nothing to see: face down, or not of a game. */
+  card(): Card | null;
+  /** It says more than its rank and suit: worth showing to a mouse that only rests on it. */
+  hasMore(): boolean;
+}
+
+/** The card shown big: which one, where it lies, and whether a finger asked for it. */
+interface Zoomed {
+  source: ZoomSource;
+  from: DOMRect;
+  touch: boolean;
+}
+
+/** How long a finger holds a card, or the mouse rests on it, before it is shown big; right after another one it goes faster. */
+const HOLD_MS = 500, REST_MS = 500, NEXT_MS = 150;
+/** A finger that moved this far is dragging or scrolling, not holding. */
+const MOVED = 10;
+
+/**
+ * v0.55: any card of a game can be seen big: hold it with a finger, or rest the mouse on it. One set of listeners on the
+ * page serves every card (they are many, and a card being dragged keeps the pointer to itself). The release of a hold is
+ * never a click on the card. A card left big by a finger costs no tap: the next tap on a card closes it and is that card's
+ * tap; a tap anywhere else only closes it.
+ */
+@Injectable({providedIn: 'root'})
+export class CardZoomService {
+  private readonly zone = inject(NgZone);
+  private readonly zoomed = signal<Zoomed | null>(null);
+  readonly shown = computed(() => {
+    const now = this.zoomed(), card = now?.source.card();
+    return now && card ? {card, from: now.from, touch: now.touch} : null;
+  });
+
+  private readonly sources = new Map<Element, ZoomSource>();
+  private listening = false;
+  /** What the mouse is on (it waits, or shows it), and until when the next one comes fast. */
+  private over: Element | null = null;
+  private fastUntil = 0;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private press: { id: number, x: number, y: number } | null = null;
+  /** A hold has shown a card: until that finger lifts nothing under it moves, and its click goes nowhere. */
+  private held: number | null = null;
+  private noClickUntil = 0;
+
+  add(element: Element, source: ZoomSource) {
+    this.sources.set(element, source);
+    if (this.listening) return;
+    this.listening = true;
+    this.zone.runOutsideAngular(() => {
+      const on = <K extends keyof DocumentEventMap>(name: K, act: (event: DocumentEventMap[K]) => void) =>
+        document.addEventListener(name, act, {capture: true, passive: false});
+      on('pointerover', event => this.onOver(event));
+      on('pointermove', event => this.onMove(event));
+      on('pointerdown', event => this.onDown(event));
+      on('pointerup', event => this.onUp(event));
+      on('pointercancel', event => this.onUp(event));
+      on('click', event => this.onClick(event));
+      on('contextmenu', event => this.onMenu(event));
+      on('wheel', () => this.leave());
+      on('keydown', event => event.key === 'Escape' && this.hide());
+    });
+  }
+
+  remove(element: Element) {
+    const source = this.sources.get(element);
+    this.sources.delete(element);
+    if (this.over === element) this.over = null;
+    if (source && this.zoomed()?.source === source) this.hide();
+  }
+
+  hide() {
+    this.wait(null);
+    if (!this.zoomed()) return;
+    if (!this.zoomed()!.touch) this.fastUntil = performance.now() + 400;
+    this.zoomed.set(null);
+  }
+
+  private at(target: EventTarget | null): Element | null {
+    for (let el = target instanceof Element ? target : null; el; el = el.parentElement) if (this.sources.has(el)) return el;
+    return null;
+  }
+
+  private show(element: Element, touch: boolean) {
+    const source = this.sources.get(element);
+    if (source?.card() && element.isConnected) this.zoomed.set({source, from: element.getBoundingClientRect(), touch});
+  }
+
+  private wait(then: (() => void) | null, ms = 0) {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = then && setTimeout(() => {
+      this.timer = null;
+      then();
+    }, ms);
+  }
+
+  // ---- the mouse
+
+  private onOver(event: PointerEvent) {
+    if (event.pointerType !== 'mouse') return;
+    const element = this.at(event.target);
+    if (element === this.over) return;
+    this.leave();
+    this.over = element;
+    if (!event.buttons) this.rest();
+  }
+
+  /** The mouse has to come to rest: crossing a hand of cards shows none of them. */
+  private rest() {
+    const element = this.over, source = element && this.sources.get(element);
+    if (source?.card() && source.hasMore()) this.wait(() => this.show(element!, false), performance.now() < this.fastUntil ? NEXT_MS : REST_MS);
+  }
+
+  private leave() {
+    if (!this.zoomed()?.touch) this.hide();
+  }
+
+  // ---- a finger (and what both do)
+
+  private onDown(event: PointerEvent) {
+    this.noClickUntil = 0; // a press of its own: the click to leave out was the one before (a phone may send none)
+    if (this.zoomed()?.touch) {
+      if ((event.target as Element | null)?.closest?.('app-card-zoom')) return; // a tap on the big card closes it
+      this.hide();
+      if (!this.at(event.target)) {
+        this.held = event.pointerId;
+        event.stopPropagation();
+        return;
+      }
+    }
+    if (event.pointerType === 'mouse') {
+      this.leave();
+      return;
+    }
+    const element = this.at(event.target);
+    if (this.zoomed() || !element || !event.isPrimary) return;
+    this.press = {id: event.pointerId, x: event.clientX, y: event.clientY};
+    this.wait(() => {
+      this.held = this.press?.id ?? null;
+      this.press = null;
+      this.show(element, true);
+      if (!this.zoomed()) this.held = null;
+    }, HOLD_MS);
+  }
+
+  private onMove(event: PointerEvent) {
+    if (event.pointerId === this.held) {
+      event.stopPropagation(); // the card under the finger is being looked at, not dragged
+    } else if (event.pointerType === 'mouse') {
+      if (this.timer && !this.press) this.rest();
+    } else if (this.press?.id === event.pointerId && Math.hypot(event.clientX - this.press.x, event.clientY - this.press.y) > MOVED) {
+      this.endPress();
+    }
+  }
+
+  private onUp(event: PointerEvent) {
+    if (event.pointerId === this.held) {
+      this.held = null;
+      this.noClickUntil = performance.now() + 400;
+    }
+    if (this.press?.id === event.pointerId) this.endPress();
+  }
+
+  private endPress() {
+    this.press = null;
+    this.wait(null);
+  }
+
+  private onClick(event: MouseEvent) {
+    if (performance.now() >= this.noClickUntil) return;
+    this.noClickUntil = 0;
+    event.stopPropagation();
+    event.preventDefault();
+  }
+
+  /** No save or copy menu from holding a card. */
+  private onMenu(event: Event) {
+    if (this.press || this.held !== null) event.preventDefault();
+  }
+}

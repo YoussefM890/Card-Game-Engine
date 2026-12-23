@@ -3,10 +3,18 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
+    min-width: 0;
     font-size: 1.25rem;
     font-weight: 600;
 
+    // A long name must not push the close button out of the window
+    .title-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     mat-icon {
+      flex: none;
       font-size: 28px;
       width: 28px;
       height: 28px;
@@ -14,6 +22,7 @@
   }
 
   .close-button {
+    flex: none;
     color: var(--text);
     transition: all 150ms ease;
 

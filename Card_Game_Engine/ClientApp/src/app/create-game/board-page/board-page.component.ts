@@ -103,6 +103,11 @@ export class BoardPageComponent implements OnInit {
   take: 'top' | 'any' = 'top';
   reorder = false;
   readonly layoutChoices = LAYOUT_CHOICES;
+  readonly outlineHints: Record<string, string> = {
+    auto: 'Shown where players take, put or pick cards themselves. A cell only the rules use stays blank until a card lands.',
+    always: 'The empty cell shows its outline and name.',
+    never: 'The empty cell shows nothing until a card lands.',
+  };
 
   drag: Drag | null = null;
   /** The click that ends a drag is not a click. */
@@ -203,6 +208,7 @@ export class BoardPageComponent implements OnInit {
         cell.layout ? (LAYOUT_CHOICES.find(l => l.value === cell.layout)?.display ?? cell.layout) : null,
         cell.take === 'any' ? 'any card' : null,
         cell.reorder ? 'reorder' : null,
+        cell.outline ? (cell.outline === 'always' ? 'always outlined' : 'no outline') : null,
       ].filter(p => p);
       if (parts.length) view.badges[id] = parts.join(' · ');
     }
@@ -435,6 +441,7 @@ export class BoardPageComponent implements OnInit {
   get pickedLayout(): string { return this.said(c => c?.layout ?? 'pile') ?? ''; }
   get pickedTake(): string { return this.said(c => c?.take ?? 'top') ?? ''; }
   get pickedReorder(): boolean { return this.said(c => !!c?.reorder) ?? false; }
+  get pickedOutline(): string { return this.said(c => c?.outline ?? 'auto') ?? ''; }
   get pickedUnused(): boolean { return this.said(c => !!c?.unused) ?? false; }
   pickedSeenBy(option: VisibilityOption): boolean { return this.picked.every(c => this.seenBy(c, option)); }
 
@@ -464,12 +471,16 @@ export class BoardPageComponent implements OnInit {
     });
   }
 
+  setOutline(outline: string) {
+    this.write(this.picked, `the outline of ${this.pickedName()}`, c => { if (outline === 'auto') delete c.outline; else this.use(c).outline = outline; });
+  }
+
   /** A square that is not used, or is one again. A merged cell comes apart: squares that are not used are never merged. */
   setUnused(cells: number[], on: boolean, key: string | null = null) {
     const squares = on ? cells.flatMap(c => this.squaresOf(this.areaOf(c))) : cells;
     this.write(squares, on ? 'squares not used' : 'squares used again', c => {
       if (on) {
-        for (const k of ['label', 'layout', 'take', 'reorder', 'mergeTo', 'visibility', 'visibleToTeams'] as const) delete c[k];
+        for (const k of ['label', 'layout', 'take', 'reorder', 'outline', 'mergeTo', 'visibility', 'visibleToTeams'] as const) delete c[k];
         c.visibleTo = [];
         c.unused = true;
       } else delete c.unused;

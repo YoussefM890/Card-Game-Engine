@@ -1,0 +1,29 @@
+<div class="head">
+  <span class="label">{{ name() }}</span>
+  @if (all()) {
+    <input #find (input)="search.set(find.value)" [value]="search()" aria-label="Find an icon" class="find" placeholder="Find: damage, life, money..." type="search">
+  }
+  <button (click)="toggle()" [attr.aria-expanded]="all()" class="more" type="button">
+    <mat-icon>{{ all() ? 'expand_less' : 'expand_more' }}</mat-icon>
+    {{ all() ? 'Fewer' : 'All ' + count + ' icons' }}
+  </button>
+</div>
+<div [class.all]="all()" class="groups">
+  @for (group of groups(); track group.name) {
+    <div class="group">
+      @if (all()) {
+        <span class="group-name">{{ group.name }}</span>
+      }
+      <div [attr.aria-label]="group.name" class="figures" role="group">
+        @for (figure of group.figures; track figure.id) {
+          <button (click)="pick.emit(figure.id)" [attr.aria-label]="figure.name" [attr.aria-pressed]="figure.id === current()"
+                  [class.on]="figure.id === current()" [matTooltip]="figure.name" class="figure" type="button">
+            <svg aria-hidden="true" viewBox="-15 -15 30 30"><path [attr.d]="figure.d" fill-rule="evenodd"></path></svg>
+          </button>
+        }
+      </div>
+    </div>
+  } @empty {
+    <p class="none">No icon for “{{ search() }}”.</p>
+  }
+</div>

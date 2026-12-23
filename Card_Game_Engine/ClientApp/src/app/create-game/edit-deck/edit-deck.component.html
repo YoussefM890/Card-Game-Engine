@@ -1,24 +1,43 @@
 <div class="deck-page">
-  <!-- ============ Decks: ready-made, My decks ============ -->
-  <div class="decks-bar">
-    <button (click)="openDecks()" mat-stroked-button
-            matTooltip="Pick a ready-made deck or one you saved: use it, or add its cards to this game">
-      <mat-icon>style</mat-icon>
-      Decks
-    </button>
-    <button (click)="openDecks(true)" [disabled]="deck.length === 0" mat-button
-            matTooltip="Keep this game's cards as a deck of your own, to use in another game">
-      <mat-icon>bookmark_add</mat-icon>
-      Save as deck
-    </button>
-    @if (deckNote) {
-      <span class="deck-note">{{ deckNote }}</span>
+  <!-- ============ v0.55: the page's four parts, one at a time ============ -->
+  <div aria-label="Parts of the deck" class="deck-tabs" role="tablist">
+    @for (part of tabs; track part.id) {
+      <button (click)="tab = part.id" [attr.aria-selected]="tab === part.id" [class.on]="tab === part.id" class="deck-tab" role="tab" type="button">
+        {{ part.name }}
+        <span class="tab-count">{{ countOf(part.id) }}</span>
+        @if (part.id === 'values' && wrongValues.size) {
+          <mat-icon class="wrong" matTooltip="A value needs a look">error_outline</mat-icon>
+        }
+      </button>
     }
   </div>
 
   <!-- ============ The cards ============ -->
-  <div class="cards-area">
-    <section class="tool-panel add-tools">
+  <section [hidden]="tab !== 'cards'" aria-label="Cards" class="deck-panel" data-focus="/startingDeck" role="tabpanel">
+    <div class="decks-bar">
+      <button (click)="adding = !adding" [attr.aria-expanded]="adding || !deck.length" [disabled]="!deck.length" color="primary" mat-flat-button type="button">
+        <mat-icon>{{ adding || !deck.length ? 'expand_less' : 'add' }}</mat-icon>
+        Add cards
+      </button>
+      <button (click)="openDecks()" mat-stroked-button
+              matTooltip="Pick a ready-made deck or one you saved: use it, or add its cards to this game">
+        <mat-icon>style</mat-icon>
+        Decks
+      </button>
+      <button (click)="openDecks(true)" [disabled]="deck.length === 0" mat-button
+              matTooltip="Keep this game's cards as a deck of your own, to use in another game">
+        <mat-icon>bookmark_add</mat-icon>
+        Save as deck
+      </button>
+      @if (deckNote) {
+        <span class="deck-note">{{ deckNote }}</span>
+      }
+      @if (deck.length) {
+        <button (click)="clearDeck()" class="link-btn remove-all" type="button">Remove all</button>
+      }
+    </div>
+    @if (adding || !deck.length) {
+    <section aria-label="Add cards" class="add-tools">
       @if (!columns.suit.off) {
         <div class="tool-group">
           <div class="tool-title">{{ columns.suit.name }} to add</div>
@@ -63,18 +82,12 @@
         }
       </div>
     </section>
+    }
 
-    <section class="deck-panel">
-      <div class="deck-head">
-        <div class="tool-title">In the deck · {{ deck.length }} cards</div>
-        @if (deck.length) {
-          <button (click)="clearDeck()" class="link-btn" type="button">Remove all</button>
-        }
-      </div>
       @if (deck.length === 0) {
         <div class="empty-hint">
           <mat-icon>style</mat-icon>
-          <span>No cards yet. Tick what to add on the left, then click a value to add those cards.</span>
+          <span>No cards yet. Tick what to add above, then click a value to add those cards. Or start from a ready-made deck.</span>
         </div>
       } @else {
         <div class="deck-cards">
@@ -82,7 +95,7 @@
             <div [class.selected]="selected === $index" class="deck-card">
               <button (click)="select($index)" [attr.aria-label]="'Edit ' + view.name" [attr.aria-pressed]="selected === $index"
                       [matTooltip]="view.name" class="card-btn" type="button">
-                <app-card [card]="view" [small]="true"></app-card>
+                <app-card [card]="view" [shows]="deckShows" [small]="true"></app-card>
               </button>
               <button (click)="removeCard($index, $event)" [attr.aria-label]="'Remove ' + view.name" class="remove-mark"
                       matTooltip="Remove" type="button">
@@ -98,7 +111,7 @@
       @if (selectedCard; as card) {
         <div class="card-editor">
           <div class="editor-card">
-            <app-card [card]="views[selected]"></app-card>
+            <app-card [card]="views[selected]" [shows]="deckShows"></app-card>
           </div>
           <div class="editor-fields">
             <div class="field-row">
@@ -212,23 +225,22 @@
           </div>
         </div>
       }
-    </section>
-  </div>
+  </section>
 
   <!-- ============ The game's own pictures ============ -->
-  <section class="columns-area pictures-area">
-    <div class="area-head">
-      <h3>Pictures</h3>
+  <section [hidden]="tab !== 'pictures'" aria-label="Pictures" class="columns-area pictures-area" role="tabpanel">
+    <p class="intro">Give cards pictures of your own: SVG, PNG or JPG files. A file named like a card goes on it by itself.</p>
+    <details class="how">
+      <summary>How a file finds its cards</summary>
       <p class="intro">
-        Give cards pictures of your own: SVG, PNG or JPG files. A file goes on the cards it names by itself: every
-        word of the file's name must be on the card, its name first (<code>crimson-7.svg</code> or
+        Every word of the file's name must be on the card, its name first (<code>crimson-7.svg</code> or
         <code>7_Crimson.png</code> on Crimson 7, <code>recruit.svg</code> on a card named Recruit $1 ⚔1 ♥2, a lone
         <code>crimson.svg</code> on every Crimson card). The closest fit wins; two that fit as well go on no card. A
         file named <code>back</code> becomes the back of every card. Any other file: click a card and pick it there; it is then
         called like that card, and cards of that name added later get it by themselves. A card without a picture
         shows its name. <b>From the app</b> offers the pictures that come with the app; they mix with yours.
       </p>
-    </div>
+    </details>
 
     <div class="card-buttons">
       <input #pictureFiles (change)="addPictureFiles(pictureFiles)" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp"
@@ -326,213 +338,27 @@
   </section>
 
   <!-- ============ What a card has ============ -->
-  <section class="columns-area">
-    <div class="area-head">
-      <h3>What a card has</h3>
-      <p class="intro">
-        Every card has a value for each of these. Rules read them as <code>this.{{ columns.rank.off ? 'Rank' : columns.rank.name }}</code>
-        or <code>total(c => c.Points, 17)</code>. Rank, Suit and Color come with every game: rename them, change their
-        choices or switch one off. A card's picture has nothing to do with its values.
-      </p>
-    </div>
-
-    <div class="variables-list">
-      @for (key of keys; track key) {
-        @let col = column(key);
-        <div [class.off]="col.off" [attr.data-focus]="'cardColumn:' + key" class="variable-card owner-edge owner-card">
-          <div class="variable-head">
-            @let colTaken = col.off ? null : nameClash(col);
-            <mat-form-field [subscriptSizing]="colTaken ? 'dynamic' : 'fixed'" appearance="fill" class="name">
-              <mat-label>Name</mat-label>
-              <input appNameForm [attr.aria-invalid]="!!colTaken" [ngModel]="col.name" (ngModelChange)="col.name = $event; emit()" [disabled]="col.off" matInput>
-              @if (colTaken) {
-                <mat-hint class="value-warning" role="alert">{{ colTaken }}</mat-hint>
-              }
-            </mat-form-field>
-            <div class="head-toggles">
-              <mat-checkbox (change)="setOff(key, !$event.checked)" [checked]="!col.off"
-                            matTooltip="Switched off, rules can't read it and it isn't shown. Cards keep their values.">
-                In use
-              </mat-checkbox>
-              <mat-checkbox (change)="col.hidden = !$event.checked; emit()" [checked]="!col.hidden" [disabled]="col.off"
-                            matTooltip="Players read it when they point at a face-up card.">
-                Players can see it
-              </mat-checkbox>
-            </div>
-            <button (click)="resetColumn(key)" [attr.aria-label]="'Back to the standard ' + col.standardName"
-                    [disabled]="isStandard(key)" [matTooltip]="'Back to the standard ' + col.standardName" class="head-btn"
-                    mat-icon-button>
-              <mat-icon>restart_alt</mat-icon>
-            </button>
-          </div>
-
-          <!-- v0.50: what players see instead of the name (own line on a phone) -->
-          <div class="field-row">
-            <mat-form-field appearance="fill" subscriptSizing="dynamic">
-              <mat-label>Shown as</mat-label>
-              <input (ngModelChange)="col.shownAs = $event; emit()" [disabled]="col.off" [ngModel]="col.shownAs" [placeholder]="shownPlaceholder(col.name)" matInput>
-              <button #shownTip="matTooltip" (click)="shownTip.toggle(); $event.stopPropagation()" aria-label="What Shown as is" class="shown-help" matSuffix
-                      matTooltip="What players see instead of the name. Empty: they see the name." type="button"><mat-icon>help_outline</mat-icon></button>
-            </mat-form-field>
-          </div>
-
-          <p class="column-help"><strong>{{ col.standardName }}.</strong> {{ help[key] }}</p>
-
-          @if (!col.off) {
-            @if (key === 'color' && !ownColor) {
-              <div class="standard-note">
-                <span>Worked out the standard way: Red for Hearts and Diamonds, Black for Clubs and Spades, None for
-                  the rest.</span>
-                <button (click)="customizeColor()" mat-stroked-button type="button">Change how it's worked out</button>
-              </div>
-            } @else {
-              @if (key === 'color') {
-                <div class="field-row">
-                  <mat-form-field appearance="fill" class="card-value" subscriptSizing="dynamic">
-                    <mat-label>Value for every card</mat-label>
-                    <input appFormulaInk [ngModel]="col.initialValue" (ngModelChange)="col.initialValue = $event; emit()" matInput>
-                    <mat-hint>One of the choices below, or a formula about the card</mat-hint>
-                  </mat-form-field>
-                </div>
-              }
-              <div class="choices">
-                <span class="label">
-                  Choices{{ showsNumbers(key) ? ', each with the number it counts as (Ace high: Ace counts as 14)' : ', in order' }}.
-                  Drag to reorder.
-                </span>
-                <div (cdkDropListDropped)="dropOption(key, $event)" [cdkDropListOrientation]="showsNumbers(key) ? 'mixed' : 'vertical'"
-                     [class.with-numbers]="showsNumbers(key)" cdkDropList
-                     class="choice-list">
-                  @for (option of col.options; track option.id; let o = $index) {
-                    <div cdkDrag class="choice">
-                      <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>
-                      <input [ngModel]="option.name" (ngModelChange)="option.name = $event; emit()" [attr.aria-label]="'Choice ' + (o + 1)"
-                             class="choice-name">
-                      @if (showsNumbers(key)) {
-                        <input [ngModel]="option.number" (ngModelChange)="option.number = $event; emit()" [attr.aria-label]="'Number of ' + option.name"
-                               class="choice-number" matTooltip="The number it counts as in formulas and when sorting"
-                               type="number">
-                      }
-                      @if (cardsUsing(key, option); as used) {
-                        <span class="choice-used">{{ used }} {{ used === 1 ? 'card' : 'cards' }}</span>
-                      }
-                      <button (click)="removeOption(key, o)" [disabled]="col.options.length <= 1" aria-label="Remove choice"
-                              mat-icon-button matTooltip="Remove choice">
-                        <mat-icon>close</mat-icon>
-                      </button>
-                    </div>
-                  }
-                </div>
-                <div class="card-buttons">
-                  <button (click)="addOption(key)" color="primary" mat-stroked-button type="button">
-                    <mat-icon>add</mat-icon>
-                    Add Choice
-                  </button>
-                  @for (option of missingStandard(key); track option.id) {
-                    <button (click)="addStandardBack(key, option)" class="chip-btn" matTooltip="Add this standard choice back"
-                            type="button">+ {{ option.name }}</button>
-                  }
-                </div>
-              </div>
-              @if (key === 'color') {
-                <ng-container [ngTemplateOutlet]="exceptionsEditor"
-                              [ngTemplateOutletContext]="{target: col}"></ng-container>
-              }
-            }
-          }
-        </div>
-      }
-
-      <!-- The game's own card variables -->
-      @for (variable of cardVariables; track variable.id; let i = $index) {
-        <div [attr.data-focus]="'variable:' + variable.id" class="variable-card owner-edge owner-card">
-          <div class="variable-head">
-            @let taken = nameClash(variable);
-            <mat-form-field [subscriptSizing]="taken ? 'dynamic' : 'fixed'" appearance="fill" class="name">
-              <mat-label>Name</mat-label>
-              <input appNameForm [attr.aria-invalid]="!!taken" [ngModel]="variable.name" (ngModelChange)="variable.name = $event; emit()" matInput>
-              @if (taken) {
-                <mat-hint class="value-warning" role="alert">{{ taken }}</mat-hint>
-              }
-            </mat-form-field>
-            <div class="head-toggles">
-              <mat-checkbox (change)="setPlayersSee(variable, $event.checked)" [checked]="playersSee(variable)"
-                            matTooltip="Players read it when they point at a face-up card.">
-                Players can see it
-              </mat-checkbox>
-            </div>
-            <button (click)="removeVariable(i)" [attr.aria-label]="'Delete ' + variable.name"
-                    [matTooltip]="'Delete ' + variable.name" class="head-btn" color="warn" mat-icon-button>
-              <mat-icon>delete</mat-icon>
-            </button>
-          </div>
-
-          <div class="field-row">
-            <mat-form-field appearance="fill" subscriptSizing="dynamic">
-              <mat-label>Shown as</mat-label>
-              <input (ngModelChange)="variable.shownAs = $event || undefined; emit()" [ngModel]="variable.shownAs ?? ''" [placeholder]="shownPlaceholder(variable.name)" matInput>
-              <button #shownTip="matTooltip" (click)="shownTip.toggle(); $event.stopPropagation()" aria-label="What Shown as is" class="shown-help" matSuffix
-                      matTooltip="What players see instead of the name. Empty: they see the name." type="button"><mat-icon>help_outline</mat-icon></button>
-            </mat-form-field>
-          </div>
-
-          <div class="field-row">
-            <mat-form-field appearance="fill">
-              <mat-label>Type</mat-label>
-              <mat-select (ngModelChange)="variable.type = $event; onTypeChange(variable)" [ngModel]="variable.type">
-                @for (option of typeOptions; track option.value) {
-                  <mat-option [matTooltip]="option.description" [value]="option.value" matTooltipPosition="right">{{ option.display }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <mat-form-field appearance="fill" class="card-value" subscriptSizing="dynamic">
-              <mat-label>Value for every card</mat-label>
-              <input appFormulaInk [ngModel]="variable.initialValue" (ngModelChange)="variable.initialValue = $event; emit()" matInput placeholder="min(this.Rank, 10)"
-                     matTooltip="A value, or a formula about the card: this.Rank, this.Suit, this.Color and other card variables. E.g. min(this.Rank, 10) or this.Color = Red">
-              @if (valueProblem(variable); as problem) {
-                <mat-hint class="value-warning">{{ problem }}</mat-hint>
-              } @else {
-                <mat-hint>A value or a formula about the card</mat-hint>
-              }
-            </mat-form-field>
-          </div>
-
-          @if (variable.type === types.Enum) {
-            <div class="choices">
-              <span class="label">Choices, in order (drag to reorder)</span>
-              <div (cdkDropListDropped)="dropChoice(variable, $event)" cdkDropList class="choice-list">
-                @for (option of variable.options; track option.id; let o = $index) {
-                  <div cdkDrag class="choice">
-                    <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>
-                    <input (ngModelChange)="renameChoice(variable, option, $event)" [attr.aria-label]="'Choice ' + (o + 1)"
-                           [ngModel]="option.name" class="choice-name">
-                    <button (click)="removeChoice(variable, o)" [disabled]="variable.options.length <= 1"
-                            aria-label="Remove choice" mat-icon-button matTooltip="Remove choice">
-                      <mat-icon>close</mat-icon>
-                    </button>
-                  </div>
-                }
-              </div>
-              <button (click)="addChoice(variable)" color="primary" mat-stroked-button type="button">
-                <mat-icon>add</mat-icon>
-                Add Choice
-              </button>
-            </div>
-          }
-
-          <ng-container [ngTemplateOutlet]="exceptionsEditor"
-                        [ngTemplateOutletContext]="{target: variable, pinned: pinCount(variable)}"></ng-container>
-        </div>
+  <section [hidden]="tab !== 'values'" aria-label="Values" class="columns-area" role="tabpanel">
+    <div class="card-buttons">
+      <button (click)="addVariable()" color="primary" mat-flat-button type="button">
+        <mat-icon>add</mat-icon>
+        Add a value
+      </button>
+      @if (cardVariables.length) {
+        <button (click)="showTable = !showTable" [attr.aria-expanded]="showTable" mat-stroked-button type="button">
+          <mat-icon>table_chart</mat-icon>
+          {{ showTable ? 'Hide the table' : 'Table of every card' }}
+        </button>
       }
     </div>
-
-    <button (click)="addVariable()" class="add-variable" color="primary" mat-raised-button type="button">
-      <mat-icon>add</mat-icon>
-      Add a card variable
-    </button>
+    <p class="intro">
+      What every card has. Rules read a value as <code>this.{{ columns.rank.off ? 'Rank' : columns.rank.name }}</code>
+      or <code>total(c => c.Points, 17)</code>. {{ columns.rank.standardName }}, {{ columns.suit.standardName }} and {{ columns.color.standardName }}
+      come with every game: rename them, change their choices or switch one off.
+    </p>
 
     <!-- Every card's value of every card variable, kept up to date while editing -->
-    @if (cardVariables.length) {
+    @if (cardVariables.length && showTable) {
       <section aria-label="Card values" class="card-table">
         <div class="card-table-header">
           <h3>Card values</h3>
@@ -600,6 +426,230 @@
         }
       </section>
     }
+
+    <div class="variables-list">
+      @for (key of keys; track key) {
+        @let col = column(key);
+        <div [class.off]="col.off" [attr.data-focus]="'cardColumn:' + key" class="variable-card owner-edge owner-card">
+          <button (click)="toggleValue('cardColumn:' + key)" [attr.aria-expanded]="openValue === 'cardColumn:' + key" class="value-row" type="button">
+            <mat-icon class="value-arrow">{{ openValue === 'cardColumn:' + key ? 'expand_less' : 'expand_more' }}</mat-icon>
+            <strong>{{ col.name }}</strong>
+            @if (wrongValues.has('cardColumn:' + key)) {
+              <mat-icon class="wrong" matTooltip="Needs a look">error_outline</mat-icon>
+            }
+            <span>{{ col.off ? 'Switched off' : col.options.length + ' choices' }}</span>
+            <span class="value-look">{{ col.off ? '' : lookOf(col) ? 'On the card: ' + lookOf(col) : 'Not on the card' }}</span>
+          </button>
+          @if (openValue === 'cardColumn:' + key) {
+          <div class="value-body">
+            <div class="variable-head">
+              @let colTaken = col.off ? null : nameClash(col);
+              <mat-form-field [subscriptSizing]="colTaken ? 'dynamic' : 'fixed'" appearance="fill" class="name">
+                <mat-label>Name</mat-label>
+                <input appNameForm [attr.aria-invalid]="!!colTaken" [ngModel]="col.name" (ngModelChange)="col.name = $event; emit()" [disabled]="col.off" matInput>
+                @if (colTaken) {
+                  <mat-hint class="value-warning" role="alert">{{ colTaken }}</mat-hint>
+                }
+              </mat-form-field>
+              <div class="head-toggles">
+                <mat-checkbox (change)="setOff(key, !$event.checked)" [checked]="!col.off"
+                              matTooltip="Switched off, rules can't read it and it isn't shown. Cards keep their values.">
+                  In use
+                </mat-checkbox>
+                <mat-checkbox (change)="col.hidden = !$event.checked; emit()" [checked]="!col.hidden" [disabled]="col.off"
+                              matTooltip="Players read it when they point at a face-up card.">
+                  Players can see it
+                </mat-checkbox>
+              </div>
+              <button (click)="resetColumn(key)" [attr.aria-label]="'Back to the standard ' + col.standardName"
+                      [disabled]="isStandard(key)" [matTooltip]="'Back to the standard ' + col.standardName" class="head-btn"
+                      mat-icon-button>
+                <mat-icon>restart_alt</mat-icon>
+              </button>
+            </div>
+
+            <!-- v0.50: what players see instead of the name (own line on a phone) -->
+            <div class="field-row">
+              <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                <mat-label>Shown as</mat-label>
+                <input (ngModelChange)="col.shownAs = $event; emit()" [disabled]="col.off" [ngModel]="col.shownAs" [placeholder]="shownPlaceholder(col.name)" matInput>
+                <button #shownTip="matTooltip" (click)="shownTip.toggle(); $event.stopPropagation()" aria-label="What Shown as is" class="shown-help" matSuffix
+                        matTooltip="What players see instead of the name. Empty: they see the name." type="button"><mat-icon>help_outline</mat-icon></button>
+              </mat-form-field>
+            </div>
+
+            <p class="column-help"><strong>{{ col.standardName }}.</strong> {{ help[key] }}</p>
+
+            @if (!col.off) {
+              @if (key === 'color' && !ownColor) {
+                <div class="standard-note">
+                  <span>Worked out the standard way: Red for Hearts and Diamonds, Black for Clubs and Spades, None for
+                    the rest.</span>
+                  <button (click)="customizeColor()" mat-stroked-button type="button">Change how it's worked out</button>
+                </div>
+              } @else {
+                @if (key === 'color') {
+                  <div class="field-row">
+                    <mat-form-field appearance="fill" class="card-value" subscriptSizing="dynamic">
+                      <mat-label>Value for every card</mat-label>
+                      <input appFormulaInk [ngModel]="col.initialValue" (ngModelChange)="col.initialValue = $event; emit()" matInput>
+                      <mat-hint>One of the choices below, or a formula about the card</mat-hint>
+                    </mat-form-field>
+                  </div>
+                }
+                <div class="choices">
+                  <span class="label">
+                    Choices{{ showsNumbers(key) ? ', each with the number it counts as (Ace high: Ace counts as 14)' : ', in order' }}.
+                    Drag to reorder.
+                  </span>
+                  <div (cdkDropListDropped)="dropOption(key, $event)" [cdkDropListOrientation]="showsNumbers(key) ? 'mixed' : 'vertical'"
+                       [class.with-numbers]="showsNumbers(key)" cdkDropList
+                       class="choice-list">
+                    @for (option of col.options; track option.id; let o = $index) {
+                      <div cdkDrag class="choice">
+                        <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>
+                        <input [ngModel]="option.name" (ngModelChange)="option.name = $event; emit()" [attr.aria-label]="'Choice ' + (o + 1)"
+                               class="choice-name">
+                        @if (showsNumbers(key)) {
+                          <input [ngModel]="option.number" (ngModelChange)="option.number = $event; emit()" [attr.aria-label]="'Number of ' + option.name"
+                                 class="choice-number" matTooltip="The number it counts as in formulas and when sorting"
+                                 type="number">
+                        }
+                        @if (cardsUsing(key, option); as used) {
+                          <span class="choice-used">{{ used }} {{ used === 1 ? 'card' : 'cards' }}</span>
+                        }
+                        <button (click)="removeOption(key, o)" [disabled]="col.options.length <= 1" aria-label="Remove choice"
+                                mat-icon-button matTooltip="Remove choice">
+                          <mat-icon>close</mat-icon>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                  <div class="card-buttons">
+                    <button (click)="addOption(key)" color="primary" mat-stroked-button type="button">
+                      <mat-icon>add</mat-icon>
+                      Add Choice
+                    </button>
+                    @for (option of missingStandard(key); track option.id) {
+                      <button (click)="addStandardBack(key, option)" class="chip-btn" matTooltip="Add this standard choice back"
+                              type="button">+ {{ option.name }}</button>
+                    }
+                  </div>
+                </div>
+                @if (key === 'color') {
+                  <ng-container [ngTemplateOutlet]="exceptionsEditor"
+                                [ngTemplateOutletContext]="{target: col}"></ng-container>
+                }
+              }
+            }
+          </div>
+          }
+        </div>
+      }
+
+      <!-- The game's own card variables -->
+      @for (variable of cardVariables; track variable.id; let i = $index) {
+        <div [attr.data-focus]="'variable:' + variable.id" class="variable-card owner-edge owner-card">
+          <button (click)="toggleValue('variable:' + variable.id)" [attr.aria-expanded]="openValue === 'variable:' + variable.id" class="value-row" type="button">
+            <mat-icon class="value-arrow">{{ openValue === 'variable:' + variable.id ? 'expand_less' : 'expand_more' }}</mat-icon>
+            <strong>{{ variable.name }}</strong>
+            @if (wrongValues.has('variable:' + variable.id)) {
+              <mat-icon class="wrong" matTooltip="Needs a look">error_outline</mat-icon>
+            }
+            <span>{{ kindOf(variable) }}</span>
+            <span class="value-look">{{ lookOf(variable) ? 'On the card: ' + lookOf(variable) : 'Not on the card' }}</span>
+          </button>
+          @if (openValue === 'variable:' + variable.id) {
+          <div class="value-body">
+            <div class="variable-head">
+              @let taken = nameClash(variable);
+              <mat-form-field [subscriptSizing]="taken ? 'dynamic' : 'fixed'" appearance="fill" class="name">
+                <mat-label>Name</mat-label>
+                <input appNameForm [attr.aria-invalid]="!!taken" [ngModel]="variable.name" (ngModelChange)="variable.name = $event; emit()" matInput>
+                @if (taken) {
+                  <mat-hint class="value-warning" role="alert">{{ taken }}</mat-hint>
+                }
+              </mat-form-field>
+              <div class="head-toggles">
+                <mat-checkbox (change)="setPlayersSee(variable, $event.checked)" [checked]="playersSee(variable)"
+                              matTooltip="Players read it when they point at a face-up card.">
+                  Players can see it
+                </mat-checkbox>
+                <button (click)="openShow(variable)" class="link-btn on-card" type="button">{{
+                  lookOf(variable) ? 'Change how it looks on the card' : 'Show it on the card' }}</button>
+              </div>
+              <button (click)="removeVariable(i)" [attr.aria-label]="'Delete ' + variable.name"
+                      [matTooltip]="'Delete ' + variable.name" class="head-btn" color="warn" mat-icon-button>
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+
+            <div class="field-row">
+              <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                <mat-label>Shown as</mat-label>
+                <input (ngModelChange)="variable.shownAs = $event || undefined; emit()" [ngModel]="variable.shownAs ?? ''" [placeholder]="shownPlaceholder(variable.name)" matInput>
+                <button #shownTip="matTooltip" (click)="shownTip.toggle(); $event.stopPropagation()" aria-label="What Shown as is" class="shown-help" matSuffix
+                        matTooltip="What players see instead of the name. Empty: they see the name." type="button"><mat-icon>help_outline</mat-icon></button>
+              </mat-form-field>
+            </div>
+
+            <div class="field-row">
+              <mat-form-field appearance="fill">
+                <mat-label>Type</mat-label>
+                <mat-select (ngModelChange)="variable.type = $event; onTypeChange(variable)" [ngModel]="variable.type">
+                  @for (option of typeOptions; track option.value) {
+                    <mat-option [matTooltip]="option.description" [value]="option.value" matTooltipPosition="right">{{ option.display }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="fill" class="card-value" subscriptSizing="dynamic">
+                <mat-label>Value for every card</mat-label>
+                <input appFormulaInk [ngModel]="variable.initialValue" (ngModelChange)="variable.initialValue = $event; emit()" matInput placeholder="min(this.Rank, 10)"
+                       matTooltip="A value, or a formula about the card: this.Rank, this.Suit, this.Color and other card variables. E.g. min(this.Rank, 10) or this.Color = Red">
+                @if (valueProblem(variable); as problem) {
+                  <mat-hint class="value-warning">{{ problem }}</mat-hint>
+                } @else {
+                  <mat-hint>A value or a formula about the card</mat-hint>
+                }
+              </mat-form-field>
+            </div>
+
+            @if (variable.type === types.Enum) {
+              <div class="choices">
+                <span class="label">Choices, in order (drag to reorder)</span>
+                <div (cdkDropListDropped)="dropChoice(variable, $event)" cdkDropList class="choice-list">
+                  @for (option of variable.options; track option.id; let o = $index) {
+                    <div cdkDrag class="choice">
+                      <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>
+                      <input (ngModelChange)="renameChoice(variable, option, $event)" [attr.aria-label]="'Choice ' + (o + 1)"
+                             [ngModel]="option.name" class="choice-name">
+                      <button (click)="removeChoice(variable, o)" [disabled]="variable.options.length <= 1"
+                              aria-label="Remove choice" mat-icon-button matTooltip="Remove choice">
+                        <mat-icon>close</mat-icon>
+                      </button>
+                    </div>
+                  }
+                </div>
+                <button (click)="addChoice(variable)" color="primary" mat-stroked-button type="button">
+                  <mat-icon>add</mat-icon>
+                  Add Choice
+                </button>
+              </div>
+            }
+
+            <ng-container [ngTemplateOutlet]="exceptionsEditor"
+                          [ngTemplateOutletContext]="{target: variable, pinned: pinCount(variable)}"></ng-container>
+          </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- v0.55: the values drawn on the cards -->
+  <section [hidden]="tab !== 'on'" aria-label="On the card" class="columns-area" data-focus="cardShows" role="tabpanel">
+    <app-card-shows (changed)="onShowsChanged($event)" (letSee)="letPlayersSee($event)" [cards]="views" [facts]="showFacts" [shows]="cardShows"
+                    [sources]="showSources"></app-card-shows>
   </section>
 </div>
 

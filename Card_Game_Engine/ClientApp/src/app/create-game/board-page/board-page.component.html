@@ -60,6 +60,15 @@
             <input (ngModelChange)="setLayout({reorder: $event})" [ngModel]="pickedReorder" type="checkbox"> Players may reorder them
           </label>
         }
+        <label class="field">
+          Outline when empty
+          <select (ngModelChange)="setOutline($event)" [ngModel]="pickedOutline">
+            <option value="auto">Automatic</option>
+            <option value="always">Always</option>
+            <option value="never">Never</option>
+          </select>
+          <span class="hint">{{ outlineHints[pickedOutline] }}</span>
+        </label>
       }
 
       <div class="chips">

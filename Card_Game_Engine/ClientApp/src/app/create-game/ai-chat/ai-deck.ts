@@ -143,7 +143,7 @@ export function shortGame(game: any): any {
   for (const key of ['teams', 'tests', 'manualTriggers', 'variants']) {
     if (Array.isArray(out[key]) && out[key].length === 0) delete out[key];
   }
-  for (const key of ['cardColumns', 'pictures', 'appearance', 'board', 'variantsLabel', 'baseName', 'allowUndo']) {
+  for (const key of ['cardColumns', 'pictures', 'cardShows', 'appearance', 'board', 'variantsLabel', 'baseName', 'allowUndo']) {
     if (out[key] == null || out[key] === '' || out[key] === false) delete out[key];
   }
   return out;
@@ -178,7 +178,7 @@ export function gridEntriesInOrder(grid: Record<string, any>): [string, any][] {
 }
 
 /** What only a cell in use has (the engine's VariantMerge knows the same list). */
-const USED_CELL_FIELDS = ['label', 'layout', 'take', 'reorder', 'mergeTo', 'visibility', 'visibleTo', 'visibleToTeams'];
+const USED_CELL_FIELDS = ['label', 'layout', 'take', 'reorder', 'outline', 'mergeTo', 'visibility', 'visibleTo', 'visibleToTeams'];
 
 /**
  * One more entry about a cell already described: merged field by field. An entry that describes the cell (a

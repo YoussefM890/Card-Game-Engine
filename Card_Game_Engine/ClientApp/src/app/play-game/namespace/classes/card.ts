@@ -1,3 +1,4 @@
+import {ShownValue} from "../../../shared/card-values/model";
 import {SuitEnum} from "../../../create-game/namespace/enums/suit.enum";
 
 export class Card {
@@ -11,4 +12,8 @@ export class Card {
   face?: string | null
   /** What pointing at the card lists: one "Name: value" per line. */
   info?: string | null
+  /** v0.55: the values drawn on the card, for whoever sees its face. */
+  shows?: ShownValue[] | null
+  /** Only here, never sent: what a face-down card is called on this screen, to keep its element (nameBacks). */
+  back?: string
 }

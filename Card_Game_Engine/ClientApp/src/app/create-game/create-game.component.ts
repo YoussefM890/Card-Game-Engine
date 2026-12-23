@@ -349,6 +349,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         return `cell:${game.startingPosition ?? 0}`;
       case 'cardColumns':
         return `cardColumn:${parts[1]}`;
+      case 'cardShows':
+        return 'cardShows';
       default:
         return '';
     }
@@ -528,6 +530,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.gameForm.get('cardColumns').setValue(result.cardColumns, {emitEvent: false});
     this.gameForm.get('variables').setValue(result.variables, {emitEvent: false});
     this.gameForm.get('pictures').setValue(result.pictures, {emitEvent: false});
+    this.gameForm.get('cardShows').setValue(result.cardShows, {emitEvent: false});
     this.gameForm.updateValueAndValidity();
     this.showBuilderPictures();
   }
@@ -537,13 +540,20 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
    * shows it before a deck replaces the cards.
    */
   readonly deckProblems = async (cards: GameCards): Promise<string[]> => {
-    const now = this.variants.shown(this.gameForm) as Game;
-    now.grid = filterDictBySize<number, GridItem>(now.grid, now.width * now.height);
-    const then = {...now, startingDeck: cards.startingDeck, cardColumns: cards.cardColumns, variables: cards.variables};
+    const now = this.withGrid(this.variants.shown(this.gameForm) as Game), then = withCards(now, cards);
     const [before, after] = await Promise.all([this.checker.check(now), this.checker.check(then)]);
     const had = new Set(before.map(check => check.message));
     return after.filter(check => check.severity !== CheckSeverityEnum.Tip && !had.has(check.message)).map(check => check.message);
   };
+
+  /** What the cards would show on their faces, with these cards in the game (the Deck page's "On the card"). */
+  readonly shownOnCards = (cards: GameCards) =>
+    this.checker.cardShows(withCards(this.withGrid(this.variants.shown(this.gameForm) as Game), cards));
+
+  private withGrid(game: Game): Game {
+    game.grid = filterDictBySize<number, GridItem>(game.grid, game.width * game.height);
+    return game;
+  }
 
   /** The cards drawn on the builder's pages show the pictures of the game being built. */
   private showBuilderPictures() {
@@ -571,6 +581,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
           variables: draft.variables ?? [],
           players: draft.players ?? [],
           pictures: draft.pictures ?? null,
+          cardShows: draft.cardShows ?? null,
           name: draft.name ?? '',
         };
         break;
@@ -1254,6 +1265,10 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
 }
 
+const withCards = (game: Game, cards: GameCards): Game => ({
+  ...game, startingDeck: cards.startingDeck, cardColumns: cards.cardColumns, variables: cards.variables, cardShows: cards.cardShows,
+});
+
 /**
  * The builder page that shows a place of the game file (null: none does). v0.49: a card variable (a variable of
  * scope "Each card") and Rank, Suit and Color ("/cardColumns/rank") are on the Deck page, not Variables.
@@ -1264,7 +1279,7 @@ export function sectionOfPlace(pointer: string, game?: any): BuilderSection | nu
   const pages: Record<string, BuilderSection> = {
     rules: 'rules', manualTriggers: 'buttons', permissions: 'permissions', variables: 'variables', tests: 'test',
     functions: 'functions', tables: 'tables', grid: 'board', startingPosition: 'board', players: 'players', teams: 'players',
-    cardColumns: 'deck', startingDeck: 'deck',
+    cardColumns: 'deck', startingDeck: 'deck', cardShows: 'deck', pictures: 'deck',
   };
   return pages[first ?? ''] ?? null;
 }

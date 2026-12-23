@@ -1,6 +1,6 @@
 import {NameFormDirective} from "../../shared/directives/name-form.directive";
 import {NgTemplateOutlet} from "@angular/common";
-import {Component, DestroyRef, OnChanges, inject, input, output} from '@angular/core';
+import {Component, DestroyRef, OnChanges, effect, inject, input, output, untracked, viewChild} from '@angular/core';
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {FormsModule} from "@angular/forms";
 import {CdkDragDrop, DragDropModule, moveItemInArray} from "@angular/cdk/drag-drop";
@@ -15,7 +15,10 @@ import {MatTooltip} from "@angular/material/tooltip";
 import {debounceTime, Subject} from "rxjs";
 import {CardComponent} from "../../_reusable-components/card/card.component";
 import {PictureFit, standardFace} from "../../_reusable-components/card/card-visuals";
-import {GameCheckService} from "../../shared/services/game-check.service";
+import {LOOKS} from "../../shared/card-values/looks";
+import {CardShow, ShownValue} from "../../shared/card-values/model";
+import {ReadyShow, normalizeCardShows, readyShow, settingsOf} from "../../shared/card-values/settings";
+import {CardShowsResult, GameCheckService} from "../../shared/services/game-check.service";
 import {Card as DeckCard} from "../namespace/classes/card";
 import {
   CardColumnSettings, CardOption, ColumnKey, COLUMN_KEYS, FIRST_OWN_OPTION_ID, JOKER_ID, NO_SUIT_ID, ResolvedColumn,
@@ -28,6 +31,7 @@ import {GameCards} from "../namespace/classes/decks";
 import {
   AppPicturesDialogComponent, AppPicturesDialogData, AppPicturesDialogResult
 } from "./app-pictures-dialog/app-pictures-dialog.component";
+import {CardShowsComponent, ShowSource} from "./card-shows/card-shows.component";
 import {DecksDialogComponent, DecksDialogData, DecksDialogResult} from "./decks-dialog/decks-dialog.component";
 import {
   AudienceEnum, VariableDefinition, VariableOption, VariableScopeEnum, VariableTypeEnum, variableTypeOptions
@@ -43,6 +47,8 @@ export interface EditDeckData {
   variables: VariableDefinition[];
   players: { id: number, role: string }[];
   pictures: GamePictureSettings | null;
+  /** v0.55: the values drawn on the cards. */
+  cardShows: CardShow[] | null;
   /** The game's name: what "Save as deck" suggests calling its cards. */
   name?: string;
 }
@@ -53,6 +59,7 @@ export interface EditDeckResult {
   cardColumns: CardColumnSettings | null;
   variables: VariableDefinition[];
   pictures: GamePictureSettings | null;
+  cardShows: CardShow[] | null;
 }
 
 /** A deck card as the page draws it. */
@@ -62,6 +69,8 @@ interface CardView {
   name: string;
   face?: string | null;
   isFaceUp: true;
+  /** What it shows on its face when the game starts. */
+  shows?: ShownValue[];
 }
 
 /** One of the game's own pictures as the page lists it. */
@@ -88,6 +97,8 @@ interface CardRow {
   values: Record<number, string>;
 }
 
+type DeckTab = 'cards' | 'values' | 'on' | 'pictures';
+
 const COLUMN_HELP: Record<ColumnKey, string> = {
   rank: 'What the card is: Ace, 7, King, or a value of your own like Skip. Each choice counts as a number in formulas.',
   suit: 'The group the card belongs to: Hearts, Spades, or groups of your own like colours.',
@@ -103,10 +114,10 @@ const COLUMN_HELP: Record<ColumnKey, string> = {
   selector: 'app-edit-deck',
   imports: [FormulaInkDirective, NameFormDirective,
     FormsModule, DragDropModule, MatButton, MatIconButton, MatCheckbox, MatFormField, MatHint, MatLabel, MatSuffix, MatIcon,
-    MatInput, MatSelect, MatOption, MatTooltip, CardComponent, NgTemplateOutlet,
+    MatInput, MatSelect, MatOption, MatTooltip, CardComponent, CardShowsComponent, NgTemplateOutlet,
   ],
   templateUrl: './edit-deck.component.html',
-  styleUrls: ['./edit-deck.component.scss', './edit-deck-pictures.component.scss']
+  styleUrls: ['./edit-deck.component.scss', './edit-deck-tabs.component.scss', './edit-deck-pictures.component.scss']
 })
 export class EditDeckComponent implements OnChanges {
   private checker = inject(GameCheckService);
@@ -122,6 +133,9 @@ export class EditDeckComponent implements OnChanges {
    * deck replaces the cards. Left out: the Decks gallery replaces without that list.
    */
   readonly problemsWith = input<((cards: GameCards) => Promise<string[]>) | null>(null);
+
+  /** What the cards would show, worked out on the whole game (a shown value may read the table). */
+  readonly shownBy = input<((cards: GameCards) => Promise<CardShowsResult | null>) | null>(null);
 
   readonly keys = COLUMN_KEYS;
   readonly help = COLUMN_HELP;
@@ -178,6 +192,29 @@ export class EditDeckComponent implements OnChanges {
   /** What is being typed in a card's own value box, by variable id (checked while typing). */
   typing: Record<number, string | undefined> = {};
 
+  // ---- v0.55: the page in four parts, one at a time (all of them stay in the page, so nothing half done is lost)
+  readonly tabs: { id: DeckTab, name: string }[] = [
+    {id: 'cards', name: 'Cards'}, {id: 'values', name: 'Values'}, {id: 'on', name: 'On the card'}, {id: 'pictures', name: 'Pictures'},
+  ];
+  tab: DeckTab = 'cards';
+  /** The tools that add cards are open (always while there are none). */
+  adding = false;
+  /** The value whose settings are open, by what a link to it is marked with: "cardColumn:rank", "variable:12". */
+  openValue: string | null = null;
+  showTable = false;
+  /** The values with something wrong, so a closed one says it too. */
+  wrongValues = new Set<string>();
+
+  // ---- v0.55: the values on the cards
+  cardShows: CardShow[] = [];
+  showFacts: CardShowsResult | null = null;
+  showSources: ShowSource[] = [];
+  /** The values as the deck's cards on this page draw them. */
+  deckShows: ReadyShow[] = [];
+  private readonly showsPart = viewChild(CardShowsComponent);
+  /** The name each card variable has in the formulas of the values on the cards: they follow a new one. */
+  private shownNames = new Map<object, string>();
+
   private otherVariables: VariableDefinition[] = [];
   private players: { id: number, role: string }[] = [];
   private readonly refreshes = new Subject<void>();
@@ -186,6 +223,46 @@ export class EditDeckComponent implements OnChanges {
   constructor() {
     this.refreshes.pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refreshCardValues());
+    // A link to a place on this page (a check, a name in a formula, Back) opens the part that shows it
+    effect(() => {
+      const place = this.uses.focus();
+      if (place) untracked(() => this.openPlace(place.pointer, place.key));
+    });
+  }
+
+  private openPlace(pointer: string, key: string) {
+    if (pointer.startsWith('/startingDeck')) this.tab = 'cards';
+    if (pointer.startsWith('/pictures')) this.tab = 'pictures';
+    if (/^(cardColumn|variable):/.test(key)) {
+      this.tab = 'values';
+      this.openValue = key;
+    }
+    if (key === 'cardShows') {
+      this.tab = 'on';
+      const show = this.cardShows[Number(pointer.split('/')[2])];
+      if (show) this.showsPart()?.select(show.id);
+    }
+  }
+
+  countOf(tab: DeckTab): number {
+    return {
+      cards: this.deck.length, values: this.cardVariables.length + this.keys.filter(key => !this.columns[key].off).length,
+      on: this.cardShows.length, pictures: this.pictureViews.length,
+    }[tab];
+  }
+
+  toggleValue(key: string) {
+    this.openValue = this.openValue === key ? null : key;
+  }
+
+  /** What a card variable holds, in a few words: "Number, 1 to 5". */
+  kindOf(variable: VariableDefinition): string {
+    if (variable.type === VariableTypeEnum.Boolean) return 'Yes or no';
+    if (variable.type === VariableTypeEnum.Enum) return `${variable.options.length} choices`;
+    const numbers = this.cardTable.rows.map(row => Number(row.values[variable.id])).filter(n => Number.isFinite(n));
+    if (!numbers.length) return 'Number';
+    const [least, most] = [Math.min(...numbers), Math.max(...numbers)];
+    return least === most ? `Number, ${least} on every card` : `Number, ${least} to ${most}`;
   }
 
   ngOnChanges(): void {
@@ -209,6 +286,8 @@ export class EditDeckComponent implements OnChanges {
     this.deck = copy(data.startingDeck) ?? [];
     // The pictures are long texts that never change in place: share them instead of copying
     this.pictures = {...(data.pictures ?? {}), items: {...(data.pictures?.items ?? {})}};
+    this.cardShows = normalizeCardShows(copy(data.cardShows)) ?? [];
+    this.showFacts = null;
     this.pictureNote = '';
     this.pictureProblems = [];
     this.selected = null;
@@ -217,8 +296,11 @@ export class EditDeckComponent implements OnChanges {
     this.tickedSuits = new Set(this.columns.suit.options.filter(o => o.id !== NO_SUIT_ID).map(o => o.id));
     this.tickedChoices = {};
     this.freeNames.clear();
-    for (const thing of [...this.cardVariables, this.columns.rank, this.columns.suit, this.columns.color])
+    this.shownNames.clear();
+    for (const thing of [...this.cardVariables, this.columns.rank, this.columns.suit, this.columns.color]) {
       this.freeNames.set(thing, thing.name);
+      this.shownNames.set(thing, thing.name);
+    }
     this.rebuildViews();
     this.refreshCardValues();
   }
@@ -401,7 +483,9 @@ export class EditDeckComponent implements OnChanges {
       id, name, type: VariableTypeEnum.Number, scope: VariableScopeEnum.Card, initialValue: '0', options: [],
       exceptions: [], visibility: {audiences: [AudienceEnum.All], playerIds: [], teamIds: []},
     });
+    this.openValue = `variable:${id}`;
     this.emit();
+    setTimeout(() => document.querySelector(`[data-focus="variable:${id}"]`)?.scrollIntoView({block: 'nearest', behavior: 'smooth'}));
   }
 
   removeVariable(index: number) {
@@ -506,6 +590,7 @@ export class EditDeckComponent implements OnChanges {
    * without a suit), times every combination of the ticked choices of the game's own Choice card variables.
    */
   addCards(rank: CardOption | null) {
+    this.adding = true; // open so far because there were no cards: the first one must not close it
     this.addHint = '';
     const value = rank?.id ?? 1;
     const suitColumn = this.columns.suit;
@@ -1054,6 +1139,12 @@ export class EditDeckComponent implements OnChanges {
   }
 
   private result(): EditDeckResult {
+    const game = this.cardSide();
+    this.followNames();
+    return {...game, cardShows: this.cardShows.length ? this.cardShows : null};
+  }
+
+  private cardSide(): Omit<EditDeckResult, 'cardShows'> {
     return {
       startingDeck: this.cleanDeck(),
       cardColumns: columnsToSettings({
@@ -1095,9 +1186,10 @@ export class EditDeckComponent implements OnChanges {
   }
 
   private rebuildViews() {
-    this.views = this.deck.map(card => ({
-      value: card.value, suit: card.suit, name: cardNameOf(card, this.columns), face: card.face, isFaceUp: true,
+    this.views = this.deck.map((card, i) => ({
+      value: card.value, suit: card.suit, name: cardNameOf(card, this.columns), face: card.face, isFaceUp: true, shows: this.views[i]?.shows,
     }));
+    this.rebuildShows();
     const uses = new Map<string, number>();
     for (const card of this.deck)
       if (card.face?.startsWith('pic:')) uses.set(card.face.slice(4), (uses.get(card.face.slice(4)) ?? 0) + 1);
@@ -1109,6 +1201,7 @@ export class EditDeckComponent implements OnChanges {
 
   /** Asks the server for every card variable's value on every deck card (the same engine as the game). */
   private async refreshCardValues() {
+    this.refreshShows();
     if (this.cardVariables.length === 0 || this.deck.length === 0) {
       this.requestNo++;
       this.cardTable = {loading: false, columns: [], rows: [], problems: []};
@@ -1133,5 +1226,94 @@ export class EditDeckComponent implements OnChanges {
       }),
       problems: result.problems,
     };
+    this.rebuildShows();
+  }
+
+  // ---------- v0.55: the values on the cards ----------
+
+  onShowsChanged(shows: CardShow[]) {
+    this.cardShows = shows;
+    this.emit();
+  }
+
+  letPlayersSee(id: number) {
+    const variable = this.cardVariables.find(v => v.id === id);
+    if (variable) this.setPlayersSee(variable, true);
+  }
+
+  /** How a card variable (or Rank, Suit, Color) is shown on the cards ("Filled shape"), or null. */
+  lookOf(thing: VariableDefinition | ResolvedColumn): string | null {
+    const show = this.showOf(thing);
+    return show ? LOOKS[settingsOf(show).look].name : null;
+  }
+
+  /** The value on the cards that is this one as it is, else one that works something out of it (this.Attack + 1). */
+  private showOf(thing: VariableDefinition | ResolvedColumn): CardShow | undefined {
+    const formula = `this.${this.freeNames.get(thing) ?? thing.name}`.toLowerCase();
+    const parts = (show: CardShow): string[] => show.value.toLowerCase().match(/this\.[\p{L}\p{N}_]+/gu) ?? [];
+    return this.cardShows.find(show => show.value.trim().toLowerCase() === formula) ?? this.cardShows.find(show => parts(show).includes(formula));
+  }
+
+  /** From a card variable to how it is shown: its settings, or the library when it is not on the cards yet. */
+  openShow(variable: VariableDefinition) {
+    const source = this.showSources.find(s => s.id === variable.id);
+    if (!source) return;
+    this.tab = 'on';
+    const show = this.showOf(variable);
+    if (show) this.showsPart()?.select(show.id); else this.showsPart()?.open(source);
+  }
+
+  /** The formulas of the values follow a card variable (or Rank, Suit, Color) to its new name. */
+  private followNames() {
+    for (const thing of [...this.cardVariables, this.columns.rank, this.columns.suit, this.columns.color]) {
+      const from = this.shownNames.get(thing), to = (this.freeNames.get(thing) ?? thing.name).trim();
+      if (!to || from === to) continue;
+      this.shownNames.set(thing, to);
+      if (!from) continue;
+      // A player or a cell may have a variable of the same name: player.Health is not this card's
+      const shared = this.otherVariables.some(v => v.name.trim().toLowerCase() === from.toLowerCase());
+      const name = new RegExp(`(?<=${shared ? '\\bthis\\s*' : ''}\\.\\s*)${from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'giu');
+      this.cardShows = this.cardShows.map(show => {
+        const next = {...show};
+        for (const key of ['value', 'normal', 'full', 'empty', 'when'] as const) if (next[key]) next[key] = next[key]!.replace(name, () => to);
+        return next;
+      });
+    }
+  }
+
+  /** What can be shown, and what the deck's cards on this page draw. */
+  private rebuildShows() {
+    const start = (id: number) => {
+      const values: (string | undefined)[] = [];
+      for (const row of this.cardTable.rows) values[row.index] = row.values[id];
+      return values;
+    };
+    this.showSources = [
+      ...this.cardVariables.map((v): ShowSource => ({
+        formula: `this.${this.freeNames.get(v) ?? v.name}`, id: v.id, name: v.shownAs?.trim() || this.shownPlaceholder(v.name), min: v.min ?? null, max: v.max ?? null,
+        kind: v.type === VariableTypeEnum.Boolean ? 'yes' : v.type === VariableTypeEnum.Enum ? 'choice' : 'number',
+        seen: this.playersSee(v), values: start(v.id),
+      })),
+      ...this.keys.map(key => this.columns[key]).filter(column => !column.off).map((column): ShowSource => ({
+        formula: `this.${this.freeNames.get(column) ?? column.name}`, id: null, name: column.shownAs?.trim() || this.shownPlaceholder(column.name),
+        min: null, max: null, kind: 'choice', seen: !column.hidden, values: [],
+      })),
+    ];
+    this.deckShows = this.cardShows.map(show => readyShow({show, name: ''}));
+    this.wrongValues = new Set([
+      ...this.keys.filter(key => !this.columns[key].off && this.nameClash(this.columns[key])).map(key => `cardColumn:${key}`),
+      ...this.cardVariables.filter(v => this.nameClash(v) || this.valueProblem(v)).map(v => `variable:${v.id}`),
+    ]);
+  }
+
+  private showRequest = 0;
+
+  private async refreshShows() {
+    const request = ++this.showRequest;
+    const ask = this.shownBy();
+    const facts = ask && this.cardShows.length && this.deck.length ? await ask(this.result()) : null;
+    if (request !== this.showRequest) return; // a newer edit asked again
+    this.showFacts = facts;
+    this.views = this.views.map((view, i) => ({...view, shows: facts?.cards[i]?.filter(v => !facts.hidden[i]?.includes(v.id))}));
   }
 }

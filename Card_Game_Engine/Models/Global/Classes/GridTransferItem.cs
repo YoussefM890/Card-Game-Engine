@@ -48,4 +48,7 @@ public class GridTransferItem
 
     /// <summary>v0.39: this viewer may drag the cell's cards into their own order (the cell's Reorder, and they see it).</summary>
     public bool CanReorder { get; set; }
+
+    /// <summary>v0.55: while it holds no card the board draws neither its outline nor its name (its Outline setting).</summary>
+    public bool Quiet { get; set; }
 }

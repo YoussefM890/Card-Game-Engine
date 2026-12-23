@@ -1,0 +1,309 @@
+// The card and the tabs; the settings beside it are in card-shows-settings.component.scss
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.intro {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+// ---------- the values ----------
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tab {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 48px;
+  max-width: 220px;
+  padding: 6px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 700 14px var(--font-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &.on {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  }
+
+  &.add {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    border-style: dashed;
+    background: none;
+    color: var(--text-muted);
+
+    &:hover:not(:disabled) {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.tab-look {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+// ---------- the card and its settings ----------
+.maker {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.card-side {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.stage {
+  position: relative;
+  // All of it fits beside the settings, on a phone on its side too
+  width: clamp(130px, 38vh, 230px);
+  aspect-ratio: 3 / 4;
+  margin-top: 18px;
+}
+
+.big {
+  height: 100%;
+  // The card under the values must not lift when pointed at: the handles stay where they are
+  pointer-events: none;
+}
+
+.handle {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  border: 2px dashed transparent;
+  border-radius: 8px;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+
+  // Easy to take hold of with a finger, however small it is
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 50%;
+    min-width: 44px;
+    min-height: 44px;
+    translate: -50% -50%;
+  }
+
+  &:hover, &:focus-visible {
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+    outline: none;
+  }
+
+  &.on {
+    border-color: var(--accent);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.which {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+
+  span {
+    min-width: 120px;
+    text-align: center;
+  }
+}
+
+.tries {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  .label {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+.try {
+  min-width: 40px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  &.quiet {
+    background: none;
+    border-color: transparent;
+    color: var(--text-muted);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.sizes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 24px;
+
+  figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+  }
+
+  figcaption {
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+}
+
+.mini {
+  display: block;
+  aspect-ratio: 3 / 4;
+  pointer-events: none;
+
+  app-card {
+    height: 100%;
+  }
+}
+
+.hand {
+  display: flex;
+  padding: 6px 8px 0;
+
+  .mini {
+    width: 62px;
+
+    & + .mini {
+      margin-left: -26px;
+    }
+  }
+}
+
+// A phone on its side: the card gets smaller, so its try buttons stay in view too
+@media (max-height: 500px) {
+  .card-side {
+    top: -14px;
+    gap: 6px;
+
+    > .hint {
+      display: none;
+    }
+  }
+
+  .stage {
+    width: 104px;
+    margin-top: 4px;
+  }
+}
+
+// A phone upright: the card and its try buttons stay on top, side by side, while the settings scroll under them
+@container (max-width: 700px) {
+  .maker {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .card-side {
+    z-index: 5;
+    // Up to the edge of the page, over its padding: nothing shows above the card
+    top: -26px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 14px;
+    padding: 26px 0 8px;
+    background: var(--surface-1);
+
+    > .hint {
+      display: none;
+    }
+  }
+
+  .stage {
+    grid-row: 1 / span 2;
+    width: clamp(96px, 20vh, 150px);
+    margin-top: 0;
+  }
+
+  .which, .tries {
+    align-self: center;
+    justify-content: flex-start;
+
+    .label {
+      text-align: left;
+    }
+  }
+
+  .which span {
+    min-width: 0;
+  }
+}

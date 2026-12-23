@@ -1010,7 +1010,8 @@
       "unused": false,
       "mergeTo": 3,
       "layout": "row",
-      "take": null
+      "take": null,
+      "outline": "always"
     },
     "4": {
       "id": 4,
@@ -1078,7 +1079,8 @@
       "unused": false,
       "mergeTo": 13,
       "layout": "row",
-      "take": null
+      "take": null,
+      "outline": "always"
     },
     "14": {
       "id": 14,

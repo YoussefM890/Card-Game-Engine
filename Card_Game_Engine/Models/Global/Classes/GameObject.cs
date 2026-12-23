@@ -122,6 +122,12 @@ public class GameObject
     /// this state. Only sent with the broadcast that follows the change, never on a resend.
     /// </summary>
     public List<CardMotion> Motions { get; set; } = new();
+
+    /// <summary>
+    /// v0.55: the table after each step of the update (the steps of <see cref="Motions"/>, and those that only changed
+    /// how cards lie or what they tell), so the board plays every step on the table as it was then. Sent with Motions.
+    /// </summary>
+    public List<TableStepView> Steps { get; set; } = new();
 }
 
 /// <summary>One visible variable value. OwnerId is 0 for game variables, else a player or team id.</summary>

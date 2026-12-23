@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Card_Game_Engine.Engine.CardShows;
 using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Names;
 using Card_Game_Engine.Engine.Variables;
@@ -55,6 +56,7 @@ public sealed class CodeReader
     private readonly JsonArray _teamList = new();
     private readonly JsonObject _grid = new();
     private readonly JsonArray _variableList = new();
+    private readonly JsonArray _showList = new();
     private readonly JsonArray _tableList = new();
     private readonly JsonArray _functionList = new();
     private readonly JsonArray _buttonList = new();
@@ -103,6 +105,7 @@ public sealed class CodeReader
                 {
                     PyAssign { Target: PyName, Value: PyCall { Name: "Team" or "Player" or "Table" or "PlayerAction" } c } => (c.Name!, c),
                     PyAssign { Target: PyAttr, Value: PyCall c } when IsVariable(statement) => ("variable", c),
+                    PyExprStmt { Value: PyCall { Name: "on_card" } c } => ("on_card", c),
                     PyDef d when !IsRule(d) => ("function", d.Decorators.OfType<PyCall>().FirstOrDefault(c => c.Name == "function")),
                     _ => ("", null),
                 };
@@ -319,6 +322,9 @@ public sealed class CodeReader
                 return;
             case "always" or "never" or "sometimes" or "at_end" or "measure":
                 Check(call);
+                return;
+            case "on_card":
+                OnCard(call);
                 return;
             case "pictures":
                 _game["pictures"] = Plain(call, keyCase: true);
@@ -1236,6 +1242,66 @@ public sealed class CodeReader
         _testList.Add(Ordered(test, "kind", "name", "formula"));
     }
 
+    /// <summary>v0.55: a value drawn on the cards: on_card(this.Health, look=liquid, at=bottom_right, down=[float, shake]).</summary>
+    private void OnCard(PyCall call)
+    {
+        const string how = "on_card takes a value of the card, then its settings by name: on_card(this.Health, look=liquid, at=bottom_right)";
+        if (call.Args.Count > 1) throw Refuse(call.Args[1], how);
+        var show = new JsonObject();
+        if (call.Args.Count == 1) Later(show, "value", call.Args[0], asText: true);
+        foreach (var (key, value) in call.Keywords)
+        {
+            if (value is PyConst { Kind: PyConstKind.None }) continue;
+            var setting = CodeNames.Camel(key);
+            switch (setting)
+            {
+                case "id":
+                    show["id"] = Int(value, "id");
+                    break;
+                case "when" when ShowWord(value) is { } word && Names.CloseNames.Fold(word) == Names.CloseNames.Fold(CardShow.WhenNotNormal):
+                    show["when"] = CardShow.WhenNotNormal;
+                    break;
+                case "down" or "up":
+                    show[setting] = new JsonArray((value is PyList or PyTuple ? Items(value) : new List<PyNode> { value }).Select(e => (JsonNode?)ShowName(setting, key, e)).ToArray());
+                    break;
+                case "colors" when value is PyConst { Kind: PyConstKind.Str } color: // one color, full or empty
+                    show[setting] = new JsonArray(color.Value, color.Value, color.Value);
+                    break;
+                case var _ when CardShowNames.Takes(setting):
+                    show[setting] = ShowName(setting, key, value);
+                    break;
+                default:
+                    Keyword(show, typeof(CardShow), key, value, "on_card(...)");
+                    break;
+            }
+        }
+
+        if (!show.ContainsKey("value")) throw Refuse(call, how);
+        show["id"] = _ids.Take("on_card", CodeWriter.Int(show["id"]) ?? _showList.Count + 1, HasId(call));
+        _showList.Add(Ordered(show, "id", "value"));
+    }
+
+    /// <summary>A word written bare or in quotes; null for anything else.</summary>
+    private static string? ShowWord(PyNode node) => node switch
+    {
+        PyName name => name.Id,
+        PyConst { Kind: PyConstKind.Str } text => text.Value,
+        _ => null,
+    };
+
+    /// <summary>
+    /// A look, a place, an effect or a drawing by its name. A bare word has to be one; a text in quotes the engine doesn't
+    /// know is kept (the checker says so), because that is how the writer prints a name a game file holds.
+    /// </summary>
+    private static string ShowName(string setting, string key, PyNode node)
+    {
+        var word = ShowWord(node) ?? throw Refuse(node, $"{key}= takes a word: {string.Join(", ", CardShowNames.Of(setting).Take(4).Select(CardShowNames.InCode))}...");
+        return CardShowNames.Find(setting, word) ?? (node is PyName
+            ? throw Refuse(node, $"{key}= has no \"{word}\". {CardShowNames.Instead(setting, word)}".TrimEnd() +
+                                 (CardShowNames.Of(setting).Count > 9 ? " The reference lists them all under \"Values on the cards\"." : ""))
+            : word);
+    }
+
     private void WayToPlay(PyCall call)
     {
         var variant = new JsonObject();
@@ -1945,6 +2011,7 @@ public sealed class CodeReader
         ordered["modules"] = new JsonArray(modules.Select(m => (JsonNode?)m).ToArray());
         if (teams) Put("teams", _teamList);
         if (_variableList.Count > 0) Put("variables", _variableList);
+        if (_showList.Count > 0) Put("cardShows", _showList);
         if (_tableList.Count > 0) Put("tables", _tableList);
         if (_functionList.Count > 0) Put("functions", _functionList);
         foreach (var key in new[] { "cardColumns", "permissions", "appearance", "board", "pictures", "allowUndo", "variantsLabel", "baseName" })

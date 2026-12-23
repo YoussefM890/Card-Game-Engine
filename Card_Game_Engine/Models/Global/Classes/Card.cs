@@ -50,6 +50,9 @@ public class Card
     /// </summary>
     public string? Info { get; set; }
 
+    /// <summary>v0.55: the values drawn on the card, for those who see its face (see Engine/CardShows). Null: none.</summary>
+    public List<Card_Game_Engine.Engine.CardShows.ShownValue>? Shows { get; set; }
+
     public CardVisibilityEnum Visibility { get; set; }
     public bool IsPlayable { get; set; }
     public List<int> VisibleTo { get; set; } = new List<int>(); // List of player IDs who can see this card

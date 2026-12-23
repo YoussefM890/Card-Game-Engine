@@ -69,10 +69,12 @@ public static class VariantMerge
         ["tables"] = "table", ["tables.rows"] = "row",
         // v0.47: a variant changes one of the game's own functions
         ["functions"] = "function",
+        // v0.55: a variant changes one value shown on the cards
+        ["cardShows"] = "value on the cards",
     };
 
     /// <summary>The lists whose parts get an id when they have none (the others always had one).</summary>
-    private static readonly string[] NeedIds = { "tests", "permissions.entries", "functions" };
+    private static readonly string[] NeedIds = { "tests", "permissions.entries", "functions", "cardShows" };
 
     private const string Remove = "remove", After = "after", Was = "was", Start = "start", Order = "Order";
 
@@ -266,7 +268,7 @@ public static class VariantMerge
     }
 
     /// <summary>What only a cell in use has: a variant that gives a cell one of these means to use it.</summary>
-    private static readonly string[] UsedCellFields = { "label", "layout", "take", "reorder", "mergeTo", "visibility", "visibleTo", "visibleToTeams" };
+    private static readonly string[] UsedCellFields = { "label", "layout", "take", "reorder", "outline", "mergeTo", "visibility", "visibleTo", "visibleToTeams" };
 
     /// <summary>
     /// v0.46: a cell the variant describes (a label, a layout, who sees it) without a word on "unused" is a cell
@@ -737,6 +739,7 @@ public static class VariantMerge
         ["permissions.entries"] = typeof(MovePermission),
         ["tables"] = typeof(Card_Game_Engine.Engine.Tables.GameTable), ["tables.rows"] = typeof(Card_Game_Engine.Engine.Tables.TableRow),
         ["functions"] = typeof(Card_Game_Engine.Engine.Expressions.GameFunction),
+        ["cardShows"] = typeof(Card_Game_Engine.Engine.CardShows.CardShow),
     };
 
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);

@@ -536,7 +536,7 @@ export class GameVariantsService {
 
 const PARTS: Record<string, [string, string]> = {
   rules: ['Rules', 'rule'], players: ['Players', 'player'], teams: ['Teams', 'team'], variables: ['Variables', 'variable'],
-  manualTriggers: ['Buttons and player actions', 'button'], tests: ['Tests', 'test'],
+  manualTriggers: ['Buttons and player actions', 'button'], tests: ['Tests', 'test'], cardShows: ['Values on the cards', 'value'],
 };
 const NAMES: Record<string, string> = {
   grid: 'Cells', startingDeck: 'Deck', startingPosition: 'Where the deck starts', permissions: 'Permissions',

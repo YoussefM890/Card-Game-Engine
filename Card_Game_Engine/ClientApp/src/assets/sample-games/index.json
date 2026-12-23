@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.55-frontline.json",
+    "version": "v0.55",
+    "title": "Frontline: health, attack and cost on the cards",
+    "description": "Two armies strike over three lanes, and every unit shows how it is doing: a heart that empties when it is hit, a sword with its attack, a gem with its cost and a moon while it still sleeps. Load it and open Deck, then On the card. Click Health and press the buttons under the card to see it change; Change look opens the library with all 56 looks playing on this very card. Attack is a formula, not a plain variable: with a Drummer in the next lane it counts 1 more and turns green, because its Normal is the unit's own attack. Drag a value to another place, or open When it changes to pick what a hit looks like. Then Save & play with two bots and watch a turn: the units strike lane by lane and each heart drops at the moment of its hit, not before. Hold a finger on a card (or rest the mouse on it) to see it big. The discard pile has no outline while it is empty, because only the rules use it; Board, Outline when empty changes that."
+  },
+  {
     "file": "v0.54-lighthouse.json",
     "version": "v0.54",
     "title": "Lighthouse: a whole game the AI wrote from its rules",

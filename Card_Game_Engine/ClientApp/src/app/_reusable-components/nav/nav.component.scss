@@ -363,6 +363,20 @@
   }
 }
 
+// Narrower still (a tablet upright, a window at half the screen) even the icons don't fit beside the builder's own buttons:
+// name, invite, look, guide and leave go into the "more" menu, as on a phone.
+@media (max-width: 860px) {
+  .nav-bar.wraps {
+    .bar-extra {
+      display: none;
+    }
+
+    .more-btn {
+      display: flex;
+    }
+  }
+}
+
 // Builders put a lot in the header: on smaller screens the name chip loses its icon.
 @media (max-width: 1280px) {
   .name-chip {

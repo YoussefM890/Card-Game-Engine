@@ -1,8 +1,8 @@
-import {ChangeDetectorRef, Component, Input, OnInit, computed, input, output, inject} from '@angular/core';
+import {ChangeDetectorRef, Component, Input, OnInit, computed, input, output, inject, viewChildren} from '@angular/core';
 import {toSignal} from "@angular/core/rxjs-interop";
 import {map} from "rxjs";
 import {CellNames, ThemeService} from "../../shared/services/theme.service";
-import {TableName, plateNames, tableNames} from "./cell-names";
+import {Slot, TableName, plateNames, tableNames} from "./cell-names";
 import {cellAreas} from "../../shared/functions/cell-areas";
 import {CardComponent} from "../card/card.component";
 import {CellCardsComponent} from "../cell-cards/cell-cards.component";
@@ -108,6 +108,13 @@ export class GridComponent implements OnInit {
       ...(t.cardHeight ? {'--card-h': px(t.cardHeight)} : {}),
     };
   });
+  private readonly spread = viewChildren(CellCardsComponent);
+
+  /** The board has just taken another size: its spread-out cells lay their cards out for it now, not a frame later. */
+  measureCells() {
+    this.spread().forEach(cell => cell.measure());
+  }
+
   readonly cellClick = output<any>();
   /**
    * A card clicked inside a spread-out cell (fan, row...): the board decides whether it's a pick or a drop. A
@@ -130,13 +137,26 @@ export class GridComponent implements OnInit {
    */
   names(): TableName[] {
     const choice = this.cellNames();
-    const all = choice === 'off' ? [] : tableNames(this.grid(), this.rows(), this.cols());
+    const room = {slot: (cell: GridItem) => this.slotOf(cell), insideOnly: choice === 'empty'};
+    const all = choice === 'off' ? [] : tableNames(this.grid(), this.rows(), this.cols(), false, room);
     // With plates, the hands' names are the plates' (the pass and card slots keep theirs)
     const plated = this.plates() ? new Set(plateNames(this.grid(), this.rows(), this.cols()).map(n => n.key)) : null;
     const named = plated ? all.filter(name => !plated.has(name.key)) : all;
-    const next = choice === 'empty' ? named.filter(name => name.place === 'inside') : named;
+    const quiet = new Set((this.grid() ?? []).filter(cell => this.isQuiet(cell)).map(cell => cell.id));
+    const told = quiet.size ? named.filter(name => !name.cellIds?.every(id => quiet.has(id))) : named;
+    const next = choice === 'empty' ? told.filter(name => name.place === 'inside') : told;
     if (JSON.stringify(next) !== JSON.stringify(this.lastNames)) this.lastNames = next;
     return this.lastNames;
+  }
+
+  /** The card-shaped outline of a cell as the styles draw it (.sized, .one-size); null: it fills the cell. */
+  private slotOf(cell: GridItem): Slot | null {
+    const t = this.tracks(), area = cell.area;
+    if (!t || !area || cell.cards || (this.isMerged(cell) && !t.cardHeight)) return null;
+    const over = (sizes: number[], from: number, span: number, gap: (i: number) => number) =>
+      sizes.slice(from, from + span).reduce((sum, size, i) => sum + size + (i ? gap(from + i - 1) : 0), 0);
+    const height = Math.min(over(t.rows, area.row - 1, area.rows, i => t.rowGaps[i] ?? 0), t.cardHeight || t.unitHeight);
+    return {height, width: Math.min(over(t.columns, area.col - 1, area.cols, () => t.colGap), height * 0.75)};
   }
 
   ngOnInit(): void {
@@ -254,6 +274,11 @@ export class GridComponent implements OnInit {
   isTarget(item: GridItem): boolean {
     const blocked = this.blockedCells();
     return !!blocked && !blocked.has(item.id) && this.sourceCell() !== item.id && this.pickedCard()?.cell !== item.id;
+  }
+
+  /** v0.55: an empty cell only the rules use draws nothing (its Outline when empty), unless a card may go there now. */
+  isQuiet(item: GridItem): boolean {
+    return !!item.quiet && !item.topCard && !item.count && !this.isTarget(item) && !this.pickCells()?.has(item.id);
   }
 
   getItemStyle(itemId: number): string {

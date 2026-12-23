@@ -6,9 +6,6 @@ import {toSignal} from "@angular/core/rxjs-interop";
 import {map} from "rxjs";
 import {ThemeService} from "../../shared/services/theme.service";
 
-/** How long a finger rests on a card before it is shown fully (as long as a card's info tooltip waits). */
-const LONG_PRESS_MS = 450;
-
 /** How long cards take to slide to new places when a cell is put in order (the scss uses the same time). */
 const REORDER_MS = 420;
 
@@ -19,7 +16,7 @@ interface PlacedCard {
   place: CardPlace;
   /** Stacking order: the top card above the others. */
   z: number;
-  /** Keeps a card's element between updates: its id, or for a face-down card its place counted from the bottom. */
+  /** Keeps a card's element between updates: its id, or for a face-down card its name on this screen. */
   key: string | number;
 }
 
@@ -33,7 +30,7 @@ interface PlacedCard {
   imports: [CardComponent],
   template: `
     @for (item of drawn(); track item.key) {
-      <div class="placed" [attr.data-card-id]="item.card.id || null" [attr.data-top]="item.index === 0 ? '' : null"
+      <div class="placed" [attr.data-card-id]="item.card.id || null" [attr.data-index]="item.index"
            [attr.data-rotate]="item.place.rotate" [class.reordering]="reordering().has(item.card.id ?? 0)"
            [class.pickable]="isPickable(item)" [class.not-pickable]="isNotPickable(item)"
            [class.picked]="isPicked(item)"
@@ -45,7 +42,7 @@ interface PlacedCard {
            [style.z-index]="item.z + (reordering().has(item.card.id ?? 0) || chosenOrder(item) !== null || dragged(item) ? LIFTED : 0)"
            (pointerenter)="onPoint(item.card, $event)" (pointerleave)="onPointAway(item.card)"
            (pointerdown)="onDown(item, $event)" (pointermove)="onMove($event)" (pointerup)="onUp($event)"
-           (pointercancel)="onCancel()" (click)="onClick(item, $event)" (contextmenu)="onContext($event)">
+           (pointercancel)="onCancel()" (click)="onClick(item, $event)">
         <app-card class="max" [card]="item.card"></app-card>
         @if (chosenOrder(item); as order) {
           <span class="pick-badge" aria-hidden="true">{{ order }}</span>
@@ -133,9 +130,10 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   readonly placed = computed<PlacedCard[]>(() => {
     const cards = this.ordered();
     const places = this.layOut(cards);
-    // Face-down cards are counted from the bottom, so a card arriving on top is a new element.
+    // Face-down cards go by the name the play screen gave them, else they are counted from the bottom, so a card
+    // arriving on top is a new element.
     return places.length ? cards.map((card, index) => ({
-      card, index, place: places[index], z: cards.length - index, key: card.id || `back-${cards.length - 1 - index}`,
+      card, index, place: places[index], z: cards.length - index, key: card.id || card.back || `back-${cards.length - 1 - index}`,
     })) : [];
   });
 
@@ -172,7 +170,7 @@ export class CellCardsComponent implements OnInit, OnDestroy {
    * alone says which card lies on top.
    */
   readonly drawn = computed<PlacedCard[]>(() =>
-    [...this.placed()].sort((a, b) => String(a.key).localeCompare(String(b.key), undefined, {numeric: true})));
+    [...this.placed()].sort((a, b) => String(a.key) < String(b.key) ? -1 : 1));
 
   /** Added to the z-index of a card that jumps over others, so it passes in front of every card that stays. */
   readonly LIFTED = 100;
@@ -197,7 +195,7 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   private pointedAt = signal<number | null>(null);
   readonly shownFully = computed<PlacedCard | null>(() => {
     const id = this.pointedAt();
-    if (!id || !(this.showHovered() || this.touchPoint) || this.reordering().size || this.drag()?.moved || !this.spreadInOrder()) return null;
+    if (!id || !this.showHovered() || this.reordering().size || this.drag()?.moved || !this.spreadInOrder()) return null;
     return this.placed().find(item => item.card.id === id && item.card.isFaceUp) ?? null;
   });
   private spreadInOrder = computed(() => !['pile', 'scatter', null, undefined].includes(this.layout()));
@@ -253,21 +251,24 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    const el = this.host.nativeElement as HTMLElement;
-    const measure = () => this.size.set({width: el.clientWidth, height: el.clientHeight});
-    measure();
+    this.measure();
     if (typeof ResizeObserver !== 'undefined') {
-      this.observer = new ResizeObserver(measure);
-      this.observer.observe(el);
+      this.observer = new ResizeObserver(() => this.measure());
+      this.observer.observe(this.host.nativeElement);
     }
+  }
+
+  /** Lays the cards out for the size the cell has now (by itself a frame after it changed; the board may ask sooner). */
+  measure() {
+    const {clientWidth: width, clientHeight: height} = this.host.nativeElement as HTMLElement;
+    const size = untracked(() => this.size());
+    if (size.width !== width || size.height !== height) this.size.set({width, height});
   }
 
   ngOnDestroy(): void {
     this.observer?.disconnect();
     if (this.reorderTimer) clearTimeout(this.reorderTimer);
     if (this.droppedTimer) clearTimeout(this.droppedTimer);
-    this.cancelPress();
-    this.endTouchPoint();
   }
 
   isPickable(item: PlacedCard): boolean {
@@ -299,62 +300,19 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * The mouse is over a card. A finger has nothing to point with: a tap picks the card, and a long press shows
-   * it fully (v0.42, whatever the Look & feel choice: it can't be done by accident), until the next press.
+   * The mouse is over a card. A finger has nothing to point with: a tap picks the card, and holding it shows it big
+   * (CardZoomService).
    */
   onPoint(card: Card, event: PointerEvent) {
     if (event.pointerType === 'mouse' && card.id) this.pointedAt.set(card.id);
   }
 
   onPointAway(card: Card) {
-    if (this.pointedAt() === card.id && !this.touchPoint) this.pointedAt.set(null);
-  }
-
-  /** The card shown fully was brought up by a finger (so it stays until the next press). */
-  private touchPoint = false;
-  private pressTimer: ReturnType<typeof setTimeout> | null = null;
-  private pressFrom: { x: number, y: number } | null = null;
-  private longPressed = false;
-  private clearOnPress: (() => void) | null = null;
-
-  private startPress(item: PlacedCard, event: PointerEvent) {
-    if (event.pointerType === 'mouse' || !item.card.id || !item.card.isFaceUp || !this.spreadInOrder()) return;
-    this.cancelPress();
-    this.pressFrom = {x: event.clientX, y: event.clientY};
-    this.pressTimer = setTimeout(() => {
-      this.pressTimer = null;
-      this.longPressed = true;
-      this.touchPoint = true;
-      this.pointedAt.set(item.card.id!);
-      this.clearOnPress = () => this.endTouchPoint();
-      // armed on the next turn so this very press does not end it
-      setTimeout(() => this.clearOnPress && document.addEventListener('pointerdown', this.clearOnPress, true), 0);
-    }, LONG_PRESS_MS);
-  }
-
-  private cancelPress() {
-    if (this.pressTimer) clearTimeout(this.pressTimer);
-    this.pressTimer = null;
-  }
-
-  private endTouchPoint() {
-    if (this.clearOnPress) document.removeEventListener('pointerdown', this.clearOnPress, true);
-    this.clearOnPress = null;
-    if (this.touchPoint) this.pointedAt.set(null);
-    this.touchPoint = false;
-  }
-
-  /** No save/copy menu from a long press on a phone. */
-  onContext(event: Event) {
-    if (this.longPressed || this.pressTimer) event.preventDefault();
+    if (this.pointedAt() === card.id) this.pointedAt.set(null);
   }
 
   /** Every card reports its click, face-down ones too (by their place: they have no id). */
   onClick(item: PlacedCard, event: MouseEvent) {
-    if (this.longPressed) {
-      this.longPressed = false; // the release of a long press is not a pick
-      return;
-    }
     if (this.dragJustEnded) {
       this.dragJustEnded = false; // the click that ends a drag is not a pick
       return;
@@ -385,7 +343,6 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   onDown(item: PlacedCard, event: PointerEvent) {
-    this.startPress(item, event);
     if (!this.canDrag(item) || event.button !== 0) return;
     const at = this.pointAt(event);
     // the card keeps the pointer from the press on: a quick swipe that leaves it at once still drags it
@@ -395,7 +352,6 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   onMove(event: PointerEvent) {
-    if (this.pressTimer && this.pressFrom && Math.hypot(event.clientX - this.pressFrom.x, event.clientY - this.pressFrom.y) > 10) this.cancelPress();
     const drag = this.drag();
     if (!drag || drag.pointer !== event.pointerId) return;
     const at = this.pointAt(event);
@@ -414,8 +370,6 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   onUp(event: PointerEvent) {
-    this.cancelPress();
-    if (this.longPressed) setTimeout(() => this.longPressed = false, 400); // no click came: stop waiting for it
     const drag = this.drag();
     if (!drag || drag.pointer !== event.pointerId) return;
     this.drag.set(null);
@@ -430,7 +384,6 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   onCancel() {
-    this.cancelPress();
     this.drag.set(null);
   }
 

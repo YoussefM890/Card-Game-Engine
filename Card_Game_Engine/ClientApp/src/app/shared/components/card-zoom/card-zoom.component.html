@@ -1,0 +1,23 @@
+@if (zoom.shown(); as now) {
+  @let where = place()!;
+  <div (click)="zoom.hide()" [class]="'zoom ' + where.side" [class.touch]="now.touch" data-values-over>
+    <div [style.--card-height.px]="where.height" [style.left.px]="where.left" [style.top.px]="where.top" class="panel" role="status">
+      <app-card [card]="now.card" class="big"></app-card>
+      @if (values().length || lines().length) {
+        <div class="words">
+          <strong class="name">{{ now.card.name }}</strong>
+          @for (value of values(); track $index) {
+            <p class="value"><b>{{ value.name }}</b> {{ value.amount }}
+              @if (value.note) {
+                <span>{{ value.note }}</span>
+              }
+            </p>
+          }
+          @for (line of lines(); track $index) {
+            <p>{{ line.name }}{{ line.name ? ': ' : '' }}{{ line.value }}</p>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

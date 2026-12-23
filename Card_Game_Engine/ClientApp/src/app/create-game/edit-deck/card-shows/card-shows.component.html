@@ -1,0 +1,360 @@
+<!-- v0.55: the values on the cards -->
+@if (list().length === 0) {
+  <div class="empty">
+    <p class="intro">
+      Show values right on the cards: health in a heart, attack on a shield, a counter that fills. They change in front of
+      everyone when a rule changes them.
+    </p>
+    @if (sources().length) {
+      <div class="chips">
+        @for (source of sources(); track source.formula) {
+          <button (click)="add(source)" class="chip" type="button">
+            <mat-icon>add</mat-icon>
+            {{ source.name }}
+          </button>
+        }
+        <button (click)="add(null)" class="chip" type="button">
+          <mat-icon>functions</mat-icon>
+          A formula
+        </button>
+      </div>
+    }
+  </div>
+} @else {
+  <div aria-label="Values on the card" class="tabs" role="tablist">
+    @for (show of list(); track show.id) {
+      <button (click)="select(show.id)" [attr.aria-selected]="show === selected()" [class.on]="show === selected()" class="tab" role="tab"
+              type="button">
+        {{ nameOf(show) }}
+        <span class="tab-look">{{ looks[settingsOf(show).look].name }}</span>
+      </button>
+    }
+    <button [disabled]="list().length >= most" [matMenuTriggerFor]="adding"
+            [matTooltip]="list().length >= most ? 'A card shows ' + most + ' values at most: more could not be read on a phone' : ''"
+            class="tab add" type="button">
+      <mat-icon>add</mat-icon>
+      Add a value
+    </button>
+    <mat-menu #adding="matMenu">
+      @for (source of free(); track source.formula) {
+        <button (click)="add(source)" mat-menu-item type="button">{{ source.name }}</button>
+      }
+      <button (click)="add(null)" mat-menu-item type="button">
+        <mat-icon>functions</mat-icon>
+        A formula
+      </button>
+    </mat-menu>
+  </div>
+
+  @if (selected(); as show) {
+    @let now = settings()!;
+    @let how = look()!;
+    <div class="maker">
+      <!-- ---- the card ---- -->
+      <div class="card-side">
+        <div #stage class="stage" data-values-over>
+          <app-card [card]="view()" [lively]="true" [shows]="ready()" class="big"></app-card>
+          @for (handle of handles(); track handle.id) {
+            <button (keydown)="nudge($event, handle)" (lostpointercapture)="drop()" (pointerdown)="hold($event, handle, stage)"
+                    (pointermove)="drag($event, stage)" [attr.aria-label]="handle.name + ': drag it, or move it with the arrow keys'"
+                    [class.on]="handle.id === show.id" [style.height.%]="handle.height" [style.left.%]="handle.left" [style.top.%]="handle.top"
+                    [style.width.%]="handle.width" class="handle" type="button"></button>
+          }
+        </div>
+        <p class="hint">{{ !how.whole ? 'Drag it anywhere on the card.' : how.places ? 'Its corner or side is under Place.' : 'It uses the whole card.' }}</p>
+        @if (different().length > 1) {
+          <div class="which">
+            <button (click)="turn(-1)" aria-label="Card before" mat-icon-button type="button"><mat-icon>chevron_left</mat-icon></button>
+            <span>{{ cardName() }}</span>
+            <button (click)="turn(1)" aria-label="Next card" mat-icon-button type="button"><mat-icon>chevron_right</mat-icon></button>
+          </div>
+        }
+        @if (!isWord()) {
+          <div class="tries">
+            <span class="label">Try it</span>
+            @for (step of tries; track step.name) {
+              <button (click)="try(v => v.number! + step.by)" class="try" type="button">{{ step.name }}</button>
+            }
+            <button (click)="try(v => v.empty ?? 0)" class="try" type="button">{{ how.needsFull ? 'Empty' : 'Zero' }}</button>
+            <button (click)="try(v => v.full || v.normal || 10)" class="try" type="button">Full</button>
+            <button (click)="try(() => 12500)" class="try" matTooltip="How a very big number looks" type="button">12,500</button>
+            <button (click)="reset()" [disabled]="!isTried()" class="try quiet" type="button">Back</button>
+          </div>
+        }
+      </div>
+
+      <!-- ---- its settings ---- -->
+      <div class="settings">
+        @for (note of notes(); track note) {
+          <p class="note" role="alert"><mat-icon>warning_amber</mat-icon><span>{{ note }}</span></p>
+        }
+        @if (source(); as from) {
+          @if (!from.seen) {
+            <p class="note" role="alert">
+              <mat-icon>visibility_off</mat-icon>
+              <span>Players may not see {{ from.name }}, so the cards don't show it.
+                @if (from.id !== null) {
+                  <button (click)="letSee.emit(from.id)" class="link" type="button">Let players see it</button>
+                }
+              </span>
+            </p>
+          }
+        }
+
+        <div class="look-line">
+          <div class="look-text">
+            <strong>{{ nameOf(show) }}: {{ how.name }}</strong>
+            <span>{{ about(how) }}</span>
+          </div>
+          <button (click)="change('look')" color="primary" mat-stroked-button type="button">
+            <mat-icon>swap_horiz</mat-icon>
+            Change look
+          </button>
+          <button (click)="remove()" [attr.aria-label]="'Take ' + nameOf(show) + ' off the cards'" color="warn" mat-icon-button
+                  matTooltip="Take it off the cards" type="button">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+
+        <div [attr.aria-label]="'Settings of ' + nameOf(show)" class="part-tabs" role="tablist">
+          @for (tab of parts(); track tab.id) {
+            <button (click)="part.set(tab.id)" [attr.aria-selected]="tab.id === shownPart()" [class.on]="tab.id === shownPart()" class="part-tab" role="tab"
+                    type="button">{{ tab.name }}</button>
+          }
+        </div>
+
+        <section [attr.aria-label]="partName()" class="part" role="tabpanel">
+          @switch (shownPart()) {
+            @case ('shows') {
+              <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                <mat-label>Value</mat-label>
+                <input #value (change)="write('value', value.value)" [value]="show.value" appFormulaInk matInput placeholder="this.Health">
+                <mat-hint>A formula about the card. It may read the table too: this.Attack + 1</mat-hint>
+              </mat-form-field>
+              @if (!isWord()) {
+                <div class="three">
+                  <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                    <mat-label>Normal</mat-label>
+                    <input #normal (change)="write('normal', normal.value)" [value]="show.normal ?? ''" appFormulaInk matInput placeholder="What it starts with">
+                    <mat-hint>Left blank: what the card starts with</mat-hint>
+                  </mat-form-field>
+                  <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                    <mat-label>Empty at</mat-label>
+                    <input #empty (change)="write('empty', empty.value)" [value]="show.empty ?? ''" appFormulaInk matInput [placeholder]="emptyAt()">
+                    <mat-hint>Where a bar has nothing left. Blank: {{ emptyAt() }}</mat-hint>
+                  </mat-form-field>
+                  <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                    <mat-label>Full at</mat-label>
+                    <input #full (change)="write('full', full.value)" [value]="show.full ?? ''" appFormulaInk matInput [placeholder]="fullAt()">
+                    <mat-hint>Where a bar is full. Blank: {{ fullAt() }}</mat-hint>
+                  </mat-form-field>
+                </div>
+              }
+              @if (!source()) {
+                <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                  <mat-label>Name</mat-label>
+                  <input #name (change)="write('name', name.value)" [value]="show.name ?? ''" matInput placeholder="Strength">
+                  <mat-hint>What players read when they point at the card</mat-hint>
+                </mat-form-field>
+              }
+              <ng-container [ngTemplateOutletContext]="{name: 'Show it', options: whens, current: when(), pick: pickWhen}" [ngTemplateOutlet]="oneOf"></ng-container>
+              @if (when() === 'condition') {
+                <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                  <mat-label>While</mat-label>
+                  <input #cond (change)="write('when', cond.value)" [value]="show.when ?? ''" appFormulaInk inkTakes="condition" matInput placeholder="this.Health < 3">
+                </mat-form-field>
+              }
+              @if (hiddenAtStart()) {
+                <p class="hint">Hidden on this card when the game starts. It is drawn here so you can place it.</p>
+              }
+            }
+            @case ('look') {
+              @if (how.parts.includes('shape')) {
+                <app-figure-pick (pick)="set({shape: $event})" [current]="now.shape" [name]="isYesNo() ? 'Shape' : 'Icon'"></app-figure-pick>
+              }
+              @if (how.parts.includes('icon') || isYesNo()) {
+                <app-figure-pick (pick)="set({icon: $event})" [current]="now.icon" name="Icon"></app-figure-pick>
+              }
+              @if (!how.whole) {
+                <ng-container [ngTemplateOutletContext]="{key: 'size', name: sizeNames()[0], value: now.size, unit: '%', times: 100}"
+                              [ngTemplateOutlet]="slider"></ng-container>
+              }
+              @if (hasNumber()) {
+                <ng-container [ngTemplateOutletContext]="{key: 'numberSize', name: sizeNames()[1], value: now.numberSize, unit: '%', times: 100}"
+                              [ngTemplateOutlet]="slider"></ng-container>
+                @if (how.parts.includes('numberAt')) {
+                  <ng-container [ngTemplateOutletContext]="{name: isWord() ? 'It sits' : 'Number', options: seats, current: now.numberAt, pick: pickSeat}"
+                                [ngTemplateOutlet]="oneOf"></ng-container>
+                }
+              }
+              @if (how.parts.includes('words')) {
+                <div class="line">
+                  <span class="label">Words</span>
+                  <div class="level-words">
+                    @for (level of levels; track level) {
+                      <label>
+                        <span>{{ level }}</span>
+                        <input #word (change)="setWord($index, word.value)" [maxLength]="longestWord" [placeholder]="usualWords[$index]"
+                               [value]="now.words[$index]" type="text">
+                      </label>
+                    }
+                  </div>
+                </div>
+              }
+              @if (!how.colorless) {
+              <div class="line">
+                <span class="label">Colors</span>
+                <div class="chips">
+                  @for (palette of palettes; track palette.name) {
+                    <button (click)="set({colors: palette.colors})" [attr.aria-label]="palette.name" [attr.aria-pressed]="isPalette(palette.colors)"
+                            [class.on]="isPalette(palette.colors)" [matTooltip]="palette.name" class="palette" type="button">
+                      @for (color of palette.colors; track $index) {
+                        @if (now.colorMode !== 'one' || $first) {
+                          <span [style.background]="color"></span>
+                        }
+                      }
+                    </button>
+                  }
+                  @for (color of now.colors; track $index) {
+                    @if (now.colorMode !== 'one' || $first) {
+                      <input #tint (change)="setColor($index, tint.value, true)" (input)="setColor($index, tint.value, false)"
+                             [attr.aria-label]="now.colorMode === 'one' ? 'Color' : ['Full', 'Half', 'Empty'][$index]"
+                             [matTooltip]="now.colorMode === 'one' ? 'Your own color' : ['Full', 'Half', 'Empty'][$index]" [value]="color" class="own-color" type="color">
+                    }
+                  }
+                </div>
+              </div>
+              }
+              @if (!isWord() && !how.colorless) {
+                <ng-container [ngTemplateOutletContext]="{name: 'Coloring', options: colorModes, current: now.colorMode, pick: pickColorMode}"
+                              [ngTemplateOutlet]="oneOf"></ng-container>
+              }
+              @if (how.parts.includes('strength')) {
+                <ng-container [ngTemplateOutletContext]="{key: 'strength', name: how.strengthName ?? 'Thickness', value: now.strength, unit: '%', times: 100}"
+                              [ngTemplateOutlet]="slider"></ng-container>
+              }
+              <div class="checks">
+                @if (how.parts.includes('number')) {
+                  <mat-checkbox (change)="set({number: $event.checked})" [checked]="now.number">Write the number</mat-checkbox>
+                }
+                @if (!isWord() && (!how.whole || how.writes)) {
+                  <mat-checkbox (change)="set({mark: $event.checked})" [checked]="now.mark"
+                                matTooltip="A small arrow, and the number in green or red, while it is above or below normal">
+                    Mark above and below normal
+                  </mat-checkbox>
+                }
+                @if (!isWord()) {
+                  <mat-checkbox (change)="set({blink: $event.checked})" [checked]="now.blink" matTooltip="Below 30% of full">Blink when nearly empty</mat-checkbox>
+                }
+              </div>
+            }
+            @case ('place') {
+              <div class="place-line">
+                <div aria-label="Place on the card" class="places" role="group">
+                  @for (place of places; track place) {
+                    <button (click)="set({at: place, x: 0, y: 0})" [attr.aria-label]="place" [attr.aria-pressed]="now.at === place"
+                            [class.on]="now.at === place" [disabled]="how.places && !how.places.includes(place)" [matTooltip]="place" type="button"></button>
+                  }
+                </div>
+                <p class="hint">
+                  {{ now.x || now.y ? 'Moved away from ' + now.at + '.' : 'At the ' + now.at + '.' }}
+                  In a hand, the next card covers the right side.
+                </p>
+              </div>
+            }
+            @case ('change') {
+              <div class="line">
+                <span class="label">Going down</span>
+                <ng-container [ngTemplateOutletContext]="{part: 'down'}" [ngTemplateOutlet]="effectChips"></ng-container>
+              </div>
+              <div class="line">
+                <span class="label">Going up</span>
+                <ng-container [ngTemplateOutletContext]="{part: 'up'}" [ngTemplateOutlet]="effectChips"></ng-container>
+              </div>
+              @if (!isWord()) {
+                <div class="line">
+                  <span class="label">The amount</span>
+                  <div class="chips">
+                    <button (click)="change('travel')" class="chip" type="button"><mat-icon>swap_horiz</mat-icon>{{ travelName() }}</button>
+                  </div>
+                </div>
+                <ng-container [ngTemplateOutletContext]="{name: 'Meaning', options: meanings, current: now.higher, pick: pickMeaning}"
+                              [ngTemplateOutlet]="oneOf"></ng-container>
+              }
+              <ng-container [ngTemplateOutletContext]="{key: 'duration', name: 'How long', value: now.duration, unit: ' s', times: 0.001}"
+                            [ngTemplateOutlet]="slider"></ng-container>
+              <ng-container [ngTemplateOutletContext]="{key: 'force', name: 'How strong', value: now.force, unit: '%', times: 100}"
+                            [ngTemplateOutlet]="slider"></ng-container>
+            }
+          }
+        </section>
+
+        @if (shownPart() === 'look' || shownPart() === 'place') {
+          <section class="part">
+            <h4>At every size</h4>
+            <div class="sizes">
+              @for (size of sizes; track size.px) {
+                <figure>
+                  <span [style.width.px]="size.px" class="mini"><app-card [card]="view()" [lively]="true" [shows]="ready()"></app-card></span>
+                  <figcaption>{{ size.name }}</figcaption>
+                </figure>
+              }
+              <figure>
+                <span class="hand">
+                  @for (turn of [-10, 0, 10]; track turn) {
+                    <span [style.rotate.deg]="turn" class="mini"><app-card [card]="view()" [lively]="true" [shows]="ready()"></app-card></span>
+                  }
+                </span>
+                <figcaption>In a hand</figcaption>
+              </figure>
+            </div>
+            @if (list().length > 2) {
+              <p class="hint">
+                The smallest cards show the first two values only.
+                @if (!isFirst()) {
+                  <button (click)="first()" class="link" type="button">Put {{ nameOf(show) }} first</button>
+                }
+              </p>
+            }
+          </section>
+        }
+      </div>
+    </div>
+  }
+}
+
+<ng-template #oneOf let-current="current" let-name="name" let-options="options" let-pick="pick">
+  <div class="line">
+    <span class="label">{{ name }}</span>
+    <div [attr.aria-label]="name" class="chips" role="radiogroup">
+      @for (option of options; track option.id) {
+        <button (click)="pick(option.id)" [attr.aria-checked]="option.id === current" [class.on]="option.id === current" [matTooltip]="option.text"
+                class="chip" role="radio" type="button">{{ option.name }}</button>
+      }
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #slider let-key="key" let-name="name" let-times="times" let-unit="unit" let-value="value">
+  <label class="line">
+    <span class="label">{{ name }}</span>
+    <input #range (change)="slide(key, range.value, true)" (input)="slide(key, range.value, false)" [max]="ranges[$any(key)][1]"
+           [min]="ranges[$any(key)][0]" [step]="key === 'duration' ? 50 : 0.05" [value]="value" type="range">
+    <span class="amount">{{ rounded(value * times) }}{{ unit }}</span>
+  </label>
+</ng-template>
+
+<ng-template #effectChips let-part="part">
+  <div class="chips">
+    @for (effect of effects(part); track effect.id) {
+      <button (click)="removeEffect(part, effect.id)" [attr.aria-label]="'Remove ' + effect.name" class="chip on" matTooltip="Remove" type="button">
+        {{ effect.name }}
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+    <button (click)="change(part)" class="chip" type="button">
+      <mat-icon>{{ effects(part).length ? 'swap_horiz' : 'add' }}</mat-icon>
+      {{ effects(part).length ? 'Change' : 'Pick what is seen' }}
+    </button>
+  </div>
+</ng-template>
