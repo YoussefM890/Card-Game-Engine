@@ -101,13 +101,21 @@ public static class PickEngine
         action.Picks.Count > 0 && room.IsManualTriggerAvailable(action, player);
 
     /// <summary>Whether pick <paramref name="i"/> takes this card (or this cell, for a cell pick) now.</summary>
-    public static bool Accepts(Room room, int player, ManualTrigger action, PickSet picks, int i, int cell, Card? card)
+    /// <param name="from">v0.58: where each pick is from, kept while a whole board is asked about at once.</param>
+    public static bool Accepts(Room room, int player, ManualTrigger action, PickSet picks, int i, int cell, Card? card,
+        IReadOnlyList<int>?[]? from = null)
     {
         var pick = action.Picks[i];
         var group = picks.Groups[i];
         if (group.Count >= pick.Most) return false;
         if (cell < 0 || cell >= room.Grid.Count || room.Grid[cell].Unused) return false;
-        if (Tables.RefLists.Names(pick.From) && !From(room, player, action, i).Contains(cell)) return false;
+        if (Tables.RefLists.Names(pick.From))
+        {
+            var cells = from?[i] ?? From(room, player, action, i);
+            if (from != null) from[i] = cells;
+            if (!cells.Contains(cell)) return false;
+        }
+
         if (pick.IsCell) return Holds(room, player, action, i, picks, cell, null);
         if (card == null || picks.Holds(card.Id)) return false;
         return Holds(room, player, action, i, picks, cell, card);
@@ -147,11 +155,12 @@ public static class PickEngine
     /// The pick a clicked card (or cell) goes to: the earliest one that accepts it. A pick can't be passed over
     /// before it has its minimum. -1: nowhere.
     /// </summary>
-    public static int SlotFor(Room room, int player, ManualTrigger action, PickSet picks, int cell, Card? card)
+    public static int SlotFor(Room room, int player, ManualTrigger action, PickSet picks, int cell, Card? card,
+        IReadOnlyList<int>?[]? from = null)
     {
         for (var i = 0; i < action.Picks.Count; i++)
         {
-            if (Accepts(room, player, action, picks, i, cell, card)) return i;
+            if (Accepts(room, player, action, picks, i, cell, card, from)) return i;
             if (picks.Groups[i].Count < action.Picks[i].Least) return -1;
         }
 
@@ -227,16 +236,17 @@ public static class PickEngine
     {
         var cards = new List<(int, int, Card, int)>();
         var cells = new List<(int, int)>();
+        var from = new IReadOnlyList<int>?[action.Picks.Count];
         foreach (var cell in room.Grid)
         {
             if (cell.Unused) continue;
             foreach (var (card, index) in Clickable(cell))
             {
-                var slot = SlotFor(room, player, action, picks, cell.Id, card);
+                var slot = SlotFor(room, player, action, picks, cell.Id, card, from);
                 if (slot >= 0 && !action.Picks[slot].IsCell) cards.Add((cell.Id, index, card, slot));
             }
 
-            var cellSlot = SlotFor(room, player, action, picks, cell.Id, null);
+            var cellSlot = SlotFor(room, player, action, picks, cell.Id, null, from);
             if (cellSlot >= 0 && action.Picks[cellSlot].IsCell) cells.Add((cell.Id, cellSlot));
         }
 
@@ -542,6 +552,60 @@ public static class PickEngine
         }
 
         // Every way on is a dead end: a ready selection stands as it is
+        return ready ? picks : null;
+    }
+
+    /// <summary>
+    /// v0.58: <see cref="RandomSelection"/> for pretend games: the cards are tried one by one in a random order and the
+    /// first that fits is taken, instead of asking the game about every card first. Null: none found in a few tries.
+    /// </summary>
+    /// <param name="tries">Cards it may put into the selection and take back before it gives up.</param>
+    public static PickSet? QuickSelection(Room room, int player, ManualTrigger action, Random random, int tries)
+    {
+        if (!Usable(room, action, player)) return null;
+        var from = new IReadOnlyList<int>?[action.Picks.Count];
+        var anywhere = false;
+        var cells = new HashSet<int>();
+        for (var i = 0; i < action.Picks.Count; i++)
+        {
+            if (!Tables.RefLists.Names(action.Picks[i].From)) anywhere = true;
+            else cells.UnionWith(from[i] = From(room, player, action, i));
+        }
+
+        var all = new List<(int Cell, Card? Card)>();
+        foreach (var cell in room.Grid)
+        {
+            if (cell.Unused || (!anywhere && !cells.Contains(cell.Id))) continue;
+            foreach (var (card, _) in Clickable(cell)) all.Add((cell.Id, card));
+            if (action.Picks.Any(p => p.IsCell)) all.Add((cell.Id, null));
+        }
+
+        var budget = tries;
+        return QuickSearch(room, player, action, PickSet.For(action), random, all, from, 0, ref budget);
+    }
+
+    private static PickSet? QuickSearch(Room room, int player, ManualTrigger action, PickSet picks, Random random,
+        List<(int Cell, Card? Card)> all, IReadOnlyList<int>?[] from, int depth, ref int budget)
+    {
+        if (DoneByItself(room, player, action, picks)) return picks;
+        var ready = IsReady(room, player, action, picks);
+        if (depth >= 60 || (ready && random.Next(3) == 0)) return ready ? picks : null;
+
+        var left = all.ToList();
+        while (left.Count > 0 && budget > 0)
+        {
+            var i = random.Next(left.Count);
+            var (cell, card) = left[i];
+            left[i] = left[^1];
+            left.RemoveAt(left.Count - 1);
+            var slot = SlotFor(room, player, action, picks, cell, card, from);
+            if (slot < 0 || action.Picks[slot].IsCell != (card == null)) continue;
+            budget--;
+            var next = picks.Copy();
+            Add(next, slot, cell, card);
+            if (QuickSearch(room, player, action, next, random, all, from, depth + 1, ref budget) is { } found) return found;
+        }
+
         return ready ? picks : null;
     }
 

@@ -1,0 +1,31 @@
+<section class="runs">
+  <h2>Your runs</h2>
+  <p class="muted">Click one to see its whole report. Kept until you close or reload the page, not saved with the game.</p>
+  <ul>
+    @for (row of rows(); track row.run.id) {
+      <li [class.open]="row.run.id === store.openId()">
+        <button (click)="open(row.run.id)" [attr.aria-pressed]="row.run.id === store.openId()" class="run" type="button">
+          <span class="who">{{ row.run.bots || 'Bots' }}, {{ row.run.report.games }} {{ row.run.report.games === 1 ? 'game' : 'games' }}</span>
+          <span class="when">{{ row.run.at | date:'HH:mm' }}</span>
+          <span class="result">{{ row.wins }}</span>
+          @if (row.run.options) {
+            <span class="options">{{ row.run.options }}</span>
+          }
+          @if (row.wrong) {
+            <span class="wrong">{{ row.wrong }}</span>
+          }
+          @if (row.old) {
+            <span class="old"><mat-icon aria-hidden="true">history</mat-icon>{{ row.old }}</span>
+          }
+        </button>
+        <button (click)="store.remove(row.run.id)" [attr.aria-label]="'Remove the run of ' + (row.run.at | date:'HH:mm')" class="remove"
+                title="Remove this run" type="button">
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </li>
+    }
+  </ul>
+  @if (more() > 0) {
+    <button (click)="all.set(!all())" class="more" type="button">{{ all() ? 'Show fewer' : 'Show ' + more() + ' more' }}</button>
+  }
+</section>

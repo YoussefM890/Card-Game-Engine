@@ -88,6 +88,9 @@ public class GameObject
     public string? EndTitle { get; set; }
     public string? EndText { get; set; }
 
+    /// <summary>v0.58: who won, for the end card (null: End Game didn't say).</summary>
+    public Card_Game_Engine.Engine.Running.WhoWonView? Won { get; set; }
+
     /// <summary>The host's debugger has stopped the rules partway: nobody can act until it steps or continues.</summary>
     public bool Paused { get; set; }
 
@@ -104,6 +107,9 @@ public class GameObject
 
     /// <summary>The variant the room plays ("" = the game itself).</summary>
     public string VariantId { get; set; } = "";
+
+    /// <summary>v0.58: which game of this room it is; another number: a new game began, also by Restart (<see cref="Room.GameNumber"/>).</summary>
+    public int GameNumber { get; set; }
 
     /// <summary>v0.54: the game says how it is played (the client asks for the words when someone opens them).</summary>
     public bool HasHowToPlay { get; set; }

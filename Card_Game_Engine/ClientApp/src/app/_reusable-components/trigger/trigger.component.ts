@@ -135,6 +135,7 @@ export class TriggerComponent implements OnInit {
   private get actingWords(): { word: string, note: string }[] {
     const id = Number(this.triggerForm()?.value?.id);
     if (id === TriggerEnum.CardMoved) return [{word: 'me', note: 'the player who moved them'}];
+    if (id === TriggerEnum.SeatChanges) return [{word: 'me', note: 'the player of that seat'}];
     if (!(id < 0)) return [];
     const game = this.signalr.createGameForm?.value;
     const manual = (game?.manualTriggers ?? []).find((t: any) => Number(t?.id) === id);

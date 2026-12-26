@@ -43,6 +43,18 @@ public class StressTestCheckTests
     }
 
     [Fact]
+    public void A_question_a_player_answers_sets_its_flag()
+    {
+        var checks = Check("{" + Board + """
+            "modules": ["variables"],
+            "variables": [{"id": 1, "name": "Swapped", "type": 1, "scope": 1, "initialValue": "false"}],
+            "rules": [{"triggers": [{"id": 0, "parameters": []}], "rules": [],
+                       "actions": [{"id": 15, "parameters": [{"id": 12, "value": "1"}, {"id": 16, "value": "every"}, {"id": 27, "value": "Swap?"}]}]}]}
+            """);
+        Assert.DoesNotContain(checks, c => c.Message.Contains("is never set"));
+    }
+
+    [Fact]
     public void A_flag_nothing_sets_gets_a_tip_and_a_stacked_hand_a_warning()
     {
         var checks = Check("{" + Board + """

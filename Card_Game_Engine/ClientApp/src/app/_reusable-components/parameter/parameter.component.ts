@@ -68,8 +68,11 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   readonly availableParameters = input<Parameter[]>([]);
   /** The other parameters of the same trigger/action (a VariableValue reads its variable from them). */
   readonly siblings = input<FormArray | null>(null);
-  /** v0.57: only the value's box: which setting it is stands beside it already (a row of the Looks panel). */
-  readonly bare = input(false);
+  /**
+   * v0.58: the setting is named beside it already (the question "Who won?", a row of the Looks panel): only its value shows,
+   * with this as the hint.
+   */
+  readonly asks = input<string | null>(null);
   readonly parameterChange = output<number>();
   selectedParameter: Parameter;
   types = ParameterValueTypeEnum;
@@ -105,6 +108,8 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
     if (this.sameValue(option, value)) return true;
     if (value == null) return false;
     const name = String(value).trim().toLowerCase();
+    // (the code form writes Yes and No)
+    if (option === 'true' || option === 'false') return name === (option === 'true' ? 'yes' : 'no');
     const choice = this.variable?.options?.find(o => String(o.id) === String(option));
     const player = this.players.find(p => String(p.id) === String(option));
     return (choice?.name ?? player?.role ?? '').toLowerCase() === name && name !== '';

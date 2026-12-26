@@ -41,14 +41,32 @@ public static class CardLists
     /// <summary>These cards where they lie on this board now, in the list's order (a card that left the board is skipped).</summary>
     public static List<Card> OnBoard(IEnumerable<PickedCard> cards, List<GridItem> grid)
     {
-        var ids = cards.Select(c => c.CardId).ToList();
-        if (ids.Count == 0) return new();
-        var found = new Dictionary<int, Card>();
+        var found = new List<Card>();
+        foreach (var (id, from) in cards)
+            if (Find(id, from, grid) is { } card)
+                found.Add(card);
+        return found;
+    }
+
+    /// <summary>
+    /// v0.58: one card on this board; first in the cell it was taken from, where it nearly always still lies while a
+    /// formula about picked cards is worked out (Rummy 51's bots ask it thousands of times a move).
+    /// </summary>
+    private static Card? Find(int id, int from, List<GridItem> grid)
+    {
+        if (from >= 0 && from < grid.Count && In(grid[from]) is { } there) return there;
         foreach (var cell in grid)
-        foreach (var card in cell.Cards)
-            if (ids.Contains(card.Id))
-                found[card.Id] = card;
-        return ids.Where(found.ContainsKey).Select(id => found[id]).ToList();
+            if (In(cell) is { } card)
+                return card;
+        return null;
+
+        Card? In(GridItem cell)
+        {
+            foreach (var card in cell.Cards)
+                if (card.Id == id)
+                    return card;
+            return null;
+        }
     }
 
     /// <summary>The cell a card lies in now (-1: it left the board).</summary>

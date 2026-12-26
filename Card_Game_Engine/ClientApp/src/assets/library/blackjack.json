@@ -209,6 +209,10 @@
             {
               "id": 9,
               "value": "You went over 21 with {game.Your_total}. The dealer wins."
+            },
+            {
+              "id": 47,
+              "value": "nobody"
             }
           ]
         }
@@ -460,6 +464,10 @@
                   {
                     "id": 9,
                     "value": "The dealer went over with {game.Dealer_total}. Your total: {game.Your_total}."
+                  },
+                  {
+                    "id": 45,
+                    "value": "-1"
                   }
                 ]
               }
@@ -492,6 +500,10 @@
                   {
                     "id": 9,
                     "value": "Your {game.Your_total} beats the dealer's {game.Dealer_total}."
+                  },
+                  {
+                    "id": 45,
+                    "value": "-1"
                   }
                 ]
               }
@@ -524,6 +536,10 @@
                   {
                     "id": 9,
                     "value": "The dealer's {game.Dealer_total} beats your {game.Your_total}."
+                  },
+                  {
+                    "id": 47,
+                    "value": "nobody"
                   }
                 ]
               }
@@ -556,6 +572,10 @@
                   {
                     "id": 9,
                     "value": "Both have {game.Your_total}. Nobody wins."
+                  },
+                  {
+                    "id": 47,
+                    "value": "draw"
                   }
                 ]
               }

@@ -128,6 +128,8 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
     this.signalrService.gameMessage$.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(message => this.zone.run(() => this.receive(message)));
     this.signalrService.game$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(game => {
+      // (a game's messages come after it: nothing of the new one is lost)
+      if (this.lastGame && this.lastGame.gameNumber !== game.gameNumber) this.zone.run(() => this.clear());
       this.lastGame = game;
       this.placeToastsSoon(); // the bar may be gone, or another one
     });
@@ -149,6 +151,19 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
       table?.removeEventListener('pointerdown', onTap, true);
       clearTimeout(this.splashTimer);
     });
+  }
+
+  /** A new game began: what the last one shows, and still had to say, is over. */
+  private clear() {
+    this.waiting = [];
+    this.banner = this.title = null;
+    this.toastQueue = [];
+    this.newest = null;
+    [...this.toasts].forEach(toast => this.forgetToast(toast));
+    this.bubbles.forEach(bubble => clearTimeout(bubble.timer));
+    this.bubbles = [];
+    this.splashQueue = [];
+    this.nextSplash();
   }
 
   private receive(message: GameMessage) {

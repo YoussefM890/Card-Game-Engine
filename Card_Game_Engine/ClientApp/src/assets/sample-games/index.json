@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.58-three-crowns.json",
+    "version": "v0.58",
+    "title": "Three Crowns: bots that try to win, and who won",
+    "description": "Three players, eight cards each. The highest card takes the trick, and every Jack, Queen or King in it is a crown. Load it and press Save & play, then Play against bots. New bots are Medium: they think before each move. Pick Hard or Easy under Bots play and feel the difference. In the lobby Players may choose their own seat is on: a friend with the link sits down alone, also on a bot's seat. Close that friend's page during the game: everyone reads who left, you can let a bot play on, and the seat is theirs again when they come back (three rules with the event A Seat Changes Hands say so at the table). At the end the card shows who won, or a draw. In the builder, see Who won? on the End Game steps in Rules, What counts on the Features page (me.Crowns), and Is my game fair? on the Test page: let Medium bots play 60 games."
+  },
+  {
     "file": "v0.57-tide-pool.json",
     "version": "v0.57",
     "title": "Tide Pool: your own table, sounds and music",

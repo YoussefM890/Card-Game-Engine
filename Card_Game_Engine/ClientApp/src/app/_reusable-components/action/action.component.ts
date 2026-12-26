@@ -18,7 +18,10 @@ import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
 import {LooksComponent} from "../looks/looks.component";
+import {askedByWhoWon, WhoWonComponent} from "./who-won/who-won.component";
 import {keepSameList, notUsedWithScope, onlyApplying, pickedVariableScope} from "../_namespace/not-used";
+
+const NO_PARAMETERS: Parameter[] = [];
 
 @Component({
   selector: 'app-action',
@@ -29,6 +32,7 @@ import {keepSameList, notUsedWithScope, onlyApplying, pickedVariableScope} from 
     ParameterComponent,
     ClampedSentenceComponent,
     LooksComponent,
+    WhoWonComponent,
     MatIcon,
   ],
   templateUrl: './action.component.html',
@@ -57,6 +61,25 @@ export class ActionComponent implements OnInit {
     return renderSentence(this.actionsObject[this.actionForm().value.id], this.parametersArray.value,
       cellLabelsOf(this.signalr.createGameForm?.value?.grid), true,
       this.signalr.createGameForm?.value);
+  }
+
+  /** What the chosen action takes. */
+  get definitions(): Parameter[] {
+    return this.actionsObject[this.actionForm().value.id]?.parameters ?? NO_PARAMETERS;
+  }
+
+  /** v0.58: a step that can say who won asks it with one choice, instead of three settings in the list of options. */
+  get asksWhoWon(): boolean {
+    return this.definitions.some(p => p.id === ActionParameterEnum.Winners);
+  }
+
+  readonly askedByWhoWon = askedByWhoWon;
+
+  /** End Game's title and text are all "+ Option" has there: with both filled in it would only add an empty row. */
+  get optionsLeft(): boolean {
+    if (!this.asksWhoWon) return true;
+    const used = new Set<number>(this.parametersArray.value.map((p: any) => Number(p.id)));
+    return this.definitions.some(p => !askedByWhoWon(p.id) && !used.has(Number(p.id)));
   }
 
   get parametersArray() {
@@ -102,7 +125,8 @@ export class ActionComponent implements OnInit {
       this.parametersArray.value.find((p: any) => p.id === variableId)?.value, form?.variables ?? [], form?.tables ?? []);
     for (let i = 0; i < this.parametersArray.length; i++) {
       const parameterId = this.parametersArray.at(i).value.id;
-      next.push(keepSameList(before[i], onlyApplying(getAvailableParameters(definitions, usedParameters), scope, parameterId)));
+      const offered = onlyApplying(getAvailableParameters(definitions, usedParameters), scope, parameterId);
+      next.push(keepSameList(before[i], this.asksWhoWon ? offered.filter(p => !askedByWhoWon(p.id)) : offered));
       const own = definitions?.find(p => p.id === parameterId);
       notUsed.push(own && parameterId != null ? notUsedWithScope(own, scope) : null);
       if (parameterId != null) usedParameters.add(parameterId);

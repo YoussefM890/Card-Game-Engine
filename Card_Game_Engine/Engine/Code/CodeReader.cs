@@ -202,6 +202,7 @@ public sealed class CodeReader
         _formulas = Formulas();
         new CodeBack(this).Walk();
         Leftovers();
+        Goal();
         HiddenNames();
         try
         {
@@ -376,6 +377,18 @@ public sealed class CodeReader
                 case "allow_undo" or "undo":
                     _game["allowUndo"] = Bool(value);
                     break;
+                // v0.58: what counts for bots that think ahead (a formula in quotes), and who chooses the seats
+                case "bot_goal":
+                    // (one line is followed exactly; several, in a list, are weighed by practice; a change's line replaces the game's)
+                    _goal.Clear();
+                    _game.Remove("botGoal");
+                    _goal.AddRange((value is PyList or PyTuple ? Items(value) : new List<PyNode> { value })
+                        .Where(line => line is not PyConst { Kind: PyConstKind.Str } text || text.Value.Trim() != ""));
+                    if (_goal.Count > 0) _game["botGoal"] = ""; // its place in the file; worked out once the names are known (GoalLine)
+                    break;
+                case "players_choose_seats":
+                    _game["playersChooseSeats"] = Bool(value);
+                    break;
                 case "variants_label":
                     _game["variantsLabel"] = Text(value, "variants_label");
                     break;
@@ -384,10 +397,11 @@ public sealed class CodeReader
                     break;
                 case "modules":
                     _modulesGiven = true;
+                    _modulesSaid.Clear();
                     _modulesSaid.AddRange(Items(value).Select(v => Text(v, "a module")));
                     break;
                 default:
-                    throw Refuse(value, $"game(...) has no {key}=: it takes the name, allow_undo=, variants_label=, base_name=, modules=");
+                    throw Refuse(value, $"game(...) has no {key}=: it takes the name, allow_undo=, bot_goal=, players_choose_seats=, variants_label=, base_name=, modules=");
             }
         }
     }
@@ -1926,6 +1940,50 @@ public sealed class CodeReader
         foreach (var (key, value) in sorted) _grid[key] = value;
     }
 
+    /// <summary>The lines of bot_goal, as written.</summary>
+    private readonly List<PyNode> _goal = new();
+
+    private void Goal()
+    {
+        if (_goal.Count == 0) return;
+        var lines = new List<string>();
+        foreach (var line in _goal) Guard(line.Line, () => lines.Add(GoalLine(line)));
+        _game["botGoal"] = lines.Count == 1 ? lines[0] : new JsonArray(lines.Select(line => (JsonNode?)line).ToArray());
+    }
+
+    /// <summary>
+    /// A line of bot_goal: Python in quotes, as formulas are everywhere else in code ("cards.where(lambda c: ...)"). One
+    /// written in the builder's language ("if(me = Seat 1, 1, 0)") is kept word for word.
+    /// </summary>
+    private string GoalLine(PyNode line)
+    {
+        if (line is not PyConst { Kind: PyConstKind.Str } text) return FormulaNow(line);
+        var written = text.Value.Trim();
+        try
+        {
+            var formula = Expression.FromPython(written, _formulas);
+            return CodeValues.Same(formula) == CodeValues.Same(written) ? written : formula;
+        }
+        catch (Exception e) when (e is CodeException or ExpressionException && ReadsAsItIs(written))
+        {
+            return written;
+        }
+    }
+
+    /// <summary>A formula in the builder's language, word for word.</summary>
+    private bool ReadsAsItIs(string formula)
+    {
+        try
+        {
+            Expression.Check(formula, _formulas.Names, _functionList.Select(f => CodeWriter.Text(f?["name"]) ?? "").ToList());
+            return true;
+        }
+        catch (ExpressionException)
+        {
+            return false;
+        }
+    }
+
     private JsonNode? FormulaValue(Pending pending)
     {
         var text = FormulaNow(pending.Node);
@@ -2061,7 +2119,7 @@ public sealed class CodeReader
         if (_showList.Count > 0) Put("cardShows", _showList);
         if (_tableList.Count > 0) Put("tables", _tableList);
         if (_functionList.Count > 0) Put("functions", _functionList);
-        foreach (var key in new[] { "cardColumns", "permissions", "appearance", "board", "pictures", "files", "allowUndo", "variantsLabel", "baseName" })
+        foreach (var key in new[] { "cardColumns", "permissions", "appearance", "board", "pictures", "files", "allowUndo", "botGoal", "playersChooseSeats", "variantsLabel", "baseName" })
             Put(key, Out(key));
         if (_testList.Count > 0) Put("tests", _testList);
         if (_variantList.Count > 0) Put("variants", _variantList);

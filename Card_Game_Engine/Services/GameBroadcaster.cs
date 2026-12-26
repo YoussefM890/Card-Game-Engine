@@ -181,6 +181,18 @@ public class GameBroadcaster
     public Task Alert(string userId, Alert alert) =>
         _hub.Clients.User(userId).SendAsync("ReceiveAlert", alert);
 
+    /// <summary>
+    /// v0.58: a bot plays on for somebody, or a person sits down during the game: everyone else reads it, in every game
+    /// and without a rule for it.
+    /// </summary>
+    public async Task SeatNews(Room room)
+    {
+        while (room.Seats.NextNews() is { } news)
+            if (room.GetPlayer(news.PlayerId) is { } player)
+                foreach (var user in room.Users.Where(u => u.Id != news.UserId))
+                    await Alert(user.Id, new Alert(news.Text(player.Role), AlertTypeEnum.Info));
+    }
+
     /// <summary>The debugger panel, sent to the room owner only while the debugger is on.</summary>
     public async Task Debug(Room room)
     {
@@ -194,7 +206,7 @@ public class GameBroadcaster
     public async Task BotPanel(Room room, BotPanelDto panel)
     {
         foreach (var owner in room.Users.Where(u => u.IsRoomOwner))
-            await _hub.Clients.User(owner.Id).SendAsync("ReceiveBotPanel", panel);
+            await _hub.Clients.User(owner.Id).SendAsync("ReceiveBotPanel", panel.For(room.GetPlayerIdForUser(owner.Id)));
     }
 
     /// <summary>The game state one user may see: their view of the grid, their buttons and their moves.</summary>
@@ -218,6 +230,7 @@ public class GameBroadcaster
             Picking = room.Grid.Count > 0 ? Card_Game_Engine.Engine.Picks.PickEngine.View(room, playerId) : null,
             Refusals = playerId is { } mine ? Refusals.For(room, mine) : new(),
             Update = room.Updates,
+            GameNumber = room.GameNumber,
             ActingPlayerIds = acting ?? ActingPlayers(room),
             BotPlayerIds = room.Bots.Select(b => b.PlayerId).ToList(),
             MyBotIntention = playerId is { } p && BotSeat.PlayerIdOf(userId) == null
@@ -228,6 +241,7 @@ public class GameBroadcaster
             Ended = room.Ended,
             EndTitle = room.EndTitle,
             EndText = room.EndText,
+            Won = room.Ended ? Card_Game_Engine.Engine.Running.WhoWonView.Of(room) : null,
             Paused = room.IsDebugPaused,
             Options = room.OptionFields(),
             Variants = room.GameFile == null ? new() : Card_Game_Engine.Engine.Variants.VariantGames.Choices(room.GameFile),

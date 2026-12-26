@@ -16,7 +16,7 @@ public class SampleGameTests
 
     public SampleGameTests(ITestOutputHelper output) => _output = output;
 
-    private static string Sample(string file, [System.Runtime.CompilerServices.CallerFilePath] string source = "")
+    public static string Sample(string file, [System.Runtime.CompilerServices.CallerFilePath] string source = "")
     {
         var dir = new DirectoryInfo(Path.GetDirectoryName(source)!);
         while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "Card_Game_Engine", "ClientApp"))) dir = dir.Parent;

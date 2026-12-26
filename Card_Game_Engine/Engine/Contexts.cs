@@ -24,9 +24,9 @@ public class GameSnapshot
     /// <summary>The live room state (not a copy). Use <see cref="CopyOf"/> to freeze it.</summary>
     public static GameSnapshot LiveOf(Room room) => new(room.Grid, room.Players, room.VariableValues);
 
-    /// <summary>A deep copy of the room state, taken before an action runs.</summary>
+    /// <summary>The room state as it is now, taken before an action runs, to compare with: nothing in it may be changed.</summary>
     public static GameSnapshot CopyOf(Room room) =>
-        new(room.CardContainerService.DeepCopy(), room.PlayerService.DeepCopy(), room.VariableValues.DeepCopy());
+        new(room.CardContainerService.Frozen(), room.PlayerService.DeepCopy(), room.VariableValues.Frozen());
 }
 
 /// <summary>What a trigger handler gets: the state before and after the action being checked.</summary>
@@ -44,6 +44,19 @@ public class TriggerContext
 
     public GameSnapshot Before { get; }
     public GameSnapshot After { get; }
+
+    /// <summary>v0.58: whether any cell has more or fewer cards than before (the table may go on changing, so it is looked at each time).</summary>
+    public bool AnyCellGotOrLost
+    {
+        get
+        {
+            if (ReferenceEquals(Before.Grid, After.Grid)) return false;
+            for (var i = 0; i < Before.Grid.Count && i < After.Grid.Count; i++)
+                if (Before.Grid[i].Cards.Count != After.Grid[i].Cards.Count)
+                    return true;
+            return false;
+        }
+    }
 
     /// <summary>
     /// True when inner rules are checked at the moment of an event (a button, Game Start): nothing has

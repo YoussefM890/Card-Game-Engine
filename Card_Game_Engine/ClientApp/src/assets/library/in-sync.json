@@ -861,6 +861,10 @@
                         {
                           "id": 9,
                           "value": "You finished level {game.Level} together."
+                        },
+                        {
+                          "id": 45,
+                          "value": "game.players"
                         }
                       ]
                     }
@@ -987,6 +991,10 @@
                   {
                     "id": 9,
                     "value": "A lower card was still in a hand. The team reached level {game.Level}."
+                  },
+                  {
+                    "id": 47,
+                    "value": "nobody"
                   }
                 ]
               }
@@ -2334,6 +2342,7 @@
     "cardFace": null,
     "animationSpeed": null
   },
+  "botGoal": "game.Level * 10 + game.Lives",
   "allowUndo": false,
   "tests": [
     {
@@ -3678,6 +3687,10 @@
                       {
                         "id": 9,
                         "value": "A lower card was still in a hand. The team reached level {game.Level}."
+                      },
+                      {
+                        "id": 47,
+                        "value": "nobody"
                       }
                     ]
                   }
@@ -4679,6 +4692,10 @@
                       {
                         "id": 9,
                         "value": "A lower card was still in a hand. The team reached level {game.Level}."
+                      },
+                      {
+                        "id": 47,
+                        "value": "nobody"
                       }
                     ]
                   }

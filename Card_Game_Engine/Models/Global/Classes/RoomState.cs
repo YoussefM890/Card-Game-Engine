@@ -18,4 +18,16 @@ public class RoomState
 
     /// <summary>Seats a bot plays (a seat may have a person and a bot).</summary>
     public List<int> BotPlayerIds { get; set; } = new();
+
+    /// <summary>v0.58: how well each of those bots plays ("Medium"), for the lobby's seats.</summary>
+    public Dictionary<int, string> BotLevels { get; set; } = new();
+
+    /// <summary>v0.58: the seats of players who left during the game.</summary>
+    public List<KeptSeatView> KeptSeats { get; set; } = new();
+
+    /// <summary>v0.58: people who join choose their own seat, also one a bot plays.</summary>
+    public bool SeatsOpen { get; set; }
 }
+
+/// <param name="ByBot">A bot plays on until they come back.</param>
+public sealed record KeptSeatView(int PlayerId, string Name, bool ByBot);

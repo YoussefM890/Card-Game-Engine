@@ -99,6 +99,16 @@ Click `Features` in the builder menu to switch on only what your game uses. Rule
 Under **While playing**:
 
 - **Players can undo**: an `Undo` button in the dock takes back your last move or button press, with everything the rules did because of it. The host can take back anyone's. Off by default.
+- **Players may choose their own seat**: who joins sits down by themselves, also on a seat a bot plays. The host can switch it for one table in the lobby. Off by default: the host seats the players.
+
+Under **Bots**:
+
+- **What counts** (also on the `Test` page, under `Who plays`): a formula that says how good a player stands, the higher the better, with `me` for the player: `me.Score`, `0 - cards(me.Hand)`. When everyone wins or loses together, write it without `me`: `game.Level * 10 + game.Lives`. It helps Medium and Hard bots in a long game, where they can't see the end, and they need it in a game where several players act at the same time. Empty: they find out by themselves with practice games.
+  - **One line**: bots follow it exactly as you wrote it. Use this when you know what counts.
+  - **Several lines** (`Add a line`): write what matters, one thing on each line: `me.Score`, `me.Lives`, `abs(21 - me.Points)`. Bots play practice games and find out how much each line counts, and whether more or less is better. They always look at the cards in hand too, so no line is needed for those. Anything else you leave out is ignored, so write everything that matters: bots with half of it can play worse than bots with nothing written. The `End Game` steps must say who won.
+  - `Let bots practise now` shows what they found beside each line: an arrow (more or less is better) or a dash (almost no difference, or not sure), and a bar as long as the line counts next to the strongest one. Bots in a room go by exactly this. It takes a few seconds, and you can stop it.
+  - When practice can't tell, the box says why: no `End Game` says who won, too few practice games came to an end, nobody won any of them, or nothing in the lines told the winners from the others. Practice games are played at random, so in a game that random play never wins, write one line.
+  - Back to one line: followed exactly again.
 
 ### Setting Up the Game Board
 
@@ -564,7 +574,7 @@ A variant is another way to play the same game: for 3 or 4 players, with teams, 
   - `Make independent`: the variant becomes a game of its own, with no tie to the game it came from. Use it when the two have grown too far apart.
   - `Delete variant`.
 - **Checks, Test and Simulate** look at the game on screen; on `The game` the checks also read every variant and start their lines with `Variant "name":`.
-- **Playing**: in the lobby the host picks the variant above the seats (see Starting the Game). `Save & play` from an open variant opens the lobby on that variant.
+- **Playing**: in the lobby the host picks the variant beside the seats, on a phone above them (see Starting the Game). `Save & play` from an open variant opens the lobby on that variant.
 
 The sample game **In Sync** (Import page, v0.43) has variants for 3 and 4 players.
 
@@ -675,6 +685,7 @@ Within each rule, triggers and actions can also be managed:
 - **Available Triggers**:
     - **Game Start**: Triggered when the game begins.
     - **Card Moved**: Triggered when a card is moved.
+    - **A Seat Changes Hands**: Triggered during the game when a player leaves, comes back, or a bot plays on for them.
     - **Deck Card Count**: Triggered based on the number of cards in specific positions.
     - **Variable**: Triggered when a variable meets a comparison (=, <>, <, >).
     - **Condition**: Triggered when a formula is true, e.g. `max(game.players.Score) >= 21`.
@@ -694,7 +705,7 @@ Within each rule, triggers and actions can also be managed:
     - **Advance Variable**: Move to the next player, the next phase, or +1.
     - **Change List**: Reverse, rotate, shuffle or empty a player list or a Cards variable, or remove/add a player or a card.
     - **Pause**: Hold the board still so players can see what just happened.
-    - **End Game**: End the game with a win card for everyone (e.g. "Victory!" / "{game.Winner} wins"); buttons and moves stop.
+    - **End Game**: End the game with a win card for everyone (e.g. "Victory!" / "{game.Winner} wins"); buttons and moves stop. **Who won?** says it to the game: players, a team, a draw or nobody. The win card shows it, Simulate counts it, and Medium and Hard bots play for it.
 
 ### Using Inner Rules
 
@@ -754,6 +765,13 @@ Within each rule, triggers and actions can also be managed:
 - **Parameters**:
     - **Condition**: A formula that must be true, e.g. `max(game.players.Score) >= 21`, `Alice.Score - Bob.Score > 10`, `game.Phase = Play and cards(4) = 0`.
     - **Trigger Behavior**: **On Change** (when it becomes true) or **Continuous** (while it is true).
+
+### A Seat Changes Hands
+
+- **Parameters**:
+    - **What happened** (optional): the player left, a person is back, or a bot plays on. Empty: any of the three.
+- `me` is the player of that seat.
+- The game waits at an empty seat by itself, and tells everyone who left, who is back and that a bot plays on. So most games need no rule for it, and none for a message. Use it when more must happen: in a game where everyone plays at once, set everybody to "not ready" again; let who is back have new cards.
 
 ### Formula Trigger
 
@@ -969,9 +987,9 @@ Changes who sees cards where they lie. The cards don't move.
 
 5. **Flexible Assignment**:
 
-- Only the room creator can assign users to players
+- Only the room creator can assign users to players, unless **Players may choose their own seat** is on: then everyone picks a free seat or a bot's in the lobby (`Sit here`, `Take this seat`). A newcomer can take a bot's seat during the game too. The switch stands with the seats in the lobby; a game can come with it on (`Features` page)
 - Assignments can be changed at any time, even during gameplay
-- If a user leaves, they'll be automatically unassigned
+- If a player leaves during the game, their seat is kept. Everyone sees "Waiting for ..."; the others play on until it is that seat's turn. The host can press `Let a bot play`. When the player comes back, they get their seat back and the bot goes. The game tells the others by itself that a bot plays on, that the player is back, or that somebody else sits there now
 - You can assign a different user to that player and continue the game
 - The game is tied to players, not to specific users
 
@@ -985,16 +1003,28 @@ Changes who sees cards where they lie. The cards don't move.
 
 ### Testing with Bots
 
-The room creator can let bots play seats, to play alone or to test a game (bots don't count toward the room's 10 people). In the lobby, `Play against bots` seats you and fills the other seats in one tap, and every seat card has `Add a bot`. A new bot plays by itself (Auto):
+The room creator can let bots play seats, to play alone or to test a game (bots don't count toward the room's 10 people). In the lobby, `Play against bots` seats you and fills the other seats in one tap, `Bots in all free seats` fills what is empty, and every free seat has `Add a bot` (on a phone: tap the seat first).
+
+**How well they play**: the host picks it in the lobby (`Bots play`) or for each bot in the `Bots` panel.
+
+- **Easy**: does anything it may do, at random.
+- **Medium**: thinks ahead for a moment before each move. New bots are Medium.
+- **Hard**: thinks ahead for about a second.
+
+Medium and Hard work in any game: they try each move in pretend games and take the one that goes best. They never use cards their seat can't see. They need to know who won (End Game, **Who won?**): in a game that says neither that nor what counts (`Features` page), they play at random like Easy bots. With what counts they play better.
+
+In games where several players act at the same time there is nothing to think ahead about. There Medium and Hard need **What counts** (`Features` page): they try each thing they may do once, take the one that stands best right after it, and wait for the others when everything they can do would do harm. Without it they play at random. The `Bots` panel says which it is.
+
+A new bot plays by itself (Auto):
 
 1. Click `Bots` in the middle of the table before the deal, or in the `Host` box afterwards; pick a seat and click `Add bot` (or switch on `Bot` for a seat in `Seats`).
-2. Each bot picks a **random** legal move or one of its player's available buttons, and the panel shows it as **Next**.
-3. Choose how it acts:
+2. Each bot picks a legal move or one of its player's available buttons, and the panel shows it as **Next** to a host who only watches. A host who plays too reads only that the bot has chosen, not what.
+3. Click `More` on a bot to choose how it acts:
     - **Auto** (how a bot starts): it acts by itself after its delay (in seconds). Scroll over the delay box (or use the arrow keys) to change it in steps that fit the value: 0.1 s under 1 s, up to 5 s above 15 s.
     - **Manual**: it acts only when you click `Approve` (to test a game step by step).
     - **Paused**: it does nothing.
 4. `New picks` makes every bot choose again. A bot with nothing to do (e.g. not its turn) waits.
-5. Auto bots pause by themselves after 200 moves in a row without a person playing.
+5. When only bots play, they stop after 1000 moves in a row and wait for you: press `Continue`. Change the number in the panel, or tick `Never stop`.
 
 A seat can have a person **and** a bot. The person sees that seat and can play it themselves at any time; the bot plays it too. Click `Bot move` to see what your seat's bot would do, highlighted on the board, then `Approve` to let it do it.
 
@@ -1002,10 +1032,15 @@ A seat can have a person **and** a bot. The person sees that seat and can play i
 
 ### Testing with Simulate
 
-Click `Test` in the builder menu. **Simulate** plays your game many times on the server (200 by default), every seat a bot making random legal moves and button presses, and reports:
+Click `Test` in the builder menu. **Simulate** plays your game many times on the server (200 by default), every seat a bot, and reports:
 
 - **To look at** first: games that got stuck (nobody could move and the game hadn't ended), never ended (past the move limit) or crashed, with the last moves of an example game; rules that probably don't do what you meant; failed tests; formulas that didn't work; cards that went missing.
 - Then graphs: how games ended, game length, how often each rule ran (and the rules that never ran), buttons pressed, and every variable's lowest, highest and end values.
+- **Is my game fair?**: how often each seat (or team) won, with a line where an equal chance would be, and a sentence that says whether the difference is more than luck. It needs an End Game that says who won.
+
+**Who plays**: **Easy** bots make random moves: fast, and the best way to find what breaks. **Medium** and **Hard** bots play to win, so the win rates say more, but a run takes up to 3 minutes and a long game may finish few games in that time. **What counts for bots** right under it is the same box as on the `Features` page: change it, run again, and compare the two runs.
+
+**Your runs**: every run stays in a list, newest first, with who played, how many games, when, the options picked and who won. Click one to see its whole report again, or remove it. A run says so when it was played before the game was last changed. The list is kept until you close or reload the page; it isn't saved with the game.
 
 **Tests** are your own checks, written as formulas like rule conditions, and kept with the game:
 
@@ -1017,7 +1052,7 @@ Click `Test` in the builder menu. **Simulate** plays your game many times on the
 
 **Options**: a game with options shows them above the report with their defaults; a run plays with what you pick there. Tick **Vary the options** and every game is played with options picked at random (and questions answered at random); the report then lists the options of the games that went wrong.
 
-Bots play at random, so Simulate finds what *can* go wrong, not how good players would play. The one thing you can tell them: a button's **Bots press it** can be **Only when stuck** (see Player actions).
+Easy bots play at random, so they find what *can* go wrong, not how good players would play. The one thing you can tell them: a button's **Bots press it** can be **Only when stuck** (see Player actions).
 
 ### The Debugger
 
@@ -1147,7 +1182,7 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 - **Restart**: the host can start over at any time from the `Host` box.
 - **Change options**: in a game with options the host also gets `Change options` on the win card: it goes back to the lobby to choose them again before the next game.
 - **Leave Room**: Use the `Leave Room` button to exit when finished.
-- **Unassignment**: When you leave, you'll be unassigned from your player automatically.
+- **Your seat**: when you leave during a game, your seat is kept: join again and you play on.
 
 ---
 
@@ -1158,7 +1193,7 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 3. **Rules that start each other**: when a rule changes what another rule (or itself) watches, they can keep starting each other. The Checks page names such chains: a warning when nothing along the way can stop them, a tip when a condition ends them (the dealer draws while under 17). A game that still runs more than 1000 steps in a row is stopped, and the host is told which rules kept going. When nothing along the way can stop a chain and it hangs on a choice or a yes/no variable, the engine tries it itself before anyone plays: it sets that variable to each value the rule waits for and runs the rules. A loop it really runs into is an **error** ("As soon as Phase is P1_Attack, Rule 5 starts itself forever"); a chain that ends at every value says nothing.
 4. **Mark as safe**: the checker's guesses (a loop it couldn't try, two inner rules that may both run) have a **Mark as safe** button on the Checks page. A finding marked safe moves, greyed, into its group's **Marked safe** fold and no longer counts in the top bar; **Not safe** brings it back. The mark is saved with the game and lasts while the finding reads the same, so a renumbered rule shows it again. Errors can't be marked safe.
 5. **Duplicate Actions Execution**: Actions listed in your rules all run, even identical ones; only automatic re-triggers are not queued twice.
-6. **Game Continuity**: The game is tied to players, not users. If a user disconnects, another user can be assigned to that player, and the game continues seamlessly.
+6. **Game Continuity**: The game is tied to players, not users. If a player leaves, a bot or another person can take the seat, and the game goes on.
 
 ---
 

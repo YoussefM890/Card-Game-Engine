@@ -9,8 +9,11 @@
     </mat-select>
   </mat-form-field>
   <div class="parameters" formArrayName="parameters">
+    @if (asksWhoWon) {
+      <app-who-won [definitions]="definitions" [parameters]="parametersArray"></app-who-won>
+    }
     @for (paramCtrl of parametersArray.controls; track paramCtrl.value.id; let i = $index) {
-      @if (!isLook(paramCtrl)) {
+      @if (!isLook(paramCtrl) && !(asksWhoWon && askedByWhoWon(paramCtrl.value.id))) {
       <div class="param-item" [class.not-used]="!!notUsed[i]">
         <div class="param-row">
           <app-parameter class="flex-grow-1"
@@ -31,7 +34,9 @@
       }
     }
   </div>
-    <button (click)="addParameter()" class="add-param-btn" type="button">+ Option</button>
+    @if (optionsLeft) {
+      <button (click)="addParameter()" class="add-param-btn" type="button">+ Option</button>
+    }
     @if (looks.length) {
       <app-looks [looks]="looks" [settings]="parametersArray"></app-looks>
     }

@@ -1,0 +1,43 @@
+.levels {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background: var(--surface-1);
+}
+
+button {
+  flex: 1 1 0;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+
+  &.on {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -3px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+@media (pointer: coarse) {
+  .levels {
+    border-radius: 22px;
+  }
+
+  button {
+    min-height: 44px;
+  }
+}

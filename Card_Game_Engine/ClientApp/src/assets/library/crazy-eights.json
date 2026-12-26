@@ -806,6 +806,10 @@
             {
               "id": 9,
               "value": "First to play every card."
+            },
+            {
+              "id": 45,
+              "value": "-1"
             }
           ]
         }
@@ -849,6 +853,10 @@
             {
               "id": 9,
               "value": "First to play every card."
+            },
+            {
+              "id": 45,
+              "value": "-2"
             }
           ]
         }
@@ -892,6 +900,10 @@
             {
               "id": 9,
               "value": "First to play every card."
+            },
+            {
+              "id": 45,
+              "value": "-3"
             }
           ]
         }
@@ -935,6 +947,10 @@
             {
               "id": 9,
               "value": "First to play every card."
+            },
+            {
+              "id": 45,
+              "value": "-4"
             }
           ]
         }
@@ -1444,7 +1460,9 @@
         ],
         "direction": 1,
         "when": "game.Phase = Playing and game.Turn = me",
-        "visibilities": [1],
+        "visibilities": [
+          1
+        ],
         "description": "Play onto the discard"
       }
     ]

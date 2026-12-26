@@ -29,7 +29,7 @@ REFERENCE after it is the authority on every step, trigger and setting; WAR, WRI
 - Conditions are checked after every single step: order a rule's lines so a half-done state can't match another
   rule (reset counters first), or give the rule `finish_first=True`. Multi-step automatic sequences are a chain of
   phases.
-- Winning: `end_game(title=..., text=...)`. It shows the win card and the host's Play again resets the whole game;
+- Winning: `end_game(title=..., text=..., winners=...)` (or `winning_teams=`, `no_winner=`). It shows the win card and the host's Play again resets the whole game;
   add no "Play again" or "Reset scores" buttons. `show_message("...")` is for short news like "Your turn".
 - Hide internal variables (`seen_by=nobody`); show what players need.
 - A rule starts only from its own `@when`; an `if` inside a rule never waits for a button, the game start or a

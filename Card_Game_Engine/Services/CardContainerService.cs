@@ -60,6 +60,22 @@ public class CardContainerService
         return _grid.Select(item => item.DeepCopy()).ToList();
     }
 
+    /// <summary>The copies <see cref="Frozen"/> made last.</summary>
+    private List<GridItem>? _frozen;
+
+    /// <summary>
+    /// v0.58: the table as it is now, to look back at and never to change: cells that didn't change since the last time
+    /// are the same copies.
+    /// </summary>
+    public List<GridItem> Frozen()
+    {
+        var last = _frozen?.Count == _grid.Count ? _frozen : null;
+        var now = new List<GridItem>(_grid.Count);
+        for (var i = 0; i < _grid.Count; i++)
+            now.Add(last != null && last[i].Same(_grid[i]) ? last[i] : _grid[i].DeepCopy());
+        return _frozen = now;
+    }
+
     /// <summary>
     /// Builds the empty board: every cell with its visibility, label, layout and take setting, then the merged
     /// areas (a merged cell spans its rectangle, the squares it covers become unused). Returns the setup problems
@@ -117,6 +133,9 @@ public class CardContainerService
 
         return builder.ToString();
     }
+
+    /// <summary>v0.58: the board's size as another room has it (a pretend room, whose cells come from a saved state).</summary>
+    internal void SizeOf(CardContainerService other) => (_width, _height) = (other._width, other._height);
 
     public int GetWidth()
     {

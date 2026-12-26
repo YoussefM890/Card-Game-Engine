@@ -346,6 +346,12 @@ export class SignalRService {
     await this.hubConnection.invoke('Rename', clean);
   }
 
+  /** v0.58: this person plays in a game that runs: who leaves now finds their seat again. */
+  public get playsNow(): boolean {
+    const game = this.gameSubject.value;
+    return !!game?.started && !game.ended && !!game.userAssignments?.some(a => a.userId === this.connectionId && a.playerId !== null);
+  }
+
   public leaveRoom() {
     this.hubConnection.invoke('LeaveRoom');
     this.resetRoom()
@@ -472,6 +478,37 @@ export class SignalRService {
     this.hubConnection.invoke('SetBotMode', playerId, mode, delaySeconds);
   }
 
+  /** v0.58: how well a bot plays (null: every bot, and the ones still to come). */
+  public setBotLevel(playerId: number | null, level: string) {
+    this.hubConnection.invoke('SetBotLevel', playerId, level);
+  }
+
+  /** v0.58: bot moves in a row before they wait for the host (null: they never do). */
+  public setBotMoveLimit(moves: number | null) {
+    this.hubConnection.invoke('SetBotMoveLimit', moves);
+  }
+
+  public continueBots() {
+    this.hubConnection.invoke('ContinueBots');
+  }
+
+  public botsInFreeSeats() {
+    this.hubConnection.invoke('BotsInFreeSeats');
+  }
+
+  // Seats (v0.58): the host always, the others when seats are open
+  public sitAt(playerId: number) {
+    this.hubConnection.invoke('SitAt', playerId);
+  }
+
+  public leaveSeat() {
+    this.hubConnection.invoke('LeaveSeat');
+  }
+
+  public setSeatsOpen(open: boolean) {
+    this.hubConnection.invoke('SetSeatsOpen', open);
+  }
+
   public approveBotIntention(playerId: number) {
     this.hubConnection.invoke('ApproveBotIntention', playerId);
   }
@@ -590,6 +627,9 @@ export class SignalRService {
         appearance: [{}],
         board: [null],
         allowUndo: [false],
+        // v0.58: what counts for bots that think ahead (a formula), and whether people choose their own seat
+        botGoal: [''],
+        playersChooseSeats: [false],
         tests: [[]],
         variants: [[]],
         variantsLabel: [''],
@@ -643,6 +683,7 @@ export class SignalRService {
   private receiveGameObjectListener = () => {
     this.hubConnection.on('ReceiveGameObject', (gameObject: PlayGame) => {
       console.log('Received game object:', gameObject);
+      gameObject.built = {columns: gameObject.width, rows: gameObject.height};
       // Transform grid based on player's perspective
       const myAssignment = gameObject.userAssignments.find(a => a.userId === this.connectionIdSubject.value);
       if (myAssignment?.playerId !== null && myAssignment?.playerId !== undefined) {

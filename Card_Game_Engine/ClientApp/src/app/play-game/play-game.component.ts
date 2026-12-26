@@ -57,6 +57,10 @@ import {VariableScopeEnum} from "../create-game/namespace/classes/variable";
 import {AskFieldComponent} from "./ask-field/ask-field.component";
 import {MessageTextComponent} from "./game-messages/message-text.component";
 import {SeatPlatesComponent} from "./seat-plates/seat-plates.component";
+import {LobbySeatsComponent} from "./lobby-seats/lobby-seats.component";
+import {SeatSettingsComponent} from "./seat-settings/seat-settings.component";
+import {WaitingForComponent} from "./waiting-for/waiting-for.component";
+import {EndWinnersComponent} from "./end-winners/end-winners.component";
 import {AskField, QuestionView} from "./namespace/classes/game";
 
 /** The board glides to a new size this long. */
@@ -123,6 +127,10 @@ const EARLY_TAP_MS = 800;
     GameMessagesComponent,
     InstallOfferComponent,
     SeatPlatesComponent,
+    LobbySeatsComponent,
+    SeatSettingsComponent,
+    WaitingForComponent,
+    EndWinnersComponent,
     GridComponent,
     NgStyle,
     MatTooltip,
@@ -526,55 +534,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     return seats > 0 && this.emptySeats === seats;
   }
 
-  /** U4 (v0.42): one card per seat for the lobby: who sits there (a person, a bot or nobody). */
-  get seatCards(): { id: number, role: string, who: 'me' | 'person' | 'bot' | 'empty', name: string, compass: string | null }[] {
-    const bots = new Set(this.game?.botPlayerIds ?? []);
-    const me = this.mySeat;
-    const names = new Map(this.people.map(p => [p.id, p.name]));
-    const holders = new Map<number, string>();
-    for (const a of this.game?.userAssignments ?? []) if (a.playerId !== null) holders.set(a.playerId, names.get(a.userId) ?? 'Player');
-    return (this.game?.players ?? []).map(p => {
-      const role = p.role ?? '';
-      const compass = ['north', 'south', 'east', 'west'].find(c => c === role.toLowerCase()) ?? null;
-      if (p.id === me) return {id: p.id, role, who: 'me' as const, name: 'You', compass};
-      if (holders.has(p.id)) return {id: p.id, role, who: 'person' as const, name: holders.get(p.id)!, compass};
-      if (bots.has(p.id)) return {id: p.id, role, who: 'bot' as const, name: 'Bot', compass};
-      return {id: p.id, role, who: 'empty' as const, name: '', compass};
-    });
-  }
-
-  /** The seats can stand around the table (North on top ...) when the game has exactly those four. */
-  get seatsAsCompass(): boolean {
-    const cards = this.seatCards;
-    return cards.length === 4 && new Set(cards.map(c => c.compass)).size === 4 && cards.every(c => c.compass);
-  }
-
-  /** People in the room without a seat. */
-  get watchers(): { id: string, name: string }[] {
-    return this.people.filter(p => !p.seat);
-  }
-
-  sitAt(playerId: number) {
-    this.signalrService.playAs(playerId);
-  }
-
-  leaveSeat() {
-    this.signalrService.playAs(null);
-  }
-
-  botAt(playerId: number) {
-    this.signalrService.addBot(playerId);
-  }
-
-  removeBotAt(playerId: number) {
-    this.signalrService.removeBot(playerId);
-  }
-
   /** Puts a bot on every seat nobody plays. */
   fillWithBots() {
-    const held = new Set<number>(this.game?.botPlayerIds ?? []);
-    for (const a of this.game?.userAssignments ?? []) if (a.playerId !== null) held.add(a.playerId);
-    for (const p of this.game?.players ?? []) if (!held.has(p.id)) this.signalrService.addBot(p.id);
+    this.signalrService.botsInFreeSeats();
   }
 
   /** The host takes the first seat, bots take the others, and the game starts. */
@@ -582,7 +544,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const seats = this.game?.players ?? [];
     if (seats.length === 0) return;
     this.signalrService.playAs(seats[0].id);
-    for (const p of seats.slice(1)) this.signalrService.addBot(p.id);
+    if (seats.length > 1) this.signalrService.botsInFreeSeats();
     // The server handles one call after the other, so the seats are set when the game starts.
     this.signalrService.invokeExplicitTrigger(TriggerEnum.GameStart);
   }

@@ -73,6 +73,18 @@ public class CreateGame
     public bool AllowUndo { get; set; }
 
     /// <summary>
+    /// v0.58: what counts in this game, for bots that think ahead: a formula worth a number to a player (me), the
+    /// higher the better ("me.Score", "0 - cards(me.Hand)"). They play for winning; this tells them how well a game
+    /// stands that is too long to think through to its end. Not set: they find out by practising. In the file one line
+    /// is a text, followed exactly; several are a list of what matters, and practice finds how much each line counts.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(Card_Game_Engine.Engine.Bots.WhatCountsConverter))]
+    public List<string>? BotGoal { get; set; }
+
+    /// <summary>v0.58: people who join choose their own seat, also one a bot plays (the host can change it in the lobby).</summary>
+    public bool PlayersChooseSeats { get; set; }
+
+    /// <summary>
     /// Checks for Simulate, written by whoever tests the game (Always, Never, Sometimes, At the end, Measure). The
     /// engine ignores them while playing.
     /// </summary>

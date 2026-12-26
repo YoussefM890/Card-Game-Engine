@@ -4,6 +4,7 @@ using Card_Game_Engine.Controllers;
 using Card_Game_Engine.Services;
 using Card_Game_Engine.Services.Providers;
 
+Card_Game_Engine.Engine.Bots.QuietConsole.Install();
 var builder = WebApplication.CreateBuilder(args);
 
 // Hosts (Railway, Render, ...) say which port to listen on in PORT; locally the app keeps port 5000 (appsettings.json).

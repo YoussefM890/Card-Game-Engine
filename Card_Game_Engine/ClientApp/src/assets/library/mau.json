@@ -2661,6 +2661,10 @@
             {
               "id": 9,
               "value": "First to play every card. Points left in the other hands: {total(c => c.Points, 6,1,11)}."
+            },
+            {
+              "id": 45,
+              "value": "-1"
             }
           ]
         }
@@ -2704,6 +2708,10 @@
             {
               "id": 9,
               "value": "First to play every card. Points left in the other hands: {total(c => c.Points, 31,1,11)}."
+            },
+            {
+              "id": 45,
+              "value": "-2"
             }
           ]
         }
@@ -2747,6 +2755,10 @@
             {
               "id": 9,
               "value": "First to play every card. Points left in the other hands: {total(c => c.Points, 31,6,11)}."
+            },
+            {
+              "id": 45,
+              "value": "-3"
             }
           ]
         }
@@ -2790,6 +2802,10 @@
             {
               "id": 9,
               "value": "First to play every card. Points left in the other hands: {total(c => c.Points, 31,6,1)}."
+            },
+            {
+              "id": 45,
+              "value": "-4"
             }
           ]
         }
@@ -2833,6 +2849,10 @@
             {
               "id": 9,
               "value": "Nobody can play a card and there is nothing left to draw."
+            },
+            {
+              "id": 47,
+              "value": "draw"
             }
           ]
         }

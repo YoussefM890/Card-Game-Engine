@@ -17,7 +17,7 @@ namespace Card_Game_Engine.Services;
 /// the end at once; with the debugger on it can stop between two actions and carry on later (<see cref="Step"/>,
 /// <see cref="Continue"/>). Everything is logged in <see cref="Room.Log"/>.
 /// </summary>
-public class RuleService
+public partial class RuleService
 {
     /// <summary>v0.56, a try on a copy (Rehearsal): the rules run only until cards move, or for so many actions.</summary>
     public bool OnlyToFirstMove { get; set; }
@@ -61,12 +61,20 @@ public class RuleService
         GameSnapshot? startBefore = null;
         if (trigger == (int)TriggerEnum.GameStart)
         {
+            // v0.58: bots practise from here, and each seat's memory of the cards starts with the deal
+            if (!_room.IsPretend && (_room.Observer == null || _room.KeepsMemory))
+            {
+                _room.Opening = GameState.Capture(_room);
+                _room.Memory = new Card_Game_Engine.Engine.Bots.SeatMemory(_room);
+            }
+
+            if (!_room.IsPretend) _room.Seats.GameStarts();
             _room.ResetVariables();
             _room.Started = true;
             startBefore = GameSnapshot.CopyOf(_room);
         }
 
-        var run = new RunState(userId, eventText ?? EventText(trigger, userId)) { StartBefore = startBefore };
+        var run = new RunState(BySeat(userId), eventText ?? EventText(trigger, userId)) { StartBefore = startBefore };
 
         // Rule by rule, each rule's list in order. Its inner rules are checked when they are reached (v0.52), as an
         // event check: "on change" conditions count as changed.
@@ -90,8 +98,8 @@ public class RuleService
         Card_Game_Engine.Engine.Picks.PickSet picks, string? eventText = null)
     {
         BeforeEvent(userId);
-        var what = Card_Game_Engine.Engine.Picks.PickEngine.Describe(_room, picks);
-        var run = new RunState(userId, eventText ?? $"{Sentences.Who(_room, userId)}: \"{action.Name}\"" +
+        var what = eventText != null ? "" : Card_Game_Engine.Engine.Picks.PickEngine.Describe(_room, picks);
+        var run = new RunState(BySeat(userId), eventText ?? $"{Sentences.Who(_room, userId)}: \"{action.Name}\"" +
             (what.Length > 0 ? $" with {what}" : "")) { Picks = picks };
 
         // The picks must be readable while the inner rules are decided, before anything runs
@@ -112,7 +120,7 @@ public class RuleService
     public void ProcessActions(List<Action> actions, string? userId = null, string? eventText = null)
     {
         BeforeEvent(userId);
-        var run = new RunState(userId, eventText ?? $"{Sentences.Who(_room, userId)}: " +
+        var run = new RunState(BySeat(userId), eventText ?? $"{Sentences.Who(_room, userId)}: " +
             string.Join("; ", actions.Select(a => Sentences.Describe(a, _room))));
         run.Queue.AddRange(actions.Select(a => new QueuedAction(a, null)));
         Start(run);
@@ -134,6 +142,13 @@ public class RuleService
         Drive(run, singleStep: false, resuming: true);
         return true;
     }
+
+    /// <summary>
+    /// v0.58: who acted, by their seat: "me" stays this player to the end of the event, also when a bot takes over the seat
+    /// or its player comes back while the rules wait for an answer.
+    /// </summary>
+    private string? BySeat(string? userId) =>
+        userId != null && _room.GetPlayerIdForUser(userId) is { } player ? SeatUser.IdFor(player) : userId;
 
     /// <summary>Saves what the undo and the debugger's Step back need, before an event changes anything.</summary>
     private void BeforeEvent(string? userId)
@@ -159,7 +174,7 @@ public class RuleService
         Current = run;
         _room.Log.Event(run.EventText);
         _room.NameLastUndo(run.EventText);
-        if (run.Queue.Count == 0 && !OnlyToFirstMove)
+        if (run.Queue.Count == 0 && !_room.IsPretend)
             Console.WriteLine($"Room {_room.Id}: nothing to run for \"{run.EventText}\".");
 
         ExpandFront(run);
@@ -239,6 +254,12 @@ public class RuleService
         before = null!;
         if (++run.Executed > MaxChainedActions)
         {
+            if (_room.IsPretend)
+            {
+                run.Queue.Clear();
+                return false;
+            }
+
             // v0.52: name the rules that kept starting each other (those that ran again and again at the end)
             var looping = LoopingRules(run);
             Console.WriteLine($"Room {_room.Id}: more than {MaxChainedActions} chained actions, stopped: {looping}.");
@@ -288,6 +309,7 @@ public class RuleService
         _room.Table.Before();
         ExecuteAction(next, run.UserId);
         _room.Table.After(_room.MotionStep);
+        _room.Memory?.Follow(_room);
         if (OnlyToFirstMove && _room.PendingMotions.Count > 0) return true; // (what the move sets off isn't asked for)
 
         // End Game ends the rules too: what was still waiting (the rest of this rule, other rules the same event
@@ -396,7 +418,8 @@ public class RuleService
         var def = _room.GetVariable(question.VariableId);
         foreach (var player in question.Waiting.ToList())
         {
-            if (_room.GetBot(player) == null || _room.GetUserIdForPlayer(player) != null) continue;
+            if (_room.GetBot(player) is not { } bot || _room.GetUserIdForPlayer(player) != null) continue;
+            if (bot.ThinksAboutAnswers && !_room.IsPretend) continue; // v0.58: it answers when it has thought
             if (def == null)
             {
                 question.Waiting.Remove(player);

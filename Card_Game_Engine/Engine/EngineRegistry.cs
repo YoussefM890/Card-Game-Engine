@@ -24,7 +24,12 @@ public interface IActionHandler
 public record EngineCatalog(
     List<ModuleDefinition> Modules,
     List<TriggerDefinition> Triggers,
-    List<ActionDefinition> Actions);
+    List<ActionDefinition> Actions)
+{
+    /// <summary>v0.58: how well bots can play, from the weakest level to the strongest (the Test page's "Who plays").</summary>
+    public List<Models.Global.Classes.BotLevelDto> BotLevels { get; } =
+        Bots.BotLevels.All.Select(l => new Models.Global.Classes.BotLevelDto(l.Key, l.Name, l.About)).ToList();
+}
 
 /// <summary>
 /// The single place that knows every trigger and action. Adding a new one means adding one class that

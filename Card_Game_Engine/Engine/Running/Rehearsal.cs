@@ -168,6 +168,7 @@ public sealed class Rehearsal
     private static void Set(Room stage, Moment moment, int player, Draft? draft)
     {
         moment.State.Restore(stage);
+        stage.Memory = null; // (no bot thinks here)
         // (nobody hears or reads what the last try said)
         stage.PendingMessages.Clear();
         stage.PendingSounds.Clear();

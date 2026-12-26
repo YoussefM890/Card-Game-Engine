@@ -32,10 +32,7 @@ public static class VariableValues
                 if (text == "") return def.Options.FirstOrDefault()?.Id.ToString() ?? "";
                 // A name first: values from formulas and players are names, and a choice may be named like
                 // another option's id (a rank choice "10" whose id is 11). Then a stored id.
-                var option = def.Options.FirstOrDefault(o =>
-                                 string.Equals(o.Name, text, StringComparison.OrdinalIgnoreCase))
-                             ?? def.Options.FirstOrDefault(o => o.Id.ToString() == text);
-                return option?.Id.ToString()
+                return VariableLookup.Of(def).IdOf(text)
                        ?? throw new ArgumentException($"\"{text}\" is not a choice of variable {def.Name}.");
 
             case VariableTypeEnum.Player:
@@ -123,13 +120,13 @@ public static class VariableValues
     /// rank "9" may be the choice with the number 10, and 9 another one's).
     /// </summary>
     public static string DisplayWritten(VariableDefinition def, string value, IReadOnlyList<Player> players) =>
-        Display(def, def.Type == VariableTypeEnum.Enum ? def.Options.FirstOrDefault(o => string.Equals(o.Name, value, StringComparison.OrdinalIgnoreCase))?.Id.ToString() ?? value : value, players);
+        Display(def, def.Type == VariableTypeEnum.Enum ? VariableLookup.Of(def).IdOf(value) ?? value : value, players);
 
     private static bool IsYes(string value) =>
         (value ?? "").Trim().ToLowerInvariant() is "true" or "yes" or "1" or "on";
 
     private static int OptionIndex(VariableDefinition def, string value) =>
-        def.Options.FindIndex(o => o.Id.ToString() == value);
+        VariableLookup.Of(def).IndexOf(value);
 
     /// <summary>A choice as a number: its own number, else its place in the list (first = 1); no such choice = 0.</summary>
     public static int OptionNumber(VariableDefinition def, string value)
@@ -209,13 +206,23 @@ public class VariableStore
     public void Set(int variableId, int owner, string value)
     {
         Running.SecretWatch.Now?.Written(variableId, owner);
+        _frozen = null;
         _values[(variableId, owner)] = value;
     }
 
     /// <summary>Takes a value away (a card variable a rule set goes back to the card's own value).</summary>
-    public void Remove(int variableId, int owner) => _values.Remove((variableId, owner));
+    public void Remove(int variableId, int owner)
+    {
+        _frozen = null;
+        _values.Remove((variableId, owner));
+    }
 
     public VariableStore DeepCopy() => new(new Dictionary<(int, int), string>(_values));
+
+    private VariableStore? _frozen;
+
+    /// <summary>v0.58: a copy to look back at and never to change: the same one until a value is set.</summary>
+    public VariableStore Frozen() => _frozen ??= DeepCopy();
 
     /// <summary>The owners a variable has a value for: the game, each player, or each team.</summary>
     public static List<int> OwnersOf(VariableDefinition def, IReadOnlyList<Player> players, IReadOnlyList<Team> teams) =>

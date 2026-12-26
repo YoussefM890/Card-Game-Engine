@@ -80,8 +80,9 @@ public static partial class Expression
                 }
 
                 // A Cards or Cell variable, "here", from(...), a column (me.Spot) and a player's or a Cards
-                // variable's own number name no cell by number; anything else works a cell out
-                if (node is not (Reference or Member or Here or Call { Name: "from" } or Arithmetic { IsNegativeNumber: true }))
+                // variable's own number name no cell by number; nor does a word (a function's input: suit(hand, Hearts))
+                // or the item of a list. Anything else works a cell out
+                if (node is not (Reference or Member or Here or Literal or LocalRef or Call { Name: "from" } or Arithmetic { IsNegativeNumber: true }))
                     unsure.Add($"\"{text}\" works a cell number out, so it could not be given its new number");
             }
 

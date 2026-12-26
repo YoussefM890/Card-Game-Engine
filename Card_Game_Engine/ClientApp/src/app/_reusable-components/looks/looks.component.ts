@@ -33,7 +33,7 @@ import {LookStageComponent} from './look-stage.component';
               <div [attr.aria-label]="row.display" class="look-row" role="group">
                 <span class="look-name">{{ row.display }}</span>
                 @if (row.picker) {
-                  <app-parameter [availableParameters]="one(row)" [bare]="true" [parameterForm]="boxOf(row)" [siblings]="settings()" class="look-box"></app-parameter>
+                  <app-parameter [availableParameters]="one(row)" asks="" [parameterForm]="boxOf(row)" [siblings]="settings()" class="look-box"></app-parameter>
                 } @else {
                   <span class="look-choices">
                     @for (option of optionsOf(row); track option.value) {

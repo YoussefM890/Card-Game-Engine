@@ -1,0 +1,81 @@
+<p class="why">Medium and Hard bots think ahead. In a long game they can't see the end, so tell them what matters, with
+  <code>me</code> for the player. Empty: they find out by themselves with practice games. Where several players act at the
+  same time they need it, else they play at random.</p>
+<p class="mode">
+  @if (several) {
+    <b>Several lines:</b> write what matters. Bots play practice games and find out how much each line counts.
+    They always look at the cards in hand too. Anything else you leave out, they ignore.
+  } @else {
+    <b>One line:</b> bots follow it exactly as you wrote it. The higher the number, the better the player stands.
+  }
+</p>
+
+@for (line of lines(); track $index) {
+  @let result = several ? finding(line) : null;
+  <div [attr.data-focus]="'/botGoal/' + $index" [class.several]="several" class="line">
+    <input #box (input)="write($index, box.value)" [attr.aria-label]="several ? 'What counts for bots, line ' + ($index + 1) : 'What counts for bots'"
+           [placeholder]="$index === 0 ? 'e.g. me.Score, or 0 - cards(me.Hand)' : 'e.g. abs(21 - me.Points)'" [value]="line"
+           appFormulaInk class="goal" inkTakes="number" spellcheck="false" type="text">
+    @if (several) {
+      <div class="result" [attr.data-effect]="result?.effect" aria-live="polite">
+        @if (problems()[line.trim()]) {
+          <span class="wait">Left out until it works</span>
+        } @else if (result && result.effect !== 'broken' && !found()?.problem) {
+          <ng-container [ngTemplateOutlet]="counted" [ngTemplateOutletContext]="{$implicit: result}"></ng-container>
+        } @else if (found()?.problem && result) {
+          <span class="said"><mat-icon aria-hidden="true">remove</mat-icon>Bots can't tell yet</span>
+        } @else {
+          <span class="wait">What bots find out will stand here</span>
+        }
+      </div>
+      <button (click)="remove($index)" [attr.aria-label]="'Remove line ' + ($index + 1)" class="remove" type="button">
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+    @if (problems()[line.trim()]; as problem) {
+      <p class="problem">{{ problem }}</p>
+    }
+  </div>
+}
+
+@if (several && !changed && found()?.hand; as hand) {
+  <div class="line several hand">
+    <span class="always">The cards in hand, always counted</span>
+    <div [attr.data-effect]="hand.effect" class="result"><ng-container [ngTemplateOutlet]="counted" [ngTemplateOutletContext]="{$implicit: hand}"></ng-container></div>
+  </div>
+}
+
+<ng-template #counted let-result>
+  <span class="said"><mat-icon aria-hidden="true">{{ arrow(result) }}</mat-icon>{{ result.says }}</span>
+  <span class="bar" aria-hidden="true"><span [style.width.%]="result.share * 100"></span></span>
+</ng-template>
+
+<div class="buttons">
+  <button (click)="add()" class="quiet" type="button"><mat-icon>add</mat-icon>Add a line</button>
+  @if (several) {
+    @if (practising()) {
+      <button (click)="stop()" class="quiet" type="button"><mat-icon>stop</mat-icon>Stop practising</button>
+    } @else {
+      <button (click)="practise()" [disabled]="written.length < 2" class="quiet strong" type="button"><mat-icon>school</mat-icon>Let bots practise now</button>
+    }
+  }
+</div>
+
+@if (several) {
+  @if (practising()) {
+    <p class="note" role="status">Bots are playing practice games. This takes a few seconds.</p>
+  } @else if (failed()) {
+    <p class="problem" role="status">{{ failed() }}</p>
+  } @else if (written.length < 2) {
+    <p class="note">Write at least two lines. A single line is followed exactly.</p>
+  } @else if (found()) {
+    @let practice = found()!;
+    @if (changed) {
+      <p class="note" role="status">The lines changed since the last practice. Let bots practise again to see how much each counts now.</p>
+    } @else if (practice.problem) {
+      <p class="note told" role="status">Bots can't tell how much these lines count. {{ practice.problem }}</p>
+    } @else {
+      <p class="note" role="status">Found in {{ practice.games }} practice games. Bots in a room go by exactly this. The bar shows how much a line counts next to the strongest one.</p>
+    }
+  }
+}

@@ -1,0 +1,76 @@
+.seat-wins {
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--surface-1);
+}
+
+h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.verdict {
+  margin: 0 0 6px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+// One grid for all rows: the names take only the room they need, and every bar starts at the same place
+ul {
+  display: grid;
+  grid-template-columns: fit-content(150px) 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: contents;
+  font-size: 0.9rem;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track {
+  position: relative;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+// Where an equal chance would end every bar
+.equal {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+
+.value {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

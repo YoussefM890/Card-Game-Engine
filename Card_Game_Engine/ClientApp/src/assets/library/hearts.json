@@ -1198,6 +1198,10 @@
                       {
                         "id": 9,
                         "value": "Lowest score wins. South {South.Score} | West {West.Score} | North {North.Score} | East {East.Score}"
+                      },
+                      {
+                        "id": 45,
+                        "value": "row.Player"
                       }
                     ]
                   }

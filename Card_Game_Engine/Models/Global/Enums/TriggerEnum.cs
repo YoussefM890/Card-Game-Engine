@@ -9,4 +9,5 @@ public enum TriggerEnum
     Formula = 4,
     Variable = 7,
     Condition = 8,
+    SeatChanges = 9,
 }

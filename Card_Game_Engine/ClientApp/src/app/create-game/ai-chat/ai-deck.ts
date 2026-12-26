@@ -146,7 +146,7 @@ export function shortGame(game: any): any {
   for (const key of ['teams', 'tests', 'manualTriggers', 'variants']) {
     if (Array.isArray(out[key]) && out[key].length === 0) delete out[key];
   }
-  for (const key of ['cardColumns', 'pictures', 'cardShows', 'appearance', 'board', 'variantsLabel', 'baseName', 'allowUndo']) {
+  for (const key of ['cardColumns', 'pictures', 'cardShows', 'appearance', 'board', 'variantsLabel', 'baseName', 'allowUndo', 'playersChooseSeats', 'botGoal']) {
     if (out[key] == null || out[key] === '' || out[key] === false) delete out[key];
   }
   return out;

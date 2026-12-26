@@ -124,6 +124,75 @@ input, select {
 
 // ---- Simulate ----
 
+// v0.58: random bots or ones that think ahead
+.who-plays {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+  font-size: 0.9rem;
+
+  app-level-choice {
+    flex: 0 1 260px;
+  }
+
+  .muted {
+    flex: 1 1 260px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+}
+
+// v0.58: what counts, the same box as on the Features page
+.goal {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    mat-icon {
+      flex: none;
+      transition: transform 0.15s ease;
+    }
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+    }
+  }
+
+  &[open] summary mat-icon {
+    transform: rotate(90deg);
+  }
+
+  &[open] .goal-now {
+    display: none;
+  }
+}
+
+.goal-now {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
 .run-row {
   display: flex;
   flex-wrap: wrap;
@@ -189,6 +258,34 @@ input, select {
 
     .big {
       color: var(--danger, var(--error));
+    }
+  }
+}
+
+// v0.58: which run the report under it is of
+.report-of {
+  margin-top: 4px;
+  scroll-margin-top: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .old {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0 0;
+    color: var(--warning, #d97706);
+    font-size: 0.9rem;
+    line-height: 1.4;
+
+    mat-icon {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
     }
   }
 }

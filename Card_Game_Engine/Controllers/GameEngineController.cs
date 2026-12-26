@@ -55,6 +55,8 @@ public class GameEngineController : Hub
             await BroadcastGameObjectToUser(room, Me);
         }
 
+        await BackInTheirSeat(room); // v0.58: a bot played on while the connection was gone
+
         // The host's own panels, which are otherwise sent only after a change: without them a reloaded page shows
         // no bots (they still play) and no debugger until something happens.
         if (user.IsRoomOwner)
@@ -115,6 +117,7 @@ public class GameEngineController : Hub
             }
 
             await BroadcastRoomState(room);
+            await BackInTheirSeat(room); // v0.58
         }
         catch (RoomDoesNotExistException e)
         {
@@ -157,7 +160,17 @@ public class GameEngineController : Hub
         else
         {
             await BroadcastRoomState(room);
-            await BroadcastGameObject(room);
+            // v0.58: with the room held, as the rules may answer that a seat is empty now
+            await room.Gate.WaitAsync();
+            try
+            {
+                await PublishGame(room);
+            }
+            finally
+            {
+                room.Gate.Release();
+            }
+
             await Clients.Caller.SendAsync("ReceiveAlert",
                 new Alert("You left the room", AlertTypeEnum.Info));
         }
@@ -317,6 +330,7 @@ public class GameEngineController : Hub
 
             room.RuleService.FireTriggerIfFound(triggerId, Me);
             BotService.PersonActed(room);
+            if (triggerId == (int)TriggerEnum.GameStart) await _broadcast.RoomState(room);
             await PublishGame(room);
         }
         finally
@@ -426,6 +440,7 @@ public class GameEngineController : Hub
             if (room.PendingMotions.Count > 0) await _broadcast.GameObject(room);
             room.RuleService.FireTriggerIfFound((int)TriggerEnum.GameStart);
             BotService.PersonActed(room);
+            await _broadcast.RoomState(room); // (a new game waits for nobody who left the last one)
             await PublishGame(room);
             return null;
         });
@@ -504,10 +519,143 @@ public class GameEngineController : Hub
     {
         await WithOwnerRoom(async room =>
         {
-            if (room.GetPlayer(playerId) == null) return "That player doesn't exist.";
-            if (room.GetBot(playerId) != null) return "A bot already plays this seat.";
-            room.Bots.Add(new BotSeat(playerId));
+            // v0.58: a new bot plays as well as the host last chose in this room
+            if (room.LetBotPlay(playerId) is { } problem) return problem;
             await _broadcast.RoomState(room);
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    /// <summary>v0.58: a bot in every seat nobody plays.</summary>
+    public async Task BotsInFreeSeats()
+    {
+        await WithOwnerRoom(async room =>
+        {
+            var free = room.Players.Where(p => room.GetUserIdForPlayer(p.Id) == null && room.GetBot(p.Id) == null).ToList();
+            if (free.Count == 0) return "Every seat is taken.";
+            foreach (var player in free) room.LetBotPlay(player.Id);
+            await _broadcast.RoomState(room);
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    // ---- Seats (v0.58) ----
+
+    /// <summary>The host lets people choose their own seat, or not (overrules what the game says).</summary>
+    public async Task SetSeatsOpen(bool open)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            room.SeatsOpenByHost = open;
+            await _broadcast.RoomState(room);
+            return null;
+        });
+    }
+
+    /// <summary>The caller sits down in a free seat, or in one a bot plays: the host always may, others when seats are open.</summary>
+    public async Task SitAt(int playerId)
+    {
+        await AtTheTable(room => room.SitDown(Me, playerId));
+    }
+
+    /// <summary>The caller stands up again, before the game starts (during it they leave the room instead).</summary>
+    public async Task LeaveSeat()
+    {
+        await AtTheTable(room =>
+        {
+            if (room.GetUser(Me)?.IsRoomOwner != true)
+            {
+                if (!room.SeatsOpen) return "The host seats the players in this room.";
+                if (room.Started && !room.Ended) return "The game is being played: to stop, leave the room.";
+            }
+
+            room.UnassignPlayerFromUser(Me);
+            return null;
+        });
+    }
+
+    /// <summary>Changes the caller's own seat (null: done, else why not) and tells everyone.</summary>
+    private async Task AtTheTable(Func<Room, string?> change)
+    {
+        var room = _roomsService.GetRoomByUserId(Me);
+        if (room == null) return;
+        string? problem;
+        await room.Gate.WaitAsync();
+        try
+        {
+            problem = change(room);
+            if (problem == null)
+            {
+                await Clients.Caller.SendAsync("ReceiveUserInfo", UserInfoFor(room, room.GetUser(Me)!));
+                await BroadcastRoomState(room);
+                await PublishGame(room);
+            }
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+
+        if (problem != null) await Clients.Caller.SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
+    }
+
+    /// <summary>
+    /// Somebody who left during the game is in the room again: the seat is theirs and everyone is told. True: it was so.
+    /// </summary>
+    private async Task<bool> BackInTheirSeat(Room room)
+    {
+        if (room.Seats.For(Me) == null) return false;
+        await room.Gate.WaitAsync();
+        try
+        {
+            if (room.ComeBack(Me) == null) return false;
+            BotService.PersonActed(room);
+            await Clients.Caller.SendAsync("ReceiveUserInfo", UserInfoFor(room, room.GetUser(Me)!));
+            await BroadcastRoomState(room);
+            await PublishGame(room); // (the others are told: SeatNews)
+            return true;
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+    }
+
+    /// <summary>v0.58: how well a bot plays (null: every bot, and the ones still to come).</summary>
+    public async Task SetBotLevel(int? playerId, string level)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            var bots = playerId is { } one ? room.Bots.Where(b => b.PlayerId == one).ToList() : room.Bots;
+            if (playerId != null && bots.Count == 0) return "No bot plays this seat.";
+            var chosen = Card_Game_Engine.Engine.Bots.BotLevels.Get(level).Key;
+            foreach (var bot in bots) bot.Level = chosen;
+            if (playerId == null || room.Bots.All(b => b.Level == chosen)) room.BotLevel = chosen;
+            await _broadcast.RoomState(room);
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    /// <summary>v0.58: how many moves bots make in a row before they wait for the host (null: they never do).</summary>
+    public async Task SetBotMoveLimit(int? moves)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            room.BotMoveLimit = moves is { } most ? Math.Clamp(most, 10, 1_000_000) : null;
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    /// <summary>v0.58: the bots stopped at the host's number of moves: they may make as many again.</summary>
+    public async Task ContinueBots()
+    {
+        await WithOwnerRoom(async room =>
+        {
+            BotService.PersonActed(room);
             await PublishGame(room);
             return null;
         });
@@ -518,6 +666,7 @@ public class GameEngineController : Hub
         await WithOwnerRoom(async room =>
         {
             if (room.Bots.RemoveAll(b => b.PlayerId == playerId) == 0) return "No bot plays this seat.";
+            room.Seats.BotGone(playerId);
             await _broadcast.RoomState(room);
             await PublishGame(room);
             return null;

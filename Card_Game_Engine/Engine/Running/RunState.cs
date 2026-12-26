@@ -32,7 +32,7 @@ public sealed class RunState
         EventText = eventText;
     }
 
-    /// <summary>Who caused the event (null: the rules / the host's Start).</summary>
+    /// <summary>Who caused the event, by their seat (SeatUser; null: the rules / the host's Start).</summary>
     public string? UserId { get; }
 
     public string EventText { get; }
@@ -74,9 +74,10 @@ public sealed class RunState
 
     /// <summary>
     /// A player action started this event (v0.38): what the player picked. For as long as the event runs, the
-    /// variables its picks fill read as these picks. Never changed after the action is done, so copies share it.
+    /// variables its picks fill read as these picks. Never changed after the action is done, so copies share it (a bot's
+    /// guess about the hidden cards puts another set there).
     /// </summary>
-    public Card_Game_Engine.Engine.Picks.PickSet? Picks { get; init; }
+    public Card_Game_Engine.Engine.Picks.PickSet? Picks { get; set; }
 
     /// <summary>The debugger was told to run the rest of this event without stepping (breakpoints still stop it).</summary>
     public bool RunToEnd { get; set; }

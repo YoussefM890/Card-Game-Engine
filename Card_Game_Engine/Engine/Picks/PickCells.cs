@@ -124,7 +124,18 @@ public static class PickCells
     }
 
     /// <summary>The comma-separated parts, leaving commas inside ( ) and [ ] alone.</summary>
-    public static List<string> Parts(string text)
+    public static IReadOnlyList<string> Parts(string text)
+    {
+        if (Known.TryGetValue(text, out var known)) return known;
+        var parts = Split(text);
+        if (Known.Count < 20_000) Known.TryAdd(text, parts);
+        return parts;
+    }
+
+    /// <summary>v0.58: texts taken apart before: rules ask for the parts of the same few settings after every action.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string[]> Known = new();
+
+    private static string[] Split(string text)
     {
         var parts = new List<string>();
         var depth = 0;
@@ -142,6 +153,6 @@ public static class PickCells
         }
 
         parts.Add(text[start..].Trim());
-        return parts.Where(p => p.Length > 0).ToList();
+        return parts.Where(p => p.Length > 0).ToArray();
     }
 }

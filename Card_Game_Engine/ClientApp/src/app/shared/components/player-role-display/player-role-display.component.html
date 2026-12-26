@@ -37,7 +37,7 @@
            matTooltipPosition="right">
         <div class="player-header">
           <mat-icon class="player-icon">
-            {{ isCurrentUser(assignment) ? 'stars' : assignment.userId.startsWith('bot:') ? 'smart_toy' : 'sports_esports' }}
+            {{ isCurrentUser(assignment) ? 'stars' : assignment.userId.startsWith('bot:') ? 'smart_toy' : assignment.userId.startsWith('left:') ? 'hourglass_empty' : 'sports_esports' }}
           </mat-icon>
           <span class="player-role">
             {{ getPlayerForAssignment(assignment)?.role || 'Unknown' }}

@@ -57,7 +57,7 @@
     "id": "beggar-my-neighbour",
     "file": "beggar-my-neighbour.json",
     "title": "Beggar-my-neighbour",
-    "description": "Two players flip cards onto a central pile. A Jack, Queen, King or Ace demands 1 to 4 cards from the other player; if none of them is a face card, the pile goes to whoever played the face card. Lose all your cards and you lose.",
+    "description": "Two players flip cards onto a central pile. A Jack, Queen, King or Ace demands 1 to 4 cards from the other player; if none of them is a face card, the pile goes to whoever played the face card, who then turns the next card. Lose all your cards and you lose.",
     "players": 2,
     "teams": 0,
     "tags": [

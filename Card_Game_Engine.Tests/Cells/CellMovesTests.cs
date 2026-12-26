@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Cells;
 using Card_Game_Engine.Engine.Checks;
 using Card_Game_Engine.Engine.Simulation;
@@ -136,6 +137,18 @@ public class CellMovesTests
 
         Assert.Equal("list(cell(0), cell(2)).where(s => s.cards.count > cards(0))", game["functions"]![0]!["formula"]!.ToString());
         Assert.Equal("cell(0).cards", game["functions"]![0]!["with"]![0]!["formula"]!.ToString());
+    }
+
+    /// <summary>A function's input that is a cell names no cell itself: what calls it does. A sum with it is still worked out.</summary>
+    [Theory]
+    [InlineData("suit(hand, Hearts) = cards(hand) and cards(4) = 0", "suit(hand, Hearts) = cards(hand) and cards(9) = 0", 0)]
+    [InlineData("cards(hand + 1) = 0", "cards(hand + 1) = 0", 1)]
+    public void An_input_that_is_a_cell_needs_no_new_number(string formula, string moved, int told)
+    {
+        var unsure = new List<string>();
+        var cells = new FormulaCells { HoldsACell = _ => false, NewNumber = cell => cell == 4 ? 9 : cell };
+        Assert.Equal(moved, Expression.MoveCells(formula, cells, false, unsure));
+        Assert.Equal(told, unsure.Count);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 import {normalizeFiles} from '../../shared/files/file-rules';
 import {isNothingPicked} from '../../shared/functions/picked-value';
+import {goalLines, goalToSave} from "../edit-modules/what-counts/what-counts";
 import {normalizeBoard} from "../../shared/functions/board-size";
 import {Appearance} from "../../shared/services/theme.service";
 import {normalizeCardColumns} from "../namespace/classes/card-columns";
@@ -224,6 +225,9 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   form.get('appearance').setValue(normalizeAppearance(data.appearance));
   form.get('board')?.setValue(normalizeBoard(data.board));
   form.get('allowUndo').setValue(data.allowUndo === true);
+  // v0.58: who may sit where, and what counts for bots that think ahead
+  form.get('playersChooseSeats')?.setValue(data.playersChooseSeats === true);
+  form.get('botGoal')?.setValue(goalToSave(goalLines(data.botGoal)));
   // v0.53: the warnings marked as safe travel with the game
   form.get('safeChecks')?.setValue(Array.isArray(data.safeChecks) ? data.safeChecks.filter((m: any) => typeof m === 'string') : []);
   form.get('tests').setValue(Array.isArray(data.tests) ? data.tests.filter(t => typeof t?.formula === 'string') : []);
@@ -283,7 +287,7 @@ export function gameAsBuilt(fb: FormBuilder, data: any): any {
     rules: fb.array([]), width: 1, height: 1, startingDeck: fb.array([]), cardColumns: [null], pictures: [null], files: [null], cardShows: [null],
     startingPosition: 0, grid: {}, manualTriggers: fb.array([]), players: fb.array([]), modules: [null],
     teams: [[]], variables: [[]], permissions: [null], name: [''], appearance: [{}], board: [null],
-    allowUndo: [false], tests: [[]], description: [''], safeChecks: [[]],
+    allowUndo: [false], playersChooseSeats: [false], botGoal: [''], tests: [[]], description: [''], safeChecks: [[]],
   });
   if (typeof data.howToPlay === 'string') (form as FormGroup).addControl('howToPlay', fb.control(''));
   applyGameToForm(form, fb, data, true);

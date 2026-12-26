@@ -185,7 +185,7 @@
       ]
     },
     {
-      "description": "Send to Central: move play area card to central pile and advance turn if Flipping",
+      "description": "Send to Central: the play card goes to the central pile",
       "finishFirst": false,
       "triggers": [
         {
@@ -209,7 +209,7 @@
         },
         {
           "rule": {
-            "description": "Advance turn after sending in Flipping phase",
+            "description": "A Jack, Queen, King or Ace: the other player pays 1, 2, 3 or 4 cards",
             "finishFirst": false,
             "triggers": [
               {
@@ -217,11 +217,78 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "game.Phase = Flipping"
+                    "value": "cell(4).top.Rank = Ace or cell(4).top.Rank > 10"
                   }
                 ]
               }
             ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "game.Turn"
+                  },
+                  {
+                    "id": 12,
+                    "value": "4"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "if(cell(4).top.Rank = Ace, 4, cell(4).top.Rank - 10)"
+                  },
+                  {
+                    "id": 12,
+                    "value": "3"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Penalty"
+                  },
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Penalty for {game.Turn}! Cards to pay: {game.Penalty_Left}"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "A plain card: the other player flips next",
+            "finishFirst": false,
+            "otherwise": true,
+            "triggers": [],
             "actions": [
               {
                 "id": 8,
@@ -238,247 +305,7 @@
       ]
     },
     {
-      "description": "Set Penalty 4 (Ace): declare 4-card penalty",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -5,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "game.Turn"
-            },
-            {
-              "id": 12,
-              "value": "4"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "4"
-            },
-            {
-              "id": 12,
-              "value": "3"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Penalty"
-            },
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
-        },
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Set Penalty 3 (King): declare 3-card penalty",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -6,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "game.Turn"
-            },
-            {
-              "id": 12,
-              "value": "4"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "3"
-            },
-            {
-              "id": 12,
-              "value": "3"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Penalty"
-            },
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
-        },
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Set Penalty 2 (Queen): declare 2-card penalty",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -7,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "game.Turn"
-            },
-            {
-              "id": 12,
-              "value": "4"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "2"
-            },
-            {
-              "id": 12,
-              "value": "3"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Penalty"
-            },
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
-        },
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Set Penalty 1 (Jack): declare 1-card penalty",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -8,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "game.Turn"
-            },
-            {
-              "id": 12,
-              "value": "4"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "1"
-            },
-            {
-              "id": 12,
-              "value": "3"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Penalty"
-            },
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
-        },
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Pay Penalty Card: move top pile card to central pile and reduce count",
+      "description": "Pay Penalty Card: the top card of the pile goes to the central pile",
       "finishFirst": false,
       "triggers": [
         {
@@ -501,22 +328,108 @@
           ]
         },
         {
-          "id": 7,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "-1"
-            },
-            {
-              "id": 12,
-              "value": "3"
-            }
-          ]
+          "rule": {
+            "description": "A Jack, Queen, King or Ace: the other player pays 1, 2, 3 or 4 cards",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cell(4).top.Rank = Ace or cell(4).top.Rank > 10"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "game.Turn"
+                  },
+                  {
+                    "id": 12,
+                    "value": "4"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "if(cell(4).top.Rank = Ace, 4, cell(4).top.Rank - 10)"
+                  },
+                  {
+                    "id": 12,
+                    "value": "3"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Penalty"
+                  },
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Penalty for {game.Turn}! Cards to pay: {game.Penalty_Left}"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "A plain card: one less to pay",
+            "finishFirst": false,
+            "otherwise": true,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "-1"
+                  },
+                  {
+                    "id": 12,
+                    "value": "3"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
     {
-      "description": "Take Central Pile: Penalty Owner takes the whole central pile under their pile",
+      "description": "Take Central Pile: Penalty Owner takes the whole central pile under their pile and turns the next card",
       "finishFirst": false,
       "triggers": [
         {
@@ -525,6 +438,15 @@
         }
       ],
       "actions": [
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "4"
+            }
+          ]
+        },
         {
           "id": 6,
           "parameters": [
@@ -553,7 +475,7 @@
         },
         {
           "rule": {
-            "description": "Penalty Owner is Player 1: take pile to P1",
+            "description": "Penalty Owner is Player 1: take pile to P1, who turns the next card",
             "finishFirst": false,
             "triggers": [
               {
@@ -596,22 +518,13 @@
                     "value": "1"
                   }
                 ]
-              },
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  }
-                ]
               }
             ]
           }
         },
         {
           "rule": {
-            "description": "Penalty Owner is Player 2: take pile to P2",
+            "description": "Penalty Owner is Player 2: take pile to P2, who turns the next card",
             "finishFirst": false,
             "triggers": [
               {
@@ -654,18 +567,18 @@
                     "value": "1"
                   }
                 ]
-              },
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  }
-                ]
               }
             ]
           }
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{game.Turn} takes the pile and turns the next card"
+            }
+          ]
         }
       ]
     },
@@ -694,6 +607,10 @@
             {
               "id": 18,
               "value": "Player 2 Wins!"
+            },
+            {
+              "id": 45,
+              "value": "-2"
             }
           ]
         }
@@ -724,6 +641,10 @@
             {
               "id": 18,
               "value": "Player 1 Wins!"
+            },
+            {
+              "id": 45,
+              "value": "-1"
             }
           ]
         }
@@ -964,7 +885,7 @@
         -1,
         -2
       ],
-      "availableWhen": "game.Turn = me and (cards(7) > 0 or cards(1) > 0)",
+      "availableWhen": "game.Turn = me and game.Phase = Flipping and (cards(7) > 0 or cards(1) > 0)",
       "shownWhen": "",
       "whenUnavailable": 0
     },
@@ -983,60 +904,12 @@
     {
       "id": -4,
       "name": "Take Central Pile",
-      "description": "All penalty cards were plain: take the central pile under your pile",
+      "description": "All penalty cards were plain: take the central pile under your pile, then turn the next card",
       "visibleTo": [
         -1,
         -2
       ],
       "availableWhen": "game.Penalty_Left = 0 and game.Phase = Penalty and game.Penalty_Owner = me",
-      "shownWhen": "",
-      "whenUnavailable": 0
-    },
-    {
-      "id": -5,
-      "name": "Set Penalty 4 (Ace)",
-      "description": "Declare 4-card penalty for an Ace",
-      "visibleTo": [
-        -1,
-        -2
-      ],
-      "availableWhen": "game.Turn = me",
-      "shownWhen": "",
-      "whenUnavailable": 0
-    },
-    {
-      "id": -6,
-      "name": "Set Penalty 3 (King)",
-      "description": "Declare 3-card penalty for a King",
-      "visibleTo": [
-        -1,
-        -2
-      ],
-      "availableWhen": "game.Turn = me",
-      "shownWhen": "",
-      "whenUnavailable": 0
-    },
-    {
-      "id": -7,
-      "name": "Set Penalty 2 (Queen)",
-      "description": "Declare 2-card penalty for a Queen",
-      "visibleTo": [
-        -1,
-        -2
-      ],
-      "availableWhen": "game.Turn = me",
-      "shownWhen": "",
-      "whenUnavailable": 0
-    },
-    {
-      "id": -8,
-      "name": "Set Penalty 1 (Jack)",
-      "description": "Declare 1-card penalty for a Jack",
-      "visibleTo": [
-        -1,
-        -2
-      ],
-      "availableWhen": "game.Turn = me",
       "shownWhen": "",
       "whenUnavailable": 0
     }

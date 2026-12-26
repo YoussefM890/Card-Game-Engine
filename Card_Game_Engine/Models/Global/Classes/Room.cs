@@ -134,6 +134,7 @@ public class Room
     /// </summary>
     public void ReportFormulaProblem(string where, string formula, string problem)
     {
+        if (IsPretend) return;
         var text = $"{where} has a formula that doesn't work: \"{formula}\". {problem}";
         if (KeptQuiet(problem) || !_reportedProblems.Add(where + "|" + formula)) return;
         if (Observer == null) Console.WriteLine($"Room {Id}: {text}");
@@ -149,6 +150,7 @@ public class Room
     /// </summary>
     public void ReportRuleProblem(string where, string problem)
     {
+        if (IsPretend) return;
         var text = $"{where} doesn't work, so it was skipped: {problem}";
         if (KeptQuiet(problem) || !_reportedProblems.Add(where + "|" + problem)) return;
         if (Observer == null) Console.WriteLine($"Room {Id}: {text}");
@@ -161,7 +163,7 @@ public class Room
     /// <summary>A rule that probably doesn't do what was meant (see <see cref="TrapDetector"/>): told once per game.</summary>
     public void ReportTrap(string text)
     {
-        if (KeptQuiet(text) || !_reportedProblems.Add("trap|" + text)) return;
+        if (IsPretend || KeptQuiet(text) || !_reportedProblems.Add("trap|" + text)) return;
         PendingProblems.Add("Check: " + text);
         AddNote(text, check: true);
         Log.Trap(text);
@@ -182,6 +184,131 @@ public class Room
 
     /// <summary>Where the room's chance comes from (shuffles, bots, random seats): Simulate's seed gives each game its own.</summary>
     public Random Random { get; set; } = Random.Shared;
+
+    // ---- Bots that think ahead (v0.58) ----
+
+    /// <summary>
+    /// What each seat knows of the cards; null where nothing keeps it (Simulate with random bots, a pretend room).
+    /// </summary>
+    public Card_Game_Engine.Engine.Bots.SeatMemory? Memory { get; set; }
+
+    /// <summary>Simulate: keep <see cref="Memory"/> though nobody watches, because a bot in it thinks ahead.</summary>
+    public bool KeepsMemory { get; set; }
+
+    /// <summary>The game just before Game Start ran (null: not started), for a bot's practice games.</summary>
+    public GameState? Opening { get; set; }
+
+    /// <summary>What bots know about this game (null: no bot asked yet); see <see cref="Card_Game_Engine.Services.BotThinking"/>.</summary>
+    public Task<Card_Game_Engine.Engine.Bots.Judge>? Judge { get; set; }
+
+    /// <summary>v0.58: the seats of players who left during the game, kept for them.</summary>
+    public KeptSeats Seats { get; } = new();
+
+    /// <summary>
+    /// The host puts a bot in a seat. Where its player left, or lost the connection, it plays on for them until they
+    /// come back. Null: done, else why not.
+    /// </summary>
+    public string? LetBotPlay(int playerId)
+    {
+        if (GetPlayer(playerId) == null) return "That player doesn't exist.";
+        if (GetBot(playerId) != null) return "A bot already plays this seat.";
+        if (Started && !Ended && GetUserIdForPlayer(playerId) is { } holder && GetUser(holder) is { DisconnectedAt: not null } gone)
+        {
+            Seats.Left(playerId, gone);
+            UnassignPlayerFromUser(holder);
+        }
+
+        Bots.Add(new BotSeat(playerId) { Level = BotLevel });
+        Seats.PlayedByBot(playerId);
+        return null;
+    }
+
+    /// <summary>A person who left the game is here again: their seat is theirs, and the bot that played on goes. Their player, or null.</summary>
+    public Player? ComeBack(string userId)
+    {
+        if (Seats.For(userId) is not { } kept || GetPlayer(kept.PlayerId) is not { } player || GetUser(userId) == null) return null;
+        if (GetPlayerIdForUser(userId) != null || GetUserIdForPlayer(kept.PlayerId) != null) return null;
+        Bots.RemoveAll(b => b.PlayerId == kept.PlayerId);
+        AssignPlayerToUser(userId, kept.PlayerId);
+        return player;
+    }
+
+    /// <summary>A person sits down: in a free seat, or in one a bot plays (the bot goes). Null: done, else why not.</summary>
+    public string? SitDown(string userId, int playerId)
+    {
+        if (GetUser(userId) is not { } user) return "You are not in this room.";
+        if (GetPlayer(playerId) is not { } player) return "There is no such seat.";
+        if (!user.IsRoomOwner && !SeatsOpen) return "The host seats the players in this room.";
+        if (GetPlayerIdForUser(userId) == playerId) return null;
+        if (GetUserIdForPlayer(playerId) is { } holder) return $"{GetUser(holder)?.Name ?? "Someone"} is playing {player.Role}.";
+        // (who changes seats during a game would have seen two hands)
+        if (Started && !Ended && !user.IsRoomOwner && GetPlayerIdForUser(userId) is { } has)
+            return $"You play {GetPlayer(has)?.Role}: seats can't be changed during the game.";
+        Bots.RemoveAll(b => b.PlayerId == playerId);
+        AssignPlayerToUser(userId, playerId);
+        return null;
+    }
+
+    /// <summary>
+    /// People who join choose their own seat, also one a bot plays: what the host chose in the lobby, else what the
+    /// game says (its setting; off when it says nothing: the host seats everyone, as before v0.58).
+    /// </summary>
+    public bool SeatsOpen => SeatsOpenByHost ?? SavedGame?.PlayersChooseSeats ?? false;
+
+    public bool? SeatsOpenByHost { get; set; }
+
+    /// <summary>What counts in this game, line by line, as its maker says (the game file's botGoal; empty: not said).</summary>
+    public IReadOnlyList<string> BotGoal { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// v0.58, the host's: moves the bots make in a row, without any person acting, before they stop and ask the host to
+    /// continue (null: never). A game among bots only would otherwise run for hours in a room everyone forgot.
+    /// </summary>
+    public int? BotMoveLimit { get; set; } = DefaultBotMoveLimit;
+
+    public const int DefaultBotMoveLimit = 1000;
+
+    /// <summary>The level a new bot gets: the one the host last chose here.</summary>
+    public string BotLevel { get; set; } = Card_Game_Engine.Engine.Bots.BotLevels.Medium.Key;
+
+    /// <summary>The bots made that many moves and wait for the host.</summary>
+    public bool BotsStopped => BotMoveLimit is { } most && AutoBotMovesInARow >= most;
+
+    /// <summary>
+    /// A room a bot plays pretend games in (<see cref="Pretend"/>): nobody watches it, so nothing is told, logged in
+    /// words or kept for the board.
+    /// </summary>
+    public bool IsPretend { get; private init; }
+
+    /// <summary>
+    /// v0.58: a second room for pretend games. It shares everything that never changes while a game is played (rules,
+    /// players, buttons, settings, functions, the cards' own values) and has a board, values, run and random of its
+    /// own, filled by <see cref="GameState.Restore"/>. A bot plays every seat. Use it on one thread at a time.
+    /// It keeps the game it was made of, also when the room loads another one or starts again: make it while the room
+    /// is held (its gate).
+    /// </summary>
+    public Room Pretend(Random random)
+    {
+        var pretend = new Room(Id + "-pretend")
+        {
+            IsPretend = true, Random = random, Log = new GameLog(1), Observer = SilentObserver.Instance,
+            Rules = Rules, _rulePaths = _rulePaths, _ruleNumbers = _ruleNumbers,
+            Players = Players, ManualTriggers = ManualTriggers, Modules = Modules, Teams = Teams, Variables = Variables,
+            Columns = Columns, Permissions = Permissions, Functions = Functions, FormulaNames = FormulaNames,
+            GameName = GameName, Appearance = Appearance, Board = Board, SavedGame = SavedGame,
+        };
+        foreach (var (id, value) in Options) pretend.Options[id] = value;
+        foreach (var player in Players) pretend.Bots.Add(new BotSeat(player.Id));
+        pretend.Tables = new Card_Game_Engine.Engine.Tables.GameTables(Tables.All, pretend);
+        pretend.CardContainerService.SizeOf(CardContainerService);
+        pretend.CardValues = CardValues.For(pretend);
+        return pretend;
+    }
+
+    private sealed class SilentObserver : IGameObserver
+    {
+        public static readonly SilentObserver Instance = new();
+    }
 
     /// <summary>The debugger stopped the rules partway: nobody may act until the host steps or continues.</summary>
     public bool IsPaused => RuleService.IsPaused;
@@ -327,11 +454,12 @@ public class Room
     }
 
     /// <summary>The game ended or not, as a saved state says (see <see cref="GameState"/>).</summary>
-    internal void RestoreEnd(bool ended, string? title, string? text)
+    internal void RestoreEnd(bool ended, string? title, string? text, WhoWon won)
     {
         Ended = ended;
         EndTitle = title;
         EndText = text;
+        Won = won;
     }
 
     /// <summary>Card moves, shuffles and pauses since the last broadcast, for the board to animate (then cleared).</summary>
@@ -339,6 +467,12 @@ public class Room
 
     /// <summary>Counts the actions rules run: each one is a step the board animates on its own.</summary>
     public int MotionStep { get; set; }
+
+    /// <summary>
+    /// v0.58: counts the games set up in this room (another game or variant, back to the lobby, Restart): a new number tells
+    /// the browsers that whatever the last game still shows is over.
+    /// </summary>
+    public int GameNumber { get; private set; }
 
     /// <summary>v0.56: counts what is sent to players; works out what their taps would move first (Rehearsal).</summary>
     public int Updates { get; set; }
@@ -460,7 +594,11 @@ public class Room
         openingProblems.AddRange(Card_Game_Engine.Engine.Variables.OptionNumbers.WorkOut(createGame));
 
         // Another game in the room: the options chosen for the last one mean nothing to it.
-        if (SavedGame != null && (createGame.Name ?? "").Trim() != (SavedGame.Name ?? "").Trim()) Options.Clear();
+        if (SavedGame != null && (createGame.Name ?? "").Trim() != (SavedGame.Name ?? "").Trim())
+        {
+            Options.Clear();
+            SeatsOpenByHost = null;
+        }
 
         // The grid first, then the starting deck on it
         var setupProblems = CardContainerService.ClearAndCreateEmptyGrid(createGame.Width, createGame.Height,
@@ -476,11 +614,13 @@ public class Room
             setupProblems.Add($"The deck can't be set up, so the game has no cards: {e.Message}");
         }
 
+        GameNumber++;
         PendingMotions.Clear();
         Table.Forget();
         AnimationBusyUntil = DateTime.MinValue;
 
         Players = createGame.Players;
+        Seats.Only(Players.Select(p => p.Id));
         ManualTriggers = createGame.ManualTriggers;
         UpdateRules(createGame.Rules);
         Modules = EngineModules.Resolve(createGame.Modules, createGame.Rules, EngineModules.UsedBySetup(createGame));
@@ -499,8 +639,13 @@ public class Room
         Log.Clear();
         Debugger?.ClearHistory();
         RuleService.Current = null;
+        Memory = null;
+        Opening = null;
+        Judge = null;
+        BotGoal = createGame.BotGoal?.Select(l => l.Trim()).Where(l => l != "").ToList() ?? new List<string>();
         EndTitle = null;
         EndText = null;
+        Won = WhoWon.NotSaid;
         SavedGame = file;
         Tables = new Card_Game_Engine.Engine.Tables.GameTables(createGame.Tables, this);
         Functions = new GameFunctions(createGame.Functions);
@@ -590,11 +735,15 @@ public class Room
     public string? EndTitle { get; private set; }
     public string? EndText { get; private set; }
 
-    public void End(string title, string text)
+    /// <summary>v0.58: who won, as End Game said it (<see cref="WhoWonEnum.NotSaid"/> while playing).</summary>
+    public WhoWon Won { get; private set; } = WhoWon.NotSaid;
+
+    public void End(string title, string text, WhoWon? won = null)
     {
         Ended = true;
         EndTitle = title;
         EndText = text;
+        Won = won ?? WhoWon.NotSaid;
     }
 
     /// <summary>Play again / Restart: the saved game, set up again and started (Game Start runs).</summary>
@@ -814,6 +963,15 @@ public class Room
         change.Before.Cards.Count == 0 && change.After.Cards.Count >= 3 &&
         (change.After.Layout == CellLayoutEnum.Fan ||
          (change.After.Layout == CellLayoutEnum.Row && change.After.Visibility == GridItemVisibility.Specific));
+
+    /// <summary>v0.58: whose hand a cell is (null: nobody's), worked out once: a cell's viewers don't change while playing.</summary>
+    internal int? HandOf(GridItem item)
+    {
+        if (_hands == null || _hands.Length != Grid.Count) _hands = Grid.Select(OwnerOf).ToArray();
+        return _hands[item.Id];
+    }
+
+    private int?[]? _hands;
 
     /// <summary>The one player who sees a cell's cards when no one else does (a hand), or null.</summary>
     private int? OwnerOf(GridItem item)
@@ -1096,8 +1254,8 @@ public class Room
 
     public void UpdateRules(List<Rule> newRules)
     {
-        Rules.Clear();
-        Rules.AddRange(newRules);
+        // (a new list, never the old one changed: bots may still be playing pretend games by the old rules)
+        Rules = new List<Rule>(newRules);
         _rulePaths = AllRules().ToDictionary(r => r.Rule, r => r.Path,
             (IEqualityComparer<Rule>)ReferenceEqualityComparer.Instance);
         KeepRuleRows();
@@ -1116,6 +1274,7 @@ public class Room
     {
         if (BotSeat.PlayerIdOf(userId) is { } botPlayer)
             return GetBot(botPlayer) != null ? botPlayer : null;
+        if (SeatUser.PlayerIdOf(userId) is { } seat) return GetPlayer(seat) != null ? seat : null;
 
         return UserPlayerAssociations
             .FirstOrDefault(a => a.UserId == userId)
@@ -1163,6 +1322,8 @@ public class Room
         {
             UserPlayerAssociations.Remove(existingAssignment);
         }
+
+        Seats.Taken(playerId, GetUser(userId), Started && !Ended);
 
         // Create new assignment
         UserPlayerAssociations.Add(new RoomUserPlayer
@@ -1214,6 +1375,9 @@ public class Room
         return new RoomState(Id, participants, availablePlayers)
         {
             BotPlayerIds = Bots.Select(b => b.PlayerId).ToList(),
+            KeptSeats = Seats.All.Select(s => new KeptSeatView(s.PlayerId, s.Name, s.ByBot)).ToList(),
+            SeatsOpen = SeatsOpen,
+            BotLevels = Bots.ToDictionary(b => b.PlayerId, b => Card_Game_Engine.Engine.Bots.BotLevels.Get(b.Level).Name),
         };
     }
 }

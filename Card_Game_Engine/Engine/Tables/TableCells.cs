@@ -45,8 +45,8 @@ public static class TableCells
         : null;
 
     /// <summary>The parts of a cell: a list column's text split at its commas, any other as one part.</summary>
-    public static List<string> Parts(TableColumn column, string text) =>
-        column.IsList ? PickCells.Parts(text) : new List<string> { text.Trim() };
+    public static IReadOnlyList<string> Parts(TableColumn column, string text) =>
+        column.IsList ? PickCells.Parts(text) : new[] { text.Trim() };
 
     /// <summary>
     /// The numbers a fixed cell stands for: cell numbers, player ids or a team id (null: not that kind of

@@ -100,12 +100,13 @@ internal static class StressTestChecks
             // Setting it back to its starting value (a round reset) doesn't count: something must turn it on
             var start = (variable.InitialValue ?? "false").Trim().ToLowerInvariant();
             // (v0.53: or a formula in the Variable box that can give it)
-            var isSet = actions.Any(a => a.Id == SetVariable &&
+            // (v0.58: a question a player answers sets it too)
+            var isSet = actions.Any(a => a.Id is SetVariable or (int)ActionEnum.Ask &&
                                          Tables.VariableColumns.OfStep(a.Parameters.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Variable)?.Value,
                                              game.Tables, game.Variables).Any(v => v.Id == variable.Id) &&
-                                         (a.Parameters.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Value)?.Value ?? "")
+                                         (a.Id == (int)ActionEnum.Ask || (a.Parameters.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Value)?.Value ?? "")
                                          .Trim().ToLowerInvariant() is var value && value != start &&
-                                         !(start == "false" && value == "no") && !(start == "true" && value == "yes"));
+                                         !(start == "false" && value == "no") && !(start == "true" && value == "yes")));
             if (!isSet)
                 checks.Add(new(CheckSeverityEnum.Tip,
                     $"Yes/No variable \"{variable.Name}\" is never set by any rule, so it stays " +

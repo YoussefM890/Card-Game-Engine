@@ -166,6 +166,9 @@ public class RoomsService
     /// <summary>Removes one person; the room closes when the host leaves or nobody is left. True if it closed.</summary>
     private bool Remove(Room room, User user)
     {
+        // v0.58: a player who leaves a running game finds their seat again when they come back
+        if (room.Started && !room.Ended && room.GetPlayerIdForUser(user.Id) is { } seat && room.GetBot(seat) == null)
+            room.Seats.Left(seat, user);
         room.UnassignPlayerFromUser(user.Id);
         room.RemoveUser(user);
         if (!user.IsRoomOwner && room.Users.Count > 0) return false;

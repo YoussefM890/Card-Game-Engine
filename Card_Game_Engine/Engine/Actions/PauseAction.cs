@@ -34,6 +34,7 @@ public class PauseAction : IActionHandler
 
     public void Execute(Action action, ActionContext context)
     {
+        if (context.Room.IsPretend) return;
         var text = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Seconds);
         var seconds = double.TryParse(text?.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture,
             out var parsed)

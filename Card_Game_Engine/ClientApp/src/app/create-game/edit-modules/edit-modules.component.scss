@@ -42,6 +42,19 @@
   --mat-slide-toggle-disabled-selected-icon-color: var(--accent-contrast);
 }
 
+// v0.58: what counts for bots, a formula under its words
+.counts {
+  .module-text {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .optional {
+    font-weight: 400;
+    opacity: 0.7;
+  }
+}
+
 .group-title {
   margin: 10px 0 0;
   font-size: 13px;

@@ -11,6 +11,8 @@
       <div #tableEl (click)="onTableClick($event)" class="play-table">
         <!-- Messages rules send to this player (Show Message), over the board -->
         <app-game-messages (ribbon)="onRibbon($event)"></app-game-messages>
+        <!-- v0.58: a player left or lost the connection -->
+        <app-waiting-for [game]="game" [host]="!!userInfo?.isRoomOwner"></app-waiting-for>
         @if (game?.ended && !winCardHidden) {
           <!-- End Game: the win card; the host starts the next game from here -->
           <div (click)="winCardHidden = true" class="win-backdrop">
@@ -19,6 +21,7 @@
               @if (game.endText) {
                 <p class="win-text">{{ game.endText }}</p>
               }
+              <app-end-winners [game]="game" [mySeat]="mySeat" [people]="people"></app-end-winners>
               <div class="win-actions">
                 @if (userInfo?.isRoomOwner) {
                   <button (click)="restartGame(false)" class="dock-btn primary" type="button">
@@ -133,16 +136,19 @@
               <span [class]="'lobby-card back-' + look.cardBack"></span>
             </div>
             <div class="lobby-main">
-              @if (userInfo?.isRoomOwner) {
-                <h2>Ready when you are</h2>
-                <p>{{ nobodySeated ? 'Nobody is seated yet. Play against bots, or invite friends.' : 'Seat the players (or add bots), then start the game.' }}</p>
-              } @else {
-                <h2>Waiting for the host</h2>
-                <p>{{ mySeatName ? 'You are ' + mySeatName + '. ' : '' }}The game starts when the host starts it.</p>
-              }
-              <app-music-ask class="in-line"></app-music-ask>
+              <!-- v0.58: on a wide screen the seats stand on the left, what is chosen about the game on the right -->
+              <div class="lobby-part lobby-head">
+                @if (userInfo?.isRoomOwner) {
+                  <h2>Ready when you are</h2>
+                  <p>{{ nobodySeated ? 'Nobody is seated yet. Play against bots, or invite friends.' : 'Seat the players (or add bots), then start the game.' }}</p>
+                } @else {
+                  <h2>Waiting for the host</h2>
+                  <p>{{ mySeatName ? 'You are ' + mySeatName + '. ' : '' }}The game starts when the host starts it.</p>
+                }
+                <app-music-ask class="in-line"></app-music-ask>
+              </div>
               @if (game?.hasHowToPlay) {
-                <button (click)="openHowToPlay()" class="dock-btn" type="button">
+                <button (click)="openHowToPlay()" class="dock-btn lobby-how" type="button">
                   <mat-icon>menu_book</mat-icon>
                   How to play
                 </button>
@@ -160,61 +166,26 @@
                   </div>
                 </div>
               }
-              @if (seatCards.length > 0) {
+              @if (game?.players?.length) {
                 <!-- v0.42: the seats themselves: who sits where, with the actions to take or fill one -->
-                <ul [class.compass]="seatsAsCompass" aria-label="Seats" class="lobby-seats">
-                  @for (seat of seatCards; track seat.id) {
-                    <li [class]="'seat seat-' + seat.who + (seatsAsCompass ? ' at-' + seat.compass : '')">
-                      <span class="seat-role">{{ seat.role }}</span>
-                      <span class="seat-who">
-                        @if (seat.who === 'bot') {
-                          <mat-icon>smart_toy</mat-icon>
-                        }
-                        {{ seat.who === 'empty' ? 'Empty' : seat.name }}
-                      </span>
-                      @if (userInfo?.isRoomOwner) {
-                        <span class="seat-actions">
-                          @if (seat.who === 'me') {
-                            <button (click)="leaveSeat()" class="seat-btn" type="button">Leave seat</button>
-                          } @else {
-                            @if (seat.who !== 'person') {
-                              <button (click)="sitAt(seat.id)" class="seat-btn" type="button">Sit here</button>
-                            }
-                            @if (seat.who === 'empty') {
-                              <button (click)="botAt(seat.id)" class="seat-btn" type="button">Add a bot</button>
-                            } @else if (seat.who === 'bot') {
-                              <button (click)="removeBotAt(seat.id)" class="seat-btn" type="button">Remove bot</button>
-                            }
-                          }
-                        </span>
-                      }
-                    </li>
-                  }
-                </ul>
-                @if (!userInfo?.isRoomOwner && emptySeats > 0) {
-                  <p class="lobby-note">The host seats the players.</p>
-                }
-                @if (watchers.length > 0) {
-                  <ul aria-label="Watching" class="lobby-people">
-                    @for (person of watchers; track person.id) {
-                      <li>
-                        <mat-icon>visibility</mat-icon>
-                        <span class="lobby-person-name">{{ person.name }}</span>
-                        <span class="lobby-person-seat">watching</span>
-                      </li>
-                    }
-                  </ul>
-                }
+                <app-lobby-seats [game]="game" [host]="!!userInfo?.isRoomOwner" [mySeat]="mySeat"></app-lobby-seats>
               }
-              @if (game?.options?.length) {
-                <!-- v0.41: the game's options; the host chooses, everyone else sees them change -->
-                <div aria-label="Options" class="lobby-options" role="group">
-                  <h3>{{ userInfo?.isRoomOwner ? 'Choose the options' : 'Options' }}</h3>
-                  @for (option of game!.options!; track option.variableId) {
-                    <div class="lobby-option">
-                      <span class="lobby-option-name">{{ option.name }}</span>
-                      <app-ask-field (changed)="setOption(option.variableId, $event)" [field]="option"
-                                     [readonly]="!userInfo?.isRoomOwner"></app-ask-field>
+              @if (userInfo?.isRoomOwner || game?.options?.length) {
+                <div class="lobby-part lobby-after">
+                  @if (userInfo?.isRoomOwner && game?.players?.length) {
+                    <app-seat-settings></app-seat-settings>
+                  }
+                  @if (game?.options?.length) {
+                    <!-- v0.41: the game's options; the host chooses, everyone else sees them change -->
+                    <div aria-label="Options" class="lobby-options" role="group">
+                      <h3>{{ userInfo?.isRoomOwner ? 'Choose the options' : 'Options' }}</h3>
+                      @for (option of game!.options!; track option.variableId) {
+                        <div class="lobby-option">
+                          <span class="lobby-option-name">{{ option.name }}</span>
+                          <app-ask-field (changed)="setOption(option.variableId, $event)" [field]="option"
+                                         [readonly]="!userInfo?.isRoomOwner"></app-ask-field>
+                        </div>
+                      }
                     </div>
                   }
                 </div>
@@ -229,7 +200,7 @@
                     <div class="lobby-empty-buttons">
                       <button (click)="fillWithBots()" class="dock-btn" type="button">
                         <mat-icon>smart_toy</mat-icon>
-                        Fill with bots
+                        Bots in all free seats
                       </button>
                       <button (click)="startGame()" class="dock-btn primary" type="button">Start anyway</button>
                     </div>

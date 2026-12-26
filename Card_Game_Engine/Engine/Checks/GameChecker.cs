@@ -122,6 +122,8 @@ public static partial class GameChecker
         CheckMeWhereNobodyActs(context, checks); // v0.54
         CheckAndOr(context, checks); // v0.54
         CheckTogether(context, checks); // v0.56
+        CheckWhoWon(context, checks); // v0.58
+        CheckBotGoal(context, checks); // v0.58
         var words = context.AllRuleWords();
         foreach (var (rule, path, picks) in context.AllRulesWithPicks())
         {
@@ -903,8 +905,9 @@ public static partial class GameChecker
             if (def.Default != null && value == def.Default)
                 c.DefaultValues.Add(string.Join(" ", name.Split(' ').Take(2))); // "Rule 3.1"
 
-            // v0.56: a choice there isn't (the engine then does what it does without the setting)
-            if (def is { Type: ParameterTypeEnum.Select, OptionSource: null, Options.Count: > 0 } && value.Length > 0 &&
+            // v0.56: a choice there isn't (the engine then does what it does without the setting). End Game's "no one won" says
+            // it in its own words (CheckWhoWonBoxes)
+            if (def.Id != (int)ActionParameterEnum.NoWinner && def is { Type: ParameterTypeEnum.Select, OptionSource: null, Options.Count: > 0 } && value.Length > 0 &&
                 def.Options.All(o => Convert.ToString(o.Value, System.Globalization.CultureInfo.InvariantCulture) != value))
                 checks.Add(new(CheckSeverityEnum.Warning,
                     $"{name}: {definition.Display}'s \"{def.Display}\" is \"{value}\", which is none of its choices, so it counts as not set. " +
@@ -1057,7 +1060,9 @@ public static partial class GameChecker
             if (!Expression.LooksLikeFormula(part))
             {
                 checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" has \"{part}\", which is not a player." +
-                                                        Names.CloseNames.DidYouMean(part, c.Game.Players.Select(p => p.Role))));
+                                                        ((c.Game.Teams ?? new()).Any(t => Names.OneName.SameWords(t.Name, part)) && label.StartsWith("Who won")
+                                                            ? $" \"{part}\" is a team: it goes in \"Who won: teams\"."
+                                                            : Names.CloseNames.DidYouMean(part, c.Game.Players.Select(p => p.Role)))));
                 continue;
             }
 

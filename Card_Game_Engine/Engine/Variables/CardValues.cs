@@ -358,6 +358,18 @@ public class CardValueTable
     }
 
     /// <summary>
+    /// v0.58: these values for another room with the same cards (a bot's pretend room). The start values are worked out
+    /// already; the copy keeps its own, so two threads never write in one table.
+    /// </summary>
+    public CardValueTable For(Room room) => new(this, room);
+
+    private CardValueTable(CardValueTable of, Room room)
+    {
+        (_room, _order) = (room, of._order);
+        lock (of._values) foreach (var (key, value) in of._values) _values[key] = value;
+    }
+
+    /// <summary>
     /// Works out every card variable for every card on the board and returns the table with the problems found
     /// (one per variable at most). A value that fails falls back to its type's default.
     /// </summary>

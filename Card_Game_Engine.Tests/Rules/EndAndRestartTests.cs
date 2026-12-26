@@ -69,6 +69,21 @@ public class EndAndRestartTests
     }
 
     [Fact]
+    public void A_new_game_in_the_room_has_a_new_number_and_a_move_keeps_it()
+    {
+        var game = NewGame();
+        int Number() => Card_Game_Engine.Services.GameBroadcaster.Build(game.Room, "someone").GameNumber;
+        var first = Number();
+        game.Room.RuleService.FireTriggerIfFound(0);
+        Press(game);
+        Assert.Equal(first, Number());
+        game.Room.Restart();
+        Assert.Equal(first + 1, Number());
+        game.Room.LoadGame(game.Room.SavedGame!); // back to the lobby, or another game in the room
+        Assert.Equal(first + 2, Number());
+    }
+
+    [Fact]
     public void Restart_puts_board_and_variables_back_and_starts_again()
     {
         var game = NewGame();

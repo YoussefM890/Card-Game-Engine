@@ -39,6 +39,23 @@
     <mat-slide-toggle hideIcon [checked]="allowUndo" (change)="allowUndo = $event.checked"
                       aria-label="Players can undo"></mat-slide-toggle>
   </div>
+  <div class="module-row" [class.on]="settings.playersChooseSeats">
+    <div class="module-text">
+      <div class="module-name">Players may choose their own seat</div>
+      <div class="module-description">Who joins sits down by themselves, also on a seat a bot plays. The host can switch
+        it on or off for a table, and can always move people.</div>
+    </div>
+    <mat-slide-toggle hideIcon [checked]="settings.playersChooseSeats" (change)="settings.playersChooseSeats = $event.checked"
+                      aria-label="Players may choose their own seat"></mat-slide-toggle>
+  </div>
+
+  <h3 class="group-title">Bots</h3>
+  <div class="module-row counts" [class.on]="says" data-focus="/botGoal" data-rule-words="acts">
+    <div class="module-text">
+      <div class="module-name">What counts <span class="optional">(optional)</span></div>
+      <app-what-counts [(lines)]="goal" [game]="game"></app-what-counts>
+    </div>
+  </div>
 </div>
 
 <div class="modules-actions">

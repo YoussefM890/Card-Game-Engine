@@ -1,0 +1,22 @@
+@for (who of missing(); track who.playerId) {
+  <div class="waiting-for" role="status">
+    <mat-icon aria-hidden="true">hourglass_empty</mat-icon>
+    <span class="words">
+      <strong>Waiting for {{ who.name }}{{ who.role && who.role !== who.name ? ' (' + who.role + ')' : '' }}</strong>
+      <span class="note">{{ who.name }} {{ who.why }}. The seat is kept.{{ host() ? '' : ' The host can let a bot play.' }}</span>
+    </span>
+    @if (host()) {
+      <button (click)="letBotPlay(who.playerId)" type="button">Let a bot play</button>
+    }
+  </div>
+}
+@if (botsStopped(); as moves) {
+  <div class="waiting-for" role="status">
+    <mat-icon aria-hidden="true">smart_toy</mat-icon>
+    <span class="words">
+      <strong>The bots wait for you</strong>
+      <span class="note">They made {{ moves }} moves in a row.</span>
+    </span>
+    <button (click)="goOn()" type="button">Continue</button>
+  </div>
+}

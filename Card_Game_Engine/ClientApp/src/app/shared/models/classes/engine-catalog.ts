@@ -89,6 +89,8 @@ export interface EngineCatalog {
   modules: ModuleDefinition[];
   triggers: TriggerDefinition[];
   actions: ActionDefinition[];
+  /** v0.58: how well bots can play, from the weakest level to the strongest. */
+  botLevels?: { key: string, name: string, about: string }[];
 }
 
 /** Names of runtime option lists, matching the backend's OptionSources. */

@@ -23,6 +23,7 @@ public enum TriggerParameterEnum
     Players = 18,
     Variable = 19,
     Team = 20,
+    SeatChange = 48,
 }
 
 public enum ActionParameterEnum
@@ -78,4 +79,9 @@ public enum ActionParameterEnum
     Color = 40,
     Icon = 41,
     Sound = 42,
+
+    // v0.58: who won, on End Game (only one of the three)
+    Winners = 45,
+    WinningTeams = 46,
+    NoWinner = 47,
 }

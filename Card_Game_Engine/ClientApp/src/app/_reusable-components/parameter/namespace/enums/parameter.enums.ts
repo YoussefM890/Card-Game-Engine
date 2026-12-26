@@ -44,5 +44,9 @@ export enum ActionParameterEnum {
   Direction = 26,
   /** v0.56: the place in the other cell a card dragged there was dropped at. */
   Place = 37,
+  /** v0.58: who won, on End Game (only one of the three). */
+  Winners = 45,
+  WinningTeams = 46,
+  NoWinner = 47,
 }
 

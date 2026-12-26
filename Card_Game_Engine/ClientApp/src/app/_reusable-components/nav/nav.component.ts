@@ -128,7 +128,7 @@ export class NavComponent implements OnInit, OnDestroy {
 
   private confirmLeave() {
     this.dialog.open(LeaveDialogComponent, {
-      data: {isHost: !!this.userInfo?.isRoomOwner},
+      data: {isHost: !!this.userInfo?.isRoomOwner, seatKept: this.service.playsNow},
       width: 'min(92vw, 360px)',
       maxWidth: 'none',
     }).afterClosed().subscribe(leave => {

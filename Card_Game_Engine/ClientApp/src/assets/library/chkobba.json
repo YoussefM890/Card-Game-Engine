@@ -977,6 +977,10 @@
                   {
                     "id": 9,
                     "value": "{Player 1.Score} to {Player 2.Score} after {game.Round} rounds."
+                  },
+                  {
+                    "id": 45,
+                    "value": "-1"
                   }
                 ]
               }
@@ -1022,6 +1026,10 @@
                   {
                     "id": 9,
                     "value": "{Player 2.Score} to {Player 1.Score} after {game.Round} rounds."
+                  },
+                  {
+                    "id": 45,
+                    "value": "-2"
                   }
                 ]
               }
@@ -1708,6 +1716,14 @@
     "denyByDefault": true,
     "entries": []
   },
+  "botGoal": [
+    "me.Score",
+    "me.Chkobbas",
+    "cards(if(me = Player 1, 27, 0))",
+    "suit(if(me = Player 1, 27, 0), Diamonds)",
+    "rank(if(me = Player 1, 27, 0), 7)",
+    "total(c => c.Rank = 7 and c.Suit = Diamonds, if(me = Player 1, 27, 0))"
+  ],
   "name": "Chkobba",
   "appearance": {
     "theme": null,

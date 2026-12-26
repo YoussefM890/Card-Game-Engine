@@ -1,0 +1,94 @@
+<ul [class.round]="!!table()" [class.small]="small()" [class.narrow]="narrow()" [style.max-width.px]="table() ? widest : null"
+    [style.grid-template-columns]="table() ? 'repeat(' + 2 * table()!.across + ', minmax(0, 1fr))' : null" aria-label="Seats" class="lobby-seats">
+  @for (seat of seats(); track seat.id) {
+    @let place = places().get(seat.id);
+    <li [class]="'seat seat-' + seat.who + (seat.team ? ' in-team' : '')" [class.away]="seat.away" [class.chosen]="chosen()?.id === seat.id"
+        [style.--team]="seat.team?.color" [style.grid-column]="place ? place.column + 1 + ' / span 2' : null"
+        [style.grid-row]="place ? place.row + 1 + ' / span 2' : null">
+      @if (small() && seat.acts.length) {
+        <button (click)="tap(seat)" [attr.aria-label]="said(seat)" [attr.aria-pressed]="host() || seat.who === 'me' ? chosen()?.id === seat.id : null"
+                class="seat-tap" type="button"></button>
+      }
+      <span class="seat-role">
+        <span class="seat-role-name">{{ seat.role }}</span>
+        @if (seat.team; as team) {
+          <span [title]="team.name" class="seat-team"><span aria-hidden="true" class="seat-sign">{{ team.sign }}</span>{{ teamsBeside() ? team.name : '' }}</span>
+        }
+      </span>
+      <span class="seat-who">
+        @if (seat.who === 'bot') {
+          <mat-icon>smart_toy</mat-icon>
+        }
+        @if (seat.host) {
+          <mat-icon aria-label="Host" class="seat-host" role="img" title="Host">star</mat-icon>
+        }
+        @if (seat.away) {
+          <mat-icon aria-label="Reconnecting" role="img" title="Reconnecting…">wifi_off</mat-icon>
+        }
+        @if (seat.who === 'kept' && small()) {
+          <mat-icon aria-hidden="true">hourglass_empty</mat-icon>
+        }
+        <span [title]="seat.name" class="seat-name">{{ small() && seat.keptFor || seat.name }}</span>
+        @if (seat.level) {
+          <span class="seat-level">{{ seat.level }}</span>
+        }
+      </span>
+      @if (!small() && seat.acts.length) {
+        <span class="seat-actions">
+          @for (act of seat.acts; track act.label) {
+            <button (click)="act.run()" [title]="act.hint ?? ''" class="seat-btn" type="button">{{ act.label }}</button>
+          }
+        </span>
+      }
+    </li>
+  }
+  @if (table()?.middle; as middle) {
+    <li [style.grid-column]="middle.column + 1 + ' / span ' + middle.columns" [style.grid-row]="middle.row + 1 + ' / span ' + middle.rows"
+        [class.short]="table()!.seats.length === 2 && middle.columns === 2 * table()!.across" class="table-top" role="presentation">
+      @if (barInside()) {
+        <ng-container [ngTemplateOutlet]="bar"></ng-container>
+      }
+    </li>
+  }
+</ul>
+@if (small() && !barInside()) {
+  <ng-container [ngTemplateOutlet]="bar"></ng-container>
+}
+@if (!teamsBeside()) {
+  <p class="seat-teams">
+    @for (team of teams(); track team.name) {
+      <span [style.--team]="team.color" class="seat-team"><span aria-hidden="true" class="seat-sign">{{ team.sign }}</span>{{ team.name }}</span>
+    }
+  </p>
+}
+<ng-template #bar>
+  @if (invites(); as invites) {
+    <!-- The chosen seat's buttons: always in the same place, so nothing jumps -->
+    <div aria-label="The chosen seat" class="seat-bar" role="group">
+      @if (chosen(); as seat) {
+        <span class="seat-bar-name">{{ seat.role }}</span>
+        @for (todo of seat.acts; track todo.label) {
+          <button (click)="act(todo)" [title]="todo.hint ?? ''" class="seat-btn" type="button">{{ todo.label }}</button>
+        }
+      } @else {
+        <span class="seat-bar-hint">{{ invites }}</span>
+      }
+    </div>
+  }
+</ng-template>
+@if (!host() && !small() && open() && mySeat() === null) {
+  <p class="lobby-note">Choose your seat.</p>
+} @else if (!host() && !open() && free() > 0) {
+  <p class="lobby-note">The host seats the players.</p>
+}
+@if (watchers().length > 0) {
+  <ul aria-label="Watching" class="lobby-people">
+    @for (person of watchers(); track person.userId) {
+      <li>
+        <mat-icon>visibility</mat-icon>
+        <span class="lobby-person-name">{{ person.userName }}</span>
+        <span class="lobby-person-seat">watching</span>
+      </li>
+    }
+  </ul>
+}

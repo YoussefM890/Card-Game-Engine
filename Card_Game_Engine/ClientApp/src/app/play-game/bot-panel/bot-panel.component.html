@@ -2,76 +2,108 @@
   <div class="panel-title">
     <mat-icon>smart_toy</mat-icon>
     <span>Bots</span>
-    <span class="beta">test</span>
   </div>
 
   @if (panel$ | async; as panel) {
+    @if (panel.stopped) {
+      <!-- v0.58: the bots stopped at the host's number: one button for all of them -->
+      <div class="stopped" role="status">
+        <p>The bots made {{ panel.autoMoveCap }} moves in a row and wait for you.</p>
+        <button (click)="goOn()" class="continue" type="button">Continue</button>
+      </div>
+    }
     @if (panel.bots.length > 0) {
+      @if (panel.noTurns && thinks(panel)) {
+        <!-- Medium and Hard don't think ahead there: how they decide instead -->
+        <p class="empty">In this game several players act at the same time, so bots can't think ahead.
+          {{ panel.byWhatCounts
+            ? 'Medium and Hard do what stands best right after it (what counts in this game), and wait when it would do harm.'
+            : 'They play at random, because the game doesn\'t say what counts (Features page).' }}</p>
+      }
+      @if (panel.nextHidden) {
+        <p class="empty">You play too, so what the bots will do next stays hidden. It shows here when you only watch.</p>
+      }
       <div class="bot-list">
         @for (bot of panel.bots; track bot.playerId) {
-          <div class="bot-card" [class.auto]="bot.mode === modes.Auto" [class.paused]="bot.mode === modes.Paused">
+          <div class="bot-card" [class.paused]="bot.mode === modes.Paused">
             <div class="bot-header">
               <mat-icon class="bot-icon">smart_toy</mat-icon>
               <span class="bot-name">{{ bot.playerName }}</span>
+              <button (click)="toggleMore(bot)" [attr.aria-expanded]="more === bot.playerId" class="more-btn" type="button">More</button>
               <button (click)="removeBot(bot)" class="remove-btn" mat-icon-button matTooltip="Remove this bot"
                       [attr.aria-label]="'Remove the bot playing ' + bot.playerName">
                 <mat-icon>close</mat-icon>
               </button>
             </div>
 
-            <div class="intention" [class.idle]="!bot.intention">
-              <span class="intention-label">Next:</span>
-              {{ bot.intention ?? 'Nothing to do (waiting)' }}
+            <app-level-choice (picked)="setLevel(bot, $event)" [label]="'How well ' + bot.playerName + ' plays'"
+                              [levels]="panel.levels" [value]="bot.level"></app-level-choice>
+
+            <div class="intention" [class.idle]="!bot.ready">
+              {{ says(bot, panel.stopped) }}
             </div>
 
-            <div class="bot-controls">
-              <mat-form-field appearance="outline" class="mode-field" subscriptSizing="dynamic">
-                <mat-label>Mode</mat-label>
-                <mat-select [value]="bot.mode" (selectionChange)="setMode(bot, $event.value)">
-                  @for (option of modeOptions; track option.value) {
-                    <mat-option matTooltipPosition="right" [value]="option.value" [matTooltip]="option.description">{{ option.display }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-
-              @if (bot.mode === modes.Auto) {
-                <mat-form-field appearance="outline" class="delay-field" subscriptSizing="dynamic">
-                  <mat-label>Delay</mat-label>
-                  <input #delay (change)="setDelay(bot, delay.value)" [value]="bot.delaySeconds" matInput
-                         (wheel)="nudgeDelay(bot, delay, $event.deltaY < 0 ? 1 : -1, $event)"
-                         (keydown.arrowup)="nudgeDelay(bot, delay, 1, $event)"
-                         (keydown.arrowdown)="nudgeDelay(bot, delay, -1, $event)"
-                         matTooltip="Scroll or use the arrow keys to change it"
-                         min="0.2" max="60" step="0.5" type="number">
-                  <span matTextSuffix>s</span>
+            @if (more === bot.playerId || bot.mode === modes.Manual) {
+              <div class="bot-controls">
+                <mat-form-field appearance="outline" class="mode-field" subscriptSizing="dynamic">
+                  <mat-label>Mode</mat-label>
+                  <mat-select [value]="bot.mode" (selectionChange)="setMode(bot, $event.value)">
+                    @for (option of modeOptions; track option.value) {
+                      <mat-option matTooltipPosition="right" [value]="option.value" [matTooltip]="option.description">{{ option.display }}</mat-option>
+                    }
+                  </mat-select>
                 </mat-form-field>
-              }
 
-              @if (bot.mode === modes.Manual) {
-                <button (click)="approve(bot)" [disabled]="!bot.intention" class="approve-btn" color="accent"
-                        mat-raised-button matTooltip="Let the bot do this now">
-                  <mat-icon>check</mat-icon>
-                  Approve
-                </button>
-              }
-            </div>
+                @if (bot.mode === modes.Auto) {
+                  <mat-form-field appearance="outline" class="delay-field" subscriptSizing="dynamic">
+                    <mat-label>Delay</mat-label>
+                    <input #delay (change)="setDelay(bot, delay.value)" [value]="bot.delaySeconds" matInput
+                           (wheel)="nudgeDelay(bot, delay, $event.deltaY < 0 ? 1 : -1, $event)"
+                           (keydown.arrowup)="nudgeDelay(bot, delay, 1, $event)"
+                           (keydown.arrowdown)="nudgeDelay(bot, delay, -1, $event)"
+                           matTooltip="Scroll or use the arrow keys to change it"
+                           min="0.2" max="60" step="0.5" type="number">
+                    <span matTextSuffix>s</span>
+                  </mat-form-field>
+                }
+
+                @if (bot.mode === modes.Manual) {
+                  <button (click)="approve(bot)" [disabled]="!bot.ready" class="approve-btn" color="accent"
+                          mat-raised-button matTooltip="Let the bot do this now">
+                    <mat-icon>check</mat-icon>
+                    Approve
+                  </button>
+                }
+              </div>
+            }
           </div>
         }
       </div>
 
+      <div class="limit">
+        <label>
+          <span>Stop after this many bot moves in a row</span>
+          <input #limit (change)="setLimit(limit.value, panel)" [disabled]="panel.autoMoveCap === null" [value]="panel.autoMoveCap ?? ''"
+                 max="1000000" min="10" step="100" type="number">
+        </label>
+        <label class="never">
+          <input #never (change)="setNever(never.checked)" [checked]="panel.autoMoveCap === null" type="checkbox">
+          <span>Never stop</span>
+        </label>
+        @if (panel.autoMovesInARow > 1) {
+          <span class="counter">{{ panel.autoMovesInARow }} in a row now</span>
+        }
+      </div>
+
       <div class="panel-footer">
-        <button (click)="reroll()" mat-stroked-button matTooltip="Make every bot pick a new random action">
+        <button (click)="reroll()" mat-stroked-button matTooltip="Make every bot choose again">
           <mat-icon>casino</mat-icon>
           New picks
         </button>
-        @if (panel.autoMovesInARow > 0) {
-          <span class="counter" matTooltip="Auto moves in a row; all bots pause at the limit">
-            {{ panel.autoMovesInARow }} / {{ panel.autoMoveCap }}
-          </span>
-        }
       </div>
     } @else {
-      <p class="empty">Bots pick a random legal move or button. Add one to a seat to test your game (also here: Assign Players).</p>
+      <p class="empty">A bot plays a seat nobody has. Easy bots do anything they may; Medium and Hard ones think ahead, and
+        never look at cards their seat can't see.</p>
     }
   }
 

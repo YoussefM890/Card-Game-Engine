@@ -120,6 +120,7 @@ export class Game {
   grid: GridItem[];
   width?: number
   height?: number
+  built?: { columns: number, rows: number } // v0.58: the board's size as the game has it (width and height turn with the viewer)
   players: Player[]
   manualTriggers?: ManualTrigger[]
   userAssignments?: UserPlayerAssignment[] // User-to-player assignments
@@ -135,6 +136,7 @@ export class Game {
   ended?: boolean // The game ended (End Game action): show the win card
   endTitle?: string | null
   endText?: string | null
+  won?: { kind: 'players' | 'teams' | 'draw' | 'nobody', playerIds: number[], teamIds: number[] } | null // v0.58: who won (null: End Game didn't say)
   paused?: boolean // The host's debugger stopped the rules partway: nobody can act until it steps or continues
   allowUndo?: boolean // Game setting: moves and button presses can be taken back
   canUndo?: string | null // What this viewer can undo now ("Seat 1 pressed "Draw""), or null
@@ -142,6 +144,7 @@ export class Game {
   board?: BoardSettings | null // v0.39: how the table is sized (outer ring, fill the table); null = as before
   motions?: CardMotion[] // Moves and shuffles since the last update, to animate
   steps?: TableStepView[] // v0.55: the table after each step since the last update, to play them on
+  gameNumber?: number // v0.58: which game of this room it is: another number, a new game began (also by Restart)
   update?: number // v0.56: which update this is (EarlyMoves belong to one)
   refusals?: Refusal[] // v0.56: why some cards can't be played now
   picking?: PickingView | null // v0.38: what this player can pick now (null: the game has no action with picks)

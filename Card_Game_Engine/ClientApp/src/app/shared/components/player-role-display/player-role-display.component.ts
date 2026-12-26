@@ -56,13 +56,27 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
   get botAssignments(): UserPlayerAssignment[] {
     const seated = new Set(this.assignedUsers.map(a => a.playerId));
     return (this.game()?.botPlayerIds ?? []).filter(playerId => !seated.has(playerId)).map(playerId => ({
-      userId: 'bot:' + playerId, userName: 'Bot', playerId, isRoomOwner: false,
+      userId: 'bot:' + playerId, userName: this.botFor(playerId), playerId, isRoomOwner: false,
     }));
   }
 
   /** A person whose connection dropped; the room keeps their seat for a while. */
   isDropped(assignment: UserPlayerAssignment): boolean {
     return this.roomState()?.participants?.find(p => p.userId === assignment.userId)?.isConnected === false;
+  }
+
+  /** v0.58: a bot that plays on for someone who left says for whom. */
+  private botFor(playerId: number): string {
+    const kept = this.roomState()?.keptSeats?.find(s => s.playerId === playerId);
+    return kept ? `Bot for ${kept.name}` : 'Bot';
+  }
+
+  /** v0.58: seats kept for players who left the running game: they stay in the list, with their values. */
+  get leftAssignments(): UserPlayerAssignment[] {
+    const taken = new Set([...this.assignedUsers.map(a => a.playerId), ...(this.game()?.botPlayerIds ?? [])]);
+    return (this.roomState()?.keptSeats ?? []).filter(s => !taken.has(s.playerId)).map(s => ({
+      userId: 'left:' + s.playerId, userName: `${s.name} (left)`, playerId: s.playerId, isRoomOwner: false,
+    }));
   }
 
   /** A person's seat that a bot also plays. */
@@ -72,7 +86,7 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
 
   /** People in seats, then bots. */
   get shownAssignments(): UserPlayerAssignment[] {
-    return [...this.assignedUsers, ...this.botAssignments];
+    return [...this.assignedUsers, ...this.botAssignments, ...this.leftAssignments];
   }
 
   get spectatorCount(): number {

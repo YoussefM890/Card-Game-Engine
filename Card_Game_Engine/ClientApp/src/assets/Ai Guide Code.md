@@ -150,9 +150,10 @@ reorder a hand. `bots_press=last_resort` (2.8) makes them use a button only when
 **Ending**
 18. The step other rules wait for (the next phase) goes **last, after every line that changes the values**: when
     `if`s add the scores, `game.Phase = "Round over"` comes after them, so the next rule sees the new scores.
-19. The game ends with `end_game(title="...", text="...")`. It shows the win card, stops buttons and moves, and the
-    host gets Play again (which resets everything by itself). Don't add your own "Play again" or "Reset scores"
-    buttons.
+19. The game ends with `end_game(title="...", text="...", winners=...)`. It shows the win card, stops buttons and
+    moves, and the host gets Play again (which resets everything by itself). Don't add your own "Play again" or
+    "Reset scores" buttons. Every `end_game` says who won with exactly one of `winners=` (players), `winning_teams=`
+    or `no_winner=a_draw` / `nobody`: the card shows it and bots play to win by it. Words in the text don't count.
 
 **Writing**
 20. **Keep the code short; long answers get cut off.** Leave out every setting at its default (`count=1`,
@@ -191,6 +192,16 @@ always("Every card is somewhere", ...)         checks the bots' test games run (
 ```
 
 The reader takes things first and rules last, so a rule may name a button written below it.
+
+`game("Name", bot_goal="me.Score", players_choose_seats=True)`, both optional. `bot_goal` is how good a player stands,
+for bots that think ahead: a number formula with `me`, the higher the better (`"0 - cards(me.Hand)"`); worth it in long
+games (many rounds, a target score), needed where several players act at the same time. Everyone wins or loses
+together: without `me` (`"game.Level * 10 + game.Lives"`). One formula is enough when a score decides who wins or you
+know what counts: bots follow it exactly. When several things matter and you can't tell how much, give a list of 2 to 6
+(`bot_goal=["me.Score", "me.Lives", "abs(21 - me.Points)"]`): bots play practice games at random and find out how much each
+line counts and whether more or less is better, so write no weights or signs. The cards in hand always count too (no
+line for them); of the rest only the listed lines do, so list all that matters, each in a straight line (a distance is written out, as above), and
+End Game must say `winners=`. `players_choose_seats`: people who join pick their own seat, also a bot's.
 
 ## 2.2 Players and sides
 
@@ -335,6 +346,9 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
   - `variable(variable=player.Cards_Left, trigger_behavior=whenever_it_changes)`: after every step that leaves a
     new value; for a player's or side's variable it runs once per player whose value changed, read as
     `changed` (`changed.Cards_Left`). A rule must not change the value it watches.
+  - `seat_changes(what=the_player_left)`: during the game a player left (`a_person_is_back`, `a_bot_plays_on`; no
+    `what`: any of them); `me` is that seat's player. Rarely needed: the game waits for that seat's turn and tells
+    everyone what happened by itself (no message for it). Use it where all play at once (everyone not ready again).
   - `game_starts` and buttons only start a rule: an `if` inside a rule never waits for one.
 - **Steps** are calls named in the CODE REFERENCE, required settings first, the others by name. The common ones:
 
@@ -352,7 +366,7 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
 | a sound | `play_sound(thunder)`, `play_sound(coin, players=me)` (2.15) |
 | wait | `pause(1.5)` so players see the table before it changes |
 | ask | `ask(game.Trump, player=game.Turn, question="Choose trump")` (below) |
-| end | `end_game(title="North wins!", text=f"{North.Score} points")` |
+| end | `end_game(title="North wins!", text=f"{North.Score} points", winners=North)`; also `winners=row.Player`, `winners=game.players.where(lambda p: p.Score == max(game.players.Score))`, `winning_teams=NS`, `no_winner=a_draw` or `nobody` |
 
 - **How cards move is done for you**: dealing, drawing, taking a trick, shuffling and turning all have their own
   move; write nothing for them. Where the user asks for more, or one moment of the game deserves it, a `move_cards`
@@ -775,11 +789,11 @@ def scoring():
     if NS.Points >= game.Target:
         "North and South reach the target"
         game.Phase = "Over"
-        end_game(title="North and South win!", text=f"{NS.Points} to {EW.Points}")
+        end_game(title="North and South win!", text=f"{NS.Points} to {EW.Points}", winning_teams=NS)
     elif EW.Points >= game.Target:
         "East and West reach the target"
         game.Phase = "Over"
-        end_game(title="East and West win!", text=f"{EW.Points} to {NS.Points}")
+        end_game(title="East and West win!", text=f"{EW.Points} to {NS.Points}", winning_teams=EW)
     else:
         "Nobody is there yet: deal again"
         game.Phase = "Dealing"
@@ -925,7 +939,7 @@ def draw_a_card():
 def plays_out():
     "Plays every card and wins"
     game.Phase = "Over"
-    end_game(title=f"{row.Player} wins!", text="First to play every card.")
+    end_game(title=f"{row.Player} wins!", text="First to play every card.", winners=row.Player)
 
 remove(Hearts, Diamonds, Clubs, Spades, call_hearts, call_diamonds, call_clubs, call_spades,
        seat_1_wins, seat_2_wins, seat_3_wins, seat_4_wins)
@@ -978,6 +992,8 @@ write stays exactly as it is.
 - A `def` or a top-level name the game has (`Seats = ...`, `Draw = PlayerAction(...)`, `game.Phase = ...`,
   `hand_moves = ...`, a cell) **replaces that thing whole**: send the whole rule, button or table again, changed.
   A check with the same text replaces that check, and an `on_card(...)` line of the same variable or `name=` that value.
+- The game's own settings are the one exception: a `game(...)` line with only what changes
+  (`game("Name", bot_goal="me.Score")`, `players_choose_seats=True`) keeps the settings it doesn't write.
 - A new name adds one. A new rule goes at the end, or where `@after(rule)` / `@before(rule)` says, above its `@when`:
 
 ```python
@@ -992,7 +1008,8 @@ def count_the_battle():
 @when(game.Battles == 200)
 def too_long():
     "200 battles: the game ends"
-    end_game(title="Time!", text=f"Player 1 holds {Player_1.Cards_Left} cards, Player 2 {Player_2.Cards_Left}")
+    end_game(title="Time!", text=f"Player 1 holds {Player_1.Cards_Left} cards, Player 2 {Player_2.Cards_Left}",
+             winners=game.players.where(lambda p: p.Cards_Left == max(game.players.Cards_Left)))
 ```
 
 - `remove(Name, ...)` takes things out (players, sides, cells, variables as `game.X`, tables, functions, buttons,

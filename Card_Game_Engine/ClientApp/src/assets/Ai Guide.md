@@ -153,9 +153,10 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
 18. The step other rules wait for (the next phase) goes **last, after every item that changes the values**: when
     inner rules add the scores, the step `Phase = Round over` comes after them in the list, so the next rule looks
     at the new scores.
-19. The game ends with the **End Game** action (title + message). It shows the win card, stops buttons and moves,
-    and the host gets Play again (which resets everything to the start by itself). Don't add your own "Play again"
-    or "Reset scores" buttons.
+19. The game ends with the **End Game** action (title + message + **who won**). It shows the win card, stops buttons
+    and moves, and the host gets Play again (which resets everything to the start by itself). Don't add your own
+    "Play again" or "Reset scores" buttons. Every End Game says who won with exactly one of 45 (players), 46 (teams)
+    or 47 (`draw`, `nobody`): the card shows it and bots play to win by it. Words in the message don't count.
 
 **Delivery**
 20. Parameter values are strings. Leave out parameters that only repeat their default (Card Count 1, Visibility
@@ -202,6 +203,16 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
   14 Joker (suit 5); suit 1 Hearts, 2 Diamonds, 3 Clubs, 4 Spades. A game with cards of its own (not Ace to King):
   see 2.8.
 - **modules**: only the ones the game uses: `variables`, `permissions`, `teams`.
+- **botGoal** (optional): how good a player stands, for bots that think ahead: a number formula with `me`, the higher
+  the better (`"botGoal": "me.Score"`, `"0 - cards(me.Hand)"`). Worth it in long games (many rounds, a target score),
+  needed where several players act at the same time. Everyone wins or loses together: without `me`
+  (`"game.Level * 10 + game.Lives"`). One formula is enough when a score decides who wins or you know what counts: bots
+  follow it exactly. When several things matter and you can't tell how much, give a list of 2 to 6
+  (`"botGoal": ["me.Score", "me.Lives", "abs(21 - me.Points)"]`): bots play practice games at random and find out how
+  much each line counts and whether more or less is better, so write no weights or signs. The cards in hand always count
+  too (no line for them); of the rest only the listed lines do, so list all that matters, each in a straight line (a distance is written out, as above), and
+  End Game must say who won (parameter 45 or 46).
+- **playersChooseSeats** (optional, default false): people who join pick their own seat, also a bot's.
 
 ## 2.2 Cells
 
@@ -350,6 +361,9 @@ choice, player or team (`game.Phase = Bidding`), `yes`/`no`; quote one with spac
   after every action that leaves a new value). For a player's or team's variable, On Change and Whenever run the
   rule once per player (team, card) whose value changed, and the rule reads it as `changed` (`changed.Hand`). A rule must
   not change the value it watches (it would set itself off).
+- A Seat Changes Hands (9): during the game a player left, came back, or a bot plays on for them; 48 only one of them
+  (`left`, `back`, `bot`); `me` = that seat's player. Rarely needed: the game waits for that seat's turn and tells
+  everyone what happened by itself (no message for it). Use it where all play at once (everyone not ready again).
 - Inner rules (`{"rule": {...}}` in a rule's `"actions"`) are branches of that moment, checked where the list
   reaches them. They never wait for something later (rule 15).
 - Game Start and buttons only start top-level rules, never inner ones.
@@ -372,7 +386,7 @@ Common actions (full list and every parameter in the catalog):
 | Show Message | 10 | 9 text (`{formula}` parts), 18 title, 19 style (0 toast, 1 banner (empty text clears it), 2 big title, 3 splash: big text in the middle for a moment, 4 speech bubble at a player's seat), 30 said by (speech bubble only: a player's name, `me` or a formula like `game.Current`; empty = the player who pressed or moved; with nobody it is shown as a toast), 40 color, 41 icon, 42 sound (2.13) |
 | Play Sound | 20 | 42 sound: a name (2.13); who hears it as in Show Message (left out: everyone) |
 | Pause | 11 | 20 seconds (players see the table before it changes) |
-| End Game | 12 | 18 title, 9 text: the win card |
+| End Game | 12 | 18 title, 9 text: the win card. Who won, one of: 45 players (ids, `me`, or a formula giving players: `game.Winner`, `game.players.where(p => p.Score = max(game.players.Score))`), 46 teams, 47 `draw` or `nobody` |
 
 **How cards move is done for you** (deal, draw, take a trick, shuffle, turn): write nothing for it. Where the user asks
 for more, or one moment deserves it, Move Cards takes looks: 31 leaves (2 fades, 3 burns, 4 shatters), 32 travels (2 the
@@ -914,7 +928,7 @@ The turn is set first: once the cards move, the Power column reads empty spots.
 
 **End of round** on `game.Phase = Playing and game.Trick = 10` (9 tricks): bonuses as inner rules, then the step
 `Phase = Scoring`. On `game.Phase = Scoring`: made bid / failed bid / defenders' points as inner rules, then the
-step `Phase = Round over`. On `game.Phase = "Round over"`: a team at the target and ahead → End Game; otherwise collect
+step `Phase = Round over`. On `game.Phase = "Round over"`: a team at the target and ahead → End Game (46 = that team); otherwise collect
 every card to the deck, +1 Round, Advance Dealer, `Phase = Dealing`.
 
 **Passing cards before play (Hearts):** one extra cell per seat next to its hand, seen only by that seat
@@ -1013,7 +1027,7 @@ inner rules: an 8 → Ask `game.Turn` to choose Current_Suit (a Choice variable 
 any other card → Current_Suit = `cell(16).top.suit`, Advance Turn. A Draw button (once per turn, a per-player Yes/No) moves 1 card from
 the draw pile to the hand of the player whose turn it is (one inner rule per seat); Pass after drawing. When the draw
 pile runs out (Condition `cell(0).cards.count = 0 and cell(16).cards.count > 1`): Move Cards from the discard to the draw pile, Card
-Count 0, **leave on top 1**, then shuffle it. Win: Condition `cell(HAND).cards.count = 0` → End Game. (Don't name a variable
+Count 0, **leave on top 1**, then shuffle it. Win: Condition `cell(HAND).cards.count = 0` → End Game (45 = that player). (Don't name a variable
 like a built-in card value: `Current_Suit`, not `Suit`.)
 
 **Go Fish (asking for a rank).** The player drops one of their own cards on an opponent's hand (take entry on their
@@ -1072,7 +1086,7 @@ which cards `cell(HAND).cards.count(c => c.rank = this.rank) = 4`.
                  {"id": 6, "parameters": {"12": "1", "9": "cards(0, 2)", "10": "-2"}}]},
     {"description": "Player 1 wins when Player 2 has no cards left",
      "triggers": [{"id": 8, "parameters": {"13": "cards(0, 1, 2) = 0"}}],
-     "actions": [{"id": 12, "parameters": {"18": "Player 1 wins!", "9": "Player 1 holds {\"Player 1\".Cards_Left} cards"}}]}
+     "actions": [{"id": 12, "parameters": {"45": "-1", "18": "Player 1 wins!", "9": "Player 1 holds {\"Player 1\".Cards_Left} cards"}}]}
   ]
 }
 ```

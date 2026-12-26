@@ -1,0 +1,31 @@
+<section class="seat-wins">
+  <h2>Is my game fair?</h2>
+  <p class="verdict">{{ wins().verdict }}</p>
+  @if (cut() && !wins().games && !wins().notSaid) {
+    <p class="muted">The time was over before the first game was. This game is long for bots that think: let Easy bots play it.</p>
+  }
+  @if (wins().games && rows().length > 1 && !wins().together) {
+    <p class="muted">How often each {{ wins().teams.length ? 'side' : 'seat' }} won in {{ wins().games }}
+      {{ wins().games === 1 ? 'game' : 'games' }}{{ level() ? ' of ' + level() + ' bots' : '' }}. The line marks an equal
+      chance ({{ rows()[0].fair }}%). By luck alone a bar can be off by about {{ wins().chance }}%.</p>
+    <ul>
+      @for (row of rows(); track row.playerId) {
+        <li>
+          <span class="name">{{ row.name }}</span>
+          <span class="track">
+            <span [style.width.%]="width(row.percent)" class="fill"></span>
+            <span [style.left.%]="width(row.fair)" class="equal"></span>
+          </span>
+          <span class="value">{{ row.percent }}%</span>
+        </li>
+      }
+    </ul>
+    @if (rest(); as rest) {
+      <p class="muted">{{ rest }}.</p>
+    }
+    @if (level() === 'Easy') {
+      <p class="muted">Easy bots play at random. Let Medium or Hard bots play to see what the seats are worth when players try
+        to win.</p>
+    }
+  }
+</section>

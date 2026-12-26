@@ -11,8 +11,10 @@ import {MatButton} from '@angular/material/button';
     <mat-dialog-content>
       @if (data.isHost) {
         <p>You are the host: the room closes for everyone at the table.</p>
+      } @else if (data.seatKept) {
+        <p>Your seat is kept: join again with the invite link and play on. Until then a bot may play it.</p>
       } @else {
-        <p>Your seat is freed. You can join again with the invite link.</p>
+        <p>You can join again with the invite link.</p>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -43,5 +45,6 @@ import {MatButton} from '@angular/material/button';
   `]
 })
 export class LeaveDialogComponent {
-  data = inject<{ isHost: boolean }>(MAT_DIALOG_DATA);
+  /** seatKept (v0.58): they play in a running game, and find their seat again when they come back. */
+  data = inject<{ isHost: boolean, seatKept: boolean }>(MAT_DIALOG_DATA);
 }

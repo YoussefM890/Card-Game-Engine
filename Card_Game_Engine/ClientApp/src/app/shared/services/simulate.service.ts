@@ -76,6 +76,34 @@ export interface SimulationReport {
   failingOptions?: CountItem[] | null;
   /** Vary the options: how many games each option value was played in ("Mode = Hard"). */
   optionValues?: CountItem[] | null;
+  /** v0.58: who won, seat by seat ("Is my game fair?"). */
+  wins?: SeatWinsReport | null;
+  /** v0.58: how bots that would think ahead decided where several players act at once (null: as their level says). */
+  botsNote?: string | null;
+}
+
+/** How often one seat (or one side) won, and what an equal chance would give it (percent). */
+export interface SeatWins {
+  playerId: number;
+  name: string;
+  won: number;
+  percent: number;
+  fair: number;
+}
+
+/** v0.58: of the finished games that said who won. */
+export interface SeatWinsReport {
+  games: number;
+  notSaid: number;
+  draws: number;
+  nobody: number;
+  seats: SeatWins[];
+  teams: SeatWins[];
+  /** Percent a seat may be off by chance alone in this many games. */
+  chance: number;
+  /** In every game all players won or nobody did. */
+  together?: boolean;
+  verdict: string;
 }
 
 export interface SimulateOptions {
@@ -84,9 +112,11 @@ export interface SimulateOptions {
   timeLimit?: number;
   /** v0.41: each game draws its own options, and bots answer questions at random. */
   vary?: boolean;
+  /** v0.58: how well the bots play (a level's key; none: at random). */
+  bots?: string;
 }
 
-/** Plays a game many times on the server with random bots (builder Test page). No AI involved. */
+/** Plays a game many times on the server with bots (builder Test page). No AI involved. */
 @Injectable({providedIn: 'root'})
 export class SimulateService {
   private config = inject(ConfigService);
@@ -102,6 +132,7 @@ export class SimulateService {
       maxMoves: String(options.maxMoves),
       timeLimit: String(options.timeLimit ?? 60),
       vary: String(!!options.vary),
+      ...(options.bots ? {bots: options.bots} : {}),
     });
     let response: Response;
     try {

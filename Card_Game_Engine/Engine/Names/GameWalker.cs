@@ -228,6 +228,16 @@ public abstract class GameWalker
     public void Walk()
     {
         Visit(Game, "", "startingPosition", "The deck's starting cell", Number);
+        // v0.58: one line, or a list of them
+        if (Game["botGoal"] is not JsonArray goal) Visit(Game, "", "botGoal", "What counts for bots", Formula);
+        else
+            for (var i = 0; i < goal.Count; i++)
+            {
+                var line = i.ToString(CultureInfo.InvariantCulture);
+                var held = new JsonObject { [line] = goal[i]?.DeepClone() };
+                Visit(held, "/botGoal", line, $"What counts for bots, line {i + 1}", Formula);
+                if (!JsonNode.DeepEquals(held[line], goal[i])) goal[i] = held[line]?.DeepClone();
+            }
 
         var rules = Game["rules"] as JsonArray ?? new JsonArray();
         for (var i = 0; i < rules.Count; i++)

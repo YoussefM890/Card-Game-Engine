@@ -68,4 +68,24 @@ public class Card
 
     /// <summary>Card variable values set by hand for this copy (variable id → value); see CardValueTable.</summary>
     public Dictionary<int, string> PinnedValues { get; set; } = new();
+
+    /// <summary>
+    /// The same card for a copy of the table (v0.58: made whole at once, because the table is copied before every action
+    /// and bots play thousands of pretend games). Its pinned values and the values drawn on it are shared: they are
+    /// never changed in place.
+    /// </summary>
+    public Card Copy()
+    {
+        var copy = (Card)MemberwiseClone();
+        copy.VisibleTo = new List<int>(VisibleTo);
+        copy.VisibleToTeams = new List<int>(VisibleToTeams);
+        return copy;
+    }
+
+    /// <summary>Whether a copy still is what <see cref="Copy"/> would make now.</summary>
+    public bool Same(Card other) =>
+        Id == other.Id && Visibility == other.Visibility && FaceValue == other.FaceValue && Suit == other.Suit &&
+        IsPlayable == other.IsPlayable && Name == other.Name && Face == other.Face && Behind == other.Behind && Info == other.Info &&
+        ReferenceEquals(Shows, other.Shows) && ReferenceEquals(PinnedValues, other.PinnedValues) &&
+        GridItem.Same(VisibleTo, other.VisibleTo) && GridItem.Same(VisibleToTeams, other.VisibleToTeams);
 }

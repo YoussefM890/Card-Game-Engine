@@ -12,7 +12,7 @@ namespace Card_Game_Engine.Engine.Running;
 public sealed class GameState
 {
     private GameState(List<GridItem> grid, VariableStore variables, bool started, bool ended, string? endTitle,
-        string? endText, RunState? run, int logStep)
+        string? endText, WhoWon won, RunState? run, int logStep)
     {
         _grid = grid;
         _variables = variables;
@@ -20,6 +20,7 @@ public sealed class GameState
         _ended = ended;
         _endTitle = endTitle;
         _endText = endText;
+        _won = won;
         _run = run;
         _logStep = logStep;
     }
@@ -30,8 +31,15 @@ public sealed class GameState
     private readonly bool _ended;
     private readonly string? _endTitle;
     private readonly string? _endText;
+    private readonly WhoWon _won;
     private readonly RunState? _run;
     private readonly int _logStep;
+
+    /// <summary>v0.58: what each seat knew of the cards then (null: not kept).</summary>
+    private Card_Game_Engine.Engine.Bots.SeatMemory? _memory;
+
+    /// <summary>v0.58: what each seat knew of the cards when this was saved, to read only.</summary>
+    public Card_Game_Engine.Engine.Bots.SeatMemory? Memory => _memory;
 
     /// <summary>Whether rules were still running (paused in the debugger) when this was saved.</summary>
     public bool MidRun => _run != null;
@@ -43,8 +51,9 @@ public sealed class GameState
         room.Ended,
         room.EndTitle,
         room.EndText,
+        room.Won,
         room.RuleService.Current?.Copy(),
-        room.Log.Step);
+        room.Log.Step) { _memory = room.Memory?.Copy() };
 
     /// <summary>Puts the game back as it was. The saved copy stays untouched (it can be restored again).</summary>
     public void Restore(Room room)
@@ -52,9 +61,10 @@ public sealed class GameState
         room.UpdateGrid(_grid.Select(cell => cell.DeepCopy()).ToList());
         room.VariableValues = _variables.DeepCopy();
         room.Started = _started;
-        room.RestoreEnd(_ended, _endTitle, _endText);
+        room.RestoreEnd(_ended, _endTitle, _endText, _won);
         room.RuleService.Current = _run?.Copy();
         room.Log.RestoreStep(_logStep);
+        if (!room.IsPretend) room.Memory = _memory?.Copy();
         // The board jumps there: nothing to animate.
         room.PendingMotions.Clear();
         room.Table.Forget();

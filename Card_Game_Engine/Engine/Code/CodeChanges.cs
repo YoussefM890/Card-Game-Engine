@@ -77,7 +77,9 @@ public static class CodeChanges
             return Failed(e.Line, e.Message);
         }
 
-        if (file == null || !over && statements.FirstOrDefault() is PyExprStmt { Value: PyCall { Name: "game" } })
+        // (a game(...) line without a board changes the game's own settings: what counts for bots, who chooses the seats)
+        if (file == null || !over && statements.FirstOrDefault() is PyExprStmt { Value: PyCall { Name: "game" } } &&
+            statements.Any(s => s is PyExprStmt { Value: PyCall { Name: "board" } }))
             return WholeGame(file, code);
 
         var problems = new List<CodeProblem>();
@@ -257,7 +259,8 @@ public static class CodeChanges
                 if (known == null && part.Group != "rule" && previous.GetValueOrDefault(part.Group) is { } placeAfter &&
                     sent.GetValueOrDefault(part.Group) != placeAfter)
                     lines.Add(placeAfter.Text);
-                lines.Add(known == null && part.Group == "rule" && previousRule != null ? $"@after({previousRule})\n{part.Text}" : part.Text);
+                lines.Add(known == null && part.Group == "rule" && previousRule != null ? $"@after({previousRule})\n{part.Text}"
+                    : part.Key == "call:game" && known != null ? WithoutSettings(known, part) : part.Text);
                 sent[part.Group] = part;
             }
 
@@ -375,6 +378,15 @@ public static class CodeChanges
     };
 
     private static CodeChangeResult Failed(int line, string message) => new(null, new() { new CodeProblem(line, message) }, new());
+
+    /// <summary>The game's line, with what the other one no longer sets written as nothing: a setting left out of a change stays.</summary>
+    private static string WithoutSettings(Part known, Part part)
+    {
+        if (known.Statement is not PyExprStmt { Value: PyCall old } || part.Statement is not PyExprStmt { Value: PyCall now }) return part.Text;
+        var gone = old.Keywords.Select(k => k.Name).Where(name => name is not "modules" && now.Keywords.All(k => k.Name != name))
+            .Select(name => $"{name}={(name is "allow_undo" or "players_choose_seats" ? "False" : "\"\"")}").ToList();
+        return gone.Count == 0 ? part.Text : $"{part.Text.TrimEnd().TrimEnd(')')}, {string.Join(", ", gone)})";
+    }
 
     private static CodeChangeResult WholeGame(JsonObject? file, string code)
     {
@@ -826,6 +838,13 @@ public static class CodeChanges
 
             if (part.Group == "rule") Unplace(part);
             var at = PlaceOf(merged, part);
+            if (at >= 0 && part.Key == "call:game")
+            {
+                // v0.58: each setting it writes, the others stay: the reader reads both lines, the answer's last
+                merged.Insert(at + 1, part);
+                continue;
+            }
+
             if (at >= 0)
             {
                 CarryId(merged[at], part);

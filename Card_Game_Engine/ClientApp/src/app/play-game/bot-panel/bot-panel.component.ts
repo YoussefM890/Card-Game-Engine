@@ -10,17 +10,19 @@ import {MatTooltip} from "@angular/material/tooltip";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {Game} from "../namespace/classes/game";
 import {BotModeEnum, BotPanel, BotState} from "../namespace/classes/moves";
+import {LevelChoiceComponent} from "../level-choice/level-choice.component";
 import {Observable} from "rxjs";
 
 /**
- * The room owner's bot panel (a test tool): add bots to empty seats, see what each bot intends to do,
- * and let it act by approval (Manual), by itself after a delay (Auto), or not at all (Paused).
+ * The room owner's bot panel: add bots to seats, choose how well each plays (v0.58), see what it means to do, and let
+ * it act by itself after a delay (Auto), by approval (Manual) or not at all (Paused). The bots of a room stop after a
+ * number of moves without any person, which the host sets here.
  */
 @Component({
   selector: 'app-bot-panel',
   imports: [
     AsyncPipe, FormsModule, MatButton, MatIconButton, MatIcon, MatSelect, MatOption, MatFormField, MatLabel,
-    MatInput, MatSuffix, MatTooltip,
+    MatInput, MatSuffix, MatTooltip, LevelChoiceComponent,
   ],
   templateUrl: './bot-panel.component.html',
   styleUrl: './bot-panel.component.scss'
@@ -57,6 +59,43 @@ export class BotPanelComponent {
     if (this.seatToAdd === null) return;
     this.signalr.addBot(this.seatToAdd);
     this.seatToAdd = null;
+  }
+
+  /** The bot whose mode and delay are open. */
+  more: number | null = null;
+
+  toggleMore(bot: BotState) {
+    this.more = this.more === bot.playerId ? null : bot.playerId;
+  }
+
+  setLevel(bot: BotState, level: string) {
+    this.signalr.setBotLevel(bot.playerId, level);
+  }
+
+  /** Some bot here is meant to think ahead (any level above the weakest). */
+  thinks(panel: BotPanel): boolean {
+    return panel.bots.some(b => b.level !== panel.levels[0]?.key);
+  }
+
+  says(bot: BotState, stopped: boolean): string {
+    if (stopped && !bot.ready) return 'Waits for you';
+    if (bot.thinking) return 'Is thinking…';
+    if (bot.intention) return `Next: ${bot.intention}`;
+    if (bot.ready) return 'Has chosen what to do';
+    return bot.mode === BotModeEnum.Paused ? 'Paused' : 'Nothing to do (waits)';
+  }
+
+  goOn() {
+    this.signalr.continueBots();
+  }
+
+  setLimit(value: string, panel: BotPanel) {
+    const moves = Math.round(Number(value));
+    this.signalr.setBotMoveLimit(moves >= 10 ? moves : panel.autoMoveCap);
+  }
+
+  setNever(never: boolean) {
+    this.signalr.setBotMoveLimit(never ? null : 1000);
   }
 
   removeBot(bot: BotState) {

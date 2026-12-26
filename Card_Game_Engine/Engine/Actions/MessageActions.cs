@@ -133,6 +133,7 @@ public class ShowMessageAction : IActionHandler
     public void Execute(Action action, ActionContext context)
     {
         var room = context.Room;
+        if (room.IsPretend) return; // nobody reads it
         var formulas = VariableActionParams.Formulas(context);
         var text = Fill(RetrievalUtils.GetStringParameterValue(action.Parameters, P.Value) ?? "", formulas);
         var title = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Title) is { Length: > 0 } t

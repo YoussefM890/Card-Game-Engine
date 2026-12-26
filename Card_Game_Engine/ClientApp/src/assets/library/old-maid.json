@@ -520,6 +520,10 @@
                   {
                     "id": 9,
                     "value": "{game.Loser} has no lives left. Everyone else wins."
+                  },
+                  {
+                    "id": 45,
+                    "value": "game.players.without(game.Loser)"
                   }
                 ]
               }

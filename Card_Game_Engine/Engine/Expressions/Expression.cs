@@ -434,7 +434,7 @@ public class ExprValue
         : Number is { } n ? Math.Round(n).ToString(CultureInfo.InvariantCulture)
         : Bool is { } b ? (b ? "true" : "false")
         : Def is { Type: VariableTypeEnum.Enum } choice && Text != null
-            ? choice.Options.FirstOrDefault(o => o.Id.ToString() == Text)?.Name ?? Text
+            ? VariableLookup.Of(choice).IndexOf(Text) is >= 0 and var at ? choice.Options[at].Name : Text
             : Text ?? "";
 
     private static string NameOf(Card? card)
@@ -476,8 +476,25 @@ public static partial class Expression
     public static IReadOnlySet<string> ListWordNames => Member.ListOwn;
 
     /// <summary>Whether a rule value should be read as a formula rather than a plain value.</summary>
-    public static bool LooksLikeFormula(string? text) =>
-        text != null && (text.Contains('[') || text.Contains('(') ||
+    public static bool LooksLikeFormula(string? text) => text != null && Remembered(LooksLike, text, LooksLikeOne);
+
+    /// <summary>
+    /// v0.58: what is only a matter of a text's own words, decided once for each text: rules ask it of the same few
+    /// hundred settings after every action.
+    /// </summary>
+    private static bool Remembered(System.Collections.Concurrent.ConcurrentDictionary<string, bool> known, string text, Func<string, bool> decide)
+    {
+        if (known.TryGetValue(text, out var answer)) return answer;
+        answer = decide(text);
+        if (known.Count < 20_000) known.TryAdd(text, answer);
+        return answer;
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> LooksLike = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> PerCard = new();
+
+    private static bool LooksLikeOne(string text) =>
+        (text.Contains('[') || text.Contains('(') ||
                          text.IndexOfAny(new[] { '+', '*', '/', '<', '>', '=' }) >= 0 ||
                          System.Text.RegularExpressions.Regex.IsMatch(text, @"\S\s*-\s*\S") ||
                          // v0.50: a name reached with a dot (game.Round, me.Score, "Seat 1".Score)
@@ -526,9 +543,11 @@ public static partial class Expression
     /// Whether a move permission's condition must be worked out for each cell and card it covers: it mentions
     /// "here", or asks adds(), which in a take-from permission is about the card being taken.
     /// </summary>
-    public static bool DecidedPerCard(string? text) =>
+    public static bool DecidedPerCard(string? text) => Remembered(PerCard, text ?? "", DecidedPerCardOne);
+
+    private static bool DecidedPerCardOne(string text) =>
         UsesHere(text) || System.Text.RegularExpressions.Regex.IsMatch(
-            System.Text.RegularExpressions.Regex.Replace(text ?? "", "\"[^\"]*\"", ""), @"\badds\s*\(|\bthis\b",
+            System.Text.RegularExpressions.Regex.Replace(text, "\"[^\"]*\"", ""), @"\badds\s*\(|\bthis\b",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     public static ExprValue Evaluate(string text, ExpressionContext context)
@@ -1398,8 +1417,8 @@ public static partial class Expression
             {
                 try
                 {
-                    var left = VariableValues.Parse(def, a.ToString(), context.Room.Players);
-                    var right = VariableValues.Parse(def, b.ToString(), context.Room.Players);
+                    var left = Stored(a) ?? VariableValues.Parse(def, a.ToString(), context.Room.Players);
+                    var right = Stored(b) ?? VariableValues.Parse(def, b.ToString(), context.Room.Players);
                     return (VariableValues.Compare(def, left, right), VariableValues.Same(def, left, right));
                 }
                 catch (ArgumentException) when (ReferenceEquals(def, ExprValue.PlayerDef))
@@ -1411,6 +1430,13 @@ public static partial class Expression
                     throw new ExpressionException(e.Message);
                 }
             }
+
+            // v0.58: a choice of this very variable is stored as its id already (rank against rank)
+            string? Stored(ExprValue value) =>
+                def.Type == VariableTypeEnum.Enum && ReferenceEquals(value.Def, def) && value is { Text: { } id, IsNothing: false } &&
+                VariableLookup.Of(def).IndexOf(id) >= 0
+                    ? id
+                    : null;
 
             int? order;
             if (a.Bool != null || b.Bool != null) order = a.AsBool() == b.AsBool() ? 0 : null;
@@ -1443,7 +1469,7 @@ public static partial class Expression
         public override FormulaType Infer(TypeEnv env) => env.OfGameVariable(Name);
 
         private VariableDefinition? Variable(ExpressionContext context) =>
-            context.Room.Variables.FirstOrDefault(v => string.Equals(v.Name.Trim(), Name, StringComparison.OrdinalIgnoreCase));
+            VariableLookup.Find(context.Room.Variables, Name);
 
         public override ExprValue Evaluate(ExpressionContext context)
         {

@@ -46,6 +46,7 @@ public class PlaySoundAction : IActionHandler
 
     public void Execute(Action action, ActionContext context)
     {
+        if (context.Room.IsPretend) return; // nobody hears it
         var formulas = VariableActionParams.Formulas(context);
         if (string.IsNullOrWhiteSpace(RetrievalUtils.GetStringParameterValue(action.Parameters, P.Sound))) throw new ArgumentException("Play Sound: no sound is picked.");
         if (Picked(action, context.Room, formulas, "Play Sound") is not { } sound || sound == Appearance.SoundCatalog.None) return;

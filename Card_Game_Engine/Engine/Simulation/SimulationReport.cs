@@ -22,6 +22,13 @@ public class SimulationReport
     public List<int> Actions { get; init; } = new();
 
     public List<CountItem> Endings { get; init; } = new();
+
+    /// <summary>v0.58: how often each seat won ("Is my game fair?"), and with which bots.</summary>
+    public Fairness Wins { get; init; } = new();
+
+    /// <summary>v0.58: how bots that would think ahead decided where several players act at once (null: as their level says).</summary>
+    public string? BotsNote { get; init; }
+
     public List<RuleStat> Rules { get; init; } = new();
     public List<CountItem> Buttons { get; init; } = new();
     public List<VariableStat> Variables { get; init; } = new();
@@ -47,7 +54,7 @@ public class SimulationReport
     public List<CountItem>? OptionValues { get; init; }
 
     internal static SimulationReport Build(global::CreateGame game, List<GameTest> tests, List<GameResult> results,
-        int asked, double seconds, bool timedOut)
+        int asked, double seconds, bool timedOut, string? botsNote = null)
     {
         // A throwaway room gives rule paths, variable names and owners exactly as the games had them.
         var room = new Room("sim-report");
@@ -69,6 +76,8 @@ public class SimulationReport
             Moves = played.Select(r => r.Moves).ToList(),
             Actions = played.Select(r => r.Actions).ToList(),
             Endings = Counts(played.Where(r => r.Ending != null).Select(r => r.Ending!)),
+            Wins = Fairness.Of(room, played),
+            BotsNote = botsNote,
             Rules = RuleStats(room, played),
             Buttons = played.SelectMany(r => r.Buttons)
                 .GroupBy(b => b.Key)

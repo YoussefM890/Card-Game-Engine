@@ -180,10 +180,10 @@ public class ActionFunctions
         }
     }
 
-    /// <summary>A line for the server's console; a try (Rehearsal) says nothing, there are many of them.</summary>
+    /// <summary>A line for the server's console; a try (Rehearsal) and a bot's pretend game say nothing, there are many of them.</summary>
     private void Warn(string text)
     {
-        if (!_room.RuleService.OnlyToFirstMove) Console.WriteLine($"Warning: {text}");
+        if (!_room.RuleService.OnlyToFirstMove && !_room.IsPretend) Console.WriteLine($"Warning: {text}");
     }
 
     /// <summary>

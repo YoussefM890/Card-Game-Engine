@@ -66,22 +66,35 @@ public class GridItem
             Reorder = Reorder,
             Outline = Outline,
         };
-        foreach (var card in Cards)
-        {
-            newGridItem.Cards.Add(new Card(card.Id, card.FaceValue, card.Suit, card.Name, card.Visibility,
-                card.IsPlayable)
-            {
-                VisibleTo = new List<int>(card.VisibleTo),
-                VisibleToTeams = new List<int>(card.VisibleToTeams),
-                PinnedValues = card.PinnedValues, // fixed for the whole game: shared, never changed
-                Face = card.Face,
-                Behind = card.Behind,
-                ShowName = card.ShowName,
-                Info = card.Info,
-                Shows = card.Shows, // written new each time, never changed in place
-            });
-        }
+        newGridItem.Cards.Capacity = Cards.Count;
+        foreach (var card in Cards) newGridItem.Cards.Add(card.Copy());
 
         return newGridItem;
+    }
+
+    /// <summary>
+    /// v0.58: whether a copy still is what <see cref="DeepCopy"/> would make now. What the table was before an action is
+    /// kept for the rules; most actions touch one or two cells, so the copies of the others are used again.
+    /// </summary>
+    public bool Same(GridItem other)
+    {
+        if (Cards.Count != other.Cards.Count || Id != other.Id || Visibility != other.Visibility || Unused != other.Unused ||
+            SpanColumns != other.SpanColumns || SpanRows != other.SpanRows || CoveredBy != other.CoveredBy ||
+            Layout != other.Layout || Take != other.Take || Reorder != other.Reorder || Outline != other.Outline ||
+            Label != other.Label || !Same(VisibleTo, other.VisibleTo) || !Same(VisibleToTeams, other.VisibleToTeams))
+            return false;
+        for (var i = 0; i < Cards.Count; i++)
+            if (!Cards[i].Same(other.Cards[i]))
+                return false;
+        return true;
+    }
+
+    internal static bool Same(List<int> a, List<int> b)
+    {
+        if (a.Count != b.Count) return false;
+        for (var i = 0; i < a.Count; i++)
+            if (a[i] != b[i])
+                return false;
+        return true;
     }
 }

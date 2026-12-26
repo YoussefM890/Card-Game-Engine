@@ -44,6 +44,10 @@ export class Game {
   board?: BoardSettings | null // v0.39: how the table is sized (outer ring, fill the table); null = as before
   /** Players may undo their last move or button press (the host anyone's). */
   allowUndo?: boolean
+  /** v0.58: people who join choose their own seat, also one a bot plays (the host can switch it for the room). */
+  playersChooseSeats?: boolean
+  /** v0.58: what counts for bots that think ahead: a formula, the higher the better for "me". */
+  botGoal?: string | string[]
   /** The creator's tests, checked when the game is simulated (Test page). */
   tests?: GameTest[]
   /** The game's tables (v0.45). */

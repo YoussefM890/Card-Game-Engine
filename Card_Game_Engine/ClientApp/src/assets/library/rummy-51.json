@@ -2492,6 +2492,10 @@
                   {
                     "id": 9,
                     "value": "The players under {game.Lose_At} win. South {South.Score}, East {East.Score}, North {North.Score}, West {West.Score}"
+                  },
+                  {
+                    "id": 45,
+                    "value": "game.players.where(p => p.Score < game.Lose_At)"
                   }
                 ]
               }
@@ -3888,6 +3892,7 @@
     "cardFace": null,
     "animationSpeed": null
   },
+  "botGoal": "0 - me.Score + if(me.Opened, 60 - total(c => c.Hand_Points, me.Hand), cell(me.Hand).cards.sum(c => 3 * cell(me.Hand).cards.count(d => d.rank = c.rank and d.suit <> c.suit) + 3 * cell(me.Hand).cards.count(d => d.suit = c.suit and d.rank <> c.rank and d.rank - c.rank <= 1 and c.rank - d.rank <= 1)))",
   "allowUndo": false,
   "tests": [
     {

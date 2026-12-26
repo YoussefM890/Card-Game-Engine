@@ -176,6 +176,14 @@ public sealed class CodeWriter
     {
         var args = new List<string> { Str(_game.Name ?? "") };
         if (_game.AllowUndo) args.Add("allow_undo=True");
+        if (_game.BotGoal is { Count: > 0 } goal)
+        {
+            // Python in quotes: the names it reads are made below this line
+            var lines = goal.Select(line => _values.Python(line) is { } python ? Str(python) : Fallback("formula", line)).ToList();
+            args.Add($"bot_goal={(lines.Count == 1 ? lines[0] : $"[{string.Join(", ", lines)}]")}");
+        }
+
+        if (_game.PlayersChooseSeats) args.Add("players_choose_seats=True");
         if (_game.VariantsLabel != null) args.Add($"variants_label={Str(_game.VariantsLabel)}");
         if (_game.BaseName != null) args.Add($"base_name={Str(_game.BaseName)}");
         var modules = (_game.Modules ?? new()).ToList();

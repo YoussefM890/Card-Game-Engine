@@ -50,6 +50,8 @@ public class CardMovedTrigger : ITriggerHandler, Card_Game_Engine.Engine.Running
 
         if ((string.IsNullOrWhiteSpace(fromPosition) && string.IsNullOrWhiteSpace(toPosition)) || !int.TryParse(cardCount, out var count))
             return false;
+        // v0.58: most actions move nothing; then no cells need to be worked out
+        if (!context.AnyCellGotOrLost) return false;
         if (!Cells(fromPosition, context, "From Positions", out var from) || !Cells(toPosition, context, "To Positions", out var to))
             return false;
 

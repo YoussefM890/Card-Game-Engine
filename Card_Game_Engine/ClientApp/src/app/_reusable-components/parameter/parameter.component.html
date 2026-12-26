@@ -1,6 +1,6 @@
 <div (focusin)="showCells()" (focusout)="hideCells()" (input)="showCells()" (mouseenter)="showCells()"
      (mouseleave)="hideCells()" [class.wide]="!!valueWidth" [formGroup]="parameterForm()" class="parameter">
-  @if (!bare()) {
+  @if (asks() === null) {
   <mat-form-field appearance="outline" class="compact-field param-select">
     <mat-select appSelectSearch (selectionChange)="onParameterChange($event.value)" formControlName="id" placeholder="Parameter...">
       @for (parameter of availableParameters(); track parameter.id) {
@@ -163,7 +163,7 @@
                    [matTooltip]="selectedParameter.description">
           } @else {
           <mat-select (selectionChange)="onMultiSelectChange($event.value)" [value]="displayValue" multiple
-                      placeholder="Values...">
+                      [placeholder]="asks() || 'Values...'">
             @if (Array.isArray(selectedParameter.args)) {
               @for (option of selectedParameter.args; track option.value) {
                 <mat-option matTooltipPosition="right" [matTooltip]="option.description" [value]="option.value"><app-variable-name [name]="option.display" [scope]="$any(option).variableScope" /></mat-option>

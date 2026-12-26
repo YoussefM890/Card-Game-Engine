@@ -1645,6 +1645,10 @@
             {
               "id": 9,
               "value": "Seat 1 has the most books: {Seat 1.Books}."
+            },
+            {
+              "id": 45,
+              "value": "-1"
             }
           ]
         }
@@ -1688,6 +1692,10 @@
             {
               "id": 9,
               "value": "Seat 2 has the most books: {Seat 2.Books}."
+            },
+            {
+              "id": 45,
+              "value": "-2"
             }
           ]
         }
@@ -1731,6 +1739,10 @@
             {
               "id": 9,
               "value": "Seat 3 has the most books: {Seat 3.Books}."
+            },
+            {
+              "id": 45,
+              "value": "-3"
             }
           ]
         }
@@ -1774,6 +1786,10 @@
             {
               "id": 9,
               "value": "Two players share the most books."
+            },
+            {
+              "id": 45,
+              "value": "game.players.where(p => p.Books = game.players.Books.max)"
             }
           ]
         }
@@ -2215,7 +2231,9 @@
         ],
         "direction": 1,
         "when": "game.Phase = Asking and game.Turn = me",
-        "visibilities": [1],
+        "visibilities": [
+          1
+        ],
         "description": "Seat 1: ask a player by dropping it on their hand"
       },
       {
@@ -2229,7 +2247,9 @@
         ],
         "direction": 1,
         "when": "game.Phase = Fishing and game.Turn = me",
-        "visibilities": [1],
+        "visibilities": [
+          1
+        ],
         "description": "Seat 1: the fished card"
       },
       {
@@ -2258,7 +2278,9 @@
         ],
         "direction": 1,
         "when": "game.Phase = Asking and game.Turn = me",
-        "visibilities": [1],
+        "visibilities": [
+          1
+        ],
         "description": "Seat 2: ask a player by dropping it on their hand"
       },
       {
@@ -2272,7 +2294,9 @@
         ],
         "direction": 1,
         "when": "game.Phase = Fishing and game.Turn = me",
-        "visibilities": [1],
+        "visibilities": [
+          1
+        ],
         "description": "Seat 2: the fished card"
       },
       {
@@ -2301,7 +2325,9 @@
         ],
         "direction": 1,
         "when": "game.Phase = Asking and game.Turn = me",
-        "visibilities": [1],
+        "visibilities": [
+          1
+        ],
         "description": "Seat 3: ask a player by dropping it on their hand"
       },
       {
@@ -2315,7 +2341,9 @@
         ],
         "direction": 1,
         "when": "game.Phase = Fishing and game.Turn = me",
-        "visibilities": [1],
+        "visibilities": [
+          1
+        ],
         "description": "Seat 3: the fished card"
       },
       {

@@ -15,15 +15,6 @@
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--gray-200);
 
-  .beta {
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--gray-200);
-    color: var(--gray-700);
-  }
 }
 
 .bot-list {
@@ -36,19 +27,13 @@
 
 .bot-card {
   border: 1px solid var(--gray-200);
-  border-left: 4px solid var(--info);
   border-radius: var(--radius-md);
   padding: var(--space-2);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 
-  &.auto {
-    border-left-color: var(--success);
-  }
-
   &.paused {
-    border-left-color: var(--gray-400);
     opacity: 0.8;
   }
 }
@@ -97,9 +82,97 @@
     opacity: 0.75;
   }
 
-  .intention-label {
-    font-weight: 600;
+}
+
+.more-btn {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 600 13px var(--font-body);
+  text-decoration: underline;
+  cursor: pointer;
+
+  @media (pointer: coarse) {
+    min-height: 40px;
   }
+}
+
+.stopped {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+.continue {
+  min-height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: 600 15px var(--font-body);
+  cursor: pointer;
+}
+
+.limit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+
+  label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .never {
+    justify-content: flex-start;
+    min-height: 32px;
+  }
+
+  input[type='number'] {
+    width: 84px;
+    min-height: 36px;
+    box-sizing: border-box;
+    padding: 0 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface-0);
+    color: var(--text);
+    font: 600 14px var(--font-body);
+    font-variant-numeric: tabular-nums;
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+
+  input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+  }
+}
+
+.counter {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .bot-controls {
@@ -122,12 +195,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-
-  .counter {
-    font-size: 0.75rem;
-    opacity: 0.7;
-    font-variant-numeric: tabular-nums;
-  }
 }
 
 .add-row {

@@ -7,8 +7,10 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  max-width: 640px;
+  max-width: 960px;
   max-height: 100%;
+  // (its parts stand beside each other where it is wide enough: below)
+  container: lobby / inline-size;
   box-sizing: border-box;
   padding: 36px 28px 24px;
   overflow: hidden;
@@ -47,6 +49,20 @@
   // It still scrolls (wheel, finger, keys), without a bar beside the seats (PO, v0.48)
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
+}
+
+.lobby-part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 584px;
+
+  // (the music's question, once it is answered)
+  > app-music-ask:empty {
+    display: none;
+  }
 }
 
 .lobby-cards {
@@ -91,46 +107,6 @@
 }
 
 // Who is in the room
-.lobby-people {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 12px 4px 8px;
-    border-radius: 16px;
-    background: var(--table-chip);
-    color: var(--table-ink);
-    font-size: 14px;
-  }
-
-  mat-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-    opacity: 0.8;
-  }
-
-  .lobby-person-name {
-    font-weight: 600;
-  }
-
-  .lobby-person-seat {
-    color: var(--table-ink-muted);
-  }
-
-  li.seated .lobby-person-seat {
-    color: var(--table-ink);
-  }
-}
-
 // The buttons: in view at the bottom while the options above scroll
 .lobby-footer {
   display: flex;
@@ -334,11 +310,81 @@
   }
 
   .lobby h2 {
+    margin-top: 0;
     font-size: 24px;
+  }
+
+  .lobby-variants {
+    margin: 0;
+  }
+
+  .lobby-options {
+    gap: 6px;
+    margin-top: 0;
+    padding: 8px 16px;
   }
 
   .lobby-bots-btn {
     display: none;
+  }
+}
+
+// Wide enough: the seats on the left, what is chosen about the game on the right, so both are seen at once
+@media (min-height: 501px) {
+  @container lobby (min-width: 800px) {
+    .lobby-main {
+      display: grid;
+      grid-template: "head" auto "seats" auto "how" auto / minmax(0, 1fr);
+      align-items: center;
+      justify-items: center;
+      gap: 0 32px;
+
+      &:has(.lobby-variants, .lobby-after) {
+        grid-template: "head head" auto "seats variants" auto "seats after" 1fr "how after" auto / minmax(0, 3fr) minmax(0, 2fr);
+      }
+
+      // (no variants: the choices stand in the middle beside the seats)
+      &:not(:has(.lobby-variants)) .lobby-after {
+        grid-row: 2 / -1;
+        align-self: center;
+      }
+    }
+
+    .lobby-head {
+      grid-area: head;
+      max-width: none;
+      margin-bottom: 14px;
+    }
+
+    app-lobby-seats {
+      grid-area: seats;
+    }
+
+    .lobby-how {
+      grid-area: how;
+      margin-top: 12px;
+    }
+
+    .lobby-variants {
+      grid-area: variants;
+    }
+
+    .lobby-after {
+      grid-area: after;
+      align-self: start;
+    }
+
+    .lobby-options {
+      gap: 4px;
+      margin-top: 0;
+      padding: 10px 16px;
+    }
+
+    .lobby-footer {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
   }
 }
 
@@ -362,6 +408,27 @@
     min-width: 0;
     justify-content: flex-start;
     padding-bottom: 4px;
+
+    // The rules beside the heading: the seats come into view without scrolling
+    &:has(.lobby-how) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-content: start;
+      justify-items: center;
+
+      > * {
+        grid-column: 1 / -1;
+      }
+
+      > .lobby-head {
+        grid-column: 1;
+        gap: 4px;
+      }
+
+      > .lobby-how {
+        grid-area: 1 / 2;
+      }
+    }
   }
 
   .lobby h2 {
@@ -369,8 +436,12 @@
     font-size: 22px;
   }
 
+  .lobby-variants {
+    margin: 0;
+  }
+
   .lobby-options {
-    margin-top: 4px;
+    margin-top: 0;
     padding: 8px 14px;
     width: 100%;
     box-sizing: border-box;
@@ -438,160 +509,23 @@
   }
 }
 
-// ---------- seats (v0.42): the lobby shows who sits where ----------
-.lobby-seats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  width: 100%;
-  max-width: 460px;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.seat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-  min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--table-chip);
-  border-radius: 12px;
-  background: var(--table-chip);
-  color: var(--table-ink);
-
-  &.seat-me {
-    border-color: var(--accent);
-  }
-
-  &.seat-empty {
-    background: transparent;
-    border-style: dashed;
-    border-color: var(--table-ink-muted);
-  }
-}
-
-.seat-role {
-  font-size: 12px;
-  color: var(--table-ink-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.seat-who {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 700;
-  font-size: 16px;
-
-  mat-icon {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-  }
-}
-
-.seat-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 2px;
-}
-
-.seat-btn {
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--table-ink-muted);
-  border-radius: 16px;
-  background: transparent;
-  color: var(--table-ink);
-  font: 600 13px var(--font-body);
-  cursor: pointer;
-}
-
-.lobby-note {
-  font-size: 14px;
-}
-
 // The seats are the picture of the table: the fanned cards make room for them
-.lobby:has(.lobby-seats) .lobby-cards {
+.lobby:has(app-lobby-seats) .lobby-cards {
   display: none;
 }
 
-.lobby:has(.lobby-seats) {
+.lobby:has(app-lobby-seats) {
   padding-top: 22px;
-}
-
-// Around the table where there is room: North on top, West and East at the sides, South at the bottom
-@media (min-width: 700px) and (min-height: 640px) {
-  .lobby-seats.compass {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    max-width: 520px;
-
-    .at-north { grid-area: 1 / 2; }
-    .at-west { grid-area: 2 / 1; }
-    .at-east { grid-area: 2 / 3; }
-    .at-south { grid-area: 3 / 2; }
-  }
-}
-
-@media (pointer: coarse) {
-  .seat-btn {
-    min-height: 44px;
-  }
-}
-
-// A phone upright: a list, one seat a row with its actions on the right
-@media (max-width: 600px) and (min-height: 501px) {
-  .lobby-seats {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-
-  .seat {
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 4px 8px 4px 12px;
-    text-align: left;
-  }
-
-  .seat-role {
-    flex: 0 0 56px;
-    text-align: left;
-  }
-
-  .seat-who {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .seat-actions {
-    flex: none;
-    margin: 0;
-    flex-wrap: nowrap;
-  }
-}
-
-// A phone on its side: two columns of compact cards inside the scrolling left part
-@media (max-height: 500px) and (orientation: landscape) {
-  .lobby-seats {
-    max-width: none;
-  }
 }
 
 // A phone upright: the buttons stand on the table itself (no band behind them), and the win card sits at the top
 // so the last cards stay in view below it
 @media (max-width: 600px) and (min-height: 501px) {
+  // (the heading starts below the table's round buttons, also when the lobby fills the whole height)
+  .lobby:has(app-lobby-seats) {
+    padding-top: 44px;
+  }
+
   .lobby-empty {
     padding: 0;
     background: transparent;

@@ -58,10 +58,26 @@
     <header class="card-head">
       <div>
         <h2>Simulate</h2>
-        <p class="intro">Plays the game many times on the server, every seat a bot making random legal moves and button
-          presses, then reports what went wrong and how games went.</p>
+        <p class="intro">Plays the game many times on the server, every seat a bot, then reports what went wrong, how games
+          went and who won.</p>
       </div>
     </header>
+    @if (levels().length) {
+      <!-- v0.58: random bots find what breaks, fast; bots that think ahead show how the game plays -->
+      <div class="who-plays">
+        <span>Who plays</span>
+        <app-level-choice (picked)="pickLevel($event)" [disabled]="running" [levels]="levels()" [value]="level" label="Who plays"></app-level-choice>
+        <span class="muted">{{ thinks ? 'These bots think before each move: a run takes up to 3 minutes and shows the games finished by then.' : 'Random moves: the fastest way to find what breaks.' }}</span>
+      </div>
+      <details (toggle)="goalOpen = $any($event.target).open" [open]="goalOpen" class="goal">
+        <summary>
+          <mat-icon aria-hidden="true">chevron_right</mat-icon>
+          <span>What counts for bots</span>
+          <span class="goal-now">{{ goalInWords }}</span>
+        </summary>
+        <app-what-counts (linesChange)="writeGoal($event)" [game]="game" [lines]="goal"></app-what-counts>
+      </details>
+    }
     <div class="run-row">
       <label>
         <span>Games</span>
@@ -78,7 +94,7 @@
         </button>
         <span class="running">
           <mat-spinner diameter="18"></mat-spinner>
-          Playing {{ games }} games…
+          Playing {{ games }} games… {{ seconds }} s
         </span>
       } @else {
         <button (click)="run()" color="accent" mat-raised-button type="button">
@@ -109,7 +125,25 @@
     }
   </section>
 
-  @if (report; as r) {
+  @if (kept.runs().length) {
+    <app-sim-runs (opened)="showReport()" [now]="now"></app-sim-runs>
+  }
+
+  @if (shown; as run) {
+    @let r = run.report;
+    <!-- Which run this report is of, and whether it is about the game as it is now -->
+    <header class="report-of">
+      <h2>{{ run.bots || 'Bots' }}, {{ r.games }} {{ r.games === 1 ? 'game' : 'games' }}, {{ run.at | date:'HH:mm' }}</h2>
+      @if (run.options) {
+        <p class="muted">{{ run.options }}</p>
+      }
+      @if (oldReport(run); as old) {
+        <p class="old"><mat-icon aria-hidden="true">history</mat-icon>{{ old }}. Simulate again to see the game as it is now.</p>
+      }
+      @if (r.botsNote) {
+        <p class="muted">{{ r.botsNote }}</p>
+      }
+    </header>
     <!-- ---- Summary ---- -->
     <section class="summary" aria-label="Summary">
       <div class="tile" [class.good]="r.finished === r.games">
@@ -165,7 +199,7 @@
                 {{ r.stuck }} got stuck: no seat could move or press a button and the game hadn't ended.
               }
               @if (r.hitMoveCap) {
-                {{ r.hitMoveCap }} went past {{ maxMoves }} moves without ending.
+                {{ r.hitMoveCap }} went past {{ run.maxMoves }} moves without ending.
               }
               @if (r.crashed) {
                 {{ r.crashed }} crashed.
@@ -232,6 +266,10 @@
       </section>
     }
 
+    @if (r.wins; as wins) {
+      <app-seat-wins [cut]="r.timedOut" [level]="r.botsNote ? '' : run.bots" [wins]="wins"></app-seat-wins>
+    }
+
     <!-- ---- Graphs ---- -->
     @for (measure of measures(r); track $index) {
       <section class="card">
@@ -267,8 +305,8 @@
       @if (rulesNeverFired(r).length) {
         <p class="warn-text">
           <mat-icon>visibility_off</mat-icon>
-          Never ran in any game: {{ rulesNeverFired(r).length }} rule(s). Bots play at random, so a rule for a rare
-          situation may need more games, or it can never happen.
+          Never ran in any game: {{ rulesNeverFired(r).length }} rule(s). A rule for a rare situation may need more
+          games, or it can never happen.
         </p>
         <ul class="never">
           @for (rule of rulesNeverFired(r); track rule.path) {

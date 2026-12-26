@@ -658,6 +658,15 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
               chosen: this.gameForm.get('modules').value ?? [],
               used: [...used],
               allowUndo: !!this.gameForm.get('allowUndo').value,
+              settings: {
+                playersChooseSeats: !!this.gameForm.get('playersChooseSeats')?.value,
+                botGoal: this.gameForm.get('botGoal')?.value ?? '',
+              },
+              game: () => {
+                const game = this.variants.shown(this.gameForm) as Game;
+                game.grid = filterDictBySize<number, GridItem>(game.grid, game.width * game.height);
+                return game;
+              },
             } as EditModulesData;
           });
         break;
@@ -678,11 +687,13 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         this.sectionData = {
           game,
           tests: game.tests ?? [],
+          way: this.variants.list(this.gameForm).find(v => v.id === this.variants.editing())?.name ?? '',
           // v0.50: each written as a formula reads it (game.Round, game.players.Score, game.teams.Points)
           variables: (game.variables ?? []).filter(v => !!v.name?.trim() && v.scope !== VariableScopeEnum.Card)
             .map(v => (v.scope === VariableScopeEnum.Player ? 'game.players.' : v.scope === VariableScopeEnum.Team ? 'game.teams.' : 'game.') + v.name.trim()),
           // Tests are kept as you type, like rules (the page has no Apply).
           onTestsChange: (tests: GameTest[]) => this.gameForm.get('tests').setValue(tests),
+          onGoalChange: goal => this.gameForm.get('botGoal')?.setValue(goal),
         } as TestGameData;
         break;
       }
@@ -794,6 +805,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'features':
         this.gameForm.get('modules').setValue((result as EditModulesResult).modules);
         this.gameForm.get('allowUndo').setValue((result as EditModulesResult).allowUndo);
+        this.gameForm.get('playersChooseSeats')?.setValue((result as EditModulesResult).settings.playersChooseSeats);
+        this.gameForm.get('botGoal')?.setValue((result as EditModulesResult).settings.botGoal);
         break;
     }
   }
@@ -1279,7 +1292,7 @@ export function sectionOfPlace(pointer: string, game?: any): BuilderSection | nu
   const [first, index] = pointer.split('/').slice(1);
   if (first === 'variables' && Number(game?.variables?.[Number(index)]?.scope) === VariableScopeEnum.Card) return 'deck';
   const pages: Record<string, BuilderSection> = {
-    rules: 'rules', manualTriggers: 'buttons', permissions: 'permissions', variables: 'variables', tests: 'test',
+    botGoal: 'features', rules: 'rules', manualTriggers: 'buttons', permissions: 'permissions', variables: 'variables', tests: 'test',
     functions: 'functions', tables: 'tables', grid: 'board', startingPosition: 'board', players: 'players', teams: 'players',
     cardColumns: 'deck', startingDeck: 'deck', cardShows: 'deck', pictures: 'deck',
   };

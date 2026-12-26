@@ -21,13 +21,19 @@ namespace Card_Game_Engine.Engine.Simulation;
 /// answer Ask at random, so a run covers every mode; the report names the options of the games that went wrong.
 /// </param>
 /// <param name="Seed">The same seed plays the same games (v0.50): each game gets its own random from it. Null: random.</param>
-public record SimulationOptions(int Games = 200, int MaxMoves = 2000, int TimeLimitSeconds = 60, bool VaryOptions = false, int? Seed = null);
+/// <param name="Bots">
+/// v0.58: how well the bots play (<see cref="Card_Game_Engine.Engine.Bots.BotLevels"/>): one level for every seat, or one
+/// a seat in seat order ("easy,hard"). Null: Easy, at random. Bots that think ahead are far slower: fewer games fit in
+/// the time.
+/// </param>
+public record SimulationOptions(int Games = 200, int MaxMoves = 2000, int TimeLimitSeconds = 60, bool VaryOptions = false, int? Seed = null,
+    string? Bots = null);
 
 /// <summary>
 /// Simulate: plays a game many times on the server only, with a random bot in every seat, no animations, pauses or
 /// people, and reports what happened. Nothing here knows any particular game: it collects what every game has
 /// (rules, buttons, variables, cards, endings) and runs the game's own tests (<see cref="GameTest"/>).
-/// Random bots aren't strategy: win rates are hints, not proof.
+/// Random bots aren't strategy: win rates are hints, not proof. Bots that think ahead (v0.58) tell more, and take longer.
 /// </summary>
 public static class Simulator
 {
@@ -49,9 +55,13 @@ public static class Simulator
         var json = JsonSerializer.Serialize(game);
         var tests = (game.Tests ?? new()).Where(t => !string.IsNullOrWhiteSpace(t.Formula)).ToList();
 
+        var levels = (options.Bots ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(Card_Game_Engine.Engine.Bots.BotLevels.Get).ToList();
+
         var watch = Stopwatch.StartNew();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         timeout.CancelAfter(limit);
+        var thinking = levels.Any(l => l.TakesTime) ? new ThinkingBots(levels, json, timeout.Token) : null;
         var results = new ConcurrentBag<GameResult>();
         try
         {
@@ -63,7 +73,7 @@ public static class Simulator
             }, i =>
             {
                 var copy = JsonSerializer.Deserialize<global::CreateGame>(json, Json)!;
-                results.Add(PlayOne(i + 1, copy, tests, maxMoves, options.VaryOptions, timeout.Token, options.Seed));
+                results.Add(PlayOne(i + 1, copy, tests, maxMoves, options.VaryOptions, timeout.Token, options.Seed, thinking));
             });
         }
         catch (OperationCanceledException)
@@ -72,11 +82,11 @@ public static class Simulator
         }
 
         return SimulationReport.Build(game, tests, results.OrderBy(r => r.Number).ToList(), games,
-            watch.Elapsed.TotalSeconds, timeout.IsCancellationRequested && !cancel.IsCancellationRequested);
+            watch.Elapsed.TotalSeconds, timeout.IsCancellationRequested && !cancel.IsCancellationRequested, thinking?.Note);
     }
 
     private static GameResult PlayOne(int number, global::CreateGame game, List<GameTest> tests, int maxMoves,
-        bool varyOptions, CancellationToken cancel, int? seed = null)
+        bool varyOptions, CancellationToken cancel, int? seed = null, ThinkingBots? thinking = null)
     {
         var result = new GameResult(number, tests.Count);
         var room = new Room($"sim-{number}") { Log = new GameLog(LogLinesPerGame), Observer = result };
@@ -88,6 +98,7 @@ public static class Simulator
             room.AllowUndo = false;
             foreach (var (rule, path) in room.AllRules()) result.Paths[rule] = path;
             foreach (var player in room.Players) room.Bots.Add(new BotSeat(player.Id));
+            thinking?.Seat(room);
             result.TrackVariables(room);
             result.StartCards = CountCards(room, out _);
 
@@ -106,7 +117,7 @@ public static class Simulator
                 }
 
                 // Seats take turns like Auto bots do: the next seat after the last one to act that has something to do.
-                var (seat, intention) = NextSeat(room, last);
+                var (seat, intention) = thinking?.Next(room, last, cancel) ?? NextSeat(room, last);
                 if (intention == null)
                 {
                     result.Outcome = GameOutcomeEnum.Stuck;
@@ -138,6 +149,7 @@ public static class Simulator
             if (room.Ended)
             {
                 result.Outcome = GameOutcomeEnum.Finished;
+                result.Won = room.Won;
                 result.Ending = Ending(room.EndTitle, room.EndText);
                 AtEnd(room, result, tests);
             }
@@ -173,7 +185,7 @@ public static class Simulator
         result.Options = shown.Count > 0 ? string.Join(", ", shown) : null;
     }
 
-    private static (int Seat, BotIntention? Intention) NextSeat(Room room, int last)
+    internal static (int Seat, BotIntention? Intention) NextSeat(Room room, int last)
     {
         var seats = room.Players.Select(p => p.Id).ToList();
         var start = seats.IndexOf(last) + 1;
@@ -194,6 +206,9 @@ public static class Simulator
         room.PendingSounds.Clear();
         room.PendingMotions.Clear();
         room.PendingProblems.Clear();
+
+        // v0.58: bots that think are asked like people: a rule waits half done meanwhile, and what always holds may not yet
+        if (room.IsAsking) return;
 
         result.SampleVariables(room);
 
@@ -419,6 +434,10 @@ internal sealed class GameResult : IGameObserver
     public int Moves { get; set; }
     public int Actions { get; set; }
     public string? Ending { get; set; }
+
+    /// <summary>v0.58: who won, as End Game said it.</summary>
+    public WhoWon Won { get; set; } = WhoWon.NotSaid;
+
     public int StartCards { get; set; }
     public string? CardProblem { get; set; }
     public GameExample? Example { get; set; }

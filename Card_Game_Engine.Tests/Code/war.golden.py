@@ -90,17 +90,17 @@ def player_2_reuses_won_cards():
 @when(game.Cards_up == No and cards(P2_Deck, P2_Won_cards) == 0 and cards(P1_Deck, P1_Won_cards) > 0)
 def player_1_wins():
     "Player 1 wins"
-    end_game(title="Player 1 wins!", text="Player 2 can't turn a card over.")
+    end_game(title="Player 1 wins!", text="Player 2 can't turn a card over.", winners=Player_1)
 
 @when(game.Cards_up == No and cards(P1_Deck, P1_Won_cards) == 0 and cards(P2_Deck, P2_Won_cards) > 0)
 def player_2_wins():
     "Player 2 wins"
-    end_game(title="Player 2 wins!", text="Player 1 can't turn a card over.")
+    end_game(title="Player 2 wins!", text="Player 1 can't turn a card over.", winners=Player_2)
 
 @when(game.Cards_up == No and cards(P1_Deck, P1_Won_cards, P2_Deck, P2_Won_cards) == 0)
 def both_ran_out():
     "Both ran out: a draw"
-    end_game(title="A draw!", text="A war took both players' last cards.")
+    end_game(title="A draw!", text="A war took both players' last cards.", no_winner=a_draw)
 
 # ---- Checks Simulate runs after every move
 always("Every card is somewhere", cards(P2_Deck, P2_Battle, P2_Won_cards, P1_Won_cards, P1_Battle, P1_Deck) == 52)

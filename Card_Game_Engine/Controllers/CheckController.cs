@@ -70,6 +70,21 @@ public class CheckController : ControllerBase
         return game == null ? BadRequest() : Ok(Card_Game_Engine.Engine.CardShows.CardShowReport.For(game));
     }
 
+    /// <summary>v0.58: the first thing wrong in each line of what counts for bots (null: it works).</summary>
+    [HttpPost("what-counts")]
+    public async Task<IActionResult> WhatCounts()
+    {
+        try
+        {
+            var game = await JsonSerializer.DeserializeAsync<CreateGame>(Request.Body, Options);
+            return Ok(game == null ? new List<string?>() : GameChecker.WhatCountsProblems(game));
+        }
+        catch (JsonException)
+        {
+            return Ok(Array.Empty<string?>());
+        }
+    }
+
     /// <summary>
     /// What each of the game's own functions answers, worked out from its formula (v0.47: the builder's Functions
     /// page shows it, never asks it), and what each part worked out first gives, each with the first thing wrong in

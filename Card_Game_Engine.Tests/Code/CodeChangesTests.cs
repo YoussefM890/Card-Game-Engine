@@ -238,6 +238,26 @@ public class CodeChangesTests
         Assert.Equal(CodeWriter.Write(wantedJson), got);
     }
 
+    /// <summary>v0.58: what counts for bots and who chooses the seats are written on the game's line: a change writes only what changes.</summary>
+    [Fact]
+    public void A_line_of_the_game_s_settings_changes_only_what_it_writes()
+    {
+        var file = War;
+        file["allowUndo"] = true;
+        var result = Ok(Change(file, "game(\"War\", players_choose_seats=True)"));
+        Assert.Equal((true, true, null), ((bool)result["allowUndo"]!, (bool)result["playersChooseSeats"]!, (string?)result["botGoal"]));
+        Assert.Equal(file["rules"]!.AsArray().Count, result["rules"]!.AsArray().Count);
+        result = Ok(Change(result, """
+            game.Battles = Number(0)
+            game("War", bot_goal=["game.Battles", "me.Cards_Left"], allow_undo=False)
+            """));
+        Assert.Equal((false, true), ((bool?)result["allowUndo"] ?? false, (bool)result["playersChooseSeats"]!));
+        Assert.Contains("game.Battles", result["botGoal"]!.ToJsonString());
+        result = Ok(Change(result, "game(\"War\", bot_goal=\"me.Cards_Left\")")); // one line in the place of two
+        Assert.DoesNotContain("game.Battles", (string)result["botGoal"]!);
+        Assert.Contains("me.Cards_Left", (string)result["botGoal"]!);
+    }
+
     /// <summary>v0.57: the AI knows the game's own files by their names only: a whole game sent keeps them.</summary>
     [Fact]
     public void A_whole_game_keeps_the_game_s_own_files()

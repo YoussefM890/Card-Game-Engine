@@ -191,7 +191,7 @@ public class AiProxyService
         - Conditions are checked after every single action: order a rule's actions so a half-done state can't
           match another rule (reset counters first), or give the rule "finishFirst": true. Multi-step automatic
           sequences are a chain of phases.
-        - Winning: the End Game action (id 12; title + message). It shows the win card and the host's Play again
+        - Winning: the End Game action (id 12; title + message + who won: 45, 46 or 47). It shows the win card and the host's Play again
           resets the whole game; add no "Play again" or "Reset scores" buttons. Show Message (id 10, style "0")
           is for short news like "Your turn".
         - Hide internal variables from players ("visibility": {"audiences": []}); show what players need.

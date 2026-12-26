@@ -4646,6 +4646,10 @@
                   {
                     "id": 9,
                     "value": "Team Gold wins {Gold.Score} to {Shadow.Score}"
+                  },
+                  {
+                    "id": 46,
+                    "value": "1"
                   }
                 ]
               }
@@ -4691,6 +4695,10 @@
                   {
                     "id": 9,
                     "value": "Team Shadow wins {Shadow.Score} to {Gold.Score}"
+                  },
+                  {
+                    "id": 46,
+                    "value": "2"
                   }
                 ]
               }

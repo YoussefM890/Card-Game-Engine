@@ -40,12 +40,35 @@ export interface BotState {
   playerName: string;
   mode: BotModeEnum;
   delaySeconds: number;
-  /** What it will do next, or null when it has nothing to do. */
+  /** What it will do next, or null when it has nothing to do, is still thinking, or a host who plays too may not know. */
   intention: string | null;
+  /** It has chosen what to do next. */
+  ready: boolean;
+  /** v0.58: how well it plays (a BotLevel's key). */
+  level: string;
+  thinking: boolean;
+}
+
+/** v0.58: a level bots can have, as the server offers them (from the weakest to the strongest). */
+export interface BotLevel {
+  key: string;
+  name: string;
+  about: string;
 }
 
 export interface BotPanel {
   bots: BotState[];
   autoMovesInARow: number;
-  autoMoveCap: number;
+  /** Moves bots make in a row before they wait for the host (null: they never stop), and whether they do now. */
+  autoMoveCap: number | null;
+  stopped: boolean;
+  levels: BotLevel[];
+  /** The level a new bot gets. */
+  newLevel: string;
+  /** Several players act at once in this game: bots play at random whatever their level. */
+  noTurns: boolean;
+  /** ... and the game says what counts: they do what stands best right after it (else they play at random). */
+  byWhatCounts: boolean;
+  /** The host plays too: the panel doesn't tell what the bots will do next. */
+  nextHidden: boolean;
 }

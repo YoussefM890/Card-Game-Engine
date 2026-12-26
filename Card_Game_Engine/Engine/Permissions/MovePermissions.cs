@@ -170,6 +170,57 @@ public static class MovePermissionEngine
     }
 
     /// <summary>
+    /// v0.58: one of the <see cref="LegalMoves"/> at random: any cell a card may be taken from, then where it may go,
+    /// how it is put there and which card, each at even odds. Null: there is none. For pretend games, which need one move
+    /// and not the list of all.
+    /// </summary>
+    public static (int From, int To, List<int>? Visibilities, int? CardId)? RandomMove(Room room, int playerId, Random random)
+    {
+        var evaluator = Evaluator.For(room, playerId);
+        if (evaluator == null || !room.Started || room.Ended || room.IsPaused) return null;
+        List<int>? sources = null;
+        foreach (var cell in room.Grid)
+        {
+            if (cell.Unused || cell.Cards.Count == 0) continue;
+            if (cell.Take == CellTakeEnum.Any)
+            {
+                foreach (var card in cell.Cards)
+                    if (evaluator.Decide(cell.Id, PermissionDirectionEnum.TakeFrom, card).Allowed)
+                    {
+                        (sources ??= new()).Add(cell.Id);
+                        break;
+                    }
+            }
+            else if (evaluator.Decide(cell.Id, PermissionDirectionEnum.TakeFrom, cell.Cards[0]).Allowed)
+            {
+                (sources ??= new()).Add(cell.Id);
+            }
+        }
+
+        if (sources == null) return null;
+        var drops = new List<(int Cell, List<int>? Visibilities)>();
+        foreach (var cell in room.Grid)
+            if (!cell.Unused && evaluator.Decide(cell.Id, PermissionDirectionEnum.DropOnto) is { Allowed: true } drop)
+                drops.Add((cell.Id, drop.Visibilities));
+        // A cell whose only place to go is itself is no source
+        if (drops.Count == 0) return null;
+        if (drops.Count == 1) sources.Remove(drops[0].Cell);
+        if (sources.Count == 0) return null;
+
+        var from = sources[random.Next(sources.Count)];
+        var others = drops.Where(d => d.Cell != from).ToList();
+        var (to, visibilities) = others[random.Next(others.Count)];
+        int? cardId = null;
+        if (room.Grid[from].Take == CellTakeEnum.Any)
+        {
+            var cards = room.Grid[from].Cards.Where(card => evaluator.Decide(from, PermissionDirectionEnum.TakeFrom, card).Allowed).ToList();
+            cardId = cards[random.Next(cards.Count)].Id;
+        }
+
+        return (from, to, visibilities, cardId);
+    }
+
+    /// <summary>
     /// The legal moves as one player is told them: in a cell where any card may be taken, a card they can't see
     /// is named by its place in the cell and not by its id (which would let them follow a card they saw earlier).
     /// </summary>

@@ -608,6 +608,10 @@
             {
               "id": 9,
               "value": "Player 2 can't turn a card over."
+            },
+            {
+              "id": 45,
+              "value": "-1"
             }
           ]
         }
@@ -638,6 +642,10 @@
             {
               "id": 9,
               "value": "Player 1 can't turn a card over."
+            },
+            {
+              "id": 45,
+              "value": "-2"
             }
           ]
         }
@@ -668,6 +676,10 @@
             {
               "id": 9,
               "value": "A war took both players' last cards."
+            },
+            {
+              "id": 47,
+              "value": "draw"
             }
           ]
         }
