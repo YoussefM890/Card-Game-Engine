@@ -35,6 +35,8 @@ export interface MovePermission {
   /** Allow lines that cover dropping: the visibility choices offered there. Empty = any. */
   visibilities: number[];
   description?: string;
+  /** v0.56: what a player reads who taps a card this line refuses ({formulas} are filled in). */
+  reason?: string;
   /** A table's name: the line is repeated for each of its rows (v0.45; kept as written, no editor yet). */
   each?: string;
 }
@@ -89,6 +91,7 @@ export function normalizePermissions(data: any): MovePermissionSettings {
       when: e?.when ?? '',
       visibilities: list(e?.visibilities),
       description: e?.description ?? '',
+      ...(typeof e?.reason === 'string' && e.reason.trim() ? {reason: e.reason} : {}),
       ...(typeof e?.each === 'string' && e.each.trim() ? {each: e.each} : {}),
     })),
   };

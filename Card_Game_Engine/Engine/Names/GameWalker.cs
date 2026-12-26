@@ -246,6 +246,7 @@ public abstract class GameWalker
                     Visit(pick, pickAt, "which", $"{name}: pick {index + 1}, Which", Formula);
                     Visit(pick, pickAt, "variable", $"{name}: pick {index + 1}, kept in", VariableId);
                     Visit(pick, pickAt, "prompt", $"{name}: pick {index + 1}, Prompt", Message);
+                    Visit(pick, pickAt, "reason", $"{name}: pick {index + 1}, When it can't be played", Message);
                 }
             });
         }
@@ -258,6 +259,7 @@ public abstract class GameWalker
             {
                 Visit(entry, at, "cells", $"{name}: cells", Numbers);
                 Visit(entry, at, "when", $"{name}: When", Formula);
+                Visit(entry, at, "reason", $"{name}: When it can't be played", Message);
                 Visit(entry, at, "playerIds", $"{name}: players", Players);
                 Visit(entry, at, "teamIds", $"{name}: sides", Teams);
                 Visit(entry, at, "each", $"{name}: for each row of", Each);
@@ -411,6 +413,13 @@ public abstract class GameWalker
 
                 if (item["actions"] is JsonArray list)
                 {
+                    if (Text(item["each"]) == null)
+                    {
+                        Visit(item, itemAt, "where", $"{name}: at the same time: where", Formula);
+                        Items(list, itemAt); // v0.56: a plain "at the same time" part
+                        continue;
+                    }
+
                     Visit(item, itemAt, "each", $"{name}: for each row of", Each);
                     InPart(item, () =>
                     {

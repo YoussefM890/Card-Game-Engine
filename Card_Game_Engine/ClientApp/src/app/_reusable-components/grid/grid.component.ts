@@ -16,6 +16,7 @@ import {NgStyle} from "@angular/common";
 import {GridDisplayMode} from './namespace/enums/gird-display-mode';
 import {GridItem} from "../../play-game/namespace/classes/grid-item";
 import {CssStyle} from "../../shared/models/classes/css-style";
+import {pileEdge} from "../../shared/card-moves/pile";
 
 @Component({
   selector: 'app-grid',
@@ -32,6 +33,7 @@ export class GridComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   GridDisplayMode = GridDisplayMode;
+  readonly pileEdge = pileEdge;
   readonly rows = input<number>(7);
   readonly cols = input<number>(12);
   readonly displayCellIndex = input<boolean>(false);
@@ -109,6 +111,27 @@ export class GridComponent implements OnInit {
     };
   });
   private readonly spread = viewChildren(CellCardsComponent);
+  /** v0.56: the cards that may be dragged to another cell, by cell and place (0 = the top). */
+  readonly dragCards = input<Map<number, Set<number>> | null>(null);
+
+  /** The place a card held at this point of the screen would take in a spread-out cell (`ownCard`: one of its own); its cards make room there. */
+  makeRoom(cell: number, x: number, y: number, ownCard: number | null): number {
+    const cards = this.spread().find(one => one.cell() === cell);
+    if (!cards) return 0;
+    const place = cards.placeAt(x, y, !!ownCard);
+    if (ownCard) cards.orderAs(ownCard, place, false);
+    else cards.gap.set(place);
+    return place;
+  }
+
+  closeUp() {
+    this.spread().forEach(cards => cards.closeUp());
+  }
+
+  /** A card of this cell was dropped at another place in it: it lies there while the server answers. */
+  orderAs(cell: number, cardId: number, place: number) {
+    this.spread().find(one => one.cell() === cell)?.orderAs(cardId, place, true);
+  }
 
   /** The board has just taken another size: its spread-out cells lay their cards out for it now, not a frame later. */
   measureCells() {

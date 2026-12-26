@@ -341,15 +341,26 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
 |---|---|
 | move cards | `move_cards(Stock, Pile)` one card; `count=3`, `count=all`; `to_positions=[A, B]` / `tables.Seats.Hand` deals `count` to each, in order (`count=all` to several deals every card out evenly); `from_positions=[A, B]` gathers; a Cards variable moves those cards wherever they lie (`move_cards(game.Played, Middle)`); `which=this.Rank == game.Asked_For`; `leave=1` leaves the top card |
 | shuffle, sort | `shuffle(Stock)`; `sort_cards(tables.Seats.Hand, this.Suit, then_by=this.Strength)` (low to high: lowest at the left of a fan; `direction=high_to_low`) |
-| flip | `turn_cards(Pile, visibility=visible)`: who sees the cards changes, they don't move (a peek: `only_the_mover`, `pause()`, `cell`) |
+| flip | `turn_cards(Pile, visibility=visible)`: who sees the cards changes, they don't move (a peek: `only_the_mover`, `pause()`, `cell`; the others see that somebody looked, never the card: `others_notice=no` keeps it secret) |
+| swap | `swap_cards(Left_pile, Right_pile)`: their top cards change places; `swap_cards(game.Card, game.Other)` two picked cards, each into the other's place; `count=3` |
 | set a variable | `game.Round = 1`, `me.Score += 5`, `South.Bid = 0`, `row.Player.Score -= 1`, `all_players.Passed = No`, `all_teams.Tricks = 0`; other shapes `set_variable(player.Score, value=0, players=[South, North])`, `add_to_variable(team.Score, value=10, teams=game.Turn.team)` |
 | next | `advance_variable(game.Turn)` (next player, next choice, +1), `steps=2`, `order=game.Turn_order` |
 | a list | `change_player_list(game.Turn_order, operation=remove, player=row.Player)` (also `add_at_the_end`, `reverse`, `shuffle`, `empty`) |
 | say | `show_message("Your turn")`; `title=`, `style=banner` (an empty text clears it), `big_title`, `big_in_the_middle` (a splash), `speech_bubble` with `speaker=game.Turn` |
+| looks | `leaves=`, `travels=`, `lands=` on `move_cards` (below) |
 | wait | `pause(1.5)` so players see the table before it changes |
 | ask | `ask(game.Trump, player=game.Turn, question="Choose trump")` (below) |
 | end | `end_game(title="North wins!", text=f"{North.Score} points")` |
 
+- **How cards move is done for you**: dealing, drawing, taking a trick, shuffling and turning all have their own
+  move; write nothing for them. Where the user asks for more, or one moment of the game deserves it, a `move_cards`
+  takes looks: `leaves=burns`, `shatters` or `fades` (cards destroyed or thrown out), `travels=picks_up` (the first
+  card goes round and takes the others along: a capture) or `shown_big` (all shown in the middle first: a reveal),
+  `lands=slams_down` (a strong card) or `appears`. Looks never change the rules. One or two such moments in a game,
+  not every move.
+- **At the same time**: steps play one after another on the table. `with at_the_same_time():` around steps, or
+  `for seat in at_the_same_time(Seats):`, plays them together (everybody passes cards at once). The rules still run
+  top to bottom, so a step in it can't take a card that an earlier step in it is only bringing.
 - **Ask during play.** For a choice in the middle of a turn (a colour after a wild card, a trump, a bid) one `ask`
   replaces a row of buttons. The rules stop at it until the answer comes, then carry on with the next line. It sets
   a Number (its `choices` or `min`/`max` limit the answer), YesNo, Choice or Player variable; `player=` who answers
@@ -411,11 +422,11 @@ Its rule: `move_cards(game.Chosen, row.Give)` under `@for_each(Seats)` and `@whe
   Give both when the user asks for both; they never clash. Each destination is its own action. When two
   double-click actions could start on the same card at the same moment, the first one starts without asking: make
   their `available_when` never true together.
-- A pick: `Pick(game.Var, from_cells=[...], which=..., min=1, max=1, prompt="...", glow=True)`. Every pick of an
+- A pick: `Pick(game.Var, from_cells=[...], which=..., min=1, max=1, prompt="...", reason="...", glow=True)`. Every pick of an
   action fills its own variable. `from_cells` left out: any cell (a cell the player sees only as backs works too:
   the card at the clicked place is picked). `which`: a condition for each card, `this` the card clicked. In a pick
   of a cell `here` is the cell and `this` the card on top there.
-  `max=0`: any number. `prompt` may hold `{formula}` parts. `glow=False` leaves finding the cards to the player.
+  `max=0`: any number. `prompt` may hold `{formula}` parts. `reason`: a few words for a tapped card `which` refuses. `glow=False` leaves finding the cards to the player.
 - `ready_when` (optional): a formula over the picks (`game.Taken.sum(lambda c: c.Rank) == game.Played.first.Rank`);
   the action can be done only while it is true. Without it the action is ready when every pick has its minimum.
 - **When it finishes**: by itself when its last pick is full, or when `ready_when` holds. Otherwise the player
@@ -427,7 +438,7 @@ Its rule: `move_cards(game.Chosen, row.Give)` under `@for_each(Seats)` and `@whe
   the rules can.
 - A pick's variable reads as the pick until its rules (and the rules they set off) have finished, then it is empty
   again. To keep cards for later, copy them: `game.Led = game.Played`. Never set a pick's own variable in its rules.
-  A swap is two moves: `move_cards(game.Card, game.Other.first.cell)`, `move_cards(game.Other, game.Card.first.cell)`.
+  Two picked cards change places with `swap_cards(game.Card, game.Other)`.
 - **Clicks on the same card.** A click action and a double-click action on the same card don't clash. Two things
   that both start with **one** click on the same card do (a click action and a hand move, or two click actions):
   every click then shows a menu asking which. Start one with `double_click`, or allow no hand move from those cells.
@@ -453,6 +464,9 @@ hand_moves = [
 - **`visibilities=[1]` on every line that covers dropping**: the card lies as the cell shows it and the player is
   asked nothing. Left out, the player may choose for each card who sees it, also face down on a pile everyone sees.
   2 face up, 3 face down, 4 only the player who moved it, 5 their side; several numbers = the player chooses.
+- **`reason="Follow suit"`** on a take line (one with a `when`, or a `deny`): a card it refuses shakes when tapped and
+  says these words; `{formula}` parts are filled in (`f"Play {game.Lead_Suit}"`). Two to five words, on the line that
+  decides which cards fit. Players tap a card or drag it; both work without writing anything.
 - In `when`, `this` is **the card being taken** (any card of a `take="any"` hand), so one line for the hand lets
   each card through on its own merits; `here` is the cell. A broken `when` counts as false.
 - Without `each`, one line can still cover everybody's own cells: `cells=[me.Hand]`.
@@ -519,6 +533,8 @@ a button, a `Move` or a check, and inside a rule a block:
         move_cards(row.Give, row.next.Hand, count=all)
     for seat in Seats.where(lambda seat: seat.Player == game.Turn):
         seat.Team.Tricks += 1
+    for seat in at_the_same_time(Seats):      # all rows play together
+        move_cards(seat.Give, seat.next.Hand, count=all)
 ```
 
 | written | means |

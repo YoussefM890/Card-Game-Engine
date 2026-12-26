@@ -29,6 +29,7 @@ public class GameBroadcaster
 
     public async Task GameObject(Room room)
     {
+        Numbered(room, room.Users.Select(u => u.Id));
         // Each user gets the moves since the last broadcast, then they are spent.
         // Who can act is the same for every viewer: worked out once, not once per viewer
         var acting = ActingPlayers(room);
@@ -42,6 +43,7 @@ public class GameBroadcaster
         room.Table.Sent();
         foreach (var (userId, game) in objects)
             await _hub.Clients.User(userId).SendAsync("ReceiveGameObject", game);
+        Rehearse(room);
         await Messages(room);
         await Problems(room);
     }
@@ -104,9 +106,45 @@ public class GameBroadcaster
     /// <summary>The table for one user who joined or came back; a host also gets the game's notes again.</summary>
     public async Task GameObjectTo(Room room, string userId)
     {
+        Numbered(room, new[] { userId });
         await _hub.Clients.User(userId).SendAsync("ReceiveGameObject", Build(room, userId));
+        Rehearse(room, userId);
         if (room.GetUser(userId)?.IsRoomOwner == true)
             await _hub.Clients.User(userId).SendAsync("ReceiveGameNotes", room.Notes.ToList());
+    }
+
+    private static void Numbered(Room room, IEnumerable<string> users)
+    {
+        room.Updates++;
+        foreach (var user in users) room.LastUpdate[user] = room.Updates;
+    }
+
+    /// <summary>
+    /// v0.56: works out what each tap of a player would move first (<see cref="Card_Game_Engine.Engine.Running.Rehearsal"/>)
+    /// and sends it after the table, so nobody ever waits for it. The game is copied now, while the room is still.
+    /// </summary>
+    private void Rehearse(Room room, string? onlyUser = null)
+    {
+        if (Card_Game_Engine.Engine.Running.Rehearsal.Of(room, onlyUser) is not { } moment) return;
+        var update = room.Updates;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                foreach (var (player, user, draft) in moment.Seats)
+                {
+                    bool Stale() => room.LastUpdate.GetValueOrDefault(user) != update;
+                    if (Stale()) continue;
+                    var moves = room.Rehearsal.For(moment, player, draft, Stale);
+                    if (moves.Count > 0 && !Stale())
+                        await _hub.Clients.User(user).SendAsync("ReceiveEarlyMoves", new { update, moves });
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"Room {room.Id}: the early moves can't be worked out: {e.Message}");
+            }
+        });
     }
 
     public Task Alert(string userId, Alert alert) =>
@@ -147,6 +185,8 @@ public class GameBroadcaster
             Variables = VisibleVariables(room, playerId),
             Moves = room.Grid.Count > 0 ? MovePermissionEngine.LegalMovesFor(room, playerId) : new(),
             Picking = room.Grid.Count > 0 ? Card_Game_Engine.Engine.Picks.PickEngine.View(room, playerId) : null,
+            Refusals = playerId is { } mine ? Refusals.For(room, mine) : new(),
+            Update = room.Updates,
             ActingPlayerIds = acting ?? ActingPlayers(room),
             BotPlayerIds = room.Bots.Select(b => b.PlayerId).ToList(),
             MyBotIntention = playerId is { } p && BotSeat.PlayerIdOf(userId) == null
@@ -212,13 +252,7 @@ public class GameBroadcaster
         {
             foreach (var owner in VariableStore.OwnersOf(def, room.Players, room.Teams))
             {
-                var ownerPlayers = def.Scope switch
-                {
-                    VariableScopeEnum.Player => new List<int> { owner },
-                    VariableScopeEnum.Team => room.Players.Where(p => p.TeamId == owner).Select(p => p.Id).ToList(),
-                    _ => new List<int>(),
-                };
-                if (!def.Visibility.CanSee(viewer, ownerPlayers, room.GetTeamOf)) continue;
+                if (!room.SeesVariable(def, owner, viewer)) continue;
 
                 var value = room.VariableValues.Get(def.Id, owner) ?? "";
                 result.Add(new VariableValueDto(def.Id, def.Shown, def.Scope, owner,

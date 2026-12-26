@@ -81,6 +81,41 @@
   color: var(--block);
 }
 
+// v0.56: beside "At the same time", and the switch of a "for each row" block
+.kw-note {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.together {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 26px;
+  padding: 0 10px 0 6px;
+  border: 1px dashed color-mix(in srgb, var(--block) 45%, transparent);
+  border-radius: 13px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 600 12px var(--font-body);
+  cursor: pointer;
+
+  mat-icon {
+    width: 15px;
+    height: 15px;
+    font-size: 15px;
+  }
+
+  &:hover { border-style: solid; }
+
+  &[aria-pressed=true] {
+    border-style: solid;
+    border-color: var(--block);
+    background: color-mix(in srgb, var(--block) 16%, transparent);
+    color: var(--text);
+  }
+}
+
 // The where box: the same compact formula field as a step's value (parameter.component.scss .compact-field)
 .where {
   flex: 1 1 180px;
@@ -269,6 +304,7 @@
 @media (pointer: coarse) {
   .add-here { min-height: 40px; }
   .add-chip { height: 40px; }
+  .together { min-height: 38px; border-radius: 19px; }
 }
 
 // A phone (upright): less indent, the buttons of a block or inner rule in a ⋯ menu, a step's under its text

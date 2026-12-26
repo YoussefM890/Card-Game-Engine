@@ -429,13 +429,19 @@ public class ExprValue
     /// of a card's suit but option 2 of a game's Lead Suit), names mean the same everywhere.
     /// </summary>
     public override string ToString() =>
-        Kind == ValueKind.Card ? Card?.Name ?? ""
+        Kind == ValueKind.Card ? NameOf(Card)
         : Kind == ValueKind.List && Number == null ? string.Join(", ", Items!.Select(i => i.ToString()))
         : Number is { } n ? Math.Round(n).ToString(CultureInfo.InvariantCulture)
         : Bool is { } b ? (b ? "true" : "false")
         : Def is { Type: VariableTypeEnum.Enum } choice && Text != null
             ? choice.Options.FirstOrDefault(o => o.Id.ToString() == Text)?.Name ?? Text
             : Text ?? "";
+
+    private static string NameOf(Card? card)
+    {
+        if (card != null) Running.SecretWatch.Now?.Card(card);
+        return card?.Name ?? "";
+    }
 
     /// <summary>
     /// The value as text for storing into a variable: a number variable takes the value's number (so this.Rank gives
@@ -1482,7 +1488,12 @@ public static partial class Expression
                 };
             }
 
-            if (def.Id == CardBuiltIns.NameId) return ExprValue.OfText(card.Name);
+            if (def.Id == CardBuiltIns.NameId)
+            {
+                Running.SecretWatch.Now?.Card(card);
+                return ExprValue.OfText(card.Name);
+            }
+
             var stored = CardBuiltIns.IsBuiltIn(def)
                 ? context.Room.Columns.Stored(def, card, context.Room)
                 : context.Room.CardValues.Get(card, def, context.State.Variables);
@@ -1838,7 +1849,10 @@ public static partial class Expression
                                 ?? (_name == "rank" ? RankOf(wanted) : SuitOf(wanted));
                     return ExprValue.Of(_args.Take(_args.Count - 1).SelectMany(a => CellsOf(a, context)).Sum(cell =>
                         context.CardsAt(cell, $"{_name}()").Count(card =>
-                            _name == "rank" ? card.FaceValue == match : card.Suit == match)));
+                        {
+                            Running.SecretWatch.Now?.Card(card);
+                            return _name == "rank" ? card.FaceValue == match : card.Suit == match;
+                        })));
                 default:
                     throw new ExpressionException($"Unknown function {_name}(). Known: {string.Join(", ", Known)}.");
             }

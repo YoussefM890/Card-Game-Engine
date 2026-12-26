@@ -160,6 +160,15 @@
           </div>
         }
 
+        @if (canRefuse(entry)) {
+          <!-- v0.56: the card shakes either way; this is what it says with it -->
+          <mat-form-field appearance="fill" class="description" subscriptSizing="dynamic">
+            <mat-label>When a card can't be played, say (optional)</mat-label>
+            <input [(ngModel)]="entry.reason" appFormulaInk inkTakes="text" matInput placeholder="e.g. Follow suit">
+            <mat-hint>The card shakes and these words show above it. A {{ '{' }}formula{{ '}' }} is filled in: Play {{ '{' }}game.Lead_Suit{{ '}' }}</mat-hint>
+          </mat-form-field>
+        }
+
         <mat-form-field appearance="fill" class="description">
           <mat-label>Note (optional)</mat-label>
           <input [(ngModel)]="entry.description" matInput placeholder="e.g. Only on your turn">

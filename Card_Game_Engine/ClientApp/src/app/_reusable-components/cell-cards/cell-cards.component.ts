@@ -5,9 +5,13 @@ import {CardPlace, Facing, placeCards} from "./cell-layouts";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {map} from "rxjs";
 import {ThemeService} from "../../shared/services/theme.service";
+import {outOf} from "../../play-game/namespace/table-drag";
 
 /** How long cards take to slide to new places when a cell is put in order (the scss uses the same time). */
 const REORDER_MS = 420;
+
+/** These cards and one more, whichever: only how many there are counts for their places. */
+const withOneMore = (cards: Card[]): Card[] => [...cards, {id: 0} as Card];
 
 interface PlacedCard {
   card: Card;
@@ -35,7 +39,7 @@ interface PlacedCard {
            [class.pickable]="isPickable(item)" [class.not-pickable]="isNotPickable(item)"
            [class.picked]="isPicked(item)"
            [class.chosen]="chosenOrder(item) !== null"
-           [class.can-drag]="canDrag(item)" [class.dragged]="dragged(item)"
+           [class.can-drag]="canDrag(item) || !!leaves()?.has(item.index)" [class.dragged]="dragged(item)"
            [style.left.px]="left(item)" [style.top.px]="top(item)"
            [style.width.px]="item.place.width" [style.height.px]="item.place.height"
            [style.transform]="turn(item)"
@@ -110,6 +114,12 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   /** v0.39: a card was dragged to another place in the cell (toIndex: its new place, 0 = the top). */
   readonly cardMove = output<{ cardId: number, toIndex: number }>();
 
+  /** v0.56: the cards that may be dragged to another cell, by their place (table-drag.ts). */
+  readonly cell = input<number | null>(null);
+  readonly leaves = input<Set<number> | null>(null);
+  /** v0.56: the place a card from another cell is held over: the cards make room for it there. */
+  readonly gap = signal<number | null>(null);
+
   private size = signal({width: 0, height: 0});
   private observer: ResizeObserver | null = null;
 
@@ -129,13 +139,37 @@ export class CellCardsComponent implements OnInit, OnDestroy {
 
   readonly placed = computed<PlacedCard[]>(() => {
     const cards = this.ordered();
-    const places = this.layOut(cards);
+    const gap = this.gap();
+    const places = gap === null ? this.layOut(cards) : this.layOut(withOneMore(cards)).filter((_, place) => place !== gap);
     // Face-down cards go by the name the play screen gave them, else they are counted from the bottom, so a card
     // arriving on top is a new element.
     return places.length ? cards.map((card, index) => ({
       card, index, place: places[index], z: cards.length - index, key: card.id || card.back || `back-${cards.length - 1 - index}`,
     })) : [];
   });
+
+  /** One of these cards is held over this place, or was dropped there (`stays`: until the server's answer): it lies there now. */
+  orderAs(cardId: number, place: number, stays: boolean) {
+    const order = ids(this.cards() ?? []), from = order.indexOf(cardId);
+    if (from < 0) return;
+    if (this.droppedTimer) clearTimeout(this.droppedTimer);
+    this.droppedTimer = stays ? setTimeout(() => this.endDropped(), DROPPED_MS) : null;
+    this.dropped.set(moved(order, from, place));
+  }
+
+  /** Nobody holds a card over these any more. */
+  closeUp() {
+    this.gap.set(null);
+    if (this.dropped() && !this.droppedTimer) this.dropped.set(null);
+  }
+
+  /** The place nearest to a point of the screen, for a card that joins these (or, `among`, is one of them). */
+  placeAt(x: number, y: number, among = false): number {
+    const box = (this.host.nativeElement as HTMLElement).getBoundingClientRect();
+    const places = this.layOut(among ? this.shown() : withOneMore(this.shown()));
+    const far = places.map(place => Math.hypot(place.x - (x - box.left), place.y - (y - box.top)));
+    return Math.max(0, far.indexOf(Math.min(...far)));
+  }
 
   private layOut(cards: Card[]) {
     const {width, height} = this.size();
@@ -354,6 +388,11 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   onMove(event: PointerEvent) {
     const drag = this.drag();
     if (!drag || drag.pointer !== event.pointerId) return;
+    // Dragged out of its cell, the card is the table's (table-drag.ts)
+    if (this.leaves()?.has(drag.from) && outOf(this.host.nativeElement.getBoundingClientRect(), event.clientX, event.clientY)) {
+      this.drag.set(null);
+      return;
+    }
     const at = this.pointAt(event);
     const far = Math.hypot(at.x - drag.startX, at.y - drag.startY) > (event.pointerType === 'mouse' ? 6 : 10);
     if (!drag.moved && !far) return;

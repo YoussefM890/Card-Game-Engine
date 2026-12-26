@@ -17,6 +17,7 @@ import {ActionService} from "./namespace/action.service";
 import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
+import {LooksComponent} from "../looks/looks.component";
 import {keepSameList, notUsedWithScope, onlyApplying, pickedVariableScope} from "../_namespace/not-used";
 
 @Component({
@@ -27,6 +28,7 @@ import {keepSameList, notUsedWithScope, onlyApplying, pickedVariableScope} from 
     MatSelectModule,
     ParameterComponent,
     ClampedSentenceComponent,
+    LooksComponent,
     MatIcon,
   ],
   templateUrl: './action.component.html',
@@ -47,6 +49,8 @@ export class ActionComponent implements OnInit {
   parameters: Parameter[][];
   /** v0.53: per box, why it is greyed ("not used with a player variable"), or null when it applies. */
   notUsed: (string | null)[] = [];
+  /** v0.56: the action's settings that are only looks: behind the Looks chip, not in the list. */
+  looks: Parameter[] = [];
 
   /** The action read as a sentence, with the values chosen so far. */
   get sentence(): string {
@@ -57,6 +61,10 @@ export class ActionComponent implements OnInit {
 
   get parametersArray() {
     return this.actionForm().get('parameters') as FormArray;
+  }
+
+  isLook(param: AbstractControl): boolean {
+    return this.looks.some(look => look.id === param.value?.id);
   }
 
   ngOnInit(): void {
@@ -84,7 +92,9 @@ export class ActionComponent implements OnInit {
     const next: Parameter[][] = [];
     const notUsed: (string | null)[] = [];
     let usedParameters = new Set<ActionParameterEnum>()
-    const definitions = this.actionsObject[this.actionForm().value.id]?.parameters;
+    const all = this.actionsObject[this.actionForm().value.id]?.parameters;
+    const definitions = all?.some(p => p.look) ? all.filter(p => !p.look) : all;
+    if (this.looks.length || all !== definitions) this.looks = keepSameList(this.looks, all?.filter(p => p.look) ?? []);
     // v0.53: the scope of the picked variable (null: none picked yet, or a formula of an unknown kind: all are offered)
     const variableId = definitions?.find(p => p.key === 'variable')?.id;
     const form = this.signalr.createGameForm?.value;

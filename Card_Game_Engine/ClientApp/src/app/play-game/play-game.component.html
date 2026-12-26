@@ -106,6 +106,7 @@
               [pickGlow]="pickGlow"
               [pickCells]="pickCells"
               [chosen]="chosen"
+              [dragCards]="dragCards"
               [pickedCard]="pickedCard"
               [blockedCells]="blockedCells"
               [sourceCell]="selectedCellId"
@@ -261,6 +262,11 @@
               </div>
             }
           </div>
+        }
+
+        @if (refusal) {
+          <!-- v0.56: why the card just tapped can't be played -->
+          <div [style.left.px]="refusal.x" [style.top.px]="refusal.y" class="refusal" role="status">{{ refusal.text }}</div>
         }
 
         @if (pickMenu) {

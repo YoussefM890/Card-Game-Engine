@@ -135,6 +135,7 @@ public static class FilterUtils
 
     private static bool EvaluateCondition<T>(T item, FilterCondition condition, FilterEnum filterType)
     {
+        if (item is Card_Game_Engine.Models.Global.Classes.Card card) Card_Game_Engine.Engine.Running.SecretWatch.Now?.Card(card);
         var reference = (PropertyEnum)(condition.PropertyId);
         var propertyName = Properties.GetPropertyName(filterType, reference);
         var propertyValue = ReflectionUtils.GetPropertyValue(item, propertyName);

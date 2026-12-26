@@ -38,7 +38,10 @@ import {MoveSource, MoveTarget} from "./namespace/classes/moves";
 import {BotPanelComponent} from "./bot-panel/bot-panel.component";
 import {DebugPanelComponent} from "./debug-panel/debug-panel.component";
 import {ResolvedAppearance, ThemeService} from "../shared/services/theme.service";
-import {CardMotionPlayer, nameBacks, speedFactor} from "./namespace/card-motion-player";
+import {prepareFire} from "../shared/card-moves/fire";
+import {CardMotionPlayer, EarlyCard, nameBacks, speedFactor} from "./namespace/card-motion-player";
+import {DropTarget, TableDrag} from "./namespace/table-drag";
+import {CardWay, EarlyMoves} from "./namespace/classes/early-move";
 import {SoundService} from "../shared/services/sound.service";
 import {GamePicturesService} from "../shared/services/game-pictures.service";
 import {ALL_STEPS, AnimationClockService} from "./namespace/animation-clock.service";
@@ -89,6 +92,15 @@ interface BoardTap {
   up: number;
   x: number;
   y: number;
+}
+
+/** What dropping a card does: a hand move, a place in its own cell, or an action it starts (and what is picked for that next). */
+interface DragAct {
+  hand?: boolean;
+  order?: boolean;
+  actionId?: number;
+  twice?: boolean;
+  then?: { cell: number, index: number | null };
 }
 
 /**
@@ -293,7 +305,30 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     holdValues: () => valuesOnTable.hold(new Map(this.grid.flatMap(cell => cell.cards ?? (cell.topCard ? [cell.topCard] : []))
       .filter(card => card.id && card.isFaceUp).map(card => [card.id, card.shows ?? []]))),
     releaseValues: (slower, atOnce) => valuesOnTable.release(slower, atOnce),
+    more: () => this.queue.length > 0,
   }, this.sound);
+  /** v0.56: what this player's taps would move first (from the server), and why some cards can't be played. */
+  private earlyMoves: EarlyMoves | null = null;
+  /** v0.56: a card that can't be played was tapped: the maker's reason, shown at it for a moment. */
+  refusal: { x: number, y: number, text: string } | null = null;
+  private refusalTimer: ReturnType<typeof setTimeout> | null = null;
+  /** v0.56: the cards that can be dragged to another cell now, by cell and place. */
+  dragCards: Map<number, Set<number>> | null = null;
+  private readonly drag = this.zone.runOutsideAngular(() => new TableDrag({
+    board: () => this.boardEl,
+    targets: (cell, index) => this.animating ? [] : this.dropTargets(cell, index),
+    ordersItself: cell => !!this.grid.find(item => item.id === cell)?.canReorder,
+    take: (cell, index) => this.pickUp(cell, index),
+    placeAt: (cell, x, y) => this.boardView?.makeRoom(cell, x, y, cell === this.dragged?.cell ? this.dragged.cardId : null) ?? 0,
+    closeUp: () => this.boardView?.closeUp(),
+    drop: (target, place, card) => this.zone.run(() => this.dropCard(target, place, card)),
+    dropNowhere: card => this.zone.run(() => {
+      this.putDown();
+      void card.back();
+    }),
+  }));
+  /** The card being dragged: where it lay, and which it is (null: this player can't see it). */
+  private dragged: { cell: number, index: number, cardId: number | null } | null = null;
   private readonly pictures = inject(GamePicturesService);
   private lookSub: Subscription;
 
@@ -344,8 +379,13 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   ngOnInit(): void {
     picturesFrom.set('room'); // the table shows the room's game, whatever the builder holds
     this.sound.table(true);
+    prepareFire();
     this.listenToGameObject();
     this.listenToUserInfo();
+    this.signalrService.earlyMoves$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(moves => {
+      this.earlyMoves = moves;
+      this.dragCards = this.cardsToDrag();
+    });
     this.signalrService.roomState$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(room => {
       this.people = (room?.participants ?? []).map(p => ({
         id: p.userId, name: p.userName, seat: p.assignedPlayer?.role ?? null, host: p.isRoomOwner
@@ -355,6 +395,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   ngOnDestroy(): void {
     this.cancelHintTimer();
+    this.drag.destroy();
     this.motionPlayer.finish();
     this.sound.table(false);
     this.resizeObserver?.disconnect();
@@ -639,7 +680,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     // window being dragged, or a board that shows for the first time, is simply drawn.
     const size = `${table.clientWidth}x${table.clientHeight}`;
     const glides = !!from && !!this.tracks && size === this.tableSize && !!this.game?.started && !this.look.reduceMotion;
-    this.tableSize = size;
+    // (without a board on screen, in the lobby, the room around it is only a guess: nothing to glide from)
+    this.tableSize = from ? size : '';
     if (JSON.stringify(tracks) !== JSON.stringify(this.tracksAim)) this.tracksAim = tracks;
     if (this.settling && this.tracks) return; // settle draws it, on the way there
     if (!glides) {
@@ -954,7 +996,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.pickMenu = null;
     if (index !== null && this.isDoubleClick(cell.id, index, tap)) return;
     if (this.drafting) {
-      this.signalrService.pickCard(cell.id, index, cardId, null, false);
+      this.pick(cell.id, index, cardId, null, false);
       return;
     }
     // The hand move as before: a known card of a spread-out cell is the card, anything else the cell.
@@ -965,13 +1007,15 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id && !!this.layOn(cell.id);
     const actions = index === null || dropping ? [] : this.startsFor(cell.id, index, ActionStartEnum.Click);
     if (actions.length === 0) {
+      // v0.56: a card that can't be played says so
+      if (index !== null && !dropping && this.selectedCellId === null && this.isRefused(cell, index, cardId)) this.refuse(cell.id, index);
       handMove();
       return;
     }
     const movable = index !== null && this.handMovable(cell, index, cardId);
     if (actions.length === 1 && !movable) {
       this.clearHint();
-      this.signalrService.pickCard(cell.id, index, cardId, actions[0].actionId, false);
+      this.pick(cell.id, index, cardId, actions[0].actionId, false);
       return;
     }
     const menuWidth = 220;
@@ -989,7 +1033,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.pickMenu = null;
     if (!menu || this.animating) return;
     this.clearHint();
-    this.signalrService.pickCard(menu.cell, menu.index, menu.cardId, actionId, false);
+    this.pick(menu.cell, menu.index, menu.cardId, actionId, false);
   }
 
   /** The choice menu: move the card by hand, as a plain click would have. */
@@ -1040,7 +1084,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.selectedVisibilityOption = null;
     this.clearHint();
     this.updateItemStyles();
-    this.signalrService.pickCard(cell, index, this.cardIdAt(cell, index), actionId, true);
+    this.pick(cell, index, this.cardIdAt(cell, index), actionId, true);
     return true;
   }
 
@@ -1055,13 +1099,13 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   quickAction(actionId: number) {
     const picked = this.picking?.picked?.[0];
     if (!picked || this.animating) return;
-    this.signalrService.pickCard(picked.cell, picked.index, this.cardIdAt(picked.cell, picked.index), actionId, true);
+    this.pick(picked.cell, picked.index, this.cardIdAt(picked.cell, picked.index), actionId, true);
   }
 
   confirmPicks() {
     if (this.animating) return;
     this.sound.play('button');
-    this.signalrService.confirmPicks();
+    this.leaveEarly(this.earlyCards(null, null, null, false), () => this.signalrService.confirmPicks());
   }
 
   cancelPicks() {
@@ -1226,7 +1270,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   invokeTrigger(triggerId: number) {
     if (this.animating) return;
     this.sound.play('button');
-    this.signalrService.invokeExplicitTrigger(triggerId);
+    this.leaveEarly(this.earlyCards(null, null, triggerId, false), () => this.signalrService.invokeExplicitTrigger(triggerId));
   }
 
   drop(event: CdkDragDrop<string[]>) {
@@ -1285,6 +1329,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const gameObject = this.queue.shift();
     if (!gameObject) {
       this.animating = false;
+      this.tellMoving();
       this.clock.set(ALL_STEPS);
       return;
     }
@@ -1300,13 +1345,12 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     // The steps are played on the table they started from: one this screen has not shown yet just appears
     const sameTable = !!this.game && this.grid.length === gameObject.grid.length &&
       this.cols === gameObject.width && this.rows === gameObject.height;
-    const animate = (motions.length > 0 || steps.length > 1 || steps.some(step => step.values)) && sameTable && !this.skipNextAnimation && !this.look.reduceMotion &&
-      document.visibilityState !== 'hidden' &&
-      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const animate = (motions.length > 0 || steps.length > 1 || steps.some(step => step.values)) && sameTable && !this.skipNextAnimation && this.flies;
     this.skipNextAnimation = false;
 
     if (animate) {
       this.animating = true;
+      this.tellMoving();
       this.clearHint();
       this.selectedCellId = null;
       this.pickedCardId = null;
@@ -1358,11 +1402,19 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       (gameObject.grid ?? []).filter(cell => cell.topCard).length);
     if (this.queue.length === 0) {
       this.animating = false;
+      this.tellMoving();
       this.clock.set(ALL_STEPS);
       this.zone.run(() => this.catchUpTaps());
+      // (an update without moves plays nothing: a card that left on a tap still has to go home)
+      void this.motionPlayer.home().then(() => this.tellMoving());
     } else {
       await this.playNext();
     }
+  }
+
+  /** Whether cards are on their way: an update plays, or one left on a tap. */
+  private tellMoving() {
+    this.clock.moving.set(this.animating || this.motionPlayer.away);
   }
 
   /** Draws these cells with these cards at once: one step of an update (card-motion-player). */
@@ -1396,6 +1448,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.positionsBySource = new Map((gameObject.moves ?? []).filter((m: MoveSource) => m.positions?.length)
       .map((m: MoveSource) => [m.from, new Set(m.positions!)]));
     this.applyPicking(gameObject.picking ?? null);
+    const refused = gameObject.picking?.refused;
+    if (refused) this.refuse(refused.cell, refused.index, gameObject.picking!.prompt);
+    this.dragCards = this.cardsToDrag();
     this.applyQuestion(gameObject.question ?? null);
     // Heard: the game ending (for those who saw it running), and this player's move coming up
     if (gameObject.ended) {
@@ -1507,12 +1562,15 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
-  private moveCard(fromPosition: number, toPosition: number, visibilityOption: play_game.VisibilityOption) {
-    console.log(`Moving card ${fromPosition} to ${toPosition} with visibility ${visibilityOption.display}`);
+  /** `place`, `card` (v0.56): dropped there in the other cell, by a card that is in the hand already. */
+  private moveCard(fromPosition: number, toPosition: number, visibilityOption: play_game.VisibilityOption, place: number | null = null, card: EarlyCard | null = null) {
+    const lay = this.pickedIndex ?? (this.pickedCardId === null ? 0 : Math.max(0, this.placeOf(fromPosition, this.pickedCardId)));
+    const send = (answer: () => Promise<void>) => card ? this.awaitAnswer([card], answer()) : this.leaveEarly([{from: fromPosition, place: lay, to: toPosition}], answer);
     let trueVisibility: string = visibilityOption.value;
     if (this.pickedIndex !== null) {
       // A card this player can't see has no id: the move names its place in the cell
-      this.signalrService.moveCardAt(fromPosition, toPosition, +trueVisibility, this.pickedIndex);
+      const position = this.pickedIndex;
+      send(() => this.signalrService.moveCardAt(fromPosition, toPosition, +trueVisibility, position, place));
       this.selectedVisibilityOption = null;
       this.selectedCellId = null;
       this.pickedIndex = null;
@@ -1524,7 +1582,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     action.addParameter(new Parameter(ActionParameterEnum.ToPosition, '' + toPosition));
     action.addParameter(new Parameter(ActionParameterEnum.Visibility, trueVisibility));
     if (this.pickedCardId !== null) action.addParameter(new Parameter(ActionParameterEnum.Card, '' + this.pickedCardId));
-    this.signalrService.invokeExplicitAction(action);
+    if (place !== null) action.addParameter(new Parameter(ActionParameterEnum.Place, '' + place));
+    send(() => this.signalrService.invokeExplicitAction(action));
     this.selectedVisibilityOption = null;
     this.selectedCellId = null;
     this.pickedCardId = null;
@@ -1532,6 +1591,199 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.updateItemStyles();
   }
 
+
+  // ---- v0.56: cards that leave before the server has answered, refused cards, dragging
+
+  /** A tap for an action. The card leaves at once where the server said beforehand what this tap moves first. */
+  private pick(cell: number, index: number | null, cardId: number | null, actionId: number | null, twice: boolean) {
+    this.leaveEarly(this.earlyCards(cell, index, actionId, twice), () => this.signalrService.pickCard(cell, index, cardId, actionId, twice));
+  }
+
+  private earlyCards(cell: number | null, index: number | null, actionId: number | null, twice: boolean): CardWay[] {
+    const now = this.earlyMoves?.update === this.game?.update ? this.earlyMoves!.moves : [];
+    return now.find(move => move.cell === cell && move.index === index && move.actionId === actionId && move.doubleClick === twice)?.cards ?? [];
+  }
+
+  /** Whether cards fly at all on this screen now. */
+  private get flies(): boolean {
+    return !this.themeService.still && document.visibilityState !== 'hidden';
+  }
+
+  /** The cards fly off now, and the server is asked. */
+  private leaveEarly(cards: CardWay[], ask: () => Promise<void>) {
+    this.zone.runOutsideAngular(() => {
+      const gone = this.flies && !this.animating ? cards.map(way => {
+        const card = this.motionPlayer.take(way.from, way.place, this.look, speedFactor(this.look.animationSpeed));
+        card?.flyTo(way.to);
+        return card;
+      }).filter(card => !!card) : [];
+      this.awaitAnswer(gone, ask());
+    });
+  }
+
+  /**
+   * The server's answer is in: the update it sent (if any) came just before. With cards moving in it, the early ones fly on
+   * in there; else nothing came of the tap: they go back, with a shake. `taken`: it was a pick and the action wants more
+   * (another pick, a confirm), so they go back without one.
+   */
+  private awaitAnswer(cards: EarlyCard[], answer: Promise<void>, taken: () => boolean = () => false) {
+    cards.forEach(card => [card.held, card.waits] = [false, true]);
+    this.tellMoving();
+    void answer.catch(() => undefined).then(async () => {
+      cards.forEach(card => card.waits = false);
+      if (this.animating) return;
+      const left = cards.filter(card => !card.gone).map(card => ({card, lay: card.lay}));
+      await Promise.all(left.map(({card}) => card.back()));
+      if (!taken()) left.forEach(({lay}) => this.motionPlayer.refuse(lay.cell, lay.place));
+      this.tellMoving();
+    });
+  }
+
+  /** A card this player would like to play and can't: one of their own, or one beside cards they can play. */
+  private isRefused(cell: GridItem, index: number, cardId: number | null): boolean {
+    if (!this.game?.started || this.game.ended || this.handMovable(cell, index, cardId)) return false;
+    const starts = this.picking?.starts ?? [];
+    if (starts.some(start => start.cards.some(card => card.cell === cell.id && card.index === index))) return false;
+    return !!cell.mine || !!this.refusalAt(cell.id, index) || this.cardsBySource.has(cell.id) || starts.some(start => start.cards.some(card => card.cell === cell.id));
+  }
+
+  private refusalAt(cell: number, index: number): string | null {
+    return this.game?.refusals?.find(refusal => refusal.cards.some(card => card.cell === cell && card.index === index))?.text ?? null;
+  }
+
+  /** It shakes where it lies, with the reason the maker wrote (if any) over it. */
+  private refuse(cell: number, index: number, text = this.refusalAt(cell, index)) {
+    if (this.flies) this.motionPlayer.refuse(cell, index);
+    if (this.refusalTimer) clearTimeout(this.refusalTimer);
+    this.refusal = null;
+    const el = text ? this.boardEl?.querySelector(`[data-cell-id="${cell}"]`) : null;
+    const box = (el?.querySelector(`.placed[data-index="${index}"]`) ?? el?.querySelector('app-card') ?? el)?.getBoundingClientRect();
+    if (!text || !box) return;
+    this.refusal = {x: Math.max(90, Math.min(window.innerWidth - 90, box.left + box.width / 2)), y: Math.max(48, box.top - 6), text};
+    this.refusalTimer = setTimeout(() => this.zone.run(() => {
+      this.refusal = null;
+      this.cdr.detectChanges();
+    }), 2200);
+  }
+
+  private placeOf(cell: number, cardId: number): number {
+    const item = this.grid.find(one => one.id === cell);
+    return item?.cards ? item.cards.findIndex(card => card.id === cardId) : item?.topCard?.id === cardId ? 0 : -1;
+  }
+
+  /** Every card that has somewhere to be dragged to (its cell doesn't scroll the page then). */
+  private cardsToDrag(): Map<number, Set<number>> | null {
+    const found = new Map<number, Set<number>>();
+    for (const cell of this.grid) {
+      // (the top card of an open pile can't be taken away: nobody has told what lies under it)
+      const covers = !cell.cards && !!cell.topCard?.isFaceUp && (cell.count ?? 1) > 1;
+      const places = cell.cards ? cell.cards.map((_, i) => i) : cell.topCard && !covers ? [0] : [];
+      const can = places.filter(index => this.dropTargets(cell.id, index).length > 0);
+      if (can.length) found.set(cell.id, new Set(can));
+    }
+    return found.size ? found : null;
+  }
+
+  /** Where a card may be dropped now: where a hand move may put it, and where the actions it starts would take it. */
+  private dropTargets(cellId: number, index: number): (DropTarget & { act: DragAct })[] {
+    const cell = this.grid.find(item => item.id === cellId);
+    if (!cell || !this.game?.started || this.game.ended) return [];
+    const cardId = this.cardIdAt(cellId, index);
+    const ordered = (id: number) => !!this.grid.find(item => item.id === id)?.canReorder;
+    const found: (DropTarget & { act: DragAct })[] = [];
+    if (this.drafting) {
+      // The card picked last can be dragged onto what the action asks for next
+      const picking = this.picking!;
+      if (!picking.picked.some(card => card.cell === cellId && card.index === index)) return [];
+      picking.canPickCells.filter(id => id !== cellId).forEach(id => found.push({cell: id, index: null, shown: true, places: false, act: {then: {cell: id, index: null}}}));
+      picking.canPick.filter(card => card.cell !== cellId).forEach(card => found.push({...card, shown: true, places: false, act: {then: card}}));
+      return found;
+    }
+    if (this.handMovable(cell, index, cardId) && (cell.cards && this.cardsBySource.has(cellId) || index === 0)) {
+      this.movesBySource.get(cellId)!.forEach(target => found.push({cell: target.to, index: null, shown: true, places: ordered(target.to), act: {hand: true}}));
+    }
+    const now = this.earlyMoves?.update === this.game.update ? this.earlyMoves!.moves : [];
+    for (const move of now.filter(one => one.cell === cellId && one.index === index && one.actionId !== null)) {
+      const act = {actionId: move.actionId!, twice: move.doubleClick};
+      const way = move.cards.find(card => card.from === cellId && card.place === index);
+      if (way) found.push({cell: way.to, index: null, shown: true, places: false, act});
+      move.drops.forEach(drop => found.push({...drop, places: false, act: {...act, then: drop}}));
+    }
+    // Back into its own hand, at another place
+    if (found.length && cell.canReorder && cardId) found.push({cell: cellId, index: null, shown: false, places: true, act: {order: true}});
+    return found;
+  }
+
+  /** The drag begins: the card is in the hand, and the table shows where it may go as it does for a tap. */
+  private pickUp(cell: number, index: number): EarlyCard | null {
+    const card = this.motionPlayer.take(cell, index, this.look, speedFactor(this.look.animationSpeed));
+    if (!card) return null;
+    this.dragged = {cell, index, cardId: this.cardIdAt(cell, index)};
+    this.zone.run(() => {
+      this.clearHint();
+      this.pickMenu = null;
+      this.refusal = null;
+      const item = this.grid.find(one => one.id === cell)!;
+      if (!this.drafting && this.handMovable(item, index, this.dragged!.cardId)) {
+        this.select(cell, index, this.dragged!.cardId);
+        this.selectFirstActiveOption();
+      }
+      this.cdr.detectChanges();
+    });
+    return card;
+  }
+
+  /** The card a hand move takes: this one, or a cell's top card where only that can be taken. */
+  private select(cell: number, index: number, cardId: number | null) {
+    const single = this.cardsBySource.has(cell);
+    this.selectedCellId = cell;
+    this.pickedCardId = single ? cardId : null;
+    this.pickedIndex = single && !cardId ? index : null;
+  }
+
+  /** The card is no longer in the hand. */
+  private putDown() {
+    this.dragged = null;
+    this.selectedCellId = null;
+    this.pickedCardId = null;
+    this.pickedIndex = null;
+    this.selectedVisibilityOption = null;
+    this.updateItemStyles();
+    this.cdr.detectChanges();
+  }
+
+  private dropCard(target: DropTarget, place: number | null, card: EarlyCard) {
+    const from = this.dragged!;
+    // The table may have changed while the card was held: it lies where it lies now, and may go where it may go now
+    const index = from.cardId ? this.placeOf(from.cell, from.cardId) : from.index;
+    const now = index < 0 ? undefined : this.dropTargets(from.cell, index).find(one => one.cell === target.cell && one.index === target.index);
+    const act = now?.act;
+    if (!now || !act || this.animating) {
+      this.putDown();
+      void card.back();
+      return;
+    }
+    card.liesAt(index);
+    if (act.hand) {
+      this.select(from.cell, index, from.cardId); // (an update meanwhile forgot what was selected)
+      const option = this.layOn(now.cell) ?? this.waysToLie(this.movesBySource.get(from.cell)!.find(t => t.to === now.cell)!)[0];
+      if (option) this.moveCard(from.cell, now.cell, option, now.places ? place : null, card);
+      else void card.back();
+    } else if (act.order) {
+      if (place !== null && place !== index) {
+        this.boardView?.orderAs(from.cell, from.cardId!, place);
+        this.signalrService.reorderCard(from.cell, from.cardId!, place);
+        this.cdr.detectChanges();
+      }
+      void card.back(); // to where it lies now
+    } else {
+      const start = act.actionId === undefined ? Promise.resolve() : this.signalrService.pickCard(from.cell, index, from.cardId, act.actionId, !!act.twice);
+      const then = act.then;
+      this.awaitAnswer([card], then ? start.then(() => this.signalrService.pickCard(then.cell, then.index, then.index === null ? null : this.cardIdAt(then.cell, then.index), null, false)) : start,
+        () => this.drafting && !this.picking?.refused);
+    }
+    this.putDown();
+  }
 
   openPlayerAssignmentDialog(): void {
     const dialogRef = this.dialog.open(PlayerAssignmentDialogComponent, {

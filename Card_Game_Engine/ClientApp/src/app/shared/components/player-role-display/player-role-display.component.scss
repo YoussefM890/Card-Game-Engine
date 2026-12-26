@@ -74,7 +74,25 @@
         color: var(--accent-contrast);
         border: 2px solid var(--accent);
         box-shadow: var(--shadow-md);
-        animation: pulseGlow 2s ease-in-out infinite;
+        // (its shadow lies outside of it; what the hover effect moves across isn't seen on this colour)
+        overflow: visible;
+
+        &::before {
+          display: none;
+        }
+
+        // The shadow gets deeper and back by fading a second one in: a shadow that changes itself made the browser draw the
+        // whole page anew for every picture, all game long, and cards on the move lagged
+        &::after {
+          content: '';
+          position: absolute;
+          inset: -2px;
+          z-index: -1;
+          border-radius: inherit;
+          box-shadow: var(--shadow-lg);
+          pointer-events: none;
+          animation: pulseGlow 2s ease-in-out infinite;
+        }
 
         &:hover {
           transform: translateY(-3px);
@@ -106,10 +124,10 @@
 
       @keyframes pulseGlow {
         0%, 100% {
-          box-shadow: var(--shadow-md);
+          opacity: 0;
         }
         50% {
-          box-shadow: var(--shadow-lg);
+          opacity: 1;
         }
       }
 

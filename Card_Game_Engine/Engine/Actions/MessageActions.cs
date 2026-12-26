@@ -177,7 +177,7 @@ public class ShowMessageAction : IActionHandler
         {
             var value = Expression.Evaluate(formula, context);
             if (value.Def is { } def)
-                return VariableValues.Display(def, value.ToString(), context.Room.Players);
+                return VariableValues.DisplayWritten(def, value.ToString(), context.Room.Players);
             // A bare player id (from "me") reads as the player's name.
             if (string.Equals(formula, "me", StringComparison.OrdinalIgnoreCase) &&
                 context.Room.Players.FirstOrDefault(p => p.Id.ToString() == value.ToString()) is { } player)

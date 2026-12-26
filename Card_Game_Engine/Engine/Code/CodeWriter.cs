@@ -900,12 +900,23 @@ public sealed class CodeWriter
                 var where = Text(item["where"]) is { Length: > 0 }
                     ? $".where(lambda {row}: {_values.Code.GetValueOrDefault($"{itemAt}/where") ?? Literal(item["where"])})"
                     : "";
-                Line($"{pad}for {row} in {table}{where}:");
+                var together = Bool(item["atOnce"]);
+                var (inside, deep) = (pad, depth);
+                if (together && where.Length > 0 && Text(item["each"]) is not { Length: > 0 })
+                {
+                    // A condition on a part without rows is an if around it
+                    Line($"{pad}if {_values.Code.GetValueOrDefault($"{itemAt}/where") ?? Literal(item["where"])}:");
+                    (inside, deep) = (pad + "    ", depth + 1);
+                }
+
+                Line(Text(item["each"]) is { Length: > 0 } || !together
+                    ? $"{inside}for {row} in {(together ? $"{CodeReader.AtTheSameTime}({table}{where})" : $"{table}{where}")}:"
+                    : $"{inside}with {CodeReader.AtTheSameTime}():");
                 var before = _out.Length;
-                var extras = Keywords(item, typeof(Models.Global.Classes.Action), itemAt, "id", "parameters", "each", "as", "rule", "actions", "where");
-                if (extras.Count > 0) Line($"{pad}    block({string.Join(", ", extras)})");
-                Items(list, itemAt, depth + 1);
-                if (_out.Length == before) Line(pad + "    pass");
+                var extras = Keywords(item, typeof(Models.Global.Classes.Action), itemAt, "id", "parameters", "each", "as", "rule", "actions", "where", "atOnce");
+                if (extras.Count > 0) Line($"{inside}    block({string.Join(", ", extras)})");
+                Items(list, itemAt, deep + 1);
+                if (_out.Length == before) Line(inside + "    pass");
             }
             else
             {

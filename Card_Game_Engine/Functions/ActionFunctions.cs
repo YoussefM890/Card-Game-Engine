@@ -1,4 +1,5 @@
 using Card_Game_Engine.Engine.Cells;
+using Card_Game_Engine.Engine.Looks;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Classes.Actions;
 using Card_Game_Engine.Models.Global.Enums;
@@ -31,6 +32,10 @@ public class ActionFunctions
         // The place each moved card had in its source cell (0 = top) before anything left, so the board flies a
         // face-down card from the very place it was taken from.
         Dictionary<Card, int> places = new(ReferenceEqualityComparer.Instance);
+
+        // v0.56: who saw each card where it lay, for a look that shows the cards on their way
+        var shows = action.Look.Travels is MoveLooks.PicksUp or MoveLooks.ShownBig;
+        Dictionary<Card, (HashSet<int> Seers, bool Spectators)> seen = new(ReferenceEqualityComparer.Instance);
 
         // Get the player ID of the user who invoked this action (for Private visibility)
         int? currentPlayerId = userId != null ? _room.GetPlayerIdForUser(userId) : null;
@@ -77,10 +82,7 @@ public class ActionFunctions
                     ? availableCards
                     : Math.Min(availableCards, requestedCount);
                 if (cardsToMove < requestedCount)
-                {
-                    Console.WriteLine(
-                        $"Warning: Only {cardsToMove} cards available to move from {fromPosition}, less than the requested {requestedCount}.");
-                }
+                    Warn($"Only {cardsToMove} cards available to move from {fromPosition}, less than the requested {requestedCount}.");
 
                 var candidates = fromGridItem.Cards.Skip(leave);
                 if (action.Which is { } which)
@@ -115,7 +117,7 @@ public class ActionFunctions
         {
             if (movedCards.Count == 0)
             {
-                Console.WriteLine($"Warning: No cards to move to {toPosition}.");
+                Warn($"No cards to move to {toPosition}.");
                 continue;
             }
 
@@ -129,25 +131,27 @@ public class ActionFunctions
                 : Math.Min(movedCards.Count, requestedCount);
 
             if (cardsToMove < requestedCount)
-            {
-                Console.WriteLine(
-                    $"Warning: Only {cardsToMove} cards available to move to position {toPosition} less than the requested {requestedCount}.");
-            }
+                Warn($"Only {cardsToMove} cards available to move to position {toPosition} less than the requested {requestedCount}.");
 
             var cardsToInsert = movedCards.Take(cardsToMove).ToList();
             movedCards.RemoveRange(0, cardsToMove);
 
             foreach (var card in cardsToInsert)
             {
+                if (shows && origins.TryGetValue(card, out var lay))
+                    seen[card] = _room.ShownTo(card, _grid[lay], places.GetValueOrDefault(card));
                 SetVisibility(card, action.CardVisibility, toGridItem, currentPlayerId, action.VisibleTo,
                     action.VisibleToTeams);
 
-                toGridItem.Cards.Insert(0, card);
+                toGridItem.Cards.Insert(Math.Clamp(action.Place ?? 0, 0, toGridItem.Cards.Count), card);
             }
 
             // One motion per cell the cards came from, in the order they were placed. The card now on top is
             // noted with who could see it right now, so the board can show it flying face up to exactly them.
             var top = toGridItem.Cards.FirstOrDefault();
+            var sources = action.AllFrom ?? cardsToInsert.Where(origins.ContainsKey).Select(c => origins[c]).Distinct().ToList();
+            // The first card taken goes round and picks up the others (it lands last: the list was turned round)
+            var picker = action.Look.Travels == MoveLooks.PicksUp && action.First ? cardsToInsert[^1] : null;
             foreach (var group in cardsToInsert.GroupBy(c => origins.TryGetValue(c, out var from) ? from : -1))
             {
                 if (group.Key < 0 || group.Key == toPosition) continue;
@@ -166,8 +170,76 @@ public class ActionFunctions
                             _room.CanSee(c, toGridItem, null))).ToList()
                         : null,
                     CardIds = group.Select(c => c.Id).ToList(),
+                    Look = action.Look, Part = _room.MotionPart, Spread = CellLayouts.ShowsSeveral(_grid[group.Key].Layout),
+                    OffPile = !CellLayouts.ShowsSeveral(_grid[group.Key].Layout) && _grid[group.Key].Cards.Count > 0,
+                    Shown = shows ? group.Select(c => OnItsWay(c, seen[c], toGridItem, ReferenceEquals(c, picker) && sources.Any(id =>
+                        id != group.Key && _room.SeesCell(_grid[id], null)))).ToList() : null,
+                    Picker = picker != null && group.ToList().FindIndex(c => ReferenceEquals(c, picker)) is >= 0 and var nth ? nth : null,
                 });
             }
+        }
+    }
+
+    /// <summary>A line for the server's console; a try (Rehearsal) says nothing, there are many of them.</summary>
+    private void Warn(string text)
+    {
+        if (!_room.RuleService.OnlyToFirstMove) Console.WriteLine($"Warning: {text}");
+    }
+
+    /// <summary>
+    /// v0.56: a card on a way that shows it (it picks up the others, or is shown big), with who may see its face there:
+    /// whoever saw it where it lay or sees it where it lands. The one that picks up the others is seen by everybody when it
+    /// passes over a cell that is open to all (<paramref name="overOpen"/>), as a card played on the table is; never because
+    /// two hands give together. Those it takes along are not.
+    /// </summary>
+    private LandedCard OnItsWay(Card card, (HashSet<int> Seers, bool Spectators) before, GridItem to, bool overOpen)
+    {
+        var seers = new HashSet<int>(before.Seers);
+        seers.UnionWith(_room.PlayersWhoSee(card, to));
+        var spectators = before.Spectators || _room.CanSee(card, to, null);
+        if (overOpen)
+        {
+            seers.UnionWith(_players.Select(p => p.Id));
+            spectators = true;
+        }
+
+        return new LandedCard(CardTransfer.Of(card), seers, spectators);
+    }
+
+    /// <summary>
+    /// v0.56, Swap Cards: each card takes the other's place in its cell. The two lists are as long as each other; all of
+    /// it is one step on the board, the cards passing each other.
+    /// </summary>
+    public void SwapCards(List<(Card Card, int Cell)> first, List<(Card Card, int Cell)> second, VisibilityOptionEnum visibility, int? mover)
+    {
+        var pairs = first.Zip(second).Where(pair => !ReferenceEquals(pair.First.Card, pair.Second.Card)).ToList();
+        var motions = new List<(Card Card, int From, int To, int Place)>();
+        foreach (var ((a, aCell), (b, bCell)) in pairs)
+        {
+            var aPlace = _grid[aCell].Cards.FindIndex(c => ReferenceEquals(c, a));
+            var bPlace = _grid[bCell].Cards.FindIndex(c => ReferenceEquals(c, b));
+            _grid[aCell].Cards[aPlace] = b;
+            _grid[bCell].Cards[bPlace] = a;
+            SetVisibility(a, visibility, _grid[bCell], mover, null, null);
+            SetVisibility(b, visibility, _grid[aCell], mover, null, null);
+            motions.Add((a, aCell, bCell, aPlace));
+            motions.Add((b, bCell, aCell, bPlace));
+        }
+
+        foreach (var (card, from, to, place) in motions.Where(m => m.From != m.To))
+        {
+            var cell = _grid[to];
+            var onTop = ReferenceEquals(cell.Cards[0], card);
+            var seers = _room.PlayersWhoSee(card, cell);
+            var spectators = _room.CanSee(card, cell, null);
+            _room.PendingMotions.Add(new RecordedMotion
+            {
+                Kind = CardMotionKindEnum.Move, Step = _room.MotionStep, From = from, To = to, Count = 1, Flying = 1,
+                Places = new() { place }, CardIds = new() { card.Id }, Swap = true, Part = _room.MotionPart,
+                Spread = CellLayouts.ShowsSeveral(_grid[from].Layout),
+                TopCard = onTop ? CardTransfer.Of(card) : null, SeenBy = onTop ? seers : new(), SeenBySpectators = onTop && spectators,
+                Landed = CellLayouts.ShowsSeveral(cell.Layout) ? new() { new LandedCard(CardTransfer.Of(card), seers, spectators) } : null,
+            });
         }
     }
 

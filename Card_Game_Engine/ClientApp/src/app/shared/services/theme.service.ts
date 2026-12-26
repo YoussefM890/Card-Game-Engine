@@ -133,6 +133,11 @@ export class ThemeService {
     return this.current.reduceMotion;
   }
 
+  /** Nothing should move on this screen: the player's own choice here, or the device's. */
+  get still(): boolean {
+    return this.reduceMotion || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  }
+
   /** Moves to the next theme (the quick button in the header). */
   toggleTheme(): void {
     const index = THEMES.findIndex(t => t.id === this.current.theme.id);

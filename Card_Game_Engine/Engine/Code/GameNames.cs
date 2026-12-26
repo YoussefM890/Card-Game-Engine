@@ -20,7 +20,7 @@ public sealed class GameNames
     {
         "game", "look", "board", "deck", "hand_moves", "card_columns", "pictures", "way_to_play", "extra", "formula", "message",
         "step", "trigger", "when", "for_each", "rule", "finish_first", "remove", "rename", "always", "never", "sometimes",
-        "at_end", "measure", "otherwise",
+        "at_end", "measure", "otherwise", "at_the_same_time",
         "Player", "Team", "Cell", "Deck", "Card", "standard_52", "PlayerAction", "Pick", "Move", "Table", "Column", "Option",
         "Number", "YesNo", "Choice", "PlayerList", "Cards", "Visibility", "Function",
         "me", "everyone", "nobody", "anyone", "owner", "player", "card", "team", "this", "here", "row", "tables", "all_players",

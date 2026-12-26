@@ -42,6 +42,10 @@
             <div aria-label="Drag to move" cdkDragHandle class="drag-handle" matTooltip="Drag to move">
               <mat-icon>drag_indicator</mat-icon>
             </div>
+            @if (isTogether(ctrl)) {
+              <span class="kw">At the same time</span>
+              <span class="kw-note">these steps play together on the table. {{ ONLY_LOOKS }}</span>
+            } @else {
             <span class="kw">For each row of</span>
             <app-each-row (valueChange)="setEach(ctrl, $event)" [bare]="true" [value]="eachOf(ctrl)" once="Pick a table"></app-each-row>
             @if (!isShort(ctrl)) {
@@ -56,6 +60,13 @@
                       matTooltip="Open: add a where, or more inside the block" type="button">
                 <mat-icon>unfold_more</mat-icon>
               </button>
+            }
+            <button (click)="toggleAtOnce(ctrl)" [attr.aria-pressed]="atOnce(ctrl)" class="together" type="button"
+                    matTooltip="On: what this does for every row plays together, such as all players passing cards at once. Off: one row after the other.">
+              <mat-icon>{{ atOnce(ctrl) ? 'check' : 'add' }}</mat-icon>At the same time</button>
+            @if (atOnce(ctrl)) {
+              <span class="kw-note">{{ ONLY_LOOKS }}</span>
+            }
             }
           </div>
           <app-rule-items [inBlock]="!isShort(ctrl)" [items]="$any(ctrl.get('actions'))" [place]="at(j)" class="block-list"></app-rule-items>
@@ -105,6 +116,7 @@
       <button (click)="add('step', at)" class="add-chip cat-action" type="button"><mat-icon>add</mat-icon>Do</button>
       <button (click)="add('rule', at)" class="add-chip cat-condition" type="button"><mat-icon>add</mat-icon>If</button>
       <button (click)="add('block', at)" class="add-chip cat-block" type="button"><mat-icon>add</mat-icon>For each row</button>
+      <button (click)="add('together', at)" class="add-chip cat-block" type="button"><mat-icon>add</mat-icon>At the same time</button>
       <button (click)="addingAt = null" aria-label="Close" class="mini-btn" type="button"><mat-icon>close</mat-icon></button>
     </div>
   } @else {

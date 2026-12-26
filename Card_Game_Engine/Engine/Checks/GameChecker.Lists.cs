@@ -41,7 +41,7 @@ public static partial class GameChecker
                 }
                 else if (item.Actions != null)
                 {
-                    var block = $"{Name(owner)}: the \"for each row\" block";
+                    var block = $"{Name(owner)}: the \"{(item.Each == null && item.Family == null && item.AtOnce == true ? "at the same time" : "for each row")}\" block";
                     if (item.Actions.Count == 0)
                         Say(CheckSeverityEnum.Warning, $"{block} is empty: give it actions or inner rules, or take it out.");
                     if (!string.IsNullOrWhiteSpace(item.Where))
@@ -57,6 +57,8 @@ public static partial class GameChecker
                             Say(CheckSeverityEnum.Error,
                                 $"{block}: its where \"{where}\" gives {type.Words}, not yes or no. It picks the rows the " +
                                 $"block runs for: write a condition, such as {(string.IsNullOrWhiteSpace(item.As) ? "row" : item.As.Trim())}.Player = game.Turn."); // v0.53: the block's own name for its row
+                        if (item.Each == null && item.Family == null && item.AtOnce == true)
+                            Say(CheckSeverityEnum.Warning, $"{block} has a where, but no rows to pick from. Put the block into an inner rule with that condition.");
                     }
 
                     Walk(owner, item.Actions);

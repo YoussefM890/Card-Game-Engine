@@ -36,6 +36,8 @@ export interface ParameterDefinition {
   appliesToScopes?: number[] | null;
   /** v0.53: a box that takes one cell: it gets the board button, a click on a cell picks it. */
   oneCell?: boolean;
+  /** v0.56: only how it looks on the table, never what the rules do: shown under "Looks", not under + Option. */
+  look?: boolean;
 }
 
 export interface ElementDefinition {

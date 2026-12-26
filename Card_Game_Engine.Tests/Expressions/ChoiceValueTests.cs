@@ -131,4 +131,22 @@ public class ChoiceValueTests
         Assert.Equal("7", game.Shown("Asked_For"));
         Assert.True(game.Eval("cell(1).top.Rank = game.Asked_For").AsBool());
     }
+
+    /// <summary>A text or a line of the game log said "Jack" for a 7: the choice's name was taken for another one's number.</summary>
+    [Theory]
+    [InlineData("7 of Diamonds", "7")]
+    [InlineData("Jack of Hearts", "Jack")]
+    public void A_choice_named_like_a_number_is_said_by_its_name(string card, string rank)
+    {
+        var game = NewGame();
+        game.Place(card, 1);
+        game.Set("Asked_For", "cell(1).top.Rank");
+        var context = new Card_Game_Engine.Engine.Expressions.ExpressionContext(game.Room,
+            Card_Game_Engine.Engine.GameSnapshot.LiveOf(game.Room));
+        Assert.Equal($"Any {rank}s?", Card_Game_Engine.Engine.Actions.ShowMessageAction.Fill("Any {game.Asked_For}s?", context));
+
+        var asked = game.Room.Variables.First(v => v.Name == "Asked_For");
+        Assert.Equal(rank, Card_Game_Engine.Engine.Variables.VariableValues.DisplayWritten(asked, rank, game.Room.Players));
+        Assert.Equal("Nothing", Card_Game_Engine.Engine.Variables.VariableValues.DisplayWritten(asked, "1", game.Room.Players));
+    }
 }

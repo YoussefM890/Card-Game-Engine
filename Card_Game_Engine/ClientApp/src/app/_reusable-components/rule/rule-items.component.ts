@@ -168,8 +168,29 @@ export class RuleItemsComponent implements OnInit, OnDestroy {
     block.markAsDirty();
   }
 
+  /** v0.56: said wherever "at the same time" is on. */
+  readonly ONLY_LOOKS = 'Only the look: the rules still run from top to bottom.';
+
+  /** v0.56: a plain "at the same time" part: its steps play together, no table. */
+  isTogether(block: AbstractControl): boolean {
+    return this.atOnce(block) && !block.get('each');
+  }
+
+  /** v0.56: whether what the block does for every row plays at the same time. */
+  atOnce(block: AbstractControl): boolean {
+    return block.get('atOnce')?.value === true;
+  }
+
+  toggleAtOnce(block: AbstractControl) {
+    const group = block as FormGroup;
+    if (this.atOnce(block)) group.removeControl('atOnce');
+    else group.setControl('atOnce', new FormControl(true));
+    group.markAsDirty();
+  }
+
   /** A block of one step and no where is drawn short (its step on the head's line, no add line). */
   isShort(block: AbstractControl): boolean {
+    if (this.isTogether(block)) return false;
     const items = (block.get('actions') as FormArray)?.controls ?? [];
     return items.length === 1 && this.kindOf(items[0]) === 'step' && !String(block.get('where')?.value ?? '').trim()
       && !this.rowNameOf(block).trim() && !this.opened.has(block);
@@ -231,7 +252,7 @@ export class RuleItemsComponent implements OnInit, OnDestroy {
   }
 
   /** Adds an item of the kind at `at` (the end when not given). */
-  add(kind: RuleItemKind, at?: number) {
+  add(kind: RuleItemKind | 'together', at?: number) {
     const items = this.items();
     const index = at ?? items.length;
     const item = createItemFormGroup(this.fb, this.newItem(kind));
@@ -241,11 +262,13 @@ export class RuleItemsComponent implements OnInit, OnDestroy {
     this.addingAt = null;
   }
 
-  private newItem(kind: RuleItemKind): any {
+  private newItem(kind: RuleItemKind | 'together'): any {
     const step = {id: null, parameters: []};
     switch (kind) {
       case 'rule':
         return {rule: {triggers: [{...step}], actions: [{...step}]}};
+      case 'together':
+        return {atOnce: true, actions: [{...step}, {...step}]};
       case 'block': {
         const tables = this.signalr.createGameForm?.get('tables')?.value;
         const first = Array.isArray(tables) ? String(tables[0]?.name ?? '') : '';

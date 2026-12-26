@@ -102,6 +102,9 @@ internal sealed record PyIf(List<(PyNode? Test, List<PyStmt> Body, int Line)> Br
 
 internal sealed record PyFor(string Target, PyNode Iter, List<PyStmt> Body) : PyStmt;
 
+/// <summary>v0.56: with at_the_same_time(): and its lines.</summary>
+internal sealed record PyWith(PyNode What, List<PyStmt> Body) : PyStmt;
+
 internal sealed record PyReturn(PyNode? Value) : PyStmt;
 
 internal sealed record PyPass : PyStmt;
@@ -406,6 +409,7 @@ internal sealed class PyParser
         if (IsOp("@") || IsName("def")) return new List<PyStmt> { Def() };
         if (IsName("if")) return new List<PyStmt> { If() };
         if (IsName("for")) return new List<PyStmt> { For() };
+        if (IsName("with") && At(1) is { Kind: PyTok.Name, Text: "at_the_same_time" }) return new List<PyStmt> { With() };
         if (Peek.Kind == PyTok.Name && Refused.Contains(Peek.Text) && !(Peek.Text == "match" && At(1).Kind == PyTok.Op && At(1).Text is "=" or "."))
         {
             var keyword = Peek.Text;
@@ -599,6 +603,14 @@ internal sealed class PyParser
         }
 
         return new PyIf(branches) { Line = line };
+    }
+
+    private PyStmt With()
+    {
+        var line = Peek.Line;
+        _pos++;
+        var what = Expression();
+        return new PyWith(what, Block("with at_the_same_time()")) { Line = line };
     }
 
     private PyStmt For()

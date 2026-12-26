@@ -31,6 +31,8 @@ export class Parameter {
   appliesToScopes?: number[] | null;
   /** v0.53: a box that takes one cell: it gets the board button, a click on a cell picks it. */
   oneCell?: boolean;
+  /** v0.56: only how it looks on the table (shown under "Looks", see LooksComponent). */
+  look?: boolean;
 
   constructor(
     id: ActionParameterEnum | TriggerParameterEnum,

@@ -104,7 +104,7 @@ public record DebugView(
     /// <summary>v0.53: a list's blocks and steps; an inner rule is a line naming it (it is listed as a rule of its own).</summary>
     private static List<DebugItem> ItemsOf(Room room, List<Models.Global.Classes.Action> list) =>
         list.Select(item =>
-            item.IsBlock ? new DebugItem("block", item.RowShown, item.Where, ItemsOf(room, item.Actions!))
+            item.IsBlock ? new DebugItem("block", item.RowShown ?? (item.AtOnce == true && item.Each == null ? "At the same time" : null), item.Where, ItemsOf(room, item.Actions!))
             : item.Rule != null ? new DebugItem("step", $"Inner rule: {room.RuleTitle(item.Rule) ?? "(no name)"}")
             : new DebugItem("step", Sentences.Describe(item, room))).ToList();
 

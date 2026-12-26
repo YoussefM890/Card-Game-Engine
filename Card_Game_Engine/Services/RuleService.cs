@@ -19,6 +19,10 @@ namespace Card_Game_Engine.Services;
 /// </summary>
 public class RuleService
 {
+    /// <summary>v0.56, a try on a copy (Rehearsal): the rules run only until cards move, or for so many actions.</summary>
+    public bool OnlyToFirstMove { get; set; }
+    private const int MostRehearsed = 40;
+
     private readonly Room _room;
     private readonly ActionFunctions _actionFunctions;
 
@@ -155,7 +159,7 @@ public class RuleService
         Current = run;
         _room.Log.Event(run.EventText);
         _room.NameLastUndo(run.EventText);
-        if (run.Queue.Count == 0)
+        if (run.Queue.Count == 0 && !OnlyToFirstMove)
             Console.WriteLine($"Room {_room.Id}: nothing to run for \"{run.EventText}\".");
 
         ExpandFront(run);
@@ -198,6 +202,11 @@ public class RuleService
 
             if (!RunNext(run, out var before)) break;
             ran++;
+            if (OnlyToFirstMove && (_room.PendingMotions.Count > 0 || run.Question != null || ran >= MostRehearsed))
+            {
+                Current = null;
+                return;
+            }
 
             // An Ask: bots answer at once; the rules wait here for the people.
             if (run.Question != null)
@@ -245,6 +254,7 @@ public class RuleService
 
         var next = run.Queue[0];
         run.Queue.RemoveAt(0);
+        if (next.Secret) SecretWatch.Now?.See();
         if (next.Rule != null)
         {
             run.Recent.Add(next.Rule);
@@ -260,14 +270,25 @@ public class RuleService
         before = run.GroupBefore ?? GameSnapshot.CopyOf(_room);
         if (run.Group != null) run.GroupBefore = before;
 
-        // Each action is its own animation step on the board.
-        _room.MotionStep++;
+        // Each action is its own animation step on the board; those of one "at the same time" block are one step (v0.56)
+        if (next.Together != null && ReferenceEquals(next.Together, run.Together))
+        {
+            _room.MotionPart++;
+        }
+        else
+        {
+            _room.MotionStep++;
+            _room.MotionPart = 0;
+        }
+
+        run.Together = next.Together;
         _room.Log.ActionRun(next.Action, next.Rule);
         _room.Observer?.ActionRun(next.Action, next.Rule);
         var endedBefore = _room.Ended;
         _room.Table.Before();
         ExecuteAction(next, run.UserId);
         _room.Table.After(_room.MotionStep);
+        if (OnlyToFirstMove && _room.PendingMotions.Count > 0) return true; // (what the move sets off isn't asked for)
 
         // End Game ends the rules too: what was still waiting (the rest of this rule, other rules the same event
         // set off) doesn't run, so the table stays as it was when the game was won.
@@ -296,6 +317,8 @@ public class RuleService
     {
         var context = new TriggerContext(_room, before, GameSnapshot.LiveOf(_room));
         var families = new Dictionary<string, object>();
+        var watch = SecretWatch.Now;
+        var secret = watch is { Seen: true };
         foreach (var rule in _room.Rules)
         {
             // v0.51: once for each occasion (each player whose Score changed), each with what happened
@@ -303,9 +326,11 @@ public class RuleService
             foreach (var triggered in ActionsOf(rule, context, FamilyGroup(rule, families), run, happened))
             {
                 if (run.Waiting.Add(RunState.WaitKey(triggered)))
-                    run.Queue.Add(triggered);
+                    run.Queue.Add(watch is { Seen: true } ? triggered with { Secret = true } : triggered);
             }
         }
+
+        watch?.Asked(secret);
     }
 
     // ------------------------------------------------------------------ questions (v0.41)
@@ -497,8 +522,25 @@ public class RuleService
     }
 
     private static List<QueuedAction> Items(List<Action>? list, Rule rule, object? group, Happened? happened,
-        TriggerContext context) =>
-        (list ?? new()).Select(a => new QueuedAction(a, group, rule, happened, context, list)).ToList();
+        TriggerContext context)
+    {
+        var firing = new object();
+        return (list ?? new()).Select(a => new QueuedAction(a, group, rule, happened, context, list, Firing: firing)).ToList();
+    }
+
+    /// <summary>
+    /// v0.56: what an "at the same time" block's items share: the block's own object, one for all its rows (the copies one
+    /// block was opened into stand next to each other in the same run of their list). Inside another such block: that one's.
+    /// </summary>
+    private static object? TogetherOf(QueuedAction item, RunState run)
+    {
+        if (item.Together != null || item.Action.AtOnce != true) return item.Together;
+        if (item.Action.Family is { } family && run.LastTogether is { } last && ReferenceEquals(last.Firing, item.Firing) && last.Family == family)
+            return last.Items;
+        var items = new object();
+        run.LastTogether = (item.Firing, item.Action.Family, items);
+        return items;
+    }
 
     /// <summary>
     /// v0.52: while the front of the queue is an inner rule or a block, decide it now (everything above it in its list
@@ -552,6 +594,7 @@ public class RuleService
                 Happening = outer;
             }
 
+            if (TogetherOf(item, run) is { } together) added = added.Select(a => a with { Together = together }).ToList();
             queue.InsertRange(0, added);
         }
     }

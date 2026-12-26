@@ -43,6 +43,8 @@ export interface PickingView {
   canPick: CardRef[];
   canPickCells: number[];
   prompt: string | null;
+  /** v0.56: the card just tapped that can't be picked now: it shakes (prompt says why). */
+  refused?: CardRef | null;
   /** The action is ready: show its confirm button. */
   canConfirm: boolean;
   /** One card is picked and it could start these too (double-click actions): show them as buttons. */

@@ -67,6 +67,13 @@ public class CardPick
     /// <summary>What the player reads while this pick is open; {formulas} in braces are worked out.</summary>
     public string? Prompt { get; set; }
 
+    /// <summary>
+    /// v0.56: what a player reads when they tap a card of those cells that this pick doesn't take ("Follow suit"); the
+    /// card shakes either way. {formulas} in braces are worked out, "this" is that card.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Reason { get; set; }
+
     /// <summary>Whether the board shows which cards can be picked. Off = no hints (the player may try any).</summary>
     public bool Glow { get; set; } = true;
 

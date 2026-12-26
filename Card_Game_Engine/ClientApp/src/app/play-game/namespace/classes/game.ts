@@ -8,6 +8,7 @@ import {BotIntention, MoveSource} from "./moves";
 import {Appearance} from "../../../shared/services/theme.service";
 import {Card} from "./card";
 import {PickingView} from "./picking";
+import {Refusal} from "./early-move";
 
 export enum CardMotionKind {
   Move = 0,
@@ -19,6 +20,8 @@ export enum CardMotionKind {
    * whose view of it changes; `faceUp` is how they see it afterwards, `card` its face.
    */
   Flip = 3,
+  /** v0.56: somebody looked at the card at place `index` of cell `from`, which this viewer can't see. */
+  Peek = 4,
 }
 
 /** Something that just happened to the cards, for the board to animate (card = null: a face-down card). */
@@ -42,10 +45,25 @@ export interface CardMotion {
   landsAt?: number[] | null;
   /** Move: how many cards are drawn flying (a move between two piles flies as a small stack). */
   flying?: number;
-  /** Flip: the card's place in its cell (0 = the top card). */
+  /** Flip, peek: the card's place in its cell (0 = the top card). A peek without one: somebody looked into the cell. */
   index?: number | null;
   /** Flip: whether this viewer sees the card's face afterwards. */
   faceUp?: boolean | null;
+  /** v0.56: how the maker wants the move to look (shared/card-moves/looks, 0 = the engine's own choice). */
+  leaves?: number;
+  travels?: number;
+  lands?: number;
+  /** Which action of the step made it, when several play at the same time. */
+  part?: number;
+  /** The cell it leaves shows its cards one by one; or it is a pile with cards left under those that went. */
+  spread?: boolean;
+  offPile?: boolean;
+  /** Each card's face on a way that shows the cards (picked up, shown big), in landing order; a card this viewer may not see has id 0. */
+  faces?: Card[] | null;
+  /** One card picks up the others of the step: it is this one of the move's cards, in landing order. */
+  picker?: number | null;
+  /** It changes places with a card that comes the other way. */
+  swap?: boolean;
 }
 
 /** A cell's cards as this viewer sees them: the same three fields as on the board (GridItem). */
@@ -63,6 +81,8 @@ export interface TableStepView {
   sorted: boolean;
   /** How long the board gives the values changing on its cards before it goes on, in ms at normal speed (0: none change). */
   values?: number;
+  /** v0.56: hands dealt from nothing in this step: their cards make room for each other as they come. */
+  opens?: number[] | null;
 }
 
 export interface UserPlayerAssignment {
@@ -122,6 +142,8 @@ export class Game {
   board?: BoardSettings | null // v0.39: how the table is sized (outer ring, fill the table); null = as before
   motions?: CardMotion[] // Moves and shuffles since the last update, to animate
   steps?: TableStepView[] // v0.55: the table after each step since the last update, to play them on
+  update?: number // v0.56: which update this is (EarlyMoves belong to one)
+  refusals?: Refusal[] // v0.56: why some cards can't be played now
   picking?: PickingView | null // v0.38: what this player can pick now (null: the game has no action with picks)
   options?: AskField[] // v0.41: the game's options (asked at the start) with their chosen values
   variants?: { id: string; name: string; description?: string | null }[] // v0.43: the ways to play (the game itself first, id ""); empty: none

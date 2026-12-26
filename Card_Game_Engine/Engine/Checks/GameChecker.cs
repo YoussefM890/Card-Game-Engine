@@ -121,6 +121,7 @@ public static partial class GameChecker
         CheckFinds(context, checks); // v0.52
         CheckMeWhereNobodyActs(context, checks); // v0.54
         CheckAndOr(context, checks); // v0.54
+        CheckTogether(context, checks); // v0.56
         var words = context.AllRuleWords();
         foreach (var (rule, path, picks) in context.AllRulesWithPicks())
         {
@@ -780,7 +781,7 @@ public static partial class GameChecker
             Collect(rule);
             if (actions.Count == 0) continue;
 
-            var movesCards = actions.Any(a => a.Id is (int)ActionEnum.MoveCard or (int)ActionEnum.ShuffleDeck);
+            var movesCards = actions.Any(a => a.Id is (int)ActionEnum.MoveCard or (int)ActionEnum.ShuffleDeck or (int)ActionEnum.SwapCards);
             var changedVariables = actions.SelectMany(a => VariablesIn(EngineRegistry.GetAction(a.Id)?.Definition, a.Parameters, c))
                 .ToHashSet();
 
@@ -901,6 +902,13 @@ public static partial class GameChecker
             if (def.Default != null && value == def.Default)
                 c.DefaultValues.Add(string.Join(" ", name.Split(' ').Take(2))); // "Rule 3.1"
 
+            // v0.56: a choice there isn't (the engine then does what it does without the setting)
+            if (def is { Type: ParameterTypeEnum.Select, OptionSource: null, Options.Count: > 0 } && value.Length > 0 &&
+                def.Options.All(o => Convert.ToString(o.Value, System.Globalization.CultureInfo.InvariantCulture) != value))
+                checks.Add(new(CheckSeverityEnum.Warning,
+                    $"{name}: {definition.Display}'s \"{def.Display}\" is \"{value}\", which is none of its choices, so it counts as not set. " +
+                    $"Pick one: {string.Join(", ", def.Options.Select(o => $"{o.Value} ({o.Display})"))}."));
+
             // v0.53: a variable picker holding text: a formula giving a variable, where the picker takes one
             if (def.OptionSource == OptionSources.Variables && Tables.VariableColumns.IsFormula(value))
             {
@@ -936,13 +944,14 @@ public static partial class GameChecker
                 continue;
             }
 
-            if (def.Key.Contains("position", StringComparison.OrdinalIgnoreCase))
+            var swaps = definition.Id == (int)ActionEnum.SwapCards && def.NamesCells;
+            if (swaps || def.Key.Contains("position", StringComparison.OrdinalIgnoreCase))
             {
                 // A rule action's cells can be worked out (v0.38): a Cell variable, from(game.Played), any formula giving
                 // a cell. Move Cards' From and Turn Cards' At also take Cards variables (game.Taken).
                 var worksOut = definition is ActionDefinition || def.TakesSeveral;
                 // (v0.51: the cards of Set / Add To on a card variable and of Reset Card Variables too)
-                var takesCards = (definition.Key == "moveCard" && def.Key.StartsWith("from")) || def.Key == "atPositions";
+                var takesCards = (definition.Key == "moveCard" && def.Key.StartsWith("from")) || def.Key == "atPositions" || swaps;
                 CheckPositions(c, name, def.Display, value, checks, worksOut, takesCards);
                 // "To Position" takes one cell; several go in "To Positions".
                 if (def.Type != ParameterTypeEnum.Positions && !def.TakesSeveral && PickCells.Parts(value).Count > 1)
@@ -1282,6 +1291,8 @@ public static partial class GameChecker
                      System.Text.RegularExpressions.Regex.Matches(pick.Prompt ?? "", @"\{([^{}]*)\}"))
                 if (m.Groups[1].Value.Trim().Length > 0)
                     CheckFormula(c, $"{pickName} (prompt)", m.Groups[1].Value.Trim(), checks);
+            CheckReason(c, pickName, pick.Reason, checks, pick.IsCell ? "this pick takes a cell, not a card."
+                : string.IsNullOrWhiteSpace(pick.Which) ? "without \"Which\" the pick takes every card." : null);
         }
 
         // The finish rule: without Ready when or Always confirm, an action ends by itself only when its last pick is full
@@ -1691,6 +1702,7 @@ public static partial class GameChecker
                 checks.Add(new(CheckSeverityEnum.Error, $"{name}: team {id} does not exist.", at));
             if (!string.IsNullOrWhiteSpace(entry.When))
                 CheckFormula(c, $"{name} (when)", entry.When, checks, hereAllowed: true);
+            CheckReason(c, name, entry.Reason, checks, first ? NeverRefuses(entry) : null, at);
 
             if (entry.Visibilities.Count > 0 &&
                 (entry.Effect == PermissionEffectEnum.Deny || entry.Direction == PermissionDirectionEnum.TakeFrom))

@@ -337,6 +337,16 @@ public class Room
     /// <summary>Counts the actions rules run: each one is a step the board animates on its own.</summary>
     public int MotionStep { get; set; }
 
+    /// <summary>v0.56: counts what is sent to players; works out what their taps would move first (Rehearsal).</summary>
+    public int Updates { get; set; }
+
+    /// <summary>The last update each person got: what was worked out for an earlier one is left out.</summary>
+    public System.Collections.Concurrent.ConcurrentDictionary<string, int> LastUpdate { get; } = new();
+    public Card_Game_Engine.Engine.Running.Rehearsal Rehearsal { get; } = new();
+
+    /// <summary>v0.56: which action of the step runs now (0 = the first): steps that play at the same time are one step.</summary>
+    public int MotionPart { get; set; }
+
     /// <summary>v0.55: the table after each step since the last broadcast, for the board to play the steps on.</summary>
     public TableSteps Table { get; }
 
@@ -611,6 +621,7 @@ public class Room
         var motions = new List<RecordedMotion>();
         if (Grid.Count == 0 || startingPosition < 0 || startingPosition >= Grid.Count) return motions;
         var step = ++MotionStep;
+        MotionPart = 0;
         for (var position = 0; position < Grid.Count; position++)
         {
             var cell = Grid[position];
@@ -624,6 +635,7 @@ public class Room
                 TopCard = CardTransfer.Of(top),
                 SeenBy = PlayersWhoSee(top, cell),
                 SeenBySpectators = CanSee(top, cell, null),
+                Spread = CellLayouts.ShowsSeveral(cell.Layout),
             });
         }
 
@@ -686,6 +698,14 @@ public class Room
         .ToList();
 
     public VariableDefinition? GetVariable(int id) => Variables.FirstOrDefault(v => v.Id == id);
+
+    /// <summary>Whether a viewer (null = a spectator) may read this variable's value for this owner (the game, a player or a team).</summary>
+    public bool SeesVariable(VariableDefinition def, int owner, int? viewer) => def.Visibility.CanSee(viewer, def.Scope switch
+    {
+        VariableScopeEnum.Player => new List<int> { owner },
+        VariableScopeEnum.Team => Players.Where(p => p.TeamId == owner).Select(p => p.Id).ToList(),
+        _ => new List<int>(),
+    }, GetTeamOf);
 
     /// <summary>The team id of a player, or null if unknown.</summary>
     public int? GetTeamOf(int playerId) => Players.FirstOrDefault(p => p.Id == playerId)?.TeamId;
@@ -754,6 +774,7 @@ public class Room
             var cells = new List<CellCards>();
             var sorted = false;
             var had = new Dictionary<int, CardTransfer>();
+            List<int>? opens = null;
             foreach (var change in step.Cells)
             {
                 var before = CardsOf(change.Before, playerId);
@@ -762,17 +783,27 @@ public class Room
                 cells.Add(after);
                 sorted |= after.SortedFrom(before);
                 foreach (var card in before.Seen) had[card.Id] = card;
+                if (Opens(change)) (opens ??= new()).Add(change.After.Id);
             }
 
             if (cells.Count == 0) continue;
             // A card this viewer saw before the step and still sees, telling other numbers
             var changing = CardShows is not { Shows.Count: > 0 } shows ? 0 : cells.SelectMany(c => c.Seen)
                 .Where(card => had.ContainsKey(card.Id)).Select(card => shows.ChangeMs(had[card.Id].Shows, card.Shows)).DefaultIfEmpty(0).Max();
-            steps.Add(new TableStepView(step.Step, cells, sorted, changing));
+            steps.Add(new TableStepView(step.Step, cells, sorted, changing, opens));
         }
 
         return MotionTiming.ValueTimes(steps);
     }
+
+    /// <summary>
+    /// v0.56: a hand that was dealt from nothing: a fan, or a row only some players see, that was empty and now holds three
+    /// cards or more. Its cards come one by one (MoveTiming.DealGap).
+    /// </summary>
+    private static bool Opens(Card_Game_Engine.Engine.Running.CellChange change) =>
+        change.Before.Cards.Count == 0 && change.After.Cards.Count >= 3 &&
+        (change.After.Layout == CellLayoutEnum.Fan ||
+         (change.After.Layout == CellLayoutEnum.Row && change.After.Visibility == GridItemVisibility.Specific));
 
     /// <summary>The one player who sees a cell's cards when no one else does (a hand), or null.</summary>
     private int? OwnerOf(GridItem item)
@@ -822,8 +853,17 @@ public class Room
                 var before = playerId is { } b ? motion.SeenBefore.Contains(b) : motion.SeenBeforeBySpectators;
                 var after = playerId is { } a ? motion.SeenBy.Contains(a) : motion.SeenBySpectators;
                 if (before != after)
-                    motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, 1, motion.TopCard,
+                    motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, 1, motion.Under ? null : motion.TopCard,
                         Index: motion.Index, FaceUp: after));
+                continue;
+            }
+
+            if (motion.Kind == CardMotionKindEnum.Peek)
+            {
+                // Only for those who see the card neither before nor after: that it was looked at, never what it is
+                if (playerId is { } o ? !motion.SeenBefore.Contains(o) && !motion.SeenBy.Contains(o)
+                        : !motion.SeenBeforeBySpectators && !motion.SeenBySpectators)
+                    motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, 1, null, Index: motion.Index));
                 continue;
             }
 
@@ -837,7 +877,12 @@ public class Room
                     : CardTransfer.FaceDown()).ToList();
             var (places, landsAt) = PlacesOf(motion);
             motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, motion.Count, card,
-                motion.Seconds, cards, Places: places, LandsAt: landsAt, Flying: motion.Flying));
+                motion.Seconds, cards, Places: places, LandsAt: landsAt, Flying: motion.Flying,
+                Leaves: motion.Look.Leaves, Travels: motion.Look.Travels, Lands: motion.Look.Lands, Part: motion.Part,
+                Spread: motion.Spread, OffPile: motion.OffPile, Swap: motion.Swap,
+                Faces: motion.Shown?.Select(shown =>
+                    (playerId is { } v ? shown.SeenBy.Contains(v) : shown.SeenBySpectators) ? shown.Card : CardTransfer.FaceDown()).ToList(),
+                Picker: motion.Picker));
         }
 
         return motions;
@@ -860,8 +905,32 @@ public class Room
         return (from, to != null && CellLayouts.ShowsSeveral(to.Layout) ? Find(to) : null);
     }
 
+    /// <summary>
+    /// How many cards of a cell, from the top, its picture on a board has: every card of a spread-out cell (up to its
+    /// most), the top card of a pile. What lies under them nobody is shown, whatever their visibility (see CardsOf).
+    /// </summary>
+    public static int ShownPlaces(GridItem cell) =>
+        Math.Min(cell.Cards.Count, CellLayouts.ShowsSeveral(cell.Layout) ? CellLayouts.ShownCount(cell.Layout) : 1);
+
     /// <summary>Whether this player (null = a spectator) sees the card face up where it lies.</summary>
     public bool CanSee(Card card, GridItem cell, int? playerId) => DetermineCardVisibility(card, cell, playerId);
+
+    /// <summary>v0.56: whether this player (null = a spectator) sees the cards a cell shows by itself (a card may say otherwise).</summary>
+    public bool SeesCell(GridItem cell, int? playerId) => cell.Visibility switch
+    {
+        GridItemVisibility.Visible => true,
+        GridItemVisibility.Hidden => false,
+        _ => SeesSpecific(cell.VisibleTo, cell.VisibleToTeams, playerId),
+    };
+
+    /// <summary>
+    /// v0.56: whose board shows the card's face when it lies at this place of the cell (0 = top): of a pile only the top card
+    /// is there to see, whatever the visibility of those under it.
+    /// </summary>
+    public (HashSet<int> Players, bool Spectators) ShownTo(Card card, GridItem cell, int place) =>
+        place >= (CellLayouts.ShowsSeveral(cell.Layout) ? CellLayouts.ShownCount(cell.Layout) : 1)
+            ? (new(), false)
+            : (PlayersWhoSee(card, cell), CanSee(card, cell, null));
 
     /// <summary>The players who see the card face up where it lies.</summary>
     public HashSet<int> PlayersWhoSee(Card card, GridItem cell)

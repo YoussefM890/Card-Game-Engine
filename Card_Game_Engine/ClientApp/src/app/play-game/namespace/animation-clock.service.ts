@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, signal} from '@angular/core';
 import {BehaviorSubject} from 'rxjs';
 
 /** Shown as "everything has played": nothing on the board is still catching up. */
@@ -15,6 +15,12 @@ export class AnimationClockService {
 
   /** The last step the board has fully played (ALL_STEPS when nothing is animating). */
   readonly reachedStep$ = this.reached.asObservable();
+
+  /**
+   * v0.56: whether anything still moves on the table: an update being played, or a card that left on a tap and waits for the
+   * server. The one place to ask (a turn's clock stands still meanwhile).
+   */
+  readonly moving = signal(false);
 
   get reachedStep(): number {
     return this.reached.value;

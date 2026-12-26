@@ -32,9 +32,15 @@
     },
     "card.shuffle": {
       "files": [
-        "card-shuffle.wav"
+        "card-tick-1.wav",
+        "card-tick-2.wav",
+        "card-tick-3.wav",
+        "card-tick-4.wav"
       ],
-      "volume": 1
+      "volume": 0.8,
+      "pitch": 0.08,
+      "softer": 0.3,
+      "gap": 0.01
     },
     "turn": {
       "files": [

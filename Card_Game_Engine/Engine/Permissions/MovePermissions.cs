@@ -62,6 +62,14 @@ public class MovePermission
     /// </summary>
     public List<int> Visibilities { get; set; } = new();
 
+    /// <summary>
+    /// v0.56: what a player reads when they tap a card this line keeps them from taking ("Follow suit"): one a Deny line
+    /// refuses, or one an Allow line covers while its condition is false. The card shakes either way. {formulas} in braces
+    /// are worked out, "this" is that card.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Reason { get; set; }
+
     public string? Description { get; set; }
 
     public bool Covers(PermissionDirectionEnum direction) =>
@@ -215,7 +223,11 @@ public static class MovePermissionEngine
         if (card != grid[from].Cards[0] && grid[from].Take != CellTakeEnum.Any)
             return $"Only the top card can be taken from {CellName(room, from)}.";
 
-        if (!evaluator.Decide(from, PermissionDirectionEnum.TakeFrom, card).Allowed)
+        var take = evaluator.Decide(from, PermissionDirectionEnum.TakeFrom, card);
+        if (!take.Allowed && take.Line?.Reason is { Length: > 0 } reason && playerId is { } mover &&
+            Refusals.Text(reason, room, mover, from, card, "A move permission") is { } why)
+            return why;
+        if (!take.Allowed)
             return grid[from].Take == CellTakeEnum.Any
                 ? $"You can't take that card from {CellName(room, from)} right now."
                 : $"You can't take cards from {CellName(room, from)} right now.";
@@ -230,7 +242,21 @@ public static class MovePermissionEngine
     public static string CellName(Room room, int cell) =>
         room.Grid.ElementAtOrDefault(cell)?.Label is { Length: > 0 } label ? $"{label} (cell {cell})" : $"cell {cell}";
 
-    private record Decision(bool Allowed, List<int>? Visibilities);
+    /// <summary>
+    /// v0.56: asks why a player may not take a card: the reason written on the line that keeps it, or null (it may be
+    /// taken, or nobody wrote one).
+    /// </summary>
+    public static Func<GridItem, Card, string?> Reasons(Room room, int player)
+    {
+        if (!IsOn(room) || room.Permissions.Entries.All(e => string.IsNullOrWhiteSpace(e.Reason)) ||
+            Evaluator.For(room, player) is not { } evaluator) return (_, _) => null;
+        return (cell, card) => evaluator.Decide(cell.Id, PermissionDirectionEnum.TakeFrom, card) is { Allowed: false, Line.Reason: { } reason }
+            ? Refusals.Text(reason, room, player, cell.Id, card, "A move permission")
+            : null;
+    }
+
+    /// <summary>Line: the line that decided, or, when none did, the Allow line whose condition was false.</summary>
+    private record Decision(bool Allowed, List<int>? Visibilities, MovePermission? Line = null);
 
     /// <summary>
     /// One player's view of the entries. A condition is worked out once, except one that mentions "here" (the
@@ -241,6 +267,9 @@ public static class MovePermissionEngine
     {
         private readonly bool _denyByDefault;
         private readonly List<MovePermission> _active;
+
+        /// <summary>v0.56: Allow lines about this player whose condition is false now, with a reason to give.</summary>
+        private List<MovePermission> _waiting = new();
         private readonly Room? _room;
         private readonly int _player;
 
@@ -277,11 +306,13 @@ public static class MovePermissionEngine
                        (team != null && Tables.RefLists.Teams(e.TeamIds, Formulas(), Where(e)).Contains(team.Value));
             }
 
-            var active = settings.Entries
-                .Where(e => About(e) && (Expression.DecidedPerCard(e.When) || ConditionHolds(room, e, player)))
-                .ToList();
-            var evaluator = new Evaluator(settings.DenyByDefault, active, room, player);
-            foreach (var entry in active.Where(e => e.Cells.Texts.Count > 0))
+            var about = settings.Entries.Where(About).ToList();
+            var active = about.Where(e => Expression.DecidedPerCard(e.When) || ConditionHolds(room, e, player)).ToList();
+            var evaluator = new Evaluator(settings.DenyByDefault, active, room, player)
+            {
+                _waiting = about.Where(e => e.Effect == PermissionEffectEnum.Allow && !string.IsNullOrWhiteSpace(e.Reason) && !active.Contains(e)).ToList(),
+            };
+            foreach (var entry in active.Concat(evaluator._waiting).Where(e => e.Cells.Texts.Count > 0))
                 evaluator._cells[entry] = Tables.RefLists.Cells(entry.Cells, Formulas(), Where(entry));
             return evaluator;
         }
@@ -293,6 +324,7 @@ public static class MovePermissionEngine
             // on the Taking from line, since where it may go is worked out once for every card the player holds)
             if (direction == PermissionDirectionEnum.DropOnto && taking == null && _room != null && cell >= 0 && cell < _room.Grid.Count)
                 taking = _room.Grid[cell].Cards.FirstOrDefault();
+            MovePermission? failed = null;
             // The lowest matching entry wins, so look from the bottom up.
             for (var i = _active.Count - 1; i >= 0; i--)
             {
@@ -300,15 +332,23 @@ public static class MovePermissionEngine
                 // (a line whose cells are worked out covers those cells only, even when they come to none)
                 var cells = _cells.GetValueOrDefault(entry) ?? entry.Cells;
                 if (!entry.Covers(direction) || (Tables.RefLists.Names(entry.Cells) && !cells.Contains(cell))) continue;
-                if (_room != null && Expression.DecidedPerCard(entry.When) && !ConditionHolds(_room, entry, _player, cell, taking)) continue;
-                if (entry.Effect == PermissionEffectEnum.Deny) return new Decision(false, null);
+                if (_room != null && Expression.DecidedPerCard(entry.When) && !ConditionHolds(_room, entry, _player, cell, taking))
+                {
+                    if (entry.Effect == PermissionEffectEnum.Allow && !string.IsNullOrWhiteSpace(entry.Reason)) failed ??= entry;
+                    continue;
+                }
+
+                if (entry.Effect == PermissionEffectEnum.Deny) return new Decision(false, null, entry);
                 var visibilities = direction == PermissionDirectionEnum.DropOnto && entry.Visibilities.Count > 0
                     ? entry.Visibilities
                     : null;
                 return new Decision(true, visibilities);
             }
 
-            return new Decision(!_denyByDefault, null);
+            if (_denyByDefault && failed == null)
+                failed = _waiting.LastOrDefault(e => e.Covers(direction) &&
+                    (!Tables.RefLists.Names(e.Cells) || (_cells.GetValueOrDefault(e) ?? e.Cells).Contains(cell)));
+            return new Decision(!_denyByDefault, null, failed);
         }
 
         /// <summary>A broken condition is reported to the host and the entry is left out.</summary>

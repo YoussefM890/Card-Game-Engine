@@ -270,6 +270,7 @@ Turn on **Move Permissions** on the `Features` page, then click `Move permission
     - **Cells**: click the button to pick cells on the board (none picked = every cell).
     - **Only when** (optional): a formula; `me` is the player moving, `here` the cell, and `this` the card being taken from the cell (the top card, or the card picked where players may take any card) or, for a cell cards are dropped on, the card already on top there (not the one moving: judge that one on its Taking from line, e.g. `this.Cost <= me.Balance`), so one line can cover a whole hand and still judge each card: `this.Suit = game.Lead_Suit` (follow suit), `cards(here) = 0` (only empty cells). The note under each line's Only when says which it is for that line.
     - **Visibility choices** (Allow lines that cover putting cards down): the visibility options a player gets there. Only `Cell` means no choice is asked: the card takes the cell's visibility. A new line starts with that; none picked lets the player choose, also face down.
+    - **When a card can't be played, say** (lines about taking cards, optional): a card a player may not play shakes when tapped; these words show above it, such as `Follow suit`. Parts in `{ }` are formulas: `Play {game.Lead_Suit}`. The words of the line that decided are shown.
 3. **Order matters**: when several lines match a move, the **lowest** one wins. Drag lines to reorder them.
 4. **What the lines add up to** is said under them as you change them, from the same checks as the Checks page: a player who may pick cards up but put them nowhere (with "Deny every move", a move needs a Taking from line **and** a Dropping onto line), may put cards down but pick none up, or may do nothing while others move cards. **Line N** shows the line it is about.
 
@@ -490,6 +491,7 @@ A player action is something a player does during the game: a button they press,
     - **Which**: a condition checked for each card (or cell). `this` is the card being clicked, e.g. `this.Suit = game.Played.first.Suit`; for a cell pick `here` is the cell and `this` the card on top of it. Empty means any.
     - **At least / At most** (cards only): how many cards. At most `0` means any number.
     - **Prompt**: what the player reads while this pick is open. Parts in `{ }` are formulas, e.g. `Pick cards that add up to {game.Played.first.Rank}`.
+    - **When a card can't be picked, say** (shown once Which is filled in, optional): the words a player reads over a card that doesn't fit; the card shakes too.
     - **Show what can be picked**: the cards that fit glow. Switch it off when finding the right cards is part of the game.
     - **Move up**, **Move down** and **Remove** change the order or drop the pick.
 - **Ready when**: a formula over the picks, e.g. `game.Taken.sum(c => c.Rank) = game.Played.first.Rank`. The action can only be done while it is true. Empty means ready as soon as every pick has its minimum.
@@ -614,7 +616,7 @@ Rules in CGE consist of **Triggers**, **Actions**, and optional **Inner Rules**.
 
 - On the `Rules` page, click **New rule** to begin creating a new rule.
 - **Name** (optional): type a name in the rule's title box.
-- **Add steps** with the four buttons under the rule: **+ When** (a trigger), **+ Do** (an action), **+ If (inner rule)** and **+ For each row** (a block). The last three go at the end of the DO list; **+ add here** (the dashed line under a block or an inner rule) puts one right there, and **+ add inside the block** at the end of a block. A rule with no trigger never runs.
+- **Add steps** with the buttons under the rule: **+ When** (a trigger), **+ Do** (an action), **+ If (inner rule)**, **+ For each row** (a block) and **+ At the same time** (steps that play together). All but the first go at the end of the DO list; **+ add here** (the dashed line under a block or an inner rule) puts one right there, and **+ add inside the block** at the end of a block. A rule with no trigger never runs.
 
 ### Reading a Rule
 
@@ -668,6 +670,7 @@ Within each rule, triggers and actions can also be managed:
     - **Move Cards**: Move cards from one position to another.
     - **Sort Cards**: Put the cards of one or more cells in order.
     - **Turn Cards**: Change who sees cards where they lie, without moving them.
+    - **Swap Cards**: Two cards change places, wherever they lie.
     - **Set Variable**: Set a variable to a value or a formula.
     - **Add To Variable**: Add an amount to a number variable (e.g. points to a Score).
     - **Advance Variable**: Move to the next player, the next phase, or +1.
@@ -683,6 +686,7 @@ Within each rule, triggers and actions can also be managed:
 - **Otherwise**: an inner rule with Otherwise on runs only if the inner rule right above it did not ("if the total is under 17, draw; otherwise stand"). With no condition of its own it is the plain "otherwise". Use it whenever two inner rules are either/or: without it, the first one's steps may change the value and the second runs too.
 - **For each row of [table] where [condition]**: a block in the list that runs its steps and inner rules once for each row of the table (where the condition holds), with `row` = that row. It has no trigger: it runs when the list reaches it.
 - **Name the row (as)**: after the table, **as** gives the row a name of your own: in a block "For each row of Lanes **as lane**", write `lane.Player` for the lane's player, and `row` still means the row of the rule around it ("For each row of Seats"), so `lane.Player = row.Player` picks each seat's own lanes. A rule for each row can be named too ("as seat": `seat.Hand`). Naming (or renaming) the row renames every use of it inside (`row.Hand` becomes `lane.Hand`); clearing the name turns them back into `row`. Name the rows whenever one "for each" is inside another: without names, `row.X` there means the outer row's X when both tables have a column X, and the checks warn about it.
+- **At the same time**: steps play one after another on the table. In an **At the same time** part (**+ At the same time**) they play together. A "for each row" block has the same switch in its head: on, all its rows play together, such as four players passing their cards at once. Only what you see changes: the rules still run from top to bottom. So a step in it can't take a card that an earlier step in it is just bringing; the checks say so.
 - **What can start them**: inner rules have no event of their own; Game Start and player actions can't start an inner rule.
 - **Order**: When a button (or Game Start) fires, rules run one by one: each rule's whole list, then the next rule.
 
@@ -788,7 +792,29 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
     - Leave Visibility out to use **Cell**: the card simply takes the destination cell's visibility.
     - **Which Cards** (optional): a condition; only the cards it holds for are moved, the others stay. `this` is each card in turn: `this.Rank = game.Asked_For` moves every card of the asked rank (Go Fish), `rank(12, this.Rank) = 4` moves every rank the cell holds all four of. With Card Count 0, all matching cards move.
     - **Leave On Top** (optional): how many top cards stay where they are; the cards moved come from under them. `1` with Card Count 0 turns a discard pile back into the draw pile but its top card.
-    - **Picks** (in a player action's rules): From can be `game.Taken` or `game.Played, game.Taken`: exactly those cards, all of them, wherever they lie (when several are listed, put them in From Positions). To can be `game.Pile` or `from(game.Played)`, the cell the first card of Played came from. Swapping two cards is two Move Cards: `game.Card` to `from(game.Other)`, then `game.Other` to `from(game.Card)`.
+    - **Picks** (in a player action's rules): From can be `game.Taken` or `game.Played, game.Taken`: exactly those cards, all of them, wherever they lie (when several are listed, put them in From Positions). To can be `game.Pile` or `from(game.Played)`, the cell the first card of Played came from. To swap two picked cards use Swap Cards.
+    - **Looks**: how the cards move on the table. See below; the rules don't change.
+
+#### How Cards Move: Looks
+
+Cards move by themselves in a way that fits: off a pile the top card slides away first, a deal opens the hand like a fan, a shuffled deck splits and weaves together, the cards of a trick meet and leave as one stack. You set nothing for this.
+
+For a special moment, open the **Looks: automatic** chip beside `+ Option` on a Move Cards step. Each choice plays at once on the small table there, and one line under each row says what it does (`Automatic` too); `Play it` shows it again and `Back to automatic` undoes it all.
+
+- **Leaves**: how the cards go: `Slides off`, `Fades`, `Burns` or `Shatters`.
+- **Travels**: how several cards get there: `Each on its own`, `One picks up the others` (the first card goes round and takes the others along, about 1.5 seconds however many there are) or `All shown big` (they come up before everyone's eyes in the middle of the table, which goes dark behind them, then go on).
+- **Lands**: how they arrive: `Slides in`, `Slams down` or `Appears`.
+
+The three combine: shown big, then burnt; picked up, then slammed down. A look never gives a card away: whoever may not see its face sees its back, big too. (All cards of an open pile count as seen, also those under the top one.)
+
+### Swap Cards
+
+Two cards change places and pass each other on opposite sides.
+
+- **Parameters**:
+    - **First / Second**: a cell (its top card), or cards such as `game.Card`. Each card takes the exact place of the other, also in the middle of a hand. No cell gets more or fewer cards by it, so a swap starts no **Card Moved** rule.
+    - **Card Count** (optional): how many cards of each side (`0` for all). Left out, it is one card of a cell and every card you picked. A side with fewer cards swaps only those.
+    - **Visibility** (optional): as in Move Cards; left out, each card takes the visibility of the cell it comes to.
 
 ### Sort Cards
 
@@ -801,7 +827,7 @@ Puts the cards of one or more cells in order, e.g. Hearts sorts every hand by su
     - **Direction**: `Low to high` (the default: the lowest card first, which is the left of a fan and the bottom of a pile, with the highest on top) or `High to low`.
 - The new order is the real order of the cell, kept by the server. Every player sees the same order, `Undo` restores the old one, and a rule that reads one card of the cell (like `cell(12).top.Rank`) reads the top one.
 - Cards that tie keep the order they had.
-- On the table the cards slide to their new places together, and a card passing over others lifts a little. Players cannot drag cards to reorder a hand (yet).
+- On the table the cards slide to their new places together, and a card passing over others lifts a little. Players may drag cards into their own order where the cell allows it (Board, **Players may reorder**).
 
 ### Turn Cards
 
@@ -812,6 +838,7 @@ Changes who sees cards where they lie. The cards don't move.
     - **Which Cards** (optional): a condition checked for each card; only cards it holds for are turned.
     - **Visibility**: `Visible`, `Hidden`, `Cell` (as the cell says), `Only the mover` or `Mover's team`. The default is `Visible`.
     - **Visible To Players / Teams**: instead of Visibility, name exactly who sees the cards.
+    - **Others Notice** (optional): when one player looks at a card, the others see that somebody looked, never the card. When a condition chose the cards, they only see which cell was looked into. `No` keeps the look secret.
 - On the table the card turns over in place (a flip), for the players whose view of it changes.
 - Examples: to flip a card face up, use Turn Cards with `Visible`. A peek is Turn Cards (`Only the mover`), Pause 2 seconds, then Turn Cards (`Cell`).
 
@@ -994,6 +1021,7 @@ In the `Host` box, `Debugger` opens a panel beside the table to see the rules wo
 The board is drawn on a card table.
 
 - **Banner**: at the top of the board. It says "Your move" with what you can do (e.g. "Pick a card from P1 Deck"), "Waiting for the others", or "Watching" when you have no seat. Cards you can pick up glow softly.
+- **Playing a card**: tap it, then the cell where it goes when there are several; or drag it there. The cells that take it light up. Where a cell lets you order its cards, drop it between two of them. The card leaves your hand at once. A card you can't play shakes, and says why when the game's maker wrote a reason.
 - **Dock**: buttons (player actions) and `Hint` sit in a dock at the bottom right of the table, with `Cancel` while you are picking cards. Only buttons visible to your player are shown; buttons that can't be used right now are greyed out.
 - **Players panel**: each assigned player with their user's name, their team badge, and the player variables you may see (e.g. Score, your own Bid).
 - **Variables panel**: game and team variables you may see (e.g. Round, Phase, Current, team scores), when the game has any.
@@ -1079,7 +1107,7 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 - `Cards, table, motion & sound…` in the same menu opens your own choices: theme, table, card back, card face, card speed, `Reduce motion`, and `Show the card I point at fully`: in a hand, row or column of overlapping cards, the card under your mouse is drawn over its neighbours so you see all of it (off unless you switch it on; the cards still react where they always did).
 - **Card back**: `Game's choice` shows the back the game was made with, which for a deck with its own design (Mau, Chkobba, In Sync) is that deck's own back. Pick one of the five backs and every face-down card at your table shows it instead, in every game. Only you see your pick.
 - **Cell names on the table**: `Always` (inside an empty cell, next to a cell that holds cards), `Empty cells only` or `Off`. Pointing at a cell shows its name in every mode.
-- **Sounds**: cards sliding, landing and being shuffled, your turn, buttons, messages, a move that isn't allowed and the end of a game. A switch and a volume.
+- **Sounds**: cards sliding and landing, a pile being shuffled, your turn, buttons, messages, a move that isn't allowed and the end of a game. A switch and a volume.
 - **Music**: one quiet tune that plays while you are at a table. Off until you switch it on; it has its own volume.
 - The speaker button in the top bar mutes sounds and music at once and keeps your choices.
 - Your choices are saved on this browser and win over the game's look. `Use the game's look` clears them.

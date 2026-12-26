@@ -40,6 +40,8 @@ export class CardPick {
   max?: number;
   /** What the player reads while this pick is open; {formulas} are filled in. */
   prompt?: string | null;
+  /** v0.56: what the player reads who taps a card this pick doesn't take; {formulas} are filled in. */
+  reason?: string | null;
   /** Show the player which cards (or cells) can be picked (default true). */
   glow?: boolean;
 }

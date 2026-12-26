@@ -26,6 +26,7 @@
            [class.cell-chosen]="chosenOrder(gridItem)?.cell === true"
            [class.merged]="isMerged(gridItem)"
            [class.spread]="!!gridItem.cards"
+           [class.can-leave]="!gridItem.cards && dragCards()?.has(gridItem.id)"
            [style.grid-row]="areaRow(gridItem)" [style.grid-column]="areaCol(gridItem)"
            [style]="getItemStyle(gridItem.id)" [attr.title]="gridItem.label || null"
       >
@@ -44,9 +45,15 @@
                           [glow]="pickGlow()?.get(gridItem.id) ?? null"
                           [chosen]="chosen()?.get(gridItem.id) ?? null"
                           [reorder]="!!gridItem.canReorder"
+                          [cell]="gridItem.id"
+                          [leaves]="dragCards()?.get(gridItem.id) ?? null"
                           (cardMove)="cardMove.emit({cell: gridItem, cardId: $event.cardId, toIndex: $event.toIndex})"
                           (cardClick)="onCardClick(gridItem, $event.cardId, $event.index, $event.event)"></app-cell-cards>
         } @else if (gridItem.topCard) {
+          <!-- v0.56: the cards under it, as thick as the pile is high (an element of its own; the player thins it) -->
+          @if (pileEdge(gridItem.count ?? 1); as edge) {
+            <span class="pile-edge" aria-hidden="true"><i [style.translate]="'0 ' + edge + '%'"></i></span>
+          }
           <app-card class="max" [card]="gridItem.topCard"></app-card>
         } @else if (gridItem.label && !onTable()) {
           <span class="cell-label">{{ gridItem.label }}</span>

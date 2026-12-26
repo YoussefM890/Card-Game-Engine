@@ -3,6 +3,7 @@
  * - a step: an action, `{"id": 6, "parameters": [...]}`;
  * - an inner rule: `{"rule": {...}}`, checked when the list reaches it;
  * - a "for each row" block: `{"each": "Seats", "where": "...", "actions": [...]}`, its own list run once per row.
+ *   v0.56: `"atOnce": true` on it plays its rows together; with no "each" it is a plain "at the same time" part.
  * The engine reads the same (Models/Global/Classes/RuleItems.cs, RuleFormat.cs); everything in the builder that walks
  * a rule goes through here, so every reader agrees on the list.
  */
@@ -212,9 +213,10 @@ export function renameRowUses(root: AbstractControl, from: unknown, to: unknown)
 }
 
 /** v0.53: the head of a "for each row" block as a line ("For each row of Lanes as lane where lane.Hp > 0"). */
-export function blockHead(each: unknown, as: unknown, where: unknown): string {
+export function blockHead(each: unknown, as: unknown, where: unknown, atOnce: unknown = false): string {
+  if (atOnce === true && !each) return 'At the same time';
   const name = rowNameMark(as);
   const table = typeof each === 'string' && each.trim() ? each.trim() : 'a table';
   const condition = typeof where === 'string' ? where.trim() : '';
-  return `For each row of ${table}${name ? ' as ' + name : ''}${condition ? ' where ' + condition : ''}`;
+  return `For each row of ${table}${name ? ' as ' + name : ''}${condition ? ' where ' + condition : ''}${atOnce === true ? ', at the same time' : ''}`;
 }

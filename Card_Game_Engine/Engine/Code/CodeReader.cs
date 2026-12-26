@@ -282,6 +282,8 @@ public sealed class CodeReader
                 throw Refuse(statement.Line, "an if goes inside a rule (a def under @when(...)), not at the top of the file");
             case PyFor:
                 throw Refuse(statement.Line, "a for goes inside a rule (a def under @when(...)); a rule for each row of a table is @for_each(Seats) above its @when");
+            case PyWith:
+                throw Refuse(statement.Line, "with at_the_same_time(): goes inside a rule (a def under @when(...)), around steps that play together");
             case PyReturn:
                 throw Refuse(statement.Line, "return goes only at the end of a game function (a def with no @when)");
             default:
@@ -296,7 +298,7 @@ public sealed class CodeReader
         "class" => "class is not part of a game: make things with X = Player(...), Cell(...), Table(...), and rules with @when above a def",
         "try" or "except" or "finally" or "raise" or "assert" => $"{keyword} is not part of a game: a step that cannot happen does nothing, and Simulate checks the game with always(...) lines",
         "global" or "nonlocal" => $"{keyword} is not needed: a game keeps values in variables made at the top (game.X = Number(0)) and sets them with game.X = ...",
-        "with" => "with is not part of a game: write the steps one per line",
+        "with" => "the only with of a game is with at_the_same_time(): around steps that play together; otherwise write the steps one per line",
         "break" or "continue" => $"{keyword} is not part of a game: a for goes over every row of a table; for some rows write for x in Seats.where(lambda x: ...)",
         "yield" or "async" or "await" => $"{keyword} is not part of a game",
         "del" => "del is not part of a game: set the variable to another value",
@@ -1464,6 +1466,13 @@ public sealed class CodeReader
             case PyFor loop:
                 Block(loop, actions);
                 return;
+            case PyWith together:
+                if (together.What is not PyCall { Name: AtTheSameTime, Args.Count: 0, Keywords.Count: 0 })
+                    throw Refuse(line.Line, $"write with {AtTheSameTime}(): and its steps under it; for a table's rows for seat in {AtTheSameTime}(Seats):");
+                var steps = new JsonArray();
+                foreach (var step in together.Body) Guard(step.Line, () => Item(step, steps));
+                actions.Add(new JsonObject { ["atOnce"] = true, ["actions"] = steps });
+                return;
             case PyAssign assign:
                 actions.Add(Assignment(assign));
                 return;
@@ -1483,11 +1492,22 @@ public sealed class CodeReader
         }
     }
 
+    /// <summary>v0.56: the word around steps, or a table's rows, that play together on the board.</summary>
+    internal const string AtTheSameTime = "at_the_same_time";
+
     private void Block(PyFor loop, JsonArray actions)
     {
         var block = new JsonObject();
         PyNode table = loop.Iter;
-        if (loop.Iter is PyCall { Func: PyAttr { Name: "where" } where } filter)
+        if (loop.Iter is PyCall { Name: AtTheSameTime } together)
+        {
+            if (together.Args.Count != 1 || together.Keywords.Count > 0)
+                throw Refuse(together, $"{AtTheSameTime} takes the rows: for {loop.Target} in {AtTheSameTime}(Seats):");
+            block["atOnce"] = true;
+            table = together.Args[0];
+        }
+
+        if (table is PyCall { Func: PyAttr { Name: "where" } where } filter)
         {
             table = where.Value;
             if (filter.Args.Count != 1 || filter.Args[0] is not PyLambda { Params.Count: 1 } lambda)
@@ -1513,7 +1533,7 @@ public sealed class CodeReader
 
         foreach (var line in body) Guard(line.Line, () => Item(line, items));
         block["actions"] = items;
-        actions.Add(Ordered(block, "each", "as", "where", "actions"));
+        actions.Add(Ordered(block, "each", "as", "where", "atOnce", "actions"));
     }
 
     /// <summary>game.X = v, South.X += 1, seat.Player.X -= 2, all_players.X = 0: Set Variable or Add To Variable.</summary>
@@ -1620,10 +1640,11 @@ public sealed class CodeReader
 
         // settings without their names go in the reference's order: move_cards(Deck, Hand, 5); a step with no
         // required setting takes only its first one so (show_message("Hi")): two texts could be either way round
-        var order = CodeNames.InOrder(definition);
+        var order = CodeNames.InOrder(definition).Where(p => !p.Look).ToList(); // (looks always by name)
         if (definition.Required.All(g => g.Length == 0)) order = order.Take(CodeNames.Unnamed(definition)).ToList();
         // several cells one after another where a list of them goes: turn_cards(A, B), shuffle(Deck, Discard)
-        if (args.Count > 1 && order.Count > 0 && order[0].Type == ParameterTypeEnum.Positions)
+        // (not where the second one is a setting of its own: swap_cards(A, B))
+        if (args.Count > 1 && order.Count > 0 && order[0].Type == ParameterTypeEnum.Positions && order.ElementAtOrDefault(1)?.Type != ParameterTypeEnum.Positions)
         {
             var places = args.TakeWhile(IsPlace).ToList();
             if (places.Count > 1)
@@ -1662,8 +1683,18 @@ public sealed class CodeReader
     private static string? OptionValue(ParameterDefinition parameter, PyNode value)
     {
         if (parameter.Options.Count == 0) return null;
-        string? One(PyNode node) => node is PyName name && CodeNames.Option(parameter, name.Id) is { } option
+        // (a choice of yes and no also takes Yes, No, True and False, as every other yes and no does)
+        string? One(PyNode node) => (node switch
+            {
+                PyName name => CodeNames.Option(parameter, name.Id) ?? YesOrNo(name.Id is "Yes" ? true : name.Id is "No" ? false : null),
+                PyConst { Kind: PyConstKind.True or PyConstKind.False } word => YesOrNo(word.Kind == PyConstKind.True),
+                _ => null,
+            }) is { } option
             ? Convert.ToString(option.Value, CultureInfo.InvariantCulture)
+            : null;
+        OptionDefinition? YesOrNo(bool? yes) => yes is { } chosen && parameter.Options.Count == 2 &&
+                                                CodeNames.Option(parameter, "yes") is { } on && CodeNames.Option(parameter, "no") is { } off
+            ? chosen ? on : off
             : null;
         if (parameter.Type == ParameterTypeEnum.MultiSelect && value is PyList or PyTuple)
         {

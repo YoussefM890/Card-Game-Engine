@@ -232,23 +232,25 @@ public class GameEngineController : Hub
             return;
         }
 
-        await MoveByHand(room, from.Value, to.Value, visibility, _ => cardId);
+        var place = RetrievalUtils.GetIntParameterValue(parameters, ActionParameterEnum.Place);
+        await MoveByHand(room, from.Value, to.Value, visibility, _ => cardId, place);
     }
 
     /// <summary>
     /// A card the player can't see, taken by hand from a cell where any card may be taken (another player's
     /// fanned hand): named by its place in the cell, 0 being the top card, since its id is not sent to them.
     /// </summary>
-    public async Task MoveCardAt(int from, int to, int visibility, int position)
+    /// <param name="place">Where in the other cell it was dropped (v0.56; null: on top), see MoveByHand.</param>
+    public async Task MoveCardAt(int from, int to, int visibility, int position, int? place)
     {
         var room = _roomsService.GetRoomByUserId(Me);
         if (room == null) return;
         // 0 stands for no card: the check then answers that the card is not there any more
-        await MoveByHand(room, from, to, visibility, r => MovePermissionEngine.CardAt(r, from, position) ?? 0);
+        await MoveByHand(room, from, to, visibility, r => MovePermissionEngine.CardAt(r, from, position) ?? 0, place);
     }
 
     /// <summary>One hand move, checked and made; the card is worked out once the room is this call's alone.</summary>
-    private async Task MoveByHand(Room room, int from, int to, int visibility, Func<Room, int?> card)
+    private async Task MoveByHand(Room room, int from, int to, int visibility, Func<Room, int?> card, int? place = null)
     {
         await room.Gate.WaitAsync();
         try
@@ -265,8 +267,10 @@ public class GameEngineController : Hub
                 return;
             }
 
+            // A chosen place counts only where this player may order the cards; elsewhere the card goes on top as ever
+            if (!room.CanReorder(room.Grid[to], playerId)) place = null;
             room.RuleService.ProcessActions(
-                new List<Action> { BotService.HandMove(from, to, visibility, cardId) }, Me);
+                new List<Action> { BotService.HandMove(from, to, visibility, cardId, place) }, Me);
             BotService.PersonActed(room);
             await PublishGame(room);
         }

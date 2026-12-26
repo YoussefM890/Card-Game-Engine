@@ -56,7 +56,7 @@ public class MoveCardActionHandler : IActionHandler
         Id = (int)ActionEnum.MoveCard, Key = "moveCard", Code = "move_cards", Display = "Move Cards", Sentence = "Move {cardCount}[ where {which}][ (leaving {leave} on top)] from {fromPosition}{fromPositions} to {toPosition}{toPositions}[, {visibility}][, visible to {visibleTo}][, visible to team {visibleToTeams}]",
         Required = new() { new[] { (int)P.FromPosition, (int)P.FromPositions }, new[] { (int)P.ToPosition, (int)P.ToPositions } },
         Description = "Moves cards from one or more positions to one or more positions.",
-        Parameters = new()
+        Parameters = new List<ParameterDefinition>
         {
             new()
             {
@@ -137,13 +137,14 @@ public class MoveCardActionHandler : IActionHandler
                 Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Teams,
                 CannotBeUsedWith = new() { (int)P.Visibility }, Module = Modules.Teams,
             },
-        },
+        }.Concat(Looks.MoveLooks.Parameters()).ToList(),
     };
 
     public void Execute(Action action, ActionContext context)
     {
         var grid = context.Room.Grid;
         var parameters = action.Parameters;
+        var look = Looks.MoveLooks.Of(parameters);
 
         // From may name the cards of Cards variables (game.Taken: a player action's pick, or cards a rule noted); From
         // and To a Cell variable, the cell a card was picked from (from(game.Played)) or any formula that gives a
@@ -248,6 +249,7 @@ public class MoveCardActionHandler : IActionHandler
                     VisibleToTeams =
                         VariableActionParams.TeamIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams), context),
                     CardIds = cards.Skip(i).Take(j - i).Select(x => x.Card.Id).ToList(),
+                    Look = look, First = i == 0, AllFrom = cards.Select(x => x.Cell).Distinct().ToList(),
                 }, context.UserId);
                 i = j;
             }
@@ -264,6 +266,8 @@ public class MoveCardActionHandler : IActionHandler
             Leave = RetrievalUtils.GetIntParameterValue(parameters, P.Leave, 0) ?? 0,
             // Only hand moves set the card (by id), so it isn't listed in the builder's parameters.
             CardId = RetrievalUtils.GetIntParameterValue(parameters, P.Card),
+            Place = RetrievalUtils.GetIntParameterValue(parameters, P.Place),
+            Look = look,
             Which = WhichCards(RetrievalUtils.GetStringParameterValue(parameters, P.Which), context),
         };
         context.Functions.MoveCards(actionParams, context.UserId);
@@ -273,7 +277,7 @@ public class MoveCardActionHandler : IActionHandler
     /// Card Count: a number (0 = every card, nothing = 1) or a formula worked out now ("me" = the player who
     /// acted). A formula that gives 0 or less moves nothing (null): only a written 0 means every card.
     /// </summary>
-    private static int? CardCount(string? text, ActionContext context)
+    internal static int? CardCount(string? text, ActionContext context)
     {
         if (string.IsNullOrWhiteSpace(text)) return 1;
         if (int.TryParse(text.Trim(), out var written)) return written;
@@ -285,7 +289,7 @@ public class MoveCardActionHandler : IActionHandler
         }
         catch (ExpressionException e)
         {
-            throw new ArgumentException($"Move Cards: Card Count \"{text}\": {e.Message}");
+            throw new ArgumentException($"Card Count \"{text}\": {e.Message}");
         }
     }
 

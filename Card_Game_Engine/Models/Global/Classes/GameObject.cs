@@ -34,6 +34,15 @@ public class GameObject
 
     /// <summary>Picking for player actions (v0.38), for this viewer only. Null: the game has no such actions.</summary>
     public Card_Game_Engine.Engine.Picks.PickingView? Picking { get; set; }
+
+    /// <summary>
+    /// v0.56: the cards this viewer sees and can't play now for which the maker wrote why ("Follow suit"), so a tap answers
+    /// at once. A card without a reason isn't in it (it shakes all the same).
+    /// </summary>
+    public List<Card_Game_Engine.Engine.Permissions.Refusal> Refusals { get; set; } = new();
+
+    /// <summary>v0.56: which update this is, so what is worked out for it later (EarlyMoves) is matched to it.</summary>
+    public int Update { get; set; }
     public List<Player> Players { get; set; }
     public List<UserPlayerAssignmentDto> UserAssignments { get; set; }
 

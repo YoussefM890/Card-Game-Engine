@@ -362,7 +362,8 @@ Common actions (full list and every parameter in the catalog):
 | action | id | key parameters |
 |---|---|---|
 | Move Cards | 2 | 1 from cell / 7 from cells (also Cards variables: 1 `game.Played`, 7 `game.Played, game.Taken`: those cards wherever they lie, all of them), 2 to cell / 8 to cells (also a Cell variable `game.Pile`, or `game.Played.first.cell`) (Card Count goes to **each**, in order: a deck that runs short leaves the last cells one short; count 0 with several to cells deals every card out evenly: 51 cards to 4 hands give 13, 13, 13, 12), 0 count (0 = all; or a formula such as `game.To_Draw`, where a result of 0 moves nothing), 23 which cards (a condition on each card: `this.rank = game.Asked_For`), 22 leave on top (that many top cards stay), 4 visibility, 11 visible to players, 17 visible to teams |
-| Turn Cards | 14 | 5 cells or Cards variables (`game.Card`), 23 which cards, 4 visibility (2 visible, 3 hidden, 1 as the cell says, 4 only the mover, 5 the mover's team), 11 visible to players: who sees the cards changes, they don't move (flip a card; a peek = Turn Cards 4, Pause, Turn Cards 1) |
+| Turn Cards | 14 | 5 cells or Cards variables (`game.Card`), 23 which cards, 4 visibility (2 visible, 3 hidden, 1 as the cell says, 4 only the mover, 5 the mover's team), 11 visible to players: who sees the cards changes, they don't move (flip a card; a peek = Turn Cards 4, Pause, Turn Cards 1; the others see that somebody looked, never the card: 36 `0` keeps it secret) |
+| Swap Cards | 17 | 34 first, 35 second (a cell: its top card; or `game.Card`), 0 count: each takes the other's place |
 | Shuffle | 3 | 5 cell |
 | Sort Cards | 13 | 5 cells, 24 sort by (a formula per card: `this.suit`), 25 then by (for ties: `this.Strength`), 26 direction (0 low to high: lowest at the left of a fan, highest on top; 1 high to low) |
 | Set Variable | 6 | 12 variable, 9 value or formula, 10 players, 13 teams; a card variable: 5 on cards, 23 which cards |
@@ -371,6 +372,14 @@ Common actions (full list and every parameter in the catalog):
 | Show Message | 10 | 9 text (`{formula}` parts), 18 title, 19 style (0 toast, 1 banner (empty text clears it), 2 big title, 3 splash: big text in the middle for a moment, 4 speech bubble at a player's seat), 30 said by (speech bubble only: a player's name, `me` or a formula like `game.Current`; empty = the player who pressed or moved; with nobody it is shown as a toast) |
 | Pause | 11 | 20 seconds (players see the table before it changes) |
 | End Game | 12 | 18 title, 9 text: the win card |
+
+**How cards move is done for you** (deal, draw, take a trick, shuffle, turn): write nothing for it. Where the user asks
+for more, or one moment deserves it, Move Cards takes looks: 31 leaves (2 fades, 3 burns, 4 shatters), 32 travels (2 the
+first card picks up the others: a capture, 3 all shown big first: a reveal), 33 lands (2 slams down, 3 appears). Looks
+never change the rules; one or two such moments in a game, not every move. **At the same time**: steps play one after
+another; a block `{"atOnce": true, "actions": [...]}` plays its steps together, and `"atOnce": true` on a block with
+`"each"` plays all its rows together (everybody passes cards at once). The rules still run top to bottom, so a step in
+it can't take a card that an earlier step in it is only bringing.
 
 ## 2.6 Buttons and player actions
 
@@ -441,7 +450,8 @@ Its rule: Move Cards from `game.Chosen` to the pass cell.
   too: the card at the clicked place is picked, e.g. a double click takes a hidden card from a neighbour's hand);
   `which` a condition for each card, where
   `this` is the card being clicked (`this.suit = game.Played.first.suit`); `min` (default 1) and `max` (default 1,
-  **0 = any number**); `prompt` the text the player reads (`{formula}` parts are filled in); `glow` (default
+  **0 = any number**); `prompt` the text the player reads (`{formula}` parts are filled in);
+  `reason` a few words for a tapped card `which` refuses; `glow` (default
   true) shows which cards can be picked, `false` leaves finding them to the player.
 - `readyWhen` (optional): a formula over the picks, e.g. `game.Taken.sum(c => c.rank) = game.Played.first.rank`. The action can
   only be done while it is true. Without it the action is ready when every pick has its minimum.
@@ -454,8 +464,8 @@ Its rule: Move Cards from `game.Chosen` to the pass cell.
   player picks on their own (several may be picking at once, nobody sees or disturbs another's picks) and an
   action's variables are filled only when it finishes, one action at a time. `availableWhen` cannot read picks (they are
   empty there); `which`, `prompt`, `readyWhen` and the action's rules can.
-- Rules: Move Cards from `game.Played` (parameter 1) or `game.Played, game.Taken` (parameter 7); a swap is two Move Cards
-  (`game.Card` to `game.Other.first.cell`, `game.Other` to `game.Card.first.cell`); cards to a picked cell: To `game.Pile`. A pick's
+- Rules: Move Cards from `game.Played` (parameter 1) or `game.Played, game.Taken` (parameter 7); two picked cards
+  change places with Swap Cards (34 `game.Card`, 35 `game.Other`); cards to a picked cell: To `game.Pile`. A pick's
   variable reads as the pick until the action's rules (and the rules they set off) have finished, then it is
   empty again. To keep cards for later a rule copies them: Set Variable `Led` (another Cards variable) to
   `game.Played`. Never Set Variable on a pick's own variable in its action's rules.
@@ -488,6 +498,8 @@ Its rule: Move Cards from `game.Chosen` to the pass cell.
 - **`"visibilities": [1]` on every line that covers dropping**: the card lies as the cell shows it and the player is
   asked nothing. Empty, the player may choose for each card who sees it, also face down on a pile everyone sees.
   2 face up, 3 face down, 4 only the player who moved it, 5 their side; several numbers = the player chooses.
+- **`"reason": "Follow suit"`** on a take entry (one with a `when`, or a deny): a card it refuses shakes when tapped
+  and says these words; `{formula}` parts are filled in (`Play {game.Lead_Suit}`). Two to five words.
 - A move needs a take entry for the source **and** a drop entry for the target.
 - A broken `when` formula counts as false and is reported to the host.
 - In `when`, **`this`** is the card being checked: in a take entry, `this.suit`, `this.rank`, `this.Strength`

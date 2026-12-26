@@ -21,6 +21,9 @@ public sealed class Draft
 
     /// <summary>Why the last click was refused, shown once in place of the prompt.</summary>
     public string? Hint { get; set; }
+
+    /// <summary>v0.56: the card that was refused: it shakes.</summary>
+    public CardRef? Refused { get; set; }
 }
 
 public enum PickOutcomeEnum
@@ -68,6 +71,9 @@ public sealed class PickingView
     public List<int> CanPickCells { get; init; } = new();
 
     public string? Prompt { get; init; }
+
+    /// <summary>v0.56: the card just clicked that can't be picked now: it shakes (Prompt says why).</summary>
+    public CardRef? Refused { get; init; }
 
     /// <summary>The action is ready and waits for the player's confirm.</summary>
     public bool CanConfirm { get; init; }
@@ -297,7 +303,7 @@ public static class PickEngine
         }
 
         var draft = Current(room, player);
-        if (draft != null) draft.Hint = null;
+        if (draft != null) (draft.Hint, draft.Refused) = (null, null);
 
         if (doubleClick)
         {
@@ -348,7 +354,9 @@ public static class PickEngine
                 }
             }
 
-            draft.Hint = card == null ? "That cell can't be picked now." : "That card can't be picked now.";
+            draft.Hint = card == null ? "That cell can't be picked now."
+                : Permissions.Refusals.OfPicks(room, player, action, draft.Picks, cell, card) ?? "That card can't be picked now.";
+            draft.Refused = card == null ? null : new CardRef(cell, index!.Value);
             return new(PickOutcomeEnum.Changed);
         }
 
@@ -406,7 +414,8 @@ public static class PickEngine
 
     // ------------------------------------------------------------------ what the board is told
 
-    public static PickingView? View(Room room, int? playerId)
+    /// <param name="everything">What can be picked next also for picks that don't show it (the server's own tries).</param>
+    public static PickingView? View(Room room, int? playerId, bool everything = false)
     {
         if (playerId is not { } player || !room.ManualTriggers.Any(a => a.Picks.Count > 0)) return null;
         var draft = Current(room, player);
@@ -460,14 +469,18 @@ public static class PickEngine
                 .Select(q => new QuickAction(q.Id, q.Name)).ToList();
         }
 
+        // The refused card shakes once
+        var refused = draft.Refused;
+        draft.Refused = null;
         return new PickingView
         {
             ActionId = a.Id,
             ActionName = a.Name,
             Picked = picked,
-            CanPick = nextCards.Where(c => a.Picks[c.Slot].Glow).Select(c => new CardRef(c.Cell, c.Index)).ToList(),
-            CanPickCells = nextCells.Where(c => a.Picks[c.Slot].Glow).Select(c => c.Cell).ToList(),
+            CanPick = nextCards.Where(c => everything || a.Picks[c.Slot].Glow).Select(c => new CardRef(c.Cell, c.Index)).ToList(),
+            CanPickCells = nextCells.Where(c => everything || a.Picks[c.Slot].Glow).Select(c => c.Cell).ToList(),
             Prompt = draft.Hint ?? Prompt(room, player, a, picks, open),
+            Refused = refused,
             CanConfirm = ready,
             Quick = quick,
         };

@@ -62,8 +62,48 @@
     }
 
     // A pile's card a copy of turns over (card-motion-player) shows when that is done.
-    app-card.in-flight {
+    app-card.in-flight, .pile-edge.in-flight {
       visibility: hidden;
+    }
+
+    // v0.56: the cards under a pile's top one: their edges, further out the more there are (grid.component.html)
+    .pile-edge {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      container-type: size;
+      pointer-events: none;
+
+      i {
+        height: min(100cqh, calc(100cqw * 4 / 3));
+        aspect-ratio: 3 / 4;
+        border-radius: 8%/6%;
+        background: repeating-linear-gradient(to bottom, #efe9da 0 1px, #a9a190 1px 2px);
+        box-shadow: 0 5px 11px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    .pile-edge + app-card {
+      position: relative;
+    }
+
+    // v0.56, dragging: a finger on a card that can be dragged doesn't scroll the page
+    &.can-leave app-card {
+      touch-action: none;
+      cursor: grab;
+    }
+
+    // While a card is held: where it may go, and what it would land on now
+    &.drop-here, ::ng-deep .placed.drop-here {
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--table-accent, var(--accent)) 70%, transparent), 0 0 14px 2px color-mix(in srgb, var(--table-accent, var(--accent)) 30%, transparent);
+      border-radius: 10px;
+    }
+
+    &.drop-over, ::ng-deep .placed.drop-over {
+      box-shadow: 0 0 0 3px var(--table-accent, var(--accent)), 0 0 20px 5px color-mix(in srgb, var(--table-accent, var(--accent)) 55%, transparent);
+      border-radius: 10px;
     }
 
     // Player actions (v0.38): a cell that can be picked glows like a card that can be picked up.

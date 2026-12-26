@@ -42,5 +42,7 @@ export enum ActionParameterEnum {
   By = 24,
   ThenBy = 25,
   Direction = 26,
+  /** v0.56: the place in the other cell a card dragged there was dropped at. */
+  Place = 37,
 }
 

@@ -11,9 +11,13 @@ namespace Card_Game_Engine.Engine.Running;
 /// only when it reaches the front of the queue (<see cref="Card_Game_Engine.Services.RuleService"/>), on the game as it
 /// is then, with <see cref="Context"/> (the event its rule fired on) and <see cref="In"/> (the list it is in);
 /// <see cref="AboveRan"/>: an inner rule just above it in that list, which it is "otherwise" to, ran.
+/// v0.56: <see cref="Firing"/>: one run of that list; <see cref="Together"/>: the items of one "at the same time" block (null: it
+/// plays on its own), whose steps play as one on the board. The rules still run one after the other. <see cref="Secret"/>: in a try
+/// (SecretWatch), that it waits here, or what waits before it, hangs on something its player can't see.
 /// </summary>
 public sealed record QueuedAction(Action Action, object? Group, Rule? Rule = null, Happened? Happened = null,
-    Card_Game_Engine.Engine.TriggerContext? Context = null, List<Action>? In = null, bool AboveRan = false);
+    Card_Game_Engine.Engine.TriggerContext? Context = null, List<Action>? In = null, bool AboveRan = false,
+    object? Firing = null, object? Together = null, bool Secret = false);
 
 /// <summary>
 /// One event being run (Game Start, a button, a hand move): the actions still waiting, in order. Lives on the room
@@ -50,6 +54,12 @@ public sealed class RunState
 
     public GameSnapshot? GroupBefore { get; set; }
 
+    /// <summary>v0.56: the "at the same time" block the last action was in (null: none).</summary>
+    public object? Together { get; set; }
+
+    /// <summary>The last such block opened: the copies of one block, one per row, are one.</summary>
+    public (object? Firing, string? Family, object Items)? LastTogether { get; set; }
+
     /// <summary>Actions run for this event so far (stopped at RuleService.MaxChainedActions).</summary>
     public int Executed { get; set; }
 
@@ -80,6 +90,8 @@ public sealed class RunState
         Waiting = new HashSet<(Action, string)>(Waiting, WaitingComparer.Instance),
         Group = Group,
         GroupBefore = GroupBefore,
+        Together = Together,
+        LastTogether = LastTogether,
         Executed = Executed,
         Fired = new HashSet<Rule>(Fired, ReferenceEqualityComparer.Instance),
         StartBefore = StartBefore,

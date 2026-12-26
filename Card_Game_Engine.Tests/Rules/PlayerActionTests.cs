@@ -403,8 +403,7 @@ public class PlayerActionTests
         Assert.True(game.Room.CanSee(card, game.Room.Grid[Other], Me));
         Assert.False(game.Room.CanSee(card, game.Room.Grid[Other], -2)); // only the mover now
         Assert.Single(game.Room.Grid[Other].Cards); // it didn't move
-        var flip = Assert.Single(game.Room.PendingMotions);
-        Assert.Equal(CardMotionKindEnum.Flip, flip.Kind);
+        var flip = Assert.Single(game.Room.PendingMotions, m => m.Kind == CardMotionKindEnum.Flip);
         Assert.Contains(Me, flip.SeenBy);
         Assert.Contains(-2, flip.SeenBefore);
     }

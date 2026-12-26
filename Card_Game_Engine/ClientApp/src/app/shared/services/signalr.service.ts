@@ -24,6 +24,7 @@ import {RoomState} from "../models/classes/room-state";
 import {placeCells, rotateGrid} from "./signalr.functions";
 import {defaultScoreVariable} from "../../create-game/namespace/classes/variable";
 import {emptyPermissions} from "../../create-game/namespace/classes/move-permission";
+import {EarlyMoves} from "../../play-game/namespace/classes/early-move";
 import {BotModeEnum, BotPanel} from "../../play-game/namespace/classes/moves";
 import {DebugModeEnum, DebugView} from "../../play-game/namespace/classes/debug";
 import {MyGamesService, MyGameSource} from "./my-games.service";
@@ -106,6 +107,8 @@ export class SignalRService {
   private gameSubject = new BehaviorSubject<PlayGame>(new PlayGame());
   private ManualTriggerSubject = new BehaviorSubject<ManualTrigger[]>([]);
   public game$ = this.gameSubject.asObservable();
+  /** v0.56: what this player's taps would move first, sent a moment after the update it is for. */
+  readonly earlyMoves$ = new Subject<EarlyMoves>();
   public ManualTrigger$ = this.ManualTriggerSubject.asObservable();
   private userInfoSubject = new BehaviorSubject<UserInfo>(
     null
@@ -156,16 +159,16 @@ export class SignalRService {
     this.buildCreateGameForm()
   }
 
-  public invokeExplicitTrigger(trigger: any) {
-    this.hubConnection.invoke('InvokeExplicitTrigger', trigger);
+  public invokeExplicitTrigger(trigger: any): Promise<void> {
+    return this.hubConnection.invoke('InvokeExplicitTrigger', trigger);
   }
 
   /**
    * A click on a card (index = its place in the cell, 0 = top) or on a cell (index null) for a player action.
    * cardId: the card the player saw there (null when face down). actionId: the action chosen from a menu.
    */
-  public pickCard(cell: number, index: number | null, cardId: number | null, actionId: number | null, doubleClick: boolean) {
-    this.hubConnection.invoke('PickCard', cell, index, cardId, actionId, doubleClick);
+  public pickCard(cell: number, index: number | null, cardId: number | null, actionId: number | null, doubleClick: boolean): Promise<void> {
+    return this.hubConnection.invoke('PickCard', cell, index, cardId, actionId, doubleClick);
   }
 
   /** v0.39: the player dragged a card of a cell that lets players reorder to another place (0 = the top). */
@@ -178,8 +181,8 @@ export class SignalRService {
     return await this.hubConnection.invoke('HowToPlay') ?? null;
   }
 
-  public confirmPicks() {
-    this.hubConnection.invoke('ConfirmPicks');
+  public confirmPicks(): Promise<void> {
+    return this.hubConnection.invoke('ConfirmPicks');
   }
 
   public cancelPicks() {
@@ -439,12 +442,12 @@ export class SignalRService {
   }
 
   /** A card the player can't see, taken by hand: named by its place in its cell (0 = the top card). */
-  public moveCardAt(from: number, to: number, visibility: number, position: number) {
-    this.hubConnection.invoke('MoveCardAt', from, to, visibility, position);
+  public moveCardAt(from: number, to: number, visibility: number, position: number, place: number | null = null): Promise<void> {
+    return this.hubConnection.invoke('MoveCardAt', from, to, visibility, position, place);
   }
 
-  public invokeExplicitAction(action: Action) {
-    this.hubConnection.invoke('InvokeExplicitAction', action);
+  public invokeExplicitAction(action: Action): Promise<void> {
+    return this.hubConnection.invoke('InvokeExplicitAction', action);
   }
 
   // Bots (room owner's test tool)
@@ -650,6 +653,7 @@ export class SignalRService {
   }
 
   private receiveUsersListener() {
+    this.hubConnection.on('ReceiveEarlyMoves', (moves: EarlyMoves) => this.earlyMoves$.next(moves));
     this.hubConnection.on('ReceiveUsers', (users: User[]) => {
       console.log('Received users:', users);
       this.UsersSubject.next(users);

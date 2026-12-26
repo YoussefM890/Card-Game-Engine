@@ -104,6 +104,7 @@ export class CatalogService {
     parameter.takesFormula = definition.takesFormula ?? false;
     parameter.appliesToScopes = definition.appliesToScopes ?? null; // v0.53
     parameter.oneCell = definition.oneCell ?? false; // v0.53
+    parameter.look = definition.look ?? false; // v0.56
     return parameter;
   }
 

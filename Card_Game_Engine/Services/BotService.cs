@@ -120,7 +120,7 @@ public class BotService
     /// The move a person or bot makes by hand: one card of a cell onto another: the named card (a cell where any
     /// card may be taken) or the top card.
     /// </summary>
-    public static Action HandMove(int from, int to, int visibility, int? cardId = null)
+    public static Action HandMove(int from, int to, int visibility, int? cardId = null, int? place = null)
     {
         var action = new Action { Id = (int)ActionEnum.MoveCard };
         action.Parameters.Add(new Parameter { Id = (int)ActionParameterEnum.FromPosition, Value = from.ToString() });
@@ -129,6 +129,8 @@ public class BotService
         action.Parameters.Add(new Parameter { Id = (int)ActionParameterEnum.Visibility, Value = visibility.ToString() });
         if (cardId != null)
             action.Parameters.Add(new Parameter { Id = (int)ActionParameterEnum.Card, Value = cardId.Value.ToString() });
+        if (place != null)
+            action.Parameters.Add(new Parameter { Id = (int)ActionParameterEnum.Place, Value = place.Value.ToString() });
         return action;
     }
 

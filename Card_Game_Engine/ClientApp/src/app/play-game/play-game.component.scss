@@ -253,6 +253,28 @@
   }
 }
 
+.refusal {
+  position: fixed;
+  z-index: 40;
+  max-width: 170px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  font: 600 14px var(--font-body);
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  animation: refusal-in 2.2s ease both;
+}
+
+@keyframes refusal-in {
+  0% { opacity: 0; translate: 0 6px; }
+  6%, 88% { opacity: 1; translate: none; }
+  100% { opacity: 0; }
+}
+
 // ---------- narrow screens ----------
 @media (max-width: 1000px) {
   .play {

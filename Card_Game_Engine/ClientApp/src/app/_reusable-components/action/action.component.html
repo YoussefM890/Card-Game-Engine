@@ -10,6 +10,7 @@
   </mat-form-field>
   <div class="parameters" formArrayName="parameters">
     @for (paramCtrl of parametersArray.controls; track paramCtrl.value.id; let i = $index) {
+      @if (!isLook(paramCtrl)) {
       <div class="param-item" [class.not-used]="!!notUsed[i]">
         <div class="param-row">
           <app-parameter class="flex-grow-1"
@@ -27,8 +28,12 @@
           <p class="not-used-note">{{ why }}. <button (click)="removeParameter(i)" type="button">Remove it</button></p>
         }
       </div>
+      }
     }
   </div>
     <button (click)="addParameter()" class="add-param-btn" type="button">+ Option</button>
+    @if (looks.length) {
+      <app-looks [looks]="looks" [settings]="parametersArray"></app-looks>
+    }
   </div>
 </div>

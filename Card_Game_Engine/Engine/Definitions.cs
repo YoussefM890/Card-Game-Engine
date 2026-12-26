@@ -130,6 +130,13 @@ public record ParameterDefinition
 
     public bool CanBeDuplicated { get; init; }
 
+    /// <summary>
+    /// v0.56: how the step looks on the board (Move Cards' Leaves, Travels, Lands), never what it does: no rule and no bot
+    /// reads it. The builder keeps a step's looks together under one small line ("Looks: Automatic") instead of among its
+    /// settings.
+    /// </summary>
+    public bool Look { get; init; }
+
     /// <summary>Id of another parameter of the same trigger/action this one depends on (e.g. its variable).</summary>
     public int? DependsOn { get; init; }
 

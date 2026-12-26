@@ -13,7 +13,7 @@ export type SoundEvent =
   | 'card.slide'    // a card takes off
   | 'card.place'    // a card lands
   | 'card.gather'   // many cards move as one stack (a trick collected, a pile moved)
-  | 'card.shuffle'
+  | 'card.shuffle'  // one card of a pile that is shuffled comes in (see shuffle)
   | 'turn'          // this player can act now
   | 'button'        // this player pressed one of the game's buttons
   | 'refused'       // the game said no to what this player tried
@@ -44,6 +44,10 @@ interface SoundEntry {
   volume?: number;
   /** How far the pitch may wander each time, as a share (0.05 when left out; 0 for a sound that must not change). */
   pitch?: number;
+  /** How much softer it may be at times, as a share (0.24 when left out). */
+  softer?: number;
+  /** No two of them closer than this, in seconds (MIN_GAP when left out). */
+  gap?: number;
 }
 
 /** assets/sounds/<set>/set.json */
@@ -157,7 +161,7 @@ export class SoundService {
 
     const at = context.currentTime + Math.max(0, delayMs) / 1000;
     const last = this.lastAt.get(event);
-    if (last !== undefined && Math.abs(at - last) < MIN_GAP - 0.002) return;
+    if (last !== undefined && Math.abs(at - last) < (entry.gap ?? MIN_GAP) - 0.002) return;
     // What will be sounding at that moment (sounds asked for ahead of time count when they play, not before)
     const then = [...this.voices].filter(voice => voice.at <= at && voice.end > at);
     if (then.length >= MAX_VOICES || then.filter(voice => voice.event === event).length >= MAX_OF_ONE) return;
@@ -174,7 +178,7 @@ export class SoundService {
     node.buffer = buffer;
     node.playbackRate.value = 1 + (Math.random() * 2 - 1) * wander;
     const gain = context.createGain();
-    gain.gain.value = (entry.volume ?? 1) * (wander ? 0.88 + Math.random() * 0.24 : 1);
+    gain.gain.value = (entry.volume ?? 1) * (wander ? 1.12 - Math.random() * (entry.softer ?? 0.24) : 1);
     node.connect(gain).connect(this.soundGain);
     const voice: Voice = {node, event, at, end: at + buffer.duration / node.playbackRate.value};
     this.voices.add(voice);
@@ -183,6 +187,11 @@ export class SoundService {
       gain.disconnect();
     };
     node.start(at);
+  }
+
+  /** v0.56: a pile is shuffled, its cards come in at these times (ms from now): a short tick for each of them. */
+  shuffle(times: number[]) {
+    times.forEach(at => this.play('card.shuffle', at));
   }
 
   /** Drops the sounds that haven't started yet (the cards were landed at once); with `all`, the playing ones too. */

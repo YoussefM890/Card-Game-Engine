@@ -290,6 +290,7 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
       min: [p.min ?? 1],
       max: [p.max ?? 1],
       prompt: [p.prompt ?? ''],
+      reason: [p.reason ?? ''],
       glow: [p.glow !== false],
     });
     this.lastVariable.set(group, variable);

@@ -48,6 +48,20 @@ public sealed class TableSteps
         if (!Watched || TooMany) return;
         var changes = Compare();
         if (changes.Count == 0) return;
+        // v0.56: steps that play at the same time have one number: one step, from before the first to after the last
+        if (_pending.Count > 0 && _pending[^1].Step == step)
+        {
+            var joined = _pending[^1].Cells;
+            foreach (var change in changes)
+            {
+                var known = joined.FindIndex(c => c.After.Id == change.After.Id);
+                if (known < 0) joined.Add(change);
+                else joined[known] = joined[known] with { After = change.After };
+            }
+
+            return;
+        }
+
         if (_pending.Count == Most)
         {
             _pending.Clear();

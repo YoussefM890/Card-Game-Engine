@@ -4,33 +4,30 @@ import {buildFaceElement, buildOwnBackElement} from "../../_reusable-components/
 import {Card} from "./classes/card";
 import {drawValuesOn, ownIds} from "../../shared/card-values/card-values";
 import {roomCardShows} from "../../shared/card-values/card-shows";
+import {AirCard} from "../../shared/card-moves/air-card";
+import {darken, impact, peekLift, peekMark, shake} from "../../shared/card-moves/marks";
+import {darkness, fillHand, MadeRoom, Move, MovingCard, planStep, waiting, WEAVE_OF, Way, weaveWays} from "../../shared/card-moves/moves";
+import {Pose, poseOf, Spot, transformOf, widestOf} from "../../shared/card-moves/path";
+import {pileEdge} from "../../shared/card-moves/pile";
+import {seenPart} from "../../shared/card-moves/room";
+import {heardOf, MoveSound, weaveTicks} from "../../shared/card-moves/sounds";
+import {MOVE_MS} from "../../shared/card-moves/timing";
 
-/*
- * Timing, in milliseconds at normal speed. The server works out the same durations (Models/Global/Classes/
- * CardMotion.cs, MotionTiming) to let bots wait until people have seen the moves: keep the two together.
- */
-const SLIDE_MS = 380;
-const STAGGER_MS = 70;
-/** The longest a step's moves take to set off one after another (a 36-card deal). */
-const STAGGER_BUDGET_MS = 1500;
-/** Between two cards of one move, and the longest all of them take to set off (a whole hand still lands quickly). */
-const CARD_GAP_MS = 40;
-const CARD_BUDGET_MS = 400;
-const SHUFFLE_MS = 520;
-/** A card turning over where it lies (Turn Cards). */
-const FLIP_MS = 420;
-/** Cards changing places in a cell (Sort Cards): they slide by themselves (cell-cards), the next step waits. */
-const SORT_MS = 420;
+/** v0.56: every move's time and way comes from the library of moves (shared/card-moves). */
+const FLIP_MS = MOVE_MS.flip;
+const SORT_MS = MOVE_MS.sort;
+const SHUFFLE_MS = MOVE_MS.split + MOVE_MS.weave;
 /** How far a shuffled fan closes: 1 would stack every card exactly on the middle. */
 const CLOSE = 0.8;
 /** A move to a pile of more cards than this sounds as one stack, not card by card. */
 const STACK_OF = 3;
-/** A card in the air is this much bigger than on the table, and settles as it lands. */
-const LIFT = 1.1;
 
 /** What the moving cards say (the sound service); left out, they move in silence. */
 export interface MotionSounds {
-  play(event: 'card.slide' | 'card.place' | 'card.gather' | 'card.shuffle', delayMs?: number): void;
+  play(event: MoveSound, delayMs?: number): void;
+
+  /** A pile is shuffled: its cards come in at these times (ms from now). */
+  shuffle(times: number[]): void;
 
   /** Drops what was to sound later: the cards were landed at once. */
   hush(): void;
@@ -53,6 +50,9 @@ export interface MotionTable {
 
   /** Nothing is in the air: the board may take a new size now (a message wants room), never under a flying card. */
   settle(): Promise<void>;
+
+  /** Another update waits to be played after this one. */
+  more(): boolean;
 }
 
 /** "slow" / "normal" / "fast" as a time multiplier (same as the server). */
@@ -69,6 +69,8 @@ export function speedFactor(speed: string | null | undefined): number {
  *   themselves (cell-cards), and an arriving card already has its place there. A pile shows one card only, so it
  *   changes when its last card has left it or landed on it;
  * - cards turned over turn where they lie, a shuffled cell shuffles, sorted cards slide, a Pause holds still;
+ * - v0.56: how a card goes (off a pile, picked up by another, shown big, burnt, slammed down, ...) is worked out by
+ *   shared/card-moves from the whole step; in a hand dealt from nothing the cards make room for each other;
  * - values on cards (health, attack) change once the step's cards have landed;
  * - the board only changes its size between two steps (settle).
  * So nothing on the table ever shows something that only happens later. Cards fly face up only when this player sees
@@ -76,22 +78,26 @@ export function speedFactor(speed: string | null | undefined): number {
  */
 export class CardMotionPlayer {
   private running = new Set<Animation>();
+  /** Those of the step being drawn, until they start (startTogether). */
+  private starting: Animation[] = [];
   private sleeps = new Set<() => void>();
   /** Real cards hidden while a copy of them flies or turns. */
   private hidden = new Set<HTMLElement>();
   /** The one layer everything in the air is drawn in, over the page. */
   private layer: HTMLElement | null = null;
-  /** Where the board's first cell stood when the step's cards took off. */
+  /** Where the board's first cell stood when the step's cards took off (or the first one that left on a tap). */
   private stood: DOMRect | null = null;
   private skipping = false;
-  private order = 0;
+  private playing = false;
+  /** v0.56: cards on their way before the server has answered (a tap), by cell and place: see leaveEarly. */
+  private early = new Map<string, EarlyCard>();
 
   constructor(private table: MotionTable, private sounds: MotionSounds | null = null) {
   }
 
   /** The whole board stands somewhere else on the page now: what is in the air goes with it. */
   follow() {
-    const now = this.table.board()?.querySelector('[data-cell-id]')?.getBoundingClientRect();
+    const now = this.stands();
     if (!this.layer || !this.stood || !now) return;
     this.layer.style.translate = `${now.left - this.stood.left}px ${now.top - this.stood.top}px`;
   }
@@ -101,6 +107,7 @@ export class CardMotionPlayer {
     this.skipping = true;
     this.sounds?.hush();
     this.running.forEach(a => a.finish());
+    [...this.early.values()].forEach(early => early.drop());
     [...this.sleeps].forEach(wake => wake());
     this.table.releaseValues(1, true);
     this.clear();
@@ -113,6 +120,7 @@ export class CardMotionPlayer {
   async play(motions: CardMotion[], steps: TableStepView[], look: ResolvedAppearance, speed: number,
              onStep: (step: number) => void = () => undefined): Promise<void> {
     this.skipping = false;
+    this.playing = true;
     for (const step of stepsOf(motions, steps)) {
       const board = this.table.board();
       if (!board || this.skipping) break;
@@ -121,7 +129,20 @@ export class CardMotionPlayer {
       await this.playStep(board, step, look, speed);
       if (!this.skipping) onStep(step.number);
     }
+    // (the update that answers a tap may be the next one)
+    if (!this.table.more()) await this.home();
+    this.playing = false;
     this.clear();
+  }
+
+  /** The cards that left on a tap and that nothing came of go back; one that is held or still waits for its answer stays. */
+  async home(): Promise<void> {
+    await Promise.all([...this.early.values()].filter(early => !early.held && !early.waits).map(early => early.back()));
+  }
+
+  /** A card left on a tap and is still away. */
+  get away(): boolean {
+    return [...this.early.values()].some(early => !early.held);
   }
 
   private async playStep(board: HTMLElement, step: Step, look: ResolvedAppearance, speed: number) {
@@ -131,19 +152,32 @@ export class CardMotionPlayer {
     const after = new Map(step.cells.map(cell => [cell.id, cell]));
 
     // Everything is measured on the table as it still is
-    this.stood = board.querySelector('[data-cell-id]')?.getBoundingClientRect() ?? null;
+    this.starting = [];
+    this.stood = this.stands();
     if (this.layer) this.layer.style.translate = '';
-    const flights = this.flightsOf(board, moves, speed);
+    const flights = this.flightsOf(board, moves);
     const turns = flips.map(motion => ({motion, old: this.lying(board, motion.from, motion.index ?? 0)}));
+    // When each card sets off is known before the board changes (where exactly it lands only afterwards)
+    for (const flight of flights) {
+      const pile = after.get(flight.to) ?? this.table.cell(flight.to);
+      flight.end = boxSpot(this.cell(board, flight.to)!);
+      flight.open = !!pile && !pile.cards && !!pile.topCard?.id;
+    }
+    const dealt = new Set(step.opens);
+    this.plan(flights, dealt);
 
     // A pile that cards leave or reach changes in its own time; everything else is now as this step leaves it
     const piles = new Map<number, { leaves: number, left: number, landings: Promise<void>[] }>();
     for (const flight of flights) {
       for (const id of [flight.from, flight.to]) {
-        if (after.has(id) && !after.get(id)!.cards && !piles.has(id)) piles.set(id, {leaves: 0, left: 0, landings: []});
+        // (one that looks the same afterwards isn't among the step's cells: two face-down cards that change places)
+        const cell = after.get(id) ?? this.table.cell(id);
+        if (!cell || cell.cards || piles.has(id)) continue;
+        piles.set(id, {leaves: 0, left: 0, landings: []});
+        after.set(id, cell);
       }
       const source = piles.get(flight.from);
-      if (source) source.leaves = Math.max(source.leaves, flight.delay);
+      if (source) source.leaves = Math.max(source.leaves, flight.way!.acts[0].wait * speed);
     }
     moves.forEach(m => {
       const source = piles.get(m.from);
@@ -168,12 +202,24 @@ export class CardMotionPlayer {
     // The places cards land on are only there now. All of them are measured before anything is drawn: a page that
     // changes between two measures is laid out again for each card.
     for (const flight of flights) this.aim(board, flight);
+    for (const id of dealt) this.fill(id, flights.filter(flight => flight.to === id && flight.target));
+    const planned = this.plan(flights, dealt);
+    const cells = flights.some(flight => flight.way!.acts.some(act => act.hits !== null))
+      ? Array.from(board.querySelectorAll<HTMLElement>('[data-cell-id]'), el => ({el, box: el.getBoundingClientRect()})) : [];
     for (const flight of flights) this.lift(flight, look);
+    this.dropEarly(flights);
+    const dark = darkness(planned.ways.values()), table = this.table.board();
+    if (dark && table) void this.track(darken(this.air(), seenPart(table), dark, speed, getComputedStyle(table).borderRadius));
+    // Asked for now, on the sound's own clock: exact however busy the page is, and dropped if everything is landed at once
+    for (const {sound, at} of heardOf(planned.moves, planned.ways, speed)) this.sounds?.play(sound, at);
     for (const flight of flights) {
-      const landed = this.fly(flight, speed);
-      piles.get(flight.to)?.landings.push(landed);
-      work.push(landed);
+      flight.landed = this.fly(flight, cells, speed);
+      piles.get(flight.to)?.landings.push(flight.landed);
+      work.push(flight.landed);
+      const room = this.makeRoom(flight, speed);
+      if (room) work.push(this.track(room));
     }
+    for (const [id, pile] of piles) this.thin(board, id, after.get(id)!, flights, pile.leaves, speed);
     for (const [id, pile] of piles) {
       const cell = after.get(id)!;
       if (!reached.has(id)) {
@@ -188,11 +234,12 @@ export class CardMotionPlayer {
       }
       work.push(Promise.all(pile.landings).then(() => {
         this.showLater([cell]);
-        flights.filter(flight => flight.to === id).forEach(flight => flight.el?.remove());
+        flights.filter(flight => flight.to === id).forEach(flight => flight.airs?.forEach(air => air.remove()));
       }));
     }
 
-    shuffles.forEach(motion => work.push(this.riffle(board, motion.from, speed)));
+    shuffles.forEach(motion => work.push(this.riffle(board, motion.from, look, speed)));
+    step.motions.filter(m => m.kind === CardMotionKind.Peek).forEach(m => work.push(this.peek(board, m.from, m.index ?? null, speed)));
     turns.forEach(turn => work.push(this.flip(board, turn.motion, turn.old, look, speed)));
     if (step.sorted && !shuffles.length) work.push(this.sleep(SORT_MS * speed));
     this.startTogether();
@@ -212,44 +259,77 @@ export class CardMotionPlayer {
    * Every card this step flies, with where it is now and how it looks there. A move between two piles flies as a
    * small stack (`flying`, the server's count); any other move flies each of its cards.
    */
-  private flightsOf(board: HTMLElement, moves: CardMotion[], speed: number): Flight[] {
+  private flightsOf(board: HTMLElement, moves: CardMotion[]): Flight[] {
     const flights: Flight[] = [];
-    const gap = Math.min(STAGGER_MS, STAGGER_BUDGET_MS / Math.max(moves.length, 1)) * speed;
-    moves.forEach((motion, i) => {
-      if (!this.cell(board, motion.from) || !this.cell(board, motion.to!)) return;
+    for (const motion of moves) {
+      if (!this.cell(board, motion.from) || !this.cell(board, motion.to!)) continue;
       const flying = Math.max(1, Math.min(motion.flying || motion.count, motion.count));
-      const cardGap = Math.min(CARD_GAP_MS, CARD_BUDGET_MS / flying) * speed;
       const spread = !!this.table.cell(motion.from)?.cards;
-      const asStack = !motion.landsAt && motion.count > STACK_OF;
       for (let k = 0; k < flying; k++) {
         // In landing order: the last card is the one that ends on top
         const nth = motion.count - flying + k;
         const place = motion.places?.[nth] ?? (spread ? k : 0);
-        const last = k === flying - 1;
-        flights.push({
-          from: motion.from, to: motion.to!, spread, place,
-          start: this.lying(board, motion.from, place) ?? {spot: boxSpot(this.cell(board, motion.from)!), look: null},
-          landsAt: motion.landsAt?.[nth] ?? null,
-          face: motion.cards?.[nth] ?? (nth === motion.count - 1 ? motion.card : null),
-          delay: i * gap + k * cardGap,
-          takeOff: asStack ? (k === 0 ? 'card.gather' : null) : 'card.slide', lands: !asStack || last,
+        const start = this.lying(board, motion.from, place) ?? {spot: boxSpot(this.cell(board, motion.from)!), look: null, up: false};
+        const known = (card: Card | null | undefined) => card?.id ? card : null;
+        const face = known(motion.cards?.[nth] ?? (nth === motion.count - 1 ? motion.card : null)), onWay = known(motion.faces?.[nth]);
+        // (a card from under a pile's top one, whose face nobody told this player, is drawn as a back)
+        if (!start.look && !face && !onWay) start.up = false;
+        flights.push({motion, from: motion.from, to: motion.to!, spread, place, start, face, onWay, landsAt: motion.landsAt?.[nth] ?? null, picks: motion.picker === nth});
+      }
+    }
+    return flights;
+  }
+
+  /** Works out every flight's way from where it starts to where it ends, as one picture (shared/card-moves). */
+  private plan(flights: Flight[], dealt: Set<number>): { moves: Move[], ways: Map<MovingCard, Way> } {
+    const moves = new Map<CardMotion, Move>();
+    const cards = new Map<Flight, MovingCard>();
+    for (const flight of flights) {
+      const {motion} = flight;
+      const early = flight.start.early;
+      const card: MovingCard = {
+        from: flight.start.spot, to: flight.end!, lies: flight.start.up, lands: this.landsUp(flight),
+        way: motion.faces ? !!flight.onWay : undefined, offPile: !!motion.offPile && !early, place: flight.place, left: early, picks: flight.picks,
+        look: {leaves: motion.leaves, travels: motion.travels, lands: motion.lands},
+      };
+      cards.set(flight, card);
+      if (!moves.has(motion)) {
+        moves.set(motion, {
+          from: motion.from, to: motion.to!, part: motion.part ?? 0, swap: !!motion.swap, spread: !!motion.spread,
+          ownPlaces: !!motion.landsAt, dealt: dealt.has(motion.to!), stack: !motion.landsAt && motion.count > STACK_OF, cards: [],
         });
       }
-    });
-    return flights;
+      moves.get(motion)!.cards.push(card);
+    }
+    const all = [...moves.values()], ways = planStep(all, seenPart(this.table.board())), waits = waiting(all, ways);
+    cards.forEach((card, flight) => Object.assign(flight, {way: ways.get(card), waits: waits.get(card)}));
+    return {moves: all, ways};
+  }
+
+  /**
+   * This player sees its face where it lands. Of a pile only the top card is told: the others go down under it as they
+   * were seen when the pile lies open.
+   */
+  private landsUp(flight: Flight): boolean {
+    return !!flight.face || !!flight.target?.querySelector('.card:not(.back)') || (!!flight.open && (flight.start.up || !!flight.onWay));
   }
 
   /** Where a card lies on the board right now and how it looks: by its place in a spread-out cell, or a pile's card. */
   private lying(board: HTMLElement, cellId: number, place: number): Lying | null {
+    const early = this.early.get(`${cellId}:${place}`);
+    // (one that somebody holds stays in their hand: what leaves this place now is another card)
+    if (early && !early.held) return {spot: early.spot(), look: early.look, up: early.up, early: true};
     const cell = this.cell(board, cellId);
     if (!cell) return null;
     if (this.table.cell(cellId)?.cards) {
       const el = placedAt(cell, place);
-      return el && {spot: spotOf(el), look: el.querySelector<HTMLElement>('.card')};
+      const look = el?.querySelector<HTMLElement>('.card') ?? null;
+      return el && {spot: spotOf(el), look, up: !!look && !look.classList.contains('back')};
     }
     const card = cell.querySelector<HTMLElement>('app-card .card');
-    // Under a pile's top card nothing is known of how a card looks
-    return card && {spot: spotOfRect(card.getBoundingClientRect()), look: place === 0 ? card : null};
+    // (a copy: the pile's one element may show its next card by the time this one flies). Under a pile's top card nothing
+    // is known of how a card looks but its side
+    return card && {spot: spotOfRect(card.getBoundingClientRect()), look: place === 0 ? card.cloneNode(true) as HTMLElement : null, up: !card.classList.contains('back')};
   }
 
   /** Finds the place a card lands on, on the board as this step leaves it. */
@@ -266,44 +346,182 @@ export class CardMotionPlayer {
       target.classList.add('in-flight');
       this.hidden.add(target);
     }
-    // Face up when this player sees it where it lands; else as it looked where it lay, or a card back
+    // Its face as it is seen where it lands, else on its way, else where it lay; its back as it lay, or a card back
     const seen = target?.querySelector<HTMLElement>('.card:not(.back)') ?? null;
-    const el = this.cardElement(flight.face?.id ? flight.face : null, look, flight.start.spot, seen ?? (flight.face?.id ? null : flight.start.look));
-    // Waiting cards of a spread-out cell lie as they lay there; those of a pile are only seen once they take off
-    el.style.zIndex = `${flight.spread ? 100 - flight.place : 0}`;
-    if (!flight.spread && flight.delay > 0) el.style.visibility = 'hidden';
-    flight.el = el;
+    const {start} = flight, known = flight.face ?? flight.onWay;
+    const lay = (up: boolean) => start.up === up ? start.look : null;
+    const face = () => seen ? this.side(null, look, seen, start.spot) : known ? this.side(known, look, null, start.spot) : this.side(null, look, lay(true), start.spot);
+    const back = () => this.side(null, look, lay(false), start.spot);
+    const landsUp = this.landsUp(flight);
+    flight.airs = flight.way!.acts.map((act, i) => {
+      const first = i ? landsUp : start.up;
+      const air = new AirCard(this.air(), act.start, widestOf(act.start, act.legs), first ? face() : back(), act.turns.length ? (first ? back() : face()) : null);
+      air.waits(i ? null : flight.waits!);
+      return air;
+    });
   }
 
-  private async fly(flight: Flight, speed: number): Promise<void> {
-    const {el, start: {spot: from}, end: to, target, delay} = flight as Required<Flight>;
-    const dx = to.x - from.x, dy = to.y - from.y;
-    const scale = to.width / Math.max(from.width, 1);
-    const turn = shortTurn(from.rotate, to.rotate);
-    const tilt = (dx >= 0 ? 1 : -1) * 8;
-    const above = {visibility: 'visible', zIndex: 200 + ++this.order};
-    const timing: KeyframeAnimationOptions = {duration: SLIDE_MS * speed, delay, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards'};
-    const flight1 = el.animate([
-      {...above, transform: `translate(0, 0) rotate(${from.rotate}deg) scale(1)`, offset: 0},
-      {...above, transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 24}px) rotate(${from.rotate + turn / 2 + tilt}deg) scale(${(1 + scale) / 2 * LIFT})`, offset: 0.55},
-      {...above, transform: `translate(${dx}px, ${dy}px) rotate(${from.rotate + turn}deg) scale(${scale})`, offset: 1},
-    ], timing);
-    // The deeper shadow of a card in the air
-    this.track(el.firstElementChild!.animate([{opacity: 0}, {opacity: 1, offset: 0.4}, {opacity: 0}], timing));
-    // Heard taking off and landing (a stack once each). Asked for now, on the sound's own clock: exact however busy
-    // the page is, and dropped if everything is landed at once.
-    if (flight.takeOff) this.sounds?.play(flight.takeOff, delay);
-    if (flight.lands) this.sounds?.play('card.place', delay + SLIDE_MS * speed);
-    await this.track(flight1);
+  private async fly(flight: Flight, cells: CellBox[], speed: number): Promise<void> {
+    const {airs, way, target} = flight as Required<Flight>;
+    const runs = way.acts.flatMap((act, i) => airs[i].play(act, speed, way.over));
+    for (const act of way.acts) {
+      if (act.hits === null) continue;
+      const at = (act.wait + act.hits) * speed, {x, y, width} = flight.end!;
+      runs.push(impact(this.air(), x, y, width, at, speed));
+      runs.push(...around(flight.end!, cells).map(el => shake(el, Math.max(2, width * .05), at, 260 * speed)));
+    }
+    // It has landed when its last act is over; what still glows or falls away around it ends by itself
+    runs.forEach(run => void this.track(run));
+    await this.inStep(way.lands * speed);
     if (target) {
       // Landed on its own place: the real card takes over
       target.classList.remove('in-flight');
       this.hidden.delete(target);
-      el.remove();
-    } else if (flight.landsAt !== null) {
-      el.remove(); // moved on within the same step
     }
-    // On a pile it lies until the pile itself shows it (playStep)
+    // On a pile it lies until the pile itself shows it (playStep); else it is there, or moved on within the same step
+    if (target || flight.landsAt !== null) airs.forEach(air => air.remove());
+  }
+
+  /**
+   * A hand dealt from nothing (fillHand): each card flies to its place among those that are there by then, and those move
+   * over as the next one lands.
+   */
+  private fill(cellId: number, flights: Flight[]) {
+    // (a card that comes without a flight lies where it belongs from the start: then the others go straight to theirs too)
+    if (flights.length < 2 || flights.length !== this.table.cell(cellId)?.cards?.length) return;
+    const places = fillHand(flights.map(flight => ({to: flight.end!, place: flight.landsAt!, lands: flight.way!.lands})));
+    flights.forEach((flight, i) => {
+      flight.rest = flight.end;
+      flight.end = {...flight.end!, ...places[i][0]};
+      flight.room = places[i];
+    });
+  }
+
+  /** The real card, from the moment it has landed in a hand that is still being dealt: it makes room for each one after it. */
+  private makeRoom({target, rest, room}: Flight, speed: number): Animation | null {
+    if (!target || !rest || !room || room.length < 2) return null;
+    const from = room[0].at, all = room[room.length - 1].at - from, frames: Keyframe[] = [];
+    const lies = (nth: number, at: number, easing: string): Keyframe => ({
+      offset: Math.min(1, (at - from) / all), easing,
+      translate: `${room[nth].x - rest.x}px ${room[nth].y - rest.y}px`, rotate: `${room[nth].rotate - rest.rotate}deg`,
+    });
+    room.slice(0, -1).forEach(({at}, nth) => {
+      const until = room[nth + 1].at, moves = Math.min(MOVE_MS.dealRoom, until - at);
+      if (moves < until - at) frames.push(lies(nth, at, 'linear'));
+      // (one after the other without a rest is one even movement)
+      frames.push(lies(nth, until - moves, moves < MOVE_MS.dealRoom ? 'linear' : 'ease-in-out'));
+    });
+    return target.animate([...frames, lies(room.length - 1, room[room.length - 1].at, 'linear')], {delay: from * speed, duration: all * speed, fill: 'backwards'});
+  }
+
+  /** A pile gets thinner while its cards leave, thicker while cards land on it (the edge under it, grid.component). */
+  private thin(board: HTMLElement, id: number, after: CellCards, flights: Flight[], leaves: number, speed: number) {
+    const edge = this.cell(board, id)?.querySelector<HTMLElement>('.pile-edge i');
+    const before = this.table.cell(id)?.count ?? 0, now = after.count ?? 0;
+    if (!edge || before === now) return;
+    const lands = flights.filter(flight => flight.to === id).map(flight => flight.way!.lands * speed);
+    const from = lands.length ? Math.min(...lands) : 0, to = Math.max(leaves, ...lands);
+    if (to - from < 80) return;
+    const thins = edge.animate([{translate: `0 ${pileEdge(before)}%`}, {translate: `0 ${pileEdge(now)}%`}], {delay: from, duration: to - from, fill: 'both'});
+    // The pile itself is drawn with its new count by then
+    void this.track(thins).then(() => thins.cancel());
+  }
+
+  /** Somebody else looked at a card this player can't see: it lifts, an eye on it. Which card isn't told: an eye on the cell. */
+  private async peek(board: HTMLElement, cellId: number, index: number | null, speed: number) {
+    const cell = this.cell(board, cellId);
+    if (!cell || this.skipping) return;
+    const spread = !!this.table.cell(cellId)?.cards;
+    const real = index === null ? null : spread ? placedAt(cell, index) : index === 0 ? cell.querySelector<HTMLElement>('app-card') : null;
+    const spot = (real && this.lying(board, cellId, index!)?.spot) ?? boxSpot(cell);
+    const seen = this.track(peekMark(this.air(), spot.x, spot.y - spot.width * .16, spot.width, speed));
+    await (real ? this.track(peekLift(real, spot.width, speed)) : seen);
+  }
+
+  /**
+   * v0.56: a card leaves its place before the server has answered: it flies off on a tap (flyTo) or follows a finger
+   * (follow). The server still decides: its answer (play) takes the card over where it is by then; when nothing comes of
+   * it, back() returns it. Null: it can't be taken here (not drawn, or a face-up pile whose next card isn't known).
+   */
+  take(cellId: number, place: number, look: ResolvedAppearance, speed: number): EarlyCard | null {
+    const board = this.table.board();
+    const lying = board && !this.early.has(`${cellId}:${place}`) ? this.lying(board, cellId, place) : null;
+    const from = board && this.cell(board, cellId);
+    if (!board || !lying?.look || !from) return null;
+    const spread = !!this.table.cell(cellId)?.cards;
+    const more = (this.table.cell(cellId)?.count ?? 1) > 1;
+    if (!spread && more && lying.up) return null;
+    const real = spread ? placedAt(from, place) : more ? null : from.querySelector<HTMLElement>('app-card');
+    const start = poseOf(lying.spot);
+    const air = new AirCard(this.air(), start, start.width * 1.12, this.side(null, look, lying.look, lying.spot));
+    air.el.style.zIndex = '400';
+    real?.classList.add('in-flight');
+    let runs: Animation[] = [];
+    const now = () => {
+      const m = new DOMMatrix(getComputedStyle(air.el).transform);
+      return {x: air.drawn.x + m.e, y: air.drawn.y + m.f, width: air.drawn.width * (Math.hypot(m.a, m.b) || 1), rotate: Math.atan2(m.b, m.a) * 180 / Math.PI};
+    };
+    const go = (to: Pose, ms: number) => air.el.animate([{transform: transformOf(now(), air.drawn), zIndex: 400}, {transform: transformOf(to, air.drawn), zIndex: 400}],
+      {duration: ms * speed, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards'});
+    let key = `${cellId}:${place}`;
+    const card: EarlyCard = {
+      look: lying.look.cloneNode(true) as HTMLElement, up: lying.up, gone: false, held: false, waits: false, lay: {cell: cellId, place},
+      spot: () => {
+        const at = now();
+        return {...at, height: at.width * 4 / 3};
+      },
+      liesAt: at => {
+        this.early.delete(key);
+        key = `${cellId}:${at}`;
+        card.lay.place = at;
+        this.early.set(key, card);
+      },
+      flyTo: toCell => {
+        const target = this.cell(this.table.board()!, toCell);
+        if (!target) return;
+        const to = boxSpot(target), at = card.spot();
+        const way = planStep([{
+          from: cellId, to: toCell, part: 0, swap: false, spread, ownPlaces: true,
+          cards: [{from: at, to: {...to, width: Math.min(to.width, lying.spot.width * 1.2)}, lies: true, lands: true, offPile: !spread && more, look: {}}],
+        }], seenPart(this.table.board())).values().next().value!;
+        runs = air.play(way.acts[0], speed, 0);
+        this.sounds?.play('card.slide');
+      },
+      follow: (x, y) => air.el.style.transform = transformOf({x, y, width: start.width * 1.1, rotate: 0}, air.drawn),
+      drop: () => {
+        if (card.gone) return;
+        card.gone = true;
+        this.early.delete(key);
+        runs.forEach(run => run.cancel());
+        air.remove();
+        real?.classList.remove('in-flight');
+      },
+      back: async () => {
+        if (card.gone) return;
+        card.held = card.waits = false;
+        const home = real?.isConnected ? spread ? restSpot(real) : boxSpot(this.cell(this.table.board()!, cellId)!) : lying.spot;
+        await go(poseOf(home), 220).finished.catch(() => undefined);
+        card.drop();
+        this.tidy();
+      },
+    };
+    this.early.set(key, card);
+    return card;
+  }
+
+  /** A card that can't be played: it shakes where it lies. */
+  refuse(cellId: number, place: number) {
+    const board = this.table.board(), cell = board && this.cell(board, cellId);
+    const real = !cell ? null : this.table.cell(cellId)?.cards ? placedAt(cell, place) : place === 0 ? cell.querySelector<HTMLElement>('app-card') : null;
+    if (real) shake(real, Math.max(4, real.offsetWidth * .07));
+  }
+
+  /** The cards that left early and fly on in this step are drawn by their real flights now. */
+  private dropEarly(flights: Flight[]) {
+    for (const {from, place, start} of flights) {
+      const early = start.early ? this.early.get(`${from}:${place}`) : null;
+      if (early && !early.held) early.drop();
+    }
   }
 
   /** One card turning over where it lies: the old side turns to its edge, the new side turns in from the edge. */
@@ -316,29 +534,21 @@ export class CardMotionPlayer {
     real.classList.add('in-flight');
     this.hidden.add(real);
     const now = real.querySelector<HTMLElement>('.card');
-    const sides = [this.cardElement(null, look, old.spot, old.look), this.cardElement(null, look, old.spot, now)];
-    sides[1].style.visibility = 'hidden';
-    const half = FLIP_MS * speed / 2;
-    const turn = (deg: number) => `perspective(800px) rotate(${old.spot.rotate}deg) rotateY(${deg}deg)`;
+    const air = new AirCard(this.air(), poseOf(old.spot), 0, this.side(null, look, old.look, old.spot), this.side(null, look, now, old.spot));
     this.sounds?.play('card.slide');
-    await this.track(sides[0].animate([{transform: turn(0)}, {transform: turn(90)}], {duration: half, easing: 'ease-in', fill: 'both'}));
-    sides[0].remove();
-    if (this.skipping) return;
-    sides[1].style.visibility = '';
-    await this.track(sides[1].animate([{transform: turn(-90)}, {transform: turn(0)}], {duration: half, easing: 'ease-out', fill: 'both'}));
+    await Promise.all(air.turnOver(0, FLIP_MS * speed).map(run => this.track(run)));
     real.classList.remove('in-flight');
     this.hidden.delete(real);
-    sides[1].remove();
+    air.remove();
   }
 
-  private async riffle(board: HTMLElement, cellId: number, speed: number) {
+  private async riffle(board: HTMLElement, cellId: number, look: ResolvedAppearance, speed: number) {
     const cell = this.cell(board, cellId);
     const spread = cell ? Array.from(cell.querySelectorAll<HTMLElement>('app-cell-cards .placed')) : [];
     const duration = SHUFFLE_MS * speed;
-    this.sounds?.play('card.shuffle');
     let animations: Animation[];
     if (spread.length > 1) {
-      // A spread-out cell (a fan, a row) closes into a loose stack in its middle and opens again: one smooth
+      // (in silence) A spread-out cell (a fan, a row) closes into a loose stack in its middle and opens again: one smooth
       // move for all its cards. A hand the viewer sees slides to its new order meanwhile (cell-cards), so it
       // opens already shuffled. translate and rotate are their own properties, so the layout's place and turn stay.
       const host = spread[0].parentElement!;
@@ -352,16 +562,31 @@ export class CardMotionPlayer {
         return el.animate([open, {...closed, offset: 0.4}, {...closed, offset: 0.6}, open], {duration});
       });
     } else {
-      // A pile shakes its top card.
-      const target = cell?.querySelector<HTMLElement>('app-card');
-      if (!target) return;
-      animations = [target.animate([
-        {transform: 'rotate(0) translateX(0)'},
-        {transform: 'rotate(-7deg) translateX(-6px)'},
-        {transform: 'rotate(6deg) translateX(6px)'},
-        {transform: 'rotate(-4deg) translateX(-3px)'},
-        {transform: 'rotate(0) translateX(0)'},
-      ], {duration, easing: 'ease-in-out'})];
+      // A pile splits in two and weaves back, drawn with a few card backs; the pile itself waits unseen
+      const pile = cell && this.lying(board, cellId, 0);
+      const real = cell?.querySelector<HTMLElement>('app-card'), edge = cell?.querySelector<HTMLElement>('.pile-edge');
+      if (!pile || !real) return;
+      const count = this.table.cell(cellId)?.count ?? 2;
+      const ways = weaveWays(pile.spot, Math.max(2, Math.min(WEAVE_OF, count)), seenPart(board));
+      this.sounds?.shuffle(weaveTicks(ways, speed));
+      const airs = ways.map((way, i) => {
+        // (a shadow under a few of them: a dozen on one spot make a black hole)
+        const air = new AirCard(this.air(), way.acts[0].start, 0, this.side(null, look, pile.up ? null : pile.look, pile.spot), null, i % 6 === 0);
+        air.el.style.zIndex = `${way.over}`;
+        return air;
+      });
+      for (const el of [real, edge]) {
+        if (!el) continue;
+        el.classList.add('in-flight');
+        this.hidden.add(el);
+      }
+      await Promise.all(ways.map((way, i) => this.track(airs[i].play(way.acts[0], speed, way.over)[0])));
+      for (const el of [real, edge]) {
+        el?.classList.remove('in-flight');
+        if (el) this.hidden.delete(el);
+      }
+      airs.forEach(air => air.remove());
+      return;
     }
     await Promise.all(animations.map(animation => this.track(animation)));
   }
@@ -371,7 +596,8 @@ export class CardMotionPlayer {
    * wait for them run on one clock: all of them start in the next frame drawn.
    */
   private startTogether() {
-    const starting = [...this.running];
+    const starting = this.starting;
+    this.starting = [];
     requestAnimationFrame(() => starting.filter(a => this.running.has(a) && a.playState === 'running')
       .forEach(a => a.startTime = document.timeline.currentTime));
   }
@@ -379,7 +605,11 @@ export class CardMotionPlayer {
   /** Waits for an animation's end; finish() ends it at once. */
   private track(animation: Animation): Promise<void> {
     this.running.add(animation);
-    return animation.finished.then(() => undefined, () => undefined).finally(() => this.running.delete(animation));
+    this.starting.push(animation);
+    return animation.finished.then(() => undefined, () => undefined).finally(() => {
+      this.running.delete(animation);
+      this.tidy();
+    });
   }
 
   /**
@@ -404,27 +634,19 @@ export class CardMotionPlayer {
   }
 
   /**
-   * A card drawn in the layer at a card's place: a copy of how a card looks (`copy`), else the face of `card`, else a
-   * card back.
+   * One side of a card in the air, for a card this big: a copy of how a card looks (`copy`), else the face of `card`,
+   * else a card back. A copy brings its own ground, so a card without one (0.57) stays without.
    */
-  private cardElement(card: Card | null, look: ResolvedAppearance, at: Spot, copy: HTMLElement | null = null): HTMLElement {
-    // The card itself, and under it the deeper shadow it has in the air (its first child, unseen until it flies)
-    const el = document.createElement('div');
-    const round = '8% / 6%';
-    Object.assign(el.style, {
-      position: 'absolute', left: `${at.x - at.width / 2}px`, top: `${at.y - at.height / 2}px`, width: `${at.width}px`,
-      height: `${at.height}px`, transform: `rotate(${at.rotate}deg)`,
-    } as Partial<CSSStyleDeclaration>);
-    const air = document.createElement('div');
-    Object.assign(air.style, {position: 'absolute', inset: '0', borderRadius: round, opacity: '0', boxShadow: '0 16px 30px rgba(0,0,0,.5)'} as Partial<CSSStyleDeclaration>);
+  private side(card: Card | null, look: ResolvedAppearance, copy: HTMLElement | null, at: Spot): HTMLElement {
+    const side = document.createElement('div');
     const face = document.createElement('div');
     // A back: the player's own pick, else the game's own when it has one, else the game's or the default one
     const ownBack = card || copy ? null : buildOwnBackElement(look.cardBackPicked);
     face.className = 'flying-card' + (card || copy || ownBack ? '' : ` back back-${look.cardBack}`);
     Object.assign(face.style, {
-      position: 'absolute', inset: '0', borderRadius: round, overflow: 'hidden', background: '#fdfaf2',
-      boxShadow: '0 2px 0 rgba(0,0,0,.18), 0 6px 14px rgba(0,0,0,.3)', boxSizing: 'border-box', containerType: 'inline-size',
+      position: 'absolute', inset: '0', borderRadius: '8% / 6%', overflow: 'hidden', boxSizing: 'border-box', containerType: 'inline-size',
     } as Partial<CSSStyleDeclaration>);
+    if (!copy) face.style.background = '#fdfaf2';
     if (copy) {
       const same = copy.cloneNode(true) as HTMLElement;
       ownIds(same);
@@ -440,14 +662,14 @@ export class CardMotionPlayer {
     } else if (ownBack) {
       face.appendChild(ownBack);
     }
-    el.append(air, face);
-    this.air().appendChild(el);
-    return el;
+    side.appendChild(face);
+    return side;
   }
 
   /** The layer over the page that flying cards are drawn in. */
   private air(): HTMLElement {
     if (!this.layer) {
+      this.stood = this.stands();
       this.layer = document.createElement('div');
       this.layer.className = 'motion-layer';
       Object.assign(this.layer.style, {position: 'fixed', inset: '0', zIndex: '1000', pointerEvents: 'none', isolation: 'isolate'} as Partial<CSSStyleDeclaration>);
@@ -456,15 +678,28 @@ export class CardMotionPlayer {
     return this.layer;
   }
 
-  /** Nothing is in the air any more: every real card shows. */
+  /** No card is in the air any more: every real one shows. */
   private clear() {
     this.hidden.forEach(el => el.classList.remove('in-flight'));
     this.hidden.clear();
-    this.running.clear();
+    if (this.skipping) this.running.clear();
     this.sleeps.clear();
+    this.tidy();
+  }
+
+  /**
+   * The layer goes once nothing is drawn in it any more: a card that left on a tap may still be on its way, and what a
+   * card left behind (the ring of a slam, the last sparks) ends by itself.
+   */
+  private tidy() {
+    if (this.running.size || this.early.size || (this.playing && !this.skipping)) return;
     this.layer?.remove();
     this.layer = null;
-    this.order = 0;
+  }
+
+  /** Where the board stands on the page: its first cell. */
+  private stands(): DOMRect | null {
+    return this.table.board()?.querySelector('[data-cell-id]')?.getBoundingClientRect() ?? null;
   }
 
   private cell(board: HTMLElement, id: number): HTMLElement | null {
@@ -478,6 +713,8 @@ interface Step {
   motions: CardMotion[];
   cells: CellCards[];
   sorted: boolean;
+  /** Hands dealt from nothing. */
+  opens: number[];
   /** How long its changing values get, once its cards have landed. */
   values: number;
 }
@@ -486,10 +723,44 @@ interface Step {
 interface Lying {
   spot: Spot;
   look: HTMLElement | null;
+  /** This player sees its face there. */
+  up: boolean;
+  /** It is already on its way (a tap), so it doesn't lie there any more. */
+  early?: boolean;
+}
+
+/** A card that left its place before the server has answered (take). */
+export interface EarlyCard {
+  look: HTMLElement;
+  up: boolean;
+  /** It is drawn no more: its real flight took it over, or the board shows it again. */
+  gone: boolean;
+  /** It is in the player's hand: updates leave it alone. */
+  held: boolean;
+  /** The server has been asked about it: an update that isn't its answer leaves it where it is. */
+  waits: boolean;
+  /** Where it lies on the table while it is away. */
+  lay: { cell: number, place: number };
+  spot(): Spot;
+  /** The card lies at this place of its cell by now. */
+  liesAt(place: number): void;
+  flyTo(cell: number): void;
+  /** Its middle goes to this point of the screen. */
+  follow(x: number, y: number): void;
+  drop(): void;
+  /** Nothing came of it: it goes back where it lies. */
+  back(): Promise<void>;
+}
+
+/** A cell of the board and where it is on the page. */
+interface CellBox {
+  el: HTMLElement;
+  box: DOMRect;
 }
 
 /** One card's way through the air. */
 interface Flight {
+  motion: CardMotion;
   from: number;
   to: number;
   /** It leaves a spread-out cell, from this place (0 = top). */
@@ -498,24 +769,29 @@ interface Flight {
   start: Lying;
   /** Its place in a spread-out cell it lands in (null: a pile). */
   landsAt: number | null;
-  /** The card when this player sees it where it lands. */
+  /** The card when this player sees it where it lands, and when they see it on a way that shows it. */
   face: Card | null;
-  delay: number;
-  takeOff: 'card.slide' | 'card.gather' | null;
-  lands: boolean;
-  /** Set once the board shows the step: the real card it becomes, where that lies, and the card drawn flying. */
-  target?: HTMLElement | null;
+  onWay: Card | null;
+  /** It is the one that picks up the others. */
+  picks: boolean;
+  /** It goes to a pile that lies open afterwards. */
+  open?: boolean;
+  /** Where it ends, its way, how it lies until it sets off (null: not drawn), the real card it becomes, and the cards drawn for it (two when it goes here and comes in there). */
   end?: Spot;
-  el?: HTMLElement;
+  way?: Way;
+  waits?: number | null;
+  target?: HTMLElement | null;
+  airs?: AirCard[];
+  landed?: Promise<void>;
+  /** In a hand dealt from nothing: its place in the full hand, and those it has until the last card is there (fillHand). */
+  rest?: Spot;
+  room?: MadeRoom[];
 }
 
-/** Where a card sits on the page: its centre, its size before turning, and its turn in degrees. */
-interface Spot {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  rotate: number;
+/** The cells next to the one a card slams down on: they feel it. */
+function around({x, y, width}: Spot, cells: CellBox[]): HTMLElement[] {
+  return cells.filter(({box}) => Math.hypot(box.left + box.width / 2 - x, box.top + box.height / 2 - y) < width * 3 + Math.max(box.width, box.height) / 2)
+    .map(({el}) => el);
 }
 
 function isMove(m: CardMotion): boolean {
@@ -526,11 +802,11 @@ function isMove(m: CardMotion): boolean {
 function stepsOf(motions: CardMotion[], steps: TableStepView[]): Step[] {
   const all = new Map<number, Step>();
   const at = (number: number) => {
-    if (!all.has(number)) all.set(number, {number, motions: [], cells: [], sorted: false, values: 0});
+    if (!all.has(number)) all.set(number, {number, motions: [], cells: [], sorted: false, opens: [], values: 0});
     return all.get(number)!;
   };
   motions.forEach(motion => at(motion.step).motions.push(motion));
-  steps.forEach(step => Object.assign(at(step.step), {cells: step.cells, sorted: step.sorted, values: step.values ?? 0}));
+  steps.forEach(step => Object.assign(at(step.step), {cells: step.cells, sorted: step.sorted, opens: step.opens ?? [], values: step.values ?? 0}));
   return [...all.values()].sort((a, b) => a.number - b.number);
 }
 
@@ -586,9 +862,4 @@ function boxSpot(cell: HTMLElement): Spot {
   const height = Math.min(r.height, r.width * 4 / 3);
   const width = height * 3 / 4;
   return spotOfRect(new DOMRect(r.left + (r.width - width) / 2, r.top + (r.height - height) / 2, width, height));
-}
-
-/** The turn from one angle to another the short way round (a card never spins more than half a turn). */
-function shortTurn(from: number, to: number): number {
-  return ((to - from) % 360 + 540) % 360 - 180;
 }

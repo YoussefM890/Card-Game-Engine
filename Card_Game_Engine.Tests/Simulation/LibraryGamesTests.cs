@@ -48,8 +48,22 @@ public class LibraryGamesTests
     /// </summary>
     private static readonly Dictionary<string, int> FewerGames = new()
     {
-        ["rummy-51"] = 4, // ~18 s a game alone, several times that while the whole suite runs
+        ["rummy-51"] = 4, // 20 to 60 s a game alone (about 30 ms a move), several times that while the whole suite runs
     };
+
+    /// <summary>The longest a game's bot games may take: a game with long ones gets the most Simulate allows.</summary>
+    private static int LimitFor(string name) => FewerGames.ContainsKey(name) ? 600 : 300;
+
+    /// <summary>
+    /// Every bot game came to its end. Where they are long, random bots now and then play one on and on, up to the move cap or
+    /// the time limit, and nothing is wrong with the game: there none may be stuck or crash, and some must end.
+    /// </summary>
+    private static void AssertEnded(string name, SimulationReport report, int games)
+    {
+        Assert.Equal((0, 0), (report.Stuck, report.Crashed));
+        if (FewerGames.ContainsKey(name)) Assert.True(report.Finished > 0, $"None of {games} games of {name} came to its end.");
+        else Assert.Equal((games, games), (report.Games, report.Finished));
+    }
 
     [Theory]
     [MemberData(nameof(Games))]
@@ -64,8 +78,8 @@ public class LibraryGamesTests
         var json = File.ReadAllText(Path.Combine(LibraryFolder(), name + ".json"));
         var game = JsonSerializer.Deserialize<global::CreateGame>(json, Json)!;
         var games = FewerGames.GetValueOrDefault(name, 200);
-        var report = Simulator.Run(game, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300,
-            VaryOptions: true));
+        var options = new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: LimitFor(name), VaryOptions: true);
+        var report = Simulator.Run(game, options);
         _output.WriteLine($"{name}: {report.Finished}/{report.Games} finished, stuck {report.Stuck}, " +
                           $"move cap {report.HitMoveCap}, crashed {report.Crashed}, " +
                           $"moves avg {(report.Moves.Count > 0 ? report.Moves.Average() : 0):0.0}, problems {report.Problems.Count}");
@@ -79,17 +93,16 @@ public class LibraryGamesTests
             _output.WriteLine($"  problem {JsonSerializer.Serialize(problem)}");
         foreach (var example in report.Examples)
             _output.WriteLine($"  example {JsonSerializer.Serialize(example)}");
-        foreach (var options in report.FailingOptions ?? new())
-            _output.WriteLine($"  went wrong with {options.Text} ({options.Games} games)");
+        foreach (var failing in report.FailingOptions ?? new())
+            _output.WriteLine($"  went wrong with {failing.Text} ({failing.Games} games)");
         foreach (var trap in report.Traps)
             _output.WriteLine($"  trap {trap.Text} ({trap.Games} games)");
         var checks = Card_Game_Engine.Engine.Checks.GameChecker.Check(game);
         foreach (var check in checks)
             _output.WriteLine($"  check {check.Severity}: {check.Message}");
 
-        Assert.Equal(games, report.Games);
-        Assert.Equal(report.Games, report.Finished);
-        Assert.All(report.Tests, t => Assert.True(t.Passed, $"test \"{t.Name}\" failed"));
+        AssertEnded(name, report, games);
+        OwnTests.AssertHold(game, report, options);
         Assert.DoesNotContain(checks, c => c.Severity == Card_Game_Engine.Engine.Checks.CheckSeverityEnum.Error);
     }
 
@@ -106,12 +119,13 @@ public class LibraryGamesTests
             Assert.Empty(problems);
             Assert.Empty(warnings);
             var games = FewerGames.TryGetValue(name, out var fewer) ? fewer : 100;
-            var report = Simulator.Run(game!, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true));
+            var options = new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: LimitFor(name), VaryOptions: true);
+            var report = Simulator.Run(game!, options);
             _output.WriteLine($"{name}, variant {variant.Id}: {report.Finished}/{report.Games} finished, problems {report.Problems.Count}");
             foreach (var problem in report.Problems) _output.WriteLine($"  problem {JsonSerializer.Serialize(problem)}");
             foreach (var trap in report.Traps) _output.WriteLine($"  trap {trap.Text} ({trap.Games} games)");
-            Assert.Equal(games, report.Finished);
-            Assert.All(report.Tests, t => Assert.True(t.Passed, $"variant {variant.Id}: test \"{t.Name}\" failed"));
+            AssertEnded(name, report, games);
+            OwnTests.AssertHold(game!, report, options);
         }
 
         Assert.DoesNotContain(Card_Game_Engine.Engine.Checks.GameChecker.Check(file),

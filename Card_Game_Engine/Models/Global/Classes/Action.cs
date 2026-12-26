@@ -60,6 +60,14 @@ public class Action
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Where { get; set; }
 
+    /// <summary>
+    /// v0.56: "at the same time": on a block, its steps play together on the board (all its rows' too) instead of one after
+    /// the other. Only the playing: the rules run in the same order. A block without <see cref="Each"/> is a plain
+    /// "at the same time" block, its list run once.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? AtOnce { get; set; }
+
     /// <summary>Set on the copies of one block when it is opened (one per row); never read by the engine.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Family { get; set; }
@@ -89,7 +97,7 @@ public class Action
         if (obj is Action other)
         {
             return Id == other.Id && Parameters.SequenceEqual(other.Parameters) && ReferenceEquals(Rule, other.Rule) &&
-                   ReferenceEquals(Actions, other.Actions) && Where == other.Where;
+                   ReferenceEquals(Actions, other.Actions) && Where == other.Where && AtOnce == other.AtOnce;
         }
 
         return false;

@@ -58,4 +58,19 @@ public enum ActionParameterEnum
     Default = 28,
     AnsweredBy = 29,
     Speaker = 30,
+
+    // v0.56: how a step's cards leave, travel and land (Engine/Looks/MoveLooks); looks only
+    Leaves = 31,
+    Travels = 32,
+    Lands = 33,
+
+    /// <summary>Swap Cards: the two sides.</summary>
+    First = 34,
+    Second = 35,
+
+    /// <summary>Turn Cards: whether the others see that somebody looked.</summary>
+    OthersNotice = 36,
+
+    /// <summary>A hand move dropped at a chosen place (0 = the top); set by the hand move itself, like Card.</summary>
+    Place = 37,
 }

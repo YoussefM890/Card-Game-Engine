@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.56-carnival-night.json",
+    "version": "v0.56",
+    "title": "Carnival Night: cards that burn, shatter, swap and slam",
+    "description": "Two showmen, one stage, 32 cards. Play it, and every special card puts on a show: a 7 picks up the whole stage, an 8 shatters a card, a 10 makes both players pass a card at the same time, a Jack peeks at the other's secret card, a Queen swaps the two secrets, a King shows the stage big and slams it down, an Ace burns it. Tap a card that doesn't fit: it shakes and says what does. Drag a card and drop it between two others on the stage. Then open Rules, The show: every Move step has a Looks chip next to + Option, the 10 is a \"For each row\" part set to At the same time, and the words of a refused card are on Move Permissions."
+  },
+  {
     "file": "v0.55-frontline.json",
     "version": "v0.55",
     "title": "Frontline: health, attack and cost on the cards",

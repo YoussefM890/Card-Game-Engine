@@ -226,6 +226,13 @@
                   <input appFormulaInk formControlName="prompt" inkTakes="text" matInput placeholder="e.g. Pick the card to play"
                          [title]="promptTitle(element)">
                 </mat-form-field>
+                @if (pick.get('reason').value || (pick.get('which').value && !isCellPick(pick))) {
+                  <mat-form-field appearance="fill" class="pick-prompt">
+                    <mat-label>When a card can't be picked, say</mat-label>
+                    <input appFormulaInk formControlName="reason" inkTakes="text" matInput placeholder="e.g. Follow suit"
+                           title="The card shakes and these words show above it. {formulas} are filled in. Empty: it only shakes.">
+                  </mat-form-field>
+                }
                 <mat-checkbox formControlName="glow" class="pick-glow"
                               title="Light up the cards (or cells) the player can pick">Show what can be picked
                 </mat-checkbox>

@@ -138,7 +138,13 @@ public class CardColumns
     public VariableDefinition? ById(int id) => All.FirstOrDefault(d => d.Id == id);
 
     /// <summary>The stored value of a default card variable for a card (an option id; Name is the card's name).</summary>
-    public string Stored(VariableDefinition def, Card card, Room room) => def.Id switch
+    public string Stored(VariableDefinition def, Card card, Room room)
+    {
+        Running.SecretWatch.Now?.Card(card, def);
+        return Of(def, card, room);
+    }
+
+    private string Of(VariableDefinition def, Card card, Room room) => def.Id switch
     {
         CardBuiltIns.RankId => card.FaceValue.ToString(),
         CardBuiltIns.SuitId => card.Suit.ToString(),
@@ -341,6 +347,16 @@ public class CardValueTable
     /// </summary>
     public CardValueTable At(VariableStore values) => new(this, values);
 
+    /// <summary>What has been worked out so far, as a copy (Rehearsal).</summary>
+    public Dictionary<(int Card, int Variable), string> Known() => new(_values);
+
+    /// <summary>What another room with the same game has worked out holds here too.</summary>
+    public void Take(Dictionary<(int Card, int Variable), string> known)
+    {
+        _values.Clear();
+        foreach (var (key, value) in known) _values[key] = value;
+    }
+
     /// <summary>
     /// Works out every card variable for every card on the board and returns the table with the problems found
     /// (one per variable at most). A value that fails falls back to its type's default.
@@ -387,6 +403,7 @@ public class CardValueTable
     /// </summary>
     public string Own(Card card, VariableDefinition def)
     {
+        Running.SecretWatch.Now?.Card(card, def);
         var key = (card.Id, def.Id);
         if (_values.TryGetValue(key, out var value)) return value;
         if (!_computing.Add(key))
@@ -424,6 +441,7 @@ public class CardValueTable
         bool same;
         if (def.Id == CardBuiltIns.NameId)
         {
+            Running.SecretWatch.Now?.Card(card);
             same = string.Equals(card.Name, value.Trim(), StringComparison.OrdinalIgnoreCase);
             order = same ? 0 : null;
         }

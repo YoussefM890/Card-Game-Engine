@@ -273,6 +273,12 @@ export class EditPermissionsComponent implements DoCheck, OnDestroy {
     this.boxModes.set(entry, {...this.boxModes.get(entry), [box]: toFormula});
   }
 
+  /** v0.56: a line that can refuse a card a player taps: one about taking cards, that denies or allows only sometimes. */
+  canRefuse(entry: MovePermission): boolean {
+    return !!entry.reason || entry.direction !== PermissionDirectionEnum.DropOnto &&
+      (entry.effect === PermissionEffectEnum.Deny || !!entry.when?.trim());
+  }
+
   cellsText(entry: MovePermission): string {
     return entry.cells.length ? entry.cells.join(', ') : 'Every cell';
   }
@@ -283,6 +289,7 @@ export class EditPermissionsComponent implements DoCheck, OnDestroy {
       if (!this.showsVisibilities(entry)) entry.visibilities = [];
       entry.when = entry.when?.trim() ?? '';
       entry.description = entry.description?.trim() ?? '';
+      if (!entry.reason?.trim()) delete entry.reason;
     }
     this.dialogRef.close(this.settings);
   }

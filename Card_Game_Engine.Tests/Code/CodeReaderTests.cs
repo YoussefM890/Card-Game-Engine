@@ -184,16 +184,17 @@ public class CodeReaderTests
         Assert.True(read.Ok, string.Join("\n", read.Problems));
         var game = JsonSerializer.Deserialize<CreateGame>(read.Game.ToJsonString(), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         var games = name == "rummy-51" ? 1 : 60; // a Rummy 51 bot game can take minutes when the whole suite runs
-        var report = Card_Game_Engine.Engine.Simulation.Simulator.Run(game,
-            new Card_Game_Engine.Engine.Simulation.SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true));
+        var options = new Card_Game_Engine.Engine.Simulation.SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true);
+        var report = Card_Game_Engine.Engine.Simulation.Simulator.Run(game, options);
         // Rummy 51: a random bot game can run past the time limit, from its own file too (LibraryGamesTests and
         // CellMovesTests fail the same way now and then): none may get stuck or crash
         if (name == "rummy-51") Assert.Equal(0, report.Stuck + report.Crashed);
         else Assert.Equal(games, report.Finished);
         // (a game cut by the time limit says nothing of the game's own checks; "sometimes" says nothing after one game:
         // in about one Rummy 51 bot game in seven nobody opens)
-        if (report.Finished == games)
-            Assert.All(report.Tests.Where(t => games > 1 || t.Kind != Card_Game_Engine.Engine.Simulation.GameTestKindEnum.Sometimes),
+        if (games > 1) Simulation.OwnTests.AssertHold(game, report, options);
+        else if (report.Finished == games)
+            Assert.All(report.Tests.Where(t => t.Kind != Card_Game_Engine.Engine.Simulation.GameTestKindEnum.Sometimes),
                 t => Assert.True(t.Passed, $"test \"{t.Name}\" failed"));
         foreach (var variant in game.Variants ?? new())
         {

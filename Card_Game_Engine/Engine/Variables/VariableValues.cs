@@ -118,6 +118,13 @@ public static class VariableValues
         };
     }
 
+    /// <summary>
+    /// The same for a value as it was written or as a formula gave it: a choice by its name first, as Parse reads it (a
+    /// rank "9" may be the choice with the number 10, and 9 another one's).
+    /// </summary>
+    public static string DisplayWritten(VariableDefinition def, string value, IReadOnlyList<Player> players) =>
+        Display(def, def.Type == VariableTypeEnum.Enum ? def.Options.FirstOrDefault(o => string.Equals(o.Name, value, StringComparison.OrdinalIgnoreCase))?.Id.ToString() ?? value : value, players);
+
     private static bool IsYes(string value) =>
         (value ?? "").Trim().ToLowerInvariant() is "true" or "yes" or "1" or "on";
 
@@ -190,9 +197,20 @@ public class VariableStore
         _values = values;
     }
 
-    public string? Get(int variableId, int owner) => _values.GetValueOrDefault((variableId, owner));
+    public string? Get(int variableId, int owner)
+    {
+        Running.SecretWatch.Now?.Variable(variableId, owner);
+        return Peek(variableId, owner);
+    }
 
-    public void Set(int variableId, int owner, string value) => _values[(variableId, owner)] = value;
+    /// <summary>The same for the watch itself.</summary>
+    internal string? Peek(int variableId, int owner) => _values.GetValueOrDefault((variableId, owner));
+
+    public void Set(int variableId, int owner, string value)
+    {
+        Running.SecretWatch.Now?.Written(variableId, owner);
+        _values[(variableId, owner)] = value;
+    }
 
     /// <summary>Takes a value away (a card variable a rule set goes back to the card's own value).</summary>
     public void Remove(int variableId, int owner) => _values.Remove((variableId, owner));

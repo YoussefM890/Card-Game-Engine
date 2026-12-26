@@ -365,7 +365,15 @@ export function createItemFormGroup(fb: FormBuilder, item: any): FormGroup {
     case 'rule':
       return fb.group({rule: createRuleFormGroup(fb, item.rule)});
     case 'block':
+      if (item.atOnce === true && item.each == null && typeof item.where === 'string' && item.where.trim())
+        // it has no rows to pick from: a condition on it is an inner rule's around it (the Condition trigger), as code writes it (an if)
+        return createItemFormGroup(fb, {rule: {
+          triggers: [{id: 8, parameters: [{id: 13, value: item.where.trim()}]}], actions: [{...item, where: null}],
+        }});
+      if (item.atOnce === true && item.each == null) // v0.56: a plain "at the same time" part has no table
+        return fb.group({atOnce: true, actions: fb.array((item.actions ?? []).map((inner: any) => createItemFormGroup(fb, inner)))});
       return fb.group({
+        ...(item.atOnce === true ? {atOnce: true} : {}),
         each: item.each ?? '',
         as: typeof item.as === 'string' ? item.as.trim() : '',
         where: typeof item.where === 'string' ? item.where : '',
@@ -464,6 +472,8 @@ export function compactPick(pick: any, variables: any[] = []): any {
   }
   const prompt = String(pick?.prompt ?? '').trim();
   if (prompt) out.prompt = prompt;
+  const reason = String(pick?.reason ?? '').trim();
+  if (reason) out.reason = reason; // v0.56
   if (pick?.glow === false) out.glow = false;
   return out;
 }

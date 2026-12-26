@@ -272,7 +272,7 @@ public static partial class GameChecker
                 continue;
             }
 
-            if (item.Id is (int)ActionEnum.MoveCard or (int)ActionEnum.ShuffleDeck)
+            if (item.Id is (int)ActionEnum.MoveCard or (int)ActionEnum.ShuffleDeck or (int)ActionEnum.SwapCards)
                 into.Add(new Change(CardsMoved, null, guards, false));
             var ownRow = (item.Parameters ?? new()).Any(p => p.Id != 9 && Regex.IsMatch(p.Value ?? "", @"\brow\s*\."));
             // (v0.53: a formula in the Variable box changes any variable its column can hold)
@@ -507,7 +507,7 @@ public static partial class GameChecker
     }
 
     /// <summary>A formula's parts joined by a word (and, or) outside brackets and quotes, outer brackets taken off.</summary>
-    private static List<string> Split(string text, string word)
+    internal static List<string> Split(string text, string word)
     {
         text = text.Trim();
         while (text.StartsWith('(') && Closing(text, 0) == text.Length - 1) text = text[1..^1].Trim();

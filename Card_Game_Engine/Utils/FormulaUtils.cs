@@ -216,7 +216,11 @@ public class FormulaUtils
     )
     {
         if (current is Card card)
+        {
+            Card_Game_Engine.Engine.Running.SecretWatch.Now?.Card(card);
             return card.FaceValue;
+        }
+
         throw new Exception("Invalid context for 'GetRank' method. Expected a Card.");
     }
 

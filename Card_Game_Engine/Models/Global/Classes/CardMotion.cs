@@ -14,6 +14,13 @@ public enum CardMotionKindEnum
     /// they saw it until now).
     /// </summary>
     Flip = 3,
+
+    /// <summary>
+    /// v0.56: somebody else looked at the card at place Index of cell From (Turn Cards, Others notice). Sent only to those
+    /// who see its face neither before nor after, so they see that it was looked at, never what it is. Without Index: at some
+    /// of the cell's cards (which ones would tell what they are, or they lie under a pile's top card).
+    /// </summary>
+    Peek = 4,
 }
 
 /// <summary>
@@ -25,18 +32,26 @@ public enum CardMotionKindEnum
 /// landed, each face up or face down for this viewer by the same rule (the board shows those cards anyway), so
 /// each one can fly to its own place in the layout; LandsAt: the place (0 = top) each of them has there after the step (-1: it is not there any more).
 /// Flying: how many cards the board draws flying (<see cref="MotionTiming.Flying"/>).
+/// v0.56: Leaves, Travels, Lands: how the maker wants it to look (<see cref="Card_Game_Engine.Engine.Looks.MoveLooks"/>, 0 = Automatic). Part: which
+/// action of the step made it, when several play at the same time. Spread: From shows its cards one by one. OffPile: From
+/// is a pile with cards left under those that went. Faces: the face of each card on its way, for a way that shows it
+/// (picked up, shown big) and a viewer who may see it. Swap: it changes places with a card that comes the other way.
+/// Picker: which of the move's cards (in landing order) goes round and picks up the others of the step.
 /// </summary>
 public record CardMotion(CardMotionKindEnum Kind, int Step, int From, int? To, int Count, CardTransfer? Card,
     double Seconds = 0, List<CardTransfer>? Cards = null, int? Index = null, bool? FaceUp = null,
-    List<int>? Places = null, List<int>? LandsAt = null, int Flying = 0);
+    List<int>? Places = null, List<int>? LandsAt = null, int Flying = 0,
+    int Leaves = 0, int Travels = 0, int Lands = 0, int Part = 0, bool Spread = false, bool OffPile = false,
+    List<CardTransfer>? Faces = null, bool Swap = false, int? Picker = null);
 
 /// <summary>
 /// v0.55: the table after one step (<see cref="CardMotion.Step"/>) as one viewer sees it: the cells that look different to
 /// them, complete. Sorted: cards they see changed places among themselves, so the board lets them slide before it goes on.
 /// Values: how long the board gives the values changing on its cards before it goes on, in milliseconds at normal speed
 /// (0: none change); <see cref="MotionTiming.ValueTimes"/> works it out.
+/// v0.56: Opens: hands this step dealt to while they were empty: the cards come one by one and make room for each other.
 /// </summary>
-public record TableStepView(int Step, List<CellCards> Cells, bool Sorted, int Values = 0);
+public record TableStepView(int Step, List<CellCards> Cells, bool Sorted, int Values = 0, List<int>? Opens = null);
 
 /// <summary>A cell's cards as one viewer sees them (see <see cref="GridTransferItem"/>: the same three fields).</summary>
 public record CellCards(int Id, CardTransfer? TopCard, List<CardTransfer>? Cards, int Count)
@@ -82,8 +97,8 @@ public class RecordedMotion
     public int Count { get; init; }
     public double Seconds { get; init; }
 
-    /// <summary>Flip: the card's place in its cell (0 = top), and who saw it face up before it was turned.</summary>
-    public int Index { get; init; }
+    /// <summary>Flip and Peek: the card's place in its cell (0 = top), and who saw it face up before it was turned.</summary>
+    public int? Index { get; init; }
 
     /// <summary>Move: the place (0 = top) each moved card had in cell From, in the order they landed (-1 = unknown).</summary>
     public List<int> Places { get; init; } = new();
@@ -97,8 +112,24 @@ public class RecordedMotion
     /// <summary>Move: how many cards the board draws flying (<see cref="MotionTiming.Flying"/>).</summary>
     public int Flying { get; init; }
 
+    /// <summary>v0.56: how the maker wants the move to look, and which action of the step made it.</summary>
+    public Card_Game_Engine.Engine.Looks.MoveLook Look { get; init; } = Card_Game_Engine.Engine.Looks.MoveLook.Automatic;
+    public int Part { get; init; }
+    public bool Spread { get; init; }
+    public bool OffPile { get; init; }
+    public bool Swap { get; init; }
+
+    /// <summary>Move with a way that shows the cards: each one, in landing order, with who may see its face on the way.</summary>
+    public List<LandedCard>? Shown { get; init; }
+
+    /// <summary>The one of them (in landing order) that goes round and picks up the others of the step; null: it isn't in this move.</summary>
+    public int? Picker { get; init; }
+
     public HashSet<int> SeenBefore { get; init; } = new();
     public bool SeenBeforeBySpectators { get; init; }
+
+    /// <summary>v0.56: a card turned under the top one of a pile that everybody may see, before or after: no board shows it, so nobody is told which it is.</summary>
+    public bool Under { get; init; }
 
     /// <summary>The card that ended on top of To with this move (null when it isn't one of the moved cards).</summary>
     public CardTransfer? TopCard { get; init; }
@@ -134,7 +165,7 @@ public static class MotionTiming
 
     /// <summary>Time between two cards of one step: 70 ms, shorter when there are many so every card still gets its turn.</summary>
     public static double StaggerGap(int cards) => Math.Min(StaggerMs, (double)StaggerBudgetMs / Math.Max(cards, 1));
-    public const int ShuffleMs = 520;
+    public const int ShuffleMs = 860;
     public const int FlipMs = 420;
 
     /// <summary>Cards changing places in a cell (Sort Cards): the slide of cell-cards.component (REORDER_MS).</summary>
@@ -188,17 +219,6 @@ public static class MotionTiming
         _ => 1.0,
     };
 
-    /// <summary>One step's moves: each sets off after the one before it, and so do the cards of one move.</summary>
-    private static double MovesMs(List<CardMotion> moves)
-    {
-        var gap = StaggerGap(moves.Count);
-        return moves.Select((move, i) =>
-        {
-            var cards = Math.Max(1, move.Flying);
-            return i * gap + (cards - 1) * Math.Min(CardGapMs, (double)CardBudgetMs / cards) + SlideMs;
-        }).DefaultIfEmpty(0).Max();
-    }
-
     /// <summary>How long one viewer's board plays an update: what it was sent, step by step.</summary>
     public static double EstimateMs(List<CardMotion> motions, List<TableStepView> steps, string? speed)
     {
@@ -207,9 +227,11 @@ public static class MotionTiming
         {
             var step = motions.Where(m => m.Step == number).ToList();
             var shuffles = step.Any(m => m.Kind == CardMotionKindEnum.Shuffle);
-            var longest = MovesMs(step.Where(m => m.Kind == CardMotionKindEnum.Move).ToList());
+            var longest = MoveTiming.StepMs(step.Where(m => m.Kind == CardMotionKindEnum.Move).ToList(),
+                steps.Where(s => s.Step == number).SelectMany(s => s.Opens ?? []).ToHashSet());
             if (shuffles) longest = Math.Max(longest, ShuffleMs);
             if (step.Any(m => m.Kind == CardMotionKindEnum.Flip)) longest = Math.Max(longest, FlipMs);
+            if (step.Any(m => m.Kind == CardMotionKindEnum.Peek)) longest = Math.Max(longest, MoveTiming.PeekMs);
             // A shuffle shows the new order in its own time
             if (!shuffles && steps.Any(s => s.Step == number && s.Sorted)) longest = Math.Max(longest, SortMs);
             // Values change once the cards have landed
