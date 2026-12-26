@@ -21,4 +21,14 @@ export interface GameMessage {
   style: MessageStyleEnum;
   /** Speech bubble only: the player who says it. */
   speakerId?: number | null;
+  /** v0.57: its own color (#rrggbb), drawing (shared/card-values/figures.ts) and sound (a name, or "none"). */
+  color?: string | null;
+  icon?: string | null;
+  sound?: string | null;
+}
+
+/** v0.57: a sound a rule plays, by its name (a file of the game's or one of the app's). */
+export interface GameSound {
+  sound: string;
+  step?: number;
 }

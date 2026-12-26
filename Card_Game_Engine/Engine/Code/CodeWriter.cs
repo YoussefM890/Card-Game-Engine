@@ -42,7 +42,7 @@ public sealed record CodeWriteOptions
 /// the engine reads back with <see cref="CodeReader"/> (it never runs it). Total: what has no nice form gets a
 /// plain one (formula("..."), step(id, {...}), extra("part", {...})), never an error. The order: game, look,
 /// sides and players, board and cells, card columns, deck, hand moves, variables, tables, functions, buttons,
-/// rules, checks, pictures, ways to play, other parts.
+/// rules, checks, pictures, files, ways to play, other parts.
 /// Names come from the engine (<see cref="CodeNames"/>: the catalog, the classes' property names in snake_case)
 /// and the game (<see cref="GameNames"/>); a property is left out when it has its class's default.
 /// </summary>
@@ -105,6 +105,7 @@ public sealed class CodeWriter
         Checks();
         SafeMarks();
         Pictures();
+        Files();
         WaysToPlay();
         foreach (var (key, value) in extras)
         {
@@ -450,7 +451,7 @@ public sealed class CodeWriter
         var copies = plain.Count / (ranks.Count * suits.Count);
         var wanted = Standard(copies, jokers, ranks, suits);
         if (wanted.Count != cards.Count || wanted.Zip(cards).Any(p => p.First.Value != p.Second.Value || p.First.Suit != p.Second.Suit ||
-                                                                       p.Second.Name != null || p.Second.Values != null))
+                                                                       p.Second.Name != null || p.Second.Values != null || p.Second.Behind != null || p.Second.ShowName != null))
             return null;
 
         var named = false;
@@ -1148,15 +1149,34 @@ public sealed class CodeWriter
         }
     }
 
+    /// <summary>v0.57: what an AI that sees no pictures may still read and change: what is behind the cards, whether their names show, and whether they have a back.</summary>
+    private static bool PictureSetting(string key, JsonNode value) =>
+        key is "behind" or "backBehind" or "showName" || key == "back" && Text(value) == Appearance.BehindCard.Nothing;
+
     private void Pictures()
     {
-        if (!_options.Pictures || _file["pictures"] is not JsonObject pictures) return;
+        if (_file["pictures"] is not JsonObject pictures) return;
         var args = new List<string>();
         foreach (var (key, value) in pictures)
-            if (value is not null && !(value is JsonObject { Count: 0 }))
+            if (value is not null && !(value is JsonObject { Count: 0 }) && (_options.Pictures || PictureSetting(key, value)))
                 args.Add($"{CodeNames.Safe(CodeNames.Snake(key))}={Literal(value)}");
-        Section("The game's own pictures");
+        if (args.Count == 0 && !_options.Pictures) return;
+        Section(_options.Pictures ? "The game's own pictures" : "How the cards are drawn");
         Line($"pictures({string.Join(", ", args)})");
+    }
+
+    /// <summary>
+    /// v0.57: the game's own files (what they are; their bytes are never in a game). An AI changing the game reads their
+    /// names in a comment, because it can name one in a rule or the look but not make one.
+    /// </summary>
+    private void Files()
+    {
+        if (_file["files"] is not JsonObject { Count: > 0 } files) return;
+        Section("The game's own files");
+        if (_options.Pictures) Line($"files({Literal(files)})");
+        else
+            foreach (var (id, file) in _game.Files ?? new())
+                Line($"# {id}: {file.Kind}{(file.Name is { Length: > 0 } name && Engine.Files.GameFiles.IdOf(name) != id ? $" ({name})" : "")}{(file.HasFile ? "" : ", not added yet")}");
     }
 
     private void WaysToPlay()

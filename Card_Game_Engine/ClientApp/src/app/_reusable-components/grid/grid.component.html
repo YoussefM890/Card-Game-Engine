@@ -17,7 +17,7 @@
            [attr.data-cell-id]="gridItem.id" [attr.data-focus]="'cell:' + gridItem.id"
            [class.blocked]="blockedCells()?.has(gridItem.id)"
            [class.target]="isTarget(gridItem)"
-           [class.empty]="!gridItem.topCard"
+           [class.empty]="showsEmpty(gridItem)"
            [class.quiet]="isQuiet(gridItem)"
            [class.labeled]="!!gridItem.label"
            [class.movable]="movableCells()?.has(gridItem.id) || topGlows(gridItem)"
@@ -28,7 +28,8 @@
            [class.spread]="!!gridItem.cards"
            [class.can-leave]="!gridItem.cards && dragCards()?.has(gridItem.id)"
            [style.grid-row]="areaRow(gridItem)" [style.grid-column]="areaCol(gridItem)"
-           [style]="getItemStyle(gridItem.id)" [attr.title]="gridItem.label || null"
+           [style]="getItemStyle(gridItem.id)" [attr.title]="tooltip(gridItem)"
+           [attr.role]="gridItem.label ? 'group' : null" [attr.aria-label]="gridItem.label || null"
       >
         @if (gridItem.cards) {
           <app-cell-cards [cards]="gridItem.cards" [layout]="gridItem.layout ?? null" [count]="gridItem.count ?? 0"

@@ -28,7 +28,11 @@
         "card-gather-1.wav",
         "card-gather-2.wav"
       ],
-      "volume": 0.9
+      "volume": 0.9,
+      "moments": {
+        "card-gather-1.wav": 0.2,
+        "card-gather-2.wav": 0.6
+      }
     },
     "card.shuffle": {
       "files": [

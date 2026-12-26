@@ -168,6 +168,9 @@ public sealed class Rehearsal
     private static void Set(Room stage, Moment moment, int player, Draft? draft)
     {
         moment.State.Restore(stage);
+        // (nobody hears or reads what the last try said)
+        stage.PendingMessages.Clear();
+        stage.PendingSounds.Clear();
         stage.Drafts.Clear();
         if (draft != null && stage.ManualTriggers.FirstOrDefault(t => t.Id == draft.Action.Id) is { } action)
             stage.Drafts[player] = new Draft(action, draft.Picks.Copy());

@@ -1,0 +1,50 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  // The lines between the choices, also where they wrap
+  gap: 1px;
+  background: var(--border-strong);
+
+  button {
+    flex: 1 0 auto;
+    height: 36px;
+    padding: 0 14px;
+    border: 0;
+    background: var(--surface-1);
+    color: var(--text);
+    font: 600 14px var(--font-body);
+    cursor: pointer;
+
+    &.active {
+      background: var(--accent);
+      color: var(--accent-contrast);
+    }
+  }
+}
+
+.color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+
+  input {
+    width: 40px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+  }
+}

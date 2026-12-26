@@ -1,10 +1,10 @@
-import {CardLook, standardFace} from "../../../_reusable-components/card/card-visuals";
+import {behindFace, canBeBehind, CardLook, nameShown, standardFace, USUAL_CARD} from "../../../_reusable-components/card/card-visuals";
 import {Card} from "./card";
 import {
   CardColumnSettings, CardOption, FIRST_OWN_OPTION_ID, NO_SUIT_ID, ResolvedColumns, STANDARD_OPTIONS, autoCardName,
   cardNameOf, columnsToSettings, normalizeCardColumns, resolveColumns,
 } from "./card-columns";
-import {GamePictureSettings, PICTURE_LIMITS, normalizePictures, picturesSize} from "./card-pictures";
+import {GamePictureSettings, PICTURE_LIMITS, normalizePictures, picturesSize, tidyPictures, toGamePictures} from "./card-pictures";
 import {CardShow} from "../../../shared/card-values/model";
 import {normalizeCardShows} from "../../../shared/card-values/settings";
 import {AudienceEnum, VariableDefinition, VariableScopeEnum, VariableTypeEnum} from "./variable";
@@ -55,8 +55,7 @@ function usedPictures(cards: Card[], pictures: GamePictureSettings | null): Game
   const used = new Set(cards.filter(c => c.face?.startsWith('pic:')).map(c => c.face!.slice(4)));
   if (pictures.back) used.add(pictures.back);
   const items = Object.fromEntries(Object.entries(pictures.items).filter(([id]) => used.has(id)));
-  if (Object.keys(items).length === 0) return null;
-  return {...pictures, items};
+  return tidyPictures({...pictures, items});
 }
 
 /** The deck of a game: its cards with everything they need, and nothing else of the game. */
@@ -109,6 +108,8 @@ export function normalizeDeck(value: any, fallbackName = 'Deck'): Deck {
       const card = new Card(c.value, c.suit);
       if (typeof c.name === 'string' && c.name.trim()) card.name = c.name.trim();
       if (typeof c.face === 'string') card.face = c.face;
+      if (canBeBehind(c.behind)) card.behind = c.behind;
+      if (typeof c.showName === 'boolean') card.showName = c.showName;
       const values = Object.entries(c.values && typeof c.values === 'object' ? c.values : {})
         .filter(([id, v]) => variableIds.has(Number(id)) && `${v}`.trim() !== '').map(([id, v]) => [id, String(v)]);
       if (values.length) card.values = Object.fromEntries(values);
@@ -281,7 +282,8 @@ export function addDeck(game: GameCards, deck: Deck): DeckChange {
   // ---- pictures: the game's stay; a deck picture whose name is taken by another picture gets a new name ----
   const hadPictures = Object.keys(game.pictures?.items ?? {}).length > 0;
   const items: Record<string, string> = {...(game.pictures?.items ?? {})};
-  const takesBack = !game.pictures?.back && (game.startingDeck ?? []).length === 0 && !!deck.pictures?.back;
+  const noCards = (game.startingDeck ?? []).length === 0;
+  const takesBack = !game.pictures?.back && noCards && !!deck.pictures?.back;
   const shown = new Set(deck.startingDeck.filter(c => c.face?.startsWith('pic:')).map(c => c.face!.slice(4)));
   if (takesBack) shown.add(deck.pictures!.back!);
   const pictureIds = new Map<string, string>();
@@ -296,16 +298,15 @@ export function addDeck(game: GameCards, deck: Deck): DeckChange {
     throw new Error(`The pictures don't fit: a game's pictures may be ${PICTURE_LIMITS.total / 1_000_000} MB together.`);
   if (Object.keys(items).length > PICTURE_LIMITS.count)
     throw new Error(`That is too many pictures: a game may have ${PICTURE_LIMITS.count}.`);
-  let pictures: GamePictureSettings | null = null;
-  if (Object.keys(items).length) {
-    // How pictures sit on a card is the game's choice; a game without pictures takes the deck's
-    const settings = hadPictures ? game.pictures! : deck.pictures ?? {items: {}};
-    pictures = {items};
-    if (settings.fit) pictures.fit = settings.fit;
-    if (settings.background) pictures.background = settings.background;
-    const back = game.pictures?.back ?? (takesBack ? pictureIds.get(deck.pictures!.back!) : null);
-    if (back && items[back]) pictures.back = back;
-  }
+  // How pictures sit on a card is the game's choice; a game without pictures takes the deck's. The same for what is behind the cards and their names
+  const ground = noCards && !game.pictures?.behind && !game.pictures?.background ? deck.pictures : game.pictures;
+  const pictures = tidyPictures({
+    items, fit: (hadPictures ? game : deck).pictures?.fit, behind: ground?.behind, background: ground?.background,
+    showName: noCards ? game.pictures?.showName ?? deck.pictures?.showName : game.pictures?.showName,
+    ...(takesBack ? {back: pictureIds.get(deck.pictures!.back!) ?? deck.pictures!.back, backBehind: deck.pictures!.backBehind ?? deck.pictures!.behind ?? deck.pictures!.background ?? USUAL_CARD}
+      : {back: game.pictures?.back, backBehind: game.pictures?.backBehind}),
+  });
+  const [there, here] = [toGamePictures(deck.pictures), toGamePictures(pictures)];
 
   // ---- the cards ----
   const added = deck.startingDeck.map(card => {
@@ -319,6 +320,10 @@ export function addDeck(game: GameCards, deck: Deck): DeckChange {
       const was = standardFace(card.value, card.suit);
       if (was !== standardFace(out.value, out.suit)) out.face = was || 'none';
     }
+    // What was behind it in its deck stays behind it, and a name nobody read on it stays unread
+    const behind = behindFace(card, there);
+    if (behind !== behindFace(out, here)) out.behind = behind ?? USUAL_CARD;
+    if (nameShown(card, there) !== nameShown(out, here)) out.showName = nameShown(card, there);
     const values = withValueIds(card, placed.ids);
     if (values) out.values = values;
     return out;
@@ -343,10 +348,10 @@ export function deckSample(deck: Deck, count: number): (CardLook & { isFaceUp: t
   const seen = new Set<string>();
   const different: (CardLook & { isFaceUp: true })[] = [];
   for (const card of deck.startingDeck) {
-    const key = `${card.value}:${card.suit}:${card.name ?? ''}:${card.face ?? ''}`;
+    const key = `${card.value}:${card.suit}:${card.name ?? ''}:${card.face ?? ''}:${card.behind ?? ''}:${card.showName ?? ''}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    different.push({value: card.value, suit: card.suit, name: cardNameOf(card, columns), face: card.face, isFaceUp: true});
+    different.push({value: card.value, suit: card.suit, name: cardNameOf(card, columns), face: card.face, behind: card.behind, showName: card.showName, isFaceUp: true});
   }
   if (different.length <= count) return different;
   return Array.from({length: count}, (_, i) => different[Math.round(i * (different.length - 1) / (count - 1))]);

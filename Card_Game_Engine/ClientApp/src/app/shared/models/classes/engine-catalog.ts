@@ -38,6 +38,10 @@ export interface ParameterDefinition {
   oneCell?: boolean;
   /** v0.56: only how it looks on the table, never what the rules do: shown under "Looks", not under + Option. */
   look?: boolean;
+  /** v0.57: one of a list, or a formula giving one: "color", "icon" or "sound". */
+  picker?: string;
+  /** v0.57: what such a setting is when nothing is picked, the first line of its list ("No icon"). */
+  whenLeftOut?: string | null;
 }
 
 export interface ElementDefinition {

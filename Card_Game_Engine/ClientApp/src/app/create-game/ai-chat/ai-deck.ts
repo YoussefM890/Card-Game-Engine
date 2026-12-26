@@ -1,3 +1,5 @@
+import {drawnSettings} from "../namespace/classes/picture-settings";
+
 /**
  * "deck": "<id>" in a game the AI wrote (v0.44): the app's ready-made deck of that name becomes the game's cards.
  * The AI is told what each deck holds (the server's DeckSheets) and writes rules against those card values; the
@@ -69,14 +71,15 @@ export function withDeck(game: any, decks: Record<string, DeckFile>): any {
     return mine;
   });
   if (game.cardColumns == null && deck.cardColumns != null) out.cardColumns = copy(deck.cardColumns);
-  if (deck.pictures != null) out.pictures = copy(deck.pictures);
+  if (deck.pictures != null) out.pictures = {...copy(deck.pictures), ...drawnSettings(game.pictures)};
   if (variables.length) out.variables = variables;
   return out;
 }
 
 const sameCards = (a: any[], b: any[]) => a.length === b.length && a.every((card, i) =>
   Number(card?.value) === Number(b[i]?.value) && Number(card?.suit) === Number(b[i]?.suit) &&
-  sameName(card?.name, b[i]?.name) && (card?.face ?? '') === (b[i]?.face ?? '') &&
+  sameName(card?.name, b[i]?.name) && (card?.face ?? '') === (b[i]?.face ?? '') && (card?.behind ?? '') === (b[i]?.behind ?? '') &&
+  (card?.showName ?? null) === (b[i]?.showName ?? null) &&
   JSON.stringify(card?.values ?? {}) === JSON.stringify(b[i]?.values ?? {}));
 
 /**

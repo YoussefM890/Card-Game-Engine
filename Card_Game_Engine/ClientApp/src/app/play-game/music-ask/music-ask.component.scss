@@ -1,0 +1,153 @@
+:host {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(72px, calc(env(safe-area-inset-bottom) + 60px)); // above the app's short notes ("Game updated")
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+// In the lobby it is a line of the lobby: floating, it would lie over the seats and buttons
+:host(.in-line) {
+  position: static;
+  flex: none;
+  width: 100%;
+  padding: 0;
+  box-sizing: border-box;
+
+  .ask {
+    box-shadow: none;
+    text-align: left;
+    animation: none;
+  }
+}
+
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 460px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+  animation: music-ask-in 0.25s ease-out;
+}
+
+mat-icon {
+  flex: none;
+  color: var(--accent);
+}
+
+p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.answers {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.yes {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+// Wide screens have the player's own cards at the bottom: there it stands in the upper left corner, away from them
+@media (min-width: 900px), (max-height: 500px) {
+  :host:not(.in-line) {
+    top: 68px;
+    right: auto;
+    bottom: auto;
+    left: 24px;
+    padding: 0;
+
+    .ask {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      width: 250px;
+      padding: 12px 14px;
+    }
+
+    .answers {
+      grid-column: 1 / -1;
+
+      button {
+        flex: 1;
+      }
+    }
+  }
+}
+
+// A phone on its side has no app bar above the table, and whose turn it is stands in that corner: beside it
+@media (max-height: 500px) {
+  :host:not(.in-line) {
+    top: max(8px, env(safe-area-inset-top));
+    left: calc(112px + env(safe-area-inset-left, 0px));
+  }
+}
+
+// A narrow phone: the answers under the words
+@media (max-width: 470px) {
+  .ask {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    width: 100%;
+    padding: 12px 14px;
+  }
+
+  .answers {
+    grid-column: 1 / -1;
+
+    button {
+      flex: 1;
+      min-height: 44px;
+    }
+  }
+}
+
+@keyframes music-ask-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask {
+    animation: none;
+  }
+}
+
+:host-context(.reduce-motion) .ask {
+  animation: none;
+}

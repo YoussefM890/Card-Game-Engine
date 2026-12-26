@@ -45,6 +45,7 @@ public class GameBroadcaster
             await _hub.Clients.User(userId).SendAsync("ReceiveGameObject", game);
         Rehearse(room);
         await Messages(room);
+        await Sounds(room);
         await Problems(room);
     }
 
@@ -79,9 +80,24 @@ public class GameBroadcaster
                     new
                     {
                         title = message.Title, text = message.Text, style = (int)message.Style, step = message.Step,
-                        speakerId = message.SpeakerId,
+                        speakerId = message.SpeakerId, color = message.Look?.Color, icon = message.Look?.Icon, sound = message.Look?.Sound,
                     });
             }
+        }
+    }
+
+    /// <summary>v0.57: the sounds rules asked for (Play Sound), to the users they are for, then cleared.</summary>
+    private async Task Sounds(Room room)
+    {
+        if (room.PendingSounds.Count == 0) return;
+        var sounds = room.PendingSounds.ToList();
+        room.PendingSounds.Clear();
+        foreach (var user in room.Users)
+        {
+            var playerId = room.GetPlayerIdForUser(user.Id);
+            var heard = sounds.Where(s => s.PlayerIds == null || playerId is { } id && s.PlayerIds.Contains(id))
+                .Select(s => new { sound = s.Sound, step = s.Step }).ToList();
+            if (heard.Count > 0) await _hub.Clients.User(user.Id).SendAsync("ReceiveGameSounds", heard);
         }
     }
 
@@ -101,7 +117,22 @@ public class GameBroadcaster
         await _hub.Clients.User(userId).SendAsync("ReceivePictures", room.Pictures);
         // v0.55: how the values on the cards look, the same way: once, never with a move
         await _hub.Clients.User(userId).SendAsync("ReceiveCardShows", room.CardShows?.Views() ?? new());
+        await _hub.Clients.User(userId).SendAsync("ReceiveFiles", FilesOf(room));
     }
+
+    /// <summary>
+    /// v0.57: the game's own files, to everyone in the room, when one more is here to fetch. The host's browser reads
+    /// from the same message which ones it still has to send.
+    /// </summary>
+    public async Task Files(Room room)
+    {
+        var files = FilesOf(room);
+        foreach (var user in room.Users)
+            await _hub.Clients.User(user.Id).SendAsync("ReceiveFiles", files);
+    }
+
+    private static object? FilesOf(Room room) =>
+        room.Files == null ? null : new { roomId = room.Id, files = room.Files, ready = room.FileBytes.Ready(room.Files) };
 
     /// <summary>The table for one user who joined or came back; a host also gets the game's notes again.</summary>
     public async Task GameObjectTo(Room room, string userId)

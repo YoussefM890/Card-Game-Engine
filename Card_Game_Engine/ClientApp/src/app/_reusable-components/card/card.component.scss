@@ -47,4 +47,17 @@
   &.back {
     box-sizing: border-box;
   }
+
+  // v0.57: a picture with nothing behind it has the shadow of its own shape, not a card's
+  &.see-through,
+  &.see-through:hover {
+    overflow: visible;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+
+    .card-image {
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    }
+  }
 }

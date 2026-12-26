@@ -152,9 +152,10 @@ public static partial class GameChecker
         CheckPlainCells(context, checks);
         StressTestChecks.Run(game, checks);
         RunningChecks.Run(game, checks);
-        foreach (var problem in Card_Game_Engine.Engine.Appearance.AppearanceCatalog.Problems(game.Appearance)
+        foreach (var problem in Card_Game_Engine.Engine.Appearance.AppearanceCatalog.Problems(game.Appearance, game.Files)
                      .Concat(Card_Game_Engine.Engine.Appearance.BoardSettings.Problems(game.Board)))
             checks.Add(new(CheckSeverityEnum.Warning, problem));
+        CheckLookAndSound(context, checks); // v0.57
         if (context.RepeatedVisibility.Count > 0)
             checks.Add(new(CheckSeverityEnum.Tip,
                 $"{context.RepeatedVisibility.Count} Move Cards actions set the visibility their target cells already " +
@@ -983,7 +984,9 @@ public static partial class GameChecker
             if (def.Key is "which" or "by" or "thenBy") CheckFormula(c, name, value, checks, hereAllowed: true);
 
             // Show Message: the {formula} parts of the text and title.
-            if (def.Key is "text" or "title")
+            // (v0.57: a color, an icon or a sound: Checks/GameChecker.Look.cs)
+            if (def.Picker != null) CheckPicked(c, name, definition, def, value, checks);
+            if (def.Key is "text" or "title" || def.Picker != null && Appearance.PickedValue.WithoutBraces(value) == value)
                 foreach (System.Text.RegularExpressions.Match m in
                          System.Text.RegularExpressions.Regex.Matches(value, @"\{([^{}]*)\}"))
                     if (m.Groups[1].Value.Trim().Length > 0)

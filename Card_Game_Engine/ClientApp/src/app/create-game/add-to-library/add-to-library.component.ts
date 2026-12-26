@@ -1,3 +1,4 @@
+import {withFileData} from '../../shared/files/file-data';
 import {GameVariantsService} from "../../shared/services/game-variants.service";
 import {Component, inject, OnInit, signal} from '@angular/core';
 import {FormsModule} from "@angular/forms";
@@ -116,6 +117,7 @@ export class AddToLibraryComponent implements OnInit {
         tags: this.tags.split(',').map(t => t.trim()).filter(Boolean),
         game: this.game,
         pictures,
+        fileData: (await withFileData(this.game)).game.fileData,
       });
       this.dialogRef.close(result);
     } catch (e: any) {

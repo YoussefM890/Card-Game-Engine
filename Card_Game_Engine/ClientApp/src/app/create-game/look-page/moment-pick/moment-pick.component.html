@@ -1,0 +1,50 @@
+@if (sound() === null) {
+  <p class="hint">This file can't be read in this browser. Add it again.</p>
+} @else {
+  <div class="top">
+    <div #table aria-hidden="true" class="table">
+      <span class="spot from"></span>
+      <span class="spot to"></span>
+    </div>
+    <div class="ways">
+      <div aria-label="Try it with" class="what" role="radiogroup">
+        <button (click)="pick('lands')" [attr.aria-checked]="what() === 'lands'" [class.on]="what() === 'lands'" role="radio" type="button">A card lands</button>
+        <button (click)="pick('leaves')" [attr.aria-checked]="what() === 'leaves'" [class.on]="what() === 'leaves'" role="radio" type="button">A card sets off</button>
+      </div>
+      <button (click)="running.set(!running())" [attr.aria-label]="running() ? 'Stop the card' : 'Let the card move'" class="round" type="button">
+        <mat-icon>{{ running() ? 'stop' : 'play_arrow' }}</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <div class="picture">
+    <svg [attr.viewBox]="'0 0 ' + bars + ' 100'" aria-hidden="true" preserveAspectRatio="none">
+      @for (bar of shown(); track bar.x) {
+        <rect [attr.height]="bar.height" [attr.x]="bar.x + 0.15" [attr.y]="50 - bar.height / 2" [class.before]="(bar.x + 1) / bars * 100 <= place()" width="0.7"/>
+      }
+    </svg>
+    <span [class.late]="place() > 60" [style.left.%]="place()" class="line"><small>the moment is here</small></span>
+    <input #slider (change)="keep(slider)" (input)="drag(slider)" [attr.aria-valuetext]="words()" [max]="seconds()" [value]="moment()" aria-label="The moment is here"
+           min="0" step="0.005" type="range">
+  </div>
+
+  <div class="under">
+    <button (click)="nudge(-0.02)" aria-label="A little earlier in the sound" class="round" type="button">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <strong>{{ words() }}</strong>
+    <button (click)="nudge(0.02)" aria-label="A little later in the sound" class="round" type="button">
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+    <button (click)="find()" [disabled]="!byHand()" class="find" type="button">
+      <mat-icon>graphic_eq</mat-icon>
+      Find it
+    </button>
+    <small>{{ byHand() ? 'Put there by you' : 'Found by the app' }}</small>
+  </div>
+  <p class="hint">
+    Drag the line to where the knock, the crash or the splash is.
+    {{ what() === 'lands' ? 'A card lands exactly there: the sound starts a little earlier.' : 'A card sets off exactly there: what comes before the line is left out.' }}
+    In a Play Sound step or with a message the sound plays from its start.
+  </p>
+}

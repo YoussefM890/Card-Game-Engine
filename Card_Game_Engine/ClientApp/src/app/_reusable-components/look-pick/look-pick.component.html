@@ -1,0 +1,78 @@
+<button #origin="cdkOverlayOrigin" (click)="open.set(!open())" [attr.aria-expanded]="open()" [attr.aria-label]="insert() ? words() : words() + ': ' + label"
+        [matTooltip]="insert() ? words() : ''" cdkOverlayOrigin class="opener" type="button">
+  @if (kind() === 'color') {
+    <span [class.none]="!color()" [style.background]="color()" class="dot"></span>
+  } @else if (icon(); as id) {
+    <svg aria-hidden="true" viewBox="-15 -15 30 30"><path [attr.d]="drawing(id)" fill-rule="evenodd"></path></svg>
+  } @else {
+    <mat-icon>{{ kind() === 'icon' ? 'emoji_symbols' : value() === 'none' ? 'volume_off' : 'volume_up' }}</mat-icon>
+  }
+  @if (!insert()) {
+    <span [class.default]="isEmpty" class="label">{{ label }}</span>
+    <mat-icon class="arrow">arrow_drop_down</mat-icon>
+  }
+</button>
+@if (!insert() && canListen) {
+  <button (click)="listen()" [attr.aria-label]="'Play ' + label" class="hear" matTooltip="Hear it" type="button"><mat-icon>play_arrow</mat-icon></button>
+}
+<ng-content></ng-content>
+
+<ng-template (backdropClick)="open.set(false)" (detach)="open.set(false)" (overlayKeydown)="$event.key === 'Escape' && open.set(false)"
+             [cdkConnectedOverlayHasBackdrop]="true" [cdkConnectedOverlayOpen]="open()" [cdkConnectedOverlayOrigin]="origin"
+             [cdkConnectedOverlayPush]="true" [cdkConnectedOverlayViewportMargin]="8" cdkConnectedOverlay
+             cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop">
+  <div [attr.aria-label]="words()" [class]="'panel for-' + kind()" role="dialog">
+    @if (!insert() && whenLeftOut(); as usual) {
+      <div [class.on]="isEmpty" class="row usual"><button (click)="pick('')" class="name" type="button">{{ usual }}</button></div>
+    }
+    @if (insert() && kind() !== 'sound') {
+      <div class="row usual"><button (click)="pick('none')" class="name" type="button">{{ whenLeftOut() }} (none)</button></div>
+    }
+    @switch (kind()) {
+      @case ('color') {
+        <div class="colors">
+          @for (one of colors; track one) {
+            <button (click)="pick(one)" [attr.aria-label]="one" [attr.aria-pressed]="one === color()" [class.on]="one === color()"
+                    [style.background]="one" class="color" type="button"></button>
+          }
+        </div>
+        <label class="own">
+          <input #own (input)="pick(own.value, false)" [value]="color() ?? '#ffd54f'" type="color">
+          Any other color
+        </label>
+      }
+      @case ('icon') {
+        <app-figure-pick (pick)="pick($event)" [current]="icon() ?? 'star'" name="Icon"></app-figure-pick>
+      }
+      @case ('sound') {
+        <div class="sounds">
+          <div [class.on]="isCurrent('none')" class="row">
+            <button (click)="pick('none')" class="name" type="button">No sound</button>
+          </div>
+          <h4>Your own</h4>
+          @for (file of maker.of('sound'); track file.id) {
+            <div [class.on]="isCurrent(file.id)" class="row">
+              <button (click)="pick(file.id)" class="name" type="button">{{ file.name || file.id }}</button>
+              @if (maker.url(file)) {
+                <button (click)="listen(file.id)" [attr.aria-label]="'Play ' + (file.name || file.id)" class="play" type="button"><mat-icon>play_arrow</mat-icon></button>
+              } @else {
+                <span class="wait">no file yet</span>
+              }
+            </div>
+          }
+          <button (click)="addSound()" [disabled]="maker.busy()" class="add" type="button">
+            <mat-icon>add</mat-icon>
+            {{ maker.busy() ? 'Reading the file…' : 'Add a sound of your own' }}
+          </button>
+          <h4>The app's</h4>
+          @for (one of appSounds; track one.id) {
+            <div [class.on]="isCurrent(one.id)" class="row">
+              <button (click)="pick(one.id)" class="name" type="button">{{ one.name }}</button>
+              <button (click)="listen(one.id)" [attr.aria-label]="'Play ' + one.name" class="play" type="button"><mat-icon>play_arrow</mat-icon></button>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</ng-template>

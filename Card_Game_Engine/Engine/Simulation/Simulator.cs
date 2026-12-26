@@ -191,6 +191,7 @@ public static class Simulator
     {
         // Nobody reads these here; don't let them pile up.
         room.PendingMessages.Clear();
+        room.PendingSounds.Clear();
         room.PendingMotions.Clear();
         room.PendingProblems.Clear();
 

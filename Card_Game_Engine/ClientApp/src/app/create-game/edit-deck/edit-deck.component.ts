@@ -1,6 +1,6 @@
 import {NameFormDirective} from "../../shared/directives/name-form.directive";
 import {NgTemplateOutlet} from "@angular/common";
-import {Component, DestroyRef, OnChanges, effect, inject, input, output, untracked, viewChild} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, ElementRef, Injector, OnChanges, computed, effect, inject, input, output, signal, untracked, viewChild} from '@angular/core';
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {FormsModule} from "@angular/forms";
 import {CdkDragDrop, DragDropModule, moveItemInArray} from "@angular/cdk/drag-drop";
@@ -14,7 +14,7 @@ import {MatOption, MatSelect} from "@angular/material/select";
 import {MatTooltip} from "@angular/material/tooltip";
 import {debounceTime, Subject} from "rxjs";
 import {CardComponent} from "../../_reusable-components/card/card.component";
-import {PictureFit, standardFace} from "../../_reusable-components/card/card-visuals";
+import {behindFace, cardPicture, isEmptyFace, nameShown, NOTHING_BEHIND, PictureFit, standardFace} from "../../_reusable-components/card/card-visuals";
 import {LOOKS} from "../../shared/card-values/looks";
 import {CardShow, ShownValue} from "../../shared/card-values/model";
 import {ReadyShow, normalizeCardShows, readyShow, settingsOf} from "../../shared/card-values/settings";
@@ -25,7 +25,7 @@ import {
   ResolvedColumns, STANDARD_COLOR_RULE, STANDARD_OPTIONS, cardNameOf, columnsToSettings, resolveColumn, resolveColumns,
 } from "../namespace/classes/card-columns";
 import {
-  GamePictureSettings, PICTURE_LIMITS, PictureCard, PictureMatch, pictureFor, pictureSlug, picturesSize, readPictureFile
+  GamePictureSettings, PICTURE_LIMITS, PictureCard, PictureMatch, pictureFor, pictureSlug, picturesSize, readPictureFile, tidyPictures, toGamePictures
 } from "../namespace/classes/card-pictures";
 import {GameCards} from "../namespace/classes/decks";
 import {
@@ -38,6 +38,16 @@ import {
 } from "../namespace/classes/variable";
 import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
 import {NameUsesService} from "../../shared/services/name-uses.service";
+import {MakerFilesService} from "../../shared/files/maker-files.service";
+import {Appearance, ThemeService} from "../../shared/services/theme.service";
+import {TableLookDirective} from "../../shared/table-look/table-look.directive";
+import {BehindPickComponent} from "./behind-pick/behind-pick.component";
+import {NamePickComponent} from "./name-pick/name-pick.component";
+
+/** The page is at least this wide (px): the form of a clicked card has its place beside the cards. */
+const FORM_BESIDE = 860;
+/** So much of a form (px) must be in view where it opens under the cards. */
+const FORM_SEEN = 280;
 
 /** What the Deck page reads when it opens. */
 export interface EditDeckData {
@@ -51,6 +61,8 @@ export interface EditDeckData {
   cardShows: CardShow[] | null;
   /** The game's name: what "Save as deck" suggests calling its cards. */
   name?: string;
+  /** v0.57: the game's look: a card with nothing behind it is shown on its table. */
+  look?: Appearance | null;
 }
 
 /** What it hands back after every change (the page has no Apply: it is kept as you edit, like rules). */
@@ -68,6 +80,8 @@ interface CardView {
   suit: number;
   name: string;
   face?: string | null;
+  behind?: string | null;
+  showName?: boolean | null;
   isFaceUp: true;
   /** What it shows on its face when the game starts. */
   shows?: ShownValue[];
@@ -114,10 +128,10 @@ const COLUMN_HELP: Record<ColumnKey, string> = {
   selector: 'app-edit-deck',
   imports: [FormulaInkDirective, NameFormDirective,
     FormsModule, DragDropModule, MatButton, MatIconButton, MatCheckbox, MatFormField, MatHint, MatLabel, MatSuffix, MatIcon,
-    MatInput, MatSelect, MatOption, MatTooltip, CardComponent, CardShowsComponent, NgTemplateOutlet,
+    MatInput, MatSelect, MatOption, MatTooltip, CardComponent, CardShowsComponent, NgTemplateOutlet, BehindPickComponent, NamePickComponent, TableLookDirective,
   ],
   templateUrl: './edit-deck.component.html',
-  styleUrls: ['./edit-deck.component.scss', './edit-deck-tabs.component.scss', './edit-deck-pictures.component.scss']
+  styleUrls: ['./edit-deck.component.scss', './edit-deck-tabs.component.scss', './edit-deck-pictures.component.scss', './edit-deck-form.component.scss']
 })
 export class EditDeckComponent implements OnChanges {
   private checker = inject(GameCheckService);
@@ -150,6 +164,8 @@ export class EditDeckComponent implements OnChanges {
   views: CardView[] = [];
   /** The deck position of the card being edited. */
   selected: number | null = null;
+  /** Its form stays beside the cards (a wide page) instead of opening under the card's row. */
+  readonly beside = signal(false);
 
   /** The game's own card pictures. */
   pictures: GamePictureSettings = {items: {}};
@@ -164,6 +180,10 @@ export class EditDeckComponent implements OnChanges {
   /** What the last upload did, and what went wrong with it. */
   pictureNote = '';
   pictureProblems: string[] = [];
+  /** v0.57: the game's own files, for a table that is one of its pictures. */
+  readonly maker = inject(MakerFilesService);
+  /** The table of the game, for cards the table shows through. */
+  readonly table = computed(() => ThemeService.resolveFor(this.data().look));
   readonly fits: { value: PictureFit, name: string, help: string }[] = [
     {value: 'fit', name: 'Fit', help: 'The whole picture is shown; a colour fills what it leaves free.'},
     {value: 'fill', name: 'Fill', help: 'The picture covers the card; what sticks out is cut off.'},
@@ -220,7 +240,13 @@ export class EditDeckComponent implements OnChanges {
   private readonly refreshes = new Subject<void>();
   private requestNo = 0;
 
+  private host: HTMLElement = inject(ElementRef).nativeElement;
+  private injector = inject(Injector);
+
   constructor() {
+    const width = new ResizeObserver(() => this.beside.set(this.host.clientWidth >= FORM_BESIDE));
+    width.observe(this.host);
+    this.destroyRef.onDestroy(() => width.disconnect());
     this.refreshes.pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refreshCardValues());
     // A link to a place on this page (a check, a name in a formula, Back) opens the part that shows it
@@ -619,6 +645,9 @@ export class EditDeckComponent implements OnChanges {
         // the first rank, which every card still stores underneath) and shows its name until it gets a picture.
         const face = this.pictureForNew(card) ?? (rank ? undefined : 'none');
         if (face) card.face = face;
+        const twins = this.deck.filter(other => other.value === card.value && other.suit === card.suit);
+        if (twins.length && twins[0].behind && twins.every(other => other.behind === twins[0].behind)) card.behind = twins[0].behind;
+        if (twins[0]?.showName !== undefined && twins.every(other => other.showName === twins[0].showName)) card.showName = twins[0].showName;
         if (Object.keys(combo).length) card.values = {...combo};
         this.deck.push(card);
       }
@@ -642,11 +671,28 @@ export class EditDeckComponent implements OnChanges {
     return (named && leading.includes('pic:' + named) ? 'pic:' + named : leading[0]) || undefined;
   }
 
-  select(index: number) {
+  select(index: number, click?: Event) {
+    if (!this.beside() && click) this.keepInPlace((click.currentTarget as HTMLElement).closest<HTMLElement>('.deck-card')!);
     this.selected = this.selected === index ? null : index;
     this.editorNote = '';
     this.pictureFilter = '';
     this.rebuildPictureOptions();
+  }
+
+  /**
+   * A form open further up closes when another card is clicked, and everything under it moves up: the page follows, so the
+   * clicked card stays under the finger. Where its own form would open out of sight, the card goes to the top.
+   */
+  private keepInPlace(card: HTMLElement) {
+    const page = this.host.closest<HTMLElement>('.page');
+    if (!page) return;
+    const before = card.getBoundingClientRect().top;
+    afterNextRender(() => {
+      page.scrollTop += card.getBoundingClientRect().top - before;
+      const form = this.host.querySelector('.card-editor')?.getBoundingClientRect();
+      const seen = page.getBoundingClientRect();
+      if (form && form.top + Math.min(form.height, FORM_SEEN) > seen.bottom) card.scrollIntoView({block: 'start', behavior: 'smooth'});
+    }, {injector: this.injector});
   }
 
   get selectedCard(): DeckCard | null {
@@ -720,7 +766,7 @@ export class EditDeckComponent implements OnChanges {
   /** The first card that shows one of the game's pictures (else the first picture): what Fit, Fill and Stretch are tried on. */
   get previewCard(): CardView | null {
     return this.views.find(v => v.face?.startsWith('pic:') && this.pictures.items[v.face.slice(4)])
-      ?? this.pictureViews[0]?.card ?? null;
+      ?? this.pictureViews[0]?.card ?? this.views[0] ?? null;
   }
 
   /**
@@ -927,7 +973,7 @@ export class EditDeckComponent implements OnChanges {
   removeAllPictures() {
     if (!confirm(`Remove all ${this.pictureViews.length} pictures from the game?`)) return;
     for (const card of this.deck) if (card.face?.startsWith('pic:')) delete card.face;
-    this.pictures = {items: {}};
+    this.pictures = {items: {}, behind: this.pictures.behind, showName: this.pictures.showName, back: this.noBack ? NOTHING_BEHIND : null};
     this.pictureNote = '';
     this.emit();
   }
@@ -937,13 +983,151 @@ export class EditDeckComponent implements OnChanges {
     this.emit();
   }
 
+  // ---------- v0.57: what is behind the cards ----------
+
+  /** The game's own back is one of its pictures. */
+  get ownBack(): boolean {
+    return !!this.pictures.back && !!this.pictures.items[this.pictures.back];
+  }
+
+  /** Face-down cards are not seen at all. */
+  get noBack(): boolean {
+    return this.pictures.back === NOTHING_BEHIND && !this.ownBack;
+  }
+
+  /** The table shows through this card as it is now. */
+  tableUnder(card: DeckCard | CardView | null): boolean {
+    return !!card && behindFace({value: card.value, suit: card.suit, behind: card.behind}, toGamePictures(this.pictures)) === NOTHING_BEHIND;
+  }
+
+  /** Cards shown together lie on the game's table as soon as it shows through one of them: so each is seen as the players see it. */
+  onTable(cards: { behind?: string | null }[]): boolean {
+    return cards.some(card => (card.behind || this.pictures.behind) === NOTHING_BEHIND);
+  }
+
+  /** The preview stands on the game's table when something of it shows through. */
+  get previewOnTable(): boolean {
+    return this.tableUnder(this.previewCard) || this.noBack || (this.ownBack && toGamePictures(this.pictures).backBehind === NOTHING_BEHIND);
+  }
+
+  /** "the usual card", "nothing", "a card in a color": what "As the game says" means now. */
+  get gameBehind(): string {
+    const behind = this.behindCards;
+    return !behind ? 'the usual card' : behind === NOTHING_BEHIND ? 'nothing' : 'a card in a color';
+  }
+
+  setBehind(card: DeckCard, behind: string | null) {
+    if (behind) card.behind = behind; else delete card.behind;
+    this.emit();
+    this.rebuildPictureOptions();
+  }
+
+  /** How many cards say themselves what is behind them (the game's choice does not reach those). */
+  get ownBehind(): number {
+    return this.deck.filter(card => card.behind).length;
+  }
+
+  // ---------- v0.57: names that aren't written on the cards ----------
+
+  /** The cards (their places in the deck) that don't show their name where it would be, and those of them that show nothing at all. */
+  nameless = new Set<number>();
+  emptyCards: number[] = [];
+
+  private rebuildNames() {
+    const pictures = toGamePictures(this.pictures), known = !this.cardShows.length || !!this.showFacts;
+    this.nameless = new Set(this.views.flatMap((view, i) => {
+      const picture = cardPicture(view, pictures);
+      return picture.kind === 'name' && picture.name === null ? [i] : [];
+    }));
+    this.emptyCards = known ? [...this.nameless].filter(i => isEmptyFace(this.views[i], pictures)) : [];
+  }
+
+  /** null: as the game says. */
+  setShowName(card: DeckCard, shown: boolean | null) {
+    if (shown === null) delete card.showName; else card.showName = shown;
+    this.emit();
+    this.rebuildPictureOptions();
+  }
+
+  setShowNames(shown: boolean | null) {
+    this.pictures.showName = shown === false ? false : null;
+    this.emit();
+    this.rebuildPictureOptions();
+  }
+
+  /** How many cards say themselves whether their name shows. */
+  get ownShowName(): number {
+    return this.deck.filter(card => card.showName !== undefined).length;
+  }
+
+  /** What the choice does on this card as it is now. */
+  nameNote(card: DeckCard): string {
+    const pictures = toGamePictures(this.pictures), {kind} = cardPicture(card, pictures);
+    if (kind !== 'name') return `It shows its ${kind === 'own' ? 'picture' : 'rank and suit'}, so its name isn't on it anyway.`;
+    return nameShown(card, pictures) ? '' : 'Rules, messages and the lists here still use it.';
+  }
+
+  /** "Ghost, Bubble and 4 more show nothing at all": cards nobody would find on the table. */
+  get emptyNote(): string {
+    const names = [...new Set(this.emptyCards.map(i => this.views[i].name))], more = names.length - 3;
+    if (!names.length) return '';
+    const said = more > 0 ? `${names.slice(0, 3).join(', ')} and ${more} more show` : names.length === 1 ? `${names[0]} shows`
+      : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} show`;
+    return `${said} nothing at all now: no picture, no value and no name.`;
+  }
+
+  setBackBehind(behind: string | null) {
+    this.pictures.backBehind = behind;
+    this.emit();
+  }
+
+  /** Nobody sees a face-down card any more, or each player's own back shows again. */
+  hideBacks(on: boolean) {
+    this.lastBack = this.ownBack ? this.pictures.back! : this.lastBack;
+    this.pictures.back = on ? NOTHING_BEHIND : null;
+    this.emit();
+  }
+
+  private lastBack: string | null = null;
+
+  /** "Your picture": the back the game had, else the picture called back, else a file is asked for. */
+  usePictureAsBack(file: HTMLInputElement) {
+    const id = [this.lastBack, 'back'].find(one => one && this.pictures.items[one]);
+    if (id) this.setBack(id, true); else file.click();
+  }
+
+  async addBack(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const source = await readPictureFile(file);
+      if (picturesSize(this.pictures.items) + source.length > PICTURE_LIMITS.total)
+        throw new Error(`doesn't fit any more: a game's pictures may be ${this.picturesMaxMb} MB together`);
+      let id = 'back';
+      for (let n = 2; this.pictures.items[id] !== undefined; n++) id = `back-${n}`;
+      this.pictures.items[id] = source;
+      this.pictures.back = id;
+      this.pictureProblems = [];
+    } catch (e: any) {
+      this.pictureProblems = [`${file.name} ${e?.message ?? 'could not be read'}.`];
+    }
+    this.emit();
+  }
+
   setFit(fit: PictureFit) {
     this.pictures.fit = fit;
     this.emit();
   }
 
-  setBackground(colour: string | null) {
-    this.pictures.background = colour;
+  /** What is behind the game's cards; in a game from before v0.57 the colour behind its pictures. */
+  get behindCards(): string | null {
+    return this.pictures.behind ?? this.pictures.background ?? null;
+  }
+
+  setBehindCards(behind: string | null) {
+    this.pictures.behind = behind;
+    this.pictures.background = null;
     this.emit();
   }
 
@@ -992,11 +1176,11 @@ export class EditDeckComponent implements OnChanges {
       return;
     }
     const name = cardNameOf(card, this.columns);
-    const view = (face: string | undefined): CardView => ({value: card.value, suit: card.suit, name, face, isFaceUp: true});
+    const view = (face: string | undefined): CardView => ({value: card.value, suit: card.suit, name, face, behind: card.behind, showName: card.showName, isFaceUp: true});
     const options: PictureOption[] = [];
     if (standardFace(card.value, card.suit))
       options.push({choice: 'standard', label: 'Standard', hint: this.standardPictureLabel(card), card: view(undefined)});
-    options.push({choice: 'none', label: 'None', hint: 'No picture: it shows its name', card: view('none')});
+    options.push({choice: 'none', label: 'None', hint: nameShown(card, toGamePictures(this.pictures)) ? 'No picture: it shows its name' : 'No picture', card: view('none')});
     const current = this.pictureChoice(card);
     if (this.isOtherPicture(current))
       options.push({choice: current, label: 'Kept', hint: this.pictureLabel(current), card: view(current)});
@@ -1161,15 +1345,9 @@ export class EditDeckComponent implements OnChanges {
     };
   }
 
-  /** The pictures as the game keeps them: null without any, and only what differs from the usual. */
+  /** The pictures as the game keeps them: null when they say nothing, and only what differs from the usual. */
   private cleanPictures(): GamePictureSettings | null {
-    const ids = Object.keys(this.pictures.items);
-    if (ids.length === 0) return null;
-    const out: GamePictureSettings = {items: {...this.pictures.items}};
-    if (this.pictures.fit && this.pictures.fit !== 'fit') out.fit = this.pictures.fit;
-    if (this.pictures.background) out.background = this.pictures.background;
-    if (this.pictures.back && this.pictures.items[this.pictures.back]) out.back = this.pictures.back;
-    return out;
+    return tidyPictures(this.pictures);
   }
 
   /** The deck as the game keeps it: no empty names, and typed values only for card variables that still exist. */
@@ -1179,6 +1357,8 @@ export class EditDeckComponent implements OnChanges {
       const out = new DeckCard(card.value, card.suit);
       if (card.name?.trim()) out.name = card.name.trim();
       if (card.face !== undefined && card.face !== null) out.face = card.face;
+      if (card.behind) out.behind = card.behind;
+      if (card.showName !== undefined) out.showName = card.showName;
       const kept = Object.entries(card.values ?? {}).filter(([id, value]) => ids.has(Number(id)) && `${value}`.trim() !== '');
       if (kept.length) out.values = Object.fromEntries(kept);
       return out;
@@ -1187,8 +1367,10 @@ export class EditDeckComponent implements OnChanges {
 
   private rebuildViews() {
     this.views = this.deck.map((card, i) => ({
-      value: card.value, suit: card.suit, name: cardNameOf(card, this.columns), face: card.face, isFaceUp: true, shows: this.views[i]?.shows,
+      value: card.value, suit: card.suit, name: cardNameOf(card, this.columns), face: card.face, behind: card.behind, showName: card.showName, isFaceUp: true,
+      shows: this.views[i]?.shows,
     }));
+    this.rebuildNames();
     this.rebuildShows();
     const uses = new Map<string, number>();
     for (const card of this.deck)
@@ -1315,5 +1497,6 @@ export class EditDeckComponent implements OnChanges {
     if (request !== this.showRequest) return; // a newer edit asked again
     this.showFacts = facts;
     this.views = this.views.map((view, i) => ({...view, shows: facts?.cards[i]?.filter(v => !facts.hidden[i]?.includes(v.id))}));
+    this.rebuildNames();
   }
 }

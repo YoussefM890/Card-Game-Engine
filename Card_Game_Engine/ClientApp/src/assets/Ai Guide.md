@@ -1,4 +1,4 @@
-# CGE game guide for AI (v0.50)
+# CGE game guide for AI (v0.57)
 
 You build card games for the Card Game Engine (CGE) as one JSON object. This guide is short on purpose: read all of
 it. The ENGINE CATALOG after it is generated from the engine and is the authority on every trigger, action and
@@ -369,7 +369,8 @@ Common actions (full list and every parameter in the catalog):
 | Set Variable | 6 | 12 variable, 9 value or formula, 10 players, 13 teams; a card variable: 5 on cards, 23 which cards |
 | Add To Variable | 7 | 12 variable, 9 amount (formula ok), 10 players, 13 teams; a card variable: 5 on cards, 23 which cards |
 | Advance Variable | 8 | 12 variable (next turn / next phase / +1), 9 steps, 14 order (a Player list) |
-| Show Message | 10 | 9 text (`{formula}` parts), 18 title, 19 style (0 toast, 1 banner (empty text clears it), 2 big title, 3 splash: big text in the middle for a moment, 4 speech bubble at a player's seat), 30 said by (speech bubble only: a player's name, `me` or a formula like `game.Current`; empty = the player who pressed or moved; with nobody it is shown as a toast) |
+| Show Message | 10 | 9 text (`{formula}` parts), 18 title, 19 style (0 toast, 1 banner (empty text clears it), 2 big title, 3 splash: big text in the middle for a moment, 4 speech bubble at a player's seat), 30 said by (speech bubble only: a player's name, `me` or a formula like `game.Current`; empty = the player who pressed or moved; with nobody it is shown as a toast), 40 color, 41 icon, 42 sound (2.13) |
+| Play Sound | 20 | 42 sound: a name (2.13); who hears it as in Show Message (left out: everyone) |
 | Pause | 11 | 20 seconds (players see the table before it changes) |
 | End Game | 12 | 18 title, 9 text: the win card |
 
@@ -414,7 +415,7 @@ answer), 16 who answers (a player formula; empty = the player who pressed or mov
 **A round's scores the table waits on.** To show a result and go on only when every player has read it, Ask every
 player (29 `"every"`) a per-player Choice variable with ONE option, e.g. `Continue` (`"type": 2, "scope": 1,
 "initialValue": "1", "options": [{"id": 1, "name": "Continue"}]`, not shown to players), with the scores as the
-question: a one-option question shows only a button named after the option. Message and question texts may have
+question: a one-option question shows only a button named after the option. Message, question and End Game texts may have
 several lines (`\n`; the first line of a question is its heading) and `**bold**` words; nothing else is formatted:
 
 ```json
@@ -546,7 +547,14 @@ Every card has a Rank, a Suit and a Color. A game with other cards renames them 
   `this.rank = cell(16).top.rank`, `cell(43).cards.count(c => c.suit = Gold)`, `cell(43).cards.count(c => c.rank = Skip)`.
 - `"off": true` switches one off (no formula may use it). Anything else a card has is a card variable (2.3).
 - A variable that holds a colour is a Choice with the same names: Set Current_Colour to `cell(16).top.suit`.
-- Never write `face` or `pictures`: the creator adds pictures in the builder; a card without one shows its name.
+- Never write `face` or a picture: the creator adds pictures in the builder; a card without one shows its name. What is
+  **behind** the cards you may set (only a look): `"pictures": {"behind": "none"}` takes the cards away, so only what
+  they show lies on the table (bubbles, coins, spirits); a color like `"#fdf3d8"` is a card in that color. One card for itself:
+  `"behind": "none"` on that deck card, or `"card"` for a usual card in such a game. `"pictures": {"back": "none"}` hides
+  face-down cards completely: nobody sees that one lies there. `"pictures": {"showName": false}` keeps the names off the cards:
+  rules and messages still use them, the cards show only their picture and their values. One card for itself:
+  `"showName": false` (or `true`) on that deck card. A card without a picture then needs a value on it (`cardShows`), or
+  nobody sees what it is. Leave all of this out unless the creator's idea asks for it.
 - Standard cards that count differently: a card variable with exceptions (2.3: Strength with Ace 14, Points)
   is the usual way and leaves Rank as it is. Give Rank itself other numbers only when the whole game reads a rank
   as another number (Chkobba: Queen 8, Jack 9, King 10): list the deck's ranks under `"rank"` with their standard
@@ -776,6 +784,26 @@ seen as it happens: the heart empties, "-2" floats off. Looks only: rules never 
   `cracks`, `burnt`, `frozen` (nothing at full, all of it at empty). A look comes with a place, colors and effects that
   suit it: leave out the rest. `down` and `up` (at most three each) are its effects: `float`, `shake`, `hit`, `slash`,
   `glow`, `shine`, `bandage`. The user picks others in the builder.
+
+## 2.13 The look and the sounds (optional: when the user asks, or the game's story calls for it)
+
+```json
+"appearance": {"theme": "felt", "table": "#27465c", "sounds": {"card.shuffle": "waves", "game.end": "none"}, "music": "sea_song"}
+```
+
+- **table**: `green-felt`, `blue-felt`, `walnut`, `midnight`, or any color `#rrggbb`: what is written on the table stays
+  readable by itself. `theme`: `felt`, `arcade`, `paper`. A player who picked a table keeps their own.
+- **Sounds and music are files, and you can't make a file** (never write `files`). Use the app's sounds by their names
+  (`coin`, `bell`, `drum`, `hit`, `magic`, `win`, `lose`, ...: all in the catalog), or name one that isn't there yet by what it is (`thunder`, `sea_song`): the user adds the file under
+  that name on the page Look & sound, and until then the app's usual sound is heard. Tell the user which names wait.
+- `sounds` replaces what the app plays by itself (a card lands, your turn, ...; the names are in the catalog); `none` is
+  silence. Leave it out unless the user wants other sounds there.
+- **A sound marks a moment** (a won round, a lost life): Play Sound (20), or a message's own (42; `none` keeps it quiet).
+  Cards that move and messages are heard already.
+- A message's color (40, `#c0392b`) is its edge and its drawing; the words stay readable. Its icon (41) is one of the
+  catalog's names (`skull`). Left out, each has its usual one.
+- **A sound, an icon or a color may be a formula** that gives a name: `if(me.Score >= 10, win, coin)`,
+  `if(me.Lives = 0, skull, none)`, or a Choice variable whose choices are such names (`game.Weather`).
 
 ---
 

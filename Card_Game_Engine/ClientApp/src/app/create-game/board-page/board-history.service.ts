@@ -8,7 +8,7 @@ import {GridItem} from '../namespace/classes/grid-item';
 /** What the Board page changes itself; a move changes the rest of the game too (every place that names a cell). */
 const BOARD_KEYS = ['grid', 'width', 'height', 'startingPosition'];
 /** Parts of a game that never name a cell: undoing a move leaves them as they are now. */
-const APART_KEYS = ['name', 'description', 'howToPlay', 'appearance', 'pictures', 'board', 'safeChecks', 'modules', 'allowUndo', 'baseName', 'variantsLabel', 'cardColumns'];
+const APART_KEYS = ['name', 'description', 'howToPlay', 'appearance', 'pictures', 'files', 'board', 'safeChecks', 'modules', 'allowUndo', 'baseName', 'variantsLabel', 'cardColumns'];
 
 interface Snap {
   board: string;

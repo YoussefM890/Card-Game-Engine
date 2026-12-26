@@ -10,6 +10,10 @@ export class Card {
   isFaceUp: boolean
   /** The card's picture: "std:value:suit", "pic:id" or "" (shows its name). See card-visuals. */
   face?: string | null
+  /** v0.57: what is behind what the card shows, when it has its own (null: as the game says). */
+  behind?: string | null
+  /** v0.57: whether its name is written on it, when it has its own choice (null: as the game says). */
+  showName?: boolean | null
   /** What pointing at the card lists: one "Name: value" per line. */
   info?: string | null
   /** v0.55: the values drawn on the card, for whoever sees its face. */

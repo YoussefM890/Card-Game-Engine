@@ -74,6 +74,9 @@ public class Room
     /// <summary>Messages rules sent since the last game update; sent (and cleared) with the next one.</summary>
     public List<Card_Game_Engine.Engine.Actions.GameMessage> PendingMessages { get; } = new();
 
+    /// <summary>v0.57: sounds rules asked for (Play Sound), waiting for the next game update like the messages.</summary>
+    public List<Card_Game_Engine.Engine.Actions.GameSound> PendingSounds { get; } = new();
+
     /// <summary>Broken formulas found while playing, waiting to be shown to the host (each one once per game).</summary>
     public List<string> PendingProblems { get; } = new();
 
@@ -509,6 +512,7 @@ public class Room
         Board = createGame.Board;
         // Kept as cleaned, so a restart or the host's reload gets the same pictures back
         file.Pictures = createGame.Pictures = Pictures = Card_Game_Engine.Engine.Appearance.GamePictures.Clean(createGame.Pictures, setupProblems);
+        file.Files = createGame.Files = Files = Card_Game_Engine.Engine.Files.GameFiles.Clean(createGame.Files, setupProblems);
         setupProblems.AddRange(openingProblems);
         FormulaNames = Expression.MultiWordNames(Players, Teams, Variables.Concat(Columns.All));
         ResetVariables();
@@ -573,6 +577,12 @@ public class Room
 
     /// <summary>The loaded game's own card pictures (null: none). Sent to a player once, never with a move.</summary>
     public Card_Game_Engine.Engine.Appearance.GamePictures? Pictures { get; private set; }
+
+    /// <summary>v0.57: the loaded game's own files (null: none): what they are, sent to a player with the pictures.</summary>
+    public Dictionary<string, Card_Game_Engine.Engine.Files.GameFile>? Files { get; private set; }
+
+    /// <summary>v0.57: those files themselves, as the host's browser sent them. They stay for a restart and for the game's other ways to play.</summary>
+    public Card_Game_Engine.Engine.Files.RoomFiles FileBytes { get; } = new();
 
     /// <summary>The game ended (End Game action): the win card shows, buttons and moves stop.</summary>
     public bool Ended { get; private set; }

@@ -1,5 +1,6 @@
 @if (banner) {
-  <div #ribbon (click)="tapBanner()" class="banner" role="status">
+  <div #ribbon (click)="tapBanner()" [class.tinted]="banner.color" [style.--msg-tint]="banner.color" class="banner" role="status">
+    <app-message-icon [name]="banner.icon"></app-message-icon>
     <p class="banner-text">
       @if (banner.title) {
         <strong><app-message-text [text]="banner.title"></app-message-text></strong>
@@ -14,7 +15,9 @@
 <div class="toasts" aria-live="polite">
   @for (toast of toasts; track toast) {
     <!-- (shown once it has its place) -->
-    <div (click)="closeToast(toast)" class="msg-toast" role="status" style="visibility: hidden">
+    <div (click)="closeToast(toast)" [class.tinted]="toast.color" [class.with-icon]="toast.icon" [style.--msg-tint]="toast.color" class="msg-toast" role="status"
+         style="visibility: hidden">
+      <app-message-icon [name]="toast.icon"></app-message-icon>
       @if (toast.title) {
         <strong><app-message-text [text]="toast.title"></app-message-text></strong>
       }
@@ -24,15 +27,16 @@
 </div>
 
 @for (bubble of bubbles; track bubble.id) {
-  <div (click)="closeBubble(bubble)" [attr.data-id]="bubble.id" [class.leaving]="bubble.leaving"
+  <div (click)="closeBubble(bubble)" [attr.data-id]="bubble.id" [class.leaving]="bubble.leaving" [class.tinted]="bubble.color" [style.--msg-tint]="bubble.color"
        [class]="'bubble tail-' + bubble.tail" role="status" style="visibility: hidden">
-    <div class="bubble-text"><app-message-text [text]="bubble.text"></app-message-text></div>
+    <div class="bubble-text"><app-message-icon [name]="bubble.icon"></app-message-icon><app-message-text [text]="bubble.text"></app-message-text></div>
   </div>
 }
 
 @if (splash) {
-  <div [class.leaving]="splashLeaving" class="splash" role="status">
+  <div [class.leaving]="splashLeaving" [class.tinted]="splash.color" [style.--msg-tint]="splash.color" class="splash" role="status">
     <div class="splash-band">
+      <app-message-icon [name]="splash.icon"></app-message-icon>
       <div class="splash-main">{{ splash.title || splash.text }}</div>
       @if (splash.title && splash.text) {
         <div class="splash-sub"><app-message-text [text]="splash.text"></app-message-text></div>
@@ -43,7 +47,8 @@
 
 @if (title) {
   <div class="title-backdrop" (click)="closeTitle()">
-    <div class="title-card" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div [class.tinted]="title.color" [style.--msg-tint]="title.color" class="title-card" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <app-message-icon [name]="title.icon"></app-message-icon>
       @if (title.title) {
         <h2 class="title-heading"><app-message-text [text]="title.title"></app-message-text></h2>
       }

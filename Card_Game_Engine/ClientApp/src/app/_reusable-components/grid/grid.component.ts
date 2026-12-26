@@ -5,6 +5,7 @@ import {CellNames, ThemeService} from "../../shared/services/theme.service";
 import {Slot, TableName, plateNames, tableNames} from "./cell-names";
 import {cellAreas} from "../../shared/functions/cell-areas";
 import {CardComponent} from "../card/card.component";
+import {looksEmpty} from "../card/card-visuals";
 import {CellCardsComponent} from "../cell-cards/cell-cards.component";
 import {Facing} from "../cell-cards/cell-layouts";
 import {BoardTracks, isAcross} from "../../shared/functions/board-size";
@@ -299,9 +300,27 @@ export class GridComponent implements OnInit {
     return !!blocked && !blocked.has(item.id) && this.sourceCell() !== item.id && this.pickedCard()?.cell !== item.id;
   }
 
-  /** v0.55: an empty cell only the rules use draws nothing (its Outline when empty), unless a card may go there now. */
+  /** The cell looks like an empty place: no card, or only face-down ones nobody sees in this game (v0.57), unless one can be clicked. */
+  showsEmpty(item: GridItem): boolean {
+    return !item.topCard || (looksEmpty(item) && !this.movableCells()?.has(item.id) && !this.topGlows(item));
+  }
+
+  /**
+   * v0.55: an empty cell only the rules use draws nothing (its Outline when empty), unless a card may go there now. The same
+   * while only cards nobody sees lie there: the outline would tell that they came.
+   */
   isQuiet(item: GridItem): boolean {
-    return !!item.quiet && !item.topCard && !item.count && !this.isTarget(item) && !this.pickCells()?.has(item.id);
+    return !!item.quiet && this.showsEmpty(item) && looksEmpty(item) && !this.isTarget(item) && !this.pickCells()?.has(item.id);
+  }
+
+  /**
+   * The browser's own tooltip of a cell: its name, but not where the table draws the name already (it would lie over the
+   * cards for nothing). A player who took the names off the table still finds one by pointing at its cell.
+   */
+  tooltip(item: GridItem): string | null {
+    const choice = this.cellNames();
+    const drawn = this.onTable() && (choice === 'always' || (choice === 'empty' && looksEmpty(item)));
+    return drawn ? null : item.label || null;
   }
 
   getItemStyle(itemId: number): string {

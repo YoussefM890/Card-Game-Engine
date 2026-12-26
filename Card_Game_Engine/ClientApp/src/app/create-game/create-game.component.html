@@ -114,7 +114,7 @@
             <p>In your words, for the players: they open it from the book button on the table, and in the lobby.</p>
           }
           @case ('look') {
-            <p>How the game looks when it's played. Each player can still pick their own look.</p>
+            <p>How the game looks and sounds when it's played. Each player can still pick a look of their own and turn the sound off.</p>
           }
           @case ('buttons') {
             <p>A button the player presses, or a click on a card. An action can ask for cards before its rules run.</p>
@@ -215,28 +215,7 @@
         }
 
         @case ('look') {
-          <div class="look-page">
-            <section class="tool-panel">
-              <app-appearance-picker (valueChange)="setAppearance($event)" [value]="appearance"
-                                     defaultLabel="Theme's choice"></app-appearance-picker>
-            </section>
-            <section class="look-preview">
-              <div class="tool-title">Preview</div>
-              <div [class]="'preview-table table-' + appearancePreview.table">
-                <div [class]="'preview-card back-' + appearancePreview.cardBack"></div>
-                <div class="preview-card face">
-                  <span [class.big-index]="appearancePreview.cardFace === 'big-index'"
-                        [class.four-colour]="appearancePreview.cardFace === 'four-colour'"
-                        class="drawn-face suit-diamonds">
-                    <span class="idx">Q@if (appearancePreview.cardFace !== 'big-index') {<br>♦}</span>
-                    <span class="pip">♦</span>
-                  </span>
-                </div>
-              </div>
-              <p class="hint">Theme: {{ appearancePreview.theme.name }}. Players see this unless they picked their own
-                look.</p>
-            </section>
-          </div>
+          <app-look-page [form]="gameForm"></app-look-page>
         }
 
         @case ('import') {
@@ -245,7 +224,11 @@
                               [data]="sectionData"></app-section-host>
             <div class="export-box">
               <div class="tool-title">Export</div>
-              <p>Copy this game as JSON to keep it, share it, or load it again later.</p>
+              <p>Keep this game as a file, with its own pictures, sounds and music in it, or copy it as JSON. Import reads both.</p>
+              <button (click)="downloadFile()" class="ghost-btn" type="button">
+                <mat-icon>download</mat-icon>
+                Download game file
+              </button>
               <button (click)="exportGame()" class="ghost-btn" type="button">
                 <mat-icon>content_copy</mat-icon>
                 Copy game JSON

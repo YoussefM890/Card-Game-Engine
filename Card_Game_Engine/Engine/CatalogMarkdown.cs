@@ -74,6 +74,9 @@ public static class CatalogMarkdown
             if (p.OptionSource == OptionSources.PlayersOrMe) sb.Append(" Values: player ids or me.");
             if (p.Options.Count > 0)
                 sb.Append(" Options: " + string.Join(", ", p.Options.Select(o => $"{o.Value} = {o.Display}")) + ".");
+            if (p.WhenLeftOut != null) sb.Append($" Left out: {p.WhenLeftOut.ToLowerInvariant()}.");
+            if (p.Picker == ParameterPickers.Icon) sb.Append($" Icons: {string.Join(", ", CardShows.CardShowNames.Figures.Keys)}.");
+            if (p.Picker == ParameterPickers.Sound) sb.Append($" The app's sounds: {string.Join(", ", Appearance.SoundCatalog.All.Select(s => s.Id))}.");
             if (p.CannotBeUsedWith.Count > 0)
             {
                 var names = p.CannotBeUsedWith

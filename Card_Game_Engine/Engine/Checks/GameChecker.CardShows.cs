@@ -110,20 +110,8 @@ public static partial class GameChecker
     private static void CheckShownNumbers(Context c, List<CardShow> shows, Func<int, string> title, List<GameCheck> checks)
     {
         if (c.Game.StartingDeck.Count == 0) return;
-        CardShowsResult result;
-        try
-        {
-            // a game of its own: loading it writes on it
-            var copy = JsonSerializer.Deserialize<global::CreateGame>(JsonSerializer.Serialize(c.File, FileJson), FileJson)!;
-            for (var i = 0; i < copy.CardShows!.Count; i++) copy.CardShows[i].Id = i + 1; // a file written by hand may give none
-            result = CardShowReport.For(copy);
-        }
-        catch (Exception e) when (e is not OutOfMemoryException)
-        {
-            return; // a game that doesn't load is told about elsewhere
-        }
-
-        for (var i = 0; i < Math.Min(shows.Count, CardShow.Most); i++)
+        if (ShownAtTheStart(c) is not { } result) return; // a game that doesn't load is told about elsewhere
+        for (var i = 0; i < shows.Count; i++)
         {
             var show = shows[i];
             var at = $"/cardShows/{i}";
@@ -143,6 +131,22 @@ public static partial class GameChecker
             else if (look.NeedsFull && values.All(v => (v.Full ?? 0) <= (v.Empty ?? 0)))
                 checks.Add(new(CheckSeverityEnum.Warning,
                     $"{title(i)}: {look.Name} shows a part of full, and nothing says what full is: the cards start at {values[0].Number:0}. Fill in \"Full at\" (full), or give the variable a Max.", $"{at}/full"));
+        }
+    }
+
+    /// <summary>What each deck card shows when the game starts, the values numbered as the game lists them (from 1); null: the game doesn't load.</summary>
+    private static CardShowsResult? ShownAtTheStart(Context c)
+    {
+        try
+        {
+            // a game of its own: loading it writes on it
+            var copy = JsonSerializer.Deserialize<global::CreateGame>(JsonSerializer.Serialize(c.File, FileJson), FileJson)!;
+            for (var i = 0; i < copy.CardShows!.Count; i++) copy.CardShows[i].Id = i + 1; // a file written by hand may give none
+            return CardShowReport.For(copy);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            return null;
         }
     }
 }

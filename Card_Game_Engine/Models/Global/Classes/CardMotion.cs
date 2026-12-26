@@ -80,7 +80,7 @@ public record CellCards(int Id, CardTransfer? TopCard, List<CardTransfer>? Cards
 
         public bool Equals(CardTransfer? a, CardTransfer? b) =>
             a != null && b != null && a.Id == b.Id && a.IsFaceUp == b.IsFaceUp && a.Value == b.Value && a.Suit == b.Suit &&
-            a.Name == b.Name && a.Face == b.Face && a.Info == b.Info &&
+            a.Name == b.Name && a.Face == b.Face && a.Behind == b.Behind && a.ShowName == b.ShowName && a.Info == b.Info &&
             Card_Game_Engine.Engine.Running.TableSteps.SameShows(a.Shows, b.Shows);
 
         public int GetHashCode(CardTransfer card) => card.Id;

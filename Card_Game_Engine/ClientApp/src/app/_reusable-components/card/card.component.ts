@@ -3,8 +3,8 @@ import {Subscription} from 'rxjs';
 import {CardZoomService} from "../../shared/services/card-zoom.service";
 import {ResolvedAppearance, ThemeService} from "../../shared/services/theme.service";
 import {
-  CardPicture, GamePictures, cardImagePath, cardPicture, gamePictures, nameFontSize, ownBackOf, ownPictureStyle, rankShort, smallPicture, suitClass,
-  suitSymbol
+  CardPicture, GamePictures, OwnBack, behindFace, cardImagePath, cardPicture, drawnOn, gamePictures, isSeeThrough, nameFontSize, shownAlone, ownBackOf, ownPictureStyle,
+  rankShort, smallPicture, suitClass, suitSymbol
 } from "./card-visuals";
 import {CardValues} from "../../shared/card-values/card-values";
 import {roomCardShows, sameValues, valuesOnTable} from "../../shared/card-values/card-shows";
@@ -104,13 +104,12 @@ export class CardComponent implements AfterViewInit, OnDestroy {
   private readonly zoom = inject(CardZoomService);
   private readonly zoomable = computed<Card | null>(() => {
     const card: Card | undefined = this.card();
-    return card?.isFaceUp && card.id > 0 && !this.small() ? card : null;
+    // (an empty face with nothing behind it: there is nothing to see big either)
+    return card?.isFaceUp && card.id > 0 && !this.small() && (card.info || shownAlone(card, false) !== 'nothing') ? card : null;
   });
 
   ngAfterViewInit() {
-    this.zoom.add(this.cardElement.nativeElement, {
-      card: this.zoomable, hasMore: () => !!this.card()?.info || !!this.card()?.shows?.length || this.picture.kind !== 'standard',
-    });
+    this.zoom.add(this.cardElement.nativeElement, {card: this.zoomable});
   }
 
   ngOnDestroy(): void {
@@ -124,14 +123,27 @@ export class CardComponent implements AfterViewInit, OnDestroy {
     return this.small() && picture.kind === 'own' ? {kind: 'own', src: smallPicture(picture.src)} : picture;
   }
 
-  /** The game's own card back, if it has one. */
-  get ownBack(): string | null {
+  /** The game's own card back, if it has one (without a picture: nobody sees a face-down card). */
+  get ownBack(): OwnBack | null {
     const back = ownBackOf(this.from, this.look.cardBackPicked);
-    return back && this.small() ? smallPicture(back) : back;
+    return back?.src && this.small() ? {...back, src: smallPicture(back.src)} : back;
   }
 
-  get ownStyle(): Record<string, string> {
-    return ownPictureStyle(this.from);
+  /** v0.57: what is behind what it shows: a color, NOTHING_BEHIND, or null (the usual card). */
+  get behind(): string | null {
+    return behindFace(this.card(), this.from);
+  }
+
+  ownStyle(behind: string | null): Record<string, string> {
+    return ownPictureStyle(this.from, behind);
+  }
+
+  /** How its name, or its rank and suit, are drawn on what is behind them. */
+  readonly drawnOn = drawnOn;
+
+  /** v0.57: nothing behind what it shows, or behind the game's own back: the table shows through it. */
+  get seeThrough(): boolean {
+    return isSeeThrough(this.card(), this.look.cardBackPicked, this.from);
   }
 
   private get from(): GamePictures {

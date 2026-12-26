@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.57-tide-pool.json",
+    "version": "v0.57",
+    "title": "Tide Pool: your own table, sounds and music",
+    "description": "Two friends reach into the same tide pool and take home what they dare. The table is a picture of its own, the finds have no card behind them so the water shows through, and the game brings its own sounds and a tune: when you join, you are asked once whether to play it. Pull out a pearl or two crabs and look at the messages: each has its own color, icon and sound. In the builder, open Look & sound to change the table, the sounds and the music, and open the rule Reach in to see the step Play Sound. Add a picture, a sound or a tune of your own there: everyone you invite gets it, and it travels in the file when you download the game."
+  },
+  {
     "file": "v0.56-carnival-night.json",
     "version": "v0.56",
     "title": "Carnival Night: cards that burn, shatter, swap and slam",

@@ -84,6 +84,37 @@
   border: 0 !important;
 }
 
+// v0.57: words lie directly on a table that is a picture: a soft shadow lifts them off it. Things with a ground of their
+// own (cards, buttons, messages, windows) don't need one.
+.table-picture .play-table {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8), 0 0 8px rgba(0, 0, 0, 0.45);
+
+  :is(app-card, .card, .flying-card, button, .turn-banner, app-game-messages, .win-card, .title-card) {
+    text-shadow: none;
+  }
+}
+
+// v0.57: cards in the air are drawn over the page, outside the table: its ink comes along (table-look.directive.ts)
+.motion-layer {
+  --table-ink: var(--air-ink, #1d1a17);
+  --table-chip: var(--air-chip, transparent);
+}
+
+// A card with nothing behind it, while it flies (card-motion-player.ts draws a card's paper): what is on it alone. The
+// shadow under a card in the air has the shape of what is drawn (card-moves/air-card.ts)
+.flying-card:has(> .see-through) {
+  background: none !important;
+
+  .card-image {
+    filter: none !important;
+  }
+}
+
+// A pile of such cards has no edges of paper under its top one
+.pile-edge:has(+ app-card .see-through) {
+  visibility: hidden;
+}
+
 // A game's own card back is a picture that covers the card.
 .own-back {
   border: 0 !important;
@@ -93,7 +124,7 @@
 .drawn-face {
   position: absolute;
   inset: 0;
-  background: #fdfaf2;
+  background: var(--card-paper, #fdfaf2);
   font-family: 'Fraunces', Georgia, serif;
   container-type: inline-size;
 
@@ -180,6 +211,35 @@
       color: #1d7a3e;
     }
   }
+
+  // v0.57: something else than the usual card behind it (card-visuals.ts, drawnOn): a color, or the table itself
+  &.on-color.name-face {
+    box-shadow: inset 0 0 0 1.5cqw var(--card-paper), inset 0 0 0 2.2cqw color-mix(in srgb, currentColor 30%, transparent);
+  }
+
+  &.see-through {
+    background: none;
+    box-shadow: none;
+  }
+
+  &.on-table {
+    color: var(--table-ink, var(--text, #1d1a17));
+    text-shadow: 0 0 0.08em var(--table-chip, transparent), 0 0 0.14em var(--table-chip, transparent), 0 0 0.22em var(--table-chip, transparent);
+  }
+
+  // An edge of paper around each letter, so it is read on every table and every color
+  &.edged {
+    --edge: 0.055em;
+    text-shadow: var(--edge) 0 0 #fdfaf2, calc(var(--edge) * -1) 0 0 #fdfaf2, 0 var(--edge) 0 #fdfaf2, 0 calc(var(--edge) * -1) 0 #fdfaf2,
+      calc(var(--edge) * 0.7) calc(var(--edge) * 0.7) 0 #fdfaf2, calc(var(--edge) * -0.7) calc(var(--edge) * 0.7) 0 #fdfaf2,
+      calc(var(--edge) * 0.7) calc(var(--edge) * -0.7) 0 #fdfaf2, calc(var(--edge) * -0.7) calc(var(--edge) * -0.7) 0 #fdfaf2,
+      0 0.1em 0.12em rgba(0, 0, 0, 0.55);
+  }
+}
+
+// A name stays in the middle of a card that flies (card-motion-player.ts gives what it draws display: block)
+.flying-card > .name-face {
+  display: flex !important;
 }
 
 // v0.55: the values drawn on a card (shared/card-values), on the table, in the air and in the builder.
@@ -191,15 +251,11 @@
   overflow: hidden;
   pointer-events: none;
   user-select: none;
-
-  text {
-    font-family: var(--font-body, 'Inter', 'Segoe UI', Roboto, sans-serif);
-    font-weight: 800;
-    text-anchor: middle;
-    paint-order: stroke;
-    stroke-linejoin: round;
-    font-variant-numeric: tabular-nums;
-  }
+  // Its texts (here, not on each text: a picture of the table keeps the style of the svg only)
+  font-family: var(--font-body, 'Inter', 'Segoe UI', Roboto, sans-serif);
+  font-weight: 800;
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
 
   .low {
     animation: card-value-low 0.9s ease-in-out infinite;

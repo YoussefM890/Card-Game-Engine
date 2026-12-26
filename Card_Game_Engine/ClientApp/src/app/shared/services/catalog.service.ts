@@ -105,6 +105,8 @@ export class CatalogService {
     parameter.appliesToScopes = definition.appliesToScopes ?? null; // v0.53
     parameter.oneCell = definition.oneCell ?? false; // v0.53
     parameter.look = definition.look ?? false; // v0.56
+    parameter.picker = definition.picker; // v0.57
+    parameter.whenLeftOut = definition.whenLeftOut;
     return parameter;
   }
 

@@ -52,7 +52,7 @@
     <div class="maker">
       <!-- ---- the card ---- -->
       <div class="card-side">
-        <div #stage class="stage" data-values-over>
+        <div #stage [appTableLook]="under()" [class.on-table]="under()" [tableFiles]="tableFiles()" class="stage" data-values-over>
           <app-card [card]="view()" [lively]="true" [shows]="ready()" class="big"></app-card>
           @for (handle of handles(); track handle.id) {
             <button (keydown)="nudge($event, handle)" (lostpointercapture)="drop()" (pointerdown)="hold($event, handle, stage)"
@@ -292,7 +292,7 @@
         @if (shownPart() === 'look' || shownPart() === 'place') {
           <section class="part">
             <h4>At every size</h4>
-            <div class="sizes">
+            <div [appTableLook]="under()" [class.on-table]="under()" [tableFiles]="tableFiles()" class="sizes">
               @for (size of sizes; track size.px) {
                 <figure>
                   <span [style.width.px]="size.px" class="mini"><app-card [card]="view()" [lively]="true" [shows]="ready()"></app-card></span>

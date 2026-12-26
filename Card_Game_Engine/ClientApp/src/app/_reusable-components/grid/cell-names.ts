@@ -1,5 +1,5 @@
 import {GridItem} from "../../play-game/namespace/classes/grid-item";
-import {nameFontSize} from "../card/card-visuals";
+import {looksEmpty, nameFontSize} from "../card/card-visuals";
 
 /*
  * The names of the table's cells (v0.37). A name is never cut and never under cards:
@@ -87,7 +87,7 @@ function fitSlot(text: string, slot: Slot): number | null {
   return null;
 }
 
-const holdsCards = (cell: GridItem) => !!cell.topCard || (cell.count ?? 0) > 0 || (cell.cards?.length ?? 0) > 0;
+const holdsCards = (cell: GridItem) => !looksEmpty(cell);
 const isSquare = (cell: GridItem) => cell.area!.rows === 1 && cell.area!.cols === 1;
 
 /** One box per named cell; same-named single squares in a row (else in a column) share one. */

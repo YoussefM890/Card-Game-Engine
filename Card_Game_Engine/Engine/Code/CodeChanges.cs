@@ -181,6 +181,7 @@ public static class CodeChanges
                 rule.Remove("name");
             }
         KeepWhatIsTheSame(work, result);
+        KeepPictures(work, result);
         // v0.53's marks are the maker's (the AI is not shown them): the game's stay unless the answer gives its own. A
         // mark hides a warning only while its words are the same, so a warning the answer changed shows again
         if (result["safeChecks"] is not JsonArray { Count: > 0 } && work["safeChecks"] is JsonArray { Count: > 0 } marks)
@@ -323,6 +324,27 @@ public static class CodeChanges
         }
     }
 
+    /// <summary>
+    /// v0.57: an AI sees no pictures, only what is behind the cards and whether their names show (CodeWriter.PictureSetting). Its pictures(...) line
+    /// changes that; the game's pictures, how they fit and its own back stay.
+    /// </summary>
+    internal static void KeepPictures(JsonObject? game, JsonObject result)
+    {
+        if (game?["pictures"] is not JsonObject had || had["items"] is not JsonObject { Count: > 0 }) return;
+        var said = result["pictures"] as JsonObject;
+        if (said?["items"] is JsonObject) return; // an answer with the pictures in it: the whole code of the game
+        var kept = (JsonObject)had.DeepClone();
+        foreach (var setting in new[] { "behind", "backBehind", "showName" })
+        {
+            kept.Remove(setting);
+            if (said?[setting] is { } now) kept[setting] = now.DeepClone();
+        }
+
+        if (CodeWriter.Text(said?["back"]) == Appearance.BehindCard.Nothing) kept["back"] = Appearance.BehindCard.Nothing;
+        else if (CodeWriter.Text(kept["back"]) == Appearance.BehindCard.Nothing) kept.Remove("back");
+        result["pictures"] = kept;
+    }
+
     /// <summary>Each top-level part's code (rules, variables, cells...), by the file's key and the part's place in it.</summary>
     private static Dictionary<string, List<(string Key, string Code)>> Blocks(JsonObject file)
     {
@@ -366,6 +388,9 @@ public static class CodeChanges
             notes.Add("The game's ways to play were kept: each is laid over the new game.");
         }
         // the maker's marks too (the AI is not shown them); a warning whose words changed shows again
+        KeepPictures(file, read.Game);
+        // v0.57: and its own files, which the AI knows by their names only
+        if (read.Game["files"] is not JsonObject { Count: > 0 } && file?["files"] is JsonObject { Count: > 0 } files) read.Game["files"] = files.DeepClone();
         if (read.Game["safeChecks"] is not JsonArray { Count: > 0 } && file?["safeChecks"] is JsonArray { Count: > 0 } marks)
             read.Game["safeChecks"] = marks.DeepClone();
         // and what the game says about itself, which the AI writes beside the code

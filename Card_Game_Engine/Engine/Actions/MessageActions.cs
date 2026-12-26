@@ -39,7 +39,14 @@ public enum MessageStyleEnum
 /// Step is the action that sent it: the board shows it once its animation reaches that step.
 /// SpeakerId is the player a speech bubble belongs to (only set for <see cref="MessageStyleEnum.Bubble"/>).
 public record GameMessage(string? Title, string Text, MessageStyleEnum Style, List<int>? PlayerIds, int Step = 0,
-    int? SpeakerId = null);
+    int? SpeakerId = null)
+{
+    /// <summary>v0.57: its own color, drawing and sound (null: as every message).</summary>
+    public MessageLook? Look { get; init; }
+}
+
+/// <summary>A message's own color (#rrggbb), drawing (<see cref="CardShows.CardShowNames.Figures"/>) and sound; null: as every message.</summary>
+public sealed record MessageLook(string? Color, string? Icon, string? Sound);
 
 /// <summary>
 /// Shows a message to players: "Your turn", "War!", "{game.Current} wins with {game.Current.Score} points".
@@ -53,7 +60,7 @@ public class ShowMessageAction : IActionHandler
         Description = "Shows a message to players: a small toast, a banner, a big title (game over), a splash in the middle of the table " +
                       "or a speech bubble at a player's seat. " +
                       "Text in {braces} is a formula, e.g. {game.Current} wins with {game.Current.Score} points.",
-        Parameters = new()
+        Parameters = new List<ParameterDefinition>
         {
             new()
             {
@@ -84,22 +91,42 @@ public class ShowMessageAction : IActionHandler
                 Description = "The player the bubble belongs to: a name, me, or a formula like game.Current. " +
                               "Empty = the player who pressed or moved.",
             },
+        }.Concat(ToWhom("To")).Concat(new ParameterDefinition[]
+        {
+            // v0.57: how this message looks and sounds
             new()
             {
-                Id = (int)P.Players, Key = "players", Display = "To players (default everyone)",
-                Description = "Ids, names, or me (the player who pressed / moved).",
-                Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.PlayersOrMe,
+                Id = (int)P.Color, Key = "color", Picker = ParameterPickers.Color, Display = "Color", Look = true, WhenLeftOut = "The usual color",
+                Description = "The message's own color, like #c0392b, or a formula giving one.",
             },
             new()
             {
-                Id = (int)P.Teams, Key = "teams", Display = "To teams",
-                Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Teams, Module = Modules.Teams,
+                Id = (int)P.Icon, Key = "icon", Picker = ParameterPickers.Icon, Display = "Icon", Look = true, WhenLeftOut = "No icon",
+                Description = "A small drawing beside the text, like crown or skull, or a formula giving one.",
             },
-            new()
-            {
-                Id = (int)P.Player, Key = "player", Display = "To player (formula)",
-                Description = "One player from a formula, e.g. game.Current or game.Dealer.",
-            },
+            PlaySoundAction.SoundParameter("Sound", "What is heard with it instead of the usual message sound: one of the game's own sounds, one of the app's, none, or a formula giving one.",
+                "The usual message sound"),
+        }).ToList(),
+    };
+
+    /// <summary>Who a message or a sound is for: players, teams, one player from a formula. Nobody chosen = everyone.</summary>
+    internal static List<ParameterDefinition> ToWhom(string to) => new()
+    {
+        new()
+        {
+            Id = (int)P.Players, Key = "players", Display = $"{to} players (default everyone)",
+            Description = "Ids, names, or me (the player who pressed / moved).",
+            Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.PlayersOrMe,
+        },
+        new()
+        {
+            Id = (int)P.Teams, Key = "teams", Display = $"{to} teams",
+            Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Teams, Module = Modules.Teams,
+        },
+        new()
+        {
+            Id = (int)P.Player, Key = "player", Display = $"{to} player (formula)",
+            Description = "One player from a formula, e.g. game.Current or game.Dealer.",
         },
     };
 
@@ -129,7 +156,51 @@ public class ShowMessageAction : IActionHandler
         }
 
         room.PendingMessages.Add(new GameMessage(title, text, style, Recipients(action, room, context, formulas),
-            room.MotionStep, speaker));
+            room.MotionStep, speaker) { Look = LookOf(action, room, formulas) });
+    }
+
+    /// <summary>
+    /// v0.57: the message's own color, drawing and sound. One that isn't there (a formula gave "red") is left out and the
+    /// host is told; the message itself always shows.
+    /// </summary>
+    private static MessageLook? LookOf(Action action, Room room, ExpressionContext formulas)
+    {
+        string? Given(string what, Func<string?> give)
+        {
+            try
+            {
+                return give();
+            }
+            catch (ArgumentException e) // a formula that can't be worked out
+            {
+                room.ReportRuleProblem($"A message's {what}", e.Message);
+                return null;
+            }
+        }
+
+        string? Of(P setting) => Pick(RetrievalUtils.GetStringParameterValue(action.Parameters, setting), formulas, "Show Message");
+        var (color, icon, sound) = (Given("color", () => Of(P.Color)), Given("icon", () => Of(P.Icon)),
+            Given("sound", () => PlaySoundAction.Picked(action, room, formulas, "Show Message")));
+        // What a formula gave isn't told: it may come from a card the host doesn't see
+        string Named(P setting, string given) =>
+            given == RetrievalUtils.GetStringParameterValue(action.Parameters, setting)?.Trim() ? $"\"{given}\"" : "what its formula gives";
+        // "none" (one side of an if()): as when nothing is picked
+        if (color == Appearance.PickedValue.None) color = null;
+        if (icon == Appearance.PickedValue.None) icon = null;
+        if (color != null && !Appearance.Colors.Is(color))
+        {
+            room.ReportRuleProblem("A message's color", $"{Named(P.Color, color)} is not a color like #c0392b");
+            color = null;
+        }
+
+        if (icon != null)
+        {
+            var known = CardShows.CardShowNames.Find("icon", icon);
+            if (known == null) room.ReportRuleProblem("A message's icon", $"{Named(P.Icon, icon)} is no drawing the app has");
+            icon = known;
+        }
+
+        return color == null && icon == null && sound == null ? null : new MessageLook(color, icon, sound);
     }
 
     /// <summary>The player a speech bubble belongs to: the one given (name, me or formula), else the one who acted.</summary>
@@ -145,7 +216,7 @@ public class ShowMessageAction : IActionHandler
     }
 
     /// <summary>The players picked (by list, team or formula), or null for everyone.</summary>
-    private static List<int>? Recipients(Action action, Room room, ActionContext context, ExpressionContext formulas)
+    internal static List<int>? Recipients(Action action, Room room, ActionContext context, ExpressionContext formulas)
     {
         var players = VariableActionParams.PlayerIds(
             RetrievalUtils.GetStringParameterValue(action.Parameters, P.Players), room, context);
@@ -169,10 +240,27 @@ public class ShowMessageAction : IActionHandler
     private static readonly Regex Braces = new(@"\{([^{}]*)\}");
 
     /// <summary>Replaces each {formula} with its value as players read it (player names, choice names, Yes/No).</summary>
-    public static string Fill(string text, ExpressionContext context) => Braces.Replace(text, m =>
+    public static string Fill(string text, ExpressionContext context, string step = "Show Message") => Braces.Replace(text, m =>
     {
         var formula = m.Groups[1].Value.Trim();
-        if (formula.Length == 0) return m.Value;
+        return formula.Length == 0 ? m.Value : Said(formula, context, step);
+    });
+
+    /// <summary>
+    /// v0.57: what a setting that is one of a list gives (a sound, an icon, a color): the name written there, or the one its
+    /// formula gives; null when nothing is there. A text with {formula} parts is put together as a message is.
+    /// </summary>
+    internal static string? Pick(string? text, ExpressionContext context, string step)
+    {
+        text = text?.Trim();
+        if (string.IsNullOrEmpty(text)) return null;
+        var given = text.Contains('{') ? Fill(text, context, step) : Appearance.PickedValue.IsName(text) ? text : Said(text, context, step);
+        return given.Trim() is { Length: > 0 } name ? name : null;
+    }
+
+    /// <summary>A formula's value as players read it.</summary>
+    private static string Said(string formula, ExpressionContext context, string step)
+    {
         try
         {
             var value = Expression.Evaluate(formula, context);
@@ -186,7 +274,7 @@ public class ShowMessageAction : IActionHandler
         }
         catch (ExpressionException e)
         {
-            throw new ArgumentException($"Show Message: {{{formula}}}: {e.Message}");
+            throw new ArgumentException($"{step}: {{{formula}}}: {e.Message}");
         }
-    });
+    }
 }

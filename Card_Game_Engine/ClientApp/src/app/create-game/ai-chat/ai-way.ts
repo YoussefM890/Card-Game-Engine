@@ -2,6 +2,7 @@ import {extractJsonBlock} from "../import-rules/json-block";
 import {BoardCommand, NAME_COMMANDS, RequestParts, changesOnly, extractCommands, extractPlan, movesOf, variantNameIn} from "./ai-context";
 import {spellOutCells} from "./ai-deck";
 import {innerRulesOf} from '../../_reusable-components/rule/namespace/rule-items';
+import {withoutPictures} from "../namespace/classes/picture-settings";
 
 /**
  * What the AI writes about a game from the builder (v0.44): only what changes, never the game again. A change
@@ -515,8 +516,8 @@ async function build(text: string, work: WayWork, engine: WayEngine): Promise<Wa
       }
     } else {
       // The whole game instead of its changes: read like any game
-      const full = engine.read(json);
-      for (const key of ['variantName', 'variantDescription', 'pictures', 'otherWaysToPlay']) delete full[key];
+      const full = withoutPictures(engine.read(json));
+      for (const key of ['variantName', 'variantDescription', 'otherWaysToPlay']) delete full[key];
       result.full = full;
     }
   } catch (e: any) {
@@ -701,7 +702,7 @@ export function pythonBlock(text: string): string | null {
 /** A game as the AI is shown it in code (no pictures; its other ways to play by name only). */
 export async function codeFor(engine: WayEngine, game: any, ways?: any[]): Promise<string> {
   // (what it is and how to play go in front of it, in words)
-  const {variants, pictures, description, howToPlay, ...plain} = game ?? {};
+  const {variants, description, howToPlay, ...plain} = withoutPictures(game ?? {});
   const written = await engine.post('code/write', {game: plain});
   if (!written?.code) throw new Error(written?.problem ?? 'The game could not be written as code.');
   const others = (ways ?? variants ?? []).filter((v: any) => v?.name).map((v: any) => v.description ? `${v.name}: ${v.description}` : v.name);
@@ -791,8 +792,8 @@ async function codeResult(work: WayWork, applied: any, result: WayResult, engine
   result.file = file;
   result.warnings.push(...(applied.notes ?? []));
   const plain = (game: any) => {
-    const copy = {...game};
-    for (const key of ['variants', 'variantsLabel', 'baseName', 'pictures']) delete copy[key];
+    const copy = {...withoutPictures(game)};
+    for (const key of ['variants', 'variantsLabel', 'baseName']) delete copy[key];
     return copy;
   };
   if (applied.kind === 'way') {

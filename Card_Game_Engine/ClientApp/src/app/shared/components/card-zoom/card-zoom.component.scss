@@ -61,6 +61,15 @@
   }
 }
 
+// (as the words beside it)
+.alone {
+  --table-ink: var(--text);
+  --table-chip: transparent;
+  border-radius: var(--radius-lg);
+  outline: 1px solid var(--border-strong);
+  background: var(--surface-1);
+}
+
 .words {
   box-sizing: border-box;
   max-width: 198px;

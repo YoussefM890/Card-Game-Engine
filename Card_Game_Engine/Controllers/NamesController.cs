@@ -68,14 +68,15 @@ public class NamesController : ControllerBase
     /// <param name="Table">Optional: the table whose cell or column formula the field is (what row. reads).</param>
     /// <param name="Locals">A function's inputs, when the field is one of its formulas.</param>
     /// <param name="Words">v0.51: the words the field's rule gives ("moved", "changed:player"); none outside a rule.</param>
+    /// <param name="Takes">v0.57: the box takes a sound or an icon: their names are offered too.</param>
     public record CompleteRequest(JsonObject? Game, string? Text, int Caret, string? Table, List<string>? Locals, bool Open = false,
-        List<string>? Words = null);
+        List<string>? Words = null, string? Takes = null);
 
     /// <summary>v0.50: what the field may offer where the caret is (<see cref="NameCompletion"/>).</summary>
     [HttpPost("complete")]
     public IActionResult Complete([FromBody] CompleteRequest request) =>
         Ok(NameCompletion.At(request.Game ?? new JsonObject(), request.Text, request.Caret, request.Table, request.Locals, request.Open,
-            request.Words));
+            request.Words, request.Takes));
 
     /// <summary>v0.53: the Game map: every thing of the game, its ways out, values and where it is reached from (<see cref="GameMap"/>).</summary>
     [HttpPost("map")]

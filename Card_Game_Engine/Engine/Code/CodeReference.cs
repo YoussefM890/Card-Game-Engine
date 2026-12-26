@@ -56,6 +56,9 @@ public static class CodeReference
         OnTheCards(text);
 
         text.AppendLine();
+        LookAndSound(text);
+
+        text.AppendLine();
         text.AppendLine("## Formula words (the functions every game has)");
         text.AppendLine(string.Join(", ", Expression.BuiltInFunctions.OrderBy(f => f, StringComparer.Ordinal)));
         return text.ToString();
@@ -82,6 +85,24 @@ public static class CodeReference
         text.AppendLine($"- shape= (badge, liquid) and icon=: {Names(CardShowNames.Figures.Keys)}.");
     }
 
+    /// <summary>v0.57: the look with its sounds, and the names a sound may have.</summary>
+    private static void LookAndSound(StringBuilder text)
+    {
+        static string Ids(IEnumerable<Appearance.AppearanceCatalog.Option> options) => string.Join(" | ", options.Select(o => $"\"{o.Id}\""));
+        text.AppendLine("## The look and the sounds: look(...) (no rule reads them)");
+        text.AppendLine($"- Settings: {string.Join(", ", Properties(typeof(Appearance.GameAppearance)))}.");
+        text.AppendLine($"- table= {Ids(Appearance.AppearanceCatalog.Tables)}, any color like \"#2b5d3a\", or a picture of the game's own files; " +
+                        $"theme= {Ids(Appearance.AppearanceCatalog.Themes)}; card_back= {Ids(Appearance.AppearanceCatalog.CardBacks)}; " +
+                        $"card_face= {Ids(Appearance.AppearanceCatalog.CardFaces)}; animation_speed= {Ids(Appearance.AppearanceCatalog.AnimationSpeeds)}.");
+        text.AppendLine("- sounds={\"card.place\": \"thunder\"}: what the app makes a sound for, and the sound played there. What: " +
+                        string.Join(", ", Appearance.SoundCatalog.Events.Select(e => $"\"{e.Id}\" ({e.Name.ToLowerInvariant()})")) + ".");
+        text.AppendLine($"- Behind the cards: pictures(behind=...) for all of them, behind= of a Card for one: {Appearance.BehindCard.Words}. " +
+                        "pictures(back=\"none\"): nobody sees a face-down card.");
+        text.AppendLine("- A card without a picture or a rank and suit shows its name: pictures(show_name=False) writes it on no card, show_name=False (or True) of a Card " +
+                        "says it for one. Rules and messages use the name as ever.");
+        text.AppendLine($"- A sound is a file of the game's own by its id, \"none\", or one of the app's: the names above{string.Concat(Appearance.SoundCatalog.Extra.Select(s => $", \"{s.Id}\""))}.");
+    }
+
     private static void Element(StringBuilder text, ElementDefinition element)
     {
         var order = CodeNames.InOrder(element);
@@ -101,6 +122,7 @@ public static class CodeReference
     {
         var line = CodeNames.Of(parameter) + "=";
         if (parameter.Options.Count > 0) line += " " + string.Join(" | ", parameter.Options.Select(CodeNames.Of));
+        if (parameter.Picker is { } picker) line += picker switch { ParameterPickers.Color => " \"#c0392b\"", ParameterPickers.Icon => " \"skull\"", _ => " \"thunder\"" };
         if (parameter.CodeWords.Count > 0) line += " a number | " + string.Join(" | ", parameter.CodeWords.Values);
         if (parameter.Default != null)
         {

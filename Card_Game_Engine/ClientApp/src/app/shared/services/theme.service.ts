@@ -4,7 +4,7 @@ import {BehaviorSubject} from 'rxjs';
 /**
  * How a game looks: theme, table, card back and card face. Every field is an id from the lists below; the engine
  * keeps the same ids (Engine/Appearance/AppearanceCatalog.cs) so the AI and the checker know them. A missing or
- * unknown id means "the default".
+ * unknown id means "the default". A table may also be the game's own (v0.57): a color or one of its pictures.
  */
 export interface Appearance {
   theme?: string | null;
@@ -13,13 +13,26 @@ export interface Appearance {
   cardFace?: string | null;
   /** How fast cards move: "slow", "normal" or "fast". */
   animationSpeed?: string | null;
+  /** v0.57: how much darker the game's own table picture is drawn, 0 to 90 (left out: as its text needs). */
+  tableShade?: number | null;
+  /** v0.57: what the app makes a sound for (SOUND_EVENTS) → the sound played there: a file of the game's, one of the app's, "none". */
+  sounds?: Record<string, string> | null;
+  /** v0.57: the tune at the table: a file of the game's, "none", or left out (the app's). */
+  music?: string | null;
 }
+
+/** v0.57: how long the mouse rests on a card before it is shown big: what a player may choose, in seconds. */
+export const CARD_ZOOM_AFTER = {min: 0.2, max: 2, usual: 0.8} as const;
 
 /** What a player picked for themselves on this browser. Wins over the game's appearance. */
 export interface PlayerAppearance extends Appearance {
   reduceMotion?: boolean;
   /** Pointing at a card in a hand, row or column shows it fully, over its neighbours. Off unless chosen. */
   showHoveredCard?: boolean;
+  /** v0.57: resting the mouse on a card, or holding it with a finger, shows it big (CardZoomService). On unless switched off. */
+  cardZoom?: boolean;
+  /** v0.57: how long the mouse rests on a card before that, in seconds (CARD_ZOOM_AFTER; left out: its usual). */
+  cardZoomAfter?: number | null;
   /** Where the names of the table's cells show: "always" (left out), "empty" (only in empty cells) or "off". */
   cellNames?: CellNames | null;
 }
@@ -29,7 +42,7 @@ export type CellNames = 'always' | 'empty' | 'off';
 
 export const CELL_NAMES: { id: CellNames, name: string, help: string }[] = [
   {id: 'always', name: 'Always', help: 'In an empty cell, and next to a cell that holds cards.'},
-  {id: 'empty', name: 'Empty cells only', help: 'Only where no card lies; cells with cards show no name.'},
+  {id: 'empty', name: 'Empty cells only', help: 'Only where no card lies; cells with cards show no name until you point at them.'},
   {id: 'off', name: 'Off', help: 'No names on the table. Pointing at a cell still shows its name.'},
 ];
 
@@ -56,6 +69,9 @@ export const TABLES: AppearanceOption[] = [
   {id: 'walnut', name: 'Walnut'},
   {id: 'midnight', name: 'Midnight stage'},
 ];
+
+/** The app has a table of this name. */
+export const isAppTable = (name: string): boolean => TABLES.some(table => table.id === name);
 
 export const CARD_BACKS: AppearanceOption[] = [
   {id: 'burgundy', name: 'Burgundy'},
@@ -84,7 +100,11 @@ const DEFAULT_CARD_FACE = 'classic';
 /** The appearance actually in use, every field resolved to a known id. */
 export interface ResolvedAppearance {
   theme: ThemeOption;
+  /** One of TABLES, or (v0.57) the game's own: a color (#2b5d3a) or a picture among its files. TableLookDirective draws it. */
   table: string;
+  tableShade: number | null;
+  /** The theme's table, for when the game's own picture isn't there. */
+  themeTable: string;
   cardBack: string;
   /** The player picked a card back for themselves: at a table it also replaces a deck's own back (v0.42). */
   cardBackPicked: boolean;
@@ -92,6 +112,8 @@ export interface ResolvedAppearance {
   animationSpeed: string;
   reduceMotion: boolean;
   showHoveredCard: boolean;
+  cardZoom: boolean;
+  cardZoomAfter: number;
   cellNames: CellNames;
 }
 
@@ -175,13 +197,17 @@ export class ThemeService {
       ?? THEMES.find(t => t.id === DEFAULT_THEME)!;
     return {
       theme,
-      table: pick(TABLES, player.table, game?.table) ?? theme.table,
+      table: pick(TABLES, player.table) ?? (game?.table || theme.table),
+      tableShade: game?.tableShade ?? null,
+      themeTable: theme.table,
       cardBack: pick(CARD_BACKS, player.cardBack, game?.cardBack) ?? DEFAULT_CARD_BACK,
       cardBackPicked: !!pick(CARD_BACKS, player.cardBack),
       cardFace: pick(CARD_FACES, player.cardFace, game?.cardFace) ?? DEFAULT_CARD_FACE,
       animationSpeed: pick(ANIMATION_SPEEDS, player.animationSpeed, game?.animationSpeed) ?? 'normal',
       reduceMotion: !!player.reduceMotion,
       showHoveredCard: !!player.showHoveredCard,
+      cardZoom: player.cardZoom !== false,
+      cardZoomAfter: Math.min(CARD_ZOOM_AFTER.max, Math.max(CARD_ZOOM_AFTER.min, Number(player.cardZoomAfter) || CARD_ZOOM_AFTER.usual)),
       cellNames: CELL_NAMES.find(option => option.id === player.cellNames)?.id ?? 'always',
     };
   }

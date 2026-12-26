@@ -3,7 +3,8 @@ import {Injectable, inject, signal} from '@angular/core';
 import {GameNote} from "../models/classes/game-note";
 import * as signalR from '@microsoft/signalr';
 import {BehaviorSubject, startWith, Subject, Subscription} from 'rxjs';
-import {GameMessage} from "../models/classes/game-message";
+import {GameMessage, GameSound} from "../models/classes/game-message";
+import {GameFilesService} from "../files/game-files.service";
 import {FormArray, FormBuilder, FormGroup, Validators} from "@angular/forms";
 import {Game as CreateGame} from "../../create-game/namespace/classes/game";
 import {Action} from "../../play-game/namespace/classes/action";
@@ -73,6 +74,7 @@ export class SignalRService {
   private router = inject(Router);
   private snackbar = inject(MatSnackBar);
   private sound = inject(SoundService);
+  private gameFiles = inject(GameFilesService);
   private myGames = inject(MyGamesService);
   private variants = inject(GameVariantsService);
   /** Set while an invite page's room could not be joined (closed or full): the server's own sentence. */
@@ -147,6 +149,9 @@ export class SignalRService {
   /** Messages rules send to this player (Show Message action); not kept, so late subscribers miss old ones. */
   private gameMessageSubject = new Subject<GameMessage>();
   public gameMessage$ = this.gameMessageSubject.asObservable();
+  private gameSoundSubject = new Subject<GameSound>();
+  /** v0.57: a rule plays a sound (Play Sound), heard once the board reaches its step. */
+  public gameSound$ = this.gameSoundSubject.asObservable();
 
   private manualTriggersSubscription: Subscription;
   public connectionId$ = this.connectionIdSubject.asObservable();
@@ -260,6 +265,10 @@ export class SignalRService {
       roomPictures.set(toGamePictures(normalizePictures(pictures))));
     // v0.55: how the values on its cards look, the same way
     this.hubConnection.on('ReceiveCardShows', (views: CardShowView[] | null) => receiveCardShows(views));
+    // v0.57: the game's own files (a table picture, sounds, music), and the sounds its rules play
+    this.hubConnection.on('ReceiveFiles', (files: any) => this.gameFiles.receive(files, !!this.userInfo?.isRoomOwner, playerSecret(),
+      problem => this.snackbar.open(problem, 'Close', {duration: 9000, panelClass: AlertTypeEnumClass[AlertTypeEnum.Warning]})));
+    this.hubConnection.on('ReceiveGameSounds', (sounds: GameSound[]) => sounds.forEach(sound => this.gameSoundSubject.next(sound)));
     this.hubConnection.on('ReceiveNoRoom', () => {
       // The server doesn't have us in a room. A page that still shows one (a reconnect after the server restarted
       // or after our seat was given up, or a reload of the table) goes home; the home page and invite links stay.
@@ -561,6 +570,8 @@ export class SignalRService {
         // The game's changes to Rank, Suit and Color (null = the standard ones).
         cardColumns: [null],
         pictures: [null],
+        // v0.57: the game's own files (table pictures, sounds, music): what they are, never their bytes
+        files: [null],
         // v0.55: the values drawn on the cards (null = none)
         cardShows: [null],
         startingPosition: 0,

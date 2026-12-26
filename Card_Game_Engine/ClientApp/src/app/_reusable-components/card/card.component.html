@@ -1,22 +1,28 @@
 <div class="card-wrapper">
-  <div #cardElm [class]="card().isFaceUp ? 'card' : ownBack ? 'card back own-back' : 'card back back-' + look.cardBack"
+  @let back = card().isFaceUp ? null : ownBack;
+  <div #cardElm [class.see-through]="seeThrough" [class]="card().isFaceUp ? 'card' : back ? 'card back own-back' : 'card back back-' + look.cardBack"
        [attr.aria-description]="(card().isFaceUp && card().info) || null">
     @if (card().isFaceUp) {
       @let pic = picture;
+      @let under = behind;
       @switch (pic.kind) {
         @case ('own') {
-          <img [alt]="altText" [src]="pic.src" [style]="ownStyle" class="card-image own-picture" draggable="false"/>
+          <img [alt]="altText" [src]="pic.src" [style]="ownStyle(under)" class="card-image own-picture" draggable="false"/>
         }
         @case ('name') {
-          <span [attr.aria-label]="altText" class="drawn-face name-face" role="img">
-            <span class="name" [style.font-size.cqw]="nameSize(pic.name)">{{ pic.name }}</span>
+          @let on = drawnOn(under);
+          <span [attr.aria-label]="altText" [class]="'drawn-face name-face' + on.classes" [style]="on.style" role="img">
+            @if (pic.name !== null) {
+              <span class="name" [style.font-size.cqw]="nameSize(pic.name)">{{ pic.name }}</span>
+            }
           </span>
         }
         @default {
-          @if (look.cardFace === 'classic') {
+          @if (look.cardFace === 'classic' && !under) {
             <img [alt]="altText" [src]="imagePath(pic)" class="card-image" draggable="false"/>
           } @else {
-            <span [attr.aria-label]="altText" [class]="'drawn-face ' + look.cardFace + ' ' + suitClass(pic)" role="img">
+            @let on = drawnOn(under, suitClass(pic), look.cardFace);
+            <span [attr.aria-label]="altText" [class]="'drawn-face ' + look.cardFace + ' ' + suitClass(pic) + on.classes" [style]="on.style" role="img">
               <span class="idx">{{ rank(pic) }}@if (look.cardFace !== 'big-index') {<br>{{ symbol(pic) }}}</span>
               <span class="pip">{{ symbol(pic) }}</span>
               <span class="idx-bottom">{{ rank(pic) }}</span>
@@ -27,8 +33,8 @@
       @if (hasValues()) {
         <svg #values aria-hidden="true"></svg>
       }
-    } @else if (ownBack) {
-      <img [src]="ownBack" [style]="ownStyle" alt="Face-down card" class="card-image own-picture" draggable="false"/>
+    } @else if (back?.src) {
+      <img [src]="back!.src" [style]="ownStyle(back!.behind)" alt="Face-down card" class="card-image own-picture" draggable="false"/>
     }
   </div>
 </div>

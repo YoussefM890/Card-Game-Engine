@@ -770,6 +770,11 @@ public static partial class Expression
                 tokens.Add(new(TokenKind.Text, text[(i + 1)..end], i, end + 1));
                 i = end + 1;
             }
+            else if (c == '#' && i + 7 <= text.Length && Appearance.Colors.Is(text[i..(i + 7)]) && (i + 7 == text.Length || !char.IsLetterOrDigit(text[i + 7])))
+            {
+                tokens.Add(new(TokenKind.Text, text[i..(i + 7)], i, i + 7)); // v0.57: a color needs no quotes
+                i += 7;
+            }
             else if (char.IsLetter(c) || c == '_')
             {
                 var start = i;

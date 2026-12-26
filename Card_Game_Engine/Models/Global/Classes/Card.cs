@@ -44,6 +44,12 @@ public class Card
     /// </summary>
     public string Face { get; set; }
 
+    /// <summary>v0.57: what is behind what the card shows, when this card has its own (Engine/Appearance/BehindCard); null: as the game says.</summary>
+    public string? Behind { get; set; }
+
+    /// <summary>v0.57: whether the card's name is written on it, when this card has its own choice; null: as the game says.</summary>
+    public bool? ShowName { get; set; }
+
     /// <summary>
     /// What players read when they point at the card face up: the card variables they may see, one "Name: value"
     /// per line. Null when there is nothing to add to the picture.

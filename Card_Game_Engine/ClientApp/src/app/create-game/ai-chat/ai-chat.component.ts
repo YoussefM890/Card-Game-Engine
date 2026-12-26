@@ -1,3 +1,4 @@
+import {mergeFiles} from '../../shared/files/file-rules';
 import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnDestroy, ViewChild, inject} from '@angular/core';
 import {FormBuilder, FormsModule} from "@angular/forms";
 import {MatDialogActions, MatDialogContent, MatDialogRef} from "@angular/material/dialog";
@@ -22,7 +23,7 @@ import {applyGameToForm, extractJsonBlock, parseGameJson, withoutEmptySteps} fro
 import {AcceptedBoard, BoardChoice, BoardsMade, MadeBoard, accepted, asAskedFrom, boardAsAsked, boardByHand, boardFile, boardForBuild, boardInWords, boardOnly, editedBoard, freeSquareFor, isLayoutTip, sameBoard} from "./ai-board";
 import {BoardCardComponent} from "./board-card.component";
 import {TOLD_HEADING, WhatIfRun, lastJsonBlock, questionsOf, settledRules, whatIfCases} from "./what-if";
-import {withoutPictures} from "../namespace/classes/card-pictures";
+import {keptPictures, withoutPictures} from "../namespace/classes/picture-settings";
 import {GameVariantsService} from "../../shared/services/game-variants.service";
 import {CatalogService, dropDefaultParameters} from "../../shared/services/catalog.service";
 import {CheckSeverityEnum, checksForAi, GameCheck, GameCheckService} from "../../shared/services/game-check.service";
@@ -801,7 +802,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
     const work = this.ways.work(newest!);
     if (from?.fromBuilder && work?.result?.kind === 'change') {
       return {
-        file: {...from.game, ...data, pictures: from.game.pictures}, fromBuilder: true, variantOpen: !!from.variantOpen,
+        file: {...from.game, ...data, pictures: keptPictures(from.game.pictures, data.pictures)}, fromBuilder: true, variantOpen: !!from.variantOpen,
         about: work.about, start: game, base: from.variantOpen ? work.base : game,
         places: from.variantOpen ? work.places : null, others: from.game.variants,
       };
@@ -949,6 +950,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
       const file = own ? {...base, variants: [...existing, added], variantsLabel: own.variantsLabel ?? '', baseName: own.baseName ?? ''} : {
         ...result.game,
         pictures: from.game.pictures ?? null,
+        files: mergeFiles(from.game.files, result.game?.files),
         description: words.about ?? from.game.description ?? '',
         howToPlay: words.rules ?? from.game.howToPlay ?? '',
         variants: [added],
@@ -1423,8 +1425,10 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
       const base = this.chat.bases.get(message);
       const same = this.chat.about === 'this' && !!base?.fromBuilder;
       const words = this.wordsFor(message);
-      if (same) data.pictures ??= base!.game.pictures ?? null;
-      else data.description = words.about || data.description || (extractBrief(message.content) ?? '');
+      if (same) {
+        data.pictures = keptPictures(base!.game.pictures, data.pictures);
+        data.files = mergeFiles(base!.game.files, data.files);
+      } else data.description = words.about || data.description || (extractBrief(message.content) ?? '');
       // v0.54: what the AI says about the game goes with it; a change that left them alone keeps the game's
       if (same && words.about) data.description = words.about;
       if (words.rules) data.howToPlay = words.rules;

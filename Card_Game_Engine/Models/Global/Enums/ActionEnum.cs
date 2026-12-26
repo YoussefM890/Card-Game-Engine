@@ -17,4 +17,5 @@ public enum ActionEnum
     Ask = 15,
     ResetCardVariables = 16,
     SwapCards = 17,
+    PlaySound = 20,
 }

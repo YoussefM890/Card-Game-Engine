@@ -63,6 +63,9 @@ public class RoomsService
 
     public Room? GetRoomById(string roomId) => _rooms.GetValueOrDefault(roomId);
 
+    /// <summary>v0.57: the games' own files the open rooms hold in memory, all together.</summary>
+    public long FileBytes() => _rooms.Values.Sum(room => room.FileBytes.Bytes);
+
     public Room? GetRoomByUserId(string userId) =>
         _rooms.Values.FirstOrDefault(room => room.Users.Any(user => user.Id == userId));
 

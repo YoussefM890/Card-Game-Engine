@@ -1,4 +1,7 @@
-import {Injectable, signal} from '@angular/core';
+import {computed, effect, inject, Injectable, signal} from '@angular/core';
+import {findFile, GameFile, GameFiles} from '../files/file-rules';
+import {GameFilesService} from '../files/game-files.service';
+import {levels, onTime, OwnSound, readOwnSound, SoundShape, SoundStart} from '../files/own-sound';
 
 /*
  * Sound (v0.37). The app speaks in events ("a card lands"); a sound set says which files play for each one.
@@ -6,6 +9,11 @@ import {Injectable, signal} from '@angular/core';
  * is a new set id here, no new code.
  *
  * Browser only: nothing here reaches the server, and a game plays the same with the sound off.
+ *
+ * v0.57: a game may bring sounds and a tune of its own (its look names them, its files hold them). Everything that wants a
+ * sound by its name (a rule's Play Sound, a message, an effect) asks playNamed(): the game's files first, then the app's.
+ * What a card does is heard on time: the sound's moment (own-sound.ts) falls on it, not the sound's first noise. Everything
+ * else (a message, a rule's sound) plays from its start.
  */
 
 /** What the app can say. A set needs no file for an event: that event is then silent. */
@@ -22,6 +30,45 @@ export type SoundEvent =
 
 export const SOUND_EVENTS: SoundEvent[] = ['card.slide', 'card.place', 'card.gather', 'card.shuffle', 'turn', 'button',
   'refused', 'message', 'game.end'];
+
+/** What people read for each (the engine has the same list: Engine/Appearance/SoundCatalog.cs; a test compares them). */
+export const SOUND_NAMES: Record<SoundEvent, string> = {
+  'card.slide': 'A card slides',
+  'card.place': 'A card lands',
+  'card.gather': 'Cards gather',
+  'card.shuffle': 'Shuffle',
+  'turn': 'Your turn',
+  'button': 'A button is pressed',
+  'refused': 'Not allowed',
+  'message': 'A message shows',
+  'game.end': 'The game ends',
+};
+
+/**
+ * Sounds of the app nothing plays by itself: for a game's own rules and messages. Each is assets/sounds/extra/<name>.wav
+ * (made for CGE), fetched when a game first asks for it, so they cost a table that doesn't use them nothing.
+ */
+export const EXTRA_SOUNDS: Record<string, string> = {
+  coin: 'Coin', bell: 'Bell', drum: 'Drum', drumroll: 'Drum roll', hit: 'Hit', magic: 'Magic', whoosh: 'Whoosh', splash: 'Splash',
+  tick: 'Tick', win: 'Win', lose: 'Lose',
+};
+
+/** The word for no sound at all. */
+export const NO_SOUND = 'none';
+
+/** The app has a sound of this name. */
+export const isAppSound = (name: string): boolean => name in SOUND_NAMES || name in EXTRA_SOUNDS;
+
+/** The game's own file a sound's name means, if it means one: "coin" is the app's, also when a file is called Coin. */
+export const findSound = (files: GameFiles | null | undefined, name: string | null | undefined) => findFile(files, name, isAppSound);
+
+const extraFile = (name: string) => `assets/sounds/extra/${name}.wav`;
+
+/** What a game says about its sound (part of its look). */
+export interface GameSoundLook {
+  sounds?: Record<string, string> | null;
+  music?: string | null;
+}
 
 /** A player's own choices, kept on this browser. */
 export interface SoundSettings {
@@ -48,12 +95,14 @@ interface SoundEntry {
   softer?: number;
   /** No two of them closer than this, in seconds (MIN_GAP when left out). */
   gap?: number;
+  /** The moment of a recording (seconds from its start) where the one found by itself isn't right, by its file. */
+  moments?: Record<string, number>;
 }
 
 /** assets/sounds/<set>/set.json */
 interface SoundSetFile {
   name: string;
-  sounds: Partial<Record<SoundEvent, SoundEntry>>;
+  sounds: Record<string, SoundEntry>;
   music?: { file: string, volume?: number } | null;
 }
 
@@ -66,13 +115,17 @@ const SET = 'table';
 const MAX_VOICES = 12;
 const MAX_OF_ONE = 6;
 const MIN_GAP = 0.04;
+/** The app's shuffle is one tick a card: asked for by its name (Play Sound), it is heard as a pile of this many (ms). */
+const RIFFLE = Array.from({length: 12}, (_, card) => card * 36);
 const MUSIC_FADE_IN = 1.5, MUSIC_FADE_OUT = 0.6;
 
 interface Voice {
   node: AudioBufferSourceNode;
-  event: SoundEvent;
-  /** When it starts and when it's over, on the audio clock. */
+  /** The event or the sound's name: how many of one may sound at once. */
+  event: string;
+  /** When it starts, when its moment is and when it's over, on the audio clock. */
   at: number;
+  moment: number;
   end: number;
 }
 
@@ -81,6 +134,9 @@ interface Voice {
 })
 export class SoundService {
   private readonly KEY = 'cge-sound';
+  /** v0.57: what this player answered about each game's own tune (by its file). */
+  private readonly TUNES_KEY = 'cge-tunes';
+  private files = inject(GameFilesService);
 
   readonly settings = signal<SoundSettings>(this.read());
   /** null until the set was looked for; false when the app has no sound files (the settings say so). */
@@ -93,24 +149,84 @@ export class SoundService {
 
   private set: SoundSetFile | null = null;
   private loading: Promise<void> | null = null;
-  private buffers = new Map<string, AudioBuffer>();
+  private recordings = new Map<string, { buffer: AudioBuffer, shape: SoundShape }>();
   /** Which recording of an event plays next. */
-  private next = new Map<SoundEvent, number>();
-  private lastAt = new Map<SoundEvent, number>();
+  private next = new Map<string, number>();
+  private lastAt = new Map<string, number>();
   private voices = new Set<Voice>();
 
   private music: HTMLAudioElement | null = null;
+  private musicUrl = '';
   private musicStop: ReturnType<typeof setTimeout> | null = null;
-  private atTable = false;
+  private atTable = signal(false);
+
+  /** v0.57: what the game at the table says about its sound. */
+  private look = signal<GameSoundLook | null>(null);
+  /** The game's own sounds by address, once read (null: they can't be). */
+  private own = new Map<string, OwnSound | null | Promise<OwnSound | null>>();
+  private tunes = signal<Record<string, boolean>>(this.readTunes());
+
+  /** The game's own tune at this table, once it is here to play. */
+  readonly tune = computed(() => {
+    const file = findFile(this.files.atTable(), this.look()?.music)?.file;
+    const url = file && file.kind !== 'picture' ? this.files.url(file) : null;
+    return file && url ? {key: file.hash ?? file.src!, name: file.name ?? '', url, volume: (file.volume ?? 100) / 100} : null;
+  });
+  /** Whether music plays for this player here: what they answered about this game's tune, else their Music switch. */
+  readonly musicOn = computed(() => this.tunes()[this.tune()?.key ?? ''] ?? this.settings().music);
+  /** The game has a tune of its own and this player was never asked: "Play it?" (not while the app is muted). */
+  readonly askMusic = computed(() => this.atTable() && !!this.tune() && !this.musicOn() && this.tunes()[this.tune()!.key] === undefined && !this.settings().muted);
 
   constructor() {
     // A browser lets a page make sound only after the person has clicked or typed on it.
     const unlock = () => {
-      if (!this.wanted() || this.context?.state === 'running') return;
+      if (!this.wanted()) return;
+      if (this.context?.state === 'running') {
+        // A tune that came later: an iPhone starts music only in a tap
+        if (this.musicOn() && this.music?.paused) this.syncMusic();
+        return;
+      }
       this.audio()?.resume().then(() => this.syncMusic(), () => undefined);
     };
     for (const type of ['pointerdown', 'keydown', 'touchend']) document.addEventListener(type, unlock, {passive: true});
     document.addEventListener('visibilitychange', () => this.syncMusic());
+    // v0.57: the game's own sounds are read as they arrive, so the first one is heard on time
+    effect(() => {
+      if (!this.atTable() || !this.settings().sounds || this.settings().muted) return;
+      for (const file of Object.values(this.files.atTable() ?? {})) {
+        const url = file.kind === 'sound' ? this.files.url(file) : null;
+        if (url) void this.readOwn(url);
+      }
+      for (const name of Object.values(this.look()?.sounds ?? {})) if (name in EXTRA_SOUNDS) void this.readOwn(extraFile(name));
+    });
+    effect(() => {
+      this.tune();
+      this.musicOn();
+      this.look();
+      this.syncMusic();
+    });
+  }
+
+  /** v0.57: how the game at the table sounds (its look), or null when none is shown. */
+  game(look: GameSoundLook | null | undefined) {
+    this.look.set(look ?? null);
+  }
+
+  /** v0.57: Music on or off, from its switch or the question about a game's own tune (which it then also answers). */
+  playMusic(on: boolean, onlyHere = false) {
+    const tune = this.tune();
+    if (tune) {
+      this.tunes.update(known => ({...known, [tune.key]: on}));
+      try {
+        localStorage.setItem(this.TUNES_KEY, JSON.stringify(this.tunes()));
+      } catch {
+        // A full or closed store: the answer lasts until the page is left.
+      }
+    }
+    if (!onlyHere || !tune) this.change({music: on});
+    else if (on) this.change({muted: false});
+    // Asked with a click or a tap, so the browser lets the page make sound now
+    if (on) this.audio()?.resume().then(() => this.syncMusic(), () => undefined);
   }
 
   /** Changes some of the player's choices. */
@@ -135,7 +251,7 @@ export class SoundService {
 
   /** A table is on screen (music plays only there) or was left. */
   table(on: boolean) {
-    this.atTable = on;
+    this.atTable.set(on);
     if (on) void this.prepare();
     this.syncMusic();
   }
@@ -150,55 +266,170 @@ export class SoundService {
    * for it, or the browser hasn't let the page make sound yet.
    */
   play(event: SoundEvent, delayMs = 0) {
-    if (!this.settings().sounds || this.settings().muted) return;
+    const exact = event.startsWith('card.');
+    if (!this.chosen(event, delayMs, exact)) this.start(event, delayMs, null, exact);
+  }
+
+  /**
+   * A pile is shuffled, its cards come in at these times (ms from now, in order): a short tick for each of them. A sound the
+   * game chose for it is heard once, on time with the first card.
+   */
+  shuffle(times: number[]) {
+    if (times.length && !this.chosen('card.shuffle', times[0], true)) this.start('card.shuffle', 0, null, true, false, times);
+  }
+
+  /** The game's own choice for an event is heard (or it chose silence); false: the app's, also while the game's isn't here. */
+  private chosen(event: SoundEvent, delayMs: number, exact: boolean): boolean {
+    const chosen = this.look()?.sounds?.[event];
+    return !!chosen && (chosen !== event || !!this.files.atTable()?.[chosen]) && (chosen === NO_SOUND || this.start(chosen, delayMs, this.files.atTable(), exact));
+  }
+
+  /**
+   * v0.57: plays a sound by its name: one of the game's own files or one of the app's. The one place for whatever asks for
+   * a sound by name. Says whether there is one (also while sounds are off). `exact`: its moment falls on that time (what a
+   * card does); else it is heard from its start.
+   */
+  playNamed(name: string, delayMs = 0, exact = false): boolean {
+    return name === NO_SOUND || this.start(name, delayMs, this.files.atTable(), exact);
+  }
+
+  /** v0.57: the builder's play button: heard also with sounds switched off, because it was asked for. */
+  async listen(name: string, files: GameFiles | null | undefined) {
+    this.hush(true);
+    await Promise.all([this.prepare(), this.audio()?.resume()]);
+    const own = findSound(files, name)?.file;
+    const url = own ? this.files.url(own) : name in EXTRA_SOUNDS ? extraFile(name) : null;
+    if (url) await this.readOwn(url);
+    this.start(name, 0, files, false, true);
+  }
+
+  /** The builder's card that lands again and again: a sound of the game exactly as a card on the table makes it. */
+  rehearse(name: string, files: GameFiles | null | undefined, delayMs: number) {
+    void this.audio()?.resume().then(() => this.start(name, delayMs, files, true, true));
+  }
+
+  /** A sound of the game, read (null: its file isn't here or can't be played). */
+  soundOf(file: GameFile | null | undefined): Promise<OwnSound | null> {
+    const url = file ? this.files.url(file) : null;
+    return url ? this.readOwn(url) : Promise.resolve(null);
+  }
+
+  private start(name: string, delayMs: number, files: GameFiles | null | undefined, exact: boolean, always = false,
+                times = name === 'card.shuffle' ? RIFFLE : [0]): boolean {
+    const own = findSound(files, name)?.file;
+    const url = own?.kind === 'sound' ? this.files.url(own) : !own && name in EXTRA_SOUNDS ? extraFile(name) : null;
+    if (!url && !(name in SOUND_NAMES)) return false;
+    if (!always && (!this.settings().sounds || this.settings().muted)) return true;
+    if (url) {
+      const ready = this.own.get(url);
+      if (ready === null) return false;
+      if (!ready || ready instanceof Promise) {
+        // Not read yet: heard as soon as it is, unless its moment has long passed
+        const asked = performance.now();
+        void this.readOwn(url).then(sound => {
+          const late = performance.now() - asked;
+          if (sound && late < delayMs + 700) this.sound(name, sound, Math.max(0, delayMs - late), own, exact);
+        });
+        return true;
+      }
+      this.sound(name, ready, delayMs, own, exact);
+      return true;
+    }
     if (!this.set) {
       void this.prepare();
-      return;
+      return true;
     }
-    const entry = this.set.sounds[event];
-    const context = this.context;
-    if (!entry?.files?.length || !context || context.state !== 'running' || !this.soundGain) return;
+    for (const at of times) this.fromSet(name, this.set.sounds[name], delayMs + at, exact);
+    return true;
+  }
 
+  private readOwn(url: string): Promise<OwnSound | null> {
+    const known = this.own.get(url);
+    if (known !== undefined) return Promise.resolve(known);
+    const reading = readOwnSound(url).then(sound => {
+      this.own.set(url, sound);
+      return sound;
+    }, problem => {
+      // Not a sound this browser reads: that stays so. It didn't come (the connection): it is asked for again next time
+      if (problem?.name === 'EncodingError') this.own.set(url, null);
+      else this.own.delete(url);
+      return null;
+    });
+    this.own.set(url, reading);
+    return reading;
+  }
+
+  /** When a sound may start (on the audio clock); null: not now (no sound allowed yet, or too much at once). */
+  private moment(name: string, delayMs: number, gap = MIN_GAP): number | null {
+    const context = this.context;
+    if (!context || context.state !== 'running' || !this.soundGain) return null;
     const at = context.currentTime + Math.max(0, delayMs) / 1000;
-    const last = this.lastAt.get(event);
-    if (last !== undefined && Math.abs(at - last) < (entry.gap ?? MIN_GAP) - 0.002) return;
+    const last = this.lastAt.get(name);
+    if (last !== undefined && Math.abs(at - last) < gap - 0.002) return null;
     // What will be sounding at that moment (sounds asked for ahead of time count when they play, not before)
     const then = [...this.voices].filter(voice => voice.at <= at && voice.end > at);
-    if (then.length >= MAX_VOICES || then.filter(voice => voice.event === event).length >= MAX_OF_ONE) return;
+    return then.length >= MAX_VOICES || then.filter(voice => voice.event === name).length >= MAX_OF_ONE ? null : at;
+  }
 
-    const turn = this.next.get(event) ?? 0;
-    this.next.set(event, (turn + 1) % entry.files.length);
-    const buffer = this.buffers.get(entry.files[turn % entry.files.length]);
-    if (!buffer) return;
-    this.lastAt.set(event, at);
+  private sound(name: string, sound: OwnSound, delayMs: number, file: GameFile | undefined, exact: boolean) {
+    const at = this.moment(name, delayMs);
+    if (at === null) return;
+    this.lastAt.set(name, at);
+    const moment = Math.max(sound.from, Math.min(file?.moment ?? sound.moment, sound.buffer.duration));
+    this.voice(name, sound.buffer, this.startOf({from: sound.from, moment}, at, 1, exact), sound.gain * (file?.volume ?? 100) / 100, 1);
+  }
 
-    // Never twice the same: a little higher or lower, a little louder or softer
-    const wander = entry.pitch ?? 0.05;
+  /** Where and when to start a sound that is to be heard `at` a time. */
+  private startOf(sound: { from: number, moment: number }, at: number, rate: number, exact: boolean): SoundStart {
+    const context = this.context!;
+    if (!exact) return {at, from: sound.from, moment: at, cut: false};
+    // (what the computer itself needs until it is heard, where the browser knows it)
+    return onTime(sound, at - Math.min(0.2, context.outputLatency || 0), context.currentTime, rate);
+  }
+
+  private voice(event: string, buffer: AudioBuffer, start: SoundStart, volume: number, rate: number) {
+    const context = this.context!, {at, from, moment} = start;
     const node = context.createBufferSource();
     node.buffer = buffer;
-    node.playbackRate.value = 1 + (Math.random() * 2 - 1) * wander;
+    node.playbackRate.value = rate;
     const gain = context.createGain();
-    gain.gain.value = (entry.volume ?? 1) * (wander ? 1.12 - Math.random() * (entry.softer ?? 0.24) : 1);
-    node.connect(gain).connect(this.soundGain);
-    const voice: Voice = {node, event, at, end: at + buffer.duration / node.playbackRate.value};
+    gain.gain.value = volume;
+    if (start.cut) {
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(volume, at + 0.012);
+    }
+    node.connect(gain).connect(this.soundGain!);
+    const voice: Voice = {node, event, at, moment, end: at + (buffer.duration - from) / rate};
     this.voices.add(voice);
     node.onended = () => {
       this.voices.delete(voice);
       gain.disconnect();
     };
-    node.start(at);
+    node.start(at, from);
   }
 
-  /** v0.56: a pile is shuffled, its cards come in at these times (ms from now): a short tick for each of them. */
-  shuffle(times: number[]) {
-    times.forEach(at => this.play('card.shuffle', at));
+  private fromSet(event: string, entry: SoundEntry | undefined, delayMs: number, exact: boolean) {
+    const at = entry?.files?.length ? this.moment(event, delayMs, entry.gap) : null;
+    if (at === null || !entry) return;
+    const turn = this.next.get(event) ?? 0;
+    this.next.set(event, (turn + 1) % entry.files.length);
+    const file = entry.files[turn % entry.files.length], recording = this.recordings.get(file);
+    if (!recording) return;
+    this.lastAt.set(event, at);
+
+    // Never twice the same: a little higher or lower, a little louder or softer
+    const wander = entry.pitch ?? 0.05;
+    const rate = 1 + (Math.random() * 2 - 1) * wander;
+    // (these recordings begin where their files begin)
+    const start = this.startOf({from: 0, moment: entry.moments?.[file] ?? recording.shape.moment}, at, rate, exact);
+    this.voice(event, recording.buffer, start, (entry.volume ?? 1) * (wander ? 1.12 - Math.random() * (entry.softer ?? 0.24) : 1), rate);
   }
 
-  /** Drops the sounds that haven't started yet (the cards were landed at once); with `all`, the playing ones too. */
+  /** Drops the sounds whose moment hasn't come yet (the cards were landed at once); with `all`, the playing ones too. */
   hush(all = false) {
     const now = this.context?.currentTime ?? 0;
     for (const voice of [...this.voices]) {
-      if (!all && voice.at <= now + 0.01) continue;
+      if (!all && voice.moment <= now + 0.03) continue;
       try {
         voice.node.stop();
       } catch {
@@ -209,7 +440,7 @@ export class SoundService {
   }
 
   private wanted(): boolean {
-    return !this.settings().muted && (this.settings().sounds || this.settings().music);
+    return !this.settings().muted && (this.settings().sounds || this.musicOn());
   }
 
   /** The page's audio output, made the first time it's needed. */
@@ -218,6 +449,8 @@ export class SoundService {
     const Context: typeof AudioContext | undefined = window.AudioContext ?? (window as any).webkitAudioContext;
     if (!Context) return null;
     this.context = new Context();
+    // Woken by a tap, by the browser itself, or after a phone call: the music goes on then
+    this.context.onstatechange = () => this.syncMusic();
     this.soundGain = this.context.createGain();
     this.soundGain.gain.value = this.settings().volume;
     // Many cards at once must not crackle: only the peaks are held down
@@ -250,28 +483,34 @@ export class SoundService {
     // Read with a context that makes no sound: the real one may only be made once the person has clicked
     const Offline: typeof OfflineAudioContext | undefined = window.OfflineAudioContext ?? (window as any).webkitOfflineAudioContext;
     const reader: BaseAudioContext | null = Offline ? new Offline(2, 1, 44100) : this.audio();
-    const files = [...new Set(SOUND_EVENTS.flatMap(event => set.sounds?.[event]?.files ?? []))];
+    const files = [...new Set(Object.values(set.sounds ?? {}).flatMap(entry => entry?.files ?? []))];
     await Promise.all(files.map(async file => {
       try {
         const answer = await fetch(folder + file);
         if (!answer.ok) throw new Error(String(answer.status));
-        if (reader) this.buffers.set(file, await reader.decodeAudioData(await answer.arrayBuffer()));
+        if (!reader) return;
+        const buffer = await reader.decodeAudioData(await answer.arrayBuffer());
+        this.recordings.set(file, {buffer, shape: levels(buffer)});
       } catch {
         // A missing or unreadable file: that sound is skipped, the others play.
       }
     }));
     this.set = {name: set.name, sounds: set.sounds ?? {}, music: set.music ?? null};
-    this.hasSounds.set(this.buffers.size > 0);
+    this.hasSounds.set(this.recordings.size > 0);
     this.hasMusic.set(!!set.music?.file);
     this.syncMusic();
   }
 
   /** Music plays while the player wants it, a table is shown and the page is in front; it fades in and out. */
   private syncMusic() {
-    const track = this.set?.music;
+    const own = this.tune();
+    // (a tune of the game's that isn't here yet: quiet until it is, not the app's tune first)
+    const appTune = !this.look()?.music || !findFile(this.files.atTable(), this.look()!.music) && this.look()!.music !== NO_SOUND;
+    const track = own ? {url: own.url, volume: own.volume * 0.6}
+      : appTune && this.set?.music?.file ? {url: `assets/sounds/${SET}/${this.set.music.file}`, volume: this.set.music.volume ?? 1} : null;
     const context = this.context;
     if (!context || !this.musicGain) return;
-    const on = this.settings().music && !this.settings().muted && this.atTable && !document.hidden && !!track?.file && context.state === 'running';
+    const on = this.musicOn() && !this.settings().muted && this.atTable() && !document.hidden && !!track && context.state === 'running';
     const level = this.musicGain.gain;
     level.cancelScheduledValues(context.currentTime);
     level.setValueAtTime(level.value, context.currentTime);
@@ -279,18 +518,35 @@ export class SoundService {
     this.musicStop = null;
 
     if (on) {
+      if (this.music && this.musicUrl !== track!.url) {
+        // Another tune: this one is let go of at once
+        this.music.pause();
+        this.music = null;
+        level.setValueAtTime(0, context.currentTime);
+      }
       if (!this.music) {
         // Loaded only now: the track is no part of the page's first load
-        this.music = new Audio(`assets/sounds/${SET}/${track!.file}`);
+        this.music = new Audio();
+        this.music.crossOrigin = 'anonymous';
+        this.music.src = this.musicUrl = track!.url;
         this.music.loop = true;
         context.createMediaElementSource(this.music).connect(this.musicGain);
       }
-      level.linearRampToValueAtTime(this.settings().musicVolume * (track!.volume ?? 1), context.currentTime + MUSIC_FADE_IN);
+      level.linearRampToValueAtTime(this.settings().musicVolume * track!.volume, context.currentTime + MUSIC_FADE_IN);
       this.music.play().catch(() => undefined);
     } else if (this.music && !this.music.paused) {
       level.linearRampToValueAtTime(0, context.currentTime + MUSIC_FADE_OUT);
       const music = this.music;
       this.musicStop = setTimeout(() => music.pause(), MUSIC_FADE_OUT * 1000 + 50);
+    }
+  }
+
+  private readTunes(): Record<string, boolean> {
+    try {
+      const stored = JSON.parse(localStorage.getItem(this.TUNES_KEY) ?? 'null');
+      return stored && typeof stored === 'object' ? stored : {};
+    } catch {
+      return {};
     }
   }
 

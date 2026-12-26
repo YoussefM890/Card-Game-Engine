@@ -1,4 +1,7 @@
-import {GamePictures, NO_PICTURES, PictureFit} from "../../../_reusable-components/card/card-visuals";
+import {canBeBehind, GamePictures, NO_PICTURES, NOTHING_BEHIND, PictureFit, USUAL_CARD} from "../../../_reusable-components/card/card-visuals";
+import {isColor} from "../../../shared/table-look/table-look";
+
+export {withoutPictures} from "./picture-settings";
 
 /*
  * A game's own card pictures ("pictures" in the game JSON). A picture has nothing to do with a card's values: a
@@ -8,10 +11,16 @@ import {GamePictures, NO_PICTURES, PictureFit} from "../../../_reusable-componen
 export interface GamePictureSettings {
   /** How a picture sits on a card that doesn't have its shape. Left out = fit. */
   fit?: PictureFit;
-  /** The colour behind a picture that doesn't cover the card (Fit), as #rrggbb. */
+  /** v0.57: what is behind every card that doesn't say it itself: a colour as #rrggbb, or "none": no card at all, the table shows through. */
+  behind?: string | null;
+  /** Before v0.57: the colour behind the cards with a picture of the game's own, and only those. Kept, so such a game looks as it did. */
   background?: string | null;
-  /** The picture id of the game's own card back. */
+  /** The picture id of the game's own card back; "none" (when no picture is called that): nothing, nobody sees a face-down card. */
   back?: string | null;
+  /** v0.57: what is behind the game's own back ("none", "card" or a colour); left out = the same as behind its cards. */
+  backBehind?: string | null;
+  /** v0.57: false: a card that shows neither a picture nor a rank and suit doesn't show its name either, unless it says so itself. Left out = shown. */
+  showName?: boolean | null;
   /** Picture id → the image as a data: address, or one of the app's own card files (assets/cards/...). */
   items: Record<string, string>;
 }
@@ -22,34 +31,43 @@ export const PICTURE_LIMITS = {each: 300_000, total: 3_000_000, count: 250};
 const ID = /^[a-z0-9][a-z0-9_\-]{0,63}$/;
 const DATA = /^data:image\/(svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const ASSET = /^assets\/cards\/[a-z0-9_\-]+(\/[a-z0-9_\-]+)*\.(svg|png|jpg|webp)$/;
-const COLOUR = /^#[0-9a-fA-F]{6}$/;
 
 export function isPictureSource(source: unknown): source is string {
   return typeof source === 'string' && (ASSET.test(source) || DATA.test(source));
 }
 
-/** Keeps only what CGE knows of an imported "pictures" block; null when no picture is left. */
+/** Keeps only what CGE knows of an imported "pictures" block; null when it says nothing. */
 export function normalizePictures(value: any): GamePictureSettings | null {
-  if (!value || typeof value !== 'object' || !value.items || typeof value.items !== 'object') return null;
+  if (!value || typeof value !== 'object') return null;
   const items: Record<string, string> = {};
-  for (const [id, source] of Object.entries(value.items))
+  for (const [id, source] of Object.entries(value.items && typeof value.items === 'object' ? value.items : {}))
     if (ID.test(id) && isPictureSource(source)) items[id] = source;
-  if (Object.keys(items).length === 0) return null;
-  const out: GamePictureSettings = {items};
-  if (value.fit === 'fill' || value.fit === 'stretch') out.fit = value.fit;
-  if (typeof value.background === 'string' && COLOUR.test(value.background)) out.background = value.background;
-  if (typeof value.back === 'string' && items[value.back]) out.back = value.back;
-  return out;
+  return tidyPictures({items, fit: value.fit, behind: value.behind, background: value.background, back: value.back, backBehind: value.backBehind, showName: value.showName});
+}
+
+/** The pictures as a game keeps them: only what differs from the usual, null when nothing does. */
+export function tidyPictures(pictures: GamePictureSettings): GamePictureSettings | null {
+  const {items, fit, behind, background, back, backBehind, showName} = pictures;
+  const own = !!back && !!items[back], any = Object.keys(items).length > 0;
+  const out: GamePictureSettings = {items: {...items}};
+  if (any && (fit === 'fill' || fit === 'stretch')) out.fit = fit;
+  if (canBeBehind(behind) && behind !== USUAL_CARD) out.behind = behind;
+  else if (any && isColor(background)) out.background = background;
+  if (own || back === NOTHING_BEHIND) out.back = back;
+  if (own && canBeBehind(backBehind) && backBehind !== (out.behind ?? out.background ?? USUAL_CARD)) out.backBehind = backBehind;
+  if (showName === false) out.showName = false;
+  return any || out.behind || out.back || out.showName === false ? out : null;
 }
 
 /** The pictures as the cards on screen read them. */
 export function toGamePictures(settings: GamePictureSettings | null | undefined): GamePictures {
-  if (!settings || !settings.items || Object.keys(settings.items).length === 0) return NO_PICTURES;
+  if (!settings) return NO_PICTURES;
+  const items = settings.items ?? {}, behind = settings.behind ?? null, background = settings.background ?? null, back = settings.back ?? null;
   return {
-    items: settings.items,
-    fit: settings.fit ?? 'fit',
-    background: settings.background ?? null,
-    back: settings.back && settings.items[settings.back] ? settings.back : null,
+    items, behind, background, fit: settings.fit ?? 'fit',
+    back: back && (items[back] || back === NOTHING_BEHIND) ? back : null,
+    backBehind: settings.backBehind === USUAL_CARD ? null : settings.backBehind ?? behind ?? background,
+    showName: settings.showName !== false,
   };
 }
 
@@ -169,13 +187,6 @@ export function pictureFor(card: PictureCard, ids: string[]): PictureMatch {
     }
   }
   return top.length === 1 ? {id: top[0], tied: []} : {id: null, tied: top};
-}
-
-/** A game without its pictures: what the AI, Simulate and the checks get (they never need them). */
-export function withoutPictures<T extends { pictures?: unknown }>(game: T): T {
-  if (!game?.pictures) return game;
-  const {pictures, ...rest} = game;
-  return rest as T;
 }
 
 function base64(text: string): string {

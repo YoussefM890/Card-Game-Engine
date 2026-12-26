@@ -163,6 +163,14 @@ public abstract class GameWalker
     {
     }
 
+    /// <summary>v0.57: one of a list (a sound, an icon, a color): the name picked says nothing of the game's; else a formula giving one.</summary>
+    protected virtual void Picked(JsonObject holder, string key)
+    {
+        if (Text(holder[key]) is not { } text) return;
+        if (text.Contains('{')) Message(holder, key);
+        else if (!Appearance.PickedValue.IsName(text)) Formula(holder, key);
+    }
+
     /// <summary>A variable by its id (Set Variable's variable, a pick's variable).</summary>
     protected virtual void VariableId(JsonObject holder, string key)
     {
@@ -470,6 +478,8 @@ public abstract class GameWalker
                 Visit(setting, pointer, "value", where, Teams);
             else if (parameter.Type == ParameterTypeEnum.Filter)
                 Visit(setting, pointer, "value", where, Filter);
+            else if (parameter.Picker != null)
+                Visit(setting, pointer, "value", where, Picked);
             else if (parameter.Holds == ParameterHoldsEnum.Message)
                 Visit(setting, pointer, "value", where, Message);
             else if (parameter.Type is ParameterTypeEnum.Text or ParameterTypeEnum.Formula or ParameterTypeEnum.VariableValue)

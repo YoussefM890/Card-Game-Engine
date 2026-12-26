@@ -238,6 +238,15 @@ public class CodeChangesTests
         Assert.Equal(CodeWriter.Write(wantedJson), got);
     }
 
+    /// <summary>v0.57: the AI knows the game's own files by their names only: a whole game sent keeps them.</summary>
+    [Fact]
+    public void A_whole_game_keeps_the_game_s_own_files()
+    {
+        var file = War;
+        file["files"] = JsonNode.Parse("""{"meadow": {"kind": "picture", "name": "Meadow"}}""");
+        Assert.True(JsonNode.DeepEquals(file["files"], Ok(Change(file, Code(War)))["files"]));
+    }
+
     [Fact]
     public void A_whole_game_is_read_as_a_new_game()
     {

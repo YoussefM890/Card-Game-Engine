@@ -1,5 +1,7 @@
 import {playerRange} from "../functions/player-range";
 import {Injectable, signal} from '@angular/core';
+import {withFileData} from '../files/file-data';
+import {clearUnusedFiles} from '../files/file-store';
 
 /** Where a saved game came from. */
 export type MyGameSource = 'built' | 'ai' | 'import' | 'library';
@@ -40,6 +42,8 @@ export class MyGamesService {
   readonly games = signal<MyGameEntry[]>([]);
 
   /** The entry the builder is editing (null: the next Save & play creates one). Kept across a reload of the tab. */
+  /** How often the builder was given another game: what was begun in the last one (an Undo) must not reach into this one. */
+  opened = 0;
   private currentId: string | null = sessionStorage.getItem(CURRENT_KEY);
   private currentSource: MyGameSource = (sessionStorage.getItem(CURRENT_SOURCE_KEY) as MyGameSource) ?? 'built';
   private db?: Promise<IDBDatabase>;
@@ -50,6 +54,7 @@ export class MyGamesService {
 
   /** The builder now holds a game that isn't in My games yet (new, from the AI, an import or the library). */
   startNew(source: MyGameSource) {
+    this.opened++;
     this.setCurrent(null);
     this.currentSource = source;
     sessionStorage.setItem(CURRENT_SOURCE_KEY, source);
@@ -57,6 +62,7 @@ export class MyGamesService {
 
   /** The builder now edits this saved game (Edit or Play from My games). */
   continueEntry(id: string) {
+    this.opened++;
     this.setCurrent(id);
   }
 
@@ -122,14 +128,12 @@ export class MyGamesService {
     return done(db.transaction(STORE).objectStore(STORE).get(id));
   }
 
-  /** The game as a JSON file, for keeping it outside the browser (Import reads it back). */
-  download(entry: MyGameEntry) {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(entry.game, null, 2)], {type: 'application/json'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${entry.name.replace(/[^\w\- ]+/g, '').trim() || 'game'}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+  /**
+   * The game as a JSON file, for keeping it outside the browser (Import reads it back), its own pictures, sounds and
+   * music included. Returns how many of those this browser hasn't got.
+   */
+  download(entry: MyGameEntry): Promise<number> {
+    return downloadGame(entry.game, entry.name);
   }
 
   private async update(id: string, change: (entry: MyGameEntry) => void) {
@@ -150,6 +154,7 @@ export class MyGamesService {
     const all = await this.all();
     const unpinned = all.filter(e => !e.pinned).sort((a, b) => b.savedAt - a.savedAt);
     for (const old of unpinned.slice(MY_GAMES_KEPT)) await this.remove(old.id);
+    void clearUnusedFiles((await this.all()).map(entry => entry.game));
   }
 
   private async all(): Promise<MyGameEntry[]> {
@@ -179,6 +184,18 @@ export class MyGamesService {
     });
     return this.db;
   }
+}
+
+/** Writes a game to a file with the bytes of its own files in it (v0.57). Returns how many of them are missing here. */
+export async function downloadGame(game: any, name: string): Promise<number> {
+  const {game: full, missing} = await withFileData(game);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(full, null, 2)], {type: 'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${name.replace(/[^\w\- ]+/g, '').trim() || 'game'}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  return missing;
 }
 
 function newId(): string {

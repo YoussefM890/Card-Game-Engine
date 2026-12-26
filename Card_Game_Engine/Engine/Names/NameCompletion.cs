@@ -71,7 +71,7 @@ public static class NameCompletion
     /// <param name="open">v0.50: asked with nothing typed (Ctrl+Space): every word that may start a name there.</param>
     /// <param name="words">v0.51: the words the rule the field is in gives ("moved", "changed:player"); null: none.</param>
     public static Completions At(JsonObject game, string? text, int caret, string? table = null, IEnumerable<string>? locals = null,
-        bool open = false, IEnumerable<string>? words = null)
+        bool open = false, IEnumerable<string>? words = null, string? takes = null)
     {
         var ruleWords = Card_Game_Engine.Engine.Running.RuleWords.Parse(words);
         text ??= "";
@@ -104,7 +104,8 @@ public static class NameCompletion
         var localTypes = LocalTypes(schema, localNames);
         var items = afterDot
             ? Members(text, before, schema, known, rowTable, teams, localTypes, ruleWords)
-            : Words(text, schema, players, teams, rowTable, localNames, ruleWords);
+            // (v0.57: where a sound or an icon goes, their names come first)
+            : Picked(game, takes).Concat(Words(text, schema, players, teams, rowTable, localNames, ruleWords)).ToList();
         // v0.53: what each one leads to, typed as it would be written there (the walker steps by it)
         var chain = afterDot ? text[ChainStart(text, before)..before].Trim() : null;
         var offered = Filtered(items, typed, afterDot || starting)
@@ -461,6 +462,11 @@ public static class NameCompletion
         found.AddRange(FormulaWords.In(WordGroup.Sign).Where(w => w.Word.All(char.IsLetter)).Select(w => new Completion(w.Word, "word", w.Note)));
         return found;
     }
+
+    /// <summary>v0.57: the names of the list the box takes one of, as a formula writes them.</summary>
+    private static IEnumerable<Completion> Picked(JsonObject game, string? takes) => takes is null ? Enumerable.Empty<Completion>()
+        : Appearance.PickedValue.Names(takes, game["files"] is JsonObject files ? files.Deserialize<Dictionary<string, Files.GameFile>>(FileJson) : null)
+            .Select(n => new Completion(Appearance.PickedValue.InFormula(n.Name), "value", n.Note));
 
     private static bool Same(string? a, string? b) => OneName.Key(a ?? "") == OneName.Key(b ?? "");
 

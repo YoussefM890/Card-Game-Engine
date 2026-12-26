@@ -1,0 +1,208 @@
+// How far the card flies: from one spot to the other
+:host {
+  --way: 120px;
+  display: block;
+  padding: 12px;
+  margin: 0 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+mat-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.table {
+  position: relative;
+  flex: none;
+  width: calc(var(--way) + 90px);
+  height: 92px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--table-surface, #14532d);
+}
+
+.spot {
+  position: absolute;
+  top: 20px;
+  left: 22px;
+  width: 42px;
+  height: 56px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+
+  &.to { left: calc(22px + var(--way)); }
+}
+
+// (the card is made anew for each flight, card-moves/air-card)
+:host ::ng-deep .flying {
+  box-sizing: border-box;
+  border-radius: 8% / 6%;
+  background: var(--card-back, repeating-linear-gradient(45deg, #7f1d1d 0 4px, #991b1b 4px 8px));
+  border: 2px solid #fff;
+}
+
+.ways,
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.what {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+
+  button {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: 600 13px var(--font-body);
+    cursor: pointer;
+
+    &.on {
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+  }
+}
+
+.round {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-1);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.picture {
+  position: relative;
+  height: 96px;
+  margin: 28px 0 10px;
+  border-radius: 8px;
+  background: var(--surface-1);
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  rect {
+    fill: var(--accent);
+
+    &.before {
+      opacity: 0.35;
+    }
+  }
+
+  // The whole picture can be pressed and dragged on
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.line {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 0;
+  border-left: 2px solid var(--text);
+  pointer-events: none;
+
+  small {
+    position: absolute;
+    bottom: 100%;
+    left: -2px;
+    padding: 1px 6px;
+    border-radius: 6px 6px 6px 0;
+    background: var(--text);
+    color: var(--surface-1);
+    font: 600 11px var(--font-body);
+    white-space: nowrap;
+  }
+
+  &.late small {
+    right: 0;
+    left: auto;
+    border-radius: 6px 6px 0 6px;
+  }
+}
+
+.under {
+  strong {
+    min-width: 52px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+}
+
+.find {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.hint {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

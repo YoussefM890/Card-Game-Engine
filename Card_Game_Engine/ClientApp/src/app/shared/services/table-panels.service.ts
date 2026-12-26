@@ -107,11 +107,17 @@ export function screenShape(): ScreenShape {
   return sideLayout ? 'side' : 'desktop';
 }
 
-/** A touch phone whose browser may hold the screen upright or on its side (needs its own full screen). */
+/**
+ * A touch phone whose browser has a way to hold the screen upright or on its side. Whether it does so now is known only by
+ * trying: most want their own full screen first, an installed app may do without on some phones.
+ */
 function canLockScreen(): boolean {
-  return typeof window !== 'undefined' && typeof document !== 'undefined' && !!document.fullscreenEnabled
-    && typeof (screen?.orientation as any)?.lock === 'function' && !!window.matchMedia?.('(pointer: coarse)').matches;
+  return typeof window !== 'undefined' && typeof (screen?.orientation as any)?.lock === 'function'
+    && !!window.matchMedia?.('(pointer: coarse)').matches;
 }
+
+/** So long (ms) a phone may take to turn its screen; some never answer. */
+const TURN_TAKES = 4000;
 
 @Injectable({providedIn: 'root'})
 export class TablePanelsService {
@@ -172,6 +178,9 @@ export class TablePanelsService {
 
   constructor() {
     if (typeof document === 'undefined') return;
+    // Watched here, not by the play screen: the phone may be turned or folded on any page before a game opens
+    window.addEventListener('resize', () => this.refreshShape());
+    window.matchMedia?.('(pointer: coarse)').addEventListener?.('change', () => this.refreshShape());
     document.addEventListener('fullscreenchange', () => {
       if (document.fullscreenElement) return;
       if (this.browserFullScreen && this.current().fullScreen) this.change({fullScreen: false});
@@ -179,7 +188,7 @@ export class TablePanelsService {
     });
   }
 
-  /** Re-reads the screen shape (window resized, phone turned). */
+  /** Re-reads the screen shape (window resized, phone turned or folded, a mouse connected). */
   refreshShape(): void {
     const shape = screenShape();
     if (shape !== this.shape()) this.shape.set(shape);
@@ -192,6 +201,7 @@ export class TablePanelsService {
   setFullScreen(on: boolean): void {
     this.topBarShown.set(false);
     this.change({fullScreen: on});
+    if (!on) this.letGoOfScreen();
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
     if (on && !document.fullscreenElement && root.requestFullscreen && document.fullscreenEnabled) {
@@ -207,35 +217,68 @@ export class TablePanelsService {
 
   /**
    * v0.43: the screen can be turned from a button, for players who keep their phone's auto-rotate off. Only where the
-   * browser may hold the screen one way (Android's Chrome and the installed app, while in the browser's own full
-   * screen); an iPhone's Safari gives a page no way, so the button is not shown there.
+   * browser has a way to hold the screen (Android; an iPhone gives a page none, so the button is not shown there). A
+   * failed try never takes the button away: the next one may work, and an installed app stays open for days. Asked anew
+   * on every look, so it can't keep an old answer.
    */
-  private readonly turnFailed = signal(false);
-  readonly canTurn = computed(() => this.phone() && !this.turnFailed() && canLockScreen());
+  canTurn(): boolean {
+    return this.phone() && canLockScreen();
+  }
+
+  /** The screen is being turned: another tap waits (a second turn would cancel the first). */
+  private turning = false;
+  /** The screen is held without the browser's full screen, so nothing but this page lets go of it. */
+  private heldAlone = false;
 
   /** Turns the screen the other way, or the way asked for. Must come from a tap (it enters full screen first). */
   async turnScreen(to?: 'upright' | 'side'): Promise<void> {
-    if (!canLockScreen()) return;
+    if (this.turning || !canLockScreen()) return;
+    this.turning = true;
+    this.tip.set(null); // what an earlier try said
     const target = to ?? (window.matchMedia('(orientation: portrait)').matches ? 'side' : 'upright');
-    const entered = !document.fullscreenElement;
+    const entered = await this.enterFullScreen();
+    this.heldAlone = !document.fullscreenElement;
     try {
-      if (entered) {
-        this.browserFullScreen = true;
-        await document.documentElement.requestFullscreen({navigationUI: 'hide'});
-      }
-      await (screen.orientation as any).lock(target === 'side' ? 'landscape' : 'portrait');
+      // Also without full screen: an installed app may be allowed to. The phone's own answer is the only sure one.
+      await Promise.race([
+        (screen.orientation as any).lock(target === 'side' ? 'landscape' : 'portrait'),
+        new Promise((_, late) => setTimeout(() => late(new Error('The phone did not answer')), TURN_TAKES)),
+      ]);
       this.topBarShown.set(false);
       // The turned screen is another shape with its own settings: it is in full screen too (the browser lets go of
       // the screen when full screen is left, and the fullscreenchange listener above then switches this off again).
       this.change({fullScreen: true}, target);
-    } catch {
+    } catch (problem) {
+      console.warn('Turn screen:', problem);
       if (entered) {
         this.browserFullScreen = false;
-        if (document.fullscreenElement) document.exitFullscreen?.().catch(() => undefined);
+        document.exitFullscreen?.().catch(() => undefined);
       }
-      this.turnFailed.set(true);
-      this.say('This browser cannot turn the screen. Switch on auto-rotate and turn the phone.');
+      this.say((problem as DOMException)?.name === 'NotSupportedError'
+        ? 'This phone does not let the app turn the screen. Switch on auto-rotate and turn the phone.'
+        : 'The screen did not turn this time. Try again, or switch on auto-rotate and turn the phone.');
+    } finally {
+      this.turning = false;
     }
+  }
+
+  /** Asks for the browser's full screen; false when it was on already or is refused. */
+  private async enterFullScreen(): Promise<boolean> {
+    if (document.fullscreenElement || !document.fullscreenEnabled) return false;
+    this.browserFullScreen = true;
+    try {
+      await document.documentElement.requestFullscreen({navigationUI: 'hide'});
+      return true;
+    } catch {
+      return this.browserFullScreen = false;
+    }
+  }
+
+  /** Gives a screen held without full screen back to the phone (with full screen, leaving that does it). */
+  letGoOfScreen(): void {
+    if (!this.heldAlone) return;
+    this.heldAlone = false;
+    screen.orientation.unlock?.();
   }
 
   private say(text: string): void {

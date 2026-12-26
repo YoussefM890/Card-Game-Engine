@@ -82,6 +82,15 @@ internal sealed class CodeValues : GameWalker
         if (CodeWriter.Text(holder[key]) is { } text) Code[Pointer] = MessageCode(text);
     }
 
+    protected override void Picked(JsonObject holder, string key)
+    {
+        if (CodeWriter.Text(holder[key]) is not { } text) return;
+        var value = Appearance.PickedValue.WithoutBraces(text);
+        Code[Pointer] = value.Contains('{') ? MessageCode(value)
+            : Appearance.PickedValue.IsName(value) ? CodeWriter.Str(value)
+            : FormulaCode(Appearance.PickedValue.Quoted(value));
+    }
+
     protected override void VariableId(JsonObject holder, string key)
     {
         var id = CodeWriter.Int(holder[key]) ?? (int.TryParse(CodeWriter.Text(holder[key]), out var parsed) ? parsed : null);

@@ -1,5 +1,6 @@
 import {Component, computed, inject} from '@angular/core';
 import {CardComponent} from "../../../_reusable-components/card/card.component";
+import {isSeeThrough, nameShown} from "../../../_reusable-components/card/card-visuals";
 import {roomCardShows} from "../../card-values/card-shows";
 import {isThere} from "../../card-values/settings";
 import {written} from "../../card-values/shapes";
@@ -21,6 +22,18 @@ const AWAY = 14, EDGE = 8;
 })
 export class CardZoomComponent {
   readonly zoom = inject(CardZoomService);
+
+  /** v0.57: nothing is behind this card: big, it stands on a plate, or the cards of the table would be read through it. */
+  readonly alone = computed(() => {
+    const card = this.zoom.shown()?.card;
+    return !!card && isSeeThrough(card, false);
+  });
+
+  /** v0.57: its name in words beside it, unless the game keeps that off its cards. */
+  readonly name = computed(() => {
+    const card = this.zoom.shown()?.card;
+    return card && nameShown(card) ? card.name : null;
+  });
 
   /** The values drawn on the card, each in words. */
   readonly values = computed(() => {

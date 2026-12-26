@@ -1,0 +1,243 @@
+<div aria-label="Look and sound" class="tabs" role="tablist">
+  @for (one of tabs; track one.id) {
+    <button (click)="tab.set(one.id)" [attr.aria-selected]="tab() === one.id" [class.on]="tab() === one.id" role="tab" type="button">
+      <mat-icon aria-hidden="true">{{ one.icon }}</mat-icon>
+      {{ one.name }}
+    </button>
+  }
+</div>
+
+@switch (tab()) {
+  @case ('table') {
+    <div class="look">
+      <section class="choices">
+        <app-appearance-picker (valueChange)="setLook($event)" [value]="look" defaultLabel="Theme's choice">
+          <ng-container ownTable>
+            <label [class.picked]="tableColor" class="own-option">
+              <span [style.background]="tableColor ?? 'conic-gradient(#b34a4a, #c79b45, #4f8f5b, #3e7fa8, #7a5aa6, #b34a4a)'" class="own-swatch"></span>
+              <span>Any color</span>
+              <!-- (a click on the color that is already there picks it: "input" only comes with another one) -->
+              <input #color (click)="tableColor || setLook({table: color.value})" (input)="setLook({table: color.value})" [value]="tableColor ?? '#355c7d'"
+                     aria-label="The table's color" type="color">
+            </label>
+            @for (one of pictures; track one.id) {
+              <button (click)="usePicture(one.id)" [attr.aria-pressed]="tablePicture?.id === one.id" [class.picked]="tablePicture?.id === one.id"
+                      [disabled]="maker.busy()" class="own-option" type="button">
+                @if (maker.url(one); as url) {
+                  <span [style.background-image]="'url(' + url + ')'" class="own-swatch"></span>
+                } @else {
+                  <span class="own-swatch empty"><mat-icon>image</mat-icon></span>
+                }
+                <span class="own-name">{{ $count === 1 ? 'Your picture' : one.name ?? one.id }}</span>
+              </button>
+            } @empty {
+              <button (click)="usePicture()" [disabled]="maker.busy()" class="own-option" type="button">
+                <span class="own-swatch empty"><mat-icon>add_photo_alternate</mat-icon></span>
+                <span>Your picture</span>
+              </button>
+            }
+          </ng-container>
+          @if (tablePicture; as picture) {
+            <div class="picture-row" ownTableMore>
+              <button (click)="anotherPicture()" [disabled]="maker.busy()" class="ghost" type="button">
+                <mat-icon>image</mat-icon>
+                {{ maker.url(picture) ? 'Another picture' : 'Add its file' }}
+              </button>
+              <button (click)="removePicture()" class="ghost" type="button">
+                <mat-icon>delete</mat-icon>
+                Remove
+              </button>
+              <label class="slider">
+                How dark
+                <input #dark (input)="setLook({tableShade: +dark.value})" [value]="shade" max="90" min="0" step="5" type="range">
+              </label>
+              @if (look.tableShade != null) {
+                <button (click)="setLook({tableShade: null})" class="link" type="button">Choose for me</button>
+              }
+            </div>
+          }
+        </app-appearance-picker>
+      </section>
+
+      <section class="preview">
+        <h3>Preview</h3>
+        <div [appTableLook]="preview" [tableFiles]="maker.files" class="preview-table">
+          <span class="chip">Round 3</span>
+          <div [class]="'preview-card back-' + preview.cardBack"></div>
+          <div class="preview-card face">
+            <span [class.big-index]="preview.cardFace === 'big-index'" [class.four-colour]="preview.cardFace === 'four-colour'"
+                  class="drawn-face suit-diamonds">
+              <span class="idx">Q@if (preview.cardFace !== 'big-index') {<br>♦}</span>
+              <span class="pip">♦</span>
+            </span>
+          </div>
+          <span class="words">Discard pile</span>
+        </div>
+        <p class="hint">Theme: {{ preview.theme.name }}. Everyone at the table sees this, except a player who picked a look for themselves.</p>
+        @if (tablePicture) {
+          <p class="hint">On a phone held upright the sides of a wide picture are cut off, so keep what matters in the middle.</p>
+        }
+      </section>
+    </div>
+  }
+
+  @case ('sounds') {
+    @let list = sounds;
+    <section class="block">
+      <h3>What the app makes a sound for</h3>
+      @for (event of events; track event.id) {
+        @let name = chosen(event.id);
+        <div class="sound-row">
+          <span class="what">{{ event.name }}</span>
+          <select #sel (change)="choose(event.id, sel)" [attr.aria-label]="'Sound for: ' + event.name" [disabled]="maker.busy()">
+            <option [selected]="name === ''" value="">The app's sound</option>
+            <option [selected]="name === none" [value]="none">No sound</option>
+            <optgroup label="Your own">
+              @for (file of list.own; track file.id) {
+                <option [selected]="name === file.id" [value]="file.id">{{ file.name }}</option>
+              }
+              @for (one of list.waiting; track one.name) {
+                <option [selected]="name === one.name" [value]="one.name">{{ one.title }} (no file yet)</option>
+              }
+              <option [value]="add">Add a sound…</option>
+            </optgroup>
+            <optgroup label="Other sounds of the app">
+              @for (one of extras; track one.id) {
+                <option [selected]="name === one.id" [value]="one.id">{{ one.name }}</option>
+              }
+              @for (one of events; track one.id) {
+                @if (one.id !== event.id) {
+                  <option [selected]="name === one.id" [value]="one.id">{{ one.name }}</option>
+                }
+              }
+            </optgroup>
+          </select>
+          <button (click)="listen(name || event.id)" [attr.aria-label]="'Play: ' + event.name" [disabled]="name === none" class="play" type="button">
+            <mat-icon>play_arrow</mat-icon>
+          </button>
+        </div>
+      }
+    </section>
+
+    <section class="block">
+      <h3>Your sounds</h3>
+      <p class="hint">Use them above, in a Play Sound step, or with a message. A sound may last 15 seconds.</p>
+      @for (file of list.own; track file.id) {
+        <div class="file-row">
+          <button (click)="listen(file.id)" [attr.aria-label]="'Play ' + file.name" [disabled]="!maker.url(file)" class="play" type="button">
+            <mat-icon>play_arrow</mat-icon>
+          </button>
+          <div class="about">
+            <input #title (change)="rename(file.id, title)" [value]="file.name" aria-label="The sound's name" class="title" maxlength="60">
+            <small>{{ aboutSound(file.seconds, file.used) }}@if (!maker.url(file)) {. Its file isn't in this browser: add it again}</small>
+            @if (maker.url(file)) {
+              <button (click)="timed.set(timed() === file.id ? null : file.id)" [attr.aria-expanded]="timed() === file.id" class="link small" type="button">
+                {{ timed() === file.id ? 'Close' : 'On time with a card…' }}
+              </button>
+            }
+          </div>
+          <label class="slider">
+            <span class="wide-only">Volume</span>
+            <input #level (change)="listen(file.id)" (input)="volume(file.id, level)" [attr.aria-label]="'Volume of ' + file.name" [value]="file.volume ?? 100"
+                   max="100" min="5" step="5" type="range">
+          </label>
+          <button (click)="maker.add('sound', file.id)" [attr.aria-label]="'Another file for ' + file.name" [disabled]="maker.busy()" class="icon" title="Another file" type="button">
+            <mat-icon>upload_file</mat-icon>
+          </button>
+          <button (click)="maker.remove(file.id)" [attr.aria-label]="'Remove ' + file.name" class="icon" title="Remove" type="button">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+        @if (timed() === file.id && maker.url(file)) {
+          <app-moment-pick [file]="file" [takesOff]="takesOff(file.id)"/>
+        }
+      }
+      @if (list.waiting.length) {
+        <h4>Named in a rule, no file yet</h4>
+        @for (one of list.waiting; track one.name) {
+          <div class="file-row waiting">
+            <mat-icon aria-hidden="true">hourglass_empty</mat-icon>
+            <div class="about">
+              <strong>{{ one.title }}</strong>
+              <small>{{ one.used ? 'Used ' + one.used + '; until it has a file the app\'s usual sound is heard, if any' : 'Waits for its file' }}</small>
+            </div>
+            <button (click)="addFor(one.name)" [disabled]="maker.busy()" class="ghost" type="button">
+              <mat-icon>add</mat-icon>
+              Add the file
+            </button>
+          </div>
+        }
+      }
+      <button (click)="maker.add('sound')" [disabled]="maker.busy()" class="ghost" type="button">
+        <mat-icon>add</mat-icon>
+        {{ maker.busy() ? 'Reading the file…' : 'Add a sound' }}
+      </button>
+    </section>
+  }
+
+  @case ('music') {
+    <section class="block">
+      <h3>Music at the table</h3>
+      <div class="music-choices" role="radiogroup" aria-label="Music at the table">
+        <button (click)="pickMusic('own')" [attr.aria-checked]="musicChoice === 'own'" [class.on]="musicChoice === 'own'" [disabled]="maker.busy()" role="radio" type="button">
+          <strong>Your own tune</strong>
+          <small>{{ maker.busy() ? 'Reading the file…' : heldMusic ? heldMusic.name : 'An MP3 or M4A of up to 5 MB, about 5 minutes' }}</small>
+        </button>
+        <button (click)="pickMusic('app')" [attr.aria-checked]="musicChoice === 'app'" [class.on]="musicChoice === 'app'" role="radio" type="button">
+          <strong>The app's tune</strong>
+          <small>Only for players who switched Music on</small>
+        </button>
+        <button (click)="pickMusic('none')" [attr.aria-checked]="musicChoice === 'none'" [class.on]="musicChoice === 'none'" role="radio" type="button">
+          <strong>No music</strong>
+          <small>Quiet for everyone at this table</small>
+        </button>
+      </div>
+
+      @if (musicChoice === 'own') {
+        @if (music; as tune) {
+          <div class="file-row">
+            <button (click)="toggleTune()" [attr.aria-label]="playing() ? 'Stop' : 'Play'" [disabled]="!maker.url(tune)" class="play" type="button">
+              <mat-icon>{{ playing() ? 'stop' : 'play_arrow' }}</mat-icon>
+            </button>
+            <div class="about">
+              <input #title (change)="rename(tune.id, title)" [value]="tune.name" aria-label="The tune's name" class="title" maxlength="60">
+              <small>{{ aboutTune(tune) }}@if (!maker.url(tune)) {. Its file isn't in this browser: add it again}</small>
+            </div>
+            <label class="slider">
+              <span class="wide-only">Volume</span>
+              <input #level (input)="volume(tune.id, level)" [value]="tune.volume ?? 100" aria-label="Volume of the tune" max="100" min="5" step="5" type="range">
+            </label>
+            <button (click)="anotherTune()" [disabled]="maker.busy()" aria-label="Another tune" class="icon" title="Another tune" type="button">
+              <mat-icon>upload_file</mat-icon>
+            </button>
+            <button (click)="removeTune()" aria-label="Remove the tune" class="icon" title="Remove" type="button">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        } @else {
+          <button (click)="anotherTune()" [disabled]="maker.busy()" class="ghost" type="button">
+            <mat-icon>add</mat-icon>
+            Add the tune
+          </button>
+        }
+        <p class="hint">Each player is asked once, when they sit down, whether to play it. It never starts by itself.</p>
+        @if (music && otherTunes.length) {
+          <h4>Also in the game, not played</h4>
+          @for (tune of otherTunes; track tune.id) {
+            <div class="file-row">
+              <div class="about">
+                <strong>{{ tune.name ?? tune.id }}</strong>
+                <small>{{ aboutTune(tune) }}</small>
+              </div>
+              <button (click)="useTune(tune.id)" class="ghost" type="button">Play this one</button>
+              <button (click)="maker.remove(tune.id)" [attr.aria-label]="'Remove ' + (tune.name ?? tune.id)" class="icon" title="Remove" type="button">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          }
+        }
+      }
+      <p class="hint">Only use music you may share: your own, or music whose license allows it.</p>
+    </section>
+  }
+}

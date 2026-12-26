@@ -75,8 +75,9 @@ import {EditPermissionsComponent, EditPermissionsData} from "./edit-permissions/
 import {emptyPermissions, MovePermissionSettings} from "./namespace/classes/move-permission";
 import {SectionHostComponent} from "./section-host/section-host.component";
 import {AboutPageComponent} from "./about-page/about-page.component";
-import {AppearancePickerComponent} from "../shared/components/appearance-settings/appearance-picker.component";
-import {Appearance, ThemeService} from "../shared/services/theme.service";
+import {LookPageComponent} from "./look-page/look-page.component";
+import {fileHashesOf} from "../shared/files/file-rules";
+import {downloadGame} from "../shared/services/my-games.service";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {RulesBoardComponent} from "./rules-board/rules-board.component";
 import {UnappliedDialogComponent} from "./unapplied-dialog.component";
@@ -121,7 +122,7 @@ interface SectionLink {
     NavComponent,
     DragDropModule,
     SectionHostComponent,
-    AppearancePickerComponent,
+    LookPageComponent,
     AboutPageComponent,
     RulesBoardComponent,
     MissingNameComponent,
@@ -583,6 +584,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
           pictures: draft.pictures ?? null,
           cardShows: draft.cardShows ?? null,
           name: draft.name ?? '',
+          look: draft.appearance ?? null,
         };
         break;
       }
@@ -883,7 +885,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   get bottomLinks(): SectionLink[] {
     return [
       {id: 'about', label: 'How to play', icon: 'menu_book'},
-      {id: 'look', label: 'Look & feel', icon: 'palette'},
+      {id: 'look', label: 'Look & sound', icon: 'palette'},
       {id: 'test', label: 'Test', icon: 'science', count: this.testsCount},
       {id: 'checks', label: 'Checks', icon: 'fact_check'},
       {id: 'map', label: 'Game map', icon: 'account_tree'},
@@ -894,19 +896,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   get sectionTitle(): string {
     const all = [...this.sectionGroups.flatMap(g => g.links), ...this.bottomLinks];
     return all.find(l => l.id === this.section)?.label ?? '';
-  }
-
-  get appearance(): Appearance {
-    return this.gameForm.get('appearance').value ?? {};
-  }
-
-  setAppearance(appearance: Appearance) {
-    this.gameForm.get('appearance').setValue(appearance);
-  }
-
-  /** The table, back and face this game shows a player who picked nothing, for the Look & feel preview. */
-  get appearancePreview() {
-    return ThemeService.resolveFor(this.appearance);
   }
 
   get nameControl() {
@@ -921,7 +910,20 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     copyToClipboard(JSON.stringify(file, null, 2));
-    this.snackBar.open('Game copied to the clipboard as JSON.', '', {duration: 2500});
+    this.snackBar.open(fileHashesOf(file).length
+      ? "Game copied as JSON, without its own pictures, sounds and music: they are only in a downloaded file."
+      : 'Game copied to the clipboard as JSON.', '', {duration: fileHashesOf(file).length ? 6000 : 2500});
+  }
+
+  /** v0.57: the game as a file, its own pictures, sounds and music in it. */
+  async downloadFile() {
+    const file = await this.variants.file(this.gameForm);
+    if (!file) {
+      this.snackBar.open('The open variant could not be saved, so nothing was downloaded.', '', {duration: 4000});
+      return;
+    }
+    const missing = await downloadGame(file, file.name ?? '');
+    if (missing) this.snackBar.open(`${missing} of the game's own files ${missing === 1 ? "isn't" : "aren't"} in this browser, so the downloaded game is without ${missing === 1 ? 'it' : 'them'}.`, 'Close', {duration: 8000});
   }
 
   get manualTriggersArray() {

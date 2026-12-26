@@ -19,7 +19,10 @@ import {
 } from "../../../shared/card-values/model";
 import {RANGES, ReadyShow, Spot, lookAt, readyShow, settingsOf, spotOf, standing, withSettings} from "../../../shared/card-values/settings";
 import {FormulaInkDirective} from "../../../shared/directives/formula-ink.directive";
+import {GameFiles} from "../../../shared/files/file-rules";
+import {NOTHING_BEHIND} from "../../../_reusable-components/card/card-visuals";
 import {CardShowsResult} from "../../../shared/services/game-check.service";
+import {TableLook, TableLookDirective} from "../../../shared/table-look/table-look.directive";
 import {FigurePickComponent} from "./figure-pick/figure-pick.component";
 import {LookLibraryComponent, LookLibraryData} from "./look-library/look-library.component";
 
@@ -29,6 +32,8 @@ interface DeckView {
   suit: number;
   name: string;
   face?: string | null;
+  behind?: string | null;
+  showName?: boolean | null;
 }
 
 /** Something each card has that can be shown on it: a card variable, or Rank, Suit or Color. */
@@ -62,7 +67,7 @@ const SNAP = 5;
   selector: 'app-card-shows',
   imports: [
     NgTemplateOutlet, MatButton, MatIconButton, MatCheckbox, MatFormField, MatHint, MatIcon, MatInput, MatLabel, MatMenu, MatMenuItem,
-    MatMenuTrigger, MatTooltip, CardComponent, FigurePickComponent, FormulaInkDirective,
+    MatMenuTrigger, MatTooltip, CardComponent, FigurePickComponent, FormulaInkDirective, TableLookDirective,
   ],
   templateUrl: './card-shows.component.html',
   styleUrls: ['./card-shows.component.scss', './card-shows-settings.component.scss']
@@ -75,6 +80,10 @@ export class CardShowsComponent {
   readonly sources = input.required<ShowSource[]>();
   /** What the engine says the deck's cards show (null: not known yet). */
   readonly facts = input<CardShowsResult | null>(null);
+  /** The game's table, and what is behind its cards (v0.57): a card the table shows through is tried on that table. */
+  readonly table = input<TableLook | null>(null);
+  readonly tableFiles = input<GameFiles | null | undefined>(null);
+  readonly background = input<string | null | undefined>(null);
   readonly changed = output<CardShow[]>();
   /** Players should be able to see this variable (its id). */
   readonly letSee = output<number>();
@@ -128,7 +137,7 @@ export class CardShowsComponent {
   readonly different = computed(() => {
     const seen = new Set<string>();
     return this.cards().flatMap((card, index) => {
-      const key = `${card.name}|${card.face ?? ''}|${card.value}|${card.suit}`;
+      const key = `${card.name}|${card.face ?? ''}|${card.behind ?? ''}|${card.showName ?? ''}|${card.value}|${card.suit}`;
       return seen.has(key) ? [] : (seen.add(key), [{index, name: card.name}]);
     });
   });
@@ -145,6 +154,9 @@ export class CardShowsComponent {
   readonly view = computed(() => ({
     ...(this.cards()[this.deckIndex()] ?? {value: 0, suit: 0, name: 'Card', face: 'none'}), isFaceUp: true, id: -1 - this.deckIndex(), shows: this.values(),
   }));
+
+  /** The table under the card, when it shows through it. */
+  readonly under = computed(() => (this.view().behind || this.background()) === NOTHING_BEHIND ? this.table() : null);
 
   /** The part of the card each value takes; one that uses the whole card lies under the others and takes none. */
   private readonly taken = computed(() => this.ready().flatMap((ready, i) => ready.look.whole && !ready.look.places ? [] : [{

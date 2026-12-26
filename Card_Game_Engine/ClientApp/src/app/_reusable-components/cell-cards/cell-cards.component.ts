@@ -1,6 +1,8 @@
 import {Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, input, output, signal, untracked} from '@angular/core';
 import {CardComponent} from "../card/card.component";
 import {Card} from "../../play-game/namespace/classes/card";
+import {looksEmpty, shownAlone} from "../card/card-visuals";
+import {clipsOf} from "./cell-clip";
 import {CardPlace, Facing, placeCards} from "./cell-layouts";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {map} from "rxjs";
@@ -35,7 +37,7 @@ interface PlacedCard {
   template: `
     @for (item of drawn(); track item.key) {
       <div class="placed" [attr.data-card-id]="item.card.id || null" [attr.data-index]="item.index"
-           [attr.data-rotate]="item.place.rotate" [class.reordering]="reordering().has(item.card.id ?? 0)"
+           [attr.data-rotate]="item.place.rotate" [attr.data-key]="item.key" [class.reordering]="reordering().has(item.card.id ?? 0)"
            [class.pickable]="isPickable(item)" [class.not-pickable]="isNotPickable(item)"
            [class.picked]="isPicked(item)"
            [class.chosen]="chosenOrder(item) !== null"
@@ -43,11 +45,11 @@ interface PlacedCard {
            [style.left.px]="left(item)" [style.top.px]="top(item)"
            [style.width.px]="item.place.width" [style.height.px]="item.place.height"
            [style.transform]="turn(item)"
-           [style.z-index]="item.z + (reordering().has(item.card.id ?? 0) || chosenOrder(item) !== null || dragged(item) ? LIFTED : 0)"
+           [style.z-index]="level(item)"
            (pointerenter)="onPoint(item.card, $event)" (pointerleave)="onPointAway(item.card)"
            (pointerdown)="onDown(item, $event)" (pointermove)="onMove($event)" (pointerup)="onUp($event)"
            (pointercancel)="onCancel()" (click)="onClick(item, $event)">
-        <app-card class="max" [card]="item.card"></app-card>
+        <app-card class="max" [card]="item.card" [style.clip-path]="clips().get(item.key) ?? null"></app-card>
         @if (chosenOrder(item); as order) {
           <span class="pick-badge" aria-hidden="true">{{ order }}</span>
         }
@@ -252,9 +254,59 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   });
 
   /** A hand-like layout shows how many cards it holds (most useful for someone else's hand). */
-  readonly showCount = computed(() => this.count() > 1 && !['pile', 'scatter', null, undefined].includes(this.layout()));
+  readonly showCount = computed(() => this.count() > 1 && !['pile', 'scatter', null, undefined].includes(this.layout())
+    && !looksEmpty({cards: this.cards(), count: this.count()}));
+
+  /** How high a card lies: the top card above the others, one that jumps over them, is picked or is dragged above all. */
+  level(item: PlacedCard): number {
+    return item.z + (this.reordering().has(item.card.id ?? 0) || this.chosenOrder(item) !== null || this.dragged(item) ? this.LIFTED : 0);
+  }
+
+  // ---- v0.57: cards the table shows through never show the cards under them (cell-clip.ts)
+  private backPicked = toSignal(inject(ThemeService).appearance$.pipe(map(look => look.cardBackPicked)), {initialValue: false});
+  private alone = computed(() => new Map(this.placed().map(item => [item.key, shownAlone(item.card, this.backPicked())])));
+  private anyAlone = computed(() => [...this.alone().values()].some(alone => alone && alone !== 'nothing'));
+  /** Cards still on their way here: what lies under them shows until they land (the play screen marks them). */
+  private onTheWay = signal<Set<string>>(new Set());
+  private landings: MutationObserver | null = null;
+  /** What is drawn of each card, by its key; empty in a cell where every card has a card behind it. */
+  readonly clips = computed<Map<string | number, string | null>>(() => {
+    const items = this.placed();
+    if (items.length < 2 || !this.anyAlone()) return new Map();
+    const sorted = [...items].sort((a, b) => this.level(b) - this.level(a)), full = this.shownFully(), away = this.onTheWay();
+    const byKey = (clips: (string | null)[]) => new Map(sorted.map((item, i) => [item.key, clips[i]]));
+    const lying = sorted.map(item => ({
+      place: item.place, alone: this.alone().get(item.key) ?? null, away: this.dragged(item) || away.has(String(item.key)),
+      lift: this.isPicked(item) || this.chosenOrder(item) !== null ? 0.18 : this.isPickable(item) ? 0.08 : 0,
+    }));
+    const heap = this.layout() === 'scatter';
+    if (!full) return byKey(clipsOf(lying, heap));
+    // The card under the mouse, drawn once more over the others: they make room for it, itself stays whole
+    const whole = {...lying[sorted.findIndex(item => item.key === full.key)], away: false};
+    return byKey(clipsOf([whole, ...lying], heap).slice(1)).set(full.key, null);
+  });
+
+  private watchLandings() {
+    const host = this.host.nativeElement as HTMLElement;
+    const look = () => {
+      const now = new Set(Array.from(host.querySelectorAll<HTMLElement>('.placed.in-flight')).map(el => el.dataset['key'] ?? ''));
+      const known = untracked(() => this.onTheWay());
+      if (now.size !== known.size || [...now].some(key => !known.has(key))) this.onTheWay.set(now);
+    };
+    this.landings = new MutationObserver(look);
+    this.landings.observe(host, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
+    look();
+  }
 
   constructor() {
+    effect(() => {
+      const needed = this.anyAlone();
+      if (needed && !this.landings) this.watchLandings();
+      if (needed || !this.landings) return;
+      this.landings.disconnect();
+      this.landings = null;
+      this.onTheWay.set(new Set());
+    });
     // The server's answer ends a dropped order: the cell in that order, or other cards in it. An older state that
     // arrives first (bots' moves still showing) keeps it; a refused move shows the cell's order after a while.
     effect(() => {
@@ -301,6 +353,7 @@ export class CellCardsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.observer?.disconnect();
+    this.landings?.disconnect();
     if (this.reorderTimer) clearTimeout(this.reorderTimer);
     if (this.droppedTimer) clearTimeout(this.droppedTimer);
   }

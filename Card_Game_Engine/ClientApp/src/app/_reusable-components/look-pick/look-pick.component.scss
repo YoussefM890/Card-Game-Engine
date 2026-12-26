@@ -1,0 +1,261 @@
+.opener {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+  }
+}
+
+/* The box of the setting: as the other boxes of the row */
+:host(.box) {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  // (a phone puts it under its name: as wide as the other boxes there)
+  align-self: stretch;
+  height: 28px;
+  border: 1px solid var(--chip-border, var(--gray-300));
+  border-radius: 4px;
+
+  &:hover {
+    border-color: var(--text-muted);
+  }
+
+  .opener {
+    flex: 1;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0 0 0 8px;
+    border-radius: 3px;
+    color: var(--text);
+
+    &:hover {
+      background: none;
+    }
+  }
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: 400 0.75rem/1.5 var(--font-body);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &.default {
+    color: var(--text-muted);
+  }
+}
+
+.arrow {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.hear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-2);
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.usual {
+  margin-bottom: 8px;
+  color: var(--text-muted);
+}
+
+.dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+
+  &.none {
+    background: conic-gradient(#ef5350, #ffd54f, #81c784, #4fc3f7, #ba68c8, #ef5350);
+  }
+}
+
+.panel {
+  box-sizing: border-box;
+  width: 260px;
+  max-width: calc(100vw - 16px);
+  max-height: min(420px, calc(100vh - 32px));
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  &.for-icon {
+    width: 420px;
+  }
+}
+
+.colors {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.color {
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.5);
+  cursor: pointer;
+
+  &.on {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+  }
+}
+
+.own {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 14px;
+  cursor: pointer;
+
+  input {
+    width: 44px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+  }
+}
+
+h4 {
+  margin: 10px 0 4px;
+  font: 700 12px var(--font-body);
+  color: var(--text-faint);
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+
+  &.on {
+    background: var(--accent-soft);
+  }
+
+  &:hover {
+    background: var(--surface-2);
+  }
+}
+
+.row button,
+.add {
+  min-height: 36px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 500 14px var(--font-body);
+  cursor: pointer;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  padding: 0;
+  color: var(--accent) !important;
+}
+
+.wait {
+  padding-right: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  color: var(--accent);
+  font-weight: 600;
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

@@ -1,12 +1,11 @@
 import {Injectable, NgZone, computed, inject, signal} from '@angular/core';
 import {Card} from "../../play-game/namespace/classes/card";
+import {ThemeService} from "./theme.service";
 
 /** A card on the page that can be shown big. */
 export interface ZoomSource {
   /** The card as it is now (a signal, so the big one follows it); null while there is nothing to see: face down, or not of a game. */
   card(): Card | null;
-  /** It says more than its rank and suit: worth showing to a mouse that only rests on it. */
-  hasMore(): boolean;
 }
 
 /** The card shown big: which one, where it lies, and whether a finger asked for it. */
@@ -16,8 +15,10 @@ interface Zoomed {
   touch: boolean;
 }
 
-/** How long a finger holds a card, or the mouse rests on it, before it is shown big; right after another one it goes faster. */
-const HOLD_MS = 500, REST_MS = 500, NEXT_MS = 150;
+/** How long a finger holds a card before it is shown big. Shorter would keep it from being dragged, longer would make a slow hold a tap. */
+const HOLD_MS = 500;
+/** How long the mouse rests on it is the player's choice (ThemeService); right after another card, this share of it. */
+const NEXT = 0.3;
 /** A finger that moved this far is dragging or scrolling, not holding. */
 const MOVED = 10;
 
@@ -30,6 +31,7 @@ const MOVED = 10;
 @Injectable({providedIn: 'root'})
 export class CardZoomService {
   private readonly zone = inject(NgZone);
+  private readonly theme = inject(ThemeService);
   private readonly zoomed = signal<Zoomed | null>(null);
   readonly shown = computed(() => {
     const now = this.zoomed(), card = now?.source.card();
@@ -42,7 +44,7 @@ export class CardZoomService {
   private over: Element | null = null;
   private fastUntil = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private press: { id: number, x: number, y: number } | null = null;
+  private press: { id: number, x: number, y: number, long?: boolean } | null = null;
   /** A hold has shown a card: until that finger lifts nothing under it moves, and its click goes nowhere. */
   private held: number | null = null;
   private noClickUntil = 0;
@@ -85,9 +87,14 @@ export class CardZoomService {
     return null;
   }
 
+  /** v0.57: each player can switch it off (Look & feel). */
+  private get on(): boolean {
+    return this.theme.current.cardZoom;
+  }
+
   private show(element: Element, touch: boolean) {
     const source = this.sources.get(element);
-    if (source?.card() && element.isConnected) this.zoomed.set({source, from: element.getBoundingClientRect(), touch});
+    if (this.on && source?.card() && element.isConnected) this.zoomed.set({source, from: element.getBoundingClientRect(), touch});
   }
 
   private wait(then: (() => void) | null, ms = 0) {
@@ -111,8 +118,8 @@ export class CardZoomService {
 
   /** The mouse has to come to rest: crossing a hand of cards shows none of them. */
   private rest() {
-    const element = this.over, source = element && this.sources.get(element);
-    if (source?.card() && source.hasMore()) this.wait(() => this.show(element!, false), performance.now() < this.fastUntil ? NEXT_MS : REST_MS);
+    const element = this.over, after = this.theme.current.cardZoomAfter * 1000;
+    if (element && this.sources.get(element)?.card()) this.wait(() => this.show(element, false), performance.now() < this.fastUntil ? after * NEXT : after);
   }
 
   private leave() {
@@ -140,6 +147,11 @@ export class CardZoomService {
     if (this.zoomed() || !element || !event.isPrimary) return;
     this.press = {id: event.pointerId, x: event.clientX, y: event.clientY};
     this.wait(() => {
+      if (!this.on) {
+        // Nothing to look at, so the card may still be dragged; but a hold is no tap on it either
+        if (this.press) this.press.long = !!this.sources.get(element)?.card();
+        return;
+      }
       this.held = this.press?.id ?? null;
       this.press = null;
       this.show(element, true);
@@ -158,7 +170,7 @@ export class CardZoomService {
   }
 
   private onUp(event: PointerEvent) {
-    if (event.pointerId === this.held) {
+    if (event.pointerId === this.held || this.press?.id === event.pointerId && this.press.long) {
       this.held = null;
       this.noClickUntil = performance.now() + 400;
     }

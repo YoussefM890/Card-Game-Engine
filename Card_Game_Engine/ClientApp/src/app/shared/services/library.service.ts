@@ -83,7 +83,7 @@ export class LibraryService {
   }
 
   /** Adds (or replaces) a game in the library's source folder; the server refuses games with checker errors. */
-  async add(request: {title: string, description: string, tags: string[], game: any, pictures: string[]}): Promise<{
+  async add(request: {title: string, description: string, tags: string[], game: any, pictures: string[], fileData?: Record<string, string>}): Promise<{
     id: string,
     replaced: boolean
   }> {

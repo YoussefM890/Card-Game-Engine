@@ -1,3 +1,6 @@
+import {takeFileData} from '../../shared/files/file-data';
+import {GameFilesService} from '../../shared/files/game-files.service';
+import {MatSnackBar} from '@angular/material/snack-bar';
 import {AiGameService} from "../ai-chat/ai-game.service";
 import {Component, OnInit, inject} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
@@ -9,7 +12,7 @@ import {MatCheckbox} from "@angular/material/checkbox";
 import {gameJson} from "./dummy-rules";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {MyGamesService} from "../../shared/services/my-games.service";
-import {applyGameToForm, parseGameJson} from "./game-json";
+import {applyGameToForm, parseGameJson, readGameJson} from "./game-json";
 import {CatalogService, dropDefaultParameters} from "../../shared/services/catalog.service";
 import {GameCheckService} from "../../shared/services/game-check.service";
 import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/dialog-header.component";
@@ -40,6 +43,8 @@ export class ImportRulesComponent implements OnInit {
   private catalog = inject(CatalogService);
   private http = inject(HttpClient);
   private myGames = inject(MyGamesService);
+  private gameFiles = inject(GameFilesService);
+  private snackBar = inject(MatSnackBar);
   checker = inject(GameCheckService);
   private aiGame = inject(AiGameService);
 
@@ -79,13 +84,29 @@ export class ImportRulesComponent implements OnInit {
   onFile(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
-    file.text().then(text => {
-      this.gameJson = text;
+    file.text().then(async text => {
+      this.gameJson = await this.withoutBytes(text);
       this.loadedSample = null;
       this.error = '';
       this.refreshSummary();
     });
     (event.target as HTMLInputElement).value = '';
+  }
+
+  /**
+   * v0.57: a downloaded game carries its own pictures, sounds and music: they are kept in this browser at once and the box
+   * shows the game without them (it would hold millions of letters).
+   */
+  private async withoutBytes(text: string): Promise<string> {
+    if (!text.includes('"fileData"')) return text;
+    try {
+      const {game, problem} = await takeFileData(readGameJson(text));
+      this.gameFiles.lookAgain();
+      if (problem) this.snackBar.open(problem, 'Close', {duration: 9000});
+      return JSON.stringify(game, null, 2);
+    } catch {
+      return text; // not JSON: the box says so
+    }
   }
 
   onEdit(text: string) {
@@ -116,8 +137,9 @@ export class ImportRulesComponent implements OnInit {
     }
   }
 
-  onSubmit() {
+  async onSubmit() {
     try {
+      this.gameJson = await this.withoutBytes(this.gameJson); // (pasted, not picked as a file)
       const data = this.aiGame.withDeck(parseGameJson(this.gameJson)); // a game may name a ready-made deck
       applyGameToForm(this.form, this.fb,
         this.checker.removeDefaultsOnImport ? dropDefaultParameters(data, this.catalog.latest) : data);

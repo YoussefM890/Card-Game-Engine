@@ -113,6 +113,21 @@
   margin-top: 18px;
 }
 
+// v0.57: the game's table, where it shows through the card
+.on-table {
+  border-radius: 14px;
+  background: var(--table-surface);
+  color: var(--table-ink);
+
+  &.sizes {
+    padding: 14px;
+
+    figcaption {
+      color: inherit;
+    }
+  }
+}
+
 .big {
   height: 100%;
   // The card under the values must not lift when pointed at: the handles stay where they are

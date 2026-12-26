@@ -13,7 +13,8 @@ import {
 import {nameTakenProblem, sameName} from '../functions/names-rule';
 
 /** What a formula box takes (POST api/names/missing "takes"): its guess of a missing name's type starts there. */
-export type Takes = 'number' | 'condition' | 'text' | 'player' | 'players' | 'cells' | 'cards';
+export type Takes = 'number' | 'condition' | 'text' | 'player' | 'players' | 'cells' | 'cards'
+  | 'color' | 'icon' | 'sound'; // v0.57: one of a list
 
 /** A name the engine offers instead ("Did you mean"): nearest first. */
 export interface CloseName {

@@ -25,7 +25,9 @@ import {NavComponent} from "../_reusable-components/nav/nav.component";
 import {generateGridDimensionsFromHeight} from "../_reusable-components/grid/namespace/functions";
 import {boardTracks, BoardTracks, tableCardHeight, trackContent, tracksBetween} from "../shared/functions/board-size";
 import {namesOutside, rowsWithNamesUnder} from "../_reusable-components/grid/cell-names";
-import {Subscription} from "rxjs";
+import {first, map, mergeMap, Subscription} from "rxjs";
+import {TableLookDirective} from "../shared/table-look/table-look.directive";
+import {MusicAskComponent} from "./music-ask/music-ask.component";
 import {MatDialog} from "@angular/material/dialog";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {copyToClipboard} from "../shared/functions/global";
@@ -116,6 +118,8 @@ const EARLY_TAP_MS = 800;
 @Component({
   selector: 'app-play-game',
   imports: [
+    TableLookDirective,
+    MusicAskComponent,
     GameMessagesComponent,
     InstallOfferComponent,
     SeatPlatesComponent,
@@ -380,6 +384,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     picturesFrom.set('room'); // the table shows the room's game, whatever the builder holds
     this.sound.table(true);
     prepareFire();
+    // v0.57: a rule's Play Sound is heard when the board reaches its step, like the messages
+    this.signalrService.gameSound$.pipe(
+      mergeMap(({sound, step}) => this.clock.reachedStep$.pipe(first(reached => reached >= (step ?? 0)), map(() => sound))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(sound => this.sound.playNamed(sound));
     this.listenToGameObject();
     this.listenToUserInfo();
     this.signalrService.earlyMoves$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(moves => {
@@ -401,9 +410,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.resizeObserver?.disconnect();
     this.bannerObserver?.disconnect();
     this.panels.gameOn.set(false);
+    this.panels.letGoOfScreen();
     this.lookSub?.unsubscribe();
     // Outside a game the game's own look no longer applies.
     this.themeService.setGameAppearance(null);
+    this.sound.game(null);
     if (this.userInfoSubscription) {
       this.userInfoSubscription.unsubscribe();
     }
@@ -1334,6 +1345,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       return;
     }
     this.themeService.setGameAppearance(gameObject.appearance ?? null);
+    this.sound.game(gameObject.appearance);
     // A new game (Play again, Restart by anyone) closes the last game's win card before its cards move.
     if (!gameObject.ended) this.winCardHidden = true;
     const motions = gameObject.motions ?? [];

@@ -1,5 +1,6 @@
 import {Component, computed, effect, input, OnDestroy, signal} from '@angular/core';
-import {TABLES, THEMES, DEFAULT_THEME} from "../../services/theme.service";
+import {ThemeService} from "../../services/theme.service";
+import {TableLookDirective} from "../../table-look/table-look.directive";
 import {cellAreas} from "../../functions/cell-areas";
 
 interface Slot {
@@ -18,8 +19,9 @@ interface Slot {
  */
 @Component({
   selector: 'app-game-thumb',
+  imports: [TableLookDirective],
   template: `
-    <div class="thumb" [class]="'table-' + table()" [class.has-pictures]="urls().length > 0" [class.flippable]="urls().length > 1"
+    <div class="thumb" [appTableLook]="table()" [tableFiles]="game()?.files ?? null" [class.has-pictures]="urls().length > 0" [class.flippable]="urls().length > 1"
          (pointerenter)="onPointerEnter($event)" (pointerleave)="onPointerLeave($event)" (click)="next()">
       @if (urls().length) {
         @for (url of urls(); track url; let i = $index) {
@@ -134,11 +136,7 @@ export class GameThumbComponent implements OnDestroy {
     });
   }
 
-  readonly table = computed(() => {
-    const appearance = this.game()?.appearance ?? {};
-    const theme = THEMES.find(t => t.id === appearance.theme) ?? THEMES.find(t => t.id === DEFAULT_THEME)!;
-    return TABLES.some(t => t.id === appearance.table) ? appearance.table : theme.table;
-  });
+  readonly table = computed(() => ThemeService.resolveFor(this.game()?.appearance));
 
   private readonly size = computed(() => ({
     w: Math.max(1, Number(this.game()?.width) || 9),

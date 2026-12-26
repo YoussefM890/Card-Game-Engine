@@ -14,6 +14,38 @@
   font-size: calc(16px * var(--text-scale, 1));
 }
 
+// v0.57: a message with a color of its own: its edge, its drawing and a breath of it behind the words, which keep
+// the table's ink so they stay readable in any color
+.tinted {
+  --accent: var(--msg-tint);
+  --table-accent: var(--msg-tint);
+  --msg-edge: color-mix(in srgb, var(--msg-tint) 85%, transparent);
+  --msg-bg: linear-gradient(color-mix(in srgb, var(--msg-tint) 20%, transparent), color-mix(in srgb, var(--msg-tint) 20%, transparent)),
+    linear-gradient(var(--table-chip), var(--table-chip)), linear-gradient(var(--table-chip), var(--table-chip));
+}
+
+.msg-toast.with-icon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 12px;
+}
+
+.bubble-text app-message-icon {
+  margin-right: 6px;
+  vertical-align: -0.4em;
+}
+
+.splash app-message-icon {
+  margin-bottom: 4px;
+  font-size: clamp(34px, 8cqw, 72px);
+}
+
+.title-card app-message-icon {
+  margin-bottom: 8px;
+  font-size: 32px;
+}
+
 // With the turn banner, where no card lies (v0.54): the component measures the room there and sets left, right and
 // top (toast-place.ts); the class says where that is.
 .toasts {
@@ -265,7 +297,8 @@
 
   .splash-main {
     font: 700 clamp(28px, 7cqw, 64px) / 1.1 var(--font-display);
-    color: var(--table-ink);
+    // (its band is dark on every table: a light table of the game's own brings a light ink for it)
+    color: var(--band-ink, var(--table-ink));
     text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 70%, transparent), 0 3px 8px rgba(0, 0, 0, 0.6);
     overflow-wrap: anywhere;
   }
@@ -273,7 +306,11 @@
   .splash-sub {
     margin-top: 6px;
     font: 600 clamp(16px, 3cqw, 26px) / 1.25 var(--font-display);
-    color: var(--table-ink-muted);
+    color: var(--band-ink-muted, var(--table-ink-muted));
+  }
+
+  &.tinted .splash-main {
+    color: color-mix(in srgb, var(--msg-tint) 60%, #fff);
   }
 }
 

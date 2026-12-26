@@ -1,5 +1,8 @@
 import {computed, signal} from "@angular/core";
 import {SuitEnum} from "../../create-game/namespace/enums/suit.enum";
+import {ShownValue} from "../../shared/card-values/model";
+import {isThere} from "../../shared/card-values/settings";
+import {contrastOf, isColor, READABLE} from "../../shared/table-look/table-look";
 
 /** The bits of a card its picture needs. */
 export interface CardLook {
@@ -12,6 +15,10 @@ export interface CardLook {
    * the standard picture of its value and suit when both are standard, else none.
    */
   face?: string | null;
+  /** v0.57: what is behind what this card shows (NOTHING_BEHIND, USUAL_CARD or a color). Left out: as the game says. */
+  behind?: string | null;
+  /** v0.57: whether its name is written on it when it shows neither a picture nor a rank and suit. Left out: as the game says. */
+  showName?: boolean | null;
 }
 
 /** How a game's own picture sits on a card that doesn't have the picture's shape. */
@@ -21,13 +28,26 @@ export type PictureFit = 'fit' | 'fill' | 'stretch';
 export interface GamePictures {
   items: Record<string, string>;
   fit: PictureFit;
-  /** The colour behind a picture that doesn't cover the card (Fit). */
+  /** v0.57: what is behind the game's cards, unless a card says otherwise: a color, NOTHING_BEHIND, or null (the usual card). */
+  behind: string | null;
+  /** Before v0.57: the color behind the cards with a picture of the game's own, and only those. */
   background: string | null;
-  /** The picture id of the game's own card back, if it has one. */
+  /** The picture id of the game's own card back, if it has one; NOTHING_BEHIND: nothing at all, so nobody sees a face-down card. */
   back: string | null;
+  /** v0.57: what is behind the game's own back, as `behind`. */
+  backBehind: string | null;
+  /** v0.57: whether names are written on the cards, unless a card says otherwise. */
+  showName: boolean;
 }
 
-export const NO_PICTURES: GamePictures = {items: {}, fit: 'fit', background: null, back: null};
+/** v0.57: no card behind what a card shows: the table shows through what that leaves open. */
+export const NOTHING_BEHIND = 'none';
+/** v0.57: the usual card, for a card of a game whose cards have something else behind them. */
+export const USUAL_CARD = 'card';
+/** Whether a game may say this is behind a card (the server's Engine/Appearance/BehindCard). */
+export const canBeBehind = (value: unknown): value is string => value === NOTHING_BEHIND || value === USUAL_CARD || isColor(value);
+
+export const NO_PICTURES: GamePictures = {items: {}, fit: 'fit', behind: null, background: null, back: null, backBehind: null, showName: true};
 
 /** The pictures of the game loaded in the room (the server sends them once) and of the game in the builder. */
 export const roomPictures = signal<GamePictures>(NO_PICTURES);
@@ -38,11 +58,11 @@ export const picturesFrom = signal<'room' | 'builder'>('room');
 /** The own pictures of the game whose cards are on screen; every card drawn anywhere reads it. */
 export const gamePictures = computed<GamePictures>(() => picturesFrom() === 'builder' ? builderPictures() : roomPictures());
 
-/** What a card shows face up: a standard card's picture, one of the game's own, or just its name. */
+/** What a card shows face up: a standard card's picture, one of the game's own, or just its name (null: v0.57, not written on it). */
 export type CardPicture =
   | { kind: 'standard', value: number, suit: number }
   | { kind: 'own', src: string }
-  | { kind: 'name', name: string };
+  | { kind: 'name', name: string | null };
 
 /**
  * "std:12:4" for a real standard card (Ace to King of one of the four suits, or a Joker), else "" (the server
@@ -55,6 +75,65 @@ export function standardFace(value: number, suit: number): string {
   return card || joker ? `std:${value}:${suit}` : '';
 }
 
+/** What is behind this card's face: the card's own setting, else the game's. A color, NOTHING_BEHIND, or null (the usual card). */
+export function behindFace(card: CardLook, pictures: GamePictures = gamePictures()): string | null {
+  const own = canBeBehind(card.behind) ? card.behind : pictures.behind ?? (cardPicture(card, pictures).kind === 'own' ? pictures.background : null);
+  return own === USUAL_CARD ? null : own;
+}
+
+/**
+ * v0.57: whether this card's name may be read on it, and beside it when it is seen big: the card's own choice, else the game's.
+ * Rules, messages, the builder's lists and a screen reader have it either way.
+ */
+export function nameShown(card: CardLook, pictures: GamePictures = gamePictures()): boolean {
+  return card.showName ?? pictures.showName;
+}
+
+/** The table shows through this card where it shows nothing: what lies under it must not be seen there. */
+export function isSeeThrough(card: CardLook & { isFaceUp?: boolean }, playerPickedBack: boolean, pictures: GamePictures = gamePictures()): boolean {
+  return (card.isFaceUp ? behindFace(card, pictures) : ownBackOf(pictures, playerPickedBack)?.behind) === NOTHING_BEHIND;
+}
+
+/** A card on the table: what it looks like, whether its face is seen, and the values drawn on that. */
+type LyingLook = CardLook & { isFaceUp?: boolean, shows?: ShownValue[] | null };
+
+/** Nothing at all is on this card's face: no picture, no name, no value or state. */
+export function isEmptyFace(card: LyingLook, pictures: GamePictures = gamePictures()): boolean {
+  const picture = cardPicture(card, pictures);
+  return picture.kind === 'name' && picture.name === null && !card.shows?.some(isThere);
+}
+
+/**
+ * What a see-through card shows of itself: a picture (its own shape hides what lies under it, as a shell hides the shell
+ * below), words or values (whatever lay under them would be read together with them), or nothing at all (a back nobody sees,
+ * an empty face). Null: there is a card.
+ */
+export function shownAlone(card: LyingLook, playerPickedBack: boolean, pictures: GamePictures = gamePictures()): 'picture' | 'words' | 'nothing' | null {
+  if (!isSeeThrough(card, playerPickedBack, pictures)) return null;
+  if (!card.isFaceUp) return ownBackOf(pictures, playerPickedBack)?.src ? 'picture' : 'nothing';
+  return cardPicture(card, pictures).kind === 'own' ? 'picture' : isEmptyFace(card, pictures) ? 'nothing' : 'words';
+}
+
+/** The card's own paper and the inks on it (themes/_table.scss draws them). */
+const INK = {dark: '#1d1a17', red: '#b3261e', blue: '#1f5fbf', green: '#1d7a3e'}, PAPER = '#fdfaf2';
+
+/**
+ * A name or a rank and suit drawn on something else than the usual card, readable on whatever it is: on a color the
+ * card's own ink, or paper white where the ink is too dark for it; on the table itself the table's ink, which is read on
+ * that table. A red (blue, green) suit keeps its color and gets an edge of paper where it can't be read, like a sticker.
+ */
+export function drawnOn(behind: string | null, suit = '', style = ''): { classes: string, style: Record<string, string> } {
+  if (!behind) return {classes: '', style: {}};
+  const ink = suit === 'suit-hearts' || (suit === 'suit-diamonds' && style !== 'four-colour') ? INK.red
+    : style === 'four-colour' && suit === 'suit-diamonds' ? INK.blue : style === 'four-colour' && suit === 'suit-clubs' ? INK.green : INK.dark;
+  if (behind === NOTHING_BEHIND) return {classes: ' see-through ' + (ink === INK.dark ? 'on-table' : 'edged'), style: {}};
+  const readable = contrastOf(ink, behind) >= READABLE, light = !readable && ink === INK.dark;
+  return {
+    classes: ' on-color' + (readable || light ? '' : ' edged'),
+    style: {'--card-paper': behind, ...(light ? {color: PAPER} : {})},
+  };
+}
+
 export function cardPicture(card: CardLook, pictures: GamePictures = gamePictures()): CardPicture {
   const face = card.face === undefined || card.face === null ? standardFace(card.value, card.suit) : card.face.trim();
   const standard = /^std:(\d+):(\d+)$/.exec(face);
@@ -63,7 +142,7 @@ export function cardPicture(card: CardLook, pictures: GamePictures = gamePicture
     const src = pictures.items[face.slice(4)];
     if (src) return {kind: 'own', src};
   }
-  return {kind: 'name', name: card.name || 'Card'};
+  return {kind: 'name', name: nameShown(card, pictures) ? card.name || 'Card' : null};
 }
 
 /**
@@ -147,18 +226,24 @@ export function suitClass(card: { suit: number }): string {
  * cards of the board's animations). Matches what the card component draws.
  */
 export function buildFaceElement(look: CardLook, face: string): HTMLElement {
-  const picture = cardPicture(look);
+  const picture = cardPicture(look), behind = behindFace(look);
+  const on = (el: HTMLElement, ground: ReturnType<typeof drawnOn>) => {
+    el.className += ground.classes;
+    for (const [name, value] of Object.entries(ground.style)) el.style.setProperty(name, value);
+  };
   if (picture.kind === 'own') {
     const img = document.createElement('img');
     img.src = picture.src;
     img.alt = '';
-    img.className = 'card-image own-picture';
-    Object.assign(img.style, ownPictureStyle());
+    img.className = 'card-image own-picture' + (behind === NOTHING_BEHIND ? ' see-through' : '');
+    Object.assign(img.style, ownPictureStyle(gamePictures(), behind));
     return img;
   }
   if (picture.kind === 'name') {
     const el = document.createElement('span');
     el.className = 'drawn-face name-face';
+    on(el, drawnOn(behind));
+    if (picture.name === null) return el;
     const name = document.createElement('span');
     name.className = 'name';
     name.textContent = picture.name;
@@ -167,7 +252,7 @@ export function buildFaceElement(look: CardLook, face: string): HTMLElement {
     return el;
   }
   const card = picture;
-  if (face === 'classic') {
+  if (face === 'classic' && !behind) {
     const img = document.createElement('img');
     img.src = cardImagePath(card);
     img.alt = '';
@@ -176,6 +261,7 @@ export function buildFaceElement(look: CardLook, face: string): HTMLElement {
   }
   const el = document.createElement('span');
   el.className = `drawn-face ${face} ${suitClass(card)}`;
+  on(el, drawnOn(behind, suitClass(card), face));
   const idx = document.createElement('span');
   idx.className = 'idx';
   idx.textContent = rankShort(card);
@@ -186,36 +272,56 @@ export function buildFaceElement(look: CardLook, face: string): HTMLElement {
   const pip = document.createElement('span');
   pip.className = 'pip';
   pip.textContent = suitSymbol(card);
-  el.append(idx, pip);
+  const bottom = document.createElement('span');
+  bottom.className = 'idx-bottom';
+  bottom.textContent = rankShort(card);
+  el.append(idx, pip, bottom);
   return el;
+}
+
+/** A card back the game brings along: its picture (null: nothing at all) and what is behind that. */
+export interface OwnBack {
+  src: string | null;
+  behind: string | null;
 }
 
 /**
  * The game's own card back, or null without one. A player who picked a back for themselves (Look & feel) sees
  * that one at a table instead: "Game's choice" there is what shows the deck's own back. The builder's pages and
- * the Decks gallery always show the deck's own, since they show the game as it was made.
+ * the Decks gallery always show the deck's own, since they show the game as it was made. A game whose face-down cards
+ * are not to be seen at all has it so for everyone (v0.57): a player's own back would show them where they lie.
  */
-export function ownBackOf(pictures: GamePictures, playerPickedBack: boolean): string | null {
-  if (playerPickedBack && pictures === roomPictures()) return null;
-  return pictures.back ? pictures.items[pictures.back] ?? null : null;
+export function ownBackOf(pictures: GamePictures, playerPickedBack: boolean): OwnBack | null {
+  const src = pictures.back ? pictures.items[pictures.back] : null;
+  if (!src) return pictures.back === NOTHING_BEHIND ? {src: null, behind: NOTHING_BEHIND} : null;
+  return playerPickedBack && pictures === roomPictures() ? null : {src, behind: pictures.backBehind};
+}
+
+/** Nothing in a cell says that cards lie there: there are none, or only ones nobody sees (face down in such a game, or an empty face with nothing behind it). */
+export function looksEmpty(cell: { topCard?: LyingLook | null, cards?: LyingLook[] | null, count?: number | null }): boolean {
+  const cards = cell.cards?.length ? cell.cards : cell.topCard ? [cell.topCard] : [];
+  return cards.length ? cards.every(card => shownAlone(card, false) === 'nothing') : !cell.count;
 }
 
 /** The game's own card back as an element (for a card drawn outside the card component), or null without one. */
 export function buildOwnBackElement(playerPickedBack: boolean, pictures: GamePictures = gamePictures()): HTMLElement | null {
-  const source = ownBackOf(pictures, playerPickedBack);
-  if (!source) return null;
-  const img = document.createElement('img');
-  img.src = source;
-  img.alt = '';
-  Object.assign(img.style, {width: '100%', height: '100%', display: 'block', ...ownPictureStyle(pictures)});
-  return img;
+  const back = ownBackOf(pictures, playerPickedBack);
+  if (!back) return null;
+  const el = document.createElement(back.src ? 'img' : 'span');
+  if (el instanceof HTMLImageElement) {
+    el.src = back.src!;
+    el.alt = '';
+  }
+  if (back.behind === NOTHING_BEHIND) el.className = 'see-through';
+  Object.assign(el.style, {width: '100%', height: '100%', display: 'block', ...ownPictureStyle(pictures, back.behind)});
+  return el;
 }
 
-/** How an own picture is laid on the card: the game's Fit, Fill or Stretch and the colour behind it. */
-export function ownPictureStyle(pictures: GamePictures = gamePictures()): Record<string, string> {
+/** How an own picture is laid on the card: the game's Fit, Fill or Stretch, and what is behind it. */
+export function ownPictureStyle(pictures: GamePictures, behind: string | null): Record<string, string> {
   return {
     objectFit: pictures.fit === 'fill' ? 'cover' : pictures.fit === 'stretch' ? 'fill' : 'contain',
-    background: pictures.background ?? '#fdfaf2',
+    background: behind === NOTHING_BEHIND ? 'transparent' : behind ?? PAPER,
   };
 }
 

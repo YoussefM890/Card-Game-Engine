@@ -34,7 +34,7 @@ The game builder has a menu on the left with pages, instead of a row of buttons 
 
 - **Set the table**: `Board`, `Deck`, `Players & teams`.
 - **Make the rules**: `Variables`, `Move permissions` (only when that feature is on), `Rules`, `Player actions` (buttons and card clicks), `Features`.
-- At the bottom: `How to play` (the game in your words, for the players), `Look & feel`, `Test`, `Checks`, `Game map` (where each name leads, see "The Game Map: Where Each Name Leads"), `Import / export`.
+- At the bottom: `How to play` (the game in your words, for the players), `Look & sound`, `Test`, `Checks`, `Game map` (where each name leads, see "The Game Map: Where Each Name Leads"), `Import / export`.
 
 A new game opens on `Board`, since every game starts with its table. When you go from `Play` back to `Build`, the builder opens the page you were on. On `Rules`, rules that already have steps start folded to one line; click a rule to open it.
 
@@ -217,7 +217,7 @@ A deck is a whole set of cards for any game: the cards, their choices (ranks, su
 **The cards**
 
 - **Add cards**: tick the suits you want under "Suit to add", then click a rank (Ace … King, Joker) to add one card of that rank in every ticked suit.
-- **Edit a card**: click a card in the deck. Give it its own name, another rank or suit, its own value of a card variable, another picture, or add a copy of it. The mark in a card's corner removes it.
+- **Edit a card**: click a card in the deck. Its form opens beside the cards and stays in view while you scroll (on a narrow screen it opens right under the card's row). Give it its own name, another rank or suit, its own value of a card variable, another picture, or add a copy of it. `Behind it` says what is behind this one card, and `Its name on the card` whether its name is written on it (both below). The mark in a card's corner removes it.
 
 **Pictures**
 
@@ -229,7 +229,11 @@ A card's picture has nothing to do with its values. Standard cards (Ace to King,
 - **A card you add later** finds its picture by itself: the one the cards like it already show, else the picture that fits it best. So a new Crimson 7 isn't a blank card when Crimson 7 already has a picture.
 - **One card**: click a card. Under `Picture` every picture it can show is drawn on the card: click one (`None` shows the name; type in `Find a picture` when there are many). Only this card changes. `Upload its picture` adds a new file and puts it on every card of the same name.
 - **A file called anything** (`IMG_2041.png`): put it on a card this way and it is called like that card from then on, so cards of that name added later get it too. It keeps its own name while cards with different names show it. Renaming a card or a choice (Crimson to Red) takes the picture's name along.
-- **Fit, Fill or Stretch**: what happens when a picture doesn't have the card's shape (a card is 3 wide and 4 high). `Fit` shows the whole picture and fills the rest with a colour you choose, `Fill` covers the card and cuts off what sticks out, `Stretch` pulls the picture to the card's shape. The cards on the page show the result as you choose.
+- **Fit, Fill or Stretch**: what happens when a picture doesn't have the card's shape (a card is 3 wide and 4 high). `Fit` shows the whole picture (what it leaves free shows what is behind the card), `Fill` covers the card and cuts off what sticks out, `Stretch` pulls the picture to the card's shape. The cards on the page show the result as you choose.
+- **Behind the cards** (`Pictures` part, also for a game without pictures of its own): `Usual card` is the one every game has, `Card in a color` is the same card in a color you pick, and with `Nothing` the table shows through everything a card leaves open: the empty parts of a picture (a round coin, a shell, a figure standing on the table), or the space around a name or a rank and suit. Its letters then take the table's own ink, light on a dark table and dark on a light one, and hearts and diamonds get a light edge, so they can be read on every table. Names and ranks that lie on each other never show through each other, pictures lie on each other as things do (a shell on a shell), and you still click the whole card, not only its picture. Pictures need empty parts for it (SVG, PNG and WebP can have them, JPG can't).
+- **One card for itself**: click the card under `Cards`. `Behind it` starts with `As the game says`; pick `Usual card`, `Nothing` or `Card in a color` for this card only. So one ghost can float over the table in a game of usual cards, or one usual card can lie among coins.
+- **The names on the cards** (same place): a card without a picture, or a rank and suit, shows its name. With `Not shown` the name is only for you: rules, messages and the lists here use it (the `Cards` part writes it under the card), and the card shows just its picture and its values. One card can have its own: `Its name on the card` in its form. A card with no picture, no value and no name is empty, and with `Nothing` behind it nobody finds it on the table: the page tells you, and so does `Checks`.
+- **The back of the cards** (same place): `The app's` is the back picked on Look & sound, or a player's own. `Your picture` puts a picture of yours on every face-down card, and `Behind the back` says what is behind that: `As the cards`, or one of the same three. With `Nothing` a face-down card is not seen on the table at all, by anyone: right for a hidden trap, wrong for a pile to draw from. The back is always the same for the whole game, because a card with a back of its own would give away which card it is.
 - The pictures are saved with the game in `My games`, and the other players get them when the game loads. A game's pictures may be 3 MB together.
 
 **What a card has**
@@ -456,19 +460,33 @@ Click `How to play` at the bottom of the builder menu to write, for the players,
 
 Players open it with the book button on the table, and in the lobby before the game starts. A game the AI makes comes with both texts; change them as you like. It is the text players read and nothing more: a rule written only here does nothing in the game.
 
-### Look & feel
+### Look & sound
 
-Click `Look & feel` at the bottom of the builder menu to choose how the game looks when it is played:
+Click `Look & sound` at the bottom of the builder menu to choose how the game looks and sounds when it is played. Everyone at the table gets it, also your own pictures, sounds and music. A player who picked a look for themselves keeps it (see "Your Own Look" under During Gameplay), and one who turned the sound off hears nothing.
+
+**Table and cards**
 
 - **Theme**: `Felt Lounge`, `Arcade Night` or `Paper`.
-- **Table**: `Green felt`, `Blue felt`, `Walnut` or `Midnight stage`.
+- **Table**: `Green felt`, `Blue felt`, `Walnut` or `Midnight stage`, **`Any color`**, or **`Your picture`** (a photo, a drawing; large ones are made smaller for you). What is written on the table changes its own color so it stays readable. With a picture, `How dark` sets how much it is darkened under the cards; `Choose for me` lets the app decide.
 - **Card back**: `Burgundy`, `Felt gold`, `Sunburst`, `Slash` or `Minimal`.
 - **Card face**: `Classic`, `Big index` or `Four-colour`.
 - **Card speed**: `Slow`, `Normal` or `Fast`.
 
-A preview shows your choices. `Theme's choice` leaves a row to the default. Players can still pick their own look (see "Your Own Look" under During Gameplay).
+A preview shows your choices. `Theme's choice` leaves a row to the default. `Paper` is the light theme; `Felt Lounge` is the default.
 
-`Paper` is the light theme; `Felt Lounge` is the default.
+**Sounds**
+
+- **What the app makes a sound for**: a card slides, lands, cards gather, the shuffle, your turn, a button, a move that isn't allowed, a message, the end of the game. Keep the app's sound, pick another, add one of your own, or choose `No sound`. The play button lets you hear it.
+- **Your sounds**: the files you added (MP3, M4A, WAV and more; 15 seconds and 1 MB at most), each with its name, its volume and where it is used. Use them above, in a `Play Sound` step, or with a message. Silence at the start of a file is skipped and quiet files are made about as loud as the app's.
+- **On time with a card…** (under a sound's name): every sound has its moment, the knock, the crash or the splash, and it may come late in the file. The app finds it by itself, so a card that lands is heard as it lands. If it sounds early or late, open this: the sound is drawn as a picture with a line, `the moment is here`, and a card beside it lands (or sets off) again and again. Drag the line to another place, or move it a little with the arrows; `Find it` puts it back where the app hears it. It counts for what cards do; in a `Play Sound` step or with a message a sound plays from its start. Bluetooth headphones are always a little late: try it without them.
+- **Named in a rule, no file yet**: a sound a rule asks for that isn't there, for example one the AI named. `Add the file` puts it there.
+
+**Music**
+
+- `Your own tune` (MP3, M4A or WAV, 5 MB at most: about 5 minutes as an MP3), `The app's tune`, or `No music`. The tune starts again when it ends. Each player is asked once, when they come to the table, whether to play it: it never starts by itself.
+- Only add music you may share.
+
+Your files are kept in this browser with the game and travel in a downloaded game file. While a room is open the server holds them for the others, and forgets them when the room closes. A game holds 40 files and 12 MB at most.
 
 ### Player Actions (Buttons and Card Clicks)
 
@@ -563,7 +581,7 @@ As you type, a summary shows what the JSON holds ("2 players · 10 rules · 52 c
 
 Tick **Remove values that only repeat a default** if you want parameters such as "Card Count 1" left out; it is off by default, so imports load exactly as written. The choice is remembered and also applies to games loaded from the AI chat.
 
-**Export**: click `Copy game JSON` to copy the current game.
+**Export**: `Download game file` saves the game with its own pictures, sounds and music in it. `Copy game JSON` copies its text: the game's own table picture, sounds and music are not in it.
 
 ### Creating a Game with AI
 
@@ -890,8 +908,16 @@ Changes who sees cards where they lie. The cards don't move.
     - **Title** (optional): a heading above the message.
     - **Style**: **Toast** (small, fades away), **Banner** (a slim ribbon at the top of the board until the next banner or until closed; a banner with no text clears it), **Big title** (centred, stays until closed), **Big, in the middle** (very big text in the middle of the table for a moment, then it goes away: new round, your turn, well done), or **Speech bubble** (a small bubble at a player's seat for a moment, as if that player said it: "Mau!", "Blue!"). Toasts take turns: two show at a time and the rest wait.
     - **Said by** (Speech bubble only): the player who says it: a name, `me`, or a formula like `game.Current`. Empty: the player who pressed or moved. With no seat on the table it shows as a toast "Name: text".
+    - **Color**, **Icon**, **Sound** (optional): the message's own, behind the **Look & sound: usual** chip beside `+ Option`, which then says what you chose. The color is its edge and its drawing (the words stay readable), the icon one of the app's drawings, the sound one of yours or the app's, or `No sound` to keep it quiet. Each box is the list to pick from; left as it is, the message has the usual color, no icon and the usual message sound (`Back to usual` empties all three). The `ƒ` button in the box writes a formula instead, which gives a name of the list: `if(me.Lives = 0, skull, none)`.
     - **Formatting** (every style): a new line in the text starts a new line on screen (so does typing `\n`), and `**words**` between two pairs of stars are shown bold. Nothing else.
     - **To players / To teams / To player (formula)** (optional): who sees the message: players (or `me`), teams, or a player from a formula like `game.Current`. Nobody chosen = everyone.
+
+### Play Sound
+
+- **Parameters**:
+    - **Sound**: one of your own (see "Look & sound") or one of the app's. The box lists them, plays them, and adds a new one. The `ƒ` button writes a formula instead: `if(me.Score >= 10, win, coin)`, or a Choice variable whose choices are names of sounds.
+    - **For players / For teams / For player (formula)** (optional): who hears it. Nobody chosen = everyone.
+- It is heard at its place among the steps: after the cards that move before it have landed. Players who turned sounds off hear nothing.
 
 ### Pause
 
@@ -1049,7 +1075,7 @@ The buttons in the table's top right corner:
 - **The top bar on a phone**: while a game is played the app's top bar is hidden, so the table has the whole screen. Pull it down with the grip at the top (a tap or a drag down); it lies over the table and goes away on a tap on the table, a drag up, or after you used one of its buttons. In the lobby it is always there.
 - **On the table**: tick `Players` or `Variables` in the same menu to also show a copy of them on the table itself (the side panel keeps its own). `Move and resize…` lets you drag a copy anywhere and size it from its corner; each copy has a `Background` slider (0% leaves only the text over the table), `Aa` for text only without a title, and `x` to take it off the table. `Snap to edges` lines copies up with the table's edges, its middle and each other. Outside arranging, clicks go through a copy to the cards under it. The arrow in a side panel's title folds it.
 - Your choices are saved on this browser for every game, apart for a computer, a phone held upright and a phone on its side. The copies on the table appear when the game starts: in the lobby they would lie over the seats.
-- **Turn screen** (under `Screen` in the same menu, on an Android phone): turns the table upright or on its side without turning the phone, also when the phone's auto-rotate is off. The table goes to full screen for it; leaving full screen gives the screen back to the phone. An iPhone's Safari gives a page no way to turn the screen: switch on auto-rotate and turn the phone.
+- **Turn screen** (under `Screen` in the same menu, on an Android phone): turns the table upright or on its side without turning the phone, also when the phone's auto-rotate is off. The table goes to full screen for it; leaving full screen gives the screen back to the phone. If the screen doesn't turn, a line says so and the button stays, so you can try again. An iPhone's Safari gives a page no way to turn the screen: switch on auto-rotate and turn the phone.
 - **Fill the table** (under `Screen` in the same menu): the board uses the table's whole width and height, with your own hand bigger (see Table Size). Every player starts with the game's own setting and may switch it for their own screen. It is not saved: the next game starts from the game's setting again.
 
 ### Viewing Decks
@@ -1068,8 +1094,9 @@ Card moves are animated: cards slide from cell to cell one action at a time, shu
 ### Looking at a Card Closely
 
 - **On a phone**: hold a finger on a card whose face you see: it opens big, with its values under it. Let go and it stays; a tap anywhere closes it, and a tap on a card closes it and counts for that card.
-- **With a mouse**: rest the pointer on a card that says more than its rank and suit (a picture with text, values of its own).
+- **With a mouse**: rest the pointer on any card whose face you see. How long is yours to choose: the slider under the switch below, 0.2 to 2 seconds (0.8 unless you change it); going on to the next card is faster.
 - It never plays the card, and a drag in your hand still drags it.
+- **Rather not?** Each player can switch it off: palette button, `Cards, table, motion & sound…`, `Zoom the card I rest on or hold`. A very small card shows only its first two values, so with this off you don't see its other ones.
 
 ### Moving Cards
 
@@ -1104,11 +1131,11 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 ### Your Own Look
 
 - The palette button in the top bar switches the theme: `Felt Lounge`, `Arcade Night` or `Paper`.
-- `Cards, table, motion & sound…` in the same menu opens your own choices: theme, table, card back, card face, card speed, `Reduce motion`, and `Show the card I point at fully`: in a hand, row or column of overlapping cards, the card under your mouse is drawn over its neighbours so you see all of it (off unless you switch it on; the cards still react where they always did).
+- `Cards, table, motion & sound…` in the same menu opens your own choices: theme, table, card back, card face, card speed, `Reduce motion`, and `Show the card I point at fully`: in a hand, row or column of overlapping cards, the card under your mouse is drawn over its neighbours so you see all of it (off unless you switch it on; the cards still react where they always did). `Zoom the card I rest on or hold` is on until you switch it off; its slider says how long the mouse rests first.
 - **Card back**: `Game's choice` shows the back the game was made with, which for a deck with its own design (Mau, Chkobba, In Sync) is that deck's own back. Pick one of the five backs and every face-down card at your table shows it instead, in every game. Only you see your pick.
-- **Cell names on the table**: `Always` (inside an empty cell, next to a cell that holds cards), `Empty cells only` or `Off`. Pointing at a cell shows its name in every mode.
+- **Cell names on the table**: `Always` (inside an empty cell, next to a cell that holds cards), `Empty cells only` or `Off`. Where the table shows no name, pointing at the cell with a mouse does.
 - **Sounds**: cards sliding and landing, a pile being shuffled, your turn, buttons, messages, a move that isn't allowed and the end of a game. A switch and a volume.
-- **Music**: one quiet tune that plays while you are at a table. Off until you switch it on; it has its own volume.
+- **Music**: one quiet tune that plays while you are at a table. Off until you switch it on; it has its own volume. A game with music of its own asks you once whether to play it; the switch changes your mind at any time.
 - The speaker button in the top bar mutes sounds and music at once and keeps your choices.
 - Your choices are saved on this browser and win over the game's look. `Use the game's look` clears them.
 

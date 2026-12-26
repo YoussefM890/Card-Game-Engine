@@ -1,5 +1,6 @@
 <div (focusin)="showCells()" (focusout)="hideCells()" (input)="showCells()" (mouseenter)="showCells()"
      (mouseleave)="hideCells()" [class.wide]="!!valueWidth" [formGroup]="parameterForm()" class="parameter">
+  @if (!bare()) {
   <mat-form-field appearance="outline" class="compact-field param-select">
     <mat-select appSelectSearch (selectionChange)="onParameterChange($event.value)" formControlName="id" placeholder="Parameter...">
       @for (parameter of availableParameters(); track parameter.id) {
@@ -7,14 +8,22 @@
       }
     </mat-select>
   </mat-form-field>
+  }
 
-  @if (selectedParameter) {
+  @if (selectedParameter?.picker && !isFormula) {
+    <!-- v0.57: one of a list (a sound, an icon, a color): the list is the box itself -->
+    <app-look-pick (picked)="valueControl.setValue($event)" [kind]="selectedParameter.picker" [matTooltip]="selectedParameter.description"
+                   [value]="valueControl.value ?? ''" [whenLeftOut]="selectedParameter.whenLeftOut" class="value-field">
+      <app-formula-switch (switched)="toggleFormula()" [formula]="false" [writeTip]="formulaTip" class="suffix-btn"/>
+    </app-look-pick>
+  } @else if (selectedParameter) {
     <mat-form-field [class]="pickKind ? 'pick-' + pickKind : ''"
                     [style.width]="valueWidth" appearance="outline" class="compact-field value-field"
                     [appGoToName]="pickedThing">
       @switch (selectedParameter.type) {
         @case (types.Text) {
-          <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput [placeholder]="selectedParameter.description || 'Value...'"
+          <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput
+                 [placeholder]="selectedParameter.picker ? formulaExample : selectedParameter.description || 'Value...'"
                  [matTooltip]="selectedParameter.description">
           @if (selectedParameter.oneCell) {
             <!-- v0.53: a box of one cell has the board button too: a click on a cell picks it and closes the board -->
@@ -22,6 +31,9 @@
                     matTooltip="Pick the cell on the board" type="button">
               <mat-icon>grid_on</mat-icon>
             </button>
+          }
+          @if (selectedParameter.picker; as kind) {
+            <app-look-pick (picked)="insertPicked($event)" [insert]="true" [kind]="kind" [whenLeftOut]="selectedParameter.whenLeftOut" matSuffix></app-look-pick>
           }
         }
         @case (types.Select) {

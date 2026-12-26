@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Card_Game_Engine.Engine.Checks;
+using Card_Game_Engine.Engine.Files;
 using Card_Game_Engine.Engine.Variants;
 using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.Global.Classes;
@@ -44,7 +45,11 @@ public partial class LibraryController : ControllerBase
     public object CanAdd() => new { canAdd = SourceFolder != null };
 
     public record AddRequest(string Title, string? Description, List<string>? Tags, JsonElement Game,
-        List<string>? Pictures);
+        List<string>? Pictures)
+    {
+        /// <summary>v0.57: the game's own files (their bytes in base64, by hash): they become files of the app.</summary>
+        public Dictionary<string, string>? FileData { get; init; }
+    }
 
     [HttpPost]
     public async Task<IActionResult> Add([FromBody] AddRequest request)
@@ -76,6 +81,8 @@ public partial class LibraryController : ControllerBase
         // The game, under the library title
         var gameNode = JsonNode.Parse(request.Game.GetRawText())!.AsObject();
         gameNode["name"] = title;
+        if (await WriteOwnFiles(gameNode, id, Path.Combine(folder, "..", "game-files", id), request.FileData ?? new()) is { } missing)
+            return BadRequest(new { error = missing });
         await System.IO.File.WriteAllTextAsync(Path.Combine(folder, id + ".json"), gameNode.ToJsonString(Pretty));
 
         // Pictures (WebP data URLs from the browser): replace the game's old set
@@ -125,6 +132,33 @@ public partial class LibraryController : ControllerBase
         await System.IO.File.WriteAllTextAsync(indexPath, index.ToJsonString(Pretty));
 
         return Ok(new { id, replaced = existing.n != null });
+    }
+
+    /// <summary>
+    /// v0.57: the game's own files are written beside the app's other assets and the game points there (src instead of
+    /// hash), so a Library game has nothing to send when it is played. Says which file it can't write (null: all are there).
+    /// </summary>
+    private static async Task<string?> WriteOwnFiles(JsonObject game, string id, string folder, Dictionary<string, string> data)
+    {
+        var lists = new[] { game["files"] }.Concat((game["variants"] as JsonArray ?? new JsonArray()).Select(v => v?["changes"]?["files"]));
+        foreach (var (key, file) in lists.OfType<JsonObject>().SelectMany(l => l.ToList()))
+        {
+            if (file is not JsonObject one || one["hash"]?.GetValue<string>() is not { } hash) continue;
+            if (!GameFiles.IsId(key) || !data.TryGetValue(hash, out var base64)) return $"The file \"{key}\" isn't here. Add it again on the page Look & sound.";
+            var bytes = Convert.FromBase64String(base64);
+            var extension = GameFileType.Find(bytes) switch
+            {
+                GameFileType.WebP => "webp", GameFileType.Png => "png", GameFileType.Jpeg => "jpg",
+                GameFileType.Mp3 => "mp3", GameFileType.M4a => "m4a", GameFileType.Wav => "wav", GameFileType.Aac => "aac", _ => null,
+            };
+            if (extension == null) return $"The file \"{key}\" is no picture or sound the app can use.";
+            Directory.CreateDirectory(folder);
+            await System.IO.File.WriteAllBytesAsync(Path.Combine(folder, $"{key}.{extension}"), bytes);
+            one.Remove("hash");
+            one["src"] = $"assets/game-files/{id}/{key}.{extension}";
+        }
+
+        return null;
     }
 
     private static byte[]? DataUrlBytes(string dataUrl)

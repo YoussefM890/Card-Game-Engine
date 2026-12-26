@@ -1,4 +1,4 @@
-# CGE game guide for AI, code form (v0.55)
+# CGE game guide for AI, code form (v0.57)
 
 You write card games for the Card Game Engine (CGE) as **Python-looking code**. The engine never runs it: it reads
 it with its own reader and turns it into the game the builder shows. Write ordinary Python spelling; what each line
@@ -182,6 +182,7 @@ deck = standard_52(starts_at=Stock)            the cards
 hand_moves = [Move(...), ...]                  who may move cards by hand
 game.Phase = Choice(...)                       variables, each on its owner
 on_card(this.Health, look=liquid)              values drawn on the cards (optional)
+look(table="#2b5d3a", music=march)              how it looks and sounds (optional, 2.15)
 Seats = Table(...)                             tables
 def points(cards: "list of card"): ...         the game's own functions
 Bid = PlayerAction(...)                        buttons and player actions
@@ -346,8 +347,9 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
 | set a variable | `game.Round = 1`, `me.Score += 5`, `South.Bid = 0`, `row.Player.Score -= 1`, `all_players.Passed = No`, `all_teams.Tricks = 0`; other shapes `set_variable(player.Score, value=0, players=[South, North])`, `add_to_variable(team.Score, value=10, teams=game.Turn.team)` |
 | next | `advance_variable(game.Turn)` (next player, next choice, +1), `steps=2`, `order=game.Turn_order` |
 | a list | `change_player_list(game.Turn_order, operation=remove, player=row.Player)` (also `add_at_the_end`, `reverse`, `shuffle`, `empty`) |
-| say | `show_message("Your turn")`; `title=`, `style=banner` (an empty text clears it), `big_title`, `big_in_the_middle` (a splash), `speech_bubble` with `speaker=game.Turn` |
+| say | `show_message("Your turn")`; `title=`, `style=banner` (an empty text clears it), `big_title`, `big_in_the_middle` (a splash), `speech_bubble` with `speaker=game.Turn`; its own `color="#c0392b"`, `icon=skull`, `sound=thunder` (2.15) |
 | looks | `leaves=`, `travels=`, `lands=` on `move_cards` (below) |
+| a sound | `play_sound(thunder)`, `play_sound(coin, players=me)` (2.15) |
 | wait | `pause(1.5)` so players see the table before it changes |
 | ask | `ask(game.Trump, player=game.Turn, question="Choose trump")` (below) |
 | end | `end_game(title="North wins!", text=f"{North.Score} points")` |
@@ -367,7 +369,7 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
   (default: the player who pressed or moved), or `answered_by=every_player` for a player variable (each answers
   their own: a secret bid, a vote); `default=` is what is shown picked and what bots answer. Nobody plays meanwhile.
 - **A round's scores the table waits on**: ask every player a one-choice player variable; a one-choice question
-  shows only a button named after the choice. Texts may have several lines (`\n`, the first line of a question is
+  shows only a button named after the choice. Texts (also of `end_game`) may have several lines (`\n`, the first line of a question is
   its heading) and `**bold**` words:
 
 ```python
@@ -504,7 +506,14 @@ deck = Deck([
   other numbers only when the whole game reads a rank as another number (Chkobba: Queen 8, Jack 9, King 10):
   `card_columns(rank=Column(options=[Option("Ace", number=1), ..., Option("7", number=7), Option("Queen", number=8),
   Option("Jack", number=9), Option("King", number=10)]))`.
-- Never write pictures: the creator adds them in the builder.
+- Never write pictures: the creator adds them in the builder. What is **behind** the cards you may set (only a look):
+  `pictures(behind="none")` takes the cards away, so only what they show lies on the table (bubbles, coins,
+  spirits); a color like `"#fdf3d8"` is a card in that color. One card for itself: `Card("Ghost", "No colour", behind="none")`,
+  or `behind="card"` for a usual card in such a game. `pictures(back="none")` hides face-down cards completely: nobody
+  sees that one lies there. `pictures(show_name=False)` keeps the names off the cards: rules and messages still use them, the
+  cards show only their picture and their values. One card for itself: `Card("Ghost", "No colour", show_name=False)`, or `True`.
+  A card without a picture then needs a value on it (`on_card`, 2.14), or nobody sees what it is. Leave all of this out unless
+  the creator's idea asks for it.
 
 ## 2.11 Tables: write a rule once for every seat
 
@@ -612,6 +621,32 @@ on_card(this.Asleep, look=badge, shape=circle, icon=moon, at=top_right)
   drama on the whole card `cracks`, `burnt`, `frozen` (nothing at full, all of it at empty).
 - A look comes with a place, colors and effects that suit it: leave out the rest unless the user asks for it. All
   names are in the reference, "Values on the cards".
+
+## 2.15 The look and the sounds (optional: when the user asks, or the game's story calls for it)
+
+```python
+look(theme="felt", table="#27465c", sounds={"card.shuffle": waves, "game.end": none}, music=sea_song)
+
+play_sound(thunder)                                  # in a rule: everyone hears it
+play_sound(coin, players=me)
+show_message("The ship sinks!", style=big_in_the_middle, color="#c0392b", icon=skull, sound=thunder)
+```
+
+- **table**: one of the app's (reference, "The look and the sounds") or any color `"#rrggbb"`: what is written on the
+  table stays readable by itself. Choose it for the game's story; a player who picked a table keeps their own.
+- **Sounds and music are files, and you can't make a file.** Use the app's sounds by their names (`coin`, `bell`,
+  `drum`, `hit`, `magic`, `win`, `lose`, ...: all in the reference), or name one that isn't
+  there yet by what it is (`thunder`, `sea_song`): the user adds the file under that name on the page Look & sound, and
+  until then the app's usual sound is heard. Tell the user in your answer which names wait for a file.
+- `sounds={...}` replaces what the app plays by itself (a card lands, your turn, ...); `none` is silence. Leave it out
+  unless the user wants other sounds there.
+- **A sound marks a moment** (a won round, a lost life), not every step: cards that move are heard already, and so is a
+  message (`sound=` changes what it sounds like, `sound=none` keeps it quiet).
+- A message's `color` is its edge and its drawing; the words stay readable. The icons are in the reference. Left out, each
+  has its usual one.
+- **A sound, an icon or a color may be a formula** that gives a name: `play_sound(win if me.Score >= 10 else coin)`,
+  `icon=(skull if me.Lives == 0 else none)`, or a Choice variable whose choices are such names (`icon=game.Weather`).
+- `files` a game already has are shown to you as comments (`# thunder: sound`): use those names; they can't be changed here.
 
 ---
 

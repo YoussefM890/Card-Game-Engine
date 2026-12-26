@@ -132,7 +132,7 @@ public sealed class TableSteps
         {
             Card x = a.Cards[i], y = b.Cards[i];
             if (x.Id != y.Id || x.Visibility != y.Visibility || x.FaceValue != y.FaceValue || x.Suit != y.Suit ||
-                x.Face != y.Face || x.Name != y.Name || x.Info != y.Info || !SameShows(x.Shows, y.Shows) ||
+                x.Face != y.Face || x.Behind != y.Behind || x.ShowName != y.ShowName || x.Name != y.Name || x.Info != y.Info || !SameShows(x.Shows, y.Shows) ||
                 !x.VisibleTo.SequenceEqual(y.VisibleTo) || !x.VisibleToTeams.SequenceEqual(y.VisibleToTeams))
                 return false;
         }

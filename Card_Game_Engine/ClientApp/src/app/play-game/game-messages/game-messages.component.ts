@@ -5,6 +5,7 @@ import {GameMessage, MessageStyleEnum} from "../../shared/models/classes/game-me
 import {AnimationClockService} from "../namespace/animation-clock.service";
 import {SoundService} from "../../shared/services/sound.service";
 import {MessageTextComponent} from "./message-text.component";
+import {MessageIconComponent} from "./message-icon.component";
 import {parseMessageText, plainMessageText} from "./message-text";
 import {Box, cross, fitsLane, overBar, toastLane, topInLane, topOverBar} from "./toast-place";
 
@@ -24,6 +25,8 @@ export interface Bubble {
   id: number;
   playerId: number;
   text: string;
+  color?: string | null;
+  icon?: string | null;
   leaving: boolean;
   /** Which way the tail points (the side the plate stands on, as the plates say it). */
   tail: 'up' | 'down' | 'left' | 'right';
@@ -47,7 +50,7 @@ const SPLASH_MS = 1600, SPLASH_PER_CHAR_MS = 45, SPLASH_MAX_MS = 5000, SPLASH_FA
  */
 @Component({
   selector: 'app-game-messages',
-  imports: [MessageTextComponent],
+  imports: [MessageTextComponent, MessageIconComponent],
   templateUrl: './game-messages.component.html',
   styleUrl: './game-messages.component.scss'
 })
@@ -166,7 +169,8 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
       this.banner = null;
       return;
     }
-    this.sound.play('message');
+    // v0.57: a message may bring its own sound, or say it is silent
+    if (!message.sound || !this.sound.playNamed(message.sound)) this.sound.play('message');
     switch (message.style) {
       case MessageStyleEnum.Title:
         this.title = message;
@@ -324,7 +328,7 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
     if (old) { clearTimeout(old.timer); this.bubbles = this.bubbles.filter(b => b !== old); }
     const side = ['above', 'below', 'left', 'right'].find(s => plate.classList.contains(s));
     const bubble: Bubble = {
-      id: ++this.bubbleId, playerId: id, text: message.text, leaving: false,
+      id: ++this.bubbleId, playerId: id, text: message.text, leaving: false, color: message.color, icon: message.icon,
       tail: side === 'above' ? 'up' : side === 'left' ? 'left' : side === 'right' ? 'right' : 'down',
     };
     this.bubbles = [...this.bubbles, bubble];

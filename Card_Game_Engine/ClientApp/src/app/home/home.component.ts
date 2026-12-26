@@ -226,8 +226,9 @@ export class HomeComponent implements OnInit {
       });
   }
 
-  download(entry: MyGameEntry) {
-    this.myGames.download(entry);
+  async download(entry: MyGameEntry) {
+    const missing = await this.myGames.download(entry);
+    if (missing) this.snackbar.open(`${missing} of its own pictures and sounds ${missing === 1 ? "isn't" : "aren't"} in this browser, so the file is without ${missing === 1 ? 'it' : 'them'}.`, 'Close', {duration: 8000});
   }
 
   remove(entry: MyGameEntry) {

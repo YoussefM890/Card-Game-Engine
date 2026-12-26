@@ -22,6 +22,14 @@ public class CardTransfer
     /// <summary>The picture to draw (see Card.Face); empty = the name on a plain card.</summary>
     public string Face { get; set; } = "";
 
+    /// <summary>v0.57: what is behind what the card shows (see Card.Behind); null = as the game says. Never told of a face-down card.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Behind { get; set; }
+
+    /// <summary>v0.57: whether its name is written on it (see Card.ShowName); null = as the game says. The name itself is told: a screen reader says it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ShowName { get; set; }
+
     /// <summary>The card's values players may see, one per line; null = nothing to add.</summary>
     public string? Info { get; set; }
 
@@ -31,7 +39,7 @@ public class CardTransfer
 
     /// <summary>A card the viewer sees face up.</summary>
     public static CardTransfer Of(Card card) =>
-        new(card.Id, card.FaceValue, card.Suit, card.Name, true) { Face = card.Face, Info = card.Info, Shows = card.Shows };
+        new(card.Id, card.FaceValue, card.Suit, card.Name, true) { Face = card.Face, Behind = card.Behind, ShowName = card.ShowName, Info = card.Info, Shows = card.Shows };
 
     /// <summary>A card the viewer can't see: no id, value, suit, name or picture.</summary>
     public static CardTransfer FaceDown() => new(0, 0, (int)SuitEnum.Other, "Face-down card", false);

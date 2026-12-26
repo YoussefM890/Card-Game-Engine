@@ -60,6 +60,12 @@ public class CreateGame
     /// <summary>The game's own card pictures (a deck card shows one with face "pic:id"). Never part of the rules.</summary>
     public Card_Game_Engine.Engine.Appearance.GamePictures? Pictures { get; set; }
 
+    /// <summary>
+    /// v0.57: the game's own files by id: table pictures, sounds, music (see Engine/Files). What they are, never their
+    /// bytes. The look and the rules name one by its id. Never part of the rules.
+    /// </summary>
+    public Dictionary<string, Card_Game_Engine.Engine.Files.GameFile>? Files { get; set; }
+
     /// <summary>v0.55: the values drawn on the cards (see Engine/CardShows). Never part of the rules.</summary>
     public List<Card_Game_Engine.Engine.CardShows.CardShow>? CardShows { get; set; }
 

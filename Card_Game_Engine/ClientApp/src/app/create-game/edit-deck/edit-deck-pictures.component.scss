@@ -58,6 +58,11 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface-1);
+
+    &.on-table {
+      padding: 8px;
+      background: var(--table-surface);
+    }
   }
 
   .picker-tile {
@@ -141,6 +146,57 @@
   min-width: 0;
 }
 
+// v0.57: what the table shows through is seen on the game's table
+.on-table {
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--table-surface);
+  color: var(--table-ink);
+
+  &.deck-cards {
+    padding: 16px;
+  }
+
+  // The chosen one: the theme's accent can be as dark as the table
+  &.picker-grid .picker-tile.chosen, .deck-card.selected {
+    border-color: var(--table-ink);
+    outline-color: var(--table-ink);
+  }
+
+  // Words lie on the table itself here: its own ink, with a soft shadow on a picture
+  .name-under {
+    color: var(--table-ink);
+  }
+
+  &.picture-list .picture-use {
+    color: var(--table-ink-muted);
+
+    .link-btn {
+      color: var(--table-ink);
+    }
+  }
+
+  &.table-picture :is(.tile-name, .picture-name, .picture-use, .name-under) {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8), 0 0 6px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.behind {
+  margin-top: 16px;
+
+  .hint {
+    margin: 8px 0 0;
+  }
+
+  .hint.warn {
+    color: var(--warning, #d9a400);
+  }
+
+  .inner {
+    margin: 12px 0 8px;
+  }
+}
+
 .fit-buttons {
   display: inline-flex;
   border: 1px solid var(--border-strong);
@@ -164,7 +220,7 @@
 
   &.active {
     background: var(--accent);
-    color: var(--on-accent, #fff);
+    color: var(--accent-contrast);
   }
 }
 

@@ -48,7 +48,7 @@ export class AppPicturesDialogComponent implements OnInit {
     set,
     look: {
       items: Object.fromEntries(set.groups.flatMap(group => group.pictures.map(p => [p.id, p.source]))),
-      fit: set.fit, background: null, back: null,
+      fit: set.fit, behind: null, background: null, back: null, backBehind: null, showName: true,
     },
   })));
 

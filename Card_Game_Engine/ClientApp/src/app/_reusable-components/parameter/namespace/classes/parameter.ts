@@ -33,6 +33,10 @@ export class Parameter {
   oneCell?: boolean;
   /** v0.56: only how it looks on the table (shown under "Looks", see LooksComponent). */
   look?: boolean;
+  /** v0.57: one of a list, or a formula giving one: "color", "icon" or "sound". */
+  picker?: string;
+  /** v0.57: what such a setting is when nothing is picked ("No icon"). */
+  whenLeftOut?: string | null;
 
   constructor(
     id: ActionParameterEnum | TriggerParameterEnum,

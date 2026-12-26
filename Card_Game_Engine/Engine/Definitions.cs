@@ -37,6 +37,22 @@ public static class OptionSources
     public const string Variables = "variables";
 }
 
+/// <summary>
+/// v0.57: a text setting that is one of a list, and of which. The value is the name picked, or a formula giving one (see
+/// Engine/Appearance/PickedValue); left out, the setting has its default (<see cref="ParameterDefinition.WhenLeftOut"/>).
+/// </summary>
+public static class ParameterPickers
+{
+    /// <summary>A color, #rrggbb.</summary>
+    public const string Color = "color";
+
+    /// <summary>One of the app's drawings (CardShowNames.Figures).</summary>
+    public const string Icon = "icon";
+
+    /// <summary>A sound: one of the game's own files or one of the app's (Engine/Appearance/SoundCatalog).</summary>
+    public const string Sound = "sound";
+}
+
 /// <summary>Modules group engine features so a game can switch on only what it uses.</summary>
 public static class Modules
 {
@@ -113,6 +129,12 @@ public record ParameterDefinition
 
     public ParameterTypeEnum Type { get; init; } = ParameterTypeEnum.Text;
 
+    /// <summary>v0.57: a text setting the builder gives a picker (see <see cref="ParameterPickers"/>).</summary>
+    public string? Picker { get; init; }
+
+    /// <summary>v0.57: what a picked setting is when nothing is picked, as the first line of its list says it ("No icon").</summary>
+    public string? WhenLeftOut { get; init; }
+
     /// <summary>Fixed choices for Select / MultiSelect.</summary>
     public List<OptionDefinition> Options { get; init; } = new();
 
@@ -133,7 +155,7 @@ public record ParameterDefinition
     /// <summary>
     /// v0.56: how the step looks on the board (Move Cards' Leaves, Travels, Lands), never what it does: no rule and no bot
     /// reads it. The builder keeps a step's looks together under one small line ("Looks: Automatic") instead of among its
-    /// settings.
+    /// settings. v0.57: a message's color, icon and sound too ("Look &amp; sound: usual").
     /// </summary>
     public bool Look { get; init; }
 

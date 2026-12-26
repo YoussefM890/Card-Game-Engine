@@ -97,6 +97,7 @@ export function words(text: string, x: number, y: number, size: number, room: nu
   return {
     tag: 'text', text, a: {
       x: short(x), y: short(y + s * 0.34), 'font-size': short(s), fill, stroke: edge, 'stroke-width': short(s * 0.2),
+      'paint-order': 'stroke', 'stroke-linejoin': 'round',
       opacity: opacity < 1 ? short(clamp(opacity)) : null,
     },
   };

@@ -90,27 +90,50 @@
           <span>No cards yet. Tick what to add above, then click a value to add those cards. Or start from a ready-made deck.</span>
         </div>
       } @else {
-        <div class="deck-cards">
-          @for (view of views; track $index) {
-            <div [class.selected]="selected === $index" class="deck-card">
-              <button (click)="select($index)" [attr.aria-label]="'Edit ' + view.name" [attr.aria-pressed]="selected === $index"
-                      [matTooltip]="view.name" class="card-btn" type="button">
-                <app-card [card]="view" [shows]="deckShows" [small]="true"></app-card>
-              </button>
-              <button (click)="removeCard($index, $event)" [attr.aria-label]="'Remove ' + view.name" class="remove-mark"
-                      matTooltip="Remove" type="button">
-                <mat-icon>close</mat-icon>
-              </button>
+        <div [class.beside]="beside()" class="cards-and-form">
+          <div [appTableLook]="onTable(views) ? table() : null" [class.on-table]="onTable(views)" [tableFiles]="maker.files" class="deck-cards">
+            @for (view of views; track $index) {
+              <div [class.nameless]="nameless.has($index)" [class.selected]="selected === $index" class="deck-card">
+                <button (click)="select($index, $event)" [attr.aria-label]="'Edit ' + view.name" [attr.aria-pressed]="selected === $index"
+                        [matTooltip]="view.name" class="card-btn" type="button">
+                  <app-card [card]="view" [shows]="deckShows" [small]="true"></app-card>
+                  @if (nameless.has($index)) {
+                    <!-- v0.57: its name isn't on the card: here it is still told -->
+                    <span class="name-under">{{ view.name }}</span>
+                  }
+                </button>
+                <button (click)="removeCard($index, $event)" [attr.aria-label]="'Remove ' + view.name" class="remove-mark"
+                        matTooltip="Remove" type="button">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+              <!-- A narrow page: right under the row of the card that was clicked (the next cards fill that row) -->
+              @if (!beside() && selected === $index) {
+                <ng-container [ngTemplateOutlet]="cardForm"></ng-container>
+              }
+            }
+          </div>
+          @if (beside()) {
+            <!-- A wide page: beside the cards, in view however far they are scrolled -->
+            <div class="form-side">
+              @if (selectedCard) {
+                <ng-container [ngTemplateOutlet]="cardForm"></ng-container>
+              } @else {
+                <p class="form-empty"><mat-icon>touch_app</mat-icon>Click a card to give it its own name, values and picture.</p>
+              }
             </div>
           }
         </div>
-        <p class="hint">Click a card to give it its own name and values.</p>
+        @if (!beside()) {
+          <p class="hint">Click a card to give it its own name and values.</p>
+        }
       }
 
-      <!-- The card being edited -->
+      <!-- The card being edited: beside the cards or under its row (above) -->
+      <ng-template #cardForm>
       @if (selectedCard; as card) {
         <div class="card-editor">
-          <div class="editor-card">
+          <div [appTableLook]="tableUnder(card) ? table() : null" [class.on-table]="tableUnder(card)" [tableFiles]="maker.files" class="editor-card">
             <app-card [card]="views[selected]" [shows]="deckShows"></app-card>
           </div>
           <div class="editor-fields">
@@ -189,7 +212,8 @@
                          placeholder="Find a picture">
                 }
               </div>
-              <div aria-label="The card's picture" class="picker-grid" role="radiogroup">
+              <div [appTableLook]="tableUnder(card) ? table() : null" [class.on-table]="tableUnder(card)" [tableFiles]="maker.files"
+                   aria-label="The card's picture" class="picker-grid" role="radiogroup">
                 @for (option of shownPictureOptions; track option.choice) {
                   <button (click)="setPicture(card, option.choice)" [attr.aria-checked]="isPictureChosen(card, option.choice)"
                           [class.chosen]="isPictureChosen(card, option.choice)" [matTooltip]="option.hint"
@@ -202,6 +226,27 @@
               <p class="hint picker-hint">A picture has nothing to do with the card's values: changing them keeps it.</p>
               @if (editorNote) {
                 <p class="hint picker-hint">{{ editorNote }}</p>
+              }
+            </div>
+            <!-- v0.57: only this card; the game's own choice is on the Pictures part -->
+            <div class="behind">
+              <div class="tool-title">Behind it</div>
+              <app-behind-pick (picked)="setBehind(card, $event)" [value]="card.behind" follow="As the game says" label="Behind this card"></app-behind-pick>
+              @if (!card.behind) {
+                <p class="hint">The game says: {{ gameBehind }}. <button (click)="tab = 'pictures'" class="link-btn" type="button">Change it for every card</button></p>
+              }
+            </div>
+            <div class="behind">
+              <div class="tool-title">Its name on the card</div>
+              <app-name-pick (picked)="setShowName(card, $event)" [value]="card.showName" follow="As the game says" label="This card's name on it"></app-name-pick>
+              @if (emptyCards.includes(selected ?? -1)) {
+                <p class="hint warn">Now {{ tableUnder(card) ? 'nobody sees this card on the table' : 'this card is empty' }}: no picture, no value and no name. Pick a picture above, or
+                  <button (click)="tab = 'on'" class="link-btn" type="button">show a value on the cards</button></p>
+              } @else if (nameNote(card)) {
+                <p class="hint">{{ nameNote(card) }}</p>
+              }
+              @if (card.showName === undefined) {
+                <p class="hint">The game says: {{ pictures.showName === false ? 'not shown' : 'shown' }}. <button (click)="tab = 'pictures'" class="link-btn" type="button">Change it for every card</button></p>
               }
             </div>
             <div class="editor-buttons">
@@ -225,6 +270,7 @@
           </div>
         </div>
       }
+      </ng-template>
   </section>
 
   <!-- ============ The game's own pictures ============ -->
@@ -272,21 +318,22 @@
       <p class="card-problem">{{ problem }}</p>
     }
 
-    @if (hasPictures) {
+    @if (hasPictures || deck.length) {
       <div class="fit-row">
-        <div class="fit-preview">
+        <div [appTableLook]="previewOnTable ? table() : null" [class.on-table]="previewOnTable" [tableFiles]="maker.files" class="fit-preview">
           @if (previewCard; as preview) {
             <div class="preview-card">
               <app-card [card]="preview"></app-card>
             </div>
           }
-          @if (pictures.back) {
+          @if (ownBack || noBack) {
             <div class="preview-card">
               <app-card [card]="backView"></app-card>
             </div>
           }
         </div>
         <div class="fit-options">
+          @if (hasPictures) {
           <div class="tool-title">When a picture doesn't have the card's shape</div>
           <div aria-label="How a picture sits on the card" class="fit-buttons" role="radiogroup">
             @for (fit of fits; track fit.value) {
@@ -295,21 +342,58 @@
                       role="radio" type="button">{{ fit.name }}</button>
             }
           </div>
-          @if ((pictures.fit ?? 'fit') === 'fit') {
-            <label class="colour-pick">
-              <input (input)="setBackground($any($event.target).value)" [value]="pictures.background ?? '#fdfaf2'"
-                     type="color">
-              <span>The colour behind the picture</span>
-              @if (pictures.background) {
-                <button (click)="setBackground(null)" class="link-btn" type="button">Back to the usual</button>
-              }
-            </label>
           }
-          <p class="hint">The cards above and in the deck show the result as you choose. A card is 3 wide and 4 high.</p>
+          <!-- v0.57: also for a game without pictures: names, or ranks and suits, on the table itself -->
+          <div class="behind">
+            <div class="tool-title">Behind the cards</div>
+            <app-behind-pick (picked)="setBehindCards($event)" [value]="behindCards" label="Behind the cards"></app-behind-pick>
+            <p class="hint">What a picture, a name or a rank and suit leaves open. One card can have its own: click it under Cards.
+              @if (ownBehind) {
+                {{ ownBehind }} {{ ownBehind === 1 ? 'card has its own.' : 'cards have their own.' }}
+              }
+            </p>
+          </div>
+          <div class="behind">
+            <div class="tool-title">The names on the cards</div>
+            <app-name-pick (picked)="setShowNames($event)" [value]="pictures.showName" label="The names on the cards"></app-name-pick>
+            <p class="hint">A card without a picture, or a rank and suit, shows its name. Not shown, it is only for rules, messages and the lists here. One card can have its own: click it under Cards.
+              @if (ownShowName) {
+                {{ ownShowName }} {{ ownShowName === 1 ? 'card has its own.' : 'cards have their own.' }}
+              }
+            </p>
+            @if (emptyNote) {
+              <p class="hint warn">{{ emptyNote }} Give such a card a picture, or
+                <button (click)="tab = 'on'" class="link-btn" type="button">show a value on the cards</button></p>
+            }
+          </div>
+          <div class="behind">
+            <div class="tool-title">The back of the cards</div>
+            <input #backFile (change)="addBack(backFile)" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp" hidden type="file">
+            <div aria-label="The back of the cards" class="fit-buttons" role="radiogroup">
+              <button (click)="hideBacks(false)" [attr.aria-checked]="!ownBack && !noBack" [class.active]="!ownBack && !noBack" class="fit-btn"
+                      matTooltip="The back picked on Look & sound, or the one a player picked" role="radio" type="button">The app's</button>
+              <button (click)="ownBack || usePictureAsBack(backFile)" [attr.aria-checked]="ownBack" [class.active]="ownBack" class="fit-btn"
+                      matTooltip="A picture of your own on every face-down card" role="radio" type="button">Your picture</button>
+              <button (click)="hideBacks(true)" [attr.aria-checked]="noBack" [class.active]="noBack" class="fit-btn" matTooltip="A face-down card is not seen at all"
+                      role="radio" type="button">Nothing</button>
+            </div>
+            @if (ownBack) {
+              <div class="tool-title inner">Behind the back</div>
+              <app-behind-pick (picked)="setBackBehind($event)" [value]="pictures.backBehind" follow="As the cards" label="Behind the back"></app-behind-pick>
+            }
+            @if (noBack) {
+              <p class="hint warn">Nobody sees on the table that a face-down card lies there, or how many: right for a hidden trap, wrong for a pile to draw from. (The log still says where a card went.)</p>
+            }
+          </div>
+          <p class="hint">The cards here and in the deck show the result as you choose. A card is 3 wide and 4 high.</p>
         </div>
       </div>
+    }
 
-      <div class="deck-cards picture-list">
+    @if (hasPictures) {
+
+      <div [appTableLook]="pictures.behind === 'none' ? table() : null" [class.on-table]="pictures.behind === 'none'"
+           [tableFiles]="maker.files" class="deck-cards picture-list">
         @for (picture of pictureViews; track picture.id) {
           <div class="picture-item">
             <div [matTooltip]="picture.id" class="deck-card">
@@ -648,8 +732,8 @@
 
   <!-- v0.55: the values drawn on the cards -->
   <section [hidden]="tab !== 'on'" aria-label="On the card" class="columns-area" data-focus="cardShows" role="tabpanel">
-    <app-card-shows (changed)="onShowsChanged($event)" (letSee)="letPlayersSee($event)" [cards]="views" [facts]="showFacts" [shows]="cardShows"
-                    [sources]="showSources"></app-card-shows>
+    <app-card-shows (changed)="onShowsChanged($event)" (letSee)="letPlayersSee($event)" [background]="pictures.behind" [cards]="views" [facts]="showFacts" [shows]="cardShows"
+                    [sources]="showSources" [table]="table()" [tableFiles]="maker.files"></app-card-shows>
   </section>
 </div>
 

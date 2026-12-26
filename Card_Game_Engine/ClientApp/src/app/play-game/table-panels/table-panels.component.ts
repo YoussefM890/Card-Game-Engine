@@ -280,11 +280,6 @@ export class TablePanelsComponent implements OnDestroy {
   }
 
   // ---------- page events ----------
-  @HostListener('window:resize')
-  onResize() {
-    this.panels.refreshShape();
-  }
-
   /**
    * A press outside the table closes the open panel, and outside the top bar (full screen) hides it. It also notes
    * where a drag starts: on a grip (pulls it out), on the open panel (to the right closes it) or on the shown top bar

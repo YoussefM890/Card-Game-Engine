@@ -1,3 +1,4 @@
+import {LookPickComponent} from "../look-pick/look-pick.component";
 import {Component, ElementRef, OnChanges, OnDestroy, OnInit, SimpleChanges, input, output, inject} from '@angular/core';
 import {SelectSearchDirective} from '../../shared/directives/select-search.directive';
 import {FormArray, FormGroup, ReactiveFormsModule} from "@angular/forms";
@@ -29,6 +30,7 @@ import {listParts, needsFormula, Pickable, pickedAsWritten, writtenAsPicked} fro
 import {OptionSources} from "../../shared/models/classes/engine-catalog";
 import {VariableNameComponent} from "../../shared/components/variable-name/variable-name.component";
 import {variableGivenByFormula} from "../_namespace/not-used";
+import {isPickedName, namesPicked, pickedInFormula} from "../../shared/functions/picked-value";
 
 /** The texts a step shows players (a message, a title, a question): words, with formulas only inside {...}. */
 const MESSAGE_KEYS = new Set(['text', 'title', 'question', 'message', 'prompt', 'label']);
@@ -37,7 +39,7 @@ const NEW_VARIABLE = '\u0001new-variable';
 
 @Component({
   selector: 'app-parameter',
-  imports: [SelectSearchDirective, FormulaSwitchComponent, VariableNameComponent, 
+  imports: [LookPickComponent, SelectSearchDirective, FormulaSwitchComponent, VariableNameComponent, 
     ReactiveFormsModule,
     MatFormFieldModule,
     MatSelectModule,
@@ -66,6 +68,8 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   readonly availableParameters = input<Parameter[]>([]);
   /** The other parameters of the same trigger/action (a VariableValue reads its variable from them). */
   readonly siblings = input<FormArray | null>(null);
+  /** v0.57: only the value's box: which setting it is stands beside it already (a row of the Looks panel). */
+  readonly bare = input(false);
   readonly parameterChange = output<number>();
   selectedParameter: Parameter;
   types = ParameterValueTypeEnum;
@@ -109,7 +113,7 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   /** Yes/No, Choice and Player values, and lists of players or sides, can be picked or written as a formula. */
   get canBeFormula(): boolean {
     const type = this.variable?.type;
-    if (this.writesList || this.takesVariableFormula) return true;
+    if (this.writesList || this.takesVariableFormula || this.selectedParameter?.picker) return true;
     return this.selectedParameter?.type === ParameterValueTypeEnum.VariableValue &&
       (type === VariableTypeEnum.Boolean || type === VariableTypeEnum.Enum || type === VariableTypeEnum.Player);
   }
@@ -147,6 +151,7 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   private isListValue(value: any): boolean {
     if (this.writesList) return !needsFormula(listParts(value), this.listOptions);
     // (a variable picked from the list is kept by its id)
+    if (this.selectedParameter?.picker) return isPickedName(value);
     if (this.takesVariableFormula) return /^\s*-?\d+\s*$/.test(String(value)) || value === NEW_VARIABLE;
     const text = String(value).trim().toLowerCase();
     switch (this.variable?.type) {
@@ -164,7 +169,11 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   toggleFormula() {
     const toFormula = !this.isFormula;
     const value = this.valueControl.value;
-    if (this.writesList) {
+    if (this.selectedParameter?.picker) {
+      // The name picked starts the formula; back in the list, a formula that is only a name is that one again
+      const names = namesPicked(value);
+      this.valueControl.setValue(names.length !== 1 ? '' : toFormula ? pickedInFormula(names[0]) : names[0]);
+    } else if (this.writesList) {
       // The picks written by name (Player_1, me), or the formula's parts back as picks where the list has them
       this.valueControl.setValue(toFormula
         ? pickedAsWritten(listParts(value), this.listOptions)
@@ -181,6 +190,29 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
       this.valueControl.setValue(null);
     }
     this.formulaMode = toFormula;
+  }
+
+  /** v0.57: how a formula for one of a list looks. */
+  get formulaExample(): string {
+    const two = {color: '"#ef5350", none', icon: 'crown, none', sound: 'coin, bell'}[this.selectedParameter?.picker ?? ''];
+    return `if(game.Turn = me, ${two})`;
+  }
+
+  get formulaTip(): string {
+    return `Write a formula instead, e.g. ${this.formulaExample}`;
+  }
+
+  /** v0.57: a name picked from the list while a formula is written: put where the caret is. */
+  insertPicked(name: string) {
+    const box = (this.host.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.value-field input');
+    const text = String(this.valueControl.value ?? '');
+    const [start, end] = [box?.selectionStart ?? text.length, box?.selectionEnd ?? text.length];
+    const written = pickedInFormula(name);
+    this.valueControl.setValue(text.slice(0, start) + written + text.slice(end));
+    setTimeout(() => {
+      box?.focus();
+      box?.setSelectionRange(start + written.length, start + written.length);
+    });
   }
 
   /** The game's players, for player and player list values. */
@@ -340,6 +372,8 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
       case ParameterValueTypeEnum.Positions:
         return 'cells';
       case ParameterValueTypeEnum.Text:
+        // (a name put together from {parts}, as an AI may write it: read as a message is)
+        if (parameter.picker) return String(this.valueControl?.value ?? '').includes('{') ? 'text' : parameter.picker as Takes;
         return MESSAGE_KEYS.has(parameter.key ?? '') ? 'text' : null;
       case ParameterValueTypeEnum.Formula:
         return parameter.key === 'condition' || parameter.key === 'which' ? 'condition' : null;

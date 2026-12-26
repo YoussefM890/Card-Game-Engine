@@ -5,9 +5,9 @@
   </app-nav>
 
   <!-- The table's colours (--table-ink...) also reach the grips and the copies around the table -->
-  <app-table-panels (showRules)="openHowToPlay()" [class]="'play-body table-' + look.table" [hasRules]="!!game?.hasHowToPlay && !!game?.started"
+  <app-table-panels (showRules)="openHowToPlay()" [appTableLook]="look" class="play-body" [hasRules]="!!game?.hasHowToPlay && !!game?.started"
                     [started]="!!game?.started">
-    <main [class]="'table-area table-' + look.table">
+    <main [appTableLook]="look" [inkInTheAir]="true" class="table-area">
       <div #tableEl (click)="onTableClick($event)" class="play-table">
         <!-- Messages rules send to this player (Show Message), over the board -->
         <app-game-messages (ribbon)="onRibbon($event)"></app-game-messages>
@@ -140,6 +140,7 @@
                 <h2>Waiting for the host</h2>
                 <p>{{ mySeatName ? 'You are ' + mySeatName + '. ' : '' }}The game starts when the host starts it.</p>
               }
+              <app-music-ask class="in-line"></app-music-ask>
               @if (game?.hasHowToPlay) {
                 <button (click)="openHowToPlay()" class="dock-btn" type="button">
                   <mat-icon>menu_book</mat-icon>
@@ -442,3 +443,7 @@
     </ng-template>
   </app-table-panels>
 </div>
+@if (grid.length > 0 && game?.started) {
+  <!-- v0.57: a game with a tune of its own asks each player once whether to play it (the lobby asks in its own lines) -->
+  <app-music-ask></app-music-ask>
+}

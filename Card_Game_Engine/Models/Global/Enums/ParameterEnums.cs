@@ -73,4 +73,9 @@ public enum ActionParameterEnum
 
     /// <summary>A hand move dropped at a chosen place (0 = the top); set by the hand move itself, like Card.</summary>
     Place = 37,
+
+    // v0.57: a message's and a sound step's own color, icon and sound
+    Color = 40,
+    Icon = 41,
+    Sound = 42,
 }

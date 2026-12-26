@@ -4,7 +4,7 @@ import {MatSlideToggle} from '@angular/material/slide-toggle';
 import {MatButton} from '@angular/material/button';
 import {DialogHeaderComponent} from '../../../_reusable-components/dialog-header/dialog-header.component';
 import {AppearancePickerComponent} from './appearance-picker.component';
-import {Appearance, CELL_NAMES, CellNames, PlayerAppearance, ThemeService} from '../../services/theme.service';
+import {Appearance, CARD_ZOOM_AFTER, CELL_NAMES, CellNames, PlayerAppearance, ThemeService} from '../../services/theme.service';
 import {SoundService} from '../../services/sound.service';
 
 /** A player's own look on this browser: wins over the game's choices. */
@@ -25,6 +25,16 @@ import {SoundService} from '../../services/sound.service';
           Show the card I point at fully
         </mat-slide-toggle>
         <small class="help">In a hand, row or column of overlapping cards, the card under your pointer is drawn over its neighbours so you see all of it.</small>
+        <mat-slide-toggle (change)="setCardZoom($event.checked)" [checked]="choice.cardZoom !== false">
+          Zoom the card I rest on or hold
+        </mat-slide-toggle>
+        <small class="help">{{ cardZoomHelp() }}</small>
+        @if (choice.cardZoom !== false) {
+          <label class="zoom-after">
+            <span>With the mouse, after {{ zoomAfter }} s</span>
+            <input (input)="setZoomAfter($event)" [max]="ZOOM_AFTER.max" [min]="ZOOM_AFTER.min" [value]="zoomAfter" step="0.1" type="range">
+          </label>
+        }
       </div>
       <div class="names">
         <span class="names-title">Cell names on the table</span>
@@ -56,15 +66,15 @@ import {SoundService} from '../../services/sound.service';
         }
         @if (sound.hasMusic() !== false) {
         <div class="sound-row">
-          <mat-slide-toggle (change)="sound.change({music: $event.checked})" [checked]="sound.settings().music"
+          <mat-slide-toggle (change)="sound.playMusic($event.checked)" [checked]="sound.musicOn()"
                             >
             Music
           </mat-slide-toggle>
-          <input (input)="setVolume('musicVolume', $event)" [disabled]="!sound.settings().music"
+          <input (input)="setVolume('musicVolume', $event)" [disabled]="!sound.musicOn()"
                  [value]="sound.settings().musicVolume * 100" aria-label="Music volume" max="100" min="0" step="5"
                  type="range">
         </div>
-        <small class="help">One quiet tune at the table. It stops when you leave the table or the page.</small>
+        <small class="help">{{ sound.tune() ? "This game's own tune." : 'One quiet tune at the table.' }} It stops when you leave the table or the page.</small>
         }
         @if (sound.settings().muted && (sound.hasSounds() || sound.hasMusic())) {
           <p class="hint">Sound is muted (the speaker button at the top). Switching one on here unmutes it.</p>
@@ -93,6 +103,28 @@ import {SoundService} from '../../services/sound.service';
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+
+    .zoom-after {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 18px;
+      font-size: 14px;
+    }
+
+    .zoom-after input {
+      flex: 1;
+      min-width: 140px;
+      max-width: 260px;
+      accent-color: var(--accent);
+    }
+
+    // No mouse, nothing to rest: a finger holds the card
+    @media not all and (any-hover: hover) {
+      .zoom-after {
+        display: none;
+      }
     }
 
     .names {
@@ -197,6 +229,7 @@ export class AppearanceSettingsComponent {
 
   choice: PlayerAppearance;
   readonly cellNames = CELL_NAMES;
+  readonly ZOOM_AFTER = CARD_ZOOM_AFTER;
 
   constructor() {
     this.choice = this.themeService.playerChoice;
@@ -226,6 +259,26 @@ export class AppearanceSettingsComponent {
 
   setShowHoveredCard(on: boolean) {
     this.themeService.setPlayerChoice({showHoveredCard: on});
+    this.choice = this.themeService.playerChoice;
+  }
+
+  cardZoomHelp(): string {
+    return this.choice.cardZoom !== false
+      ? 'Rest the mouse on a card, or hold it with a finger, to see it big. A very small card shows only its first two values: the big one shows them all.'
+      : "Cards stay as they are. A very small card shows only its first two values, and you can't see its others while this is off.";
+  }
+
+  get zoomAfter(): number {
+    return this.themeService.current.cardZoomAfter;
+  }
+
+  setZoomAfter(event: Event) {
+    this.themeService.setPlayerChoice({cardZoomAfter: Number((event.target as HTMLInputElement).value)});
+    this.choice = this.themeService.playerChoice;
+  }
+
+  setCardZoom(on: boolean) {
+    this.themeService.setPlayerChoice({cardZoom: on});
     this.choice = this.themeService.playerChoice;
   }
 

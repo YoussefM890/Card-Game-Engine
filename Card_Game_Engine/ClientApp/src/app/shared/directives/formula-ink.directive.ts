@@ -376,7 +376,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       if (this.input.selectionEnd !== caret) return this.closeMenu();
       // v0.50: a message is words; only its {formula} parts are formulas (as the engine fills them in)
       if (this.inkTakes() === 'text' && text.lastIndexOf('{', caret - 1) <= text.lastIndexOf('}', caret - 1)) return this.closeMenu();
-      const found = await this.complete.at(text, caret, this.rowTable(), this.locals(), open, this.ruleWords());
+      const found = await this.complete.at(text, caret, this.rowTable(), this.locals(), open, this.ruleWords(), this.listOf());
       // Typed on meanwhile, or left: this answer is for text that is gone
       if (asked !== this.asked || document.activeElement !== this.input || this.input.value !== text) return;
       if (!found?.items.length) {
@@ -389,6 +389,12 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       this.showMenu();
       this.offer(); // v0.50: the name being typed is not "missing" while the list can finish it
     }, 120);
+  }
+
+  /** v0.57: the list the box takes one of (sound, icon, color), if it does. */
+  private listOf(): string | null {
+    const takes = this.inkTakes();
+    return takes === 'sound' || takes === 'icon' || takes === 'color' ? takes : null;
   }
 
   private showMenu() {

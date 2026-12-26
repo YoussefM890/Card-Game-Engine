@@ -314,7 +314,7 @@ public sealed class CodeReader
                 GameCall(call);
                 return;
             case "look":
-                _game["appearance"] = Object(call, typeof(Appearance.GameAppearance), new JsonObject());
+                _game["appearance"] = Object(NamesIn(call, "sounds", "music"), typeof(Appearance.GameAppearance), new JsonObject());
                 return;
             case "board":
                 BoardCall(call);
@@ -329,7 +329,12 @@ public sealed class CodeReader
                 OnCard(call);
                 return;
             case "pictures":
-                _game["pictures"] = Plain(call, keyCase: true);
+                _game["pictures"] = Plain(NamesIn(call, "behind", "back", "back_behind"), keyCase: true);
+                return;
+            case "files": // v0.57
+                if (call.Args.Count != 1 || Literal(call.Args[0]) is not JsonObject files)
+                    throw Refuse(call, "files takes one dictionary, the game's own files by id: files({\"thunder\": {\"kind\": \"sound\", ...}})");
+                _game["files"] = files;
                 return;
             case "marked_safe":
                 if (call.Args.Count != 1 || Literal(call.Args[0]) is not JsonArray marks || marks.Any(m => m is not JsonValue v || !v.TryGetValue<string>(out _)))
@@ -809,7 +814,7 @@ public sealed class CodeReader
                     continue;
                 }
 
-                made[CodeNames.Camel(key.TrimEnd('_'))] = Literal(v);
+                made[CodeNames.Camel(key.TrimEnd('_'))] = Literal(key == "behind" ? NameOrNone(v) : v);
             }
 
             if (deck.Count + copies > MostCards) throw Refuse(card, $"a deck has at most {MostCards} cards");
@@ -1634,6 +1639,7 @@ public sealed class CodeReader
                 setting["value"] = meant; // count=all
             else if (parameter.OptionSource == OptionSources.Variables && IsVariable(value)) setting["value"] = VariableId(value).ToString(CultureInfo.InvariantCulture);
             else if (OptionValue(parameter, value) is { } option) setting["value"] = option;
+            else if (parameter.Picker != null && value is PyName picked) setting["value"] = picked.Id; // v0.57: icon=skull, sound=none
             else Later(setting, "value", value, asText: true);
             settings.Add(setting);
         }
@@ -1870,6 +1876,8 @@ public sealed class CodeReader
 
         protected override void Message(JsonObject holder, string key) => Work(holder, key, p => reader.MessageValue(p.Node));
 
+        protected override void Picked(JsonObject holder, string key) => Work(holder, key, p => reader.PickedValue(p.Node));
+
         protected override void Players(JsonObject holder, string key) => Work(holder, key, p => reader.PeopleValue(p, reader._players, reader._playerList, "role"));
 
         protected override void Teams(JsonObject holder, string key) => Work(holder, key, p => reader.PeopleValue(p, reader._teams, reader._teamList, "name"));
@@ -1934,6 +1942,14 @@ public sealed class CodeReader
         PyFString => MessageValue(node),
         _ => Expression.FromPython(Source(node), _formulas),
     };
+
+    /// <summary>v0.57: a sound, an icon, a color: a name in quotes, or a formula giving one (coin if game.Turn == me else bell).</summary>
+    private string PickedValue(PyNode node) => Appearance.PickedValue.WithoutBraces(node switch
+    {
+        PyConst { Kind: PyConstKind.None } => Appearance.SoundCatalog.None,
+        PyConst { Kind: PyConstKind.Str } or PyFString => MessageValue(node),
+        _ => FormulaNow(node),
+    });
 
     private string MessageValue(PyNode node)
     {
@@ -2045,7 +2061,7 @@ public sealed class CodeReader
         if (_showList.Count > 0) Put("cardShows", _showList);
         if (_tableList.Count > 0) Put("tables", _tableList);
         if (_functionList.Count > 0) Put("functions", _functionList);
-        foreach (var key in new[] { "cardColumns", "permissions", "appearance", "board", "pictures", "allowUndo", "variantsLabel", "baseName" })
+        foreach (var key in new[] { "cardColumns", "permissions", "appearance", "board", "pictures", "files", "allowUndo", "variantsLabel", "baseName" })
             Put(key, Out(key));
         if (_testList.Count > 0) Put("tests", _testList);
         if (_variantList.Count > 0) Put("variants", _variantList);
@@ -2249,6 +2265,18 @@ public sealed class CodeReader
         if (decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var exact)) return JsonValue.Create(exact);
         throw new CodeProblemException(number.Line, $"{text} is not a number the game can keep");
     }
+
+    /// <summary>v0.57: settings that hold names (a look's sounds and music, what is behind a card), written bare or in quotes; None there is "none": silence, nothing.</summary>
+    private static PyNode NameOrNone(PyNode node) => node switch
+    {
+        PyName name => new PyConst(PyConstKind.Str, name.Id) { First = name.First, Last = name.Last, Line = name.Line },
+        PyConst { Kind: PyConstKind.None } none => none with { Kind = PyConstKind.Str, Value = Appearance.SoundCatalog.None },
+        PyDict dict => dict with { Pairs = dict.Pairs.Select(p => p with { Value = NameOrNone(p.Value) }).ToList() },
+        _ => node,
+    };
+
+    private static PyCall NamesIn(PyCall call, params string[] settings) =>
+        call with { Keywords = call.Keywords.Select(k => settings.Contains(k.Name) ? k with { Value = NameOrNone(k.Value) } : k).ToList() };
 
     private JsonObject Plain(PyCall call, bool keyCase)
     {

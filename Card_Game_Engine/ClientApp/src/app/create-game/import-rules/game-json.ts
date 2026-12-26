@@ -1,7 +1,10 @@
+import {normalizeFiles} from '../../shared/files/file-rules';
+import {isNothingPicked} from '../../shared/functions/picked-value';
 import {normalizeBoard} from "../../shared/functions/board-size";
 import {Appearance} from "../../shared/services/theme.service";
 import {normalizeCardColumns} from "../namespace/classes/card-columns";
 import {normalizePictures} from "../namespace/classes/card-pictures";
+import {canBeBehind} from "../../_reusable-components/card/card-visuals";
 import {normalizeCardShows} from "../../shared/card-values/settings";
 import {normalizePermissions} from "../namespace/classes/move-permission";
 import {PerspectiveEnum} from "../namespace/enums/perspective.enum";
@@ -17,14 +20,20 @@ import {itemKind, upgradeRule, withoutRuleIds} from "../../_reusable-components/
 
 /**
  * Parses game JSON leniently: strips // and /* *\/ comments and trailing commas (both common
- * in AI output), then fills in missing top-level arrays. Throws an Error with a readable
- * message if the text still isn't usable.
+ * in AI output).
+ */
+export function readGameJson(text: string): any {
+  return JSON.parse(removeTrailingCommas(stripJsonComments(text.trim())));
+}
+
+/**
+ * `readGameJson`, as a game the builder can take: every list is there and the short ways to write one are made whole.
+ * Throws an Error with a readable message if the text isn't usable.
  */
 export function parseGameJson(text: string, board?: { width: number, height: number }): any {
-  const cleaned = removeTrailingCommas(stripJsonComments(text.trim()));
   let data: any;
   try {
-    data = JSON.parse(cleaned);
+    data = readGameJson(text);
   } catch (e: any) {
     throw new Error(`The game JSON is not valid: ${e?.message ?? e}`);
   }
@@ -127,7 +136,8 @@ export {extractJsonBlock} from './json-block';
  * what "Add a step" starts with). The builder keeps such a step on screen while it is being set up; what is
  * saved, played, exported or sent to the AI leaves it out, so a game file never holds one (the engine could not
  * read it before v0.49). Walks the whole file, ways to play and inner rules too. Copies only what changes. v0.52: a
- * "for each row" block's empty where is left out too.
+ * "for each row" block's empty where is left out too. v0.57: so is a step's color, icon or sound with nothing picked (its
+ * default).
  */
 export function withoutEmptySteps<T>(game: T): T {
   const unchosen = (step: any) => !!step && typeof step === 'object' && !Array.isArray(step) && 'id' in step
@@ -142,6 +152,7 @@ export function withoutEmptySteps<T>(game: T): T {
     for (const [key, value] of Object.entries(node)) {
       let next = walk(value);
       if ((key === 'triggers' || key === 'actions') && Array.isArray(next) && next.some(unchosen)) next = next.filter(step => !unchosen(step));
+      if (key === 'parameters' && Array.isArray(next) && next.some(isNothingPicked)) next = next.filter(setting => !isNothingPicked(setting));
       if (next !== value) {
         if (out === node) out = {...node};
         out[key] = next;
@@ -193,6 +204,8 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   form.get('teams').setValue(Array.isArray(data.teams) ? data.teams.filter(t => !t?.solo) : []);
   form.get('cardColumns').setValue(normalizeCardColumns(data.cardColumns));
   form.get('pictures').setValue(normalizePictures(data.pictures));
+  // v0.57: the game's own files; an AI's version of the game that says nothing of them leaves them as they are
+  if (!sameGame || data.files) form.get('files')?.setValue(normalizeFiles(data.files));
   // v0.55: a changed version from the AI that says nothing of the values on the cards leaves them as they are
   if (!sameGame || Array.isArray(data.cardShows)) form.get('cardShows')?.setValue(normalizeCardShows(data.cardShows));
   form.get('variables').setValue(Array.isArray(data.variables)
@@ -267,7 +280,7 @@ export function setTables(form: FormGroup, fb: FormBuilder, tables: any) {
  */
 export function gameAsBuilt(fb: FormBuilder, data: any): any {
   const form = fb.group({
-    rules: fb.array([]), width: 1, height: 1, startingDeck: fb.array([]), cardColumns: [null], pictures: [null], cardShows: [null],
+    rules: fb.array([]), width: 1, height: 1, startingDeck: fb.array([]), cardColumns: [null], pictures: [null], files: [null], cardShows: [null],
     startingPosition: 0, grid: {}, manualTriggers: fb.array([]), players: fb.array([]), modules: [null],
     teams: [[]], variables: [[]], permissions: [null], name: [''], appearance: [{}], board: [null],
     allowUndo: [false], tests: [[]], description: [''], safeChecks: [[]],
@@ -405,6 +418,8 @@ function createCardFormGroup(fb: FormBuilder, card: any): FormControl {
   const out: any = {value: card.value, suit: card.suit};
   if (typeof card.name === 'string' && card.name.trim()) out.name = card.name.trim();
   if (typeof card.face === 'string' && card.face.trim()) out.face = card.face.trim();
+  if (canBeBehind(card.behind)) out.behind = card.behind;
+  if (typeof card.showName === 'boolean') out.showName = card.showName;
   if (values) out.values = values;
   return fb.control(out);
 }
@@ -584,10 +599,15 @@ function removeTrailingCommas(text: string): string {
 /** Keeps only the appearance fields CGE knows, as strings; anything else is dropped. */
 function normalizeAppearance(value: any): Appearance {
   const pick = (v: any) => (typeof v === 'string' && v.trim() ? v.trim() : null);
-  return value && typeof value === 'object'
-    ? {
-      theme: pick(value.theme), table: pick(value.table), cardBack: pick(value.cardBack),
-      cardFace: pick(value.cardFace), animationSpeed: pick(value.animationSpeed),
-    }
-    : {};
+  if (!value || typeof value !== 'object') return {};
+  const look: Appearance = {
+    theme: pick(value.theme), table: pick(value.table), cardBack: pick(value.cardBack),
+    cardFace: pick(value.cardFace), animationSpeed: pick(value.animationSpeed),
+  };
+  // v0.57: only what is set, so a game that sets none of it is written as before
+  if (Number.isFinite(value.tableShade)) look.tableShade = Math.min(90, Math.max(0, Math.round(value.tableShade)));
+  if (pick(value.music)) look.music = pick(value.music);
+  const sounds = Object.entries(value.sounds && typeof value.sounds === 'object' ? value.sounds : {}).filter(([, sound]) => pick(sound));
+  if (sounds.length) look.sounds = Object.fromEntries(sounds.map(([event, sound]) => [event, pick(sound)!]));
+  return look;
 }

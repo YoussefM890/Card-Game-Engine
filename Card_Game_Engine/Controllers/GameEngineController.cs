@@ -186,6 +186,10 @@ public class GameEngineController : Hub
         try
         {
             cardValueProblems = room.LoadGame(createGame);
+            // v0.57: the files the last game had and this one (with its ways to play) hasn't
+            var named = Engine.Files.GameFiles.HashesOf(room.GameFile ?? room.SavedGame);
+            named.UnionWith(Engine.Files.GameFiles.HashesOf(room.SavedGame));
+            room.FileBytes.KeepOnly(named);
 
             // Bots keep the seats that still exist in the new setup.
             room.Bots.RemoveAll(b => room.GetPlayer(b.PlayerId) == null);
