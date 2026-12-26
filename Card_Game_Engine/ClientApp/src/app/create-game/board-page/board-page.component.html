@@ -69,6 +69,24 @@
           </select>
           <span class="hint">{{ outlineHints[pickedOutline] }}</span>
         </label>
+        <label class="field">
+          Shown
+          <select (ngModelChange)="setShows($event)" [ngModel]="showsWhile ? 'while' : pickedShown === null ? 'differ' : 'always'">
+            @if (pickedShown === null && !showsWhile) {
+              <option disabled value="differ">Different ones</option>
+            }
+            <option value="always">Always</option>
+            <option value="while">Only while something is true</option>
+          </select>
+        </label>
+        @if (showsWhile) {
+          <label class="field">
+            While
+            <input #shown (change)="setShownWhen(shown.value)" [placeholder]="pickedShown === null ? 'Different ones' : 'game.Phase = Vault'"
+                   [value]="pickedShown ?? ''" appFormulaInk class="text" inkTakes="condition" type="text">
+            <span class="hint">Else the player's table leaves its place empty. "me" is the player who looks. Its cards and moves stay as they are.</span>
+          </label>
+        }
       }
 
       <div class="chips">

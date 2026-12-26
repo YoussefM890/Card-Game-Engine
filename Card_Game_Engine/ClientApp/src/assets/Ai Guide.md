@@ -1,4 +1,4 @@
-# CGE game guide for AI (v0.57)
+# CGE game guide for AI (v0.59)
 
 You build card games for the Card Game Engine (CGE) as one JSON object. This guide is short on purpose: read all of
 it. The ENGINE CATALOG after it is generated from the engine and is the authority on every trigger, action and
@@ -240,6 +240,9 @@ A grid key may name several cells that share the entry: a range `"8-12"`, a list
   reorder is not a click: it never starts a click action on that card nor asks "which?".
 - `"outline"`: `"always"` or `"never"` (optional), looks only: an empty cell shows its outline and name by itself where
   players take, put or pick cards; `"always"` shows them on a cell only rules use too (a pass or battle place).
+- `"shownWhen"`: a formula (optional), looks only: a player's table shows the cell only while it is true (`me` is who
+  looks), for a place used now and then: `"cards(16) > 0"`, `"game.Phase = Vault"`. Its place stays empty meanwhile. Moves
+  and who sees its cards stay as they are, so give a move permission onto it the same condition.
 
 The game's `"board"` (optional, leave it out for the usual table): the board uses the whole table (Fill the table
 is on by default; `{"fill": false}` gives card-shaped squares of one size instead), with one card size on the table and each player's own hand bigger (`"biggerCards"`: `"mine"` default,
@@ -385,13 +388,15 @@ Common actions (full list and every parameter in the catalog):
 | Advance Variable | 8 | 12 variable (next turn / next phase / +1), 9 steps, 14 order (a Player list) |
 | Show Message | 10 | 9 text (`{formula}` parts), 18 title, 19 style (0 toast, 1 banner (empty text clears it), 2 big title, 3 splash: big text in the middle for a moment, 4 speech bubble at a player's seat), 30 said by (speech bubble only: a player's name, `me` or a formula like `game.Current`; empty = the player who pressed or moved; with nobody it is shown as a toast), 40 color, 41 icon, 42 sound (2.13) |
 | Play Sound | 20 | 42 sound: a name (2.13); who hears it as in Show Message (left out: everyone) |
+| Show Animation | 25 | 55 what (`arrow`, `pulse`, `screen_shake`, `in_front`), 56 on what, 51 from (2.14) |
 | Pause | 11 | 20 seconds (players see the table before it changes) |
-| End Game | 12 | 18 title, 9 text: the win card. Who won, one of: 45 players (ids, `me`, or a formula giving players: `game.Winner`, `game.players.where(p => p.Score = max(game.players.Score))`), 46 teams, 47 `draw` or `nobody` |
+| End Game | 12 | 18 title, 9 text: the win card. Who won, one of: 45 players (ids, `me`, or a formula giving players: `game.Winner`, `game.players.where(p => p.Score = max(game.players.Score))`), 46 teams, 47 `draw` or `nobody`. 59 what fills the screen: left out, confetti for who won and a calm light for the others; `fireworks`, `calm`, `none` |
 
 **How cards move is done for you** (deal, draw, take a trick, shuffle, turn): write nothing for it. Where the user asks
 for more, or one moment deserves it, Move Cards takes looks: 31 leaves (2 fades, 3 burns, 4 shatters), 32 travels (2 the
-first card picks up the others: a capture, 3 all shown big first: a reveal), 33 lands (2 slams down, 3 appears). Looks
-never change the rules; one or two such moments in a game, not every move. **At the same time**: steps play one after
+first card picks up the others: a capture, 3 all shown big first: a reveal), 33 lands (2 slams down, 3 appears), 42 sound
+(`slam_2`: heard at the slam, else at the fire or the break, else as it lands; Swap Cards takes 42 too). Looks never
+change the rules; one or two such moments in a game, not every move. **At the same time**: steps play one after
 another; a block `{"atOnce": true, "actions": [...]}` plays its steps together, and `"atOnce": true` on a block with
 `"each"` plays all its rows together (everybody passes cards at once). The rules still run top to bottom, so a step in
 it can't take a card that an earlier step in it is only bringing.
@@ -425,6 +430,12 @@ Parameters: 12 the variable (Number, Yes/No, Choice or Player; a number's `choic
 answer), 16 who answers (a player formula; empty = the player who pressed or moved), or 29 `"every"` instead of
 16 for a per-player variable (each answers their own: a secret bid, a vote), 27 the question, 28 the default
 (what is shown picked and what bots answer). Nobody plays while the rules wait.
+
+**Choose one of these cards**: 12 a Cards variable of the game and 58 the cards (cells, Cards variables or a formula
+giving cards: `me.Hand`, `"4, 7"`, `game.Drawn`). They come up big, one tap takes one, and the variable holds it:
+`{"id": 15, "parameters": {"12": "8", "58": "row.Other", "16": "me", "27": "Who burns?"}}`, then steps use `game.Chosen`.
+Cards that lie face down to the player show their backs, unless 11 names the players who see their faces for this
+question; from a face-up pile the player sees every card, the others its top one. No cards there: nobody is asked and the variable is empty. Don't use the variable of a pick for it.
 
 **A round's scores the table waits on.** To show a result and go on only when every player has read it, Ask every
 player (29 `"every"`) a per-player Choice variable with ONE option, e.g. `Continue` (`"type": 2, "scope": 1,
@@ -799,6 +810,16 @@ seen as it happens: the heart empties, "-2" floats off. Looks only: rules never 
   suit it: leave out the rest. `down` and `up` (at most three each) are its effects: `float`, `shake`, `hit`, `slash`,
   `glow`, `shine`, `bandage`. The user picks others in the builder.
 
+**How a card is, for as long as something is true** (frozen, poisoned, turned sideways because it was used): the same list,
+a look of its own that needs no value, only `when`. Rules change the variable, the look comes, stays and goes by itself:
+never a step that shows it or takes it away. Players may see its variables too. At most six, besides the four values.
+
+```json
+{"id": 5, "look": "iced", "when": "this.Frozen > 0"}, {"id": 6, "look": "sideways", "when": "this.Used"}
+```
+
+`iced`, `poisoned`, `burning`, `asleep`, `shielded`, `sideways` (lies on its side: used this turn).
+
 ## 2.13 The look and the sounds (optional: when the user asks, or the game's story calls for it)
 
 ```json
@@ -808,16 +829,43 @@ seen as it happens: the heart empties, "-2" floats off. Looks only: rules never 
 - **table**: `green-felt`, `blue-felt`, `walnut`, `midnight`, or any color `#rrggbb`: what is written on the table stays
   readable by itself. `theme`: `felt`, `arcade`, `paper`. A player who picked a table keeps their own.
 - **Sounds and music are files, and you can't make a file** (never write `files`). Use the app's sounds by their names
-  (`coin`, `bell`, `drum`, `hit`, `magic`, `win`, `lose`, ...: all in the catalog), or name one that isn't there yet by what it is (`thunder`, `sea_song`): the user adds the file under
+  (`coin`, `bell`, `drum`, `win`, `fire_1`, `glass_1`, `slam_1`, ...: all in the catalog), or name one that isn't there yet by what it is (`thunder`, `sea_song`): the user adds the file under
   that name on the page Look & sound, and until then the app's usual sound is heard. Tell the user which names wait.
 - `sounds` replaces what the app plays by itself (a card lands, your turn, ...; the names are in the catalog); `none` is
   silence. Leave it out unless the user wants other sounds there.
 - **A sound marks a moment** (a won round, a lost life): Play Sound (20), or a message's own (42; `none` keeps it quiet).
-  Cards that move and messages are heard already.
+  Cards that move, slam down or shatter and messages are heard already.
 - A message's color (40, `#c0392b`) is its edge and its drawing; the words stay readable. Its icon (41) is one of the
   catalog's names (`skull`). Left out, each has its usual one.
 - **A sound, an icon or a color may be a formula** that gives a name: `if(me.Score >= 10, win, coin)`,
   `if(me.Lives = 0, skull, none)`, or a Choice variable whose choices are such names (`game.Weather`).
+
+## 2.14 Effects: an attack, a fireball, a heal (when cards fight or help each other, or the user asks for animations)
+
+**Set Variable and Add To Variable take an effect** (50): what the change looks like. The number changes at the moment of
+contact, on a card or on a player's score. Only looks: rules and values are the same without it.
+
+```json
+{"id": 7, "parameters": {"12": "3", "5": "game.Target", "9": "0 - game.Attacker.first.Power", "50": "attack", "51": "game.Attacker"}}
+```
+
+- **50 effect**: `attack` (the card runs into its target), `projectile` (something flies there), `hit` (struck where it
+  lies), `area` (a wave over all of them at once), `heal`. `attack` and `projectile` need 51, where they come from: a Cards
+  variable, a cell or a player.
+- Optional: 52 how it ends (`hits`, `blocked`, `stopped`), 53 words read at the contact (`Blocked`, `{amount}`), 40 color,
+  42 sound (it has a fitting one), 54 speed (`slow`, `fast`). **A blocked attack still changes the number**: the rule
+  adds 0 then.
+- **Several results of one blow** (the target loses 4, the attacker 1) go in one `"atOnce": true` block: they change at
+  the same contact.
+- **Show Animation** (25) shows something while no value changes: 55 `arrow` (51 from, 56 to), `pulse` (look here),
+  `screen_shake`, or `in_front`: the cards of 56 come up big over the dark table and stay until a step moves them (a card
+  that is turned over and then does what it says). 11: players who get to see its face (also for a card from under
+  the top of a pile).
+- **An effect of the game's own** is made of one of these, with a name; every step that names it changes with it:
+  `"effects": {"fireball": {"name": "Fireball", "looks": "projectile", "color": "#ff6a00", "sound": "whoosh"}}`, then
+  `"50": "fireball"`. `text` and `speed` work there too.
+- An effect is for the moments that count, not for every point that is added. For a card that stays frozen or poisoned
+  write no effect that is taken away later: that is a state (2.12).
 
 ---
 

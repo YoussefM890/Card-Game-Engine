@@ -322,3 +322,12 @@
     min-width: 0;
   }
 }
+
+// In the menu, instead of the values there is no room for
+.menu-note {
+  max-width: 260px;
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--text-muted);
+  font-size: 13px;
+}

@@ -155,6 +155,18 @@ public class CardShowsTests
         Assert.Equal(new[] { 700, 700 }, MotionTiming.ValueTimes(new() { Step(1, 700), Step(2, 700) }).Select(s => s.Values));
     }
 
+    [Fact]
+    public void A_score_that_changes_in_between_does_not_end_the_run()
+    {
+        TableStepView Values(int n) => new(n, new() { new CellCards(0, null, null, 1) }, false, 700);
+        TableStepView Score(int n) => new(n, new(), false, 0, null, new() { new VariableValueDto(2, "Hits", Card_Game_Engine.Engine.Variables.VariableScopeEnum.Game, 0, "1") });
+        var steps = MotionTiming.ValueTimes(Enumerable.Range(1, 19).Select(n => n % 2 == 0 ? Score(n) : Values(n)).ToList());
+        Assert.Equal(9 * 240 + 700, steps.Sum(s => s.Values));
+        // a card that moves in between does
+        steps[1] = steps[1] with { Cells = new() { new CellCards(0, null, null, 0) } };
+        Assert.Equal(700, MotionTiming.ValueTimes(new() { Values(1), steps[1], Values(3) })[0].Values);
+    }
+
     [Theory]
     [InlineData("not normal", null, 1.0)]
     [InlineData("this.Health < 3", null, 1.0)]
@@ -278,6 +290,7 @@ public class CardShowsTests
     [InlineData("on_card(this.Health, liquid)", "then its settings by name")]
     [InlineData("on_card(this.Health, colour=\"red\")", "has no setting colour: it has ")]
     [InlineData("on_card(look=badge)", "on_card takes a value of the card")]
+    [InlineData("on_card(look=frozen, when=this.Attack > 2)", "Only a state needs no value: on_card(look=iced, when=this.Frozen > 0)")]
     public void What_is_wrong_in_the_line_is_said(string line, string message)
     {
         var code = CodeWriter.Write(Node()) + "\n" + line;

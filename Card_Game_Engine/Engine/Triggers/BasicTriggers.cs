@@ -101,7 +101,7 @@ public class CardMovedTrigger : ITriggerHandler, Card_Game_Engine.Engine.Running
             try
             {
                 cells = Card_Game_Engine.Engine.Picks.PickCells.Cells(text,
-                    new Card_Game_Engine.Engine.Expressions.ExpressionContext(context.Room, context.After), label, nothingYet: true);
+                    new Card_Game_Engine.Engine.Expressions.ExpressionContext(context.Room, context.After, context.Me), label, nothingYet: true);
             }
             catch (ArgumentException e)
             {

@@ -144,7 +144,7 @@ public class MoveCardActionHandler : IActionHandler
     {
         var grid = context.Room.Grid;
         var parameters = action.Parameters;
-        var look = Looks.MoveLooks.Of(parameters);
+        var look = Looks.MoveLooks.Of(action, context, "Move Cards");
 
         // From may name the cards of Cards variables (game.Taken: a player action's pick, or cards a rule noted); From
         // and To a Cell variable, the cell a card was picked from (from(game.Played)) or any formula that gives a

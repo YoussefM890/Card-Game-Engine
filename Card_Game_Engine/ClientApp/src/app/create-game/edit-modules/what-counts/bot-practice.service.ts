@@ -32,7 +32,7 @@ export class BotPracticeService {
 
   /** Which game a practice is for: what bots play by, without what only people see. */
   printOf(game: any): string {
-    const {pictures, files, tests, description, howToPlay, safeChecks, ...played} = withoutEmptySteps(game);
+    const {pictures, files, effects, tests, description, howToPlay, safeChecks, ...played} = withoutEmptySteps(game);
     return JSON.stringify(played);
   }
 

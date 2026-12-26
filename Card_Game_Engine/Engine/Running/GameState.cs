@@ -32,6 +32,7 @@ public sealed class GameState
     private readonly string? _endTitle;
     private readonly string? _endText;
     private readonly WhoWon _won;
+    private string? _ending;
     private readonly RunState? _run;
     private readonly int _logStep;
 
@@ -53,7 +54,7 @@ public sealed class GameState
         room.EndText,
         room.Won,
         room.RuleService.Current?.Copy(),
-        room.Log.Step) { _memory = room.Memory?.Copy() };
+        room.Log.Step) { _memory = room.Memory?.Copy(), _ending = room.Ending };
 
     /// <summary>Puts the game back as it was. The saved copy stays untouched (it can be restored again).</summary>
     public void Restore(Room room)
@@ -61,7 +62,7 @@ public sealed class GameState
         room.UpdateGrid(_grid.Select(cell => cell.DeepCopy()).ToList());
         room.VariableValues = _variables.DeepCopy();
         room.Started = _started;
-        room.RestoreEnd(_ended, _endTitle, _endText, _won);
+        room.RestoreEnd(_ended, _endTitle, _endText, _won, _ending);
         room.RuleService.Current = _run?.Copy();
         room.Log.RestoreStep(_logStep);
         if (!room.IsPretend) room.Memory = _memory?.Copy();

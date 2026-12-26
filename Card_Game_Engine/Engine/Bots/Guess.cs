@@ -35,12 +35,24 @@ public sealed class Guess
     /// <summary>The card lying, in this guess, where this one really lies.</summary>
     public int Of(int cardId) => _now.TryGetValue(cardId, out var face) ? face.Id : cardId;
 
+    /// <summary>
+    /// The card a place's card is in this guess, for a list that names some the seat knows: those stay what they are, and one it
+    /// doesn't know is never one of them (it takes what stands where that one really lies), so no card is in the list twice.
+    /// </summary>
+    private int Of(int cardId, Func<int, bool> knows)
+    {
+        if (knows(cardId)) return cardId;
+        var now = Of(cardId);
+        while (now != cardId && knows(now)) now = Of(now);
+        return now;
+    }
+
     public PickSet? Of(PickSet? picks, Func<int, bool>? knows = null) => picks == null || _now.Count == 0
         ? picks
         : new PickSet(picks.Groups.Select(g => new PickGroup
         {
             Variable = g.Variable, IsCell = g.IsCell, Cell = g.Cell,
-            Cards = g.Cards.Select(c => knows?.Invoke(c.CardId) == true ? c : c with { CardId = Of(c.CardId) }).ToList(),
+            Cards = g.Cards.Select(c => c with { CardId = knows == null ? Of(c.CardId) : Of(c.CardId, knows) }).ToList(),
         }).ToList());
 
     public BotIntention Of(BotIntention intention) => _now.Count == 0
@@ -192,5 +204,8 @@ public sealed class Guess
         }
 
         run.GroupBefore = Table(run.GroupBefore);
+        // v0.59: the cards one is to be chosen from (those shown to it it knows)
+        if (run.Question is { Cards: { } offered } question)
+            question.Cards = offered.Select(c => c with { CardId = Of(c.CardId, id => memory?.Knows(seat, id) == true) }).ToList();
     }
 }

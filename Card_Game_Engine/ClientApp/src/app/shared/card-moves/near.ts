@@ -152,6 +152,25 @@ export function heldUp(cards: { from: Spot, burns: boolean }[], eye: Eye, room: 
   });
 }
 
+/**
+ * v0.59: cards that come up and stay there until something is done with them (Show Animation, in front): the same way up,
+ * and then they lie still before the eyes, flat, so they are read well and go on from there. `up`: how long a card takes.
+ */
+export function comeUp(cards: Spot[], eye: Eye, room: { width: number, height: number }, up: number): Leg[] {
+  const gap = upGap(cards.length) * .6;
+  return hand(cards.length, room, eye.size).map((held, i) => {
+    const lies = worldOf(eye, poseOf(cards[i])), there = {...held, rx: 0, ry: 0}, ms = up + i * gap;
+    const side = Math.abs(lies.x) > eye.size * .3 ? Math.sign(lies.x) : i % 2 ? 1 : -1;
+    return {ms, path: t => {
+      const a = clamp((t * ms - i * gap) / up), p = blend(lies, there, inOut(a));
+      p.z += Math.sin(Math.PI * clamp((a - .3) / .7)) * (EYE - there.z) * .12;
+      p.rx += Math.sin(Math.PI * Math.min(1, a * 1.15)) * 40 * (1 - a) ;
+      p.ry += side * -26 * Math.sin(Math.PI * a);
+      return seenAs(eye, p);
+    }};
+  });
+}
+
 /** When the table goes dark behind cards that are held up: from, all dark, until, light again. */
 export interface Dark {
   from: number;

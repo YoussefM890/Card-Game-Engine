@@ -1,4 +1,5 @@
 using Card_Game_Engine.Engine.Cells;
+using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.Global.Classes;
 
 namespace Card_Game_Engine.Engine.Running;
@@ -23,11 +24,14 @@ public sealed class TableSteps
     /// <summary>Every cell as the people in the room have it (copies), or null: not known, start from the table now.</summary>
     private List<GridItem>? _shown;
 
+    /// <summary>v0.59: the values (scores, whose turn it is, ...) as they were then; a copy, set beside <see cref="_shown"/>.</summary>
+    private VariableStore? _values;
+
     private readonly List<TableStep> _pending = new();
 
     public TableSteps(Room room) => _room = room;
 
-    /// <summary>The steps since the last broadcast, in order: only those that changed a cell.</summary>
+    /// <summary>The steps since the last broadcast, in order: only those that changed a cell or a value outside the cards.</summary>
     public IReadOnlyList<TableStep> Pending => _pending;
 
     /// <summary>There were too many steps to watch (see <see cref="Most"/>).</summary>
@@ -39,7 +43,7 @@ public sealed class TableSteps
     public void Before()
     {
         if (!Watched) Forget();
-        else if (_pending.Count == 0 && !TooMany) Compare();
+        else if (!_pending.Any(s => s.Cells.Count > 0) && !TooMany) Compare();
     }
 
     /// <summary>An action has run: keeps every cell it changed, as this step left it.</summary>
@@ -47,7 +51,8 @@ public sealed class TableSteps
     {
         if (!Watched || TooMany) return;
         var changes = Compare();
-        if (changes.Count == 0) return;
+        var values = CompareValues();
+        if (changes.Count == 0 && values.Count == 0) return;
         // v0.56: steps that play at the same time have one number: one step, from before the first to after the last
         if (_pending.Count > 0 && _pending[^1].Step == step)
         {
@@ -59,17 +64,19 @@ public sealed class TableSteps
                 else joined[known] = joined[known] with { After = change.After };
             }
 
+            _pending[^1].Values.UnionWith(values);
+            _pending[^1].Now = _values!;
             return;
         }
 
-        if (_pending.Count == Most)
+        if (changes.Count > 0 && _pending.Count(s => s.Cells.Count > 0) == Most)
         {
             _pending.Clear();
             TooMany = true;
             return;
         }
 
-        _pending.Add(new TableStep(step, changes));
+        _pending.Add(new TableStep(step, changes, values, _values!));
     }
 
     /// <summary>The steps were sent: the next one starts from here.</summary>
@@ -85,6 +92,7 @@ public sealed class TableSteps
         _pending.Clear();
         TooMany = false;
         _shown = null;
+        _values = null;
     }
 
     /// <summary>
@@ -94,10 +102,10 @@ public sealed class TableSteps
     public void Across(System.Action replace, Func<int> step)
     {
         Before();
-        var shown = _shown;
+        var (shown, values) = (_shown, _values);
         replace();
         if (!Watched) return;
-        _shown = shown;
+        (_shown, _values) = (shown, values);
         After(step());
     }
 
@@ -110,6 +118,7 @@ public sealed class TableSteps
         if (_shown == null || _shown.Count != grid.Count)
         {
             _shown = grid.Select(cell => cell.DeepCopy()).ToList();
+            _values = _room.VariableValues.Frozen();
             return changes;
         }
 
@@ -122,6 +131,18 @@ public sealed class TableSteps
         }
 
         return changes;
+    }
+
+    /// <summary>The values outside the cards that changed since the last look (none before there was one).</summary>
+    private HashSet<(int Variable, int Owner)> CompareValues()
+    {
+        var (before, now) = (_values, _room.VariableValues.Frozen());
+        _values = now;
+        // (the same copy as long as nothing was set)
+        if (before == null || ReferenceEquals(before, now)) return new();
+        return _room.Variables.Where(def => def.Scope != VariableScopeEnum.Card)
+            .SelectMany(def => VariableStore.OwnersOf(def, _room.Players, _room.Teams).Select(owner => (def.Id, owner)))
+            .Where(at => before.Peek(at.Id, at.owner) != now.Peek(at.Id, at.owner)).ToHashSet();
     }
 
     /// <summary>The same cards in the same order, seen by the same people and telling the same values.</summary>
@@ -145,8 +166,15 @@ public sealed class TableSteps
         ReferenceEquals(a, b) || (a ?? new()).SequenceEqual(b ?? new());
 }
 
-/// <summary>One step (one action a rule or a player ran) and the cells it changed.</summary>
-public sealed record TableStep(int Step, List<CellChange> Cells);
+/// <summary>
+/// One step (one action a rule or a player ran), the cells it changed and the values outside the cards it changed (v0.59),
+/// with all of them as the step left them (never changed again).
+/// </summary>
+public sealed record TableStep(int Step, List<CellChange> Cells, HashSet<(int Variable, int Owner)> Values, VariableStore Now)
+{
+    /// <summary>What the step left (a later action of the same step moves it on).</summary>
+    public VariableStore Now { get; set; } = Now;
+}
 
 /// <summary>A cell before and after a step (copies, never the live cell).</summary>
 public sealed record CellChange(GridItem Before, GridItem After);

@@ -119,7 +119,7 @@ public class VariableTrigger : ITriggerHandler, IGivesWhatHappened
             return none;
         }
 
-        var formulas = new ExpressionContext(room, context.After);
+        var formulas = new ExpressionContext(room, context.After, context.Me);
         if (def.Scope == VariableScopeEnum.Card) return CardOccasions(def, behaviour, comparisons, context, formulas);
         var owners = VariableOwners.Resolve(def, room,
             PlayerIds(RetrievalUtils.GetStringParameterValue(parameters, P.Player), room, formulas),

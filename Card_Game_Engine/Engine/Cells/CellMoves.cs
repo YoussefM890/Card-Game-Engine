@@ -247,7 +247,7 @@ public static class CellMoves
     private static bool IsPlain(JsonObject cell) =>
         cell["visibility"] == null && cell["mergeTo"] == null && !IsUnused(cell) && Text(cell["label"]) is not { Length: > 0 } &&
         Text(cell["layout"]) is not { Length: > 0 } && Text(cell["take"]) is not { Length: > 0 } && cell["reorder"]?.ToString() != "true" &&
-        Text(cell["outline"]) is not { Length: > 0 };
+        Text(cell["outline"]) is not { Length: > 0 } && Text(cell["shownWhen"]) is not { Length: > 0 };
 
     /// <summary>What a cell doesn't say itself (its label, who sees it, how its cards lie, which may be taken) it takes from a part of it.</summary>
     private static void TakeSettings(JsonObject cell, JsonObject part)
@@ -265,6 +265,7 @@ public static class CellMoves
         Take("layout", "layout", "reorder");
         Take("take", "take");
         Take("outline", "outline");
+        Take("shownWhen", "shownWhen");
     }
 
     /// <summary>
@@ -383,11 +384,15 @@ public static class CellMoves
         }
 
         /// <summary>A cells setting: numbers, or formulas that give a cell, with commas between ("23, 2", "game.Taken").</summary>
-        protected override void Cells(JsonObject holder, string key)
+        protected override void Cells(JsonObject holder, string key) => Places(holder, key, _ => false);
+
+        protected override void Spots(JsonObject holder, string key) => Places(holder, key, IsPerson);
+
+        private void Places(JsonObject holder, string key, Func<string, bool> stays)
         {
             if (Int(holder[key]) is { } single)
             {
-                holder[key] = Moved(single);
+                if (!stays(single.ToString(CultureInfo.InvariantCulture))) holder[key] = Moved(single);
                 return;
             }
 
@@ -403,7 +408,7 @@ public static class CellMoves
 
                 var part = text[start..i];
                 var trimmed = part.Trim();
-                var moved = int.TryParse(trimmed, NumberStyles.None, CultureInfo.InvariantCulture, out var cell)
+                var moved = stays(trimmed) ? trimmed : int.TryParse(trimmed, NumberStyles.None, CultureInfo.InvariantCulture, out var cell)
                     ? Moved(cell).ToString(CultureInfo.InvariantCulture)
                     : InFormula(trimmed, isCell: true);
                 result.Append(trimmed.Length == 0 ? part : part.Replace(trimmed, moved));

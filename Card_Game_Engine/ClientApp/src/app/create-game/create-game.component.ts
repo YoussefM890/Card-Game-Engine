@@ -1294,7 +1294,7 @@ export function sectionOfPlace(pointer: string, game?: any): BuilderSection | nu
   const pages: Record<string, BuilderSection> = {
     botGoal: 'features', rules: 'rules', manualTriggers: 'buttons', permissions: 'permissions', variables: 'variables', tests: 'test',
     functions: 'functions', tables: 'tables', grid: 'board', startingPosition: 'board', players: 'players', teams: 'players',
-    cardColumns: 'deck', startingDeck: 'deck', cardShows: 'deck', pictures: 'deck',
+    cardColumns: 'deck', startingDeck: 'deck', cardShows: 'deck', pictures: 'deck', effects: 'rules',
   };
   return pages[first ?? ''] ?? null;
 }

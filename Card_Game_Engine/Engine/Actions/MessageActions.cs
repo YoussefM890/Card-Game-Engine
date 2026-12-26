@@ -179,8 +179,8 @@ public class ShowMessageAction : IActionHandler
             }
         }
 
-        string? Of(P setting) => Pick(RetrievalUtils.GetStringParameterValue(action.Parameters, setting), formulas, "Show Message");
-        var (color, icon, sound) = (Given("color", () => Of(P.Color)), Given("icon", () => Of(P.Icon)),
+        string? Of(P setting, string picker) => Pick(RetrievalUtils.GetStringParameterValue(action.Parameters, setting), formulas, "Show Message", picker);
+        var (color, icon, sound) = (Given("color", () => Of(P.Color, ParameterPickers.Color)), Given("icon", () => Of(P.Icon, ParameterPickers.Icon)),
             Given("sound", () => PlaySoundAction.Picked(action, room, formulas, "Show Message")));
         // What a formula gave isn't told: it may come from a card the host doesn't see
         string Named(P setting, string given) =>
@@ -251,12 +251,21 @@ public class ShowMessageAction : IActionHandler
     /// v0.57: what a setting that is one of a list gives (a sound, an icon, a color): the name written there, or the one its
     /// formula gives; null when nothing is there. A text with {formula} parts is put together as a message is.
     /// </summary>
-    internal static string? Pick(string? text, ExpressionContext context, string step)
+    /// <param name="picker">The list. A word of the app's own that a formula gives is found whatever its capitals (a choice "Hit"
+    /// gives the effect hit); a thing of the game's own that is called just so goes first.</param>
+    internal static string? Pick(string? text, ExpressionContext context, string step, string picker)
     {
         text = text?.Trim();
         if (string.IsNullOrEmpty(text)) return null;
-        var given = text.Contains('{') ? Fill(text, context, step) : Appearance.PickedValue.IsName(text) ? text : Said(text, context, step);
-        return given.Trim() is { Length: > 0 } name ? name : null;
+        if (!text.Contains('{') && Appearance.PickedValue.IsName(text)) return text;
+        if ((text.Contains('{') ? Fill(text, context, step) : Said(text, context, step)).Trim() is not { Length: > 0 } name) return null;
+        var own = picker switch
+        {
+            ParameterPickers.Sound => Appearance.SoundCatalog.Own(name, context.Room.Files) != null,
+            ParameterPickers.Effect or ParameterPickers.Animation => Effects.GameEffects.Find(context.Room.Effects, name) != null,
+            _ => false,
+        };
+        return own ? name : Appearance.PickedValue.AppWord(picker, name) ?? name;
     }
 
     /// <summary>A formula's value as players read it.</summary>

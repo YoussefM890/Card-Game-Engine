@@ -1,11 +1,12 @@
-import {Component, inject, input, OnDestroy, signal} from '@angular/core';
+import {Component, effect, inject, input, OnDestroy, signal} from '@angular/core';
 import {FormGroup} from '@angular/forms';
 import {MatIcon} from '@angular/material/icon';
 import {MomentPickComponent} from './moment-pick/moment-pick.component';
 import {AppearancePickerComponent} from '../../shared/components/appearance-settings/appearance-picker.component';
+import {GOES_ON} from '../../shared/card-moves/sounds';
 import {fileSizeText, findFile, GameFile, secondsText} from '../../shared/files/file-rules';
 import {MakerFilesService} from '../../shared/files/maker-files.service';
-import {EXTRA_SOUNDS, findSound, NO_SOUND, SOUND_EVENTS, SOUND_NAMES, SoundEvent, SoundService} from '../../shared/services/sound.service';
+import {findSound, NO_SOUND, SOUND_EVENTS, SOUND_GROUPS, SOUND_NAMES, SoundEvent, SoundService} from '../../shared/services/sound.service';
 import {Appearance, isAppTable, ThemeService} from '../../shared/services/theme.service';
 import {isColor, PictureTone, shadeFor, toneOf} from '../../shared/table-look/table-look';
 import {TableLookDirective} from '../../shared/table-look/table-look.directive';
@@ -26,7 +27,7 @@ export class LookPageComponent implements OnDestroy {
   readonly form = input.required<FormGroup>();
 
   readonly maker = inject(MakerFilesService);
-  private sound = inject(SoundService);
+  readonly sound = inject(SoundService);
 
   readonly tab = signal<Tab>('table');
   readonly tabs: { id: Tab, name: string, icon: string }[] = [
@@ -35,7 +36,7 @@ export class LookPageComponent implements OnDestroy {
     {id: 'music', name: 'Music', icon: 'music_note'},
   ];
   readonly events = SOUND_EVENTS.map(id => ({id, name: SOUND_NAMES[id]}));
-  readonly extras = Object.entries(EXTRA_SOUNDS).map(([id, name]) => ({id, name}));
+  readonly groups = SOUND_GROUPS;
   readonly add = ADD;
   readonly none = NO_SOUND;
 
@@ -46,6 +47,11 @@ export class LookPageComponent implements OnDestroy {
   /** "2:41, 3.1 MB, starts again at its end" (a file of the app's own may not say how long or big it is). */
   aboutTune = (tune: GameFile) =>
     [secondsText(tune.seconds), tune.size ? fileSizeText(tune.size) : '', 'starts again at its end'].filter(Boolean).join(', ').replace(/^s/, 'S');
+
+  constructor() {
+    // Which of its sounds the app has is known once they are here
+    effect(() => this.tab() === 'sounds' && void this.sound.prepare());
+  }
 
   ngOnDestroy() {
     this.stopTune();
@@ -181,10 +187,18 @@ export class LookPageComponent implements OnDestroy {
   /** The sound whose moment is open below it. */
   readonly timed = signal<string | null>(null);
 
-  /** It is there for cards that set off or are shuffled, not for one that lands. */
+  /** It is there for cards that set off, are shuffled, swap or burn, not for one that lands. */
   takesOff(id: string): boolean {
-    const plays = (...events: SoundEvent[]) => events.some(event => this.chosen(event) === id);
-    return !plays('card.place') && plays('card.slide', 'card.gather', 'card.shuffle');
+    return !this.plays(id, 'card.place', 'card.slam', 'card.shatter') && this.plays(id, 'card.slide', 'card.gather', 'card.shuffle', ...GOES_ON);
+  }
+
+  /** It is there only for what lasts: it is heard from its start. */
+  goesOn(id: string): boolean {
+    return this.takesOff(id) && !this.plays(id, 'card.slide', 'card.gather', 'card.shuffle');
+  }
+
+  private plays(id: string, ...events: SoundEvent[]): boolean {
+    return events.some(event => this.chosen(event) === id);
   }
 
   addFor(name: string) {

@@ -85,7 +85,7 @@ public class NamesController : ControllerBase
     /// <param name="Texts">The formulas to read, each where it is written (its part's table, a function's inputs).</param>
     public record ReadRequest(JsonObject? Game, List<ReadText>? Texts);
 
-    public record ReadText(string? Text, string? Table, List<string>? Locals, List<string>? Words = null);
+    public record ReadText(string? Text, string? Table, List<string>? Locals, List<string>? Words = null, string? Takes = null);
 
     /// <summary>
     /// v0.50 (one reading of a formula): each name of each formula as the engine reads it there: its colour, what it
@@ -107,7 +107,7 @@ public class NamesController : ControllerBase
     public IActionResult Spell([FromBody] ReadRequest request)
     {
         var game = request.Game ?? new JsonObject();
-        return Ok((request.Texts ?? new()).Take(50).Select(t => NameCompletion.Spell(game, t.Text, t.Table, t.Locals)).ToList());
+        return Ok((request.Texts ?? new()).Take(50).Select(t => NameCompletion.Spell(game, t.Text, t.Table, t.Locals, t.Takes)).ToList());
     }
 
     public record SpellGameRequest(JsonObject? Game);

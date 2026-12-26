@@ -3,7 +3,8 @@ using Card_Game_Engine.Engine.Names;
 
 namespace Card_Game_Engine.Engine.CardShows;
 
-public enum CardLookGroupEnum { Numbers, Bars, Pieces, Card }
+/// <summary>State (v0.59): what a card is just now (frozen); it shows no amount and stays while it is so.</summary>
+public enum CardLookGroupEnum { Numbers, Bars, Pieces, Card, State }
 
 /// <summary>When an effect fits: a value going down, going up, or either.</summary>
 public enum CardEffectUseEnum { Down, Up, Both }
@@ -109,6 +110,14 @@ public static class CardShowNames
         new("tiles", "Missing tiles", CardLookGroupEnum.Card, null),
         new("doors", "Closing doors", CardLookGroupEnum.Card, null),
         new("rays", "Rays of light", CardLookGroupEnum.Card, null) { Limit = 20 },
+
+        // ---- States
+        new("iced", "Frozen", CardLookGroupEnum.State, null) { NeedsFull = false },
+        new("poisoned", "Poisoned", CardLookGroupEnum.State, null) { NeedsFull = false },
+        new("burning", "On fire", CardLookGroupEnum.State, null) { NeedsFull = false },
+        new("asleep", "Asleep", CardLookGroupEnum.State, null) { NeedsFull = false },
+        new("shielded", "Shield", CardLookGroupEnum.State, null) { NeedsFull = false },
+        new("sideways", "Lies sideways", CardLookGroupEnum.State, null) { NeedsFull = false },
     };
 
     public static readonly Dictionary<string, string> Travels = new()
@@ -129,7 +138,7 @@ public static class CardShowNames
         new("fire", "On fire", CardEffectUseEnum.Up), new("lightning", "Lightning", CardEffectUseEnum.Up),
         new("arrows", "Arrows", CardEffectUseEnum.Both), new("confetti", "Confetti", CardEffectUseEnum.Up),
         new("crack", "Crack", CardEffectUseEnum.Down), new("drip", "Drip", CardEffectUseEnum.Down), new("splat", "Splat", CardEffectUseEnum.Down),
-        new("bandage", "Bandage", CardEffectUseEnum.Up), new("slash", "Slash", CardEffectUseEnum.Down),
+        new("bandage", "Bandage", CardEffectUseEnum.Up), new("token", "Token drops", CardEffectUseEnum.Up), new("slash", "Slash", CardEffectUseEnum.Down),
         new("hit", "White hit", CardEffectUseEnum.Down), new("recoil", "Card recoil", CardEffectUseEnum.Down),
         new("lift", "Lift to the player", CardEffectUseEnum.Both), new("sweep", "Color sweep", CardEffectUseEnum.Both),
         new("shine", "Shine", CardEffectUseEnum.Up), new("bite", "Bite", CardEffectUseEnum.Down),
@@ -147,6 +156,12 @@ public static class CardShowNames
         ["sun"] = "Sun", ["moon"] = "Moon", ["snow"] = "Snowflake", ["paw"] = "Paw", ["spark"] = "Sparkle", ["eye"] = "Eye", ["up"] = "Arrow up",
         ["flag"] = "Flag", ["note"] = "Note", ["foot"] = "Boot",
     };
+
+    /// <summary>The states there are, as code writes them.</summary>
+    public static string States => string.Join(", ", Looks.Where(l => l.Group == CardLookGroupEnum.State).Select(l => InCode(l.Id)));
+
+    /// <summary>v0.59: whether a look is a state (frozen): it shows no value.</summary>
+    public static bool IsState(string? look) => Look(look).Group == CardLookGroupEnum.State;
 
     public static CardLookName Look(string? id) => Looks.FirstOrDefault(l => l.Id == id) ?? Looks.First(l => l.Id == UsualLook);
 

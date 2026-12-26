@@ -32,7 +32,11 @@ public class BrowserAgreesTests
         Assert.Equal(SoundCatalog.Extra.ToDictionary(s => s.Id, s => s.Name), Names(service, "EXTRA_SOUNDS"));
         var set = JsonNode.Parse(Client("assets/sounds/table/set.json"))!["sounds"]!.AsObject();
         Assert.Equal(SoundCatalog.Events.Select(s => s.Id).Order(), set.Select(s => s.Key).Order());
+        // (an event without files is silent, or heard as a usual one: sound.service.ts)
+        Assert.All(set.SelectMany(s => s.Value!["files"]!.AsArray()), file => Assert.StartsWith("RIFF", Client($"assets/sounds/table/{file}")));
         Assert.All(SoundCatalog.Extra, s => Assert.StartsWith("RIFF", Client($"assets/sounds/extra/{s.Id}.wav")));
+        // Fire 2 is fire_2: the lists put the numbered ones together by their names (SOUND_GROUPS)
+        Assert.All(SoundCatalog.Extra.Where(s => char.IsDigit(s.Name[^1]) || char.IsDigit(s.Id[^1])), s => Assert.Equal(s.Id, GameFiles.IdOf(s.Name)));
     }
 
     /// <summary>The settings that are one of a list (picked-value.ts): the same ids, each with a default unless a step needs it.</summary>

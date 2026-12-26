@@ -252,7 +252,7 @@ public static class NameChanges
                         else Unsure.Add($"{Where}: .{name.Name} may be another table's column, so it was left as it was");
                         break;
                     case NameKinds.Choice or NameKinds.Player or NameKinds.Team
-                        when name.Kind is NameKindEnum.Word or NameKindEnum.Text && Is(name.Name):
+                        when name.Kind is NameKindEnum.Word or NameKindEnum.Text && Is(name.Name) && !IsOfTheList(name):
                         var ours = Ours(name.About);
                         if (ours == false) break;
                         if (ours == null && _wordIsShared)
@@ -339,6 +339,8 @@ public static class NameChanges
         protected override void Players(JsonObject holder, string key) => People(holder, key, NameKinds.Player);
 
         protected override void Teams(JsonObject holder, string key) => People(holder, key, NameKinds.Team);
+
+        protected override void Spots(JsonObject holder, string key) => People(holder, key, NameKinds.Player);
 
         private void People(JsonObject holder, string key, string kind)
         {

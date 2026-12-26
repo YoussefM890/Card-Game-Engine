@@ -72,7 +72,7 @@ export function keepLooks(was: any, now: any, cells: number[] | undefined) {
   for (const id of cells ?? []) {
     const mine = was.grid?.[id], theirs = now.grid?.[id];
     if (!mine || !theirs) continue;
-    for (const key of ['visibility', 'visibleTo', 'visibleToTeams', 'layout', 'take', 'reorder', 'outline']) {
+    for (const key of ['visibility', 'visibleTo', 'visibleToTeams', 'layout', 'take', 'reorder', 'outline', 'shownWhen']) {
       if (mine[key] == null) delete theirs[key];
       else theirs[key] = structuredClone(mine[key]);
     }

@@ -337,6 +337,22 @@ public sealed class CodeReader
                     throw Refuse(call, "files takes one dictionary, the game's own files by id: files({\"thunder\": {\"kind\": \"sound\", ...}})");
                 _game["files"] = files;
                 return;
+            case "effects": // v0.59
+                // (their words, color and sound may be formulas: Python here, as in a step's)
+                static bool MayBeFormula(PyNode setting) => setting is PyConst { Value: "text" or "color" or "sound" };
+                var plain = call.Args.Count == 1 && call.Args[0] is PyDict all
+                    ? all with { Pairs = all.Pairs.Select(e => (e.Key, e.Value is PyDict one ? one with { Pairs = one.Pairs.Select(s => MayBeFormula(s.Key) ? (s.Key, new PyConst(PyConstKind.Str, "")) : s).ToList() } : e.Value)).ToList() }
+                    : null;
+                if (plain == null || Literal(plain) is not JsonObject effects)
+                    throw Refuse(call, "effects takes one dictionary, the game's own effects by id: effects({\"fireball\": {\"name\": \"Fireball\", \"looks\": \"projectile\", \"color\": \"#ff6a00\"}})");
+                _game["effects"] = effects;
+                foreach (var (id, looks) in ((PyDict)call.Args[0]).Pairs)
+                    if (looks is PyDict own && id is PyConst { Kind: PyConstKind.Str } called && effects[called.Value] is JsonObject made)
+                        foreach (var (word, given) in own.Pairs)
+                            if (MayBeFormula(word) && word is PyConst setting && given is not PyConst { Kind: PyConstKind.None })
+                                Later(made, setting.Value, given, asText: true);
+                            else if (MayBeFormula(word)) made.Remove(((PyConst)word).Value);
+                return;
             case "marked_safe":
                 if (call.Args.Count != 1 || Literal(call.Args[0]) is not JsonArray marks || marks.Any(m => m is not JsonValue v || !v.TryGetValue<string>(out _)))
                     throw Refuse(call, "marked_safe takes one list of the warnings' words: marked_safe([\"...\", \"...\"])");
@@ -1297,7 +1313,13 @@ public sealed class CodeReader
             }
         }
 
-        if (!show.ContainsKey("value")) throw Refuse(call, how);
+        if (!show.ContainsKey("value"))
+        {
+            // v0.59: a state says only while what is true it is there: on_card(look=iced, when=this.Frozen > 0)
+            if (!CardShowNames.IsState($"{show["look"]}")) throw Refuse(call, how + $". Only a state needs no value: on_card(look=iced, when=this.Frozen > 0), with look= {CardShowNames.States}");
+            show["value"] = "";
+        }
+
         show["id"] = _ids.Take("on_card", CodeWriter.Int(show["id"]) ?? _showList.Count + 1, HasId(call));
         _showList.Add(Ordered(show, "id", "value"));
     }
@@ -1660,7 +1682,7 @@ public sealed class CodeReader
 
         // settings without their names go in the reference's order: move_cards(Deck, Hand, 5); a step with no
         // required setting takes only its first one so (show_message("Hi")): two texts could be either way round
-        var order = CodeNames.InOrder(definition).Where(p => !p.Look).ToList(); // (looks always by name)
+        var order = CodeNames.InOrder(definition).Where(p => !p.Look && !p.NamedOnly).ToList(); // (looks always by name)
         if (definition.Required.All(g => g.Length == 0)) order = order.Take(CodeNames.Unnamed(definition)).ToList();
         // several cells one after another where a list of them goes: turn_cards(A, B), shuffle(Deck, Discard)
         // (not where the second one is a setting of its own: swap_cards(A, B))
@@ -1886,6 +1908,8 @@ public sealed class CodeReader
 
         protected override void Cells(JsonObject holder, string key) => Work(holder, key, p => reader.CellsValue(p.Node, p.AsText, list: false));
 
+        protected override void Spots(JsonObject holder, string key) => Work(holder, key, p => reader.CellsValue(p.Node, p.AsText, list: false, players: true));
+
         protected override void Formula(JsonObject holder, string key) => Work(holder, key, p => reader.FormulaValue(p));
 
         protected override void Message(JsonObject holder, string key) => Work(holder, key, p => reader.MessageValue(p.Node));
@@ -2036,7 +2060,7 @@ public sealed class CodeReader
     }
 
     /// <summary>Cells: a name, cell(14), a number, a formula giving cells, or a list of them.</summary>
-    private JsonNode? CellsValue(PyNode node, bool asText, bool list)
+    private JsonNode? CellsValue(PyNode node, bool asText, bool list, bool players = false)
     {
         JsonNode? One(PyNode item)
         {
@@ -2044,6 +2068,8 @@ public sealed class CodeReader
             {
                 case PyName name when _cells.TryGetValue(name.Id, out var cell):
                     return cell;
+                case PyName name when players && _players.TryGetValue(name.Id, out var player):
+                    return player;
                 case PyName name when !IsFormulaWord(name.Id):
                     throw Refuse(item, $"{name.Id} is not a cell: a cell made at the top goes here ({Nearest(name.Id, _cells.Keys)}), or cell(14), or a formula giving cells (me.Hand)");
                 case PyCall { Name: "cell", Args.Count: 1 } call when call.Args[0] is PyConst { Kind: PyConstKind.Num }:
@@ -2119,7 +2145,7 @@ public sealed class CodeReader
         if (_showList.Count > 0) Put("cardShows", _showList);
         if (_tableList.Count > 0) Put("tables", _tableList);
         if (_functionList.Count > 0) Put("functions", _functionList);
-        foreach (var key in new[] { "cardColumns", "permissions", "appearance", "board", "pictures", "files", "allowUndo", "botGoal", "playersChooseSeats", "variantsLabel", "baseName" })
+        foreach (var key in new[] { "cardColumns", "permissions", "appearance", "board", "pictures", "files", "effects", "allowUndo", "botGoal", "playersChooseSeats", "variantsLabel", "baseName" })
             Put(key, Out(key));
         if (_testList.Count > 0) Put("tests", _testList);
         if (_variantList.Count > 0) Put("variants", _variantList);

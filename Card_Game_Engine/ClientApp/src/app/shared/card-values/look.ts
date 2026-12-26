@@ -51,7 +51,7 @@ export interface LookAt {
 
 /** number: writing it is a choice; numberSize: it has a size of its own; numberAt: it can sit beside the shape too. */
 export type LookPart = 'shape' | 'icon' | 'number' | 'numberSize' | 'numberAt' | 'strength' | 'words';
-export type LookGroup = 'Numbers and badges' | 'Bars and gauges' | 'Counted pieces' | 'The card itself';
+export type LookGroup = 'Numbers and badges' | 'Bars and gauges' | 'Counted pieces' | 'The card itself' | 'States';
 
 /** A part of the card: its middle and its size. */
 export interface Area {
@@ -104,6 +104,13 @@ export interface CardLook {
   trails?: boolean;
   /** The most it can count; above it, it stays full and adds a "+". */
   limit?: number;
+  /** v0.59: it is no amount but what the card is just now (frozen): there or not (card-states.ts). */
+  state?: boolean;
+  /** The part of a state that moves quietly for as long as it lasts, and how. */
+  moving?(): Drawn[];
+  moves?: 'breathes' | 'rises' | 'licks' | 'floats';
+  /** The state is how the card lies. */
+  sideways?: boolean;
   /** What it comes with. */
   own: Partial<ShowSettings>;
   draw(v: LookAt): Drawn[];

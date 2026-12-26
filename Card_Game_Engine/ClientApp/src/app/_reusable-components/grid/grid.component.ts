@@ -166,7 +166,7 @@ export class GridComponent implements OnInit {
     // With plates, the hands' names are the plates' (the pass and card slots keep theirs)
     const plated = this.plates() ? new Set(plateNames(this.grid(), this.rows(), this.cols()).map(n => n.key)) : null;
     const named = plated ? all.filter(name => !plated.has(name.key)) : all;
-    const quiet = new Set((this.grid() ?? []).filter(cell => this.isQuiet(cell)).map(cell => cell.id));
+    const quiet = new Set((this.grid() ?? []).filter(cell => this.isQuiet(cell) || this.isAway(cell)).map(cell => cell.id));
     const told = quiet.size ? named.filter(name => !name.cellIds?.every(id => quiet.has(id))) : named;
     const next = choice === 'empty' ? told.filter(name => name.place === 'inside') : told;
     if (JSON.stringify(next) !== JSON.stringify(this.lastNames)) this.lastNames = next;
@@ -311,6 +311,11 @@ export class GridComponent implements OnInit {
    */
   isQuiet(item: GridItem): boolean {
     return !!item.quiet && this.showsEmpty(item) && looksEmpty(item) && !this.isTarget(item) && !this.pickCells()?.has(item.id);
+  }
+
+  /** v0.59: a cell that isn't in use now. Where this player may put a card or has to pick one it is there all the same. */
+  isAway(item: GridItem): boolean {
+    return !!item.hidden && !this.isTarget(item) && !this.pickCells()?.has(item.id) && !this.pickableCards()?.has(item.id) && !this.pickablePositions()?.has(item.id);
   }
 
   /**

@@ -23,7 +23,7 @@ import {ruleWordsOf} from "../../shared/functions/rule-words";
 import {CatalogService} from "../../shared/services/catalog.service";
 import {OptionSources} from "../../shared/models/classes/engine-catalog";
 import {everyStep} from "../rule/namespace/rule-items";
-import {keepSameList, notUsedWithScope, onlyApplying, pickedVariableScope} from "../_namespace/not-used";
+import {keepSameList, notUsedWith, onlyApplying, pickedVariable} from "../_namespace/not-used";
 import {ActionEnum} from "../action/namespace/enums/action.enum";
 
 /** v0.53: the Variable trigger's comparisons: not used with "Whenever It Changes". */
@@ -269,22 +269,22 @@ export class TriggerComponent implements OnInit {
     const next: Parameter[][] = [];
     const notUsed: (string | null)[] = [];
     const whenever = this.whenever;
-    // v0.53: the scope of the picked variable (null: none picked yet or unknown: all are offered)
+    // v0.53: the picked variable (null: none picked yet or unknown: all are offered)
     const definitions = this.triggersObject[this.triggerForm().value.id]?.parameters;
     const variableId = definitions?.find(p => p.key === 'variable')?.id;
     const game = this.signalr.createGameForm?.value;
-    const scope = variableId == null ? null : pickedVariableScope(
+    const picked = variableId == null ? null : pickedVariable(
       this.parametersArray.value.find((p: any) => Number(p?.id) === variableId)?.value, game?.variables ?? [], game?.tables ?? []);
     let usedParameters = new Set<TriggerParameterEnum>()
     for (let i = 0; i < this.parametersArray.length; i++) {
       const availableParameters = this.triggersObject[this.triggerForm().value.id]?.parameters;
       const parameterId = this.parametersArray.at(i).value.id;
       // v0.53: no comparison is offered while Whenever It Changes is picked; one already set shows greyed
-      next.push(keepSameList(before[i], onlyApplying(getAvailableParameters(availableParameters, usedParameters), scope, parameterId)
+      next.push(keepSameList(before[i], onlyApplying(getAvailableParameters(availableParameters, usedParameters), picked, parameterId)
         .filter(p => !(whenever && COMPARISONS.includes(p.id)) || p.id === parameterId)));
       const own = availableParameters?.find(p => p.id === parameterId);
       notUsed.push(whenever && COMPARISONS.includes(Number(parameterId)) ? 'Not used with Whenever It Changes'
-        : own && parameterId != null ? notUsedWithScope(own, scope) : null);
+        : own && parameterId != null ? notUsedWith(own, picked) : null);
       if (parameterId != null) usedParameters.add(parameterId);
     }
     this.parameters = next;

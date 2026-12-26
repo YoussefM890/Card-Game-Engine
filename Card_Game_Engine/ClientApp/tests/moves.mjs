@@ -10,7 +10,7 @@ const made = await build({
   bundle: true, write: false, format: 'esm',
 });
 export const {
-  darkness, endOf, fillHand, FLYING, heardOf, LANDS, LEAVES, meant, MOVE_MS, planStep, TRAVELS, waiting, weaveTicks, weaveWays,
+  BREAKS_AT, darkness, endOf, fillHand, FLYING, heardOf, LANDS, LEAVES, meant, MOVE_MS, planStep, TRAVELS, waiting, weaveTicks, weaveWays,
 } = await import('data:text/javascript;base64,' + Buffer.from(made.outputFiles[0].text).toString('base64'));
 
 export const ROOM = {x: 0, y: 0, width: 1200, height: 800};

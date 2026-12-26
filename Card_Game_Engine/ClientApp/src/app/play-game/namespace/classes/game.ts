@@ -9,6 +9,8 @@ import {Appearance} from "../../../shared/services/theme.service";
 import {Card} from "./card";
 import {PickingView} from "./picking";
 import {Refusal} from "./early-move";
+import {EffectName} from "../../../shared/effects/library";
+import {Ends} from "../../../shared/effects/timing";
 
 export enum CardMotionKind {
   Move = 0,
@@ -22,6 +24,30 @@ export enum CardMotionKind {
   Flip = 3,
   /** v0.56: somebody looked at the card at place `index` of cell `from`, which this viewer can't see. */
   Peek = 4,
+  /** v0.59: the step has an effect (`effect`); it moves no card. */
+  Effect = 5,
+}
+
+/** v0.59: a spot an effect comes from or goes to: a card by its cell and place, a cell, a player's plate or a value. */
+export interface EffectSpot {
+  cell?: number | null;
+  place?: number | null;
+  player?: number | null;
+  variable?: number | null;
+  text?: string | null;
+  /** A card in front: its face, when this player gets to see it. */
+  card?: Card | null;
+}
+
+/** v0.59: a step's effect as this viewer sees it (shared/effects). */
+export interface EffectView {
+  kind: EffectName;
+  from?: EffectSpot | null;
+  targets: EffectSpot[];
+  ends: Ends;
+  color?: string | null;
+  sound?: string | null;
+  slower: number;
 }
 
 /** Something that just happened to the cards, for the board to animate (card = null: a face-down card). */
@@ -53,6 +79,8 @@ export interface CardMotion {
   leaves?: number;
   travels?: number;
   lands?: number;
+  /** The sound the step names, heard instead of the usual one of its look. */
+  sound?: string | null;
   /** Which action of the step made it, when several play at the same time. */
   part?: number;
   /** The cell it leaves shows its cards one by one; or it is a pile with cards left under those that went. */
@@ -64,6 +92,7 @@ export interface CardMotion {
   picker?: number | null;
   /** It changes places with a card that comes the other way. */
   swap?: boolean;
+  effect?: EffectView | null;
 }
 
 /** A cell's cards as this viewer sees them: the same three fields as on the board (GridItem). */
@@ -83,6 +112,8 @@ export interface TableStepView {
   values?: number;
   /** v0.56: hands dealt from nothing in this step: their cards make room for each other as they come. */
   opens?: number[] | null;
+  /** v0.59: the values outside the cards (scores, plates, the scoreboard) this step changed. */
+  scores?: VariableValue[] | null;
 }
 
 export interface UserPlayerAssignment {
@@ -114,6 +145,15 @@ export interface QuestionView {
   text: string;
   field: AskField | null;
   waiting: string;
+  /** v0.59: a card is asked for: the cards to choose from, as this viewer may see them. */
+  cards?: OfferedCard[] | null;
+}
+
+/** A card to choose: where it lies on the board (place null: not told), and its face, or a card back. */
+export interface OfferedCard {
+  cell: number;
+  place: number | null;
+  card: Card;
 }
 
 export class Game {
@@ -137,6 +177,7 @@ export class Game {
   endTitle?: string | null
   endText?: string | null
   won?: { kind: 'players' | 'teams' | 'draw' | 'nobody', playerIds: number[], teamIds: number[] } | null // v0.58: who won (null: End Game didn't say)
+  ending?: 'confetti' | 'fireworks' | 'calm' | null // v0.59: what fills this viewer's screen at the end
   paused?: boolean // The host's debugger stopped the rules partway: nobody can act until it steps or continues
   allowUndo?: boolean // Game setting: moves and button presses can be taken back
   canUndo?: string | null // What this viewer can undo now ("Seat 1 pressed "Draw""), or null

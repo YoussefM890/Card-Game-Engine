@@ -1,11 +1,11 @@
-<button #origin="cdkOverlayOrigin" (click)="open.set(!open())" [attr.aria-expanded]="open()" [attr.aria-label]="insert() ? words() : words() + ': ' + label"
+<button #origin="cdkOverlayOrigin" (click)="show()" [attr.aria-expanded]="open()" [attr.aria-label]="insert() ? words() : words() + ': ' + label"
         [matTooltip]="insert() ? words() : ''" cdkOverlayOrigin class="opener" type="button">
   @if (kind() === 'color') {
     <span [class.none]="!color()" [style.background]="color()" class="dot"></span>
   } @else if (icon(); as id) {
     <svg aria-hidden="true" viewBox="-15 -15 30 30"><path [attr.d]="drawing(id)" fill-rule="evenodd"></path></svg>
   } @else {
-    <mat-icon>{{ kind() === 'icon' ? 'emoji_symbols' : value() === 'none' ? 'volume_off' : 'volume_up' }}</mat-icon>
+    <mat-icon>{{ sign() }}</mat-icon>
   }
   @if (!insert()) {
     <span [class.default]="isEmpty" class="label">{{ label }}</span>
@@ -44,6 +44,11 @@
       @case ('icon') {
         <app-figure-pick (pick)="pick($event)" [current]="icon() ?? 'star'" name="Icon"></app-figure-pick>
       }
+      @case ('ends') {
+        @for (one of endings; track one.id) {
+          <div [class.on]="isCurrent(one.id)" class="row"><button (click)="pick(one.id)" class="name" type="button">{{ one.name }} <span class="wait">{{ one.text }}</span></button></div>
+        }
+      }
       @case ('sound') {
         <div class="sounds">
           <div [class.on]="isCurrent('none')" class="row">
@@ -64,11 +69,17 @@
             <mat-icon>add</mat-icon>
             {{ maker.busy() ? 'Reading the file…' : 'Add a sound of your own' }}
           </button>
-          <h4>The app's</h4>
-          @for (one of appSounds; track one.id) {
-            <div [class.on]="isCurrent(one.id)" class="row">
-              <button (click)="pick(one.id)" class="name" type="button">{{ one.name }}</button>
-              <button (click)="listen(one.id)" [attr.aria-label]="'Play ' + one.name" class="play" type="button"><mat-icon>play_arrow</mat-icon></button>
+          @for (group of soundGroups; track group.name) {
+            <h4>{{ group.name }}</h4>
+            <div [class.pairs]="group.short">
+              @for (one of group.sounds; track one.id) {
+                @if (!sound.isSilent(one.id)) {
+                  <div [class.on]="isCurrent(one.id)" class="row">
+                    <button (click)="pick(one.id)" class="name" type="button">{{ one.name }}</button>
+                    <button (click)="listen(one.id)" [attr.aria-label]="'Play ' + one.name" class="play" type="button"><mat-icon>play_arrow</mat-icon></button>
+                  </div>
+                }
+              }
             </div>
           }
         </div>

@@ -22,11 +22,12 @@ public class AskAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.Ask, Key = "ask", Display = "Ask",
-        Sentence = "Ask[ {player}][ {answeredBy}] to choose {variable}[: \"{question}\"][, default {default}]",
+        Sentence = "Ask[ {player}][ {answeredBy}] to choose {variable}[ from {cards}][, faces shown to {visibleTo}][: \"{question}\"][, default {default}]",
         Required = new() { new[] { (int)P.Variable } },
         Description = "Asks a player (or every player) to choose a value: a colour, a trump, a bid. The rules " +
                       "wait for the answer, then carry on with the next action. Number, Yes/No, Choice or Player " +
-                      "variables; a number's Choices or Min and Max limit what can be chosen. Bots take the default.",
+                      "variables; a number's Choices or Min and Max limit what can be chosen. With a Cards variable and Cards to " +
+                      "choose from, the player picks one of those cards, shown big. Bots take the default.",
         Module = Modules.Variables,
         Parameters = new()
         {
@@ -36,10 +37,26 @@ public class AskAction : IActionHandler
                 OptionSource = OptionSources.Variables,
                 VariableTypes = new()
                 {
-                    VariableTypeEnum.Number, VariableTypeEnum.Boolean, VariableTypeEnum.Enum, VariableTypeEnum.Player,
+                    VariableTypeEnum.Number, VariableTypeEnum.Boolean, VariableTypeEnum.Enum, VariableTypeEnum.Player, VariableTypeEnum.Cards,
                 },
                 VariableScopes = new() { VariableScopeEnum.Game, VariableScopeEnum.Player },
-                Description = "What the answer is stored in. A per-player variable: each asked player answers their own.",
+                Description = "What the answer is stored in. A per-player variable: each asked player answers their own. A Cards variable: the card they choose.",
+            },
+            new()
+            {
+                Id = (int)P.Cards, Key = "cards", NamedOnly = true, Display = "Cards to choose from", Type = ParameterTypeEnum.Positions,
+                AppliesToTypes = new() { VariableTypeEnum.Cards },
+                Description = "Only with a Cards variable: cells (every card there), Cards variables or a formula giving cards. " +
+                              "They come up big and one is picked. Who chooses from a pile that lies face up sees all its cards, the others only its top card. " +
+                              "None there when the step runs: nobody is asked and the variable is empty.",
+                CannotBeUsedWith = new() { (int)P.AnsweredBy },
+            },
+            new()
+            {
+                Id = (int)P.VisibleTo, Key = "visibleTo", NamedOnly = true, Display = "Who sees their faces (default: who sees them now)",
+                Description = "Only with cards to choose from: players who see the cards' faces while the question is open, though they lie face down to them " +
+                              "(the top cards of the deck): ids, names, me, or a Player variable.",
+                Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Players, AppliesToTypes = new() { VariableTypeEnum.Cards },
             },
             new()
             {
@@ -50,6 +67,7 @@ public class AskAction : IActionHandler
             new()
             {
                 Id = (int)P.AnsweredBy, Key = "answeredBy", Display = "Every player answers",
+                AppliesToTypes = new() { VariableTypeEnum.Number, VariableTypeEnum.Boolean, VariableTypeEnum.Enum, VariableTypeEnum.Player },
                 Type = ParameterTypeEnum.Select,
                 Options = new() { new(EveryPlayer, "every player", "Each player answers their own value (a per-player variable): a secret bid, a vote.") },
                 CannotBeUsedWith = new() { (int)P.Player },
@@ -74,9 +92,15 @@ public class AskAction : IActionHandler
     {
         var room = context.Room;
         var def = VariableActionParams.GetVariable(action, room, "Ask");
+        if (def.Type == VariableTypeEnum.Cards)
+        {
+            AskForACard(action, def, context);
+            return;
+        }
+
         if (!Asking.CanAsk(def))
             throw new ArgumentException($"Ask: players can't choose {def.Name} (only Number, Yes/No, Choice or " +
-                                        "Player variables).");
+                                        "Player variables, or Cards with cards to choose from).");
         if (def.Scope is not (VariableScopeEnum.Game or VariableScopeEnum.Player))
             throw new ArgumentException($"Ask: {def.Name} is a team or card variable; ask a game or player one.");
 
@@ -102,6 +126,43 @@ public class AskAction : IActionHandler
             Waiting = asked,
             Defaults = defaults,
         });
+    }
+
+    /// <summary>v0.59: "choose one": the answer is one of these cards. With none of them there, nobody is asked and the variable is empty.</summary>
+    private static void AskForACard(Action action, VariableDefinition def, ActionContext context)
+    {
+        var room = context.Room;
+        var formulas = VariableActionParams.Formulas(context);
+        var from = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Cards);
+        if (string.IsNullOrWhiteSpace(from))
+            throw new ArgumentException($"Ask: {def.Name} is a Cards variable, so say which cards to choose from.");
+        var asked = Asked(action, def, room, formulas);
+        var cards = ChosenCards.Of(from, null, formulas, formulas.Me, "Ask: Cards to choose from").Select(x => new OfferedCard(x.Card.Id, x.Cell)).ToList();
+        if (cards.Count == 0)
+        {
+            room.VariableValues.Set(def.Id, VariableStore.GameOwner, "");
+            return;
+        }
+
+        var wanted = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Default);
+        string First(int player)
+        {
+            if (string.IsNullOrWhiteSpace(wanted)) return "1";
+            var theirs = new ExpressionContext(room, formulas.State, player, picks: formulas.Picks);
+            var first = ChosenCards.Of(wanted, null, theirs, player, "Ask: Default").Select(x => x.Card.Id).ToHashSet();
+            return (Math.Max(0, cards.FindIndex(c => first.Contains(c.CardId))) + 1).ToString();
+        }
+
+        var text = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Question);
+        var question = new Question
+        {
+            VariableId = def.Id, Text = string.IsNullOrWhiteSpace(text) ? "Choose a card" : ShowMessageAction.Fill(text, formulas), Waiting = asked,
+            Cards = cards, CardsTold = Card_Game_Engine.Engine.Effects.EffectSpots.IsTold(from, null),
+            FacesFor = VariableActionParams.PlayerIds(RetrievalUtils.GetStringParameterValue(action.Parameters, P.VisibleTo), room, context)?.ToHashSet() ?? new(),
+            Defaults = asked.ToDictionary(p => p, First),
+        };
+        CardChoice.Learn(room, question);
+        room.RuleService.Ask(question);
     }
 
     /// <summary>The players asked: every player, the Who formula's player, or the player who acted.</summary>

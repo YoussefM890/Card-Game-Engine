@@ -11,7 +11,7 @@ namespace Card_Game_Engine.Engine.Boards;
 public static class FixedBoard
 {
     /// <summary>What a game may say about a cell of a fixed board.</summary>
-    private static readonly string[] Looks = { "visibility", "visibleTo", "visibleToTeams", "layout", "take", "reorder", "outline" };
+    private static readonly string[] Looks = { "visibility", "visibleTo", "visibleToTeams", "layout", "take", "reorder", "outline", "shownWhen" };
 
     /// <summary>The cells whose looks the person chose too: the game may not change those (ids, optional).</summary>
     private static HashSet<int> Kept(JsonObject board) =>

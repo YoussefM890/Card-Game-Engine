@@ -15,7 +15,10 @@
         <app-waiting-for [game]="game" [host]="!!userInfo?.isRoomOwner"></app-waiting-for>
         @if (game?.ended && !winCardHidden) {
           <!-- End Game: the win card; the host starts the next game from here -->
-          <div (click)="winCardHidden = true" class="win-backdrop">
+          <div (click)="closeWinCard()" [class.party]="!!ending" class="win-backdrop">
+            @if (ending) {
+              <app-ending (over)="ending = null" [kind]="ending"></app-ending>
+            }
             <div (click)="$event.stopPropagation()" aria-modal="true" class="win-card" role="alertdialog">
               <h2 class="win-title">{{ game.endTitle || 'Game over' }}</h2>
               @if (game.endText) {
@@ -37,7 +40,7 @@
                 } @else {
                   <p class="win-wait">The host can start a new game.</p>
                 }
-                <button (click)="winCardHidden = true" class="dock-btn" type="button">See the table</button>
+                <button (click)="closeWinCard()" class="dock-btn" type="button">See the table</button>
               </div>
               <app-install-offer></app-install-offer>
             </div>
@@ -56,7 +59,7 @@
           <!-- v0.42: after the end the last table stays behind the win card (never the lobby) -->
           @if (!(game?.ended && !winCardHidden)) {
           <div [class.waiting]="animating || turnState === 'waiting'" [class.watching]="turnState === 'watching'"
-               [class.picking]="drafting && !animating" #turnBanner class="turn-banner" role="status">
+               [class.picking]="drafting && !animating" [style.visibility]="game?.question?.cards && game?.question?.field ? 'hidden' : null" #turnBanner class="turn-banner" role="status">
             <span class="turn-title">{{ turnTitle }}</span>
             @if (turnDetail) {
               <span class="turn-divider" aria-hidden="true"></span>
@@ -64,7 +67,10 @@
             }
           </div>
 
-          @if (game?.question; as question) {
+          @if (game?.question?.cards) {
+            <!-- v0.59: a card is asked for (Ask with cards) -->
+            <app-choose-card (chosen)="chooseCard($event)" [board]="boardEl" [busy]="animating" [question]="game!.question!"></app-choose-card>
+          } @else if (game?.question; as question) {
             <!-- v0.41: the rules wait on a question (Ask): the asked player answers, the others wait -->
             <div [attr.aria-label]="question.text" class="question-card" role="dialog">
               @if (answerField) {

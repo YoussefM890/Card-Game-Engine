@@ -34,6 +34,8 @@ export interface ParameterDefinition {
   takesFormula?: boolean;
   /** v0.53: an optional box that only applies to variables of these scopes (For players: Player...); missing = any. */
   appliesToScopes?: number[] | null;
+  /** v0.59: the same for the variable's type. */
+  appliesToTypes?: number[] | null;
   /** v0.53: a box that takes one cell: it gets the board button, a click on a cell picks it. */
   oneCell?: boolean;
   /** v0.56: only how it looks on the table, never what the rules do: shown under "Looks", not under + Option. */
@@ -42,6 +44,10 @@ export interface ParameterDefinition {
   picker?: string;
   /** v0.57: what such a setting is when nothing is picked, the first line of its list ("No icon"). */
   whenLeftOut?: string | null;
+  /** v0.59: a look that belongs to the step's effect. */
+  ofEffect?: boolean;
+  /** v0.59: a cards-or-cells setting that takes players too. */
+  takesPlayers?: boolean;
 }
 
 export interface ElementDefinition {

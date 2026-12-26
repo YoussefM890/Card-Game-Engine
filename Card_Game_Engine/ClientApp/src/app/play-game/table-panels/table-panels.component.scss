@@ -30,6 +30,11 @@
   min-width: 0;
   display: flex;
   isolation: isolate;
+
+  // v0.59: what fills the whole screen at the end of a game lies over the bar above and the panels too
+  &:has(.win-backdrop.party) {
+    z-index: 1000;
+  }
 }
 
 // A column of panels (docked or opened over the table)

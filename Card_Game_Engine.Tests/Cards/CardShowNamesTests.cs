@@ -22,7 +22,7 @@ public class CardShowNamesTests
     [Fact]
     public void The_looks_are_the_browsers()
     {
-        var looks = new[] { "looks-numbers.ts", "looks-gauges.ts", "looks-counted.ts", "looks-card.ts" }.SelectMany(f => Entries(f)).ToList();
+        var looks = new[] { "looks-numbers.ts", "looks-gauges.ts", "looks-counted.ts", "looks-card.ts", "looks-states.ts" }.SelectMany(f => Entries(f)).ToList();
         Assert.Equal(looks.Select(l => $"{l.Id}: {l.Name}"), CardShowNames.Looks.Select(l => $"{l.Id}: {l.Name}"));
         foreach (var (id, _, text) in looks)
         {
@@ -32,7 +32,8 @@ public class CardShowNamesTests
             Assert.True(look.Digits == text.Contains("digits: true"), id);
             Assert.True(look.Limit != null == text.Contains("limit: "), id);
             Assert.True(look.Places != null == text.Contains("places: "), id);
-            if (card || text.Contains("whole: true") && !text.Contains("places: ")) Assert.True(look.At == null, id);
+            Assert.True((look.Group == CardLookGroupEnum.State) == text.Contains("...STATE"), id);
+            if (card || text.Contains("...STATE") || text.Contains("whole: true") && !text.Contains("places: ")) Assert.True(look.At == null, id);
             else Assert.True(look.At == (Regex.Match(text, "at: '([^']+)'") is { Success: true } at ? at.Groups[1].Value : "bottom right"), id);
         }
     }
@@ -55,6 +56,8 @@ public class CardShowNamesTests
         Assert.Equal(List("SEATS"), string.Join(", ", CardShowNames.Seats));
         Assert.Equal(List("LEVEL_WORDS").Split(',').Length, CardShowNames.LevelWords);
         Assert.Contains($"MOST_VALUES = {CardShow.Most};", model);
+        Assert.Contains($"MOST_STATES = {CardShow.MostStates};", model);
+        Assert.Contains($"STATE_MS = {CardShow.StateMs};", Read("card-states.ts"));
         Assert.Contains($"MOST_EFFECTS = {CardShowNames.MostEffects};", model);
         Assert.Contains($"look: '{CardShowNames.UsualLook}'", Read("settings.ts"));
     }

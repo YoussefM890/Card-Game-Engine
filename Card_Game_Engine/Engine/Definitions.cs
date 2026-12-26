@@ -51,6 +51,15 @@ public static class ParameterPickers
 
     /// <summary>A sound: one of the game's own files or one of the app's (Engine/Appearance/SoundCatalog).</summary>
     public const string Sound = "sound";
+
+    /// <summary>v0.59: an effect a step that changes a value can have (Engine/Effects/EffectCatalog), or one of the game's own.</summary>
+    public const string Effect = "effect";
+
+    /// <summary>The same with those that only show something (an arrow, a pulse).</summary>
+    public const string Animation = "animation";
+
+    /// <summary>How an effect ends: hits, blocked, stopped.</summary>
+    public const string Ends = "ends";
 }
 
 /// <summary>Modules group engine features so a game can switch on only what it uses.</summary>
@@ -154,10 +163,23 @@ public record ParameterDefinition
 
     /// <summary>
     /// v0.56: how the step looks on the board (Move Cards' Leaves, Travels, Lands), never what it does: no rule and no bot
-    /// reads it. The builder keeps a step's looks together under one small line ("Looks: Automatic") instead of among its
-    /// settings. v0.57: a message's color, icon and sound too ("Look &amp; sound: usual").
+    /// reads it. The builder keeps a step's looks together under one small line ("Look &amp; sound: automatic") instead of
+    /// among its settings. v0.57: a message's color, icon and sound too.
     /// </summary>
     public bool Look { get; init; }
+
+    /// <summary>
+    /// A setting that came later than others below it: in code it is always written with its name, so settings given
+    /// in order ("ask(game.Bid, game.Turn)") mean what they always meant.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool NamedOnly { get; init; }
+
+    /// <summary>v0.59: a look that belongs to the step's effect (its color, its words): the builder shows it once there is one.</summary>
+    public bool OfEffect { get; init; }
+
+    /// <summary>v0.59: a cards-or-cells setting that takes players too (me, game.Current): where an effect comes from or goes to.</summary>
+    public bool TakesPlayers { get; init; }
 
     /// <summary>Id of another parameter of the same trigger/action this one depends on (e.g. its variable).</summary>
     public int? DependsOn { get; init; }
@@ -185,6 +207,9 @@ public record ParameterDefinition
     /// greys it out when the variable is changed to another kind. Null = applies whatever the variable is.
     /// </summary>
     public List<Card_Game_Engine.Engine.Variables.VariableScopeEnum>? AppliesToScopes { get; init; }
+
+    /// <summary>v0.59: the same for the variable's type (Ask's Cards to choose from: Cards). Null = applies whatever its type is.</summary>
+    public List<Card_Game_Engine.Engine.Variables.VariableTypeEnum>? AppliesToTypes { get; init; }
 
     /// <summary>
     /// v0.53: a box that takes one cell (Move Cards' From Position and To Position): the builder gives it the board

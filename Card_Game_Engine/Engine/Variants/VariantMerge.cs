@@ -268,7 +268,7 @@ public static class VariantMerge
     }
 
     /// <summary>What only a cell in use has: a variant that gives a cell one of these means to use it.</summary>
-    private static readonly string[] UsedCellFields = { "label", "layout", "take", "reorder", "outline", "mergeTo", "visibility", "visibleTo", "visibleToTeams" };
+    private static readonly string[] UsedCellFields = { "label", "layout", "take", "reorder", "outline", "shownWhen", "mergeTo", "visibility", "visibleTo", "visibleToTeams" };
 
     /// <summary>
     /// v0.46: a cell the variant describes (a label, a layout, who sees it) without a word on "unused" is a cell

@@ -84,4 +84,19 @@ public enum ActionParameterEnum
     Winners = 45,
     WinningTeams = 46,
     NoWinner = 47,
+
+    // v0.59: effects (Engine/Effects; its numbers: 50 to 69), beside Color and Sound above
+    Effect = 50,
+    EffectFrom = 51,
+    Ends = 52,
+    EffectText = 53,
+    Speed = 54,
+    Animation = 55,
+    Targets = 56,
+
+    /// <summary>v0.59: Ask: the cards one is to be chosen from.</summary>
+    Cards = 58,
+
+    /// <summary>v0.59: End Game: what fills the screen at the end.</summary>
+    Ending = 59,
 }

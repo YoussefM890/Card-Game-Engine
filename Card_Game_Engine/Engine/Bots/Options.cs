@@ -123,6 +123,13 @@ public static class SeatOptions
     private static List<SeatOption> Answers(Room room, Question question, int seat, Random random)
     {
         if (room.GetVariable(question.VariableId) is not { } def) return new();
+        if (question.Cards != null) // v0.59: one of the cards
+        {
+            var cards = CardChoice.Values(question);
+            while (cards.Count > Most) cards.RemoveAt(random.Next(cards.Count));
+            return cards.Select(v => new SeatOption(null, v)).ToList();
+        }
+
         var field = Asking.Field(def, question.Defaults.GetValueOrDefault(seat, ""), room.Players);
         var values = field.Choices.Select(c => c.Value).ToList();
         while (values.Count > Most) values.RemoveAt(random.Next(values.Count));

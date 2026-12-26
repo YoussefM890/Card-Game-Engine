@@ -198,6 +198,7 @@ A cell can be bigger than one square, show all of its cards, and let players tak
 - **Players may take**: `The top card` (the default) or `Any card`. With any card, a player picks the card they want from the cell; move permissions still decide which ones are allowed, and the others are dimmed.
 - **Players may reorder** (spread-out layouts): players drag a card of the cell to another place in it to put their cards in their own order (a hand). The new order is kept by the game and everyone sees it; no rule runs and it is not a move.
 - **Outline when empty**: whether the empty cell shows its outline and name on the table. `Automatic` (the default) shows them where players take, put or pick cards themselves; a cell only the rules use (a discard pile they fill, a deck they deal from) stays blank until a card lands. Pick `Always` for an empty place players should know about (where the cards they pass will lie), `Never` to keep a cell blank.
+- **Shown**: `Always` (the default), or `Only while something is true` with a formula: a place that is used now and then (a vault for one phase, the spell being played) is on the table only then, and its place stays empty meanwhile. `me` is the player who looks, so each player can see their own. Only looks: the cards in it and the moves allowed there stay as they are, so give a move onto it the same condition; a player who may put or must pick a card there sees it anyway.
 
 A typical hand: merge a row of squares, give it `Fan` and `Any card`, and paint it visible to its player only. The other players see the backs of the cards, so they know how many are left.
 
@@ -269,6 +270,7 @@ A card can show its own values: health in a heart that empties, attack on a swor
 - **Place**: drag it on the card, or pick a corner or a side. The icon and its number each have their own size, and the number sits on the icon, in its corner or beside it. In a hand only the left side of a card is free.
 - **When it changes**: how the amount gets there (it counts, runs point by point, leaves a pale trail) and up to three effects for going down and three for going up (a floating number, a shake, claws, confetti). **More is good, bad or neither** decides the color of a change: a cost that goes up is red.
 - **Try it**: the buttons under the card change the value so you see it happen, and the row below shows the card at every size and in a hand.
+- **A state** (`Add`, then `A state: frozen, asleep, sideways…`): how the card is for as long as something is true: `Frozen`, `Poisoned`, `On fire`, `Asleep`, `Shield`, or `Lies sideways` (a card that was used this turn). Give it only a condition (`this.Frozen > 0`): it comes, stays with a quiet movement and goes by itself when a rule changes the variable. A card has 6 states at most, besides its 4 values.
 - **On small cards** the first two values show; the others are seen on a big card (see Looking at a Card Closely).
 - A value of a variable players may not see stays off the cards: the page and the checks say so. A slow device plays fewer effects by itself; with `Reduce motion` on, the number simply changes.
 
@@ -486,8 +488,8 @@ A preview shows your choices. `Theme's choice` leaves a row to the default. `Pap
 
 **Sounds**
 
-- **What the app makes a sound for**: a card slides, lands, cards gather, the shuffle, your turn, a button, a move that isn't allowed, a message, the end of the game. Keep the app's sound, pick another, add one of your own, or choose `No sound`. The play button lets you hear it.
-- **Your sounds**: the files you added (MP3, M4A, WAV and more; 15 seconds and 1 MB at most), each with its name, its volume and where it is used. Use them above, in a `Play Sound` step, or with a message. Silence at the start of a file is skipped and quiet files are made about as loud as the app's.
+- **What the app makes a sound for**: a card slides, lands, slams down, two cards swap, a card burns or shatters, cards gather, the shuffle, your turn, a button, a move that isn't allowed, a message, the end of the game. Keep the app's sound, pick another, add one of your own, or choose `No sound`. The play button lets you hear it. A sound for a fire is heard as long as the cards burn, once for all of them, and dies away as they are done; one for a swap begins as the cards set off. The app's sounds are in groups: some for any moment (`Coin`, `Bell`, …), several of `Fire`, `Glass`, `Slam` and `Swap`, and those it plays by itself.
+- **Your sounds**: the files you added (MP3, M4A, WAV and more; 15 seconds and 1 MB at most), each with its name, its volume and where it is used. Use them above, in a `Play Sound` step, or with a message, an effect or cards that move. Silence at the start of a file is skipped and quiet files are made about as loud as the app's.
 - **On time with a card…** (under a sound's name): every sound has its moment, the knock, the crash or the splash, and it may come late in the file. The app finds it by itself, so a card that lands is heard as it lands. If it sounds early or late, open this: the sound is drawn as a picture with a line, `the moment is here`, and a card beside it lands (or sets off) again and again. Drag the line to another place, or move it a little with the arrows; `Find it` puts it back where the app hears it. It counts for what cards do; in a `Play Sound` step or with a message a sound plays from its start. Bluetooth headphones are always a little late: try it without them.
 - **Named in a rule, no file yet**: a sound a rule asks for that isn't there, for example one the AI named. `Add the file` puts it there.
 
@@ -829,17 +831,18 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
     - **Which Cards** (optional): a condition; only the cards it holds for are moved, the others stay. `this` is each card in turn: `this.Rank = game.Asked_For` moves every card of the asked rank (Go Fish), `rank(12, this.Rank) = 4` moves every rank the cell holds all four of. With Card Count 0, all matching cards move.
     - **Leave On Top** (optional): how many top cards stay where they are; the cards moved come from under them. `1` with Card Count 0 turns a discard pile back into the draw pile but its top card.
     - **Picks** (in a player action's rules): From can be `game.Taken` or `game.Played, game.Taken`: exactly those cards, all of them, wherever they lie (when several are listed, put them in From Positions). To can be `game.Pile` or `from(game.Played)`, the cell the first card of Played came from. To swap two picked cards use Swap Cards.
-    - **Looks**: how the cards move on the table. See below; the rules don't change.
+    - **Look & sound**: how the cards move on the table and what is heard. See below; the rules don't change.
 
 #### How Cards Move: Looks
 
 Cards move by themselves in a way that fits: off a pile the top card slides away first, a deal opens the hand like a fan, a shuffled deck splits and weaves together, the cards of a trick meet and leave as one stack. You set nothing for this.
 
-For a special moment, open the **Looks: automatic** chip beside `+ Option` on a Move Cards step. Each choice plays at once on the small table there, and one line under each row says what it does (`Automatic` too); `Play it` shows it again and `Back to automatic` undoes it all.
+For a special moment, open the **Look & sound: automatic** chip beside `+ Option` on a Move Cards step. Each choice plays at once on the small table there, and one line under each row says what it does (`Automatic` too); `Play it` shows it again and `Back to automatic` undoes it all.
 
 - **Leaves**: how the cards go: `Slides off`, `Fades`, `Burns` or `Shatters`.
 - **Travels**: how several cards get there: `Each on its own`, `One picks up the others` (the first card goes round and takes the others along, about 1.5 seconds however many there are) or `All shown big` (they come up before everyone's eyes in the middle of the table, which goes dark behind them, then go on).
 - **Lands**: how they arrive: `Slides in`, `Slams down` or `Appears`.
+- **Sound**: one of yours or the app's instead of the usual one, `No sound`, or a formula (`ƒ`). It is heard at the moment that counts: as the card hits the table when it slams down, else as it burns or shatters, else as it lands. The hit in the sound falls exactly there, also when it comes late in the file. Until a sound of yours has its file, the usual one is heard.
 
 The three combine: shown big, then burnt; picked up, then slammed down. A look never gives a card away: whoever may not see its face sees its back, big too. (All cards of an open pile count as seen, also those under the top one.)
 
@@ -851,6 +854,7 @@ Two cards change places and pass each other on opposite sides.
     - **First / Second**: a cell (its top card), or cards such as `game.Card`. Each card takes the exact place of the other, also in the middle of a hand. No cell gets more or fewer cards by it, so a swap starts no **Card Moved** rule.
     - **Card Count** (optional): how many cards of each side (`0` for all). Left out, it is one card of a cell and every card you picked. A side with fewer cards swaps only those.
     - **Visibility** (optional): as in Move Cards; left out, each card takes the visibility of the cell it comes to.
+    - **Sound: usual** (the chip beside `+ Option`): a sound of yours or the app's instead of the usual one. It begins as the cards set off.
 
 ### Sort Cards
 
@@ -897,6 +901,17 @@ Changes who sees cards where they lie. The cards don't move.
     - **Amount**: How much to add (default 1; can be negative or a formula like `game.Bid * 10`).
     - **Card variable**: On Cards and Which Cards as for Set Variable: "Add 1 to Power on the cards at moved".
 
+#### Effects: How a Change Looks
+
+A step that changes a value (Set Variable, Add To Variable) can show an effect: the `Effect` chip beside `+ Option`. The library plays each one on your own game's cards; click one. The number changes at the moment of contact, on a card or on a player's score. Only looks: the rules count the same without it.
+
+- **Attack** (the card runs into its target and goes back) and **Projectile** (something bright flies there) come **From** a card, a cell or a player: `game.Attacker`. **Hit** strikes the target where it lies, **Area** runs over all of them at once, **Heal** is a soft light.
+- **Ends** (attack and projectile): it hits, is `Blocked` by a shield, or `Stopped` halfway. This is only how it looks: a blocked attack still changes the number unless the step adds 0.
+- **Words** are read at the contact (`Blocked`, `{amount}` for how much it changed), and there are a **Color**, a **Sound** and a **Speed**. Each is left as it suits the effect until you choose one.
+- **Make your own** at the end of the library: one of these effects with your color, words, sound and speed, and a name (Fireball). Its color and sound can be a formula too (`if(game.Turn = me, coin, bell)`). Any other step can pick it, and when you change it, it changes everywhere.
+- **Two results of one blow** (the target loses 4, the attacker 1): put both steps in an `At the same time` part, and they change at the same contact.
+- With `Reduce motion` on, no effect plays: the values simply change.
+
 ### Reset Card Variables
 
 - **Parameters**:
@@ -937,6 +952,14 @@ Changes who sees cards where they lie. The cards don't move.
     - **For players / For teams / For player (formula)** (optional): who hears it. Nobody chosen = everyone.
 - It is heard at its place among the steps: after the cards that move before it have landed. Players who turned sounds off hear nothing.
 
+### Show Animation
+
+- **Parameters**:
+    - **Animation**: `Arrow` (from one card to others), `Pulse` (it swells and shines: look here), `Screen shake`, `In front`, or any effect of the library or of your own.
+    - **On**: the cards, cells or players it is shown on: `game.Chosen`, `moved`, a cell, `me`. **From** is where an arrow, an attack or a projectile starts.
+    - **Who sees its face** (In front only): the players who get to see the card's face while it is there. The others see its back, and no words with a `{formula}` in them (they could say which card it is).
+- Shows something while no value changes. **In front**: the cards come up big over the dark table and stay there until a step moves them, so a card can be turned over, read by all, and then do what it says. When a step changes a value, use the step's own Effect instead, so that the number changes at the contact.
+
 ### Pause
 
 - **Parameter**:
@@ -952,6 +975,7 @@ Changes who sees cards where they lie. The cards don't move.
     - **Answered by**: that player, or **every player** (only for a variable of each player: each one answers for themselves).
     - **Question**: the text they see, with `{formulas}` like Show Message (e.g. `Choose the colour to play next`).
     - **Default**: the value bots answer and the field starts at (the variable's own value when empty).
+- **Choose one of these cards**: with a Cards variable of the game, **Cards to choose from** says which (cells, Cards variables or a formula that gives cards). They come up big in front of the player, who taps one; `See the table` puts them away for a moment. The variable then holds the card for the next steps. The other players see the cards small, as they may see them. A card that lies face down to the player shows its back, unless **Who sees their faces** names them. From a pile that lies face up the player sees all the cards, the others only the top one. No card there: nobody is asked and the variable is empty.
 - The rules stop here until the answer comes: the asked player gets the question on the table and clicks `OK`, the others see "Waiting for North: ...", and nobody can move or press buttons. Then the rest of the rule runs, with the answer in the variable. A value that isn't allowed is refused (a number keeps its limits from the Variables page).
 - Bots answer at once with the default. A seat nobody plays waits until the host puts a bot in it.
 - **A round's scores that wait for everyone**: ask **every player** a Choice variable (one of each player) that has a single choice, e.g. `Continue`, and write the scores as the question. A question with one choice shows no field, only a button with the choice's name; the question may have several lines and `**bold**` words like a message (its first line is the heading). The game goes on when every player pressed it (Chkobba does this at the end of a round).
@@ -1179,6 +1203,7 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 ## Ending the Game
 
 - **Usual ending**: a Condition rule (e.g. a player has no cards left) runs **End Game** with a win card ("Player 1 wins!"). Buttons and moves stop, and the host gets `Play again` on the win card, which starts over from the saved game: the win card closes, every card flies back to the starting pile (only a picture: no rule sees it), then Game Start runs. Restart in the Host box does the same.
+- **On the screen**: at the end confetti fills the whole screen of those who won, and the others see a calm light. End Game decides it by **Who won**; its option `On the screen` can make it `Fireworks`, `A calm light` for everybody, or `Nothing`. A game that doesn't say who won shows nothing.
 - **Restart**: the host can start over at any time from the `Host` box.
 - **Change options**: in a game with options the host also gets `Change options` on the win card: it goes back to the lobby to choose them again before the next game.
 - **Leave Room**: Use the `Leave Room` button to exit when finished.

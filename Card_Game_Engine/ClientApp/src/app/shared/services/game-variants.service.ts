@@ -542,6 +542,7 @@ const NAMES: Record<string, string> = {
   grid: 'Cells', startingDeck: 'Deck', startingPosition: 'Where the deck starts', permissions: 'Permissions',
   appearance: 'Look', board: 'Table size', pictures: 'Pictures', cardColumns: 'Rank, Suit and Color', name: 'Name',
   modules: 'Features', allowUndo: 'Undo', playersChooseSeats: 'Who chooses the seats', botGoal: 'What counts for bots',
+  effects: 'Effects', files: 'Files',
 };
 
 /** A variant's changes as lines a person can read: "Rules: 2 changed, 1 only here, 1 taken out". */

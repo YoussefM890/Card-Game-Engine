@@ -66,6 +66,9 @@ public class CreateGame
     /// </summary>
     public Dictionary<string, Card_Game_Engine.Engine.Files.GameFile>? Files { get; set; }
 
+    /// <summary>v0.59: the game's own effects by id: Fireball is a projectile with a color, a sound and words (Engine/Effects). Looks only.</summary>
+    public Dictionary<string, Card_Game_Engine.Engine.Effects.GameEffect>? Effects { get; set; }
+
     /// <summary>v0.55: the values drawn on the cards (see Engine/CardShows). Never part of the rules.</summary>
     public List<Card_Game_Engine.Engine.CardShows.CardShow>? CardShows { get; set; }
 

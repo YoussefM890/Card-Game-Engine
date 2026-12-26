@@ -1439,6 +1439,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
       }
       // v0.55: this is the whole game, so no values on the cards means that they were taken off
       if (same && made?.kind === 'change') data.cardShows ??= [];
+      if (same && made?.kind === 'change') data.effects ??= {}; // v0.59: and no effects of its own that they are gone
       // v0.54: the board moves of the AI's commands too, so the game's other ways to play keep their cells in step
       if (same && made?.kind === 'change') {
         for (const board of work?.boards ?? []) {

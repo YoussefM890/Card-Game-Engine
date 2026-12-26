@@ -2,6 +2,7 @@ import {burn} from './fire';
 import {LEAVES} from './looks';
 import type {Act} from './moves';
 import {Pose} from './path';
+import {BREAKS_AT} from './timing';
 
 /**
  * How a card goes where it does not slide off: it fades, burns up or breaks. `card` is where it is drawn, `body` holds
@@ -29,7 +30,7 @@ function shatter(body: HTMLElement, shown: HTMLElement, timing: KeyframeAnimatio
   whole.append(...Array.from(body.children));
   body.append(whole);
   const side = Array.from(whole.children).indexOf(shown);
-  const crack = .2;
+  const crack = BREAKS_AT;
   const px = drawn.width * .04;
   const all = [
     whole.animate([0, -1, 1, -1, 1, 0].map(x => ({transform: `translateX(${x * px}px)`})), {duration: ms * crack, delay}),

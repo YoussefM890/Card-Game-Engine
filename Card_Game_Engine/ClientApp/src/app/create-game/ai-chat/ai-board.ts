@@ -150,7 +150,7 @@ const sameWords = (a: string, b: string) => a.trim().toLowerCase() === b.trim().
 
 /** How a cell looks, in one string: who sees it and how its cards lie. */
 const look = (c: any) => JSON.stringify([c?.visibility ?? null, [...c?.visibleTo ?? []].sort(), [...c?.visibleToTeams ?? []].sort(),
-  c?.layout || 'pile', c?.take || 'top', !!c?.reorder, c?.outline || 'auto']);
+  c?.layout || 'pile', c?.take || 'top', !!c?.reorder, c?.outline || 'auto', c?.shownWhen || '']);
 
 /** A board of a game file (edited by hand, or changed by the engine) as the card draws it and the steps after use it. */
 export function madeFrom(board: { width: number, height: number, grid: Record<string, any>, players: BoardSeat[], startingPosition: number },

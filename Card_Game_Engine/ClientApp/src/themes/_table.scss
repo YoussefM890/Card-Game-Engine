@@ -111,7 +111,8 @@
 }
 
 // A pile of such cards has no edges of paper under its top one
-.pile-edge:has(+ app-card .see-through) {
+.pile-edge:has(+ app-card .see-through),
+.pile-edge:has(+ app-card .card.sideways) {
   visibility: hidden;
 }
 
@@ -265,6 +266,87 @@
     inset: auto;
     overflow: visible;
     z-index: 2;
+  }
+}
+
+// v0.59: what a card is just now, frozen or asleep (shared/card-values/card-states.ts). Only shifted and faded, never drawn again.
+.card-state {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  .state-breathes {
+    animation: state-breathes 3.2s ease-in-out infinite;
+  }
+
+  .state-rises {
+    animation: state-rises 2.8s ease-in infinite;
+  }
+
+  .state-licks {
+    transform-origin: 50% 100%;
+    animation: state-licks 1.1s ease-in-out infinite;
+  }
+
+  .state-floats {
+    animation: state-floats 3.4s ease-in-out infinite;
+  }
+}
+
+@keyframes state-breathes {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes state-rises {
+  0% {
+    transform: translateY(6%);
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(-39%);
+    opacity: 0;
+  }
+}
+
+@keyframes state-licks {
+  50% {
+    transform: scaleY(1.05);
+  }
+}
+
+@keyframes state-floats {
+  50% {
+    transform: translateY(-4%);
+    opacity: 0.55;
+  }
+}
+
+// Turned it is as wide as it was, so it never lies on its neighbours. Where a card is shown to be read it stays upright.
+:is(.card, .flying-card).sideways {
+  rotate: 90deg;
+  scale: 0.75;
+}
+
+app-card-zoom .card.sideways,
+app-choose-card .card.sideways {
+  rotate: none;
+  scale: none;
+}
+
+.reduce-motion .card-state > svg {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-state > svg {
+    animation: none;
   }
 }
 

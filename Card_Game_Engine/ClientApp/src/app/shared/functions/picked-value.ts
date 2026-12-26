@@ -9,7 +9,7 @@ import {isColor} from '../table-look/table-look';
 import {listParts} from './pick-or-formula';
 
 /** The settings that are one of a list, by their id (ActionParameterEnum; a test compares them with the engine's). */
-export const PICKED_SETTINGS = {color: 40, icon: 41, sound: 42} as const;
+export const PICKED_SETTINGS = {color: 40, icon: 41, sound: 42, effect: 50, ends: 52, animation: 55} as const;
 const PICKED_IDS = new Set<unknown>(Object.values(PICKED_SETTINGS));
 
 /** A picked setting of a step with nothing picked: it means its default, so it is not saved. */

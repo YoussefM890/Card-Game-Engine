@@ -28,6 +28,8 @@ export class MomentPickComponent implements OnDestroy {
   readonly given = input.required<GameFile & { id: string }>({alias: 'file'});
   /** The sound is there for cards that set off or are shuffled, not for one that lands. */
   readonly takesOff = input(false);
+  /** The sound is there only for what lasts (a fire, a swap): left alone, it is heard from its start. */
+  readonly goesOn = input(false);
 
   /** (the page makes a new list each time it is drawn: only what really changed counts) */
   private file = computed(() => this.given(), {equal: (a, b) =>
@@ -48,7 +50,7 @@ export class MomentPickComponent implements OnDestroy {
   readonly seconds = computed(() => this.sound()?.buffer.duration ?? 1);
   /** Where the line is while it is dragged; the game changes when it is let go. */
   private dragged = signal<number | null>(null);
-  readonly found = computed(() => this.sound()?.moment ?? 0);
+  readonly found = computed(() => (this.goesOn() ? this.sound()?.from : this.sound()?.moment) ?? 0);
   readonly moment = computed(() => Math.min(this.seconds(), this.dragged() ?? this.file().moment ?? this.found()));
   readonly byHand = computed(() => (this.dragged() ?? this.file().moment) != null);
   /** How far the line is from the left, in percent. */
@@ -118,7 +120,7 @@ export class MomentPickComponent implements OnDestroy {
     side.className = 'flying';
     this.flying = new AirCard(table, way.acts[0].start, widestOf(way.acts[0].start, way.acts[0].legs), side);
     this.flying.play(way.acts[0], 1, way.over);
-    const file = {...this.file(), moment: this.dragged() ?? this.file().moment};
+    const file = {...this.file(), moment: this.moment()};
     const heard = heardOf(moves, ways, 1).find(one => one.sound === (this.what() === 'lands' ? 'card.place' : 'card.slide'));
     this.sounds.rehearse(file.id, {[file.id]: file}, heard?.at ?? 0);
     this.next = setTimeout(() => this.turn(), way.lands + REST_MS);

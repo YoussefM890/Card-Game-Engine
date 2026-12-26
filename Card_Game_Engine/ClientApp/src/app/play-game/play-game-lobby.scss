@@ -160,9 +160,15 @@
   align-items: center;
   justify-content: center;
   background: rgba(0, 0, 0, 0.5);
+
+  // v0.59: what fills the screen at the end lies over the table's own buttons too (over the page: table-panels .stage)
+  &.party {
+    z-index: 100;
+  }
 }
 
 .win-card {
+  position: relative;
   min-width: min(380px, calc(100% - 32px));
   max-width: calc(100% - 32px);
   max-height: calc(100% - 16px);

@@ -146,7 +146,7 @@ function optionName(parameter: Parameter, value: any): string {
  * Cells by their labels: "Draw deck", or for several "36 cells: Seat 1 hand (9), Seat 2 hand (9), …" (same-label
  * cells counted, not repeated). each = the count goes to every one of them ("each of 36 cells: …").
  */
-function describeCells(csv: string, labels: Record<number, string>, each = false): string {
+export function describeCells(csv: string, labels: Record<number, string>, each = false): string {
   const cells = csv.split(',').map(c => c.trim()).filter(Boolean);
   const names = cells.map(c => labels[Number(c)] ?? c);
   const allNumbers = names.every(n => /^\d+$/.test(n));

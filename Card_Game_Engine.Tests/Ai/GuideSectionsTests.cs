@@ -46,6 +46,23 @@ public class GuideSectionsTests
     }
 
     [Fact]
+    public void The_chat_passes_on_every_section_the_AI_can_ask_for()
+    {
+        // (a name missing in the browser's list is never asked of the server: the AI waits for a section that doesn't come)
+        var chat = File.ReadAllText(Path.Combine(FindRoot(), "Card_Game_Engine", "ClientApp", "src", "app", "create-game", "ai-chat", "ai-chat.service.ts"));
+        var list = System.Text.RegularExpressions.Regex.Match(chat, @"const GUIDE_KEYS = \[(.*?)\]").Groups[1].Value;
+        Assert.Equal(GuideSections.OnDemand.Select(s => s.Key), list.Split(',').Select(k => k.Trim(' ', '\'')));
+    }
+
+    [Fact]
+    public void Effects_come_when_the_words_or_the_game_ask_for_them()
+    {
+        Assert.Equal(new[] { "effects" }, GuideSections.Needed(null, Say("When a card is hit, show an animation")));
+        Assert.Equal(new[] { "effects" }, GuideSections.Needed(null, Say("""{"effects": {"fireball": {"looks": "projectile"}}}""")));
+        Assert.Empty(GuideSections.Needed(null, Say("The King has a special effect: take another turn")));
+    }
+
+    [Fact]
     public void A_reply_asks_in_a_guide_block_and_the_sections_are_sent_after_the_core()
     {
         Assert.Equal(new[] { "tables", "capture" }, GuideSections.AskedIn("```guide\ntables\n- capture\nwhatever\n```"));

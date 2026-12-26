@@ -42,11 +42,16 @@ internal sealed class CodeValues : GameWalker
             : CodeWriter.Literal(item))) + "]";
     }
 
-    protected override void Cells(JsonObject holder, string key)
+    protected override void Cells(JsonObject holder, string key) => Places(holder, key, CellPart);
+
+    protected override void Spots(JsonObject holder, string key) => Places(holder, key, part => !IsPerson(part) ? CellPart(part)
+        : int.TryParse(part, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var id) ? _names.Players.GetValueOrDefault(id) ?? part : F.Identifier(part));
+
+    private void Places(JsonObject holder, string key, Func<string, string?> written)
     {
         if (CodeWriter.Int(holder[key]) is { } single)
         {
-            Code[Pointer] = Cell(single);
+            Code[Pointer] = written(single.ToString(CultureInfo.InvariantCulture)) ?? Cell(single);
             return;
         }
 
@@ -63,13 +68,10 @@ internal sealed class CodeValues : GameWalker
             return;
         }
 
-        var parts = Parts(text).Select(p => p.Part.Trim()).ToList();
-        var written = parts.Select(part => int.TryParse(part, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) && part == n.ToString(CultureInfo.InvariantCulture)
-            ? Cell(n)
-            : CellPart(part)).ToList();
-        Code[Pointer] = written.Any(w => w == null) ? CodeWriter.Fallback("formula", text)
-            : written.Count == 1 ? written[0]!
-            : "[" + string.Join(", ", written) + "]";
+        var code = Parts(text).Select(p => written(p.Part.Trim())).ToList();
+        Code[Pointer] = code.Any(w => w == null) ? CodeWriter.Fallback("formula", text)
+            : code.Count == 1 ? code[0]!
+            : "[" + string.Join(", ", code) + "]";
     }
 
     protected override void Formula(JsonObject holder, string key)
@@ -87,6 +89,8 @@ internal sealed class CodeValues : GameWalker
         if (CodeWriter.Text(holder[key]) is not { } text) return;
         var value = Appearance.PickedValue.WithoutBraces(text);
         Code[Pointer] = value.Contains('{') ? MessageCode(value)
+            // v0.59: a word of CGE's own is written bare, as the reader takes it (effect=attack); a name of the game's is a text
+            : Effects.EffectCatalog.IsWord(Takes, value) ? value
             : Appearance.PickedValue.IsName(value) ? CodeWriter.Str(value)
             : FormulaCode(Appearance.PickedValue.Quoted(value));
     }

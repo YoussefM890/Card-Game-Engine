@@ -6,6 +6,7 @@ using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
 using Action = Card_Game_Engine.Models.Global.Classes.Action;
+using CreateNamespace = Card_Game_Engine.Models.CreateGame.Classes;
 
 namespace Card_Game_Engine.Engine.Checks;
 
@@ -125,6 +126,7 @@ public static partial class GameChecker
         CheckWhoWon(context, checks); // v0.58
         CheckBotGoal(context, checks); // v0.58
         var words = context.AllRuleWords();
+        var around = context.AllRuleWords(around: true);
         foreach (var (rule, path, picks) in context.AllRulesWithPicks())
         {
             // The picks a rule can read (v0.38): those of the player action that starts it
@@ -132,7 +134,7 @@ public static partial class GameChecker
             context.InRule = true;
             // v0.51: the words its triggers (and those of the rules it is inside) give: moved, changed
             context.Words = words.GetValueOrDefault(rule) ?? Card_Game_Engine.Engine.Running.RuleWords.None;
-            CheckRule(context, rule, path, checks);
+            CheckRule(context, rule, path, around.GetValueOrDefault(rule) ?? Card_Game_Engine.Engine.Running.RuleWords.None, checks);
         }
 
         context.Picks = new();
@@ -158,6 +160,7 @@ public static partial class GameChecker
                      .Concat(Card_Game_Engine.Engine.Appearance.BoardSettings.Problems(game.Board)))
             checks.Add(new(CheckSeverityEnum.Warning, problem));
         CheckLookAndSound(context, checks); // v0.57
+        CheckOwnEffects(context, checks); // v0.59
         if (context.RepeatedVisibility.Count > 0)
             checks.Add(new(CheckSeverityEnum.Tip,
                 $"{context.RepeatedVisibility.Count} Move Cards actions set the visibility their target cells already " +
@@ -416,15 +419,19 @@ public static partial class GameChecker
         /// <summary>v0.51: the words the formulas being checked may read (moved, changed): none outside a rule.</summary>
         public Card_Game_Engine.Engine.Running.RuleWords Words { get; set; } = Card_Game_Engine.Engine.Running.RuleWords.None;
 
-        /// <summary>v0.51: every rule with the words it gives: its own triggers' and those of the rules it is inside.</summary>
-        public Dictionary<Rule, Card_Game_Engine.Engine.Running.RuleWords> AllRuleWords()
+        /// <summary>
+        /// v0.51: every rule with the words it gives: its own triggers' and those of the rules it is inside.
+        /// With <paramref name="around"/> only the latter: what the rule's own triggers may read (they decide whether it
+        /// starts, so what it gives isn't there yet).
+        /// </summary>
+        public Dictionary<Rule, Card_Game_Engine.Engine.Running.RuleWords> AllRuleWords(bool around = false)
         {
             var words = new Dictionary<Rule, Card_Game_Engine.Engine.Running.RuleWords>(ReferenceEqualityComparer.Instance);
 
             void Mark(Rule rule, Card_Game_Engine.Engine.Running.RuleWords? outer)
             {
                 var own = Card_Game_Engine.Engine.Running.RuleWords.Of(rule.Triggers, Game.Variables, outer);
-                words[rule] = own;
+                words[rule] = around ? outer ?? Card_Game_Engine.Engine.Running.RuleWords.None : own;
                 foreach (var inner in rule.InnerRules) Mark(inner, own);
             }
 
@@ -478,8 +485,11 @@ public static partial class GameChecker
                 "Make the board bigger, or use only cells it has."));
     }
 
-    private static void CheckRule(Context c, Rule rule, string name, List<GameCheck> checks)
+    /// <param name="around">The words the rule's own triggers may read: those of the rules it is inside.</param>
+    private static void CheckRule(Context c, Rule rule, string name, Card_Game_Engine.Engine.Running.RuleWords around, List<GameCheck> checks)
     {
+        var own = c.Words;
+        c.Words = around;
         foreach (var trigger in rule.Triggers ?? new())
         {
             if (trigger.Id == NothingChosen.Id) continue; // said once, where it is in the file (CheckNothingChosen)
@@ -502,6 +512,7 @@ public static partial class GameChecker
             CheckParameters(c, name, definition, trigger.Parameters, checks);
         }
 
+        c.Words = own;
         foreach (var action in rule.Steps)
         {
             if (action.Id == NothingChosen.Id) continue; // said once, where it is in the file (CheckNothingChosen)
@@ -515,6 +526,7 @@ public static partial class GameChecker
             }
 
             CheckParameters(c, name, definition, action.Parameters, checks);
+            CheckEffect(c, name, definition, action.Parameters, checks); // v0.59
             if (definition.Key == "moveCard") CheckMoveVisibility(c, name, action, checks);
             CheckChangesCardVariable(c, name, definition, action.Parameters, checks);
         }
@@ -576,7 +588,7 @@ public static partial class GameChecker
 
         var options = variables.Where(Asking.IsOption).Select(v => v.Id.ToString()).ToHashSet();
         var changers = new[] { (int)ActionEnum.SetVariable, (int)ActionEnum.ChangeVariable, (int)ActionEnum.AdvanceVariable };
-        foreach (var (rule, path, _) in c.AllRulesWithPicks())
+        foreach (var (rule, path, picks) in c.AllRulesWithPicks())
         foreach (var action in rule.Steps)
         {
             // (v0.53: a formula in the Variable box: the first variable it may give stands for them)
@@ -590,6 +602,18 @@ public static partial class GameChecker
             if (variable.Scope is not (VariableScopeEnum.Game or VariableScopeEnum.Player))
                 checks.Add(new(CheckSeverityEnum.Error,
                     $"{path}: Ask can't ask \"{variable.Name}\" (a team variable); ask a game or per-player variable."));
+            // v0.59: choose one of these cards
+            var fromCards = action.Parameters?.Any(p => p.Id == (int)ActionParameterEnum.Cards && !string.IsNullOrWhiteSpace(p.Value)) == true;
+            if (variable.Type == VariableTypeEnum.Cards && !fromCards)
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{path}: \"{variable.Name}\" is a Cards variable, so Ask needs Cards to choose from (cells, a Cards variable or a formula giving cards)."));
+            if (variable.Type != VariableTypeEnum.Cards && fromCards)
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{path}: Cards to choose from needs a Cards variable to put the chosen card in; \"{variable.Name}\" is a {TypeName(variable.Type)} variable."));
+            if (picks.Contains(variable.Id))
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{path}: Ask puts the answer in {variable.Name}, which is a pick of the action that starts this rule. While that action's " +
+                    "rules run it reads as the pick, so the answer is never read. Use another Cards variable for the answer."));
             var every = action.Parameters?.Any(p => p.Id == (int)ActionParameterEnum.AnsweredBy &&
                                                     p.Value == Card_Game_Engine.Engine.Actions.AskAction.EveryPlayer) == true;
             if (every && variable.Scope != VariableScopeEnum.Player)
@@ -948,6 +972,14 @@ public static partial class GameChecker
                 continue;
             }
 
+            // v0.59: choose one: the cards there are, and the one that is proposed
+            if (definition.Id == (int)ActionEnum.Ask && (def.Id == (int)ActionParameterEnum.Cards || def.Id == (int)ActionParameterEnum.Default &&
+                    c.StepVariables(c.VariableBox(parameters)).FirstOrDefault()?.Type == VariableTypeEnum.Cards))
+            {
+                CheckPositions(c, name, def.Display, value, checks, worksOut: true, takesCards: true);
+                continue;
+            }
+
             var swaps = definition.Id == (int)ActionEnum.SwapCards && def.NamesCells;
             if (swaps || def.Key.Contains("position", StringComparison.OrdinalIgnoreCase))
             {
@@ -970,6 +1002,8 @@ public static partial class GameChecker
 
             if (def.OptionSource is OptionSources.Players or OptionSources.PlayersOrMe)
                 CheckPlayers(c, name, def.Display, value, checks);
+            if (def.TakesPlayers) CheckSpots(c, name, def.Display, value, checks);
+            if (def.Id == (int)ActionParameterEnum.EffectText && definition is ActionDefinition) CheckEffectText(c, name, value, checks);
 
             // v0.46: Set Variable on a Player list takes a list ("-1,-2", "Seat 1, Seat 2", "game.Dealer, Seat 3"), each
             // part worked out on its own, as in play (the checker read "-1,-2,-3,-4" as one formula and refused it)
@@ -1809,6 +1843,8 @@ public static partial class GameChecker
             checks.Add(new(CheckSeverityEnum.Error,
                 $"The starting deck lands in cell {c.Game.StartingPosition}, which merged cell {deckCover} covers; " +
                 $"use cell {deckCover}."));
+        foreach (var (id, cell) in c.Game.Grid.Where(kv => !coveredBy.ContainsKey(kv.Key) && !kv.Value.Unused).OrderBy(kv => kv.Key))
+            CheckShownWhen(c, id, cell, checks);
         var used = c.ReferencedCells.Where(coveredBy.ContainsKey).OrderBy(i => i).ToList();
         if (used.Count > 0)
             checks.Add(new(CheckSeverityEnum.Error,
@@ -1839,6 +1875,22 @@ public static partial class GameChecker
                     $"A formula reads one card of cell {id} ([…:{id}]), where players take any card: it reads the card " +
                     $"that arrived last. To look at all of them use total(…, {id}) or cards({id})."));
         }
+    }
+
+    /// <summary>v0.59: a cell shown only while something is true, and what a player would then miss.</summary>
+    private static void CheckShownWhen(Context c, int id, CreateNamespace.GridItem cell, List<GameCheck> checks)
+    {
+        if (string.IsNullOrWhiteSpace(cell.ShownWhen)) return;
+        var name = string.IsNullOrWhiteSpace(cell.Label) ? $"Cell {id}" : $"Cell {id} ({cell.Label.Trim()})";
+        var at = $"/grid/{id}/shownWhen";
+        CheckFormula(c, $"{name}: shown while", cell.ShownWhen, checks);
+        if (c.Game.StartingPosition == id)
+            checks.Add(new(CheckSeverityEnum.Tip, $"{name}: the starting deck lies there, and players see the cell only while {cell.ShownWhen.Trim()}.", at));
+        // A line that lets everyone at any time is the one that also lets a player when the cell isn't there
+        if (c.Game.Permissions?.Entries.Any(line => line.Effect == PermissionEffectEnum.Allow && line.Covers(PermissionDirectionEnum.DropOnto) &&
+                                                    string.IsNullOrWhiteSpace(line.When) && line.Cells.Contains(id)) == true)
+            checks.Add(new(CheckSeverityEnum.Tip,
+                $"{name}: players may put cards there at any time, but see it only while {cell.ShownWhen.Trim()}, so a card can go out of sight. Give that move permission the same condition.", at));
     }
 
     private static int CellVisibility(Context c, int cell) =>

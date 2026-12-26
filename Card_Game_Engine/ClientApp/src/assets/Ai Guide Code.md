@@ -1,4 +1,4 @@
-# CGE game guide for AI, code form (v0.57)
+# CGE game guide for AI, code form (v0.59)
 
 You write card games for the Card Game Engine (CGE) as **Python-looking code**. The engine never runs it: it reads
 it with its own reader and turns it into the game the builder shows. Write ordinary Python spelling; what each line
@@ -184,6 +184,7 @@ hand_moves = [Move(...), ...]                  who may move cards by hand
 game.Phase = Choice(...)                       variables, each on its owner
 on_card(this.Health, look=liquid)              values drawn on the cards (optional)
 look(table="#2b5d3a", music=march)              how it looks and sounds (optional, 2.15)
+effects({"fireball": {...}})                    effects of the game's own (optional, 2.16)
 Seats = Table(...)                             tables
 def points(cards: "list of card"): ...         the game's own functions
 Bid = PlayerAction(...)                        buttons and player actions
@@ -225,6 +226,9 @@ square.
   sees the order.
 - `outline="always"` / `"never"`, looks only: an empty cell shows its outline and name by itself where players take, put
   or pick cards; `"always"` shows them on a cell only rules use too (a pass or battle place).
+- `shown_when=`, looks only: a player's table shows the cell only while it is true (`me` is who looks), for a place used
+  now and then: `shown_when=cards(Vault) > 0`, `shown_when=game.Phase == "Vault"`. Its place stays empty meanwhile. Moves
+  and who sees its cards stay as they are, so give a `Move` onto it the same condition.
 - Board settings (optional): `board(rows=7, columns=7, fill=False)` gives card-shaped squares instead of using the
   whole table; `bigger_cards="mine"` (default), `"group"` or `"none"`; `best_held="upright"` or `"side"` shows
   phone players a "turn your phone" hint.
@@ -363,17 +367,19 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
 | a list | `change_player_list(game.Turn_order, operation=remove, player=row.Player)` (also `add_at_the_end`, `reverse`, `shuffle`, `empty`) |
 | say | `show_message("Your turn")`; `title=`, `style=banner` (an empty text clears it), `big_title`, `big_in_the_middle` (a splash), `speech_bubble` with `speaker=game.Turn`; its own `color="#c0392b"`, `icon=skull`, `sound=thunder` (2.15) |
 | looks | `leaves=`, `travels=`, `lands=` on `move_cards` (below) |
+| an effect | `add_to_variable(card.Health, at_positions=game.Target, value=-3, effect=attack, attacker=game.Attacker)`; `show_animation(in_front, targets=Spell)` (2.16) |
 | a sound | `play_sound(thunder)`, `play_sound(coin, players=me)` (2.15) |
 | wait | `pause(1.5)` so players see the table before it changes |
 | ask | `ask(game.Trump, player=game.Turn, question="Choose trump")` (below) |
-| end | `end_game(title="North wins!", text=f"{North.Score} points", winners=North)`; also `winners=row.Player`, `winners=game.players.where(lambda p: p.Score == max(game.players.Score))`, `winning_teams=NS`, `no_winner=a_draw` or `nobody` |
+| end | `end_game(title="North wins!", text=f"{North.Score} points", winners=North)`; also `winners=row.Player`, `winners=game.players.where(lambda p: p.Score == max(game.players.Score))`, `winning_teams=NS`, `no_winner=a_draw` or `nobody`. `ending=` what fills the screen: left out, confetti for who won and a calm light for the others; `fireworks`, `a_calm_light`, `nothing` |
 
 - **How cards move is done for you**: dealing, drawing, taking a trick, shuffling and turning all have their own
   move; write nothing for them. Where the user asks for more, or one moment of the game deserves it, a `move_cards`
   takes looks: `leaves=burns`, `shatters` or `fades` (cards destroyed or thrown out), `travels=picks_up` (the first
   card goes round and takes the others along: a capture) or `shown_big` (all shown in the middle first: a reveal),
-  `lands=slams_down` (a strong card) or `appears`. Looks never change the rules. One or two such moments in a game,
-  not every move.
+  `lands=slams_down` (a strong card) or `appears`. `sound=slam_2` is heard at that moment instead of the usual sound (the
+  slam, else the fire or the break, else the landing; `swap_cards` takes `sound=` too). Looks never change the rules. One
+  or two such moments in a game, not every move.
 - **At the same time**: steps play one after another on the table. `with at_the_same_time():` around steps, or
   `for seat in at_the_same_time(Seats):`, plays them together (everybody passes cards at once). The rules still run
   top to bottom, so a step in it can't take a card that an earlier step in it is only bringing.
@@ -382,6 +388,10 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
   a Number (its `choices` or `min`/`max` limit the answer), YesNo, Choice or Player variable; `player=` who answers
   (default: the player who pressed or moved), or `answered_by=every_player` for a player variable (each answers
   their own: a secret bid, a vote); `default=` is what is shown picked and what bots answer. Nobody plays meanwhile.
+- **Choose one of these cards**: `ask` with a Cards variable and `cards=` (cells, Cards variables or a list of cards). They
+  come up big, one tap takes one: `ask(game.Chosen, cards=row.Other, player=me, question="Who burns?")`, then steps use
+  `game.Chosen`. Cards face down to the player show their backs, unless `visible_to=` names who sees their faces for this
+  question; from a face-up pile the player sees every card, the others its top one. No cards there: nobody is asked and the variable is empty. Don't use the variable of a `Pick` for it.
 - **A round's scores the table waits on**: ask every player a one-choice player variable; a one-choice question
   shows only a button named after the choice. Texts (also of `end_game`) may have several lines (`\n`, the first line of a question is
   its heading) and `**bold**` words:
@@ -635,6 +645,10 @@ on_card(this.Asleep, look=badge, shape=circle, icon=moon, at=top_right)
   drama on the whole card `cracks`, `burnt`, `frozen` (nothing at full, all of it at empty).
 - A look comes with a place, colors and effects that suit it: leave out the rest unless the user asks for it. All
   names are in the reference, "Values on the cards".
+- **How a card is, for as long as something is true** (frozen, poisoned, turned sideways because it was used): a look that
+  needs no value, only `when=`: `on_card(look=iced, when=this.Frozen > 0)`, `poisoned`, `burning`, `asleep`, `shielded`,
+  `sideways` (lies on its side: used this turn). Rules change the variable; the look comes, stays and goes by itself:
+  never a step that shows it or takes it away. Its variables are `seen_by=everyone` too. At most six, besides the four values.
 
 ## 2.15 The look and the sounds (optional: when the user asks, or the game's story calls for it)
 
@@ -649,18 +663,48 @@ show_message("The ship sinks!", style=big_in_the_middle, color="#c0392b", icon=s
 - **table**: one of the app's (reference, "The look and the sounds") or any color `"#rrggbb"`: what is written on the
   table stays readable by itself. Choose it for the game's story; a player who picked a table keeps their own.
 - **Sounds and music are files, and you can't make a file.** Use the app's sounds by their names (`coin`, `bell`,
-  `drum`, `hit`, `magic`, `win`, `lose`, ...: all in the reference), or name one that isn't
+  `drum`, `win`, `fire_1`, `glass_1`, `slam_1`, ...: all in the reference), or name one that isn't
   there yet by what it is (`thunder`, `sea_song`): the user adds the file under that name on the page Look & sound, and
   until then the app's usual sound is heard. Tell the user in your answer which names wait for a file.
 - `sounds={...}` replaces what the app plays by itself (a card lands, your turn, ...); `none` is silence. Leave it out
   unless the user wants other sounds there.
-- **A sound marks a moment** (a won round, a lost life), not every step: cards that move are heard already, and so is a
+- **A sound marks a moment** (a won round, a lost life), not every step: cards that move, slam down or shatter are heard already, and so is a
   message (`sound=` changes what it sounds like, `sound=none` keeps it quiet).
 - A message's `color` is its edge and its drawing; the words stay readable. The icons are in the reference. Left out, each
   has its usual one.
 - **A sound, an icon or a color may be a formula** that gives a name: `play_sound(win if me.Score >= 10 else coin)`,
   `icon=(skull if me.Lives == 0 else none)`, or a Choice variable whose choices are such names (`icon=game.Weather`).
 - `files` a game already has are shown to you as comments (`# thunder: sound`): use those names; they can't be changed here.
+
+## 2.16 Effects: an attack, a fireball, a heal (when cards fight or help each other, or the user asks for animations)
+
+**A step that changes a value takes an effect**: what the change looks like. The number changes at the moment of contact,
+on a card or on a player's score. Only looks: rules and values are the same without it.
+
+```python
+effects({"fireball": {"name": "Fireball", "looks": "projectile", "color": "#ff6a00", "sound": "whoosh"}})   # the game's own
+
+    add_to_variable(card.Health, at_positions=game.Target, value=-2, effect=fireball, attacker=Spell)     # in a rule
+    add_to_variable(player.Life, players=me.next, value=-1, effect=hit)
+    with at_the_same_time():                                         # one blow, two results at its contact
+        add_to_variable(card.Health, at_positions=game.Target, value=0 - game.Attacker.first.Power, effect=attack, attacker=game.Attacker)
+        add_to_variable(card.Health, at_positions=game.Attacker, value=-1)
+```
+
+- **effect=** `attack` (the card runs into its target), `projectile` (something flies there), `hit` (struck where it lies),
+  `area` (a wave over all of them at once), `heal`, or one of the game's own. `attack` and `projectile` need `attacker=`,
+  where they come from: a Cards variable, a cell or a player. `game.Score += 1` takes none: write the step out.
+- Optional: `ends=blocked` or `stopped`, `effect_text="Blocked"` (words read at the contact, `{amount}` works), `color=`,
+  `sound=` (it has a fitting one), `speed=slow` or `fast`. **A blocked attack still changes the number**: use `value=0`.
+- **`show_animation(...)`** shows something while no value changes: `show_animation(arrow, attacker=Drummer,
+  targets=game.Target)`, `show_animation(pulse, targets=game.Card)` (look here), `show_animation(screen_shake)`, or
+  `show_animation(in_front, targets=Spell)`: the card comes up big over the dark table and stays until a step moves it (a
+  card that is turned over and then does what it says); `visible_to=` who gets to see its face (also for a card from under
+  the top of a pile).
+- `effects({...})`, one line at the top: each is made of one effect above (`looks`), with a name; `color`, `sound`, `text` and
+  `speed` are optional. Every step that names it changes with it.
+- An effect is for the moments that count, not for every point that is added. For a card that stays frozen or poisoned
+  write no effect that is taken away later: that is a state (2.14).
 
 ---
 

@@ -13,6 +13,9 @@ public static partial class GameChecker
     private static void CheckLists(Context c, List<GameCheck> checks)
     {
         var numbers = RuleItems.Numbered(c.Game.Rules).ToDictionary(r => r.Rule, r => r.Number, ReferenceEqualityComparer.Instance);
+        // A where reads what the steps inside its block read: moved and changed, who acts, the picks of the action
+        var words = c.AllRuleWords();
+        var picks = c.AllRulesWithPicks().ToDictionary(r => r.Rule, r => r.Picks, ReferenceEqualityComparer.Instance);
         var said = new HashSet<string>();
         void Say(CheckSeverityEnum severity, string message, string? place = null)
         {
@@ -48,11 +51,16 @@ public static partial class GameChecker
                     {
                         var where = item.Where.Trim();
                         var before = checks.Count;
+                        c.Words = words.GetValueOrDefault(owner) ?? Running.RuleWords.None;
+                        c.Picks = picks.GetValueOrDefault(owner) ?? new();
+                        c.InRule = true;
                         CheckFormula(c, $"{block} (where)", where, checks);
                         // One row's copy of a block names the same mistake as every other row's
                         for (var i = checks.Count - 1; i >= before; i--)
                             if (!said.Add(checks[i].Message)) checks.RemoveAt(i);
-                        var type = Expression.TypeOf(where, c.Schema, c.FormulaNames);
+                        if (ReadsMe(where) && !c.Words.Acts)
+                            Say(CheckSeverityEnum.Error, $"{block}: its where reads \"me\", {NobodyActs}"); // (one row's copy of the text: not quoted, said once)
+                        var type = Expression.TypeOf(where, c.Schema, c.FormulaNames, words: c.Words);
                         if (type.Kind is not (FormulaKind.YesNo or FormulaKind.Unknown))
                             Say(CheckSeverityEnum.Error,
                                 $"{block}: its where \"{where}\" gives {type.Words}, not yes or no. It picks the rows the " +
@@ -69,5 +77,8 @@ public static partial class GameChecker
         }
 
         foreach (var rule in c.Game.Rules ?? new()) Walk(rule, rule.Actions);
+        c.Words = Running.RuleWords.None;
+        c.Picks = new();
+        c.InRule = false;
     }
 }

@@ -1,0 +1,200 @@
+// Over the table, as a card in front is (shared/card-moves/marks.ts dim): dark whatever the table's colour, so its ink is light
+.over {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 46%, rgba(8, 6, 26, .62), rgba(4, 3, 14, .88));
+  color: #fff;
+  --table-accent: #ffd66b;
+  animation: dark 260ms ease-out;
+}
+
+@keyframes dark {
+  from {
+    opacity: 0;
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 18px;
+  // The table's own round buttons sit in the corner
+  padding-inline: 96px;
+}
+
+.text {
+  font: 600 20px var(--font-display, inherit);
+  text-align: center;
+}
+
+.look, .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, .5);
+  border-radius: 999px;
+  background: rgba(20, 16, 44, .5);
+  color: #fff;
+  font: 500 15px inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.back {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 25;
+  max-width: calc(100% - 32px);
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+  transform: translateX(-50%);
+  --table-accent: currentColor;
+}
+
+.look:focus-visible, .back:focus-visible, .one:focus-visible {
+  outline: 3px solid #ffd66b;
+  outline-offset: 3px;
+}
+
+.room {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: safe center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 100%;
+}
+
+.one {
+  width: var(--w);
+  height: calc(var(--w) * 4 / 3);
+  padding: 0;
+  border: 0;
+  border-radius: 6%;
+  background: none;
+  cursor: pointer;
+  transition: scale 140ms ease-out, opacity 180ms;
+
+  app-card {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      scale: 1.05;
+    }
+  }
+
+  &:focus-visible {
+    scale: 1.05;
+  }
+}
+
+// The card taken stays in the light until the rules go on
+.taken .one:not(.this) {
+  opacity: .3;
+}
+
+.taken .this {
+  scale: 1.07;
+}
+
+.others {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 25;
+  max-width: calc(100% - 32px);
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  text-align: center;
+  transform: translate(-50%, -50%);
+
+  p {
+    margin: 0 0 10px;
+    opacity: .85;
+  }
+}
+
+.small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  app-card {
+    width: 48px;
+    height: 64px;
+  }
+}
+
+:host-context(body.reduce-motion) {
+  .over {
+    animation: none;
+  }
+
+  .one {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .over {
+    animation: none;
+  }
+
+  .one {
+    transition: none;
+  }
+}
+
+// Upright the round buttons take the first line, as over the turn's label
+@media (max-width: 600px) and (min-height: 501px) {
+  .over {
+    padding: 50px 12px 12px;
+  }
+
+  .head {
+    padding-inline: 0;
+  }
+
+  .back {
+    top: 50px;
+  }
+}
+
+@media (max-height: 460px) {
+  .over {
+    gap: 6px;
+    padding: 6px 12px 10px;
+  }
+
+  .text {
+    font-size: 17px;
+  }
+}

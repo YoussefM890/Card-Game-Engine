@@ -17,6 +17,10 @@
           <mat-icon>functions</mat-icon>
           A formula
         </button>
+        <button (click)="addState()" class="chip" type="button">
+          <mat-icon>ac_unit</mat-icon>
+          Frozen, asleep, sideways…
+        </button>
       </div>
     }
   </div>
@@ -26,22 +30,29 @@
       <button (click)="select(show.id)" [attr.aria-selected]="show === selected()" [class.on]="show === selected()" class="tab" role="tab"
               type="button">
         {{ nameOf(show) }}
-        <span class="tab-look">{{ looks[settingsOf(show).look].name }}</span>
+        <span class="tab-look">{{ isState(show) ? 'While it lasts' : looks[settingsOf(show).look].name }}</span>
       </button>
     }
-    <button [disabled]="list().length >= most" [matMenuTriggerFor]="adding"
-            [matTooltip]="list().length >= most ? 'A card shows ' + most + ' values at most: more could not be read on a phone' : ''"
+    <button [disabled]="full() && fullOfStates()" [matMenuTriggerFor]="adding"
             class="tab add" type="button">
       <mat-icon>add</mat-icon>
-      Add a value
+      Add
     </button>
     <mat-menu #adding="matMenu">
-      @for (source of free(); track source.formula) {
-        <button (click)="add(source)" mat-menu-item type="button">{{ source.name }}</button>
+      @if (full()) {
+        <p class="menu-note">A card shows {{ most }} values at most: more could not be read on a phone.</p>
+      } @else {
+        @for (source of free(); track source.formula) {
+          <button (click)="add(source)" mat-menu-item type="button">{{ source.name }}</button>
+        }
+        <button (click)="add(null)" mat-menu-item type="button">
+          <mat-icon>functions</mat-icon>
+          A formula
+        </button>
       }
-      <button (click)="add(null)" mat-menu-item type="button">
-        <mat-icon>functions</mat-icon>
-        A formula
+      <button (click)="addState()" [disabled]="fullOfStates()" mat-menu-item type="button">
+        <mat-icon>ac_unit</mat-icon>
+        A state: frozen, asleep, sideways…
       </button>
     </mat-menu>
   </div>
@@ -61,7 +72,7 @@
                     [style.width.%]="handle.width" class="handle" type="button"></button>
           }
         </div>
-        <p class="hint">{{ !how.whole ? 'Drag it anywhere on the card.' : how.places ? 'Its corner or side is under Place.' : 'It uses the whole card.' }}</p>
+        <p class="hint">{{ how.state ? 'How the card looks for as long as it lasts.' : !how.whole ? 'Drag it anywhere on the card.' : how.places ? 'Its corner or side is under Place.' : 'It uses the whole card.' }}</p>
         @if (different().length > 1) {
           <div class="which">
             <button (click)="turn(-1)" aria-label="Card before" mat-icon-button type="button"><mat-icon>chevron_left</mat-icon></button>
@@ -88,22 +99,20 @@
         @for (note of notes(); track note) {
           <p class="note" role="alert"><mat-icon>warning_amber</mat-icon><span>{{ note }}</span></p>
         }
-        @if (source(); as from) {
-          @if (!from.seen) {
-            <p class="note" role="alert">
-              <mat-icon>visibility_off</mat-icon>
-              <span>Players may not see {{ from.name }}, so the cards don't show it.
-                @if (from.id !== null) {
-                  <button (click)="letSee.emit(from.id)" class="link" type="button">Let players see it</button>
-                }
-              </span>
-            </p>
-          }
+        @if (unseen(); as from) {
+          <p class="note" role="alert">
+            <mat-icon>visibility_off</mat-icon>
+            <span>Players may not see {{ from.name }}, so the cards don't show {{ isState(show) ? 'this' : 'it' }}.
+              @if (from.id !== null) {
+                <button (click)="letSee.emit(from.id)" class="link" type="button">Let players see it</button>
+              }
+            </span>
+          </p>
         }
 
         <div class="look-line">
           <div class="look-text">
-            <strong>{{ nameOf(show) }}: {{ how.name }}</strong>
+            <strong>{{ nameOf(show) === how.name ? how.name : nameOf(show) + ': ' + how.name }}</strong>
             <span>{{ about(how) }}</span>
           </div>
           <button (click)="change('look')" color="primary" mat-stroked-button type="button">
@@ -116,16 +125,35 @@
           </button>
         </div>
 
-        <div [attr.aria-label]="'Settings of ' + nameOf(show)" class="part-tabs" role="tablist">
-          @for (tab of parts(); track tab.id) {
-            <button (click)="part.set(tab.id)" [attr.aria-selected]="tab.id === shownPart()" [class.on]="tab.id === shownPart()" class="part-tab" role="tab"
-                    type="button">{{ tab.name }}</button>
-          }
-        </div>
+        @if (parts().length > 1) {
+          <div [attr.aria-label]="'Settings of ' + nameOf(show)" class="part-tabs" role="tablist">
+            @for (tab of parts(); track tab.id) {
+              <button (click)="part.set(tab.id)" [attr.aria-selected]="tab.id === shownPart()" [class.on]="tab.id === shownPart()" class="part-tab" role="tab"
+                      type="button">{{ tab.name }}</button>
+            }
+          </div>
+        }
 
         <section [attr.aria-label]="partName()" class="part" role="tabpanel">
           @switch (shownPart()) {
             @case ('shows') {
+              @if (how.state) {
+                <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                  <mat-label>While</mat-label>
+                  <input #while (change)="write('when', while.value)" [value]="show.when ?? ''" appFormulaInk inkTakes="condition" matInput placeholder="this.Frozen > 0">
+                  <mat-hint>Something about the card. The rules change the card's variable; the look comes and goes with it.</mat-hint>
+                </mat-form-field>
+                @if (show.value.trim()) {
+                  <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                    <mat-label>And while this is yes, or above 0</mat-label>
+                    <input #also (change)="write('value', also.value)" [value]="show.value" appFormulaInk matInput placeholder="this.Frozen">
+                  </mat-form-field>
+                }
+                <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                  <mat-label>Name</mat-label>
+                  <input #called (change)="write('name', called.value)" [value]="show.name ?? ''" matInput [placeholder]="how.name">
+                </mat-form-field>
+              } @else {
               <mat-form-field appearance="fill" subscriptSizing="dynamic">
                 <mat-label>Value</mat-label>
                 <input #value (change)="write('value', value.value)" [value]="show.value" appFormulaInk matInput placeholder="this.Health">
@@ -164,7 +192,8 @@
                   <input #cond (change)="write('when', cond.value)" [value]="show.when ?? ''" appFormulaInk inkTakes="condition" matInput placeholder="this.Health < 3">
                 </mat-form-field>
               }
-              @if (hiddenAtStart()) {
+              }
+              @if (hiddenAtStart() && !how.state) {
                 <p class="hint">Hidden on this card when the game starts. It is drawn here so you can place it.</p>
               }
             }

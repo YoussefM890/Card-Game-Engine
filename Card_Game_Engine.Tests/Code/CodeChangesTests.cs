@@ -258,6 +258,23 @@ public class CodeChangesTests
         Assert.Contains("me.Cards_Left", (string)result["botGoal"]!);
     }
 
+    /// <summary>The settings a question got later (its cards, v0.59) don't move the others: who answers still comes second.</summary>
+    [Fact]
+    public void A_question_s_settings_in_order_mean_what_they_always_meant()
+    {
+        var result = Ok(Change(War, """
+            game.Bid = Number(0)
+            Bid_Now = PlayerAction("Bid now", shown_to=[Player_1])
+
+            @when(Bid_Now)
+            def bid():
+                "Player 1 bids"
+                ask(game.Bid, Player_1)
+            """));
+        var ask = result["rules"]!.AsArray().Last()!["actions"]![0]!["parameters"]!.AsArray();
+        Assert.Equal(new[] { (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.Variable, (int)Card_Game_Engine.Models.Global.Enums.ActionParameterEnum.Player }, ask.Select(p => (int)p!["id"]!));
+    }
+
     /// <summary>v0.57: the AI knows the game's own files by their names only: a whole game sent keeps them.</summary>
     [Fact]
     public void A_whole_game_keeps_the_game_s_own_files()
@@ -265,6 +282,21 @@ public class CodeChangesTests
         var file = War;
         file["files"] = JsonNode.Parse("""{"meadow": {"kind": "picture", "name": "Meadow"}}""");
         Assert.True(JsonNode.DeepEquals(file["files"], Ok(Change(file, Code(War)))["files"]));
+    }
+
+    /// <summary>v0.59: the words, color and sound of an own effect may be formulas: Python in code, the engine's in the file.</summary>
+    [Fact]
+    public void An_own_effect_s_formulas_are_Python_in_code()
+    {
+        var result = Ok(Change(War, """
+            effects({"smite": {"looks": "hit", "text": "{len(me.Hand) if game.Round == 2 else 0}!", "color": "#ff0000", "sound": "coin"}})
+            game.Round = Number(1)
+            """.Replace("len(me.Hand)", "abs(game.Round - 3)")));
+        var smite = result["effects"]!["smite"]!;
+        Assert.Equal(("{if(game.Round = 2, abs(game.Round - 3), 0)}!", "#ff0000", "coin"), ((string)smite["text"]!, (string)smite["color"]!, (string)smite["sound"]!));
+        var code = Code(result);
+        Assert.Contains("f\"{(abs(game.Round - 3) if game.Round == 2 else 0)}!\"", code);
+        Assert.Equal(code, Code(Ok(Change(War, code))));
     }
 
     [Fact]

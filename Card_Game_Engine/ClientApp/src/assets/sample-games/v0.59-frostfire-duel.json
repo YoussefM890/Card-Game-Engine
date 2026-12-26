@@ -1,0 +1,2175 @@
+{
+  "name": "Frostfire Duel",
+  "rules": [
+    {
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "description": "The creatures take their places",
+      "actions": [
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "atOnce": true,
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "7"
+                },
+                {
+                  "id": 2,
+                  "value": "15"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 23,
+                  "value": "this.Side = Fire"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "7"
+                },
+                {
+                  "id": 2,
+                  "value": "1"
+                },
+                {
+                  "id": 0,
+                  "value": "0"
+                },
+                {
+                  "id": 23,
+                  "value": "this.Side = Cold"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Fire and ice. Click a creature, then the one it attacks. Two attacks and one spell a turn; the first turn has one attack."
+            },
+            {
+              "id": 18,
+              "value": "Frostfire Duel"
+            },
+            {
+              "id": 19,
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "finishFirst": false,
+      "name": "set_up"
+    },
+    {
+      "each": "Seats",
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "description": "One creature attacks another",
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "17"
+            },
+            {
+              "id": 5,
+              "value": "game.Attacker"
+            },
+            {
+              "id": 9,
+              "value": "Yes"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "-1"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "It gets lost in the fog",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Foggy"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "11"
+                  },
+                  {
+                    "id": 5,
+                    "value": "game.Target"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0"
+                  },
+                  {
+                    "id": 50,
+                    "value": "attack"
+                  },
+                  {
+                    "id": 51,
+                    "value": "game.Attacker"
+                  },
+                  {
+                    "id": 52,
+                    "value": "stopped"
+                  },
+                  {
+                    "id": 53,
+                    "value": "Lost in the fog"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "The shield holds",
+            "otherwise": true,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Target.first.Shielded"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "11"
+                  },
+                  {
+                    "id": 5,
+                    "value": "game.Target"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0"
+                  },
+                  {
+                    "id": 50,
+                    "value": "attack"
+                  },
+                  {
+                    "id": 51,
+                    "value": "game.Attacker"
+                  },
+                  {
+                    "id": 52,
+                    "value": "blocked"
+                  },
+                  {
+                    "id": 53,
+                    "value": "Blocked"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "16"
+                  },
+                  {
+                    "id": 5,
+                    "value": "game.Target"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "It hits, and the other strikes back for 1",
+            "otherwise": true,
+            "triggers": [],
+            "actions": [
+              {
+                "atOnce": true,
+                "actions": [
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "11"
+                      },
+                      {
+                        "id": 5,
+                        "value": "game.Target"
+                      },
+                      {
+                        "id": 9,
+                        "value": "0 - game.Attacker.first.Power"
+                      },
+                      {
+                        "id": 50,
+                        "value": "attack"
+                      },
+                      {
+                        "id": 51,
+                        "value": "game.Attacker"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "11"
+                      },
+                      {
+                        "id": 5,
+                        "value": "game.Attacker"
+                      },
+                      {
+                        "id": 9,
+                        "value": "-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "finishFirst": true,
+      "name": "attack"
+    },
+    {
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "description": "The top spell is turned over and does what it says",
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "3"
+            },
+            {
+              "id": 9,
+              "value": "Yes"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "7"
+            },
+            {
+              "id": 2,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": 25,
+          "parameters": [
+            {
+              "id": 55,
+              "value": "in_front"
+            },
+            {
+              "id": 56,
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "each": "Seats",
+          "as": "seat",
+          "where": "seat.Player = game.Turn",
+          "actions": [
+            {
+              "rule": {
+                "description": "Fireball: 2 damage, and it burns",
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "cell(10).top.Card = Fireball"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 15,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "8"
+                      },
+                      {
+                        "id": 58,
+                        "value": "seat.Other"
+                      },
+                      {
+                        "id": 16,
+                        "value": "me"
+                      },
+                      {
+                        "id": 27,
+                        "value": "Fireball: who burns?"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "11"
+                      },
+                      {
+                        "id": 5,
+                        "value": "game.Chosen"
+                      },
+                      {
+                        "id": 9,
+                        "value": "-2"
+                      },
+                      {
+                        "id": 50,
+                        "value": "fireball"
+                      },
+                      {
+                        "id": 51,
+                        "value": "10"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "15"
+                      },
+                      {
+                        "id": 5,
+                        "value": "game.Chosen"
+                      },
+                      {
+                        "id": 9,
+                        "value": "Yes"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "rule": {
+                "description": "Ice: it can't attack in its next turn",
+                "otherwise": true,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "cell(10).top.Card = Ice"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 15,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "8"
+                      },
+                      {
+                        "id": 58,
+                        "value": "seat.Other"
+                      },
+                      {
+                        "id": 16,
+                        "value": "me"
+                      },
+                      {
+                        "id": 27,
+                        "value": "Ice: who freezes?"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "13"
+                      },
+                      {
+                        "id": 5,
+                        "value": "game.Chosen"
+                      },
+                      {
+                        "id": 9,
+                        "value": "1"
+                      },
+                      {
+                        "id": 50,
+                        "value": "hit"
+                      },
+                      {
+                        "id": 40,
+                        "value": "#7fd4ff"
+                      },
+                      {
+                        "id": 53,
+                        "value": "Frozen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "rule": {
+                "description": "Mend: 3 health back",
+                "otherwise": true,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "cell(10).top.Card = Mend"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 15,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "8"
+                      },
+                      {
+                        "id": 58,
+                        "value": "seat.Mine"
+                      },
+                      {
+                        "id": 16,
+                        "value": "me"
+                      },
+                      {
+                        "id": 27,
+                        "value": "Mend: who gets 3 health?"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "11"
+                      },
+                      {
+                        "id": 5,
+                        "value": "game.Chosen"
+                      },
+                      {
+                        "id": 9,
+                        "value": "3"
+                      },
+                      {
+                        "id": 50,
+                        "value": "heal"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "rule": {
+                "description": "Storm: 1 damage to every enemy",
+                "otherwise": true,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "cell(10).top.Card = Storm"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "atOnce": true,
+                    "actions": [
+                      {
+                        "id": 25,
+                        "parameters": [
+                          {
+                            "id": 55,
+                            "value": "screen_shake"
+                          }
+                        ]
+                      },
+                      {
+                        "id": 7,
+                        "parameters": [
+                          {
+                            "id": 12,
+                            "value": "11"
+                          },
+                          {
+                            "id": 5,
+                            "value": "seat.Other"
+                          },
+                          {
+                            "id": 9,
+                            "value": "-1"
+                          },
+                          {
+                            "id": 50,
+                            "value": "area"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "rule": {
+                "description": "Shield: it stops the next attack",
+                "otherwise": true,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "cell(10).top.Card = Shield"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 15,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "8"
+                      },
+                      {
+                        "id": 58,
+                        "value": "seat.Mine"
+                      },
+                      {
+                        "id": 16,
+                        "value": "me"
+                      },
+                      {
+                        "id": 27,
+                        "value": "Shield: who gets it?"
+                      }
+                    ]
+                  },
+                  {
+                    "atOnce": true,
+                    "actions": [
+                      {
+                        "id": 25,
+                        "parameters": [
+                          {
+                            "id": 55,
+                            "value": "pulse"
+                          },
+                          {
+                            "id": 56,
+                            "value": "game.Chosen"
+                          }
+                        ]
+                      },
+                      {
+                        "id": 6,
+                        "parameters": [
+                          {
+                            "id": 12,
+                            "value": "16"
+                          },
+                          {
+                            "id": 5,
+                            "value": "game.Chosen"
+                          },
+                          {
+                            "id": 9,
+                            "value": "Yes"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "rule": {
+                "description": "Venom: 1 damage in each of its next 3 turns",
+                "otherwise": true,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "cell(10).top.Card = Venom"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 15,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "8"
+                      },
+                      {
+                        "id": 58,
+                        "value": "seat.Other"
+                      },
+                      {
+                        "id": 16,
+                        "value": "me"
+                      },
+                      {
+                        "id": 27,
+                        "value": "Venom: who gets it?"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "14"
+                      },
+                      {
+                        "id": 5,
+                        "value": "game.Chosen"
+                      },
+                      {
+                        "id": 9,
+                        "value": "3"
+                      },
+                      {
+                        "id": 50,
+                        "value": "venom"
+                      },
+                      {
+                        "id": 51,
+                        "value": "10"
+                      },
+                      {
+                        "id": 53,
+                        "value": "Poisoned"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "rule": {
+                "description": "Fog: the next attack gets lost",
+                "otherwise": true,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "cell(10).top.Card = Fog"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "5"
+                      },
+                      {
+                        "id": 9,
+                        "value": "Yes"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 25,
+                    "parameters": [
+                      {
+                        "id": 55,
+                        "value": "arrow"
+                      },
+                      {
+                        "id": 51,
+                        "value": "10"
+                      },
+                      {
+                        "id": 56,
+                        "value": "seat.Other"
+                      },
+                      {
+                        "id": 53,
+                        "value": "Fog"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "rule": {
+                "description": "Sharpen: 1 more power",
+                "otherwise": true,
+                "triggers": [],
+                "actions": [
+                  {
+                    "id": 15,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "8"
+                      },
+                      {
+                        "id": 58,
+                        "value": "seat.Mine"
+                      },
+                      {
+                        "id": 16,
+                        "value": "me"
+                      },
+                      {
+                        "id": 27,
+                        "value": "Sharpen: who gets 1 more power?"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "12"
+                      },
+                      {
+                        "id": 5,
+                        "value": "game.Chosen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "10"
+            },
+            {
+              "id": 2,
+              "value": "13"
+            }
+          ]
+        }
+      ],
+      "finishFirst": true,
+      "name": "cast"
+    },
+    {
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "description": "The turn goes over; poison and fire do their work",
+      "actions": [
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "13"
+            },
+            {
+              "id": 5,
+              "value": "me.Mine"
+            },
+            {
+              "id": 23,
+              "value": "this.Frozen > 0"
+            },
+            {
+              "id": 9,
+              "value": "-1"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "A round is over",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "me = Frost"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "18"
+                  },
+                  {
+                    "id": 5,
+                    "value": "15,1"
+                  },
+                  {
+                    "id": 23,
+                    "value": "this.Asleep"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "3"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "each": "Seats",
+          "as": "seat",
+          "where": "seat.Player = game.Turn",
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "17"
+                },
+                {
+                  "id": 5,
+                  "value": "seat.Mine"
+                },
+                {
+                  "id": 23,
+                  "value": "this.Used"
+                },
+                {
+                  "id": 9,
+                  "value": "No"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 5,
+                  "value": "seat.Mine"
+                },
+                {
+                  "id": 23,
+                  "value": "this.Burning"
+                },
+                {
+                  "id": 9,
+                  "value": "-1"
+                },
+                {
+                  "id": 50,
+                  "value": "hit"
+                },
+                {
+                  "id": 40,
+                  "value": "#ff6a00"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "15"
+                },
+                {
+                  "id": 5,
+                  "value": "seat.Mine"
+                },
+                {
+                  "id": 23,
+                  "value": "this.Burning"
+                },
+                {
+                  "id": 9,
+                  "value": "No"
+                }
+              ]
+            },
+            {
+              "atOnce": true,
+              "actions": [
+                {
+                  "id": 7,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "11"
+                    },
+                    {
+                      "id": 5,
+                      "value": "seat.Mine"
+                    },
+                    {
+                      "id": 23,
+                      "value": "this.Poison > 0"
+                    },
+                    {
+                      "id": 9,
+                      "value": "-1"
+                    },
+                    {
+                      "id": 50,
+                      "value": "hit"
+                    },
+                    {
+                      "id": 40,
+                      "value": "#6fdc4a"
+                    }
+                  ]
+                },
+                {
+                  "id": 7,
+                  "parameters": [
+                    {
+                      "id": 12,
+                      "value": "14"
+                    },
+                    {
+                      "id": 5,
+                      "value": "seat.Mine"
+                    },
+                    {
+                      "id": 23,
+                      "value": "this.Poison > 0"
+                    },
+                    {
+                      "id": 9,
+                      "value": "-1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "finishFirst": true,
+      "name": "end_turn"
+    },
+    {
+      "each": "Seats",
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "row.Mine.cards.any(c => c.Health <= 0)"
+            }
+          ]
+        }
+      ],
+      "description": "A creature without health burns, and its side loses 3 life",
+      "actions": [
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "9"
+            },
+            {
+              "id": 9,
+              "value": "-(3 * row.Mine.cards.count(c => c.Health <= 0))"
+            },
+            {
+              "id": 10,
+              "value": "row.Player"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "row.Mine"
+            },
+            {
+              "id": 2,
+              "value": "13"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            },
+            {
+              "id": 23,
+              "value": "this.Health <= 0"
+            },
+            {
+              "id": 31,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "atOnce": true,
+          "actions": [
+            {
+              "id": 16,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "13"
+                },
+                {
+                  "id": 12,
+                  "value": "17"
+                }
+              ]
+            },
+            {
+              "id": 16,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "13"
+                },
+                {
+                  "id": 12,
+                  "value": "13"
+                }
+              ]
+            },
+            {
+              "id": 16,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "13"
+                },
+                {
+                  "id": 12,
+                  "value": "14"
+                }
+              ]
+            },
+            {
+              "id": 16,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "13"
+                },
+                {
+                  "id": 12,
+                  "value": "15"
+                }
+              ]
+            },
+            {
+              "id": 16,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "13"
+                },
+                {
+                  "id": 12,
+                  "value": "16"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "finishFirst": false,
+      "name": "fallen"
+    },
+    {
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "Ember.Life <= 0 or Frost.Life <= 0"
+            }
+          ]
+        }
+      ],
+      "description": "One side has no life left",
+      "actions": [
+        {
+          "rule": {
+            "description": "Both fall together",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "Ember.Life <= 0 and Frost.Life <= 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "Nobody is left"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Both sides fell in the same moment."
+                  },
+                  {
+                    "id": 47,
+                    "value": "draw"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Ice wins",
+            "otherwise": true,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "Ember.Life <= 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "Ice wins"
+                  },
+                  {
+                    "id": 9,
+                    "value": "After {game.Round} rounds, with {Frost.Life} life left."
+                  },
+                  {
+                    "id": 45,
+                    "value": "-2"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Fire wins",
+            "otherwise": true,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "Fire wins"
+                  },
+                  {
+                    "id": 9,
+                    "value": "After {game.Round} rounds, with {Ember.Life} life left."
+                  },
+                  {
+                    "id": 45,
+                    "value": "-1"
+                  },
+                  {
+                    "id": 59,
+                    "value": "fireworks"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "finishFirst": false,
+      "name": "one_side_falls"
+    },
+    {
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Round > 20"
+            }
+          ]
+        }
+      ],
+      "description": "Nobody gives in",
+      "actions": [
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 18,
+              "value": "Peace"
+            },
+            {
+              "id": 9,
+              "value": "After 20 rounds both sides go home."
+            },
+            {
+              "id": 47,
+              "value": "draw"
+            }
+          ]
+        }
+      ],
+      "finishFirst": false,
+      "name": "too_long"
+    }
+  ],
+  "startingDeck": [
+    {
+      "value": 101,
+      "suit": 101,
+      "name": "Fox"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Smith"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Phoenix"
+    },
+    {
+      "value": 104,
+      "suit": 101,
+      "name": "Dragon"
+    },
+    {
+      "value": 105,
+      "suit": 102,
+      "name": "Wolf"
+    },
+    {
+      "value": 106,
+      "suit": 102,
+      "name": "Owl"
+    },
+    {
+      "value": 107,
+      "suit": 102,
+      "name": "Bear"
+    },
+    {
+      "value": 108,
+      "suit": 102,
+      "name": "Giant"
+    },
+    {
+      "value": 109,
+      "suit": 103,
+      "name": "Fireball"
+    },
+    {
+      "value": 109,
+      "suit": 103,
+      "name": "Fireball"
+    },
+    {
+      "value": 109,
+      "suit": 103,
+      "name": "Fireball"
+    },
+    {
+      "value": 109,
+      "suit": 103,
+      "name": "Fireball"
+    },
+    {
+      "value": 110,
+      "suit": 103,
+      "name": "Ice"
+    },
+    {
+      "value": 110,
+      "suit": 103,
+      "name": "Ice"
+    },
+    {
+      "value": 110,
+      "suit": 103,
+      "name": "Ice"
+    },
+    {
+      "value": 111,
+      "suit": 103,
+      "name": "Mend"
+    },
+    {
+      "value": 111,
+      "suit": 103,
+      "name": "Mend"
+    },
+    {
+      "value": 111,
+      "suit": 103,
+      "name": "Mend"
+    },
+    {
+      "value": 112,
+      "suit": 103,
+      "name": "Storm"
+    },
+    {
+      "value": 112,
+      "suit": 103,
+      "name": "Storm"
+    },
+    {
+      "value": 112,
+      "suit": 103,
+      "name": "Storm"
+    },
+    {
+      "value": 113,
+      "suit": 103,
+      "name": "Shield"
+    },
+    {
+      "value": 113,
+      "suit": 103,
+      "name": "Shield"
+    },
+    {
+      "value": 113,
+      "suit": 103,
+      "name": "Shield"
+    },
+    {
+      "value": 114,
+      "suit": 103,
+      "name": "Venom"
+    },
+    {
+      "value": 114,
+      "suit": 103,
+      "name": "Venom"
+    },
+    {
+      "value": 115,
+      "suit": 103,
+      "name": "Fog"
+    },
+    {
+      "value": 115,
+      "suit": 103,
+      "name": "Fog"
+    },
+    {
+      "value": 116,
+      "suit": 103,
+      "name": "Sharpen"
+    },
+    {
+      "value": 116,
+      "suit": 103,
+      "name": "Sharpen"
+    },
+    {
+      "value": 116,
+      "suit": 103,
+      "name": "Sharpen"
+    }
+  ],
+  "startingPosition": 7,
+  "grid": {
+    "0": {
+      "id": 0,
+      "unused": true
+    },
+    "1": {
+      "id": 1,
+      "visibility": 2,
+      "layout": "row",
+      "take": "any",
+      "mergeTo": 5,
+      "name": "Frost_row"
+    },
+    "6": {
+      "id": 6,
+      "unused": true
+    },
+    "7": {
+      "id": 7,
+      "visibility": 3,
+      "name": "Spells"
+    },
+    "8": {
+      "id": 8,
+      "unused": true
+    },
+    "9": {
+      "id": 9,
+      "unused": true
+    },
+    "10": {
+      "id": 10,
+      "visibility": 2,
+      "shownWhen": "cards(10) > 0",
+      "name": "Magic"
+    },
+    "11": {
+      "id": 11,
+      "unused": true
+    },
+    "12": {
+      "id": 12,
+      "unused": true
+    },
+    "13": {
+      "id": 13,
+      "visibility": 2,
+      "name": "Ashes"
+    },
+    "14": {
+      "id": 14,
+      "unused": true
+    },
+    "15": {
+      "id": 15,
+      "visibility": 2,
+      "layout": "row",
+      "take": "any",
+      "mergeTo": 19,
+      "name": "Ember_row"
+    },
+    "20": {
+      "id": 20,
+      "unused": true
+    }
+  },
+  "width": 7,
+  "height": 3,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Attack",
+      "description": "Click one of your creatures, then the one it attacks",
+      "visibleTo": [
+        "row.Player"
+      ],
+      "each": "Seats",
+      "startsWith": 1,
+      "availableWhen": "game.Turn = me and game.Attacks_Left > 0 and cards(row.Other) > 0",
+      "picks": [
+        {
+          "variable": 6,
+          "from": [
+            "row.Mine"
+          ],
+          "which": "not this.Used and not this.Asleep and this.Frozen = 0",
+          "prompt": "Pick your attacker",
+          "reason": "It can't attack now"
+        },
+        {
+          "variable": 7,
+          "from": [
+            "row.Other"
+          ],
+          "prompt": "Pick its target"
+        }
+      ]
+    },
+    {
+      "id": -2,
+      "name": "Cast",
+      "description": "Turn over the top spell and use it",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "game.Turn = me and not game.Spell_Used and cards(7) > 0"
+    },
+    {
+      "id": -3,
+      "name": "End turn",
+      "description": "Your creatures rest, the other side plays",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "game.Turn = me",
+      "botsPress": 1
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "Ember",
+      "description": "The fire side",
+      "perspective": 1,
+      "teamId": -1
+    },
+    {
+      "id": -2,
+      "role": "Frost",
+      "description": "The ice side",
+      "perspective": 2,
+      "teamId": -2
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Turn",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1"
+    },
+    {
+      "id": 2,
+      "name": "Round",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1"
+    },
+    {
+      "id": 3,
+      "name": "Spell_Used",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "Attacks_Left",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "shownAs": "Attacks left"
+    },
+    {
+      "id": 5,
+      "name": "Foggy",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Attacker",
+      "type": 5,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 7,
+      "name": "Target",
+      "type": 5,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 8,
+      "name": "Chosen",
+      "type": 5,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 9,
+      "name": "Life",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "9",
+      "max": 9
+    },
+    {
+      "id": 10,
+      "name": "Creature",
+      "type": 1,
+      "scope": 3,
+      "initialValue": "this.Side <> Spell",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 11,
+      "name": "Health",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "0",
+      "max": 7,
+      "exceptions": [
+        {
+          "when": "this.Card = Fox",
+          "value": "4"
+        },
+        {
+          "when": "this.Card = Smith",
+          "value": "6"
+        },
+        {
+          "when": "this.Card = Phoenix",
+          "value": "5"
+        },
+        {
+          "when": "this.Card = Dragon",
+          "value": "7"
+        },
+        {
+          "when": "this.Card = Wolf",
+          "value": "4"
+        },
+        {
+          "when": "this.Card = Owl",
+          "value": "5"
+        },
+        {
+          "when": "this.Card = Bear",
+          "value": "6"
+        },
+        {
+          "when": "this.Card = Giant",
+          "value": "7"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Power",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "0",
+      "exceptions": [
+        {
+          "when": "this.Card = Fox",
+          "value": "2"
+        },
+        {
+          "when": "this.Card = Smith",
+          "value": "1"
+        },
+        {
+          "when": "this.Card = Phoenix",
+          "value": "3"
+        },
+        {
+          "when": "this.Card = Dragon",
+          "value": "4"
+        },
+        {
+          "when": "this.Card = Wolf",
+          "value": "2"
+        },
+        {
+          "when": "this.Card = Owl",
+          "value": "3"
+        },
+        {
+          "when": "this.Card = Bear",
+          "value": "2"
+        },
+        {
+          "when": "this.Card = Giant",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Frozen",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "0"
+    },
+    {
+      "id": 14,
+      "name": "Poison",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "0"
+    },
+    {
+      "id": 15,
+      "name": "Burning",
+      "type": 1,
+      "scope": 3,
+      "initialValue": "No"
+    },
+    {
+      "id": 16,
+      "name": "Shielded",
+      "type": 1,
+      "scope": 3,
+      "initialValue": "No"
+    },
+    {
+      "id": 17,
+      "name": "Used",
+      "type": 1,
+      "scope": 3,
+      "initialValue": "No"
+    },
+    {
+      "id": 18,
+      "name": "Asleep",
+      "type": 1,
+      "scope": 3,
+      "initialValue": "this.Card = Dragon or this.Card = Giant"
+    }
+  ],
+  "cardShows": [
+    {
+      "id": 1,
+      "value": "this.Health",
+      "look": "liquid",
+      "shape": "heart",
+      "when": "this.Creature"
+    },
+    {
+      "id": 2,
+      "value": "this.Power",
+      "look": "badge",
+      "shape": "sword",
+      "at": "bottom left",
+      "when": "this.Creature",
+      "up": [
+        "token"
+      ]
+    },
+    {
+      "id": 3,
+      "value": "",
+      "look": "iced",
+      "when": "this.Frozen > 0"
+    },
+    {
+      "id": 4,
+      "value": "",
+      "look": "poisoned",
+      "when": "this.Poison > 0"
+    },
+    {
+      "id": 5,
+      "value": "",
+      "look": "burning",
+      "when": "this.Burning"
+    },
+    {
+      "id": 6,
+      "value": "",
+      "look": "asleep",
+      "when": "this.Asleep"
+    },
+    {
+      "id": 7,
+      "value": "",
+      "look": "shielded",
+      "when": "this.Shielded"
+    },
+    {
+      "id": 8,
+      "value": "",
+      "look": "sideways",
+      "when": "this.Used"
+    }
+  ],
+  "tables": [
+    {
+      "id": 1,
+      "name": "Seats",
+      "key": "Player",
+      "columns": [
+        {
+          "name": "Player",
+          "type": "player"
+        },
+        {
+          "name": "Mine",
+          "type": "cell"
+        },
+        {
+          "name": "Other",
+          "type": "cell"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Player": "Ember",
+          "Mine": 15,
+          "Other": 1
+        },
+        {
+          "id": 2,
+          "Player": "Frost",
+          "Mine": 1,
+          "Other": 15
+        }
+      ]
+    }
+  ],
+  "cardColumns": {
+    "rank": {
+      "name": "Card",
+      "options": [
+        {
+          "id": 101,
+          "name": "Fox"
+        },
+        {
+          "id": 102,
+          "name": "Smith"
+        },
+        {
+          "id": 103,
+          "name": "Phoenix"
+        },
+        {
+          "id": 104,
+          "name": "Dragon"
+        },
+        {
+          "id": 105,
+          "name": "Wolf"
+        },
+        {
+          "id": 106,
+          "name": "Owl"
+        },
+        {
+          "id": 107,
+          "name": "Bear"
+        },
+        {
+          "id": 108,
+          "name": "Giant"
+        },
+        {
+          "id": 109,
+          "name": "Fireball"
+        },
+        {
+          "id": 110,
+          "name": "Ice"
+        },
+        {
+          "id": 111,
+          "name": "Mend"
+        },
+        {
+          "id": 112,
+          "name": "Storm"
+        },
+        {
+          "id": 113,
+          "name": "Shield"
+        },
+        {
+          "id": 114,
+          "name": "Venom"
+        },
+        {
+          "id": 115,
+          "name": "Fog"
+        },
+        {
+          "id": 116,
+          "name": "Sharpen"
+        }
+      ]
+    },
+    "suit": {
+      "name": "Side",
+      "options": [
+        {
+          "id": 101,
+          "name": "Fire"
+        },
+        {
+          "id": 102,
+          "name": "Cold"
+        },
+        {
+          "id": 103,
+          "name": "Spell"
+        }
+      ]
+    },
+    "color": {
+      "off": true
+    }
+  },
+  "permissions": {
+    "denyByDefault": true,
+    "entries": []
+  },
+  "appearance": {
+    "table": "midnight"
+  },
+  "effects": {
+    "fireball": {
+      "name": "Fireball",
+      "looks": "projectile",
+      "color": "#ff6a00"
+    },
+    "venom": {
+      "name": "Venom",
+      "looks": "projectile",
+      "color": "#6fdc4a",
+      "speed": "slow"
+    }
+  },
+  "botGoal": [
+    "me.Life",
+    "game.players.where(p => p <> me).sum(p => p.Life)",
+    "total(c => c.Health, me.Mine)",
+    "total(c => c.Health, me.Other)"
+  ],
+  "tests": [
+    {
+      "kind": 0,
+      "name": "Every card is somewhere",
+      "formula": "cards(15, 1, 7, 10, 13) = 31"
+    }
+  ]
+}

@@ -20,6 +20,10 @@ import {levels, onTime, OwnSound, readOwnSound, SoundShape, SoundStart} from '..
 export type SoundEvent =
   | 'card.slide'    // a card takes off
   | 'card.place'    // a card lands
+  | 'card.slam'     // a card slams down: the moment it hits the table
+  | 'card.swap'     // two cards change places: from their start to their end, once for both
+  | 'card.burn'     // cards burn: from the moment the first one catches fire until nothing is left of the last one, once for all
+  | 'card.shatter'  // cards shatter: the moment they break, once for those that break together
   | 'card.gather'   // many cards move as one stack (a trick collected, a pile moved)
   | 'card.shuffle'  // one card of a pile that is shuffled comes in (see shuffle)
   | 'turn'          // this player can act now
@@ -28,13 +32,17 @@ export type SoundEvent =
   | 'message'       // a rule's message, banner or title shows
   | 'game.end';
 
-export const SOUND_EVENTS: SoundEvent[] = ['card.slide', 'card.place', 'card.gather', 'card.shuffle', 'turn', 'button',
-  'refused', 'message', 'game.end'];
+export const SOUND_EVENTS: SoundEvent[] = ['card.slide', 'card.place', 'card.slam', 'card.swap', 'card.burn', 'card.shatter',
+  'card.gather', 'card.shuffle', 'turn', 'button', 'refused', 'message', 'game.end'];
 
 /** What people read for each (the engine has the same list: Engine/Appearance/SoundCatalog.cs; a test compares them). */
 export const SOUND_NAMES: Record<SoundEvent, string> = {
   'card.slide': 'A card slides',
   'card.place': 'A card lands',
+  'card.slam': 'A card slams down',
+  'card.swap': 'Two cards swap',
+  'card.burn': 'A card burns',
+  'card.shatter': 'A card shatters',
   'card.gather': 'Cards gather',
   'card.shuffle': 'Shuffle',
   'turn': 'Your turn',
@@ -44,14 +52,42 @@ export const SOUND_NAMES: Record<SoundEvent, string> = {
   'game.end': 'The game ends',
 };
 
+/** What is heard instead where the set has no sound for an event yet (what cards do at a table: card-moves/sounds.ts). */
+const USUAL: Partial<Record<string, SoundEvent>> = {'card.slam': 'card.place', 'card.swap': 'card.slide'};
+
 /**
- * Sounds of the app nothing plays by itself: for a game's own rules and messages. Each is assets/sounds/extra/<name>.wav
- * (made for CGE), fetched when a game first asks for it, so they cost a table that doesn't use them nothing.
+ * Sounds of the app a game names: in its rules, messages, effects and moves, or for one of the events. Each is
+ * assets/sounds/extra/<name>.wav (made for CGE), fetched when a game first asks for it, so they cost a table that doesn't use
+ * them nothing. Of some there are several, numbered. A game keeps the name (fire_1): one that is here stays, a new one gets
+ * the next number.
  */
 export const EXTRA_SOUNDS: Record<string, string> = {
   coin: 'Coin', bell: 'Bell', drum: 'Drum', drumroll: 'Drum roll', hit: 'Hit', magic: 'Magic', whoosh: 'Whoosh', splash: 'Splash',
   tick: 'Tick', win: 'Win', lose: 'Lose',
+  fire_1: 'Fire 1', fire_2: 'Fire 2', fire_3: 'Fire 3', fire_4: 'Fire 4', fire_5: 'Fire 5',
+  glass_1: 'Glass 1', glass_2: 'Glass 2', glass_3: 'Glass 3',
+  slam_1: 'Slam 1', slam_2: 'Slam 2', slam_3: 'Slam 3', slam_4: 'Slam 4',
+  swap_1: 'Swap 1', swap_2: 'Swap 2', swap_3: 'Swap 3',
 };
+
+/** The app's sounds as a list shows them: those for any moment, the numbered ones each under what they are, then those it plays by itself. */
+export interface SoundGroup {
+  name: string;
+  /** Their names are short: two of them fit beside each other. */
+  short: boolean;
+  sounds: { id: string, name: string }[];
+}
+
+export const SOUND_GROUPS: SoundGroup[] = (() => {
+  const groups = new Map<string, SoundGroup>();
+  const put = (group: string, short: boolean, id: string, name: string) => {
+    if (!groups.has(group)) groups.set(group, {name: group, short, sounds: []});
+    groups.get(group)!.sounds.push({id, name});
+  };
+  for (const [id, name] of Object.entries(EXTRA_SOUNDS)) put(/^(.+) \d+$/.exec(name)?.[1] ?? 'For any moment', true, id, name);
+  for (const [id, name] of Object.entries(SOUND_NAMES)) put('What the app plays by itself', false, id, name);
+  return [...groups.values()];
+})();
 
 /** The word for no sound at all. */
 export const NO_SOUND = 'none';
@@ -95,8 +131,17 @@ interface SoundEntry {
   softer?: number;
   /** No two of them closer than this, in seconds (MIN_GAP when left out). */
   gap?: number;
-  /** The moment of a recording (seconds from its start) where the one found by itself isn't right, by its file. */
+  /**
+   * The moment of a recording (seconds from its start) where the one found by itself isn't right, by its file: the knock of
+   * a landing, the hit of a slam, the crash of a break. What lasts (a fire, a swap) begins at its start when left out.
+   */
   moments?: Record<string, number>;
+  /**
+   * For what lasts: the recording is made for cards that take so many milliseconds. Where they are quicker or slower (a
+   * player's own speed) it plays as much faster or slower, and it ends by itself. Left out, it fades out when that time is
+   * over (so it should be longer than that).
+   */
+  madeFor?: number;
 }
 
 /** assets/sounds/<set>/set.json */
@@ -119,6 +164,27 @@ const MIN_GAP = 0.04;
 const RIFFLE = Array.from({length: 12}, (_, card) => card * 36);
 const MUSIC_FADE_IN = 1.5, MUSIC_FADE_OUT = 0.6;
 
+/** How a sound is heard. */
+interface Hearing {
+  /** Its moment falls on the time it is asked for; else it begins then. */
+  exact?: boolean;
+  /** Its moment is its start, unless its maker put it elsewhere. */
+  begins?: boolean;
+  /** It is over after so many milliseconds. */
+  lasts?: number;
+  /** Also with sounds switched off (the builder's play buttons). */
+  always?: boolean;
+  /** Heard at each of these times (ms after the first). */
+  times?: number[];
+}
+
+/**
+ * How a sound picked by its name is heard in the place of an event's own. What a card does is on time. A fire's begins with
+ * the fire and is over with it; of two cards that swap it begins as they set off and ends by itself (they are quick).
+ */
+const howHeard = (event: SoundEvent, lasts?: number): Hearing => event === 'card.swap' ? {exact: true, begins: true}
+  : {exact: event.startsWith('card.'), begins: lasts !== undefined, lasts};
+
 interface Voice {
   node: AudioBufferSourceNode;
   /** The event or the sound's name: how many of one may sound at once. */
@@ -127,6 +193,9 @@ interface Voice {
   at: number;
   moment: number;
   end: number;
+  gain: GainNode;
+  /** It is heard as long as something is seen (a fire). */
+  lasts: boolean;
 }
 
 @Injectable({
@@ -148,6 +217,8 @@ export class SoundService {
   private musicGain: GainNode | null = null;
 
   private set: SoundSetFile | null = null;
+  /** The events the set has a sound for; null until it is here. */
+  private shipped = signal<Set<string> | null>(null);
   private loading: Promise<void> | null = null;
   private recordings = new Map<string, { buffer: AudioBuffer, shape: SoundShape }>();
   /** Which recording of an event plays next. */
@@ -263,11 +334,31 @@ export class SoundService {
 
   /**
    * Plays an event's sound, now or after a delay (ms). Nothing happens while sounds are off, the set has none
-   * for it, or the browser hasn't let the page make sound yet.
+   * for it, or the browser hasn't let the page make sound yet. `lasts`: it is heard so long (ms), then it is over.
+   * `named`: the sound a step names is heard instead, at the same moment.
    */
-  play(event: SoundEvent, delayMs = 0) {
-    const exact = event.startsWith('card.');
-    if (!this.chosen(event, delayMs, exact)) this.start(event, delayMs, null, exact);
+  play(event: SoundEvent, delayMs = 0, lasts?: number, named?: string) {
+    const how = howHeard(event, lasts);
+    if (named && this.start(named, delayMs, this.files.atTable(), how) || this.chosen(event, delayMs, how)) return;
+    this.start(event, delayMs, null, {exact: how.exact, lasts});
+  }
+
+  /**
+   * There is a sound of this name, the app's or the game's own. For an event: also the one the game chose for it (or it wants
+   * silence there).
+   */
+  has(name: string): boolean {
+    const app = (one: string) => !!this.shipped()?.has(one), is = (one: string) => {
+      const {url} = this.fileOf(one, this.files.atTable());
+      return one === NO_SOUND || (url ? this.own.get(url) !== null : app(one));
+    };
+    const chosen = this.look()?.sounds?.[name];
+    return is(name) || !!chosen && is(chosen);
+  }
+
+  /** The app has no sound for this event (the builder doesn't offer to play it). */
+  isSilent(name: string): boolean {
+    return name in SOUND_NAMES && !USUAL[name] && !!this.shipped() && !this.shipped()!.has(name);
   }
 
   /**
@@ -275,13 +366,13 @@ export class SoundService {
    * game chose for it is heard once, on time with the first card.
    */
   shuffle(times: number[]) {
-    if (times.length && !this.chosen('card.shuffle', times[0], true)) this.start('card.shuffle', 0, null, true, false, times);
+    if (times.length && !this.chosen('card.shuffle', times[0], {exact: true})) this.start('card.shuffle', 0, null, {exact: true, times});
   }
 
   /** The game's own choice for an event is heard (or it chose silence); false: the app's, also while the game's isn't here. */
-  private chosen(event: SoundEvent, delayMs: number, exact: boolean): boolean {
+  private chosen(event: SoundEvent, delayMs: number, how: Hearing): boolean {
     const chosen = this.look()?.sounds?.[event];
-    return !!chosen && (chosen !== event || !!this.files.atTable()?.[chosen]) && (chosen === NO_SOUND || this.start(chosen, delayMs, this.files.atTable(), exact));
+    return !!chosen && (chosen !== event || !!this.files.atTable()?.[chosen]) && this.start(chosen, delayMs, this.files.atTable(), how);
   }
 
   /**
@@ -290,22 +381,21 @@ export class SoundService {
    * card does); else it is heard from its start.
    */
   playNamed(name: string, delayMs = 0, exact = false): boolean {
-    return name === NO_SOUND || this.start(name, delayMs, this.files.atTable(), exact);
+    return this.start(name, delayMs, this.files.atTable(), {exact});
   }
 
   /** v0.57: the builder's play button: heard also with sounds switched off, because it was asked for. */
   async listen(name: string, files: GameFiles | null | undefined) {
     this.hush(true);
     await Promise.all([this.prepare(), this.audio()?.resume()]);
-    const own = findSound(files, name)?.file;
-    const url = own ? this.files.url(own) : name in EXTRA_SOUNDS ? extraFile(name) : null;
+    const {url} = this.fileOf(name, files);
     if (url) await this.readOwn(url);
-    this.start(name, 0, files, false, true);
+    this.start(name, 0, files, {always: true});
   }
 
-  /** The builder's card that lands again and again: a sound of the game exactly as a card on the table makes it. */
-  rehearse(name: string, files: GameFiles | null | undefined, delayMs: number) {
-    void this.audio()?.resume().then(() => this.start(name, delayMs, files, true, true));
+  /** The builder's small tables: a sound of the game exactly as a card on the table makes it (`event`: what the card does). */
+  rehearse(name: string, files: GameFiles | null | undefined, delayMs: number, event: SoundEvent = 'card.place', lasts?: number) {
+    void this.audio()?.resume().then(() => this.start(name, delayMs, files, {...howHeard(event, lasts), always: true}));
   }
 
   /** A sound of the game, read (null: its file isn't here or can't be played). */
@@ -314,10 +404,16 @@ export class SoundService {
     return url ? this.readOwn(url) : Promise.resolve(null);
   }
 
-  private start(name: string, delayMs: number, files: GameFiles | null | undefined, exact: boolean, always = false,
-                times = name === 'card.shuffle' ? RIFFLE : [0]): boolean {
+  /** The file a sound's name means and where it is (no `url`: it is one of the set's, or not here). */
+  private fileOf(name: string, files: GameFiles | null | undefined): { own?: GameFile, url: string | null } {
     const own = findSound(files, name)?.file;
-    const url = own?.kind === 'sound' ? this.files.url(own) : !own && name in EXTRA_SOUNDS ? extraFile(name) : null;
+    return {own, url: own?.kind === 'sound' ? this.files.url(own) : !own && name in EXTRA_SOUNDS ? extraFile(name) : null};
+  }
+
+  /** Says whether there is a sound of this name (none: silence, which is one too). */
+  private start(name: string, delayMs: number, files: GameFiles | null | undefined, how: Hearing): boolean {
+    if (name === NO_SOUND) return true;
+    const {always = false, times = name === 'card.shuffle' ? RIFFLE : [0]} = how, {own, url} = this.fileOf(name, files);
     if (!url && !(name in SOUND_NAMES)) return false;
     if (!always && (!this.settings().sounds || this.settings().muted)) return true;
     if (url) {
@@ -328,18 +424,19 @@ export class SoundService {
         const asked = performance.now();
         void this.readOwn(url).then(sound => {
           const late = performance.now() - asked;
-          if (sound && late < delayMs + 700) this.sound(name, sound, Math.max(0, delayMs - late), own, exact);
+          if (sound && late < delayMs + 700) this.sound(name, sound, Math.max(0, delayMs - late), own, how);
         });
         return true;
       }
-      this.sound(name, ready, delayMs, own, exact);
+      this.sound(name, ready, delayMs, own, how);
       return true;
     }
     if (!this.set) {
       void this.prepare();
       return true;
     }
-    for (const at of times) this.fromSet(name, this.set.sounds[name], delayMs + at, exact);
+    const event = this.shipped()?.has(name) ? name : USUAL[name] ?? name;
+    for (const at of times) this.fromSet(event, this.set.sounds[event], delayMs + at, how);
     return true;
   }
 
@@ -371,23 +468,25 @@ export class SoundService {
     return then.length >= MAX_VOICES || then.filter(voice => voice.event === name).length >= MAX_OF_ONE ? null : at;
   }
 
-  private sound(name: string, sound: OwnSound, delayMs: number, file: GameFile | undefined, exact: boolean) {
+  private sound(name: string, sound: OwnSound, delayMs: number, file: GameFile | undefined, how: Hearing) {
     const at = this.moment(name, delayMs);
     if (at === null) return;
     this.lastAt.set(name, at);
-    const moment = Math.max(sound.from, Math.min(file?.moment ?? sound.moment, sound.buffer.duration));
-    this.voice(name, sound.buffer, this.startOf({from: sound.from, moment}, at, 1, exact), sound.gain * (file?.volume ?? 100) / 100, 1);
+    const moment = Math.max(sound.from, Math.min(file?.moment ?? (how.begins ? sound.from : sound.moment), sound.buffer.duration));
+    // (the app's own are mixed already: a slam is meant to be louder than a coin)
+    const gain = file ? sound.gain * (file.volume ?? 100) / 100 : Math.max(1, sound.gain);
+    this.voice(name, sound.buffer, this.startOf({from: sound.from, moment}, at, 1, how.exact), gain, 1, how.lasts);
   }
 
   /** Where and when to start a sound that is to be heard `at` a time. */
-  private startOf(sound: { from: number, moment: number }, at: number, rate: number, exact: boolean): SoundStart {
+  private startOf(sound: { from: number, moment: number }, at: number, rate: number, exact = false): SoundStart {
     const context = this.context!;
     if (!exact) return {at, from: sound.from, moment: at, cut: false};
     // (what the computer itself needs until it is heard, where the browser knows it)
     return onTime(sound, at - Math.min(0.2, context.outputLatency || 0), context.currentTime, rate);
   }
 
-  private voice(event: string, buffer: AudioBuffer, start: SoundStart, volume: number, rate: number) {
+  private voice(event: string, buffer: AudioBuffer, start: SoundStart, volume: number, rate: number, lasts?: number) {
     const context = this.context!, {at, from, moment} = start;
     const node = context.createBufferSource();
     node.buffer = buffer;
@@ -399,16 +498,24 @@ export class SoundService {
       gain.gain.linearRampToValueAtTime(volume, at + 0.012);
     }
     node.connect(gain).connect(this.soundGain!);
-    const voice: Voice = {node, event, at, moment, end: at + (buffer.duration - from) / rate};
+    node.start(at, from);
+    let end = at + (buffer.duration - from) / rate;
+    const over = moment + (lasts ?? Infinity) / 1000;
+    if (end > over + 0.01) {
+      // What one sees is over before the recording is: it dies away
+      gain.gain.setValueAtTime(volume, Math.max(at + 0.012, over - Math.min(0.25, lasts! / 4000)));
+      gain.gain.linearRampToValueAtTime(0, over);
+      node.stop(end = over);
+    }
+    const voice: Voice = {node, event, at, moment, end, gain, lasts: lasts !== undefined};
     this.voices.add(voice);
     node.onended = () => {
       this.voices.delete(voice);
       gain.disconnect();
     };
-    node.start(at, from);
   }
 
-  private fromSet(event: string, entry: SoundEntry | undefined, delayMs: number, exact: boolean) {
+  private fromSet(event: string, entry: SoundEntry | undefined, delayMs: number, {exact, lasts}: Hearing) {
     const at = entry?.files?.length ? this.moment(event, delayMs, entry.gap) : null;
     if (at === null || !entry) return;
     const turn = this.next.get(event) ?? 0;
@@ -419,18 +526,29 @@ export class SoundService {
 
     // Never twice the same: a little higher or lower, a little louder or softer
     const wander = entry.pitch ?? 0.05;
-    const rate = 1 + (Math.random() * 2 - 1) * wander;
+    const fits = lasts && entry.madeFor ? Math.min(2, Math.max(0.5, entry.madeFor / lasts)) : 1;
+    const rate = fits * (1 + (Math.random() * 2 - 1) * wander);
     // (these recordings begin where their files begin)
-    const start = this.startOf({from: 0, moment: entry.moments?.[file] ?? recording.shape.moment}, at, rate, exact);
-    this.voice(event, recording.buffer, start, (entry.volume ?? 1) * (wander ? 1.12 - Math.random() * (entry.softer ?? 0.24) : 1), rate);
+    const start = this.startOf({from: 0, moment: entry.moments?.[file] ?? (lasts ? 0 : recording.shape.moment)}, at, rate, exact);
+    this.voice(event, recording.buffer, start, (entry.volume ?? 1) * (wander ? 1.12 - Math.random() * (entry.softer ?? 0.24) : 1), rate, entry.madeFor ? undefined : lasts);
   }
 
-  /** Drops the sounds whose moment hasn't come yet (the cards were landed at once); with `all`, the playing ones too. */
+  /**
+   * Drops the sounds whose moment hasn't come yet (the cards were landed at once), and what is heard as long as it is seen dies
+   * away; with `all`, the playing ones too.
+   */
   hush(all = false) {
     const now = this.context?.currentTime ?? 0;
     for (const voice of [...this.voices]) {
-      if (!all && voice.moment <= now + 0.03) continue;
+      const plays = voice.moment <= now + 0.03;
+      if (!all && plays && !voice.lasts) continue;
       try {
+        if (!all && plays) {
+          voice.gain.gain.cancelScheduledValues(now);
+          voice.gain.gain.setTargetAtTime(0, now, 0.04);
+          voice.node.stop(now + 0.2);
+          continue;
+        }
         voice.node.stop();
       } catch {
         // Already over.
@@ -496,6 +614,7 @@ export class SoundService {
       }
     }));
     this.set = {name: set.name, sounds: set.sounds ?? {}, music: set.music ?? null};
+    this.shipped.set(new Set(Object.entries(this.set.sounds).filter(([, entry]) => entry?.files?.some(file => this.recordings.has(file))).map(([event]) => event)));
     this.hasSounds.set(this.recordings.size > 0);
     this.hasMusic.set(!!set.music?.file);
     this.syncMusic();

@@ -112,6 +112,9 @@ export class MakerFilesService {
     };
     const form = this.signalr.createGameForm?.getRawValue() ?? {};
     look([form.rules, form.functions, form.manualTriggers]);
+    // v0.59: and the game's own effects
+    for (const effect of Object.values<any>(form.effects ?? {}))
+      for (const name of new Set(namesPicked(effect.sound))) names.set(name, (names.get(name) ?? 0) + 1);
     return names;
   }
 

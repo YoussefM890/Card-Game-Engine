@@ -18,6 +18,15 @@
     -webkit-touch-callout: none;
     user-select: none;
 
+    // v0.59: a cell that isn't in use now (its Shown setting): it fades, and its place stays empty
+    transition: opacity 0.35s ease, visibility 0.35s;
+
+    &.away {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
     // v0.42, quiet card slots: an empty cell is a faint card-shaped slot (the cell is the card's size, 3:4; a wide
     // cell holding a row or a fan is one long rounded slot). A cell that holds cards shows no box.
     &.empty {

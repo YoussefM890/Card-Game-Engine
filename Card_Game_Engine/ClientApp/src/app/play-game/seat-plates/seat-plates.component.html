@@ -5,7 +5,7 @@
          [style.--span.px]="at.span">
       <span class="plate-name">{{ plate.text }}</span>
       @if (plate.score !== null) {
-        <span class="plate-score">{{ plate.score }}</span>
+        <span [attr.data-variable-id]="plate.scoreOf" class="plate-score">{{ plate.score }}</span>
       }
     </div>
   }

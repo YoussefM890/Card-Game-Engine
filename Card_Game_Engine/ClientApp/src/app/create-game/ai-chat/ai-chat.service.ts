@@ -645,8 +645,8 @@ export class AiChatService {
   }
 }
 
-/** v0.50: the guide's sections sent on demand (the server's GuideSections.OnDemand keys). */
-const GUIDE_KEYS = ['own-cards', 'variants', 'tables', 'functions', 'trick-taking', 'capture', 'shedding'];
+/** v0.50: the guide's sections sent on demand: the server's GuideSections.OnDemand keys (GuideSectionsTests compares them). */
+const GUIDE_KEYS = ['own-cards', 'variants', 'tables', 'functions', 'card-values', 'look-and-sound', 'effects', 'trick-taking', 'capture', 'shedding'];
 
 /** v0.50: the guide sections a reply asks for in a ```guide block (the server's GuideSections.AskedIn). */
 export function guideAsked(reply: string): string[] {

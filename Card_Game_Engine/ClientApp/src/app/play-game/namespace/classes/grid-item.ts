@@ -31,6 +31,8 @@ export class GridItem {
   canReorder?: boolean
   /** v0.55: while it holds no card, neither its outline nor its name is drawn. */
   quiet?: boolean
+  /** v0.59: this viewer's table doesn't show the cell now; its place stays empty (sent by the server). */
+  hidden?: boolean
   /** v0.39, Fill the table: this viewer's board draws its cards bigger (the game's board.biggerCards, sent by the server). */
   mine?: boolean
   /** v0.42: the one player who sees this cell's cards while the others don't (a hand); the table puts their plate beside it. */

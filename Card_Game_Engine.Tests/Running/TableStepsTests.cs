@@ -24,6 +24,10 @@ public class TableStepsTests
 
     private static string Text(CellCards cell) => JsonSerializer.Serialize(cell);
 
+    /// <summary>The scores a viewer reads, by variable and owner (v0.59).</summary>
+    private static Dictionary<(int, int), string> Scores(Room room, string viewer) =>
+        room.GetScores(room.GetPlayerIdForUser(viewer)).ToDictionary(v => (v.VariableId, v.OwnerId), v => v.Display);
+
     /// <summary>
     /// Plays a Library game with bots, one action at a time, and keeps what every seat and a spectator really had on
     /// their board after each action. Then what the update tells must rebuild exactly those boards.
@@ -44,8 +48,15 @@ public class TableStepsTests
         void Play(System.Action start)
         {
             var before = viewers.ToDictionary(v => v, v => Board(room, v));
+            var scoresBefore = viewers.ToDictionary(v => v, v => Scores(room, v));
             var then = new Dictionary<int, Dictionary<string, Dictionary<int, CellCards>>>();
-            void Keep() => then[room.MotionStep] = viewers.ToDictionary(v => v, v => Board(room, v));
+            var scoresThen = new Dictionary<int, Dictionary<string, Dictionary<(int, int), string>>>();
+            void Keep()
+            {
+                then[room.MotionStep] = viewers.ToDictionary(v => v, v => Board(room, v));
+                scoresThen[room.MotionStep] = viewers.ToDictionary(v => v, v => Scores(room, v));
+            }
+
             var number = room.MotionStep;
             start();
             if (room.MotionStep != number) Keep();
@@ -56,9 +67,13 @@ public class TableStepsTests
                 var board = before[viewer];
                 var told = room.GetTransferSteps(viewer).ToDictionary(s => s.Step);
                 var motions = room.GetTransferMotions(viewer).ToLookup(m => m.Step);
+                var scores = scoresBefore[viewer];
                 foreach (var step in then.Keys.OrderBy(s => s))
                 {
                     var old = new Dictionary<int, CellCards>(board);
+                    foreach (var score in told.GetValueOrDefault(step)?.Scores ?? new()) scores[(score.VariableId, score.OwnerId)] = score.Display;
+                    // Only values that nothing is watched in between may wait for the next step
+                    if (motions[step].Any() || told.GetValueOrDefault(step)?.Cells.Count > 0) SameScores(scoresThen[step][viewer], scores, $"{name}, {viewer}, step {step}");
                     foreach (var cell in told.GetValueOrDefault(step)?.Cells ?? new())
                     {
                         Assert.NotEqual(Text(board[cell.Id]), Text(cell)); // nothing is told that this viewer can't tell
@@ -72,6 +87,7 @@ public class TableStepsTests
                 }
 
                 foreach (var (id, cell) in Board(room, viewer)) Assert.Equal(Text(cell), Text(board[id]));
+                SameScores(Scores(room, viewer), scores, $"{name}, {viewer}, at the end");
             }
 
             room.PendingMotions.Clear();
@@ -97,6 +113,10 @@ public class TableStepsTests
         });
         Assert.True(steps > 20, $"{name}: only {steps} steps were played");
     }
+
+    private static void SameScores(Dictionary<(int, int), string> real, Dictionary<(int, int), string> shown, string where) =>
+        Assert.True(real.All(s => shown.GetValueOrDefault(s.Key) == s.Value) && real.Count == shown.Count, $"{where}: " +
+            string.Join(", ", real.Where(s => shown.GetValueOrDefault(s.Key) != s.Value).Select(s => $"{s.Key} is {s.Value}, shown {shown.GetValueOrDefault(s.Key)}")));
 
     /// <summary>Where a move says its cards lay and land is where they are on this viewer's boards.</summary>
     private static void CheckMoves(IEnumerable<CardMotion> motions, Dictionary<int, CellCards> before,
@@ -126,7 +146,9 @@ public class TableStepsTests
         {
           "width": 4, "height": 1, "startingPosition": 3, "modules": ["variables"],
           "players": [{"id": -1, "role": "Seat 1"}, {"id": -2, "role": "Seat 2"}],
-          "variables": [{"id": 1, "name": "Health", "scope": 3, "type": 0, "initialValue": "3", "visibility": {"audiences": [0]}}],
+          "variables": [{"id": 1, "name": "Health", "scope": 3, "type": 0, "initialValue": "3", "visibility": {"audiences": [0]}},
+                        {"id": 2, "name": "Points", "scope": 1, "type": 0, "visibility": {"audiences": [0]}},
+                        {"id": 3, "name": "Secret", "scope": 1, "type": 0, "visibility": {"audiences": [2]}}],
           "grid": {
             "0": {"id": 0, "visibility": 4, "visibleTo": [-1], "layout": "fan"},
             "1": {"id": 1, "visibility": 4, "visibleTo": [-2], "layout": "fan"},
@@ -194,6 +216,34 @@ public class TableStepsTests
         game.Room.RuleService.ProcessActions(new() { Move(3, 2, 1),
             Do(ActionEnum.ChangeVariable, (ActionParameterEnum.Variable, "1"), (ActionParameterEnum.AtPositions, "2"), (ActionParameterEnum.Value, "-2")) });
         Assert.Equal(new[] { "Health: 3", "Health: 1" }, Steps(game, -1).Select(s => s.Cells.Single(c => c.Id == 2).TopCard!.Info));
+    }
+
+    private static Action Points(int variable, int player, int by) => Do(ActionEnum.ChangeVariable, (ActionParameterEnum.Variable, $"{variable}"),
+        (ActionParameterEnum.Players, $"{player}"), (ActionParameterEnum.Value, $"{by}"));
+
+    private static string Told(IEnumerable<TableStepView> steps) => string.Join(" | ", steps.Select(s =>
+        $"{(s.Cells.Count > 0 ? "cards " : "")}{string.Join(",", (s.Scores ?? new()).Select(v => $"{v.Name}{v.OwnerId}={v.Display}"))}"));
+
+    [Fact]
+    public void A_score_changes_at_its_own_step_and_only_for_those_who_may_read_it()
+    {
+        var game = Watched();
+        game.Room.RuleService.ProcessActions(new() { Move(3, 2, 1), Points(2, -1, 2), Points(2, -1, 1), Points(3, -2, 5), Move(3, 2, 1), Points(2, -2, 4) });
+        // Two changes with nothing to watch in between are one; seat 2's own secret is told to nobody else
+        Assert.Equal("cards  | Points-1=3 | cards  | Points-2=4", Told(Steps(game, -1)));
+        Assert.Equal("cards  | Points-1=3,Secret-2=5 | cards  | Points-2=4", Told(Steps(game, -2)));
+        Assert.Equal(Told(Steps(game, -1)), Told(game.Room.GetTransferSteps("watcher")));
+        // and the bots don't wait for a value outside the cards
+        Assert.Equal(0, MotionTiming.EstimateMs(new(), Steps(game, -1).Where(s => s.Cells.Count == 0).ToList(), null));
+    }
+
+    [Fact]
+    public void Values_that_change_very_often_never_make_the_board_jump()
+    {
+        var game = Watched();
+        game.Room.RuleService.ProcessActions(Enumerable.Range(0, TableSteps.Most + 50).Select(_ => Points(2, -1, 1)).Append(Move(3, 2, 1)).ToList());
+        Assert.False(game.Room.Table.TooMany);
+        Assert.Equal($"Points-1={TableSteps.Most + 50} | cards ", Told(Steps(game, -1)));
     }
 
     [Fact]

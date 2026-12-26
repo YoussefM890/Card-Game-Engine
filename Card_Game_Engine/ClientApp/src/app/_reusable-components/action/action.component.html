@@ -37,7 +37,7 @@
     @if (optionsLeft) {
       <button (click)="addParameter()" class="add-param-btn" type="button">+ Option</button>
     }
-    @if (looks.length) {
+    @if (looks.length && !noEffect) {
       <app-looks [looks]="looks" [settings]="parametersArray"></app-looks>
     }
   </div>

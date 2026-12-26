@@ -18,12 +18,14 @@ export class AirCard {
   private ground: HTMLElement | null = null;
   /** Where and how big `el` is drawn; every pose is a transform of that. */
   readonly drawn: Pose;
+  /** It has turned over: `other` is the side it shows. */
+  private turned = false;
 
   /**
    * `biggest`: the widest it gets on its way, so it is drawn that big and stays sharp. `shadow`: off for the cards in
    * the middle of a stack (a dozen shadows on one spot make a black hole).
    */
-  constructor(private layer: HTMLElement, at: Pose, biggest: number, private side: HTMLElement, private other: HTMLElement | null = null, shadow = true) {
+  constructor(private layer: HTMLElement, at: Pose, biggest: number, private side: HTMLElement, private other: HTMLElement | null = null, private shadow = true) {
     const width = Math.max(at.width, biggest), height = width * 4 / 3;
     this.drawn = {...at, width, rotate: 0};
     this.el.className = 'air-card';
@@ -32,14 +34,16 @@ export class AirCard {
       transform: transformOf(at, this.drawn),
     } as Partial<CSSStyleDeclaration>);
     Object.assign(this.body.style, {position: 'absolute', inset: '0'} as Partial<CSSStyleDeclaration>);
-    for (const one of [side, other]) {
-      if (!one) continue;
-      Object.assign(one.style, {position: 'absolute', inset: '0', filter: shadow ? 'drop-shadow(0 6px 7px rgba(0,0,0,.32))' : ''} as Partial<CSSStyleDeclaration>);
-      this.body.append(one);
-    }
-    if (other) other.style.opacity = '0';
+    this.lay(side);
+    if (other) this.lay(other).style.opacity = '0';
     this.el.append(this.body);
     layer.append(this.el);
+  }
+
+  private lay(side: HTMLElement): HTMLElement {
+    Object.assign(side.style, {position: 'absolute', inset: '0', filter: this.shadow ? 'drop-shadow(0 6px 7px rgba(0,0,0,.32))' : ''} as Partial<CSSStyleDeclaration>);
+    this.body.append(side);
+    return side;
   }
 
   /** Until it sets off it lies here, on this layer (see waiting); null: it isn't drawn yet. */
@@ -102,6 +106,7 @@ export class AirCard {
 
   /** The side it shows turns to its edge, the other one turns in from there (`back`: to the side it showed first). */
   turnOver(delay: number, duration: number, back = false): Animation[] {
+    this.turned = !back;
     const turn = (deg: number) => `perspective(900px) rotateY(${deg}deg)`;
     const timing: KeyframeAnimationOptions = {delay, duration, fill: 'forwards'};
     // (by opacity: a side that is "visible" would show in a card that still waits unseen)
@@ -114,6 +119,23 @@ export class AirCard {
       this.side.animate(back ? swap(0, 1) : swap(1, 0), timing),
       this.other!.animate(back ? swap(1, 0) : swap(0, 1), timing),
     ];
+  }
+
+  /** It turns over to a new side: what it shows now is its first one from here on. */
+  turnTo(next: HTMLElement, duration: number): Animation[] {
+    const shown = this.turned ? this.other! : this.side;
+    (this.turned ? this.side : this.other)?.remove();
+    shown.getAnimations().forEach(swap => swap.cancel());
+    shown.style.opacity = '';
+    this.side = shown;
+    this.other = this.lay(next);
+    next.style.opacity = '0';
+    return this.turnOver(0, duration);
+  }
+
+  /** It is held up no more: its shadow on the table goes. */
+  lower(ms: number) {
+    this.ground?.animate([{opacity: getComputedStyle(this.ground).opacity}, {opacity: 0}], {duration: ms, fill: 'forwards'});
   }
 
   remove() {

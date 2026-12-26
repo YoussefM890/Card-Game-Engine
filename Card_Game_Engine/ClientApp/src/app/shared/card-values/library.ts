@@ -6,7 +6,7 @@ import {EFFECTS} from "./effects";
 import {settingsOf, withLook, withSettings, writesNumber} from "./settings";
 
 /** What can be picked from the library: the look, how the amount changes, and what is seen going down and up. */
-export type LibraryPart = 'look' | 'travel' | 'down' | 'up';
+export type LibraryPart = 'look' | 'state' | 'travel' | 'down' | 'up';
 
 export interface LibraryTile {
   id: string;
@@ -43,6 +43,14 @@ const GROUPS: LookGroup[] = ['Numbers and badges', 'Bars and gauges', 'Counted p
 /** Everything that can be picked for a value, in groups. A word has no full and no digits: it gets no bars and no digital display. */
 export function libraryOf(part: LibraryPart, show: CardShow, word: boolean): LibraryGroup[] {
   const now = settingsOf(show);
+  // v0.59: what a card is just now (frozen); none of it is a way to draw an amount
+  if (part === 'state') {
+    return [{
+      name: '', tiles: Object.entries(LOOKS).filter(([, look]) => look.state).map(([id, look]) => ({
+        id, name: look.name, text: look.text, picked: show.look === id, up: false, show: withLook(show, id),
+      })),
+    }];
+  }
   if (part === 'look') {
     const ready = READY.filter(set => !!set.word === word).map((set): LibraryTile => ({
       id: `ready-${set.name}`, name: set.name, text: set.text, picked: false, up: false,

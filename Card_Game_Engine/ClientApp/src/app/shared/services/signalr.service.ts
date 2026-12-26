@@ -609,6 +609,8 @@ export class SignalRService {
         pictures: [null],
         // v0.57: the game's own files (table pictures, sounds, music): what they are, never their bytes
         files: [null],
+        // v0.59: the game's own effects (null = none)
+        effects: [null],
         // v0.55: the values drawn on the cards (null = none)
         cardShows: [null],
         startingPosition: 0,

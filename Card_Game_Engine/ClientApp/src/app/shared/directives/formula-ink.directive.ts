@@ -375,7 +375,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       const text = this.input.value, caret = this.input.selectionStart ?? text.length;
       if (this.input.selectionEnd !== caret) return this.closeMenu();
       // v0.50: a message is words; only its {formula} parts are formulas (as the engine fills them in)
-      if (this.inkTakes() === 'text' && text.lastIndexOf('{', caret - 1) <= text.lastIndexOf('}', caret - 1)) return this.closeMenu();
+      if (this.isText() && text.lastIndexOf('{', caret - 1) <= text.lastIndexOf('}', caret - 1)) return this.closeMenu();
       const found = await this.complete.at(text, caret, this.rowTable(), this.locals(), open, this.ruleWords(), this.listOf());
       // Typed on meanwhile, or left: this answer is for text that is gone
       if (asked !== this.asked || document.activeElement !== this.input || this.input.value !== text) return;
@@ -391,10 +391,14 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     }, 120);
   }
 
-  /** v0.57: the list the box takes one of (sound, icon, color), if it does. */
+  /** v0.57: the list the box takes one of (sound, icon, color; v0.59: effect, animation, ends), if it does. */
   private listOf(): string | null {
-    const takes = this.inkTakes();
-    return takes === 'sound' || takes === 'icon' || takes === 'color' ? takes : null;
+    return ['sound', 'icon', 'color', 'effect', 'animation', 'ends'].includes(this.inkTakes() ?? '') ? this.inkTakes() ?? null : null;
+  }
+
+  /** Words with {formula} parts: a message, or what stands over an effect's target. */
+  private isText(): boolean {
+    return this.inkTakes() === 'text' || this.inkTakes() === 'effectText';
   }
 
   private showMenu() {
@@ -742,8 +746,8 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
    */
   private pieces(text: string): { text: string, at: number }[] {
     const takes = this.inkTakes();
-    if (takes === 'text') return [...text.matchAll(/\{([^{}]*)\}/g)].map(m => ({text: m[1], at: m.index! + 1}));
-    if (takes === 'cells' || takes === 'cards' || takes === 'players' || takes === 'player') {
+    if (this.isText()) return [...text.matchAll(/\{([^{}]*)\}/g)].map(m => ({text: m[1], at: m.index! + 1}));
+    if (takes === 'cells' || takes === 'cards' || takes === 'players' || takes === 'player' || takes === 'spots') {
       const found: { text: string, at: number }[] = [];
       let depth = 0, start = 0, quoted = false;
       for (let i = 0; i <= text.length; i++) {
@@ -771,7 +775,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     const text = this.input.value;
     const pieces = this.pieces(text).filter(p => /[\p{L}_]/u.test(p.text));
     if (!pieces.length) return;
-    const spelled = await this.read.spell(pieces.map(p => p.text), this.rowTable(), this.locals());
+    const spelled = await this.read.spell(pieces.map(p => p.text), this.rowTable(), this.locals(), this.listOf());
     if (this.input.value !== text || document.activeElement === this.input) return;
     let result = text;
     for (let i = pieces.length - 1; i >= 0; i--) {

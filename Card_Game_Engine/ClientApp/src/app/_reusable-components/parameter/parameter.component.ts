@@ -9,6 +9,7 @@ import {MatButtonModule} from "@angular/material/button";
 import {MatIconModule} from "@angular/material/icon";
 import {MatTooltipModule} from "@angular/material/tooltip";
 import {Parameter} from "./namespace/classes/parameter";
+import {ActionParameterEnum} from "./namespace/enums/parameter.enums";
 import {ParameterValueTypeEnum} from "./namespace/enums/parameter-value-type.enum";
 import {MatOptionModule} from "@angular/material/core";
 import {MatDialog} from "@angular/material/dialog";
@@ -199,7 +200,7 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
 
   /** v0.57: how a formula for one of a list looks. */
   get formulaExample(): string {
-    const two = {color: '"#ef5350", none', icon: 'crown, none', sound: 'coin, bell'}[this.selectedParameter?.picker ?? ''];
+    const two = {color: '"#ef5350", none', icon: 'crown, none', sound: 'coin, bell', effect: 'attack, hit', animation: 'pulse, none', ends: 'blocked, hits'}[this.selectedParameter?.picker ?? ''];
     return `if(game.Turn = me, ${two})`;
   }
 
@@ -218,6 +219,11 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
       box?.focus();
       box?.setSelectionRange(start + written.length, start + written.length);
     });
+  }
+
+  /** v0.59: how much the step changes its value, for the library of effects ("-2"). */
+  get amount(): string {
+    return String(this.siblings()?.value.find((p: any) => p.id === ActionParameterEnum.Value)?.value ?? '');
   }
 
   /** The game's players, for player and player list values. */
@@ -375,10 +381,11 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
     if (parameter.oneCell) return 'cells';
     switch (parameter.type) {
       case ParameterValueTypeEnum.Positions:
-        return 'cells';
+        return parameter.takesPlayers ? 'spots' : 'cells';
       case ParameterValueTypeEnum.Text:
         // (a name put together from {parts}, as an AI may write it: read as a message is)
         if (parameter.picker) return String(this.valueControl?.value ?? '').includes('{') ? 'text' : parameter.picker as Takes;
+        if (parameter.key === 'effectText') return 'effectText'; // v0.59: {amount} is a word of its own there
         return MESSAGE_KEYS.has(parameter.key ?? '') ? 'text' : null;
       case ParameterValueTypeEnum.Formula:
         return parameter.key === 'condition' || parameter.key === 'which' ? 'condition' : null;

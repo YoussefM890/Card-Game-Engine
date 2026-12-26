@@ -42,6 +42,11 @@ public static partial class GameChecker
         else if (noOne == null && said.Count > 0 && said.All(p => string.IsNullOrWhiteSpace(p.Value)))
             checks.Add(new(CheckSeverityEnum.Warning, $"{path}: \"Who won?\" on End Game says {(said[0].Id == (int)P.Winners ? "Players, but not which players" : "A team, but not which team")}. " +
                                                       "Pick them, or write a formula such as game.Winner."));
+
+        // v0.59: a party nobody sees
+        var ending = step.Parameters.FirstOrDefault(p => p.Id == (int)P.Ending)?.Value?.Trim().ToLowerInvariant();
+        if (noOne != null && ending is Running.Endings.Confetti or Running.Endings.Fireworks)
+            checks.Add(new(CheckSeverityEnum.Tip, $"{path}: End Game shows {ending} to who won, but says that no one won, so everybody sees the calm light."));
     }
 
     private static bool SaysWhoWon(Models.Global.Classes.Action action) =>

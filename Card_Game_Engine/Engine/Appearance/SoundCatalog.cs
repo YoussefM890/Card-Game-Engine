@@ -19,16 +19,24 @@ public static class SoundCatalog
     /// <summary>What the app makes a sound for by itself, each with a sound of that name.</summary>
     public static readonly IReadOnlyList<AppSound> Events = new AppSound[]
     {
-        new("card.slide", "A card slides"), new("card.place", "A card lands"), new("card.gather", "Cards gather"),
-        new("card.shuffle", "Shuffle"), new("turn", "Your turn"), new("button", "A button is pressed"),
+        new("card.slide", "A card slides"), new("card.place", "A card lands"), new("card.slam", "A card slams down"),
+        new("card.swap", "Two cards swap"), new("card.burn", "A card burns"), new("card.shatter", "A card shatters"),
+        new("card.gather", "Cards gather"), new("card.shuffle", "Shuffle"), new("turn", "Your turn"), new("button", "A button is pressed"),
         new("refused", "Not allowed"), new("message", "A message shows"), new("game.end", "The game ends"),
     };
 
-    /// <summary>Sounds nothing plays by itself: for a game's own rules and messages.</summary>
+    /// <summary>
+    /// Sounds a game names: in its rules, messages, effects and moves, or for one of the events. Of some there are several,
+    /// numbered. A game keeps the name (fire_1), so one that is here stays and a new one gets the next number.
+    /// </summary>
     public static readonly IReadOnlyList<AppSound> Extra = new AppSound[]
     {
         new("coin", "Coin"), new("bell", "Bell"), new("drum", "Drum"), new("drumroll", "Drum roll"), new("hit", "Hit"), new("magic", "Magic"),
         new("whoosh", "Whoosh"), new("splash", "Splash"), new("tick", "Tick"), new("win", "Win"), new("lose", "Lose"),
+        new("fire_1", "Fire 1"), new("fire_2", "Fire 2"), new("fire_3", "Fire 3"), new("fire_4", "Fire 4"), new("fire_5", "Fire 5"),
+        new("glass_1", "Glass 1"), new("glass_2", "Glass 2"), new("glass_3", "Glass 3"),
+        new("slam_1", "Slam 1"), new("slam_2", "Slam 2"), new("slam_3", "Slam 3"), new("slam_4", "Slam 4"),
+        new("swap_1", "Swap 1"), new("swap_2", "Swap 2"), new("swap_3", "Swap 3"),
     };
 
     public static IEnumerable<AppSound> All => Events.Concat(Extra);

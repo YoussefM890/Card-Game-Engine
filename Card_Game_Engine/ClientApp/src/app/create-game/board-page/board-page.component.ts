@@ -17,6 +17,7 @@ import {VisibilityEnum} from '../namespace/enums/visibility.enum';
 import {VisibilityOption} from '../namespace/classes/visibility-option';
 import {GridItem, isPlainCell, newCell} from '../namespace/classes/grid-item';
 import {BoardHistoryService} from './board-history.service';
+import {FormulaInkDirective} from '../../shared/directives/formula-ink.directive';
 import {UsedInComponent} from '../../shared/components/used-in/used-in.component';
 import {NameUsesService} from '../../shared/services/name-uses.service';
 import {gameLoaded} from '../import-rules/game-json';
@@ -57,7 +58,7 @@ interface Note {
  */
 @Component({
   selector: 'app-board-page',
-  imports: [FormsModule, NgStyle, MatIconModule, MatTooltipModule, GridComponent, UsedInComponent],
+  imports: [FormsModule, NgStyle, MatIconModule, MatTooltipModule, GridComponent, UsedInComponent, FormulaInkDirective],
   templateUrl: './board-page.component.html',
   styleUrl: './board-page.component.scss',
 })
@@ -209,6 +210,7 @@ export class BoardPageComponent implements OnInit {
         cell.take === 'any' ? 'any card' : null,
         cell.reorder ? 'reorder' : null,
         cell.outline ? (cell.outline === 'always' ? 'always outlined' : 'no outline') : null,
+        cell.shownWhen ? 'at times' : null,
       ].filter(p => p);
       if (parts.length) view.badges[id] = parts.join(' · ');
     }
@@ -442,6 +444,11 @@ export class BoardPageComponent implements OnInit {
   get pickedTake(): string { return this.said(c => c?.take ?? 'top') ?? ''; }
   get pickedReorder(): boolean { return this.said(c => !!c?.reorder) ?? false; }
   get pickedOutline(): string { return this.said(c => c?.outline ?? 'auto') ?? ''; }
+  /** Shown while: null where the picked cells differ. */
+  get pickedShown(): string | null { return this.said(c => c?.shownWhen ?? '') ?? null; }
+  /** "While" was chosen and nothing is written yet, for these cells. */
+  private shownFor = '';
+  get showsWhile(): boolean { return !!this.pickedShown || this.shownFor === this.picked.join(); }
   get pickedUnused(): boolean { return this.said(c => !!c?.unused) ?? false; }
   pickedSeenBy(option: VisibilityOption): boolean { return this.picked.every(c => this.seenBy(c, option)); }
 
@@ -475,12 +482,22 @@ export class BoardPageComponent implements OnInit {
     this.write(this.picked, `the outline of ${this.pickedName()}`, c => { if (outline === 'auto') delete c.outline; else this.use(c).outline = outline; });
   }
 
+  setShows(choice: string) {
+    this.shownFor = choice === 'while' ? this.picked.join() : '';
+    if (choice === 'always' && this.pickedShown !== '') this.setShownWhen('');
+  }
+
+  setShownWhen(formula: string) {
+    const when = formula.trim();
+    this.write(this.picked, `when ${this.pickedName()} is shown`, c => { if (when) this.use(c).shownWhen = when; else delete c.shownWhen; });
+  }
+
   /** A square that is not used, or is one again. A merged cell comes apart: squares that are not used are never merged. */
   setUnused(cells: number[], on: boolean, key: string | null = null) {
     const squares = on ? cells.flatMap(c => this.squaresOf(this.areaOf(c))) : cells;
     this.write(squares, on ? 'squares not used' : 'squares used again', c => {
       if (on) {
-        for (const k of ['label', 'layout', 'take', 'reorder', 'outline', 'mergeTo', 'visibility', 'visibleToTeams'] as const) delete c[k];
+        for (const k of ['label', 'layout', 'take', 'reorder', 'outline', 'shownWhen', 'mergeTo', 'visibility', 'visibleToTeams'] as const) delete c[k];
         c.visibleTo = [];
         c.unused = true;
       } else delete c.unused;

@@ -33,11 +33,14 @@ export function ruleWordsMark(words: string[]): string {
 
 /**
  * The words a formula field may read: those of every rule box around it (an inner rule reads its rule's too). Null
- * outside any rule (a button's condition, a permission): the engine offers none of them there.
+ * outside any rule (a button's condition, a permission): the engine offers none of them there. What starts a rule
+ * (data-rule-starts) is worked out before it runs, so there only the words of the rules around it are known.
  */
 export function ruleWordsAt(element: Element | null | undefined): string[] | null {
   let box = element?.closest('[data-rule-words]');
   if (!box) return null;
+  const starts = element!.closest('[data-rule-starts]');
+  if (starts && box.contains(starts)) box = box.parentElement?.closest('[data-rule-words]') ?? null;
   const words = new Set<string>();
   while (box) {
     for (const word of (box.getAttribute('data-rule-words') ?? '').split(' ').filter(w => w)) words.add(word);

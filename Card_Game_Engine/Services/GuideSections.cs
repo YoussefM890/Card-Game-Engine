@@ -25,8 +25,9 @@ public static class GuideSections
         new("variants", "## 2.9 ", "other ways to play the same game (variants, chosen at the start)"),
         new("tables", "## 2.10 ", "tables: write a rule once for every seat (row., tables., each row)"),
         new("functions", "## 2.11 ", "the game's own functions (a formula used in many places)"),
-        new("card-values", "## 2.12 ", "values drawn on the cards (health, attack, a cost, a counter): cardShows"),
+        new("card-values", "## 2.12 ", "values drawn on the cards (health, attack, a cost, a counter), and cards that look frozen, poisoned or used: cardShows"),
         new("look-and-sound", "## 2.13 ", "a table color, sounds, music, and a color, icon or sound on a message"),
+        new("effects", "## 2.14 ", "what a change looks like: an attack, a fireball, a heal, an arrow, a card in front; a game's own effects"),
         new("trick-taking", "## Recipe A", "recipe: trick-taking games (bidding, trump, teams)"),
         new("capture", "## Recipe B", "recipe: capture games (Chkobba, Casino)"),
         new("shedding", "## Recipe C", "recipe: shedding and collecting games (Crazy Eights, Go Fish)"),
@@ -92,6 +93,7 @@ public static class GuideSections
         if (Regex.IsMatch(text, @"""cardColumns""\s*:|""cards""\s*:\s*\[\s*\{")) keys.Add("own-cards");
         if (Regex.IsMatch(text, @"""cardShows""\s*:\s*\[\s*\{|\bOn the card, value ")) keys.Add("card-values");
         if (Regex.IsMatch(text, @"\b(sounds?|music|background|table colou?r|colou?r of the table)\b|Look & sound|""appearance""\s*:", RegexOptions.IgnoreCase)) keys.Add("look-and-sound");
+        if (Regex.IsMatch(text, @"""effects""\s*:\s*\{|\banimat(e|ed|ions?)\b|\bShow Animation\b|\b(fireball|projectile)s?\b", RegexOptions.IgnoreCase)) keys.Add("effects");
         return OnDemand.Select(s => s.Key).Where(keys.Contains).ToList();
     }
 

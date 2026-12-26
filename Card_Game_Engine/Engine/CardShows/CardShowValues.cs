@@ -29,7 +29,7 @@ public sealed class CardShowValues
     public CardShowValues(Room room, List<CardShow>? shows)
     {
         _room = room;
-        Shows = RoomCardShow.Of(shows, room.Columns, room.Variables);
+        Shows = RoomCardShow.Of(shows, room.Columns, room.Variables, room.FormulaNames, room.Functions.All);
         if (Shows.Count == 0) return;
         foreach (var card in room.Grid.SelectMany(cell => cell.Cards)) Of(card);
     }
@@ -43,6 +43,12 @@ public sealed class CardShowValues
                 card.Shows = Of(card);
     }
 
+    /// <summary>The same for one card that comes up though the board doesn't draw it: one from inside a pile.</summary>
+    public void Refresh(Card card, GridItem cell)
+    {
+        if (Shows.Count > 0 && cell.Cards.IndexOf(card) >= CellLayouts.ShownCount(cell.Layout)) card.Shows = Of(card);
+    }
+
     /// <summary>What a card shows now. A value whose formula fails is left out, and the host is told once.</summary>
     /// <param name="problems">Where to put a failed formula's problem instead (show id → problem).</param>
     /// <param name="hidden">For the builder: takes the ids of the values not shown now, which are then in the answer too.</param>
@@ -52,9 +58,19 @@ public sealed class CardShowValues
         var context = new ExpressionContext(_room, GameSnapshot.LiveOf(_room), card: card);
         foreach (var show in Shows)
         {
-            var reading = show.Show.Value!;
+            var reading = show.Show.Value ?? "";
             try
             {
+                if (show.Show.IsState)
+                {
+                    // v0.59: a state is there or it isn't
+                    var isSo = string.IsNullOrWhiteSpace(reading) || Expression.Evaluate(reading, context) is var given && (given.Bool ?? NumberOf(given) > 0);
+                    if (isSo && !string.IsNullOrWhiteSpace(show.Show.When)) isSo = Expression.Evaluate(reading = show.Show.When, context).AsBool();
+                    if (!isSo) hidden?.Add(show.Show.Id);
+                    if (isSo || hidden != null) values.Add(new ShownValue(show.Show.Id, null, "Yes", null, null));
+                    continue;
+                }
+
                 var value = Expression.Evaluate(reading, context);
                 var number = NumberOf(value);
                 if (number is { } n) _started.TryAdd((card.Id, show.Show.Id), n);
@@ -109,7 +125,8 @@ public sealed class CardShowValues
         foreach (var now in after)
             if (before.Find(v => v.Id == now.Id) is { } old && (old.Number != now.Number || old.Text != now.Text))
                 longest = Math.Max(longest, Shows.First(s => s.Show.Id == now.Id).Show.DurationMs);
-        return longest;
+        // v0.59: a state that comes or goes
+        return longest < CardShow.StateMs && Shows.Any(s => s.Show.IsState && before.Exists(v => v.Id == s.Show.Id) != after.Exists(v => v.Id == s.Show.Id)) ? CardShow.StateMs : longest;
     }
 
     /// <summary>The number a value counts as, or null when it is only a word.</summary>

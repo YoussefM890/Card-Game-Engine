@@ -11,7 +11,7 @@
               <span class="variable-value">{{ variable.display }}</span>
             </label>
           } @else {
-            <div [class.was-hidden]="variable.hidden" class="variable-line">
+            <div [attr.data-variable-id]="variable.id" [class.was-hidden]="variable.hidden" class="variable-line">
               <span class="variable-name">{{ variable.label }}</span>
               <span class="variable-value">{{ variable.display }}</span>
             </div>
@@ -31,7 +31,7 @@
     }
     @if (part() !== 'variables') {
     @for (assignment of shownAssignments; track assignment.userId) {
-      <div class="player-card"
+      <div [attr.data-player-id]="assignment.playerId" class="player-card"
            [class.current-user]="isCurrentUser(assignment)"
            [matTooltip]="getPlayerForAssignment(assignment)?.description || 'Player'"
            matTooltipPosition="right">
@@ -56,7 +56,7 @@
             </span>
           }
           @for (variable of getPlayerVariables(assignment); track variable.variableId) {
-            <span class="player-variable">{{ variable.name }}: {{ variable.display }}</span>
+            <span [attr.data-variable-id]="variable.variableId" class="player-variable">{{ variable.name }}: {{ variable.display }}</span>
           }
         </div>
       </div>

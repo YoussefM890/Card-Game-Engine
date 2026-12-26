@@ -121,7 +121,7 @@ public static class BotThinking
         var options = string.Join(";", room.Options.OrderBy(o => o.Key).Select(o => $"{o.Key}={o.Value}"));
         // (what only people see teaches bots nothing: the builder sends the game without its pictures)
         var game = JsonSerializer.SerializeToNode(room.SavedGame)!.AsObject();
-        foreach (var part in new[] { nameof(global::CreateGame.Pictures), nameof(global::CreateGame.Files), nameof(global::CreateGame.Tests), nameof(global::CreateGame.Description), nameof(global::CreateGame.Appearance) })
+        foreach (var part in new[] { nameof(global::CreateGame.Pictures), nameof(global::CreateGame.Files), nameof(global::CreateGame.Effects), nameof(global::CreateGame.Tests), nameof(global::CreateGame.Description), nameof(global::CreateGame.Appearance) })
             game.Remove(part);
         var file = JsonSerializer.SerializeToUtf8Bytes(game);
         return Convert.ToHexString(SHA256.HashData(file)) + "|" + options + "|" + string.Join("|", room.BotGoal);

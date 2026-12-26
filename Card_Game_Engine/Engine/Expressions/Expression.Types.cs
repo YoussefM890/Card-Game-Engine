@@ -194,6 +194,38 @@ public static partial class Expression
     }
 
     /// <summary>
+    /// Every name these formulas read of something other than the game (this.Health, me.Score, c.Points in one of the game's own
+    /// functions they call), so every card value they may look at.
+    /// </summary>
+    public static HashSet<string> CardNamesRead(IEnumerable<string?> formulas, IReadOnlyList<string>? knownNames, List<GameFunction>? functions)
+    {
+        var read = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var called = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var todo = new Queue<string>(formulas.OfType<string>().Where(f => !string.IsNullOrWhiteSpace(f)));
+        while (todo.Count > 0)
+        {
+            var text = todo.Dequeue();
+            try
+            {
+                foreach (var name in NamesIn(text, knownNames))
+                    if (name.Kind == NameKindEnum.Member) read.Add(name.Name.Trim());
+            }
+            catch (ExpressionException)
+            {
+                continue; // (it can't be worked out either)
+            }
+
+            foreach (var function in functions ?? new())
+                if (!string.IsNullOrWhiteSpace(function.Name) && !string.IsNullOrWhiteSpace(function.Formula) &&
+                    System.Text.RegularExpressions.Regex.IsMatch(text, $@"(?<![\p{{L}}\p{{N}}_]){System.Text.RegularExpressions.Regex.Escape(function.Name.Trim())}\s*\(",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase) && called.Add(function.Name.Trim()))
+                    todo.Enqueue(function.Formula);
+        }
+
+        return read;
+    }
+
+    /// <summary>
     /// Every name a formula reads after a dot (game.Turn, me.Score, this.Points: Turn, Score, Points), for telling
     /// what a condition depends on. Empty when it can't be read.
     /// </summary>

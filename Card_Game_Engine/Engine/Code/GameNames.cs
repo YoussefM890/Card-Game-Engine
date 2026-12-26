@@ -18,7 +18,7 @@ public sealed class GameNames
     /// <summary>Words of the code form itself: no game's thing is named one of these (it gets a suffix).</summary>
     public static readonly HashSet<string> CodeWords = new(StringComparer.OrdinalIgnoreCase)
     {
-        "game", "look", "board", "deck", "hand_moves", "card_columns", "pictures", "files", "way_to_play", "extra", "formula", "message",
+        "game", "look", "board", "deck", "hand_moves", "card_columns", "pictures", "files", "effects", "way_to_play", "extra", "formula", "message",
         "step", "trigger", "when", "for_each", "rule", "finish_first", "remove", "rename", "always", "never", "sometimes",
         "at_end", "measure", "otherwise", "at_the_same_time",
         "Player", "Team", "Cell", "Deck", "Card", "standard_52", "PlayerAction", "Pick", "Move", "Table", "Column", "Option",

@@ -63,7 +63,7 @@
             <div aria-label="Drag to reorder" cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">
               <mat-icon>drag_indicator</mat-icon>
             </div>
-            <app-trigger [triggerForm]="convertToFormGroup(triggerCtrl)" [ruleActions]="inner() ? null : actions" class="step-main"></app-trigger>
+            <app-trigger [triggerForm]="convertToFormGroup(triggerCtrl)" [ruleActions]="inner() ? null : actions" class="step-main" data-rule-starts></app-trigger>
             <div class="step-buttons">
               <button (click)="duplicateTrigger(i)" aria-label="Duplicate" class="mini-btn" matTooltip="Duplicate" type="button">
                 <mat-icon>content_copy</mat-icon>

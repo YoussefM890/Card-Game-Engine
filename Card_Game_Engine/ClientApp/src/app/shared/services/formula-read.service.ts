@@ -67,7 +67,7 @@ export class FormulaReadService {
    * v0.50 (PO finding 21): the texts with each name written as the game writes it (cost is Cost); the same texts
    * when the engine can't be reached.
    */
-  async spell(texts: string[], table: string | null, locals: string[] | null): Promise<string[]> {
+  async spell(texts: string[], table: string | null, locals: string[] | null, takes: string | null = null): Promise<string[]> {
     const host = this.missingNames.host;
     if (!host || !texts.length) return texts;
     try {
@@ -76,7 +76,7 @@ export class FormulaReadService {
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           game: withoutPictures(host.game()),
-          texts: texts.map(text => ({text, table: table || null, locals: locals?.length ? locals : null})),
+          texts: texts.map(text => ({text, table: table || null, locals: locals?.length ? locals : null, takes})),
         }),
       });
       const answers = response.ok ? await response.json() : null;

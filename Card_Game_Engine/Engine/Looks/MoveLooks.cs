@@ -1,6 +1,8 @@
+using Card_Game_Engine.Engine.Actions;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
 using Card_Game_Engine.Utils.Global;
+using Action = Card_Game_Engine.Models.Global.Classes.Action;
 using P = Card_Game_Engine.Models.Global.Enums.ActionParameterEnum;
 
 namespace Card_Game_Engine.Engine.Looks;
@@ -10,9 +12,10 @@ namespace Card_Game_Engine.Engine.Looks;
 /// alone (0 = Automatic, the engine's own choice). A look is a setting like any other, marked
 /// <see cref="ParameterDefinition.Look"/>, so the builder keeps a step's looks together under one small line and a later
 /// step (a hit, a heal) brings its own the same way. How each one is drawn: ClientApp/src/app/shared/card-moves, which has
-/// the same numbers (MoveLooksTests compares them).
+/// the same numbers (MoveLooksTests compares them). Sound: heard instead of the usual sound of the look (null: that one);
+/// at which moment, the browser's card-moves/sounds.ts knows.
 /// </summary>
-public sealed record MoveLook(int Leaves = 0, int Travels = 0, int Lands = 0)
+public sealed record MoveLook(int Leaves = 0, int Travels = 0, int Lands = 0, string? Sound = null)
 {
     public static readonly MoveLook Automatic = new();
 
@@ -26,7 +29,7 @@ public static class MoveLooks
     public const int Each = 1, PicksUp = 2, ShownBig = 3;
     public const int SlidesIn = 1, SlamsDown = 2, Appears = 3;
 
-    /// <summary>The three settings, for any step that moves cards.</summary>
+    /// <summary>The settings, for any step that moves cards.</summary>
     public static IEnumerable<ParameterDefinition> Parameters() => new ParameterDefinition[]
     {
         new()
@@ -66,7 +69,12 @@ public static class MoveLooks
                 new("3", "Appears", "It is gone here and comes in there, without a flight"),
             },
         },
+        SoundParameter("Heard as the cards slam down, else as they burn or shatter, else as they land"),
     };
+
+    /// <summary>The sound a step's cards make, for a step that has other looks of its own or none (Swap Cards).</summary>
+    public static ParameterDefinition SoundParameter(string when) =>
+        PlaySoundAction.SoundParameter("Sound", $"{when}: one of the game's own sounds, one of the app's, none, or a formula giving one.", "The usual sound");
 
     /// <summary>What a step asks for (a number that isn't a look counts as Automatic).</summary>
     public static MoveLook Of(List<Parameter> parameters)
@@ -74,5 +82,14 @@ public static class MoveLooks
         int Read(P id, int most) => RetrievalUtils.GetIntParameterValue(parameters, id) is { } n && n > 0 && n <= most ? n : 0;
         var look = new MoveLook(Read(P.Leaves, Shatters), Read(P.Travels, ShownBig), Read(P.Lands, Appears));
         return look == MoveLook.Automatic ? MoveLook.Automatic : look;
+    }
+
+    /// <summary>The same with the sound it names, for the step that runs now (<paramref name="step"/>: its name).</summary>
+    public static MoveLook Of(Action action, ActionContext context, string step)
+    {
+        // Nobody hears a pretend game, nor a try at where a player's cards would fly
+        var heard = !context.Room.IsPretend && !context.Room.RuleService.OnlyToFirstMove && action.Parameters.Any(p => p.Id == (int)P.Sound);
+        var look = Of(action.Parameters);
+        return heard ? look with { Sound = PlaySoundAction.Picked(action, context.Room, VariableActionParams.Formulas(context), step) } : look;
     }
 }

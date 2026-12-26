@@ -201,7 +201,7 @@ public sealed class NameUses : GameWalker
                     Used(Named(NameKinds.Function, name.Name));
                     break;
                 default:
-                    Word(name.Name, name.About);
+                    if (!IsOfTheList(name)) Word(name.Name, name.About);
                     break;
             }
         }
@@ -265,6 +265,8 @@ public sealed class NameUses : GameWalker
     protected override void Players(JsonObject holder, string key) => People(holder, key, NameKinds.Player);
 
     protected override void Teams(JsonObject holder, string key) => People(holder, key, NameKinds.Team);
+
+    protected override void Spots(JsonObject holder, string key) => People(holder, key, NameKinds.Player);
 
     /// <summary>Players or sides: ids, names, "me" and formulas.</summary>
     private void People(JsonObject holder, string key, string kind)

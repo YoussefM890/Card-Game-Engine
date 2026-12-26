@@ -63,7 +63,8 @@ export class CardComponent implements AfterViewInit, OnDestroy {
   private readonly showsHere = computed(() => this.shows() ?? roomCardShows());
   readonly hasValues = computed(() => {
     const card: Card | undefined = this.card();
-    return !!card?.isFaceUp && !!card.shows?.length && this.showsHere().length > 0;
+    // (where cards may be frozen or asleep the drawing is there before that and after it: it comes and goes on it)
+    return !!card?.isFaceUp && (!!card.shows?.length && this.showsHere().length > 0 || this.showsHere().some(show => show.look.state));
   });
   private values: { svg: SVGSVGElement, drawing: CardValues, card: number | undefined, shows: ReadyShow[] } | null = null;
 

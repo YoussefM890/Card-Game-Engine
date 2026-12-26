@@ -22,7 +22,7 @@ export interface SimulateRun {
 const MOST = 30;
 
 /** Parts of a game that no bot plays differently for: how it looks, its texts, its tests and its other ways to play. */
-const NOT_PLAYED = new Set(['name', 'description', 'howToPlay', 'appearance', 'pictures', 'files', 'cardShows', 'tests', 'variants',
+const NOT_PLAYED = new Set(['name', 'description', 'howToPlay', 'appearance', 'pictures', 'files', 'effects', 'cardShows', 'tests', 'variants',
   'variantsLabel', 'baseName', 'allowUndo', 'playersChooseSeats', 'safeChecks', 'botPress', 'board']);
 
 /** What of a game the bots play, as one text: two games with the same text play the same. */

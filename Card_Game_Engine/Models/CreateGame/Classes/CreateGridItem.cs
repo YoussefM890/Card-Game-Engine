@@ -60,4 +60,11 @@ public class GridItem
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? Outline { get; set; }
+
+    /// <summary>
+    /// v0.59, Shown: a formula; a player's board shows the cell only while it is true (game.Phase = Vault). "me" is the
+    /// player who looks. Left out = always. Looks only: its place stays empty, moves and who sees its cards stay as they are.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ShownWhen { get; set; }
 }

@@ -1227,23 +1227,60 @@
       ]
     },
     {
-      "description": "Swap 1/2: a hand card given to the draw deck cell remembers who is swapping",
+      "description": "Swap with the Vault: take one of its cards, one of the hand goes into its place",
       "finishFirst": false,
       "triggers": [
         {
-          "id": 1,
+          "id": -12,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 15,
           "parameters": [
             {
-              "id": 2,
+              "id": 12,
+              "value": "23"
+            },
+            {
+              "id": 58,
+              "value": "16,18,30,32"
+            },
+            {
+              "id": 27,
+              "value": "Take a card of the Vault"
+            },
+            {
+              "id": 28,
+              "value": "list(cell(16).top, cell(18).top, cell(30).top, cell(32).top).sort(c => c.Strength + 20 * (c.Suit = game.Trump)).last"
+            }
+          ]
+        },
+        {
+          "id": 15,
+          "parameters": [
+            {
+              "id": 12,
               "value": "24"
+            },
+            {
+              "id": 58,
+              "value": "me.Hand, game.Vault_Card"
+            },
+            {
+              "id": 27,
+              "value": "Give a card for it, or tap the last one to keep your hand"
+            },
+            {
+              "id": 28,
+              "value": "me.Hand.cards.sort(c => c.Strength + 20 * (c.Suit = game.Trump)).first"
             }
           ]
-        }
-      ],
-      "actions": [
+        },
         {
           "rule": {
-            "description": "During the Vault phase",
+            "description": "A card of the hand: the two cards change places",
             "finishFirst": false,
             "triggers": [
               {
@@ -1251,102 +1288,65 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "game.Phase = Vault"
+                    "value": "game.Given_Card.first.cell = me.Hand"
                   }
                 ]
               }
             ],
             "actions": [
               {
-                "id": 6,
-                "parameters": [
+                "atOnce": true,
+                "actions": [
                   {
-                    "id": 12,
-                    "value": "12"
+                    "id": 14,
+                    "parameters": [
+                      {
+                        "id": 5,
+                        "value": "game.Given_Card"
+                      },
+                      {
+                        "id": 4,
+                        "value": "5"
+                      },
+                      {
+                        "id": 36,
+                        "value": "0"
+                      }
+                    ]
                   },
                   {
-                    "id": 9,
-                    "value": "me"
+                    "id": 14,
+                    "parameters": [
+                      {
+                        "id": 5,
+                        "value": "game.Vault_Card"
+                      },
+                      {
+                        "id": 4,
+                        "value": "4"
+                      },
+                      {
+                        "id": 36,
+                        "value": "0"
+                      }
+                    ]
                   }
                 ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "description": "Swap 2/2: a Vault card was taken, the given card goes into its place",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "16"
-            }
-          ]
-        },
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "18"
-            }
-          ]
-        },
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "30"
-            }
-          ]
-        },
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "32"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "rule": {
-            "description": "Only in the middle of a swap (not when the Vault burns)",
-            "finishFirst": false,
-            "triggers": [
+              },
               {
-                "id": 8,
+                "id": 17,
                 "parameters": [
                   {
-                    "id": 13,
-                    "value": "game.Phase = Vault and cards(24) = 1"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "11"
+                    "id": 34,
+                    "value": "game.Vault_Card"
                   },
                   {
-                    "id": 9,
-                    "value": "true"
+                    "id": 35,
+                    "value": "game.Given_Card"
                   },
                   {
-                    "id": 10,
-                    "value": "me"
+                    "id": 4,
+                    "value": "0"
                   }
                 ]
               },
@@ -1355,228 +1355,57 @@
                 "parameters": [
                   {
                     "id": 9,
-                    "value": "{game.Swapper} swapped a card with the Vault"
-                  },
-                  {
-                    "id": 19,
-                    "value": "0"
+                    "value": "{me} swapped a card with the Vault"
                   }
                 ]
-              },
-              {
-                "rule": {
-                  "description": "Into Vault cell 48",
-                  "finishFirst": false,
-                  "triggers": [
-                    {
-                      "id": 8,
-                      "parameters": [
-                        {
-                          "id": 13,
-                          "value": "cards(16) = 0"
-                        }
-                      ]
-                    }
-                  ],
-                  "actions": [
-                    {
-                      "id": 2,
-                      "parameters": [
-                        {
-                          "id": 1,
-                          "value": "24"
-                        },
-                        {
-                          "id": 2,
-                          "value": "16"
-                        },
-                        {
-                          "id": 0,
-                          "value": "1"
-                        },
-                        {
-                          "id": 4,
-                          "value": "0"
-                        }
-                      ]
-                    },
-                    {
-                      "id": 7,
-                      "parameters": [
-                        {
-                          "id": 12,
-                          "value": "13"
-                        },
-                        {
-                          "id": 9,
-                          "value": "1"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              },
-              {
-                "rule": {
-                  "description": "Into Vault cell 50",
-                  "finishFirst": false,
-                  "triggers": [
-                    {
-                      "id": 8,
-                      "parameters": [
-                        {
-                          "id": 13,
-                          "value": "cards(18) = 0"
-                        }
-                      ]
-                    }
-                  ],
-                  "actions": [
-                    {
-                      "id": 2,
-                      "parameters": [
-                        {
-                          "id": 1,
-                          "value": "24"
-                        },
-                        {
-                          "id": 2,
-                          "value": "18"
-                        },
-                        {
-                          "id": 0,
-                          "value": "1"
-                        },
-                        {
-                          "id": 4,
-                          "value": "0"
-                        }
-                      ]
-                    },
-                    {
-                      "id": 7,
-                      "parameters": [
-                        {
-                          "id": 12,
-                          "value": "13"
-                        },
-                        {
-                          "id": 9,
-                          "value": "1"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              },
-              {
-                "rule": {
-                  "description": "Into Vault cell 70",
-                  "finishFirst": false,
-                  "triggers": [
-                    {
-                      "id": 8,
-                      "parameters": [
-                        {
-                          "id": 13,
-                          "value": "cards(30) = 0"
-                        }
-                      ]
-                    }
-                  ],
-                  "actions": [
-                    {
-                      "id": 2,
-                      "parameters": [
-                        {
-                          "id": 1,
-                          "value": "24"
-                        },
-                        {
-                          "id": 2,
-                          "value": "30"
-                        },
-                        {
-                          "id": 0,
-                          "value": "1"
-                        },
-                        {
-                          "id": 4,
-                          "value": "0"
-                        }
-                      ]
-                    },
-                    {
-                      "id": 7,
-                      "parameters": [
-                        {
-                          "id": 12,
-                          "value": "13"
-                        },
-                        {
-                          "id": 9,
-                          "value": "1"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              },
-              {
-                "rule": {
-                  "description": "Into Vault cell 72",
-                  "finishFirst": false,
-                  "triggers": [
-                    {
-                      "id": 8,
-                      "parameters": [
-                        {
-                          "id": 13,
-                          "value": "cards(32) = 0"
-                        }
-                      ]
-                    }
-                  ],
-                  "actions": [
-                    {
-                      "id": 2,
-                      "parameters": [
-                        {
-                          "id": 1,
-                          "value": "24"
-                        },
-                        {
-                          "id": 2,
-                          "value": "32"
-                        },
-                        {
-                          "id": 0,
-                          "value": "1"
-                        },
-                        {
-                          "id": 4,
-                          "value": "0"
-                        }
-                      ]
-                    },
-                    {
-                      "id": 7,
-                      "parameters": [
-                        {
-                          "id": 12,
-                          "value": "13"
-                        },
-                        {
-                          "id": 9,
-                          "value": "1"
-                        }
-                      ]
-                    }
-                  ]
-                }
               }
             ]
           }
+        },
+        {
+          "rule": {
+            "description": "The Vault card itself: nothing changes",
+            "finishFirst": false,
+            "otherwise": true,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{me} keeps their hand"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 9,
+              "value": "true"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "13"
+            }
+          ]
         }
       ]
     },
@@ -1590,19 +1419,6 @@
         }
       ],
       "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "12"
-            },
-            {
-              "id": 9,
-              "value": "me"
-            }
-          ]
-        },
         {
           "id": 6,
           "parameters": [
@@ -1625,7 +1441,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{game.Swapper} keeps their hand"
+              "value": "{me} keeps their hand"
             },
             {
               "id": 19,
@@ -1663,19 +1479,6 @@
           "parameters": [
             {
               "id": 12,
-              "value": "12"
-            },
-            {
-              "id": 9,
-              "value": "me"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
               "value": "11"
             },
             {
@@ -1693,7 +1496,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{game.Swapper} keeps their hand"
+              "value": "{me} keeps their hand"
             },
             {
               "id": 19,
@@ -5076,6 +4879,20 @@
       "whenUnavailable": 0
     },
     {
+      "id": -12,
+      "name": "Swap with the Vault",
+      "description": "Take one of its cards for one of yours",
+      "visibleTo": [
+        -1,
+        -2,
+        -3,
+        -4
+      ],
+      "availableWhen": "game.Phase = Vault and not me.Swapped and ((odd(game.Round) and me.team = Gold) or (even(game.Round) and me.team = Shadow))",
+      "shownWhen": "",
+      "whenUnavailable": 1
+    },
+    {
       "id": -10,
       "name": "Keep my hand",
       "description": "Don't swap with the Vault",
@@ -5083,7 +4900,7 @@
         -1,
         -3
       ],
-      "availableWhen": "game.Phase = Vault and game.Round / 2 * 2 < game.Round and not me.Swapped and cards(24) = 0",
+      "availableWhen": "game.Phase = Vault and game.Round / 2 * 2 < game.Round and not me.Swapped",
       "shownWhen": "",
       "whenUnavailable": 1
     },
@@ -5095,7 +4912,7 @@
         -2,
         -4
       ],
-      "availableWhen": "game.Phase = Vault and game.Round / 2 * 2 = game.Round and not me.Swapped and cards(24) = 0",
+      "availableWhen": "game.Phase = Vault and game.Round / 2 * 2 = game.Round and not me.Swapped",
       "shownWhen": "",
       "whenUnavailable": 1
     }
@@ -5386,9 +5203,22 @@
       }
     },
     {
-      "id": 12,
-      "name": "Swapper",
-      "type": 3,
+      "id": 23,
+      "name": "Vault_Card",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 24,
+      "name": "Given_Card",
+      "type": 5,
       "scope": 0,
       "initialValue": "",
       "options": [],
@@ -5543,72 +5373,48 @@
       }
     }
   ],
+  "tables": [
+    {
+      "id": 1,
+      "name": "Seats",
+      "key": "Player",
+      "columns": [
+        {
+          "name": "Player",
+          "type": "player"
+        },
+        {
+          "name": "Hand",
+          "type": "cell"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Player": "Seat 1",
+          "Hand": 43
+        },
+        {
+          "id": 2,
+          "Player": "Seat 2",
+          "Hand": 13
+        },
+        {
+          "id": 3,
+          "Player": "Seat 3",
+          "Hand": 1
+        },
+        {
+          "id": 4,
+          "Player": "Seat 4",
+          "Hand": 7
+        }
+      ]
+    }
+  ],
   "permissions": {
     "denyByDefault": true,
     "entries": [
-      {
-        "effect": 0,
-        "playerIds": [
-          -1
-        ],
-        "teamIds": [],
-        "cells": [
-          43
-        ],
-        "direction": 0,
-        "when": "game.Phase = Vault and game.Round / 2 * 2 < game.Round and not me.Swapped and cards(24) = 0",
-        "visibilities": [],
-        "description": "Seat 1: swap 1/2, take a card from your hand"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -1
-        ],
-        "teamIds": [],
-        "cells": [
-          24
-        ],
-        "direction": 1,
-        "when": "game.Phase = Vault and game.Round / 2 * 2 < game.Round and not me.Swapped and cards(24) = 0",
-        "visibilities": [
-          5
-        ],
-        "description": "Seat 1: swap 1/2, give it (onto the draw deck cell, seen by your team)"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -1
-        ],
-        "teamIds": [],
-        "cells": [
-          16,
-          18,
-          30,
-          32
-        ],
-        "direction": 0,
-        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
-        "visibilities": [],
-        "description": "Seat 1: swap 2/2, take a Vault card"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -1
-        ],
-        "teamIds": [],
-        "cells": [
-          43
-        ],
-        "direction": 1,
-        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
-        "visibilities": [
-          1
-        ],
-        "description": "Seat 1: swap 2/2, back into your hand"
-      },
       {
         "effect": 0,
         "playerIds": [
@@ -5638,69 +5444,6 @@
           2
         ],
         "description": "Seat 1: onto your play slot, face up, one card per trick"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          13
-        ],
-        "direction": 0,
-        "when": "game.Phase = Vault and game.Round / 2 * 2 = game.Round and not me.Swapped and cards(24) = 0",
-        "visibilities": [],
-        "description": "Seat 2: swap 1/2, take a card from your hand"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          24
-        ],
-        "direction": 1,
-        "when": "game.Phase = Vault and game.Round / 2 * 2 = game.Round and not me.Swapped and cards(24) = 0",
-        "visibilities": [
-          5
-        ],
-        "description": "Seat 2: swap 1/2, give it (onto the draw deck cell, seen by your team)"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          16,
-          18,
-          30,
-          32
-        ],
-        "direction": 0,
-        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
-        "visibilities": [],
-        "description": "Seat 2: swap 2/2, take a Vault card"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          13
-        ],
-        "direction": 1,
-        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
-        "visibilities": [
-          1
-        ],
-        "description": "Seat 2: swap 2/2, back into your hand"
       },
       {
         "effect": 0,
@@ -5742,69 +5485,6 @@
           1
         ],
         "direction": 0,
-        "when": "game.Phase = Vault and game.Round / 2 * 2 < game.Round and not me.Swapped and cards(24) = 0",
-        "visibilities": [],
-        "description": "Seat 3: swap 1/2, take a card from your hand"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -3
-        ],
-        "teamIds": [],
-        "cells": [
-          24
-        ],
-        "direction": 1,
-        "when": "game.Phase = Vault and game.Round / 2 * 2 < game.Round and not me.Swapped and cards(24) = 0",
-        "visibilities": [
-          5
-        ],
-        "description": "Seat 3: swap 1/2, give it (onto the draw deck cell, seen by your team)"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -3
-        ],
-        "teamIds": [],
-        "cells": [
-          16,
-          18,
-          30,
-          32
-        ],
-        "direction": 0,
-        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
-        "visibilities": [],
-        "description": "Seat 3: swap 2/2, take a Vault card"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -3
-        ],
-        "teamIds": [],
-        "cells": [
-          1
-        ],
-        "direction": 1,
-        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
-        "visibilities": [
-          1
-        ],
-        "description": "Seat 3: swap 2/2, back into your hand"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -3
-        ],
-        "teamIds": [],
-        "cells": [
-          1
-        ],
-        "direction": 0,
         "when": "game.Phase = Playing and game.Turn = me and cards(17) = 0 and (game.Lead_Suit = None or this.Suit = game.Lead_Suit or suit(1, game.Lead_Suit) = 0)",
         "visibilities": [],
         "description": "Seat 3: play from your hand (follow suit)"
@@ -5824,69 +5504,6 @@
           2
         ],
         "description": "Seat 3: onto your play slot, face up, one card per trick"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -4
-        ],
-        "teamIds": [],
-        "cells": [
-          7
-        ],
-        "direction": 0,
-        "when": "game.Phase = Vault and game.Round / 2 * 2 = game.Round and not me.Swapped and cards(24) = 0",
-        "visibilities": [],
-        "description": "Seat 4: swap 1/2, take a card from your hand"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -4
-        ],
-        "teamIds": [],
-        "cells": [
-          24
-        ],
-        "direction": 1,
-        "when": "game.Phase = Vault and game.Round / 2 * 2 = game.Round and not me.Swapped and cards(24) = 0",
-        "visibilities": [
-          5
-        ],
-        "description": "Seat 4: swap 1/2, give it (onto the draw deck cell, seen by your team)"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -4
-        ],
-        "teamIds": [],
-        "cells": [
-          16,
-          18,
-          30,
-          32
-        ],
-        "direction": 0,
-        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
-        "visibilities": [],
-        "description": "Seat 4: swap 2/2, take a Vault card"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -4
-        ],
-        "teamIds": [],
-        "cells": [
-          7
-        ],
-        "direction": 1,
-        "when": "game.Phase = Vault and game.Swapper = me and cards(24) = 1",
-        "visibilities": [
-          1
-        ],
-        "description": "Seat 4: swap 2/2, back into your hand"
       },
       {
         "effect": 0,
@@ -5921,6 +5538,7 @@
     ]
   },
   "name": "Crown & Sabotage",
+  "howToPlay": "## The goal\nTwo teams of two: Gold (Seats 1 and 3) and Shadow (Seats 2 and 4). The first team with 60 points that is also ahead wins.\n\n## A round\n- Everybody gets 9 cards. 4 cards lie face down in the middle: the Vault.\n- **Bid**: promise the points your team will win this round (15, 18, 21 or 24), higher than the last bid, or pass. After 3 passes in a row the highest bidder picks trump.\n- **The Vault**: Gold sees its cards in the 1st, 3rd, 5th ... round, Shadow in the others. Each player of that team may swap once.\n- Then the rest of the Vault burns and the bidder leads the first trick.\n\n## Swap with the Vault\n- Press **Swap with the Vault**. Its cards come up big: tap the one you want.\n- Your hand comes up big: tap the card you give for it. The two change places.\n- Changed your mind? Tap the last card, the Vault card itself: you keep your hand.\n- Press **Keep my hand** and you don't swap.\n\n## Tricks\n- Play a card of the suit that was led. You have none? Play any card.\n- The highest trump wins the trick, else the highest card of the suit that was led.\n- The cards in a trick are points for the team that wins it: Ace 4, King 3, Queen 2, Jack and 10 one each. The last trick gives 2 more, all 9 tricks 10 more.\n\n## Special cards\n- **Ace of Spades**: burns the stronger card the other team has already played to the trick.\n- **Queen of Hearts**: low cards beat high cards in this trick (not among trumps).\n- **King of Diamonds**: your team takes up to 2 points from the other team.\n- **10 of Clubs**: the points of this trick count double.\n\n## The score\n- The bidders reach their bid: they get all the points they won. They don't: they lose the bid and the other team gets it.\n- The other team always gets the points it won.",
   "appearance": {
     "theme": null,
     "table": null,
@@ -6031,7 +5649,8 @@
       "visibleTo": [],
       "visibleToTeams": [],
       "label": "Vault",
-      "mergeTo": null
+      "mergeTo": null,
+      "shownWhen": "cards(16, 18, 30, 32) > 0"
     },
     "17": {
       "id": 17,
@@ -6047,7 +5666,8 @@
       "visibleTo": [],
       "visibleToTeams": [],
       "label": "Vault",
-      "mergeTo": null
+      "mergeTo": null,
+      "shownWhen": "cards(16, 18, 30, 32) > 0"
     },
     "19": {
       "id": 19,
@@ -6107,7 +5727,8 @@
       "visibleTo": [],
       "visibleToTeams": [],
       "label": "Vault",
-      "mergeTo": null
+      "mergeTo": null,
+      "shownWhen": "cards(16, 18, 30, 32) > 0"
     },
     "31": {
       "id": 31,
@@ -6123,7 +5744,8 @@
       "visibleTo": [],
       "visibleToTeams": [],
       "label": "Vault",
-      "mergeTo": null
+      "mergeTo": null,
+      "shownWhen": "cards(16, 18, 30, 32) > 0"
     },
     "33": {
       "id": 33,

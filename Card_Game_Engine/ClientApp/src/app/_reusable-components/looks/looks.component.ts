@@ -1,38 +1,50 @@
 import {Component, DestroyRef, inject, input, signal, viewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {MatDialog} from '@angular/material/dialog';
 import {FormArray, FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {SelectOption} from '../../shared/models/classes/select-option';
 import {MoveLook} from '../../shared/card-moves/looks';
 import {meant} from '../../shared/card-moves/moves';
 import {MakerFilesService} from '../../shared/files/maker-files.service';
-import {isPickedName, nameOfPicked} from '../../shared/functions/picked-value';
+import {isPickedName, nameOfPicked, namesPicked, PICKED_SETTINGS} from '../../shared/functions/picked-value';
+import {EFFECTS, EffectKind, ENDINGS} from '../../shared/effects/library';
+import {MakerEffectsService} from '../../shared/effects/maker-effects.service';
+import {findEffect, kindOf, kindsOf, nameOfEffect} from '../../shared/effects/own-effects';
+import {Ends} from '../../shared/effects/timing';
 import {isColor} from '../../shared/table-look/table-look';
+import {SignalRService} from '../../shared/services/signalr.service';
 import {ThemeService} from '../../shared/services/theme.service';
 import {Parameter} from '../parameter/namespace/classes/parameter';
 import {ParameterComponent} from '../parameter/parameter.component';
+import {cellLabelsOf, describeCells} from '../_namespace/sentence';
+import {EffectEditorComponent, EffectEditorData, EffectEditorResult} from './effect-editor.component';
+import {EffectStageComponent} from './effect-stage.component';
 import {LookStageComponent} from './look-stage.component';
 
 /**
  * v0.56: a step's looks (the settings the engine marks as "look": they never change the rules) as one quiet chip,
- * "Looks: automatic", beside + Option. Opened, one row of choices per setting, each played on a small table. What there
- * is to choose comes from the engine's catalog, so a step or a look added there shows here by itself.
+ * "Look & sound: automatic", beside + Option. Opened, one row of choices per setting, each played on a small table. What
+ * there is to choose comes from the engine's catalog, so a step or a look added there shows here by itself.
  *
  * v0.57: a look that is one of a long list, or a formula (a message's color, icon and sound), has its own box in its row.
+ *
+ * v0.59: a step that changes a value may have an effect: "+ Effect" until it has one. The effect's own rows come with it,
+ * each only where it means something (who attacks, for an attack), and it plays on the game's own cards.
  */
 @Component({
   selector: 'app-looks',
-  imports: [LookStageComponent, ParameterComponent],
+  imports: [LookStageComponent, EffectStageComponent, ParameterComponent],
   template: `
     <button (click)="toggle()" [attr.aria-expanded]="open()" [class.set]="chosen.length" class="looks-chip" type="button"
-            [title]="title">{{ heading }}: @for (one of chosen; track one.of) {@if (!$first) {<span> · </span>}@if (one.color) {<i [style.background]="one.color" class="dot"></i>}{{ one.words }}} @empty { {{ usualWord }} }</button>
+            [title]="title">@if (plus) {+ Effect} @else {{{ heading }}: @for (one of chosen; track one.of) {@if (!$first) {<span> · </span>}@if (one.color) {<i [style.background]="one.color" class="dot"></i>}{{ one.words }}} @empty { {{ usualWord }} }}</button>
     @if (open()) {
       <div class="looks-panel">
-        <div [class.no-stage]="!movesCards" class="looks-layout">
+        <div [class.no-stage]="!movesCards && !effect" class="looks-layout">
           <div class="rows">
-            @for (row of looks(); track row.id) {
+            @for (row of rows; track row.id) {
               <div [attr.aria-label]="row.display" class="look-row" role="group">
                 <span class="look-name">{{ row.display }}</span>
-                @if (row.picker) {
+                @if (row.picker || !optionsOf(row).length) {
                   <app-parameter [availableParameters]="one(row)" asks="" [parameterForm]="boxOf(row)" [siblings]="settings()" class="look-box"></app-parameter>
                 } @else {
                   <span class="look-choices">
@@ -49,12 +61,20 @@ import {LookStageComponent} from './look-stage.component';
           @if (movesCards) {
             <app-look-stage></app-look-stage>
           }
+          @if (effect; as kind) {
+            <app-effect-stage [kind]="kind.id" class="effect-stage"></app-effect-stage>
+          }
           <div class="look-buttons">
-            @if (movesCards) {
+            @if (movesCards || effect) {
               <button (click)="play()" type="button">Play it</button>
             }
+            @if (own; as one) {
+              <button (click)="edit(one.id)" class="quiet" type="button">{{ 'Change ' + one.effect.name }}</button>
+            } @else if (canKeep) {
+              <button (click)="edit()" class="quiet" title="Give it a name, so other steps can use it too" type="button">Keep as my own</button>
+            }
             @if (chosen.length) {
-              <button (click)="clear()" class="quiet" type="button">Back to {{ usualWord }}</button>
+              <button (click)="clear()" class="quiet" type="button">{{ onValue ? 'No effect' : 'Back to ' + usualWord }}</button>
             }
             <button (click)="open.set(false)" class="quiet" type="button">Close</button>
           </div>
@@ -122,7 +142,7 @@ import {LookStageComponent} from './look-stage.component';
     // By the panel's own width: a step deep inside other blocks is narrow in a wide window too
     @container looks-panel (max-width: 520px) {
       .looks-layout { grid-template-columns: minmax(0, 1fr); }
-      app-look-stage { order: -1; } // in sight while choosing
+      app-look-stage, .effect-stage { order: -1; } // in sight while choosing
     }
 
     @media (pointer: coarse) {
@@ -133,6 +153,7 @@ import {LookStageComponent} from './look-stage.component';
 export class LooksComponent {
   private fb = inject(FormBuilder);
   private readonly theme = inject(ThemeService);
+  private readonly signalr = inject(SignalRService);
 
   /** The step's settings that are looks, from the catalog. */
   readonly looks = input.required<Parameter[]>();
@@ -144,23 +165,72 @@ export class LooksComponent {
 
   readonly open = signal(false);
   private readonly stage = viewChild(LookStageComponent);
+  private readonly effectStage = viewChild(EffectStageComponent);
+  private readonly effects = inject(MakerEffectsService);
+  private readonly dialog = inject(MatDialog);
+
+  /** v0.59: this step changes a value and may have an effect. */
+  get onValue(): boolean {
+    return this.looks().some(p => p.key === 'effect');
+  }
+
+  /** The step's effect as written; Show Animation has it as a setting of its own. */
+  private get effectValue(): string {
+    return String(this.settings().controls.find(c => c.value?.id === PICKED_SETTINGS.effect || c.value?.id === PICKED_SETTINGS.animation)?.value?.value ?? '').trim();
+  }
+
+  /** What it plays (the first of those a formula may give); null: no effect. */
+  get effect(): EffectKind | null {
+    return this.effectValue ? kindsOf(this.effects.effects, this.effectValue)?.[0] ?? null : null;
+  }
+
+  /** The game's own effect it has. */
+  get own() {
+    return isPickedName(this.effectValue) ? findEffect(this.effects.effects, this.effectValue) : null;
+  }
+
+  /** A color, words, a sound or a speed of its own is worth a name. */
+  get canKeep(): boolean {
+    return !!this.effect && isPickedName(this.effectValue) && this.looks().some(p => this.ofOwn(p) && this.valueOf(p) !== this.usual(p));
+  }
+
+  private ofOwn = (look: Parameter): boolean => ['color', 'sound', 'effectText', 'speed'].includes(look.key ?? '');
+
+  /** Nothing is chosen yet on a step that changes a value: the chip only offers it. */
+  get plus(): boolean {
+    return this.onValue && !this.chosen.length;
+  }
+
+  /** The rows that mean something now; one that is set stays, so it can be taken away. */
+  get rows(): Parameter[] {
+    const kinds = this.effectValue && this.effectValue !== 'none' ? kindsOf(this.effects.effects, this.effectValue) : [];
+    const next = this.looks().filter(look => !look.ofEffect || this.valueOf(look) !== this.usual(look) || (kinds === null
+      ? true : kinds.length > 0 && (look.key === 'attacker' ? kinds.some(k => k.from) : look.key === 'ends' ? kinds.some(k => k.ends) : true)));
+    if (next.length !== this.shown.length || next.some((look, i) => look !== this.shown[i])) this.shown = next;
+    return this.shown;
+  }
+
+  private shown: Parameter[] = [];
 
   /** Only a step that moves cards has something to play on the small table. */
   get movesCards(): boolean {
     return this.looks().some(p => p.key === 'travels');
   }
 
-  /** What the chip is called: a message has a sound too, and nothing in it is worked out ("automatic"). */
+  /** What the chip is called: most steps have a sound beside their looks, two cards that swap have only that. */
   get heading(): string {
-    return this.looks().some(p => p.picker === 'sound') ? 'Look & sound' : 'Looks';
+    const sounds = this.looks().filter(p => p.picker === 'sound').length;
+    return this.onValue ? 'Effect' : !sounds ? 'Looks' : sounds === this.looks().length ? 'Sound' : 'Look & sound';
   }
 
+  /** How cards move is worked out when nothing is chosen ("automatic"), how a message looks isn't. */
   get usualWord(): string {
-    return this.looks().some(p => p.picker) ? 'usual' : 'automatic';
+    return this.movesCards ? 'automatic' : 'usual';
   }
 
   get title(): string {
-    return this.movesCards ? 'How the cards move on the table. The rules don\'t change.' : 'How it looks. The rules don\'t change.';
+    return (this.onValue ? 'What the change looks like: an attack, a hit, a heal.' : this.movesCards ? 'How the cards move on the table and what is heard.'
+      : this.heading === 'Sound' ? 'What is heard.' : 'How it looks.') + ' The rules don\'t change.';
   }
 
   optionsOf(look: Parameter): SelectOption[] {
@@ -177,6 +247,10 @@ export class LooksComponent {
 
   private wordsFor(look: Parameter, value: string): string {
     if (value === this.usual(look)) return '';
+    if (look.key === 'effect') return isPickedName(value) ? nameOfEffect(this.effects.effects, value) : 'effect by a formula';
+    if (look.key === 'ends' && isPickedName(value)) return ENDINGS.find(one => one.id === value)?.name.toLowerCase() ?? value;
+    if (look.key === 'attacker') return `from ${/^[\d,\s]+$/.test(value) ? describeCells(value, cellLabelsOf(this.signalr.createGameForm?.value?.grid)) : value}`;
+    if (look.key === 'effectText') return value === 'none' ? 'no words' : `“${value}”`;
     if (look.picker) return isPickedName(value) ? nameOfPicked(look.picker, value, this.maker.files) : `${look.display.toLowerCase()} by a formula`;
     const words = this.optionsOf(look).find(o => String(o.value) === value)?.display.toLowerCase() ?? value;
     return words === 'yes' || words === 'no' ? `${look.display.toLowerCase()}: ${words}` : words;
@@ -187,7 +261,8 @@ export class LooksComponent {
    * what it comes to beside the other rows' choices.
    */
   says(look: Parameter): string {
-    if (look.picker) return look.description ?? '';
+    if (look.key === 'effect' && this.effect) return this.effect.text + '. The number changes as it touches.';
+    if (look.picker || !this.optionsOf(look).length) return look.description ?? '';
     const text = (value: string) => this.optionsOf(look).find(o => String(o.value) === value)?.description || look.description || '';
     const value = this.valueOf(look), comesTo = String(meant(this.look())[look.key as keyof MoveLook] ?? value);
     return comesTo === value ? text(value) : `What fits: ${text(comesTo).replace(/^./, first => first.toLowerCase())}`;
@@ -216,7 +291,10 @@ export class LooksComponent {
     else this.empty.set(look.id, box);
     if (!this.watched.has(box)) {
       this.watched.add(box);
-      box.get('value')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(value => this.keep(box, value));
+      box.get('value')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(value => {
+        this.keep(box, value);
+        if (this.open() && look.key !== 'effectText' && look.key !== 'attacker') setTimeout(() => this.show());
+      });
     }
     return box;
   }
@@ -245,25 +323,62 @@ export class LooksComponent {
 
   toggle() {
     this.open.update(open => !open);
-    if (this.open()) setTimeout(() => this.show()); // once the table is there
+    if (this.open()) setTimeout(() => this.show(false)); // once the table is there (nobody asked to hear it yet)
   }
 
   /** What was chosen plays by itself, unless this person wants nothing to move (then only when they ask for it). */
-  private show() {
-    if (!this.theme.still) this.play();
+  private show(heard = true) {
+    if (!this.theme.still) this.play(heard);
   }
 
-  play() {
-    void this.stage()?.play(this.look());
+  play(heard = true) {
+    void this.stage()?.play(this.look(), heard ? this.sound : undefined);
+    const kind = this.effect, {own} = this;
+    if (!kind) return;
+    const said = (key: string) => {
+      const look = this.looks().find(p => p.key === key), value = look ? this.valueOf(look) : '';
+      return look && value !== this.usual(look) ? value : null;
+    };
+    const change = String(this.settings().controls.find(c => c.value?.id === 9)?.value?.value ?? ''), amount = /^\s*-?\d+\s*$/.test(change) ? change.trim().replace(/^(?=[1-9])/, '+') : kind.fits === 1 ? '+2' : '-2';
+    const text = said('effectText') ?? own?.effect.text, ends = said('ends');
+    void this.effectStage()?.play({
+      kind: kind.id, color: said('color') ?? own?.effect.color, speed: said('speed') ?? own?.effect.speed, ends: (ends ? namesPicked(ends)[0] : null) as Ends | null,
+      text: text === 'none' ? null : text?.replace(/\{\s*amount\s*\}/gi, amount).replace(/\{[^{}]*\}/g, '…') ?? (kind.only ? null : amount),
+    });
+  }
+
+  /** v0.59: this step's effect gets a name, or the game's own one it has is changed (everywhere). */
+  edit(id?: string) {
+    const said = (key: string) => {
+      const look = this.looks().find(p => p.key === key), value = look ? this.valueOf(look) : '';
+      return look && value !== this.usual(look) ? value : null;
+    };
+    const was = this.own?.effect, looks = kindOf(this.effects.effects, this.effectValue)?.id ?? EFFECTS[0].id;
+    const effect = id ? was! : {looks, color: said('color'), sound: said('sound'), text: said('effectText'), speed: said('speed')};
+    this.dialog.open<EffectEditorComponent, EffectEditorData, EffectEditorResult>(EffectEditorComponent, {
+      data: {id, effect, picker: this.onValue ? 'effect' : 'animation', amount: ''}, maxWidth: '96vw', autoFocus: false,
+    }).afterClosed().subscribe(done => {
+      if (!done?.id || id) return;
+      // The step names it now: what it brings along isn't said twice
+      const box = this.settings().controls.find(c => c.value?.id === PICKED_SETTINGS.effect || c.value?.id === PICKED_SETTINGS.animation);
+      box?.get('value')!.setValue(done.id);
+      this.looks().filter(this.ofOwn).forEach(look => this.set(look, this.usual(look)));
+    });
   }
 
   /** What is chosen, as the moves read it. */
   private look(): MoveLook {
-    return Object.fromEntries(this.looks().map(one => [one.key!, Number(this.valueOf(one)) || 0]));
+    return Object.fromEntries(this.looks().filter(one => !one.picker).map(one => [one.key!, Number(this.valueOf(one)) || 0]));
+  }
+
+  /** The sound it names (the first of those a formula may give). */
+  private get sound(): string | undefined {
+    const look = this.looks().find(p => p.picker === 'sound');
+    return look && namesPicked(this.valueOf(look))[0];
   }
 
   private usual(look: Parameter): string {
-    return look.picker ? '' : String(look.defaultValue ?? '0');
+    return look.picker || !this.optionsOf(look).length ? '' : String(look.defaultValue ?? '0');
   }
 
   private valueOf(look: Parameter): string {

@@ -60,6 +60,8 @@ export interface CardShowView {
 export const WHEN_NOT_NORMAL = 'not normal';
 /** The same as the server (CardShow.Most): more can't be read on a phone. */
 export const MOST_VALUES = 4;
+/** v0.59: and this many states (frozen, asleep), as the server (CardShow.MostStates). */
+export const MOST_STATES = 6;
 export const MOST_EFFECTS = 3;
 
 export const PLACES = ['top left', 'top', 'top right', 'left', 'center', 'right', 'bottom left', 'bottom', 'bottom right'] as const;

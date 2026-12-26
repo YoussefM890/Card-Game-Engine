@@ -210,7 +210,8 @@ public class ActionFunctions
     /// v0.56, Swap Cards: each card takes the other's place in its cell. The two lists are as long as each other; all of
     /// it is one step on the board, the cards passing each other.
     /// </summary>
-    public void SwapCards(List<(Card Card, int Cell)> first, List<(Card Card, int Cell)> second, VisibilityOptionEnum visibility, int? mover)
+    public void SwapCards(List<(Card Card, int Cell)> first, List<(Card Card, int Cell)> second, VisibilityOptionEnum visibility, int? mover,
+        MoveLook? look = null)
     {
         var pairs = first.Zip(second).Where(pair => !ReferenceEquals(pair.First.Card, pair.Second.Card)).ToList();
         var motions = new List<(Card Card, int From, int To, int Place)>();
@@ -236,6 +237,7 @@ public class ActionFunctions
             {
                 Kind = CardMotionKindEnum.Move, Step = _room.MotionStep, From = from, To = to, Count = 1, Flying = 1,
                 Places = new() { place }, CardIds = new() { card.Id }, Swap = true, Part = _room.MotionPart,
+                Look = look ?? MoveLook.Automatic,
                 Spread = CellLayouts.ShowsSeveral(_grid[from].Layout),
                 TopCard = onTop ? CardTransfer.Of(card) : null, SeenBy = onTop ? seers : new(), SeenBySpectators = onTop && spectators,
                 Landed = CellLayouts.ShowsSeveral(cell.Layout) ? new() { new LandedCard(CardTransfer.Of(card), seers, spectators) } : null,

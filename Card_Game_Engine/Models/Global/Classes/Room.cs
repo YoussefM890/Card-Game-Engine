@@ -454,8 +454,9 @@ public class Room
     }
 
     /// <summary>The game ended or not, as a saved state says (see <see cref="GameState"/>).</summary>
-    internal void RestoreEnd(bool ended, string? title, string? text, WhoWon won)
+    internal void RestoreEnd(bool ended, string? title, string? text, WhoWon won, string? ending)
     {
+        Ending = ending;
         Ended = ended;
         EndTitle = title;
         EndText = text;
@@ -646,6 +647,7 @@ public class Room
         EndTitle = null;
         EndText = null;
         Won = WhoWon.NotSaid;
+        Ending = null;
         SavedGame = file;
         Tables = new Card_Game_Engine.Engine.Tables.GameTables(createGame.Tables, this);
         Functions = new GameFunctions(createGame.Functions);
@@ -658,6 +660,7 @@ public class Room
         // Kept as cleaned, so a restart or the host's reload gets the same pictures back
         file.Pictures = createGame.Pictures = Pictures = Card_Game_Engine.Engine.Appearance.GamePictures.Clean(createGame.Pictures, setupProblems);
         file.Files = createGame.Files = Files = Card_Game_Engine.Engine.Files.GameFiles.Clean(createGame.Files, setupProblems);
+        file.Effects = createGame.Effects = Effects = Card_Game_Engine.Engine.Effects.GameEffects.Clean(createGame.Effects, setupProblems);
         setupProblems.AddRange(openingProblems);
         FormulaNames = Expression.MultiWordNames(Players, Teams, Variables.Concat(Columns.All));
         ResetVariables();
@@ -726,6 +729,9 @@ public class Room
     /// <summary>v0.57: the loaded game's own files (null: none): what they are, sent to a player with the pictures.</summary>
     public Dictionary<string, Card_Game_Engine.Engine.Files.GameFile>? Files { get; private set; }
 
+    /// <summary>v0.59: the game's own effects by id.</summary>
+    public Dictionary<string, Card_Game_Engine.Engine.Effects.GameEffect>? Effects { get; private set; }
+
     /// <summary>v0.57: those files themselves, as the host's browser sent them. They stay for a restart and for the game's other ways to play.</summary>
     public Card_Game_Engine.Engine.Files.RoomFiles FileBytes { get; } = new();
 
@@ -738,8 +744,12 @@ public class Room
     /// <summary>v0.58: who won, as End Game said it (<see cref="WhoWonEnum.NotSaid"/> while playing).</summary>
     public WhoWon Won { get; private set; } = WhoWon.NotSaid;
 
-    public void End(string title, string text, WhoWon? won = null)
+    /// <summary>v0.59: what End Game shows over the whole screen (null: automatic, see <see cref="Endings"/>).</summary>
+    public string? Ending { get; private set; }
+
+    public void End(string title, string text, WhoWon? won = null, string? ending = null)
     {
+        Ending = ending;
         Ended = true;
         EndTitle = title;
         EndText = text;
@@ -897,6 +907,7 @@ public class Room
                 Take = item.Take == CellTakeEnum.Top ? null : CellLayouts.Name(item.Take),
                 CanReorder = CanReorder(item, playerId),
                 Quiet = !item.Unused && IsQuiet(item),
+                Hidden = !item.Unused && !CellShown.For(this, item, playerId),
             };
         }).ToList();
     }
@@ -927,6 +938,7 @@ public class Room
     public List<TableStepView> GetTransferSteps(string userId)
     {
         var playerId = GetPlayerIdForUser(userId);
+        var moved = PendingMotions.Select(m => m.Step).ToHashSet();
         var steps = new List<TableStepView>(Table.Pending.Count);
         foreach (var step in Table.Pending)
         {
@@ -945,14 +957,46 @@ public class Room
                 if (Opens(change)) (opens ??= new()).Add(change.After.Id);
             }
 
-            if (cells.Count == 0) continue;
+            var scores = step.Values.Count == 0 ? null : GetScores(playerId, step.Now, step.Values);
+            if (cells.Count == 0 && scores is not { Count: > 0 }) continue;
+            // Values that change one after another with nothing to watch in between change at once
+            if (cells.Count == 0 && steps.Count > 0 && steps[^1] is { Cells.Count: 0 } last &&
+                !Enumerable.Range(last.Step, step.Step - last.Step + 1).Any(moved.Contains))
+            {
+                last.Scores!.RemoveAll(old => scores!.Any(now => now.VariableId == old.VariableId && now.OwnerId == old.OwnerId));
+                last.Scores.AddRange(scores!);
+                steps[^1] = last with { Step = step.Step };
+                continue;
+            }
+
             // A card this viewer saw before the step and still sees, telling other numbers
             var changing = CardShows is not { Shows.Count: > 0 } shows ? 0 : cells.SelectMany(c => c.Seen)
                 .Where(card => had.ContainsKey(card.Id)).Select(card => shows.ChangeMs(had[card.Id].Shows, card.Shows)).DefaultIfEmpty(0).Max();
-            steps.Add(new TableStepView(step.Step, cells, sorted, changing, opens));
+            steps.Add(new TableStepView(step.Step, cells, sorted, changing, opens, scores is { Count: > 0 } ? scores : null));
         }
 
         return MotionTiming.ValueTimes(steps);
+    }
+
+    /// <summary>
+    /// The values outside the cards a viewer (null = a spectator) may see, ready to show: all of them as they are, or
+    /// <paramref name="only"/> these, as they were in <paramref name="then"/> (a step on the way).
+    /// </summary>
+    public List<VariableValueDto> GetScores(int? viewer, VariableStore? then = null, HashSet<(int Variable, int Owner)>? only = null)
+    {
+        var result = new List<VariableValueDto>();
+        foreach (var def in Variables)
+        {
+            foreach (var owner in VariableStore.OwnersOf(def, Players, Teams))
+            {
+                if (only != null && !only.Contains((def.Id, owner)) || !SeesVariable(def, owner, viewer)) continue;
+                var value = (then ?? VariableValues).Get(def.Id, owner) ?? "";
+                result.Add(new VariableValueDto(def.Id, def.Shown, def.Scope, owner,
+                    Card_Game_Engine.Engine.Variables.VariableValues.Display(def, value, Players)));
+            }
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -1035,6 +1079,13 @@ public class Room
                 continue;
             }
 
+            if (motion.Effect is { } effect)
+            {
+                if (effect.View(this, playerId, on => LaysAt(on, motion.Step)) is { } view)
+                    motions.Add(new CardMotion(motion.Kind, motion.Step, -1, null, 0, null, Part: motion.Part, Effect: view));
+                continue;
+            }
+
             // The face only for someone who could see the card when it landed (decided then, by the same rule
             // as the board); everyone else sees a card back fly.
             var saw = playerId is { } p ? motion.SeenBy.Contains(p) : motion.SeenBySpectators;
@@ -1050,10 +1101,18 @@ public class Room
                 Spread: motion.Spread, OffPile: motion.OffPile, Swap: motion.Swap,
                 Faces: motion.Shown?.Select(shown =>
                     (playerId is { } v ? shown.SeenBy.Contains(v) : shown.SeenBySpectators) ? shown.Card : CardTransfer.FaceDown()).ToList(),
-                Picker: motion.Picker));
+                Picker: motion.Picker, Sound: motion.Look.Sound));
         }
 
         return motions;
+    }
+
+    /// <summary>v0.59: where the card of an effect lay before its step: the effect plays first, then what else the step does.</summary>
+    private (int Cell, int Place) LaysAt(Card_Game_Engine.Engine.Effects.EffectOn on, int step)
+    {
+        foreach (var change in Table.Pending.FirstOrDefault(s => s.Step == step)?.Cells ?? new())
+            if (change.Before.Cards.FindIndex(card => card.Id == on.CardId) is var place && place >= 0) return (change.Before.Id, place);
+        return (on.Cell!.Value, on.Place);
     }
 
     /// <summary>

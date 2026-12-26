@@ -5,6 +5,8 @@
       Pick up to {{ most }}: they are seen together. None: only the amount changes.
     } @else if (data.part === 'look') {
       Each one plays on your own card. Pick the closest: its place, size, colors and shape can be changed afterwards.
+    } @else if (data.part === 'state') {
+      How a card looks for as long as something about it is true. It comes, stays with a quiet movement, and goes.
     } @else {
       How the amount gets from the old value to the new one, shown from 10 to 3. A change of one point has nothing in
       between, so there they look alike.

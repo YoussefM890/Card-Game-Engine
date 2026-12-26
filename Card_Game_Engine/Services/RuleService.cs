@@ -385,7 +385,8 @@ public partial class RuleService
             string value;
             try
             {
-                value = Card_Game_Engine.Engine.Variables.Asking.Check(def, text, _room.Players);
+                value = question.Cards != null ? Card_Game_Engine.Engine.Variables.CardChoice.Check(question, text)
+                    : Card_Game_Engine.Engine.Variables.Asking.Check(def, text, _room.Players);
             }
             catch (ArgumentException e)
             {
@@ -427,6 +428,13 @@ public partial class RuleService
             }
 
             var value = question.Defaults.GetValueOrDefault(player, "");
+            if (question.Cards is { } cards) // v0.59: one of the cards
+            {
+                if (_room.BotsAnswerAtRandom) value = (_room.Random.Next(cards.Count) + 1).ToString();
+                Store(run, question, def, player, Card_Game_Engine.Engine.Variables.CardChoice.Check(question, value));
+                continue;
+            }
+
             if (_room.BotsAnswerAtRandom &&
                 Card_Game_Engine.Engine.Variables.Asking.RandomValue(def, _room.Players, _room.Random) is { } random)
                 value = random;
@@ -448,7 +456,8 @@ public partial class RuleService
             question.EachOwn ? playerId : Card_Game_Engine.Engine.Variables.VariableStore.GameOwner, value);
         question.Waiting.Remove(playerId);
         // An answer each player gives for themselves may be secret (a bid): the log says only that they answered.
-        _room.Log.Event(question.EachOwn
+        // (nor which card was taken: it may lie face down)
+        _room.Log.Event(question.EachOwn || question.Cards != null
             ? $"{PlayerName(playerId)} answered \"{question.Text}\""
             : $"{PlayerName(playerId)} chose {Card_Game_Engine.Engine.Variables.VariableValues.Display(def, value, _room.Players)} " +
               $"for {def.Name}");
@@ -607,7 +616,7 @@ public partial class RuleService
                     if (queue.Count > 0 && ReferenceEquals(queue[0].In, item.In) && queue[0].Action.Rule is { Otherwise: true })
                         queue[0] = queue[0] with { AboveRan = ran };
                 }
-                else if (WhereHolds(item.Action, rule))
+                else if (WhereHolds(item.Action, rule, context.Me))
                 {
                     added = Items(item.Action.Actions, rule, item.Group, item.Happened, context);
                 }
@@ -622,14 +631,17 @@ public partial class RuleService
         }
     }
 
-    /// <summary>A block's where (one row's, once opened) on the game as it is now; none: every row.</summary>
-    private bool WhereHolds(Action block, Rule rule)
+    /// <summary>
+    /// A block's where (one row's, once opened) on the game as it is now; none: every row. It reads what the steps inside
+    /// read: moved and changed (Happening), and who acts as me.
+    /// </summary>
+    private bool WhereHolds(Action block, Rule rule, int? me)
     {
         if (string.IsNullOrWhiteSpace(block.Where)) return true;
         try
         {
             return Card_Game_Engine.Engine.Expressions.Expression.Evaluate(block.Where,
-                new Card_Game_Engine.Engine.Expressions.ExpressionContext(_room, GameSnapshot.LiveOf(_room))).AsBool();
+                new Card_Game_Engine.Engine.Expressions.ExpressionContext(_room, GameSnapshot.LiveOf(_room), me)).AsBool();
         }
         catch (Card_Game_Engine.Engine.Expressions.ExpressionException e)
         {

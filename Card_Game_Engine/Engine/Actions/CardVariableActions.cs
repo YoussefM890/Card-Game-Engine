@@ -106,10 +106,13 @@ internal static class CardVariables
                 value = (current + int.Parse(value)).ToString();
             }
 
-            return (x.Card, value);
+            return (x.Card, x.Cell, value);
         }).ToList();
-        foreach (var (card, value) in updates) room.VariableValues.Set(def.Id, card.Id, value);
+        var changed = !Card_Game_Engine.Engine.Effects.EffectSettings.Plays(action, room) ? new()
+            : updates.Select(u => new Card_Game_Engine.Engine.Effects.Changed(u.Card, u.Cell, u.Card.Id, room.CardValues.Get(u.Card, def), u.value)).ToList();
+        foreach (var (card, _, value) in updates) room.VariableValues.Set(def.Id, card.Id, value);
         if (updates.Count > 0) room.SetCardInfo();
+        Card_Game_Engine.Engine.Effects.EffectSettings.Play(action, context, def, label, changed);
     }
 }
 

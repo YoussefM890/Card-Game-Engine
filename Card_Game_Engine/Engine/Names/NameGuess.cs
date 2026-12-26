@@ -61,6 +61,7 @@ public sealed class NameGuess
     };
 
     private readonly string? _takes;
+    private readonly bool _people;
     private readonly string? _table;
     private readonly List<string> _locals;
     private readonly List<string> _localsGiven;
@@ -76,6 +77,9 @@ public sealed class NameGuess
     private NameGuess(JsonObject game, string? takes, IEnumerable<string>? locals, string? table)
     {
         _takes = string.IsNullOrWhiteSpace(takes) ? null : takes.Trim();
+        // v0.59: where an effect comes from or goes to (cards, cells and players), and its words, where {amount} is no name
+        _people = _takes is "player" or "players" or "spots";
+        if (_takes == "spots") _takes = "cards";
         _table = string.IsNullOrWhiteSpace(table) ? null : table.Trim();
         _localsGiven = (locals ?? Array.Empty<string>()).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToList();
         _locals = Expression.RowLocals(_localsGiven).Names; // (v0.52: a named row comes as "lane:Lanes")
@@ -108,7 +112,7 @@ public sealed class NameGuess
     /// </summary>
     /// <param name="game">The game as the open page would apply it.</param>
     /// <param name="text">The field's text.</param>
-    /// <param name="takes">What the box takes: number, condition, text, player, players, cells, cards (null: not told).</param>
+    /// <param name="takes">What the box takes: number, condition, text, player, players, cells, cards, spots, effectText (null: not told).</param>
     /// <param name="locals">A function's inputs and names, when the field is one of its formulas.</param>
     /// <param name="table">The table whose cell (or column formula) the field is, if it is one: a name there may be a column of it.</param>
     public static List<MissingName> Missing(JsonObject game, string? text, string? takes = null, IEnumerable<string>? locals = null,
@@ -194,7 +198,7 @@ public sealed class NameGuess
     private static MissingName Shifted(MissingName missing, int offset) =>
         missing with { Start = missing.Start + offset, End = missing.End + offset };
 
-    private bool TakesPlayers => _takes is "player" or "players";
+    private bool TakesPlayers => _people;
 
     /// <summary>The formulas of the text with where each starts: a list's parts, a message's {...} parts, else the whole.</summary>
     private IEnumerable<(string Piece, int Offset)> Pieces(string text)
@@ -205,11 +209,12 @@ public sealed class NameGuess
                 if (part.Trim().Length > 0 && !int.TryParse(part.Trim(), out _))
                     yield return (part, start);
         }
-        else if (_takes == "text")
+        else if (_takes is "text" or "effectText")
         {
             // A text is words, and its {...} parts are formulas (as the engine shows a message)
             foreach (Match match in Regex.Matches(text, @"\{([^{}]*)\}"))
-                yield return (match.Groups[1].Value, match.Groups[1].Index);
+                if (_takes == "text" || !Effects.EffectSettings.AmountWord.IsMatch(match.Value))
+                    yield return (match.Groups[1].Value, match.Groups[1].Index);
         }
         else
         {

@@ -11,6 +11,8 @@ interface Plate {
   playerId: number;
   text: string;
   score: string | null;
+  /** The variable it is (an effect on it plays on this plate). */
+  scoreOf: number | null;
   title: string;
   mine: boolean;
   acting: boolean;
@@ -76,6 +78,7 @@ export class SeatPlatesComponent {
         // A person's name also when a bot helps on that seat (as the lobby's seat card says it)
         text: mine ? 'You' : person ? person.userName : bot ? `Bot ${role}` : role,
         score: score ? score.display : null,
+        scoreOf: score?.variableId ?? null,
         title: `${name.text}: ${role}${score ? ` · ${score.name} ${score.display}` : ''}`,
         mine,
         acting: glow && acting.has(name.owner),

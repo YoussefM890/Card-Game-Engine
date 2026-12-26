@@ -19,6 +19,7 @@
            [class.target]="isTarget(gridItem)"
            [class.empty]="showsEmpty(gridItem)"
            [class.quiet]="isQuiet(gridItem)"
+           [class.away]="isAway(gridItem)"
            [class.labeled]="!!gridItem.label"
            [class.movable]="movableCells()?.has(gridItem.id) || topGlows(gridItem)"
            [class.pick-cell]="pickCells()?.has(gridItem.id)"

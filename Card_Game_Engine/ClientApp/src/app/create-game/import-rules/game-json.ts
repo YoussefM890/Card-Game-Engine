@@ -1,4 +1,5 @@
 import {normalizeFiles} from '../../shared/files/file-rules';
+import {normalizeEffects} from '../../shared/effects/own-effects';
 import {isNothingPicked} from '../../shared/functions/picked-value';
 import {goalLines, goalToSave} from "../edit-modules/what-counts/what-counts";
 import {normalizeBoard} from "../../shared/functions/board-size";
@@ -207,6 +208,8 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   form.get('pictures').setValue(normalizePictures(data.pictures));
   // v0.57: the game's own files; an AI's version of the game that says nothing of them leaves them as they are
   if (!sameGame || data.files) form.get('files')?.setValue(normalizeFiles(data.files));
+  // v0.59: its own effects (what an AI leaves out stays as it is)
+  if (!sameGame || data.effects) form.get('effects')?.setValue(normalizeEffects(data.effects));
   // v0.55: a changed version from the AI that says nothing of the values on the cards leaves them as they are
   if (!sameGame || Array.isArray(data.cardShows)) form.get('cardShows')?.setValue(normalizeCardShows(data.cardShows));
   form.get('variables').setValue(Array.isArray(data.variables)
@@ -284,7 +287,7 @@ export function setTables(form: FormGroup, fb: FormBuilder, tables: any) {
  */
 export function gameAsBuilt(fb: FormBuilder, data: any): any {
   const form = fb.group({
-    rules: fb.array([]), width: 1, height: 1, startingDeck: fb.array([]), cardColumns: [null], pictures: [null], files: [null], cardShows: [null],
+    rules: fb.array([]), width: 1, height: 1, startingDeck: fb.array([]), cardColumns: [null], pictures: [null], files: [null], effects: [null], cardShows: [null],
     startingPosition: 0, grid: {}, manualTriggers: fb.array([]), players: fb.array([]), modules: [null],
     teams: [[]], variables: [[]], permissions: [null], name: [''], appearance: [{}], board: [null],
     allowUndo: [false], playersChooseSeats: [false], botGoal: [''], tests: [[]], description: [''], safeChecks: [[]],

@@ -33,11 +33,12 @@ public static class CatalogMarkdown
 
         sb.AppendLine();
 
+        var sounds = new SoundList();
         sb.AppendLine("## Triggers");
         foreach (var t in catalog.Triggers)
         {
             var kind = t.Kind == TriggerKindEnum.Event ? "event, fired by name" : "condition, checked after every action";
-            WriteElement(sb, t, kind);
+            WriteElement(sb, t, kind, sounds);
         }
 
         sb.AppendLine("Manual triggers (the game's buttons) use negative ids and are fired only by players.");
@@ -45,12 +46,25 @@ public static class CatalogMarkdown
 
         sb.AppendLine("## Actions");
         foreach (var a in catalog.Actions)
-            WriteElement(sb, a, null);
+            WriteElement(sb, a, null, sounds);
 
         return sb.ToString();
     }
 
-    private static void WriteElement(StringBuilder sb, ElementDefinition e, string? note)
+    /// <summary>The app's sounds, listed at the first step that takes one; the others point there.</summary>
+    private sealed class SoundList
+    {
+        private string? _at;
+
+        public string At(ElementDefinition step)
+        {
+            if (_at != null) return $"The app's sounds: as listed at {_at}.";
+            _at = step.Display;
+            return $"The app's sounds: {string.Join(", ", Appearance.SoundCatalog.All.Select(s => s.Id))}.";
+        }
+    }
+
+    private static void WriteElement(StringBuilder sb, ElementDefinition e, string? note, SoundList sounds)
     {
         sb.Append($"### {e.Display} (id: {e.Id}, key: {e.Key}, module: {e.Module}");
         if (note != null) sb.Append($", {note}");
@@ -76,7 +90,9 @@ public static class CatalogMarkdown
                 sb.Append(" Options: " + string.Join(", ", p.Options.Select(o => $"{o.Value} = {o.Display}")) + ".");
             if (p.WhenLeftOut != null) sb.Append($" Left out: {p.WhenLeftOut.ToLowerInvariant()}.");
             if (p.Picker == ParameterPickers.Icon) sb.Append($" Icons: {string.Join(", ", CardShows.CardShowNames.Figures.Keys)}.");
-            if (p.Picker == ParameterPickers.Sound) sb.Append($" The app's sounds: {string.Join(", ", Appearance.SoundCatalog.All.Select(s => s.Id))}.");
+            if (p.Picker == ParameterPickers.Sound) sb.Append($" {sounds.At(e)}");
+            if (p.Picker is ParameterPickers.Effect or ParameterPickers.Animation)
+                sb.Append($" Effects: {string.Join(", ", Effects.EffectCatalog.All.Where(e => e.OnValue || p.Picker == ParameterPickers.Animation).Select(e => $"{e.Id} ({e.Text.ToLowerInvariant()})"))}.");
             if (p.CannotBeUsedWith.Count > 0)
             {
                 var names = p.CannotBeUsedWith

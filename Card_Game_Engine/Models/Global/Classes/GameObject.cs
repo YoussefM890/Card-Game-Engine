@@ -91,6 +91,9 @@ public class GameObject
     /// <summary>v0.58: who won, for the end card (null: End Game didn't say).</summary>
     public Card_Game_Engine.Engine.Running.WhoWonView? Won { get; set; }
 
+    /// <summary>v0.59: what fills this viewer's screen at the end: confetti, fireworks or calm (null: nothing).</summary>
+    public string? Ending { get; set; }
+
     /// <summary>The host's debugger has stopped the rules partway: nobody can act until it steps or continues.</summary>
     public bool Paused { get; set; }
 
@@ -157,4 +160,7 @@ public record VariableValueDto(
 /// A question the rules wait on, for one viewer (v0.41): the question, the widget when this viewer is asked and
 /// hasn't answered yet (null otherwise), and who the table is waiting for.
 /// </summary>
-public sealed record QuestionView(string Text, Card_Game_Engine.Engine.Variables.AskField? Field, string Waiting);
+/// <param name="Cards">v0.59: the cards to choose from, as this viewer may see them (null: another value is asked for).</param>
+public sealed record QuestionView(string Text, Card_Game_Engine.Engine.Variables.AskField? Field, string Waiting,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    List<Card_Game_Engine.Engine.Variables.OfferedCardView>? Cards = null);

@@ -245,6 +245,20 @@ export const EFFECTS: Record<string, Effect> = {
       ], {transform: `translate(${short(c.x)} ${short(c.y)}) rotate(-28) scale(${short(p < 0.2 ? 2 - p * 5 : 1)})`, opacity: short(clamp(p * 8) * (1 - p ** 6))})],
     }),
   },
+  token: {
+    name: 'Token drops', text: 'A token falls onto the card, with how much it is worth.', use: 'gain', long: 1.5,
+    at: (c, p) => {
+      const fall = clamp(p / 0.32), land = clamp((p - 0.32) / 0.3), size = mix(1.8, 1, fall), squash = bump(land) * (1 - land);
+      return {
+        under: land > 0 && land < 1 ? [circle(short(mix(10, 34, settle(land))), {fill: 'none', stroke: PALE, 'stroke-width': short(5 * (1 - land))}, short(c.x), short(c.y))] : [],
+        outside: [group([
+          circle(14, {fill: '#ffc83d', stroke: DARK, 'stroke-width': 2.4}), circle(10, {fill: 'none', stroke: '#fff0b8', 'stroke-width': 1.8}),
+          c.by > 0 ? words(`+${c.by}`, 0, 0, 12, 18) : figure('star', 0, 0, 0.5, PALE),
+        ], {transform: `translate(${short(c.x)} ${short(c.y - 70 * (1 - fall * fall))}) scale(${short(size * (1 + squash * 0.7))} ${short(size * (1 - squash * 0.8))})`, opacity: short(1 - clamp((p - 0.82) / 0.18))})],
+        card: {y: 3 * squash, scale: 1 - 0.05 * squash},
+      };
+    },
+  },
   // ---- the whole card
   slash: {
     name: 'Slash', text: 'A blade crosses the whole card.', use: 'loss',

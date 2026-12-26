@@ -106,6 +106,7 @@ public sealed class CodeWriter
         SafeMarks();
         Pictures();
         Files();
+        Effects();
         WaysToPlay();
         foreach (var (key, value) in extras)
         {
@@ -566,7 +567,9 @@ public sealed class CodeWriter
             var at = $"/cardShows/{i}";
             Mark(at);
             string? Said(string key) => Text(show[key]) is { Length: > 0 } text ? text : null;
-            var args = new List<string> { _values.Code.GetValueOrDefault($"{at}/value") ?? Str(Text(show["value"]) ?? "") };
+            var args = new List<string>();
+            // (v0.59: a state may have no value, only while what is true it is there)
+            if (Said("value") != null || !CardShowNames.IsState(Said("look"))) args.Add(_values.Code.GetValueOrDefault($"{at}/value") ?? Str(Text(show["value"]) ?? ""));
             if (Said("name") is { } name) args.Add($"name={Str(name)}");
             foreach (var key in new[] { "look", "at" })
                 if (Said(key) is { } said) args.Add($"{key}={ShowName(key, said)}");
@@ -1185,6 +1188,23 @@ public sealed class CodeWriter
         else
             foreach (var (id, file) in _game.Files ?? new())
                 Line($"# {id}: {file.Kind}{(file.Name is { Length: > 0 } name && Engine.Files.GameFiles.IdOf(name) != id ? $" ({name})" : "")}{(file.HasFile ? "" : ", not added yet")}");
+    }
+
+    /// <summary>v0.59: the game's own effects: effects({"fireball": {...}}), one line each.</summary>
+    private void Effects()
+    {
+        if (_file["effects"] is not JsonObject { Count: > 0 } effects) return;
+        Section("The game's own effects (effect= on a step)");
+        Line("effects({");
+        foreach (var (id, effect) in effects)
+        {
+            var at = $"/effects/{Names.GameWalker.Escape(id)}";
+            Mark(at);
+            Line(effect is not JsonObject own ? $"    {Str(id)}: {Literal(effect)},"
+                : $"    {Str(id)}: {{{string.Join(", ", own.Where(s => s.Value != null).Select(s => $"{Str(s.Key)}: {_values.Code.GetValueOrDefault($"{at}/{s.Key}") ?? Literal(s.Value)}"))}}},");
+        }
+
+        Line("})");
     }
 
     private void WaysToPlay()

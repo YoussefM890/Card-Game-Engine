@@ -30,6 +30,22 @@ export function darken(layer: HTMLElement, room: Room, dark: Dark, slower: numbe
   return run;
 }
 
+/** v0.59: the same dark, until it is lifted: behind cards that stay before the eyes until something is done with them. */
+export function dim(layer: HTMLElement, room: Room, ms: number, radius = ''): { el: HTMLElement, lift(ms: number): Animation } {
+  const el = document.createElement('div');
+  Object.assign(el.style, {
+    position: 'absolute', left: `${room.x}px`, top: `${room.y}px`, width: `${room.width}px`, height: `${room.height}px`, borderRadius: radius, zIndex: '150',
+    background: 'radial-gradient(ellipse at 50% 46%, rgba(8, 6, 26, .42), rgba(4, 3, 14, .84))',
+  } as Partial<CSSStyleDeclaration>);
+  layer.append(el);
+  el.animate([{opacity: 0}, {opacity: 1}], {duration: ms, easing: 'ease-out'});
+  return {el, lift: time => {
+    const run = el.animate([{opacity: getComputedStyle(el).opacity}, {opacity: 0}], {duration: time, fill: 'forwards'});
+    run.finished.then(() => el.remove(), () => el.remove());
+    return run;
+  }};
+}
+
 /** Something on the table gets a push (the table around a slam, a card that is refused): left and right, dying away. */
 export function shake(el: HTMLElement, px: number, delay = 0, ms = 340): Animation {
   return el.animate([0, -1, 1, -.7, .6, -.3, 0].map(x => ({translate: `${x * px}px 0`})), {duration: ms, delay, easing: 'linear', composite: 'add'});

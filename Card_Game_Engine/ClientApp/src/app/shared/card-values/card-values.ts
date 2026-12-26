@@ -5,6 +5,7 @@ import {EFFECTS, EffectFrame, Moved} from "./effects";
 import {DARK, Drawn, PALE, clamp, drawShapes, group, path, short, written} from "./shapes";
 import {ReadyShow, Spot, isThere, lookAt, sideOfNormal, spotOf, standing} from "./settings";
 import {SpeedWatch} from "./speed";
+import {CardStates} from "./card-states";
 
 /** Below this many pixels a card shows its first two values, bigger, and bars without a number. */
 export const SMALL_CARD = 45;
@@ -76,38 +77,55 @@ export class CardValues {
   /** What changes the colors of the picture lies between it and the values, by how it does that. */
   private washes = new Map<Wash['blend'], SVGSVGElement>();
   private moved = false;
+  /** Everything it shows, its states too. */
+  private shown: { show: ReadyShow, value: ShownValue }[] = [];
+  private readonly states: CardStates;
 
   constructor(private svg: SVGSVGElement) {
+    this.states = new CardStates(svg);
+    drawingOf.set(svg, this);
     svg.setAttribute('viewBox', `0 0 ${WIDTH} ${short(HEIGHT)}`);
     svg.classList.add('drawn-values');
   }
 
   /** What each value shows now, or is on its way to. */
   get now(): ShownValue[] {
-    return this.all.map(one => one.value);
+    return this.shown.map(one => one.value);
+  }
+
+  /** How its values look, as they are shown now. */
+  get looks(): ReadyShow[] {
+    return this.shown.map(one => one.show);
+  }
+
+  /** What there is to show; those that are states come or go. Gives the values that are drawn. */
+  private take(shows: ReadyShow[], values: ShownValue[], slower: number | null) {
+    this.shown = shows.flatMap(show => {
+      const value = values.find(v => v.id === show.id);
+      return value && isThere(value) ? [{show, value}] : [];
+    });
+    this.states.show(this.shown.filter(one => one.show.look.state), slower);
+    return this.shown.filter(one => !one.show.look.state);
   }
 
   /** Shows these values at once. */
   set(shows: ReadyShow[], values: ShownValue[]) {
     this.stop();
-    this.all = shows.flatMap(show => {
-      const value = values.find(v => v.id === show.id);
-      return value && isThere(value) ? [{show, value, playing: null, spot: NOWHERE}] : [];
-    });
+    this.all = this.take(shows, values, null).map(({show, value}) => ({show, value, playing: null, spot: NOWHERE}));
     this.draw();
   }
 
   /** Shows these values, playing the change from what it shows now. Whatever plays already goes on from where it is. */
   play(shows: ReadyShow[], values: ShownValue[], slower = 1) {
+    // (v0.59: the card is held up before the eyes: the change is seen there)
+    if (this.svg.closest('.held-up')) return this.set(shows, values);
     const before = new Map(this.all.map(one => [one.show.id, one]));
-    this.all = shows.flatMap(show => {
-      const value = values.find(v => v.id === show.id);
-      if (!value || !isThere(value)) return [];
+    this.all = this.take(shows, values, slower).map(({show, value}): OneValue => {
       const old = before.get(show.id);
-      if (!old) return [{show, value, playing: null, spot: NOWHERE}];
+      if (!old) return {show, value, playing: null, spot: NOWHERE};
       const changed = old.value.number !== value.number || old.value.text !== value.text;
       const playing = changed ? this.start(show, old, value, slower) : old.playing;
-      return [{show, value, playing, spot: old.spot}];
+      return {show, value, playing, spot: old.spot};
     });
     this.draw();
     if (this.playing) run(this);
@@ -137,7 +155,8 @@ export class CardValues {
     this.stop();
     this.washes.forEach(wash => wash.remove());
     this.washes.clear();
-    this.all = [];
+    this.states.clear();
+    this.shown = this.all = [];
   }
 
   private stop() {
@@ -270,12 +289,14 @@ export class CardValues {
   private moveCard(at: Moving | null, holes: { x: number, y: number, r: number }[]) {
     const card = this.svg.parentElement;
     const still = !at || !holes.length && !at.x && !at.y && !at.turn && at.wide === 1 && at.tall === 1;
+    // (v0.59: one that lies sideways stays so while it shakes)
+    const {turn, size} = at && this.states.lies || {turn: 0, size: 1};
     if (!card || still && !this.moved) return;
     this.moved = !still;
     // All of it in parts of the card: asking how wide it is would lay the whole page out again, for every card and picture
     const tall = (v: number) => short(v / HEIGHT * 100);
     Object.assign(card.style, still ? {translate: '', rotate: '', scale: '', maskImage: '', maskComposite: ''} : {
-      translate: `${short(at.x)}% ${tall(at.y)}%`, rotate: `${short(at.turn)}deg`, scale: at.scaled(1),
+      translate: `${short(at.x)}% ${tall(at.y)}%`, rotate: `${short(at.turn + turn)}deg`, scale: at.scaled(size),
       maskImage: holes.map(({x, y, r}) => `radial-gradient(${short(r)}% ${tall(r)}% at ${short(x)}% ${tall(y)}%, #0000 97%, #000)`).join(', '),
       maskComposite: holes.length ? 'intersect' : '',
     } as Partial<CSSStyleDeclaration>);
@@ -291,23 +312,50 @@ export class CardValues {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', `0 0 ${WIDTH} ${short(HEIGHT)}`);
     svg.setAttribute('class', 'drawn-values outside');
-    // A card in a fan lies turned: its box on the page is bigger than the card, its middle is the same
+    // A card in a fan lies turned: its box on the page is bigger than the card, its middle is the same. (One that is held
+    // up is drawn big and scaled down: its box is right.)
+    const {width, height} = card.closest('.air-card') ? r : {width: card.offsetWidth, height: card.offsetHeight};
     Object.assign(svg.style, {
-      left: `${r.left + r.width / 2 - card.offsetWidth / 2 - from.left}px`, top: `${r.top + r.height / 2 - card.offsetHeight / 2 - from.top}px`,
-      width: `${card.offsetWidth}px`, height: `${card.offsetHeight}px`,
+      left: `${r.left + r.width / 2 - width / 2 - from.left}px`, top: `${r.top + r.height / 2 - height / 2 - from.top}px`,
+      width: `${width}px`, height: `${height}px`,
     } as Partial<CSSStyleDeclaration>);
     host.appendChild(svg);
     this.outside = svg;
   }
 }
 
+/** Which drawing an svg is drawn by. */
+const drawingOf = new WeakMap<Element, CardValues>();
+const DRAWN = '.drawn-values, .card-state';
+
+/**
+ * v0.59: a copy of a card as it is once its values have changed. (While they change, a plain copy would keep a number
+ * nobody ever had.)
+ */
+export function settledCopy(card: HTMLElement, width: number): HTMLElement {
+  const copy = card.cloneNode(true) as HTMLElement, drawing = [...card.querySelectorAll('svg.drawn-values')].map(svg => drawingOf.get(svg)).find(one => one);
+  copy.style.maskImage = '';
+  if (drawing?.playing) {
+    copy.querySelectorAll(DRAWN).forEach(el => el.remove());
+    drawValuesOn(copy, drawing.looks, drawing.now, width);
+  }
+  return copy;
+}
+
+/** v0.59: draws the values of a card on a picture of it that has them already, so that they can change on the picture too. */
+export function ownValuesOn(picture: HTMLElement, shows: ReadyShow[], values: ShownValue[], width: number): CardValues {
+  picture.querySelectorAll(DRAWN).forEach(el => el.remove());
+  return drawValuesOn(picture, shows, values, width);
+}
+
 /** Draws the values of a card as they stand on a picture of it (a card in the air). */
-export function drawValuesOn(picture: HTMLElement, shows: ReadyShow[], values: ShownValue[], width: number) {
+export function drawValuesOn(picture: HTMLElement, shows: ReadyShow[], values: ShownValue[], width: number): CardValues {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   picture.appendChild(svg);
   const drawing = new CardValues(svg);
   drawing.size(width);
   drawing.set(shows, values);
+  return drawing;
 }
 
 let copies = 0;

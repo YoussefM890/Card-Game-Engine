@@ -1,5 +1,6 @@
 using Card_Game_Engine.Engine.Appearance;
 using Card_Game_Engine.Engine.CardShows;
+using Card_Game_Engine.Engine.Effects;
 using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Files;
 using Card_Game_Engine.Models.Global.Enums;
@@ -134,20 +135,39 @@ public static partial class GameChecker
                 CheckPickedName(c, name, step, setting, given, checks);
     }
 
-    private static string OneOf(string picker) => picker switch { ParameterPickers.Color => "a color", ParameterPickers.Icon => "an icon", _ => "a sound" };
+    private static string OneOf(string picker) => picker switch
+    {
+        ParameterPickers.Color => "a color", ParameterPickers.Icon => "an icon", ParameterPickers.Effect or ParameterPickers.Animation => "an effect",
+        ParameterPickers.Ends => "hits, blocked or stopped", _ => "a sound",
+    };
 
     private static void CheckPickedName(Context c, string name, ElementDefinition step, ParameterDefinition setting, string value, List<GameCheck> checks)
     {
         switch (setting.Picker)
         {
             case ParameterPickers.Color when value != PickedValue.None && !Colors.Is(value):
-                checks.Add(new(CheckSeverityEnum.Warning, $"{name}: the color \"{value}\" is not one like #c0392b, so the message keeps its usual color."));
+                checks.Add(new(CheckSeverityEnum.Warning, $"{name}: the color \"{value}\" is not one like #c0392b, so the {(setting.OfEffect ? "effect" : "message")} keeps its usual color."));
                 break;
             case ParameterPickers.Icon when value != PickedValue.None && CardShowNames.Find("icon", value) == null:
                 checks.Add(new(CheckSeverityEnum.Warning, $"{name}: there is no icon \"{value}\", so none is shown. {CardShowNames.Instead("icon", value)}".TrimEnd()));
                 break;
+            case ParameterPickers.Effect or ParameterPickers.Animation when value != PickedValue.None:
+                var own = GameEffects.Find(c.Game.Effects, value);
+                if (own == null && EffectCatalog.Kind(value) is not { } kind)
+                    checks.Add(new(CheckSeverityEnum.Warning, $"{name}: there is no effect \"{value}\", so none is shown.{EffectCatalog.Instead(value, c.Game.Effects)}"));
+                else if (setting.Picker == ParameterPickers.Effect && EffectCatalog.Kind(own?.Effect.Looks ?? value) is { OnValue: false } only)
+                    checks.Add(new(CheckSeverityEnum.Tip, $"{name}: {only.Name} is made for the step Show Animation; when a number changes, attack, hit, projectile, area or heal show it better."));
+                break;
+            case ParameterPickers.Ends when value != PickedValue.None && EffectCatalog.Endings.All(e => e.Id != value):
+                checks.Add(new(CheckSeverityEnum.Warning, $"{name}: an effect ends with hits, blocked or stopped, not with \"{value}\", so it hits."));
+                break;
             case ParameterPickers.Sound:
-                CheckSound(c, $"{name}: the sound", value, step.Id == (int)ActionEnum.ShowMessage ? "the usual message sound is heard" : "nothing is heard there", checks);
+                CheckSound(c, $"{name}: the sound", value, step.Id switch
+                {
+                    (int)ActionEnum.ShowMessage => "the usual message sound is heard",
+                    (int)ActionEnum.MoveCard or (int)ActionEnum.SwapCards => "the usual sound is heard",
+                    _ => "nothing is heard there",
+                }, checks);
                 break;
         }
     }

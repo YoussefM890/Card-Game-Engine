@@ -52,6 +52,9 @@ public class GridItem
     /// <summary>Whether it shows its outline and name while empty (v0.55, looks only).</summary>
     public CellOutlineEnum Outline { get; set; }
 
+    /// <summary>A player's board shows it only while this formula is true (v0.59, looks only); null: always.</summary>
+    public string? ShownWhen { get; set; }
+
     public GridItem DeepCopy()
     {
         var newGridItem = new GridItem(Id, Visibility, new List<int>(VisibleTo), new List<int>(VisibleToTeams))
@@ -65,6 +68,7 @@ public class GridItem
             Take = Take,
             Reorder = Reorder,
             Outline = Outline,
+            ShownWhen = ShownWhen,
         };
         newGridItem.Cards.Capacity = Cards.Count;
         foreach (var card in Cards) newGridItem.Cards.Add(card.Copy());
@@ -80,7 +84,7 @@ public class GridItem
     {
         if (Cards.Count != other.Cards.Count || Id != other.Id || Visibility != other.Visibility || Unused != other.Unused ||
             SpanColumns != other.SpanColumns || SpanRows != other.SpanRows || CoveredBy != other.CoveredBy ||
-            Layout != other.Layout || Take != other.Take || Reorder != other.Reorder || Outline != other.Outline ||
+            Layout != other.Layout || Take != other.Take || Reorder != other.Reorder || Outline != other.Outline || ShownWhen != other.ShownWhen ||
             Label != other.Label || !Same(VisibleTo, other.VisibleTo) || !Same(VisibleToTeams, other.VisibleToTeams))
             return false;
         for (var i = 0; i < Cards.Count; i++)

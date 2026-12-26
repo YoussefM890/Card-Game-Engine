@@ -17,7 +17,7 @@ public class EndGameAction : IActionHandler
 
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.EndGame, Key = "endGame", Display = "End Game", Sentence = "End the game:[ “{title}”] “{text}”[. Who won: {winners}][. Who won: {winningTeams}][. Who won: {noWinner}]",
+        Id = (int)ActionEnum.EndGame, Key = "endGame", Display = "End Game", Sentence = "End the game:[ “{title}”] “{text}”[. Who won: {winners}][. Who won: {winningTeams}][. Who won: {noWinner}][. Ending: {ending}]",
         Description = "Ends the game with a win card for everyone (e.g. Victory! / {game.Winner} wins). Buttons and moves " +
                       "stop; the host can press Play again to start over from the saved game.",
         Parameters = new()
@@ -59,6 +59,21 @@ public class EndGameAction : IActionHandler
                 },
                 CannotBeUsedWith = new() { (int)P.Winners, (int)P.WinningTeams },
             },
+            new()
+            {
+                Id = (int)P.Ending, Key = "ending", Display = "On the screen",
+                WhenLeftOut = "Automatic: confetti for who won, a calm light for the others (nothing when it isn't said who won)",
+                Description = "What fills each player's whole screen behind the end card, once. The winners see it, the others a calm light; " +
+                              "when it isn't said who won, everybody sees it.",
+                Type = ParameterTypeEnum.Select,
+                Options = new()
+                {
+                    new(Endings.Confetti, "Confetti", "Confetti from both sides, for who won."),
+                    new(Endings.Fireworks, "Fireworks", "Fireworks over the table, for who won."),
+                    new(Endings.Calm, "A calm light", "The same quiet light for everybody, winners too."),
+                    new(Endings.None, "Nothing", "Only the end card."),
+                },
+            },
         },
     };
 
@@ -69,7 +84,8 @@ public class EndGameAction : IActionHandler
         var title = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Title) is { Length: > 0 } t
             ? ShowMessageAction.Fill(t, formulas)
             : null;
-        context.Room.End(string.IsNullOrWhiteSpace(title) ? "Game over" : title, text, Won(action, context));
+        context.Room.End(string.IsNullOrWhiteSpace(title) ? "Game over" : title, text, Won(action, context),
+            RetrievalUtils.GetStringParameterValue(action.Parameters, P.Ending)?.Trim().ToLowerInvariant());
     }
 
     /// <summary>

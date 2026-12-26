@@ -50,7 +50,8 @@ export class LookLibraryComponent implements AfterViewInit {
   readonly groups = libraryOf(this.data.part, this.data.show, this.data.word).map(group => ({
     name: group.name, tiles: group.tiles.map(tile => {
       const {name} = this.data.card;
-      const changes = this.data.part === 'travel' ? longChange(this.data.value) : sampleOf(this.data.value, !tile.up);
+      const changes = this.data.part === 'travel' ? longChange(this.data.value)
+        : this.data.part === 'state' ? [this.data.value, {...this.data.value, text: 'No'}] : sampleOf(this.data.value, !tile.up);
       const cards = changes.map(value => ({...this.data.card, isFaceUp: true, shows: [{...value, id: tile.show.id}]}));
       return {tile, cards, shows: [readyShow({show: tile.plays ?? tile.show, name})]};
     }),

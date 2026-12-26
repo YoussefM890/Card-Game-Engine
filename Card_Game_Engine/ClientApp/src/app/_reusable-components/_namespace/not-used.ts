@@ -1,11 +1,11 @@
 import {Parameter} from "../parameter/namespace/classes/parameter";
-import {VariableDefinition, VariableScopeEnum} from "../../create-game/namespace/classes/variable";
+import {VariableDefinition, VariableScopeEnum, VariableTypeEnum} from "../../create-game/namespace/classes/variable";
 import {cellText, columnKind, GameTable, rowKey} from "../../create-game/namespace/classes/game-table";
 
 /**
  * v0.53: boxes that don't apply (the builder prevents, the checker catches the rest). A step's or trigger's optional
  * box is offered only when it applies to what is picked, and one already set that no longer applies is greyed with
- * why and a one-click remove. The lists are driven by data from the engine's catalog (Parameter.appliesToScopes).
+ * why and a one-click remove. The lists are driven by data from the engine's catalog (Parameter.appliesToScopes and, v0.59, appliesToTypes).
  */
 
 /** The same list when nothing changed in it (the same boxes in the same order), so the dropdowns don't rebuild. */
@@ -34,12 +34,18 @@ export function variableGivenByFormula(formula: unknown, variables: VariableDefi
   return undefined;
 }
 
-/** The scope of the variable a Variable box holds (picked by id, or a formula that gives one); null = not known. */
-export function pickedVariableScope(value: unknown, variables: VariableDefinition[], tables: GameTable[]): number | null {
+/** What a Variable box holds: the scope and the type of its variable. */
+export interface PickedVariable {
+  scope: number | null;
+  type: number | null;
+}
+
+/** The variable a Variable box holds (picked by id, or a formula that gives one); null = not known. */
+export function pickedVariable(value: unknown, variables: VariableDefinition[], tables: GameTable[]): PickedVariable | null {
   const text = String(value ?? '').trim();
   if (text === '') return null;
   const variable = variables.find(v => String(v.id) === text) ?? variableGivenByFormula(text, variables, tables);
-  return variable == null || variable.scope == null ? null : Number(variable.scope);
+  return variable == null ? null : {scope: variable.scope == null ? null : Number(variable.scope), type: variable.type == null ? null : Number(variable.type)};
 }
 
 const SCOPE_NAMES: Record<number, string> = {
@@ -49,18 +55,33 @@ const SCOPE_NAMES: Record<number, string> = {
   [VariableScopeEnum.Card]: 'card',
 };
 
-/** Whether a box applies to a variable of this scope (unknown scope: it may). */
-export function appliesTo(parameter: Parameter, scope: number | null): boolean {
-  const scopes = parameter.appliesToScopes;
-  return scope == null || !scopes?.length || scopes.includes(scope);
+const TYPE_NAMES: Record<number, string> = {
+  [VariableTypeEnum.Number]: 'Number',
+  [VariableTypeEnum.Boolean]: 'Yes/No',
+  [VariableTypeEnum.Enum]: 'Choice',
+  [VariableTypeEnum.Player]: 'Player',
+  [VariableTypeEnum.PlayerList]: 'Player list',
+  [VariableTypeEnum.Cards]: 'Cards',
+  [VariableTypeEnum.Cell]: 'Cell',
+};
+
+const appliesToScope = (parameter: Parameter, scope: number | null | undefined) =>
+  scope == null || !parameter.appliesToScopes?.length || parameter.appliesToScopes.includes(scope);
+const appliesToType = (parameter: Parameter, type: number | null | undefined) =>
+  type == null || !parameter.appliesToTypes?.length || parameter.appliesToTypes.includes(type);
+
+/** Whether a box applies to this variable (not known: it may). */
+export function appliesTo(parameter: Parameter, picked: PickedVariable | null): boolean {
+  return appliesToScope(parameter, picked?.scope) && appliesToType(parameter, picked?.type);
 }
 
 /** "Not used with a player variable" (null when the box applies). */
-export function notUsedWithScope(parameter: Parameter, scope: number | null): string | null {
-  return appliesTo(parameter, scope) ? null : `Not used with a ${SCOPE_NAMES[scope as number]} variable`;
+export function notUsedWith(parameter: Parameter, picked: PickedVariable | null): string | null {
+  if (!appliesToScope(parameter, picked?.scope)) return `Not used with a ${SCOPE_NAMES[picked!.scope!]} variable`;
+  return appliesToType(parameter, picked?.type) ? null : `Not used with a ${TYPE_NAMES[picked!.type!]} variable`;
 }
 
 /** The boxes to offer in row `own`: those that apply, and the row's own box wherever it stands (it shows greyed). */
-export function onlyApplying(list: Parameter[], scope: number | null, ownId: unknown): Parameter[] {
-  return list.filter(p => appliesTo(p, scope) || (ownId != null && p.id === ownId));
+export function onlyApplying(list: Parameter[], picked: PickedVariable | null, ownId: unknown): Parameter[] {
+  return list.filter(p => appliesTo(p, picked) || (ownId != null && p.id === ownId));
 }

@@ -41,6 +41,7 @@ export class CardZoomComponent {
     return roomCardShows().flatMap(show => {
       const value = card?.shows?.find(v => v.id === show.id);
       if (!value || !isThere(value)) return [];
+      if (show.look.state) return [{name: show.name, amount: '', note: ''}];
       const amount = value.text ?? written(value.number ?? 0);
       const isPart = value.number !== null && value.full !== null && !!show.look.needsFull;
       const usual = value.number !== null && value.normal !== null && value.normal !== value.number && !(isPart && value.normal === value.full);

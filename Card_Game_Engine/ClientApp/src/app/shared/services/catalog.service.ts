@@ -103,10 +103,13 @@ export class CatalogService {
     parameter.variableScopes = definition.variableScopes ?? null;
     parameter.takesFormula = definition.takesFormula ?? false;
     parameter.appliesToScopes = definition.appliesToScopes ?? null; // v0.53
+    parameter.appliesToTypes = definition.appliesToTypes ?? null; // v0.59
     parameter.oneCell = definition.oneCell ?? false; // v0.53
     parameter.look = definition.look ?? false; // v0.56
     parameter.picker = definition.picker; // v0.57
     parameter.whenLeftOut = definition.whenLeftOut;
+    parameter.ofEffect = definition.ofEffect ?? false; // v0.59
+    parameter.takesPlayers = definition.takesPlayers ?? false;
     return parameter;
   }
 

@@ -55,6 +55,7 @@ public class SwapCardsAction : IActionHandler
                     new("3", "Hidden", "Hidden from all players"),
                 },
             },
+            Looks.MoveLooks.SoundParameter("Heard while the cards change places"),
         },
     };
 
@@ -79,7 +80,8 @@ public class SwapCardsAction : IActionHandler
         if (first.Take(pairs).Select(c => c.Card.Id).Intersect(second.Take(pairs).Select(c => c.Card.Id)).Any())
             throw new ArgumentException("Swap Cards: First and Second name the same cards.");
         var visibility = (VisibilityOptionEnum)(RetrievalUtils.GetIntParameterValue(parameters, P.Visibility) ?? (int)VisibilityOptionEnum.Cell);
-        context.Functions.SwapCards(first.Take(pairs).ToList(), second.Take(pairs).ToList(), visibility, me);
+        context.Functions.SwapCards(first.Take(pairs).ToList(), second.Take(pairs).ToList(), visibility, me,
+            Looks.MoveLooks.Of(action, context, "Swap Cards"));
     }
 
     /// <summary>The side names a cell, not cards themselves.</summary>

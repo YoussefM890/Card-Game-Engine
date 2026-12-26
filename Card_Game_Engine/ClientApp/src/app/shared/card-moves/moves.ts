@@ -43,6 +43,8 @@ export interface Move {
   dealt?: boolean;
   /** So many cards that they are heard as one stack, not card by card. */
   stack?: boolean;
+  /** The sound its step names (sounds.ts). */
+  sound?: string | null;
   cards: MovingCard[];
 }
 

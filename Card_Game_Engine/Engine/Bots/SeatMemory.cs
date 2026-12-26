@@ -40,6 +40,14 @@ public sealed class SeatMemory
     public bool Knows(int playerId, int cardId) =>
         cardId >= 0 && cardId < _cards.Length && _seatBit.TryGetValue(playerId, out var bit) && (_cards[cardId].Known & (1u << bit)) != 0;
 
+    /// <summary>v0.59: these seats are shown the card where it lies (Show Animation, in front): from then on they know it.</summary>
+    public void Learn(int cardId, IEnumerable<int> players)
+    {
+        if (cardId < 0 || cardId >= _cards.Length) return;
+        foreach (var player in players)
+            if (_seatBit.TryGetValue(player, out var bit)) _cards[cardId].Known |= 1u << bit;
+    }
+
     /// <summary>Starts again from what every seat is shown now.</summary>
     private void Look(Room room)
     {

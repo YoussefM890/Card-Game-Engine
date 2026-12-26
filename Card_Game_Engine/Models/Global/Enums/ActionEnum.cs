@@ -18,4 +18,7 @@ public enum ActionEnum
     ResetCardVariables = 16,
     SwapCards = 17,
     PlaySound = 20,
+
+    /// <summary>v0.59 (its numbers: 25 to 29).</summary>
+    ShowAnimation = 25,
 }

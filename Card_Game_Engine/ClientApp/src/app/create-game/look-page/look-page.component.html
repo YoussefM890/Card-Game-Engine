@@ -90,7 +90,7 @@
         <div class="sound-row">
           <span class="what">{{ event.name }}</span>
           <select #sel (change)="choose(event.id, sel)" [attr.aria-label]="'Sound for: ' + event.name" [disabled]="maker.busy()">
-            <option [selected]="name === ''" value="">The app's sound</option>
+            <option [selected]="name === ''" value="">{{ sound.isSilent(event.id) ? 'The app has no sound yet' : "The app's sound" }}</option>
             <option [selected]="name === none" [value]="none">No sound</option>
             <optgroup label="Your own">
               @for (file of list.own; track file.id) {
@@ -101,18 +101,17 @@
               }
               <option [value]="add">Add a sound…</option>
             </optgroup>
-            <optgroup label="Other sounds of the app">
-              @for (one of extras; track one.id) {
-                <option [selected]="name === one.id" [value]="one.id">{{ one.name }}</option>
-              }
-              @for (one of events; track one.id) {
-                @if (one.id !== event.id) {
-                  <option [selected]="name === one.id" [value]="one.id">{{ one.name }}</option>
+            @for (group of groups; track group.name) {
+              <optgroup [label]="group.name">
+                @for (one of group.sounds; track one.id) {
+                  @if (one.id !== event.id && !sound.isSilent(one.id)) {
+                    <option [selected]="name === one.id" [value]="one.id">{{ one.name }}</option>
+                  }
                 }
-              }
-            </optgroup>
+              </optgroup>
+            }
           </select>
-          <button (click)="listen(name || event.id)" [attr.aria-label]="'Play: ' + event.name" [disabled]="name === none" class="play" type="button">
+          <button (click)="listen(name || event.id)" [attr.aria-label]="'Play: ' + event.name" [disabled]="name === none || !name && sound.isSilent(event.id)" class="play" type="button">
             <mat-icon>play_arrow</mat-icon>
           </button>
         </div>
@@ -121,7 +120,7 @@
 
     <section class="block">
       <h3>Your sounds</h3>
-      <p class="hint">Use them above, in a Play Sound step, or with a message. A sound may last 15 seconds.</p>
+      <p class="hint">Use them above, in a Play Sound step, or with a message, an effect or cards that move. A sound may last 15 seconds.</p>
       @for (file of list.own; track file.id) {
         <div class="file-row">
           <button (click)="listen(file.id)" [attr.aria-label]="'Play ' + file.name" [disabled]="!maker.url(file)" class="play" type="button">
@@ -149,7 +148,7 @@
           </button>
         </div>
         @if (timed() === file.id && maker.url(file)) {
-          <app-moment-pick [file]="file" [takesOff]="takesOff(file.id)"/>
+          <app-moment-pick [file]="file" [goesOn]="goesOn(file.id)" [takesOff]="takesOff(file.id)"/>
         }
       }
       @if (list.waiting.length) {

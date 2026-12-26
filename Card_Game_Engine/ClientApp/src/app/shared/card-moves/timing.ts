@@ -60,3 +60,8 @@ export const MOVE_MS = {
   /** A player looked at a card: the others see it lift, wait and lie down again. */
   peek: 1100,
 } as const;
+
+/** A card that shatters trembles for this share of its time, then it breaks. */
+export const BREAKS_AT = .2;
+/** Nothing is left of a burning card after this share of its time. Then the light goes out and the last sparks fly. */
+export const BURNT_AT = .84;

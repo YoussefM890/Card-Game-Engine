@@ -1,5 +1,5 @@
 import {Pose} from './path';
-import {MOVE_MS} from './timing';
+import {BURNT_AT, MOVE_MS} from './timing';
 
 /*
  * v0.56: a card burns away from a corner: a charred, glowing edge goes over it, a warm light goes with it, sparks fly up.
@@ -13,7 +13,7 @@ const SPARKS = 9, ALL_SPARKS = 40;
 /** How high a card is, for a width of 1. */
 const HIGH = 4 / 3;
 /** How far the edge is by when: it takes hold slowly, then runs. The rest of the time the light goes out. */
-const RUNS: [number, number][] = [[.05, 0], [.14, .09], [.5, .5], [.84, 1.09]];
+const RUNS: [number, number][] = [[.05, 0], [.14, .09], [.5, .5], [BURNT_AT, 1.09]];
 /** The fire is there so long before the first card burns: the page has drawn it by then. */
 const READY_MS = 120;
 /** The sparks are gone by the time the card has come in elsewhere. */

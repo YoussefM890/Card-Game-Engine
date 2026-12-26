@@ -51,4 +51,7 @@ public class GridTransferItem
 
     /// <summary>v0.55: while it holds no card the board draws neither its outline nor its name (its Outline setting).</summary>
     public bool Quiet { get; set; }
+
+    /// <summary>v0.59: this viewer's board doesn't show the cell now (its ShownWhen); its place stays empty.</summary>
+    public bool Hidden { get; set; }
 }

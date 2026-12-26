@@ -181,7 +181,7 @@ export function gridEntriesInOrder(grid: Record<string, any>): [string, any][] {
 }
 
 /** What only a cell in use has (the engine's VariantMerge knows the same list). */
-const USED_CELL_FIELDS = ['label', 'layout', 'take', 'reorder', 'outline', 'mergeTo', 'visibility', 'visibleTo', 'visibleToTeams'];
+const USED_CELL_FIELDS = ['label', 'layout', 'take', 'reorder', 'outline', 'shownWhen', 'mergeTo', 'visibility', 'visibleTo', 'visibleToTeams'];
 
 /**
  * One more entry about a cell already described: merged field by field. An entry that describes the cell (a

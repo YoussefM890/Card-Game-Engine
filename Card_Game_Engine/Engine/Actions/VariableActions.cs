@@ -97,6 +97,16 @@ internal static class VariableActionParams
             PlayerIds(RetrievalUtils.GetStringParameterValue(action.Parameters, P.Players), room, context),
             TeamIds(RetrievalUtils.GetStringParameterValue(action.Parameters, P.Teams), context));
 
+    /// <summary>Gives a variable its new values (each worked out before any is set) and plays the step's effect on them (v0.59).</summary>
+    public static void Change(VariableDefinition def, List<(int owner, string value)> updates, Action action, ActionContext context, string label)
+    {
+        var values = context.Room.VariableValues;
+        var changed = !Effects.EffectSettings.Plays(action, context.Room) ? new()
+            : updates.Select(u => new Effects.Changed(null, -1, u.owner, values.Get(def.Id, u.owner) ?? "", u.value)).ToList();
+        foreach (var (owner, value) in updates) values.Set(def.Id, owner, value);
+        Effects.EffectSettings.Play(action, context, def, label, changed);
+    }
+
     /// <summary>
     /// Player ids from a Players value: ids, player names, or "me" (the player who acted), comma-separated.
     /// Null when nothing is given (meaning everyone).
@@ -147,7 +157,7 @@ public class SetVariableAction : IActionHandler
         Required = new() { new[] { (int)P.Variable } },
         Description = "Sets a variable to a value (for player/team variables: of the chosen players/teams, or all).",
         Module = Modules.Variables,
-        Parameters = new()
+        Parameters = new List<ParameterDefinition>
         {
             VariableActionParams.VariableOrCardOf(),
             VariableActionParams.Players,
@@ -162,7 +172,7 @@ public class SetVariableAction : IActionHandler
                               "A Cards variable takes cells (the cards lying there now) or other Cards variables; " +
                               "a Cell variable takes one cell. Empty clears them.",
             },
-        },
+        }.Concat(Effects.EffectSettings.OnValue()).ToList(),
     };
 
     public void Execute(Action action, ActionContext context)
@@ -206,8 +216,7 @@ public class SetVariableAction : IActionHandler
         var updates = VariableActionParams.Owners(def, action, room, context)
             .Select(owner => (owner, value: Expression.ValueFor(def, raw, formulas.ForOwner(def, owner))))
             .ToList();
-        foreach (var (owner, value) in updates)
-            room.VariableValues.Set(def.Id, owner, value);
+        VariableActionParams.Change(def, updates, action, context, Definition.Display);
     }
 }
 
@@ -219,7 +228,7 @@ public class ChangeVariableAction : IActionHandler
         Required = new() { new[] { (int)P.Variable } },
         Description = "Adds an amount (can be negative) to a number variable.",
         Module = Modules.Variables,
-        Parameters = new()
+        Parameters = new List<ParameterDefinition>
         {
             VariableActionParams.VariableOrCardOf(VariableTypeEnum.Number),
             VariableActionParams.Players,
@@ -231,7 +240,7 @@ public class ChangeVariableAction : IActionHandler
                 Id = (int)P.Value, Key = "value", Display = "Amount (default is 1)", Default = "1",
                 Description = "A number (can be negative) or a formula like game.Bid * 2",
             },
-        },
+        }.Concat(Effects.EffectSettings.OnValue()).ToList(),
     };
 
     public void Execute(Action action, ActionContext context)
@@ -254,7 +263,6 @@ public class ChangeVariableAction : IActionHandler
             var current = int.TryParse(room.VariableValues.Get(def.Id, owner), out var n) ? n : 0;
             return (owner, value: (current + amount).ToString());
         }).ToList();
-        foreach (var (owner, value) in updates)
-            room.VariableValues.Set(def.Id, owner, value);
+        VariableActionParams.Change(def, updates, action, context, Definition.Display);
     }
 }

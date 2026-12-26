@@ -123,7 +123,7 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
   }
 
   /** Game and team variable values this user may see ("Red Team: Tricks" for team values). */
-  get sharedVariables(): { label: string, display: string, hidden: boolean }[] {
+  get sharedVariables(): { id: number, label: string, display: string, hidden: boolean }[] {
     const game = this.game();
     return (game?.variables ?? [])
       .filter(v => v.scope !== VariableScopeEnum.Player)
@@ -131,7 +131,7 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
         const label = v.scope === VariableScopeEnum.Team
           ? `${game?.teams?.find(t => t.id === v.ownerId)?.name ?? 'Team'}: ${v.name}`
           : v.name;
-        return {label, display: v.display, hidden: this.choice.isHidden(game?.name, label)};
+        return {id: v.variableId, label, display: v.display, hidden: this.choice.isHidden(game?.name, label)};
       });
   }
 

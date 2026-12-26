@@ -21,6 +21,9 @@ public enum CardMotionKindEnum
     /// of the cell's cards (which ones would tell what they are, or they lie under a pile's top card).
     /// </summary>
     Peek = 4,
+
+    /// <summary>v0.59: the step has an effect (an attack, a heal, an arrow): <see cref="CardMotion.Effect"/>. It moves no card.</summary>
+    Effect = 5,
 }
 
 /// <summary>
@@ -37,12 +40,14 @@ public enum CardMotionKindEnum
 /// is a pile with cards left under those that went. Faces: the face of each card on its way, for a way that shows it
 /// (picked up, shown big) and a viewer who may see it. Swap: it changes places with a card that comes the other way.
 /// Picker: which of the move's cards (in landing order) goes round and picks up the others of the step.
+/// Sound: what the step names to be heard instead of the usual sound of its look.
 /// </summary>
 public record CardMotion(CardMotionKindEnum Kind, int Step, int From, int? To, int Count, CardTransfer? Card,
     double Seconds = 0, List<CardTransfer>? Cards = null, int? Index = null, bool? FaceUp = null,
     List<int>? Places = null, List<int>? LandsAt = null, int Flying = 0,
     int Leaves = 0, int Travels = 0, int Lands = 0, int Part = 0, bool Spread = false, bool OffPile = false,
-    List<CardTransfer>? Faces = null, bool Swap = false, int? Picker = null);
+    List<CardTransfer>? Faces = null, bool Swap = false, int? Picker = null, Card_Game_Engine.Engine.Effects.EffectView? Effect = null,
+    string? Sound = null);
 
 /// <summary>
 /// v0.55: the table after one step (<see cref="CardMotion.Step"/>) as one viewer sees it: the cells that look different to
@@ -50,8 +55,11 @@ public record CardMotion(CardMotionKindEnum Kind, int Step, int From, int? To, i
 /// Values: how long the board gives the values changing on its cards before it goes on, in milliseconds at normal speed
 /// (0: none change); <see cref="MotionTiming.ValueTimes"/> works it out.
 /// v0.56: Opens: hands this step dealt to while they were empty: the cards come one by one and make room for each other.
+/// v0.59: Scores: the values outside the cards (scores, plates, the scoreboard) this step changed, as this viewer reads them
+/// from now on: they change with the step, not after all of them. A step with nothing else takes no time.
 /// </summary>
-public record TableStepView(int Step, List<CellCards> Cells, bool Sorted, int Values = 0, List<int>? Opens = null);
+public record TableStepView(int Step, List<CellCards> Cells, bool Sorted, int Values = 0, List<int>? Opens = null,
+    List<VariableValueDto>? Scores = null);
 
 /// <summary>A cell's cards as one viewer sees them (see <see cref="GridTransferItem"/>: the same three fields).</summary>
 public record CellCards(int Id, CardTransfer? TopCard, List<CardTransfer>? Cards, int Count)
@@ -96,6 +104,9 @@ public class RecordedMotion
     public int? To { get; init; }
     public int Count { get; init; }
     public double Seconds { get; init; }
+
+    /// <summary>v0.59: what plays, when the step has an effect.</summary>
+    public Card_Game_Engine.Engine.Effects.PlayedEffect? Effect { get; init; }
 
     /// <summary>Flip and Peek: the card's place in its cell (0 = top), and who saw it face up before it was turned.</summary>
     public int? Index { get; init; }
@@ -198,16 +209,18 @@ public static class MotionTiming
     /// <summary>Gives each step the time its changing values get (it comes in with the longest of them).</summary>
     public static List<TableStepView> ValueTimes(List<TableStepView> steps)
     {
-        for (var i = 0; i < steps.Count; i++)
+        var run = new List<int>();
+        void Share()
         {
-            var run = 0;
-            while (i + run < steps.Count && steps[i + run].Values > 0) run++;
             // The last of them is always seen whole
-            for (var k = 0; k < run - 1; k++)
-                steps[i + k] = steps[i + k] with { Values = Math.Min(steps[i + k].Values, ValuesBudgetMs / run) };
-            i += run;
+            foreach (var i in run.SkipLast(1)) steps[i] = steps[i] with { Values = Math.Min(steps[i].Values, ValuesBudgetMs / run.Count) };
+            run.Clear();
         }
 
+        for (var i = 0; i < steps.Count; i++)
+            if (steps[i].Values > 0) run.Add(i);
+            else if (steps[i] is not { Cells.Count: 0, Scores.Count: > 0 }) Share(); // (a score that changes in between takes no time)
+        Share();
         return steps;
     }
 
@@ -223,9 +236,12 @@ public static class MotionTiming
     public static double EstimateMs(List<CardMotion> motions, List<TableStepView> steps, string? speed)
     {
         double total = 0;
-        foreach (var number in motions.Select(m => m.Step).Concat(steps.Select(s => s.Step)).Distinct())
+        // v0.59: the cells whose cards are in front of the table, and whether those stepped aside already
+        var (fronts, aside) = (new HashSet<int>(), false);
+        foreach (var number in motions.Select(m => m.Step).Concat(steps.Select(s => s.Step)).Distinct().Order())
         {
             var step = motions.Where(m => m.Step == number).ToList();
+            if (motions.Any(m => m.Effect != null)) total += Aside(step);
             var shuffles = step.Any(m => m.Kind == CardMotionKindEnum.Shuffle);
             var longest = MoveTiming.StepMs(step.Where(m => m.Kind == CardMotionKindEnum.Move).ToList(),
                 steps.Where(s => s.Step == number).SelectMany(s => s.Opens ?? []).ToHashSet());
@@ -236,10 +252,30 @@ public static class MotionTiming
             if (!shuffles && steps.Any(s => s.Step == number && s.Sorted)) longest = Math.Max(longest, SortMs);
             // Values change once the cards have landed
             longest += steps.Where(s => s.Step == number).Sum(s => s.Values);
+            // v0.59: what the step changes and moves begins as its effect touches; several touch in the same moment (the latest)
+            var effects = step.Where(m => m.Effect != null).Select(m => Card_Game_Engine.Engine.Effects.EffectCatalog.TimesOf(m.Effect!)).ToList();
+            if (effects.Count > 0)
+            {
+                var contact = effects.Max(e => e.Contact);
+                longest = Math.Max(contact + longest, effects.Max(e => contact - e.Contact + e.Over));
+            }
+
             total += longest * SpeedFactor(speed) +
                      step.Where(m => m.Kind == CardMotionKindEnum.Pause).Sum(m => m.Seconds * 1000);
         }
 
-        return total;
+        return total + (fronts.Count > 0 ? Card_Game_Engine.Engine.Effects.EffectCatalog.HomeMs * SpeedFactor(speed) : 0);
+
+        // Cards in front make room before something else happens on the table; a step that moves them takes them from there
+        double Aside(List<CardMotion> step)
+        {
+            var moves = step.Where(m => m.Kind == CardMotionKindEnum.Move).ToList();
+            fronts.ExceptWith(moves.Select(m => m.From));
+            var waits = fronts.Count > 0 && !aside && (moves.Count > 0 || step.Any(m => m.Effect is { Kind: not Card_Game_Engine.Engine.Effects.EffectCatalog.InFront }));
+            aside |= waits;
+            foreach (var cell in step.Where(m => m.Effect is { Kind: Card_Game_Engine.Engine.Effects.EffectCatalog.InFront }).SelectMany(m => m.Effect!.Targets))
+                if (cell.Cell is { } id && fronts.Add(id)) aside = false;
+            return waits ? Card_Game_Engine.Engine.Effects.EffectCatalog.AsideMs * SpeedFactor(speed) : 0;
+        }
     }
 }

@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.59-frostfire-duel.json",
+    "version": "v0.59",
+    "title": "Frostfire Duel: attacks, spells and cards that freeze",
+    "description": "Two sides with four creatures each. Load it, press Save & play and play against a bot. Click one of your creatures, then the one it attacks: it runs there, the number changes as it hits, and it lies on its side until your next turn. Once a turn press Cast: the top spell comes up in front of the table and does what it says. A fireball flies, a storm shakes the table, ice freezes a creature for a turn, poison and fire work on when its side plays; for most spells you choose the creature from the cards shown big. The place of the spell is on the table only while one lies there. A creature without health burns and costs its side life; at the end the winner's whole screen celebrates. In the builder, open the rule attack in Rules and click the Effect chip of a step to see every effect play on this game's cards; make one of your own there. On Deck, On the card shows the states (frozen, on fire, asleep), and on Board pick the cell Magic to see Shown."
+  },
+  {
     "file": "v0.58-three-crowns.json",
     "version": "v0.58",
     "title": "Three Crowns: bots that try to win, and who won",
@@ -15,7 +21,7 @@
     "file": "v0.56-carnival-night.json",
     "version": "v0.56",
     "title": "Carnival Night: cards that burn, shatter, swap and slam",
-    "description": "Two showmen, one stage, 32 cards. Play it, and every special card puts on a show: a 7 picks up the whole stage, an 8 shatters a card, a 10 makes both players pass a card at the same time, a Jack peeks at the other's secret card, a Queen swaps the two secrets, a King shows the stage big and slams it down, an Ace burns it. Tap a card that doesn't fit: it shakes and says what does. Drag a card and drop it between two others on the stage. Then open Rules, The show: every Move step has a Looks chip next to + Option, the 10 is a \"For each row\" part set to At the same time, and the words of a refused card are on Move Permissions."
+    "description": "Two showmen, one stage, 32 cards. Play it, and every special card puts on a show: a 7 picks up the whole stage, an 8 shatters a card, a 10 makes both players pass a card at the same time, a Jack peeks at the other's secret card, a Queen swaps the two secrets, a King shows the stage big and slams it down, an Ace burns it. Tap a card that doesn't fit: it shakes and says what does. Drag a card and drop it between two others on the stage. Then open Rules, The show: every Move step has a Look & sound chip next to + Option, the 10 is a \"For each row\" part set to At the same time, and the words of a refused card are on Move Permissions."
   },
   {
     "file": "v0.55-frontline.json",

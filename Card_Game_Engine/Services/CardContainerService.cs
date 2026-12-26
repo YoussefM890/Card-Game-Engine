@@ -102,6 +102,7 @@ public class CardContainerService
                 cell.Reorder = gridItem?.Reorder == true;
                 if (CellLayouts.TryParseOutline(gridItem?.Outline, out var outline)) cell.Outline = outline;
                 else problems.Add($"Cell {cell.Id}: outline is \"{gridItem!.Outline}\"; it can be always or never (leave it out for automatic).");
+                cell.ShownWhen = string.IsNullOrWhiteSpace(gridItem?.ShownWhen) ? null : gridItem.ShownWhen.Trim();
                 _grid.Add(cell);
             }
         }

@@ -29,12 +29,18 @@ export class Parameter {
   takesFormula?: boolean;
   /** v0.53: an optional box that only applies to variables of these scopes (VariableScopeEnum); null = any. */
   appliesToScopes?: number[] | null;
+  /** v0.59: the same for the variable's type (VariableTypeEnum); null = any. */
+  appliesToTypes?: number[] | null;
   /** v0.53: a box that takes one cell: it gets the board button, a click on a cell picks it. */
   oneCell?: boolean;
   /** v0.56: only how it looks on the table (shown under "Looks", see LooksComponent). */
   look?: boolean;
   /** v0.57: one of a list, or a formula giving one: "color", "icon" or "sound". */
   picker?: string;
+  /** v0.59: a look of the step's effect: shown once there is one (and only where it means something). */
+  ofEffect?: boolean;
+  /** v0.59: a cells box that takes cards and players too. */
+  takesPlayers?: boolean;
   /** v0.57: what such a setting is when nothing is picked ("No icon"). */
   whenLeftOut?: string | null;
 

@@ -53,14 +53,17 @@ import {ActionStartEnum} from "../create-game/namespace/classes/manual-trigger";
 import {TablePanelDirective, TablePanelsComponent} from "./table-panels/table-panels.component";
 import {HowToPlayComponent} from "./how-to-play/how-to-play.component";
 import {TablePanelsService} from "../shared/services/table-panels.service";
-import {VariableScopeEnum} from "../create-game/namespace/classes/variable";
+import {VariableScopeEnum, VariableValue} from "../create-game/namespace/classes/variable";
 import {AskFieldComponent} from "./ask-field/ask-field.component";
+import {ChooseCardComponent} from "./choose-card/choose-card.component";
 import {MessageTextComponent} from "./game-messages/message-text.component";
 import {SeatPlatesComponent} from "./seat-plates/seat-plates.component";
 import {LobbySeatsComponent} from "./lobby-seats/lobby-seats.component";
 import {SeatSettingsComponent} from "./seat-settings/seat-settings.component";
 import {WaitingForComponent} from "./waiting-for/waiting-for.component";
 import {EndWinnersComponent} from "./end-winners/end-winners.component";
+import {EndingComponent} from "./ending/ending.component";
+import {Ending} from "./ending/ending";
 import {AskField, QuestionView} from "./namespace/classes/game";
 
 /** The board glides to a new size this long. */
@@ -131,6 +134,7 @@ const EARLY_TAP_MS = 800;
     SeatSettingsComponent,
     WaitingForComponent,
     EndWinnersComponent,
+    EndingComponent,
     GridComponent,
     NgStyle,
     MatTooltip,
@@ -142,6 +146,7 @@ const EARLY_TAP_MS = 800;
     TablePanelsComponent,
     TablePanelDirective,
     AskFieldComponent,
+    ChooseCardComponent,
     MessageTextComponent,
   ],
   templateUrl: './play-game.component.html',
@@ -313,6 +318,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     board: () => this.tableEl?.nativeElement ?? null,
     cell: id => this.grid.find(g => g.id === id),
     show: cells => this.showCells(cells),
+    score: values => this.showScores(values),
+    spotOf: (player, variable) => this.spotOf(player, variable),
     settle: () => this.settleBoard(),
     holdValues: () => valuesOnTable.hold(new Map(this.grid.flatMap(cell => cell.cards ?? (cell.topCard ? [cell.topCard] : []))
       .filter(card => card.id && card.isFaceUp).map(card => [card.id, card.shows ?? []]))),
@@ -438,6 +445,14 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   /** The player closed the win card to look at the final table (it comes back with the next game's end). */
   winCardHidden = false;
 
+  /** v0.59: what fills this player's screen now that the game ended (nothing for who came later). */
+  ending: Ending | null = null;
+
+  closeWinCard() {
+    this.winCardHidden = true;
+    this.ending = null;
+  }
+
   /** Play again (win card) or Restart (host panel, asks first while a game is still running). */
   restartGame(ask: boolean) {
     if (ask && !this.game?.ended && !confirm('Restart the game? The board and every score go back to the start.')) return;
@@ -506,6 +521,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   pickAnswer(value: string) {
     if (this.answerField) this.answerField = {...this.answerField, value};
+  }
+
+  /** v0.59: the card asked for, by its number among those shown. */
+  chooseCard(nth: string) {
+    this.signalrService.answer(nth);
   }
 
   sendAnswer() {
@@ -669,7 +689,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     }, {injector: this.injector});
   }
 
-  private get boardEl(): HTMLElement | null {
+  get boardEl(): HTMLElement | null {
     return this.tableEl?.nativeElement.querySelector('.board-wrap app-grid') ?? null;
   }
 
@@ -1295,7 +1315,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   /**
    * Shows the next queued update. With card moves to play, the board goes through the update step by step (it shows
-   * what was true at each one, card-motion-player), and only then do scores, buttons and legal moves update.
+   * what was true at each one, card-motion-player; its scores too, v0.59), and only then do buttons and legal moves update.
    * Meanwhile the player's clicks wait.
    */
   private async playNext() {
@@ -1319,7 +1339,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     // The steps are played on the table they started from: one this screen has not shown yet just appears
     const sameTable = !!this.game && this.grid.length === gameObject.grid.length &&
       this.cols === gameObject.width && this.rows === gameObject.height;
-    const animate = (motions.length > 0 || steps.length > 1 || steps.some(step => step.values)) && sameTable && !this.skipNextAnimation && this.flies;
+    // (a step that only changes a score is nothing to watch)
+    const animate = (motions.length > 0 || steps.filter(step => step.cells.length).length > 1 || steps.some(step => step.values)) && sameTable && !this.skipNextAnimation && this.flies;
     this.skipNextAnimation = false;
 
     if (animate) {
@@ -1344,8 +1365,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       // the cards as the lobby had them (the deck), and the deal plays over it.
       const tableIsNew = !!gameObject.started && !this.game!.started;
       if (tableIsNew) this.game = {...this.game!, started: true};
+      // v0.59: an answered question goes before what follows from the answer plays, not after it
+      if (this.game?.question) this.game = {...this.game, question: null};
       const numbers = [...motions, ...steps].map(m => m.step);
       this.clock.set(Math.min(...numbers) - 1);
+      this.openCells(gameObject, this.clock.reachedStep);
       this.cdr.detectChanges();
       if (tableIsNew) {
         // The board was not on screen yet: it gets its size, and its cells theirs, before cards fly over it
@@ -1359,6 +1383,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
         speedFactor(this.look.animationSpeed), step => {
           this.boardWas = this.boardEl?.getBoundingClientRect() ?? null;
           this.clock.set(step);
+          if (this.openCells(gameObject, step)) this.zone.run(() => this.cdr.detectChanges());
         }));
       this.settle(() => {
         this.clock.set(Math.max(...numbers));
@@ -1391,6 +1416,17 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.clock.moving.set(this.animating || this.motionPlayer.away);
   }
 
+  /** v0.59: a cell that comes into use is there right before its first card arrives (without one, with the update's end; one that goes, only then). */
+  private openCells(to: Game, step: number): boolean {
+    // (the next step there is: a step this player isn't told of leaves a gap in the numbers)
+    const next = Math.min(...[...to.motions ?? [], ...to.steps ?? []].map(one => one.step).filter(number => number > step));
+    const opens = (cell: GridItem) => cell.hidden && !to.grid.find(item => item.id === cell.id)?.hidden &&
+      to.motions?.some(motion => motion.to === cell.id && motion.step <= next);
+    if (!this.grid.some(opens)) return false;
+    this.grid = this.grid.map(cell => opens(cell) ? {...cell, hidden: false} : cell);
+    return true;
+  }
+
   /** Draws these cells with these cards at once: one step of an update (card-motion-player). */
   private showCells(cells: CellCards[]) {
     const now = new Map(cells.map(cell => [cell.id, cell]));
@@ -1402,6 +1438,30 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.zone.run(() => this.cdr.detectChanges());
   }
 
+  /**
+   * v0.59: where an effect on a player or on a value of the game plays: the value itself where it is on the screen (the
+   * plate, the scoreboard), else the player's plate or line.
+   */
+  private spotOf(player: number | null, variable: number | null): HTMLElement | null {
+    const root = this.boardEl?.closest('app-play-game') ?? document.body;
+    const seen = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector)).find(el => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
+    }) ?? null;
+    if (player === null) return seen(`.variable-line[data-variable-id="${variable}"]`);
+    const plate = `.plate[data-player-id="${player}"]`, line = `.player-card[data-player-id="${player}"]`, value = `[data-variable-id="${variable}"]`;
+    return seen(`${plate}:has(${value})`) ?? seen(`${line} ${value}`) ?? seen(plate) ?? seen(line);
+  }
+
+  /** v0.59: these values read like this now: the plates, the scoreboard and the panels all show them from the game. */
+  private showScores(values: VariableValue[]) {
+    if (!this.game) return;
+    const now = new Map(values.map(v => [`${v.variableId}:${v.ownerId}`, v]));
+    const variables = (this.game.variables ?? []).map(v => now.get(`${v.variableId}:${v.ownerId}`) ?? v);
+    this.game = {...this.game, variables};
+    this.zone.run(() => this.cdr.detectChanges());
+  }
+
   /** Shows a game state: board, buttons, legal moves, players and scores. */
   private applyState(gameObject: Game) {
     const couldAct = this.turnState === 'yours';
@@ -1410,7 +1470,10 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.panels.playing.set(gameObject.name ?? '');
     this.panels.gameFills.set(gameObject.board?.fill !== false);
     this.panels.gameOn.set(!!gameObject.started);
-    if (!gameObject.ended) this.winCardHidden = false;
+    if (!gameObject.ended) {
+      this.winCardHidden = false;
+      this.ending = null;
+    }
     // The same table as its last step showed: its face-down cards keep their elements
     const last = new Map(this.grid.map(cell => [cell.id, cell]));
     for (const cell of gameObject.grid) if (cell.cards) nameBacks(last.get(cell.id)?.cards, cell.cards);
@@ -1430,6 +1493,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     if (gameObject.ended) {
       if (sawItRunning) {
         this.sound.play('game.end');
+        this.ending = gameObject.ending ?? null;
         // Only someone who was there when it ended is offered the app (now and then, see InstallService)
         this.installer.gameEnded();
       }
@@ -1502,11 +1566,13 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const lines: string[] = [];
     // Consecutive identical moves (a deal) collapse into one line.
     for (const motion of motions) {
-      if (motion.kind === CardMotionKind.Pause) continue;
+      if (motion.kind === CardMotionKind.Pause || motion.kind === CardMotionKind.Effect) continue;
       const text = motion.kind === CardMotionKind.Shuffle
         ? `Shuffled ${this.cellName(motion.from)}`
         : motion.kind === CardMotionKind.Flip
         ? `Turned over ${motion.card ? motion.card.name : 'a card'} in ${this.cellName(motion.from)}`
+        : motion.kind === CardMotionKind.Peek
+        ? `Somebody looked at a card in ${this.cellName(motion.from)}`
         : `${this.cellName(motion.from)} → ${this.cellName(motion.to!)}` +
         (motion.count > 1 ? ` · ${motion.count} cards` : motion.card ? ` · ${motion.card.name}` : '');
       if (lines[lines.length - 1] !== text) lines.push(text);

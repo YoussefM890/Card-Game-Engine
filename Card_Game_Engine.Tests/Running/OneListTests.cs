@@ -207,6 +207,82 @@ public class OneListTests
         Assert.Equal("6", game.Shown("Total"));
     }
 
+    private static TestGame Pressed(string by, params string[] rules)
+    {
+        var game = new TestGame(Game(string.Join(", ", rules)));
+        foreach (var player in game.Room.Players) game.Room.Bots.Add(new Card_Game_Engine.Models.Global.Classes.BotSeat(player.Id));
+        game.Room.RuleService.FireTriggerIfFound(-9, Card_Game_Engine.Models.Global.Classes.BotSeat.UserIdFor(by == "Red" ? -1 : -2));
+        return game;
+    }
+
+    private static List<GameCheck> Checked(params string[] rules) =>
+        GameChecker.Check(JsonSerializer.Deserialize<global::CreateGame>(Game(string.Join(", ", rules)), Json)!)
+            .Where(c => c.Severity == CheckSeverityEnum.Error).ToList();
+
+    private static string Is(int variable, string value, string? player = null) =>
+        $$"""[{"id": 7, "parameters": [{"id": 19, "value": "{{variable}}"}, {"id": 7, "value": "{{value}}"}{{(player == null ? "" : $$""", {"id": 17, "value": "{{player}}"}""")}}]}]""";
+
+    /// <summary>A row block's where knows who acts, as the steps inside do (it was skipped, and nothing said so).</summary>
+    [Theory]
+    [InlineData("Red", "3")]
+    [InlineData("Blue", "30")]
+    public void A_where_reads_me_as_the_steps_inside_do(string by, string total)
+    {
+        var rule = Rule(Button,
+            Block("Lanes", "row.Player = me and me = Red", Add(4, "1")),
+            Block("Lanes", "row.Foe <> me", Inner(When("me = Blue"), Add(4, "10"))));
+        var game = Pressed(by, rule);
+        Assert.Equal(total, game.Shown("Total"));
+        Assert.Empty(game.Room.PendingProblems);
+        Assert.Empty(Checked(rule));
+    }
+
+    /// <summary>The same for an inner rule's Variable trigger: what it compares with and whose value it looks at.</summary>
+    [Theory]
+    [InlineData("Red", "1")]
+    [InlineData("Blue", "110")]
+    public void An_inner_variable_trigger_reads_me(string by, string total)
+    {
+        var rule = Rule(Button,
+            Set(3, "3", "Blue"),
+            Inner(Is(1, "me"), Add(4, "1")), // whose turn it is: Red's
+            Inner(Is(3, "3", "me"), Add(4, "10")), // Blue's HQ
+            Inner(Is(3, "me.HQ", "Blue"), Add(4, "100"))); // the same as the one who acts
+        var game = Pressed(by, rule);
+        Assert.Equal(total, game.Shown("Total"));
+        Assert.Empty(game.Room.PendingProblems);
+        Assert.Empty(Checked(rule));
+    }
+
+    /// <summary>Where nobody acts the checker says so in words, once for all rows.</summary>
+    [Fact]
+    public void Me_in_a_where_or_a_start_where_nobody_acts_is_an_error()
+    {
+        const string start = """[{"id": 0, "parameters": []}]""";
+        string One(params string[] rules) => Assert.Single(Checked(rules)).Message;
+
+        var where = One(Rule(start, Block("Lanes", "row.Player = me", Add(4, "1"))));
+        Assert.StartsWith("Rule 1 (Attack): the \"for each row\" block: its where reads \"me\", but nobody acts here", where);
+        Assert.Contains("nobody acts here", One(Rule(start, Inner(Is(1, "me"), Add(4, "1")))));
+        Assert.Contains("nobody acts here", One(Rule(Is(3, "3", "me"), Add(4, "1"))));
+
+        // What starts a rule is worked out before it runs: its button, or the card that moved, tells nothing there yet
+        var both = Rule("""[{"id": -9, "parameters": []}, {"id": 8, "parameters": [{"id": 13, "value": "me.HQ = 3"}]}]""", Add(4, "1"));
+        Assert.Contains("known only once the rule runs", One(both));
+        var moved = """[{"id": 1, "parameters": [{"id": 2, "value": "tables.Lanes.where(l => l.Player = me).Own"}]}]""";
+        Assert.Contains("known only once the rule runs", One(Rule(moved, Add(4, "1"))));
+        Assert.Empty(Checked(Rule("""[{"id": 1, "parameters": [{"id": 2, "value": "tables.Lanes.Own"}]}]""", Inner(When("me.HQ = 3"), Add(4, "1")))));
+    }
+
+    /// <summary>What a Card Moved rule gives its steps, a row block's where inside reads too: no false alarm.</summary>
+    [Fact]
+    public void The_checker_lets_a_where_read_what_its_rule_gives()
+    {
+        const string moved = """[{"id": 1, "parameters": [{"id": 2, "value": "tables.Lanes.Own"}]}]""";
+        Assert.Empty(Checked(Rule(moved, Block("Lanes", "moved.count = 1 and row.Player = me", Add(4, "1")))));
+        Assert.Contains("moved", Assert.Single(Checked(Rule(Button, Block("Lanes", "moved.count = 1", Add(4, "1"))))).Message);
+    }
+
     [Fact]
     public void The_checker_reads_the_list()
     {

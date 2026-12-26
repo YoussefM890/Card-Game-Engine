@@ -120,8 +120,18 @@ public sealed class Question
     /// <summary>The value shown picked for each asked player (stored form).</summary>
     public Dictionary<int, string> Defaults { get; init; } = new();
 
+    /// <summary>v0.59: the cards to choose from, when a card is asked for (<see cref="Variables.CardChoice"/>); null: any other value.</summary>
+    public List<Card_Game_Engine.Engine.Variables.OfferedCard>? Cards { get; set; }
+
+    /// <summary>The players who see the cards' faces for this question, though they don't see them where they lie.</summary>
+    public HashSet<int> FacesFor { get; init; } = new();
+
+    /// <summary>Which cards they are tells nothing of what they are (no condition chose them).</summary>
+    public bool CardsTold { get; init; } = true;
+
     public Question Copy() => new()
     {
+        Cards = Cards == null ? null : new(Cards), FacesFor = new(FacesFor), CardsTold = CardsTold,
         VariableId = VariableId, Text = Text, EachOwn = EachOwn, Waiting = new List<int>(Waiting),
         Defaults = new Dictionary<int, string>(Defaults),
     };

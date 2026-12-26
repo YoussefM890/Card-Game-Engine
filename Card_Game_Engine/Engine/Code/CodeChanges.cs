@@ -528,7 +528,8 @@ public static class CodeChanges
         {
             PyAttr { Value: PyName { Id: "this" } } variable => variable.Name.Replace('_', ' '),
             { } value => parser.Source(value),
-            null => "",
+            // v0.59: a state without a value is known by its look
+            null => call.Keywords.FirstOrDefault(k => k.Name == "look").Value is { } look ? parser.Source(look) : "",
         });
 
     /// <summary>The part of the game an answer's part stands in for; a value shown twice (a bar and a number): the one with the same look first.</summary>

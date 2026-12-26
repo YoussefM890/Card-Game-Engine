@@ -225,7 +225,7 @@ public class GameBroadcaster
         {
             Teams = room.Teams,
             Modules = room.Modules.ToList(),
-            Variables = VisibleVariables(room, playerId),
+            Variables = room.GetScores(playerId),
             Moves = room.Grid.Count > 0 ? MovePermissionEngine.LegalMovesFor(room, playerId) : new(),
             Picking = room.Grid.Count > 0 ? Card_Game_Engine.Engine.Picks.PickEngine.View(room, playerId) : null,
             Refusals = playerId is { } mine ? Refusals.For(room, mine) : new(),
@@ -242,6 +242,7 @@ public class GameBroadcaster
             EndTitle = room.EndTitle,
             EndText = room.EndText,
             Won = room.Ended ? Card_Game_Engine.Engine.Running.WhoWonView.Of(room) : null,
+            Ending = Card_Game_Engine.Engine.Running.Endings.For(room, playerId),
             Paused = room.IsDebugPaused,
             Options = room.OptionFields(),
             Variants = room.GameFile == null ? new() : Card_Game_Engine.Engine.Variants.VariantGames.Choices(room.GameFile),
@@ -284,28 +285,10 @@ public class GameBroadcaster
         var names = question.Waiting.Select(p => room.GetPlayer(p)?.Role ?? $"Player {p}").ToList();
         var waiting = $"Waiting for {string.Join(", ", names)}: {question.Text}";
         var field = def != null && viewer is { } me && question.Waiting.Contains(me)
-            ? Card_Game_Engine.Engine.Variables.Asking.Field(def, question.Defaults.GetValueOrDefault(me, ""), room.Players)
+            ? question.Cards != null ? Card_Game_Engine.Engine.Variables.CardChoice.Field(question, def, question.Defaults.GetValueOrDefault(me, ""))
+                : Card_Game_Engine.Engine.Variables.Asking.Field(def, question.Defaults.GetValueOrDefault(me, ""), room.Players)
             : null;
-        return new QuestionView(question.Text, field, waiting);
-    }
-
-    /// <summary>The variable values a viewer may see, ready to show.</summary>
-    private static List<VariableValueDto> VisibleVariables(Room room, int? viewer)
-    {
-        var result = new List<VariableValueDto>();
-        foreach (var def in room.Variables)
-        {
-            foreach (var owner in VariableStore.OwnersOf(def, room.Players, room.Teams))
-            {
-                if (!room.SeesVariable(def, owner, viewer)) continue;
-
-                var value = room.VariableValues.Get(def.Id, owner) ?? "";
-                result.Add(new VariableValueDto(def.Id, def.Shown, def.Scope, owner,
-                    VariableValues.Display(def, value, room.Players)));
-            }
-        }
-
-        return result;
+        return new QuestionView(question.Text, field, waiting, Card_Game_Engine.Engine.Variables.CardChoice.View(room, question, viewer));
     }
 
     private static List<UserPlayerAssignmentDto> UserAssignments(Room room)

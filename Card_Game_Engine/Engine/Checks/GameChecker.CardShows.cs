@@ -18,17 +18,30 @@ public static partial class GameChecker
         if (shows.Count == 0) return;
         var cardVariables = (c.Game.Variables ?? new()).Where(v => v.Scope == VariableScopeEnum.Card).Concat(c.Columns.All).ToList();
         string NameOf(CardShow show) => !string.IsNullOrWhiteSpace(show.Name) ? show.Name.Trim() : show.Variable(cardVariables)?.Shown ?? "";
-        string Title(int i) => $"On the card, value {i + 1}" + (NameOf(shows[i]) is { Length: > 0 } name ? $" ({name})" : "");
+        string Title(int i) => $"On the card, value {i + 1}" + (NameOf(shows[i]) is { Length: > 0 } name ? $" ({name})" : shows[i].IsState ? $" ({CardShowNames.Look(shows[i].Look).Name})" : "");
+        var kept = CardShow.Kept(shows).ToHashSet();
         for (var i = 0; i < shows.Count; i++)
         {
             var (show, name, at) = (shows[i], Title(i), $"/cardShows/{i}");
-            if (i >= CardShow.Most)
+            if (show.IsState && string.IsNullOrWhiteSpace(show.Value) && string.IsNullOrWhiteSpace(show.When))
             {
-                checks.Add(new(CheckSeverityEnum.Warning, $"{name}: a card shows {CardShow.Most} values at most, so this one is left out.", at));
+                checks.Add(new(CheckSeverityEnum.Error, $"{name}: it doesn't say while what is true a card looks like this, e.g. this.Frozen > 0 (when).", $"{at}/when"));
                 continue;
             }
 
-            if (string.IsNullOrWhiteSpace(show.Value))
+            if (show.IsState && IsNotNormal(show.When))
+            {
+                checks.Add(new(CheckSeverityEnum.Error, $"{name}: a state has no normal; say while what is true a card looks like this, e.g. this.Frozen > 0 (when).", $"{at}/when"));
+                continue;
+            }
+
+            if (!kept.Contains(show) && (show.IsState || !string.IsNullOrWhiteSpace(show.Value)))
+            {
+                checks.Add(new(CheckSeverityEnum.Warning, $"{name}: a card shows {CardShow.Most} values and {CardShow.MostStates} states at most, so this one is left out.", at));
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(show.Value) && !show.IsState)
             {
                 checks.Add(new(CheckSeverityEnum.Error, $"{name}: it doesn't say which value it shows, e.g. this.Health.", at));
                 continue;
@@ -37,13 +50,13 @@ public static partial class GameChecker
             foreach (var formula in new[] { show.Value, show.Normal, show.Full, show.Empty, IsNotNormal(show.When) ? null : show.When })
                 if (!string.IsNullOrWhiteSpace(formula) && Expression.LooksLikeFormula(formula))
                     CheckFormula(c, name, formula, checks);
-            if (show.Variable(cardVariables) is { } variable && !RoomCardShow.PlayersSee(variable, c.Columns))
+            if (RoomCardShow.HiddenIn(show, cardVariables, c.Columns, c.FormulaNames, c.Game.Functions) is { } variable)
                 checks.Add(new(CheckSeverityEnum.Warning,
-                    $"{name}: players may not see {variable.Name.Trim()}, so the cards don't show it. Tick \"Players can see it\" for {variable.Name.Trim()} on the Deck page, or take it off the cards.", at));
+                    $"{name}: players may not see {variable.Name.Trim()}, so the cards don't show {(show.IsState ? "this state, which would tell it" : "it")}. Tick \"Players can see it\" for {variable.Name.Trim()} on the Deck page, or take it off the cards.", at));
             CheckShowNames(show, name, at, checks);
         }
 
-        CheckShowPlaces(shows, NameOf, Title, checks);
+        CheckShowPlaces(shows, kept, NameOf, Title, checks);
         CheckShownNumbers(c, shows, Title, checks);
     }
 
@@ -86,7 +99,7 @@ public static partial class GameChecker
     }
 
     /// <summary>Two values in one place: the second one hides the first.</summary>
-    private static void CheckShowPlaces(List<CardShow> shows, Func<CardShow, string> nameOf, Func<int, string> title, List<GameCheck> checks)
+    private static void CheckShowPlaces(List<CardShow> shows, HashSet<CardShow> kept, Func<CardShow, string> nameOf, Func<int, string> title, List<GameCheck> checks)
     {
         static string? Place(CardShow show)
         {
@@ -96,9 +109,9 @@ public static partial class GameChecker
             return at != null && look.Places?.Contains(at) != false ? at : look.At;
         }
 
-        for (var i = 1; i < Math.Min(shows.Count, CardShow.Most); i++)
+        for (var i = 1; i < shows.Count; i++)
             for (var j = 0; j < i; j++)
-                if (Place(shows[i]) is { } place && place == Place(shows[j]))
+                if (kept.Contains(shows[i]) && kept.Contains(shows[j]) && Place(shows[i]) is { } place && place == Place(shows[j]))
                 {
                     var other = nameOf(shows[j]) is { Length: > 0 } name ? name : $"value {j + 1}";
                     checks.Add(new(CheckSeverityEnum.Warning, $"{title(i)}: it sits at the {place}, where {other} already is, so one hides the other. Give one of them another place.", $"/cardShows/{i}/at"));
@@ -110,7 +123,19 @@ public static partial class GameChecker
     private static void CheckShownNumbers(Context c, List<CardShow> shows, Func<int, string> title, List<GameCheck> checks)
     {
         if (c.Game.StartingDeck.Count == 0) return;
-        if (ShownAtTheStart(c) is not { } result) return; // a game that doesn't load is told about elsewhere
+        CardShowsResult result;
+        try
+        {
+            // a game of its own: loading it writes on it
+            var copy = JsonSerializer.Deserialize<global::CreateGame>(JsonSerializer.Serialize(c.File, FileJson), FileJson)!;
+            for (var i = 0; i < copy.CardShows!.Count; i++) copy.CardShows[i].Id = i + 1; // a file written by hand may give none
+            result = CardShowReport.For(copy);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            return; // a game that doesn't load is told about elsewhere
+        }
+
         for (var i = 0; i < shows.Count; i++)
         {
             var show = shows[i];

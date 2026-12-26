@@ -1,3 +1,4 @@
+using Card_Game_Engine.Engine.Expressions;
 using System.Text.RegularExpressions;
 using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.Global.Classes;
@@ -15,6 +16,9 @@ public partial class CardShow
 {
     /// <summary>More than this on one card can't be read on a phone.</summary>
     public const int Most = 4;
+
+    /// <summary>v0.59: and this many states (frozen, poisoned): they lie around the card and are never all there together.</summary>
+    public const int MostStates = 6;
 
     public int Id { get; set; }
 
@@ -82,6 +86,27 @@ public partial class CardShow
     /// <summary>A change is seen in this time unless the value says otherwise (the browser's default is the same).</summary>
     public const int UsualDuration = 700;
 
+    /// <summary>
+    /// v0.59: its look is a state (Frozen, Lies sideways): it shows no amount, it is there while <see cref="When"/> is true. Value may
+    /// stay empty; one that is written counts too: while it is yes, or above 0.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsState => CardShowNames.Look(Look).Group == CardLookGroupEnum.State;
+
+    /// <summary>How long a state takes to come or go.</summary>
+    public const int StateMs = 400;
+
+    /// <summary>Those a card has room for: the first values, and the first states.</summary>
+    public static IEnumerable<CardShow> Kept(IEnumerable<CardShow?>? shows)
+    {
+        var (values, states) = (0, 0);
+        foreach (var show in shows ?? Array.Empty<CardShow?>())
+        {
+            if (show == null || string.IsNullOrWhiteSpace(show.Value) && !(show.IsState && !string.IsNullOrWhiteSpace(show.When))) continue;
+            if (show.IsState ? states++ < MostStates : values++ < Most) yield return show;
+        }
+    }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public int DurationMs => Math.Clamp(Duration ?? UsualDuration, 0, 3000);
 
@@ -103,18 +128,32 @@ public partial class CardShow
 public sealed record RoomCardShow(CardShow Show, VariableDefinition? Variable)
 {
     /// <summary>What players read for it.</summary>
-    public string Name => !string.IsNullOrWhiteSpace(Show.Name) ? Show.Name.Trim() : Variable?.Shown ?? $"Value {Show.Id}";
+    public string Name => !string.IsNullOrWhiteSpace(Show.Name) ? Show.Name.Trim() : Variable?.Shown ?? (Show.IsState ? CardShowNames.Look(Show.Look).Name : $"Value {Show.Id}");
 
     /// <summary>
     /// The values a room's cards show. One that is a card variable players may not see is left out (the checker says so):
     /// the variable's own "Players can see it" decides, wherever it would be read.
     /// </summary>
-    public static List<RoomCardShow> Of(List<CardShow>? shows, CardColumns columns, List<VariableDefinition> variables)
+    public static List<RoomCardShow> Of(List<CardShow>? shows, CardColumns columns, List<VariableDefinition> variables,
+        IReadOnlyList<string>? names, List<GameFunction>? functions)
     {
         var cardVariables = variables.Where(v => v.Scope == VariableScopeEnum.Card).Concat(columns.All).ToList();
-        return (shows ?? new()).Where(s => s != null && !string.IsNullOrWhiteSpace(s.Value)).Take(CardShow.Most)
+        return CardShow.Kept(shows)
             .Select(s => new RoomCardShow(s, s.Variable(cardVariables)))
-            .Where(s => s.Variable == null || PlayersSee(s.Variable, columns)).ToList();
+            .Where(s => HiddenIn(s.Show, cardVariables, columns, names, functions) == null).ToList();
+    }
+
+    /// <summary>
+    /// The card variable that keeps this off the cards, because players may not see it: the one shown, and for a state (its
+    /// being there tells the value) every one its formulas read. Null: none does.
+    /// </summary>
+    public static VariableDefinition? HiddenIn(CardShow show, List<VariableDefinition> cardVariables, CardColumns columns,
+        IReadOnlyList<string>? names, List<GameFunction>? functions)
+    {
+        if (show.Variable(cardVariables) is { } shown && !PlayersSee(shown, columns)) return shown;
+        if (!show.IsState || cardVariables.All(v => PlayersSee(v, columns))) return null;
+        var read = Expression.CardNamesRead(new[] { show.Value, show.When }, names, functions);
+        return cardVariables.FirstOrDefault(v => read.Contains(v.Name.Trim()) && !PlayersSee(v, columns));
     }
 
     public static bool PlayersSee(VariableDefinition variable, CardColumns columns) => CardBuiltIns.IsBuiltIn(variable)

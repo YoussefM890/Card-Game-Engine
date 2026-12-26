@@ -89,6 +89,20 @@ public class FormulaReadingTests
     public void A_name_is_written_as_the_game_writes_it(string text, string? table, string spelled) =>
         Assert.Equal(spelled, NameCompletion.Spell(Game(), text, table));
 
+    /// <summary>v0.59: hit in an effect's box is the app's effect, not the game's choice of the same name; elsewhere it is the choice.</summary>
+    [Fact]
+    public void A_word_of_the_list_a_box_takes_is_no_choice_of_the_game()
+    {
+        var game = (JsonObject)JsonNode.Parse("""
+            {"variables": [{"id": 1, "name": "Move", "type": 2, "options": [{"id": 1, "name": "Hit"}, {"id": 2, "name": "None"}]}],
+             "rules": [{"triggers": [], "rules": [], "actions": [
+                {"id": 30, "parameters": []},
+                {"id": 7, "parameters": [{"id": 50, "value": "if(game.move = hit, hit, none)"}]}]}]}
+            """)!;
+        Assert.Equal("if(game.Move = Hit, hit, none)", NameCompletion.Spell(game, "if(game.move = hit, hit, none)", takes: "effect"));
+        Assert.Equal("if(game.Move = Hit, Hit, None)", NameCompletion.Spell(game, "if(game.move = hit, hit, none)"));
+    }
+
     [Fact]
     public void A_whole_game_is_spelled()
     {

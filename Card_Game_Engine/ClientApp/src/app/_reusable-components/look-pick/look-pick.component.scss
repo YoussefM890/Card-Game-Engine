@@ -140,6 +140,10 @@
   &.for-icon {
     width: 420px;
   }
+
+  &.for-sound {
+    width: 296px;
+  }
 }
 
 .colors {
@@ -193,6 +197,7 @@ h4 {
 .row {
   display: flex;
   align-items: center;
+  margin: 0; // (Bootstrap's .row reaches out of its box)
   border-radius: 8px;
 
   &.on {
@@ -201,6 +206,17 @@ h4 {
 
   &:hover {
     background: var(--surface-2);
+  }
+}
+
+// The app's sounds with short names (Fire 1, Fire 2): two beside each other, each in a box with its own play button
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+
+  .row {
+    border: 1px solid color-mix(in srgb, var(--border-strong) 65%, transparent);
   }
 }
 

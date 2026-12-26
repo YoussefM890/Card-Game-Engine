@@ -465,7 +465,8 @@ public static class NameCompletion
 
     /// <summary>v0.57: the names of the list the box takes one of, as a formula writes them.</summary>
     private static IEnumerable<Completion> Picked(JsonObject game, string? takes) => takes is null ? Enumerable.Empty<Completion>()
-        : Appearance.PickedValue.Names(takes, game["files"] is JsonObject files ? files.Deserialize<Dictionary<string, Files.GameFile>>(FileJson) : null)
+        : Appearance.PickedValue.Names(takes, game["files"] is JsonObject files ? files.Deserialize<Dictionary<string, Files.GameFile>>(FileJson) : null,
+                game["effects"] is JsonObject effects ? effects.Deserialize<Dictionary<string, Effects.GameEffect>>(FileJson) : null)
             .Select(n => new Completion(Appearance.PickedValue.InFormula(n.Name), "value", n.Note));
 
     private static bool Same(string? a, string? b) => OneName.Key(a ?? "") == OneName.Key(b ?? "");
@@ -611,14 +612,16 @@ public static class NameCompletion
     /// game.Round, Top_Card a choice written top_card). Only the capitals change: what a name means stays (the engine
     /// reads names whatever their capitals). Names it can't place, and text that can't be read, are left as written.
     /// </summary>
-    public static string Spell(JsonObject game, string? text, string? table = null, IEnumerable<string>? locals = null)
+    /// <param name="takes">The list the box takes one of (a sound, an effect), whose own words stay as they are.</param>
+    public static string Spell(JsonObject game, string? text, string? table = null, IEnumerable<string>? locals = null, string? takes = null)
     {
         if (string.IsNullOrWhiteSpace(text)) return text ?? "";
         var schema = SchemaOf(game, out var players, out var teams);
-        return Spell(schema, players, teams, text, table, locals);
+        return Spell(schema, players, teams, text, table, locals, takes);
     }
 
-    private static string Spell(FormulaSchema schema, List<Player> players, List<Team> teams, string text, string? table, IEnumerable<string>? locals)
+    private static string Spell(FormulaSchema schema, List<Player> players, List<Team> teams, string text, string? table, IEnumerable<string>? locals,
+        string? takes = null)
     {
         var rowTable = string.IsNullOrWhiteSpace(table) ? null : schema.Table(table);
         var known = Expression.MultiWordNames(players, teams, schema.Variables);
@@ -666,6 +669,8 @@ public static class NameCompletion
                     Fix(name, schema.Function(name.Name)?.Name);
                     break;
                 case NameKindEnum.Word:
+                    // (a word of the list the box takes one of, hit in an effect's, is no choice of the game)
+                    if (takes != null && name.About == null && Appearance.PickedValue.AppWord(takes, name.Name) != null) break;
                     // (a quoted word is the player's or choice's own text: left as written)
                     var written = name.Name.Trim();
                     Fix(name, choices.FirstOrDefault(c => Same(c, written))
@@ -711,7 +716,7 @@ public static class NameCompletion
             // An outer part puts its row.X in first: each table around it, outermost first
             var result = text;
             foreach (var table in RowTables.DefaultIfEmpty(null))
-                result = Spell(_schema, _players, _teams, result, table, Locals);
+                result = Spell(_schema, _players, _teams, result, table, Locals, Takes);
             return result;
         }
 

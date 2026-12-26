@@ -12,6 +12,7 @@ import {clearFormArray, ListToObject} from "../../shared/functions/global";
 import {Action} from "./namespace/classes/action";
 import {Parameter} from "../parameter/namespace/classes/parameter";
 import {ActionParameterEnum} from "../parameter/namespace/enums/parameter.enums";
+import {VariableTypeEnum} from "../../create-game/namespace/classes/variable";
 import {getAvailableParameters} from "../_namespace/functions";
 import {ActionService} from "./namespace/action.service";
 import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
@@ -19,7 +20,7 @@ import {SignalRService} from "../../shared/services/signalr.service";
 import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
 import {LooksComponent} from "../looks/looks.component";
 import {askedByWhoWon, WhoWonComponent} from "./who-won/who-won.component";
-import {keepSameList, notUsedWithScope, onlyApplying, pickedVariableScope} from "../_namespace/not-used";
+import {keepSameList, notUsedWith, onlyApplying, pickedVariable} from "../_namespace/not-used";
 
 const NO_PARAMETERS: Parameter[] = [];
 
@@ -86,6 +87,14 @@ export class ActionComponent implements OnInit {
     return this.actionForm().get('parameters') as FormArray;
   }
 
+  /** v0.59: no number to show changing on a variable of cards or cells, so it isn't offered an effect (one that is set shows). */
+  get noEffect(): boolean {
+    if (!this.looks.some(p => p.key === 'effect')) return false;
+    const settings: any[] = this.parametersArray.value, variable = settings.find(p => p.id === ActionParameterEnum.Variable)?.value;
+    const type = (this.signalr.createGameForm?.value.variables ?? []).find((v: any) => String(v.id) === String(variable))?.type;
+    return (type === VariableTypeEnum.Cards || type === VariableTypeEnum.Cell) && !settings.some(p => p.id === ActionParameterEnum.Effect);
+  }
+
   isLook(param: AbstractControl): boolean {
     return this.looks.some(look => look.id === param.value?.id);
   }
@@ -118,17 +127,17 @@ export class ActionComponent implements OnInit {
     const all = this.actionsObject[this.actionForm().value.id]?.parameters;
     const definitions = all?.some(p => p.look) ? all.filter(p => !p.look) : all;
     if (this.looks.length || all !== definitions) this.looks = keepSameList(this.looks, all?.filter(p => p.look) ?? []);
-    // v0.53: the scope of the picked variable (null: none picked yet, or a formula of an unknown kind: all are offered)
+    // v0.53: the picked variable (null: none picked yet, or a formula of an unknown kind: all are offered)
     const variableId = definitions?.find(p => p.key === 'variable')?.id;
     const form = this.signalr.createGameForm?.value;
-    const scope = variableId == null ? null : pickedVariableScope(
+    const picked = variableId == null ? null : pickedVariable(
       this.parametersArray.value.find((p: any) => p.id === variableId)?.value, form?.variables ?? [], form?.tables ?? []);
     for (let i = 0; i < this.parametersArray.length; i++) {
       const parameterId = this.parametersArray.at(i).value.id;
-      const offered = onlyApplying(getAvailableParameters(definitions, usedParameters), scope, parameterId);
+      const offered = onlyApplying(getAvailableParameters(definitions, usedParameters), picked, parameterId);
       next.push(keepSameList(before[i], this.asksWhoWon ? offered.filter(p => !askedByWhoWon(p.id)) : offered));
       const own = definitions?.find(p => p.id === parameterId);
-      notUsed.push(own && parameterId != null ? notUsedWithScope(own, scope) : null);
+      notUsed.push(own && parameterId != null ? notUsedWith(own, picked) : null);
       if (parameterId != null) usedParameters.add(parameterId);
     }
     this.parameters = next;

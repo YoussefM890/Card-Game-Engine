@@ -23,6 +23,27 @@
       ],
       "volume": 0.9
     },
+    "card.slam": {
+      "files": [
+        "../extra/slam_1.wav"
+      ]
+    },
+    "card.swap": {
+      "files": [
+        "../extra/swap_3.wav"
+      ],
+      "madeFor": 560
+    },
+    "card.burn": {
+      "files": [
+        "../extra/fire_4.wav"
+      ]
+    },
+    "card.shatter": {
+      "files": [
+        "../extra/glass_1.wav"
+      ]
+    },
     "card.gather": {
       "files": [
         "card-gather-1.wav",

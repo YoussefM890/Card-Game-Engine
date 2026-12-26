@@ -5,13 +5,17 @@ import {MatTooltip} from '@angular/material/tooltip';
 import {FigurePickComponent} from '../../create-game/edit-deck/card-shows/figure-pick/figure-pick.component';
 import {FIGURES} from '../../shared/card-values/figures';
 import {MakerFilesService} from '../../shared/files/maker-files.service';
-import {EXTRA_SOUNDS, findSound, NO_SOUND, SOUND_NAMES, SoundService} from '../../shared/services/sound.service';
+import {MatDialog} from '@angular/material/dialog';
+import {ENDINGS} from '../../shared/effects/library';
+import {MakerEffectsService} from '../../shared/effects/maker-effects.service';
+import {nameOfEffect} from '../../shared/effects/own-effects';
+import type {EffectLibraryComponent, EffectLibraryData} from '../looks/effect-library.component';
+import {findSound, isAppSound, NO_SOUND, SOUND_GROUPS, SoundService} from '../../shared/services/sound.service';
 import {nameOfPicked} from '../../shared/functions/picked-value';
 import {isColor} from '../../shared/table-look/table-look';
 
 /** Colors that read well on every table. */
 const COLORS = ['#ffffff', '#ffd54f', '#ffb74d', '#ff8a65', '#ef5350', '#f06292', '#ba68c8', '#7986cb', '#4fc3f7', '#4db6ac', '#81c784', '#90a4ae'];
-const APP_SOUNDS: Record<string, string> = {...SOUND_NAMES, ...EXTRA_SOUNDS};
 
 /**
  * v0.57: the box of a step's setting that is one of a list: a color, one of the app's icons or a sound. It shows the one
@@ -31,16 +35,24 @@ export class LookPickComponent {
   /** What the setting is when nothing is picked ("No icon"); null: something has to be picked. */
   readonly whenLeftOut = input<string | null | undefined>(null);
   readonly insert = input(false);
+  /** v0.59: how much the step changes, for the library of effects. */
+  readonly amount = input('');
   readonly picked = output<string>();
 
   readonly maker = inject(MakerFilesService);
-  private sound = inject(SoundService);
+  readonly sound = inject(SoundService);
+  private readonly effects = inject(MakerEffectsService);
+  private readonly dialog = inject(MatDialog);
+  readonly endings = ENDINGS;
+  /** v0.59: effects are picked from a window of their own, where each one plays. */
+  readonly ofEffects = computed(() => this.kind() === 'effect' || this.kind() === 'animation');
+  readonly sign = computed(() => ({icon: 'emoji_symbols', effect: 'auto_awesome', animation: 'auto_awesome', ends: 'shield'})[this.kind()] ?? (this.value() === 'none' ? 'volume_off' : 'volume_up'));
   readonly open = signal(false);
   readonly colors = COLORS;
-  readonly appSounds = Object.entries(APP_SOUNDS).map(([id, name]) => ({id, name}));
+  readonly soundGroups = SOUND_GROUPS;
 
   readonly words = computed(() => {
-    const what = {color: 'a color', icon: 'an icon', sound: 'a sound'}[this.kind()] ?? 'one';
+    const what = {color: 'a color', icon: 'an icon', sound: 'a sound', effect: 'an effect', animation: 'an animation', ends: 'how it ends'}[this.kind()] ?? 'one';
     return this.insert() ? `Put ${what} from the list here` : `Pick ${what}`;
   });
   private readonly name = computed(() => {
@@ -54,6 +66,8 @@ export class LookPickComponent {
   get label(): string {
     const name = this.name();
     if (!name) return this.whenLeftOut() ?? `${this.words()}…`;
+    if (this.ofEffects()) return nameOfEffect(this.effects.effects, name);
+    if (this.kind() === 'ends') return ENDINGS.find(one => one.id === name)?.name ?? name;
     return nameOfPicked(this.kind(), name, this.maker.files);
   }
 
@@ -68,7 +82,18 @@ export class LookPickComponent {
   /** The sound picked can be heard here. */
   get canListen(): boolean {
     const name = this.name(), own = this.own;
-    return this.kind() === 'sound' && (own ? !!this.maker.url(own.file) : name in APP_SOUNDS);
+    return this.kind() === 'sound' && (own ? !!this.maker.url(own.file) : isAppSound(name));
+  }
+
+  /** The list, or for an effect its library. */
+  async show() {
+    if (this.kind() === 'sound') void this.sound.prepare();
+    if (!this.ofEffects()) return this.open.set(!this.open());
+    // (loaded when it is asked for: the editor in it has boxes like this one)
+    const {EffectLibraryComponent} = await import('../looks/effect-library.component');
+    this.dialog.open<EffectLibraryComponent, EffectLibraryData, string>(EffectLibraryComponent, {
+      data: {picker: this.kind(), value: this.name(), amount: this.amount()}, maxWidth: '96vw', autoFocus: false,
+    }).afterClosed().subscribe(id => id && this.pick(id));
   }
 
   isCurrent(id: string): boolean {

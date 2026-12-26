@@ -35,10 +35,12 @@ public class PlaySoundAction : IActionHandler
     /// The sound a step plays, null when none is picked or its formula gives a name nothing has. The host is told, without the
     /// name: it may come from a card they don't see (a name written as it is may still wait for its file: the checker says that).
     /// </summary>
-    internal static string? Picked(Action action, Room room, Expressions.ExpressionContext formulas, string step)
+    internal static string? Picked(Action action, Room room, Expressions.ExpressionContext formulas, string step) =>
+        Picked(RetrievalUtils.GetStringParameterValue(action.Parameters, P.Sound)?.Trim(), room, formulas, step);
+
+    internal static string? Picked(string? written, Room room, Expressions.ExpressionContext formulas, string step)
     {
-        var written = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Sound)?.Trim();
-        var sound = ShowMessageAction.Pick(written, formulas, step);
+        var sound = ShowMessageAction.Pick(written, formulas, step, ParameterPickers.Sound);
         if (sound == null || sound == written || Appearance.SoundCatalog.Plays(sound, room.Files)) return sound;
         room.ReportRuleProblem($"{step}: the sound", "its formula gives a name that no sound has");
         return null;

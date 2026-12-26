@@ -59,6 +59,9 @@ public static class CodeReference
         LookAndSound(text);
 
         text.AppendLine();
+        OwnEffects(text);
+
+        text.AppendLine();
         text.AppendLine("## Formula words (the functions every game has)");
         text.AppendLine(string.Join(", ", Expression.BuiltInFunctions.OrderBy(f => f, StringComparer.Ordinal)));
         return text.ToString();
@@ -78,11 +81,22 @@ public static class CodeReference
         text.AppendLine($"- look=, bars and gauges (these and the next two need full=, a Max on the variable, or a start above 0): {Looks(CardLookGroupEnum.Bars)}.");
         text.AppendLine($"- look=, one piece per point: {Looks(CardLookGroupEnum.Pieces)}.");
         text.AppendLine($"- look=, the whole card, no at=: {Looks(CardLookGroupEnum.Card)}.");
+        text.AppendLine($"- look=, a state (how a card is for as long as something is true; at most {CardShow.MostStates}, besides the values): {Looks(CardLookGroupEnum.State)}. " +
+                        "It needs no value, only when=: on_card(look=iced, when=this.Frozen > 0). Its start, its quiet movement and its end come by themselves; change the variable, never the look.");
         text.AppendLine($"- at= {string.Join(" | ", CardShowNames.Places.Select(CardShowNames.InCode))}; higher= {string.Join(" | ", CardShowNames.Higher)}; " +
                         $"number_at= {string.Join(" | ", CardShowNames.Seats)}; color_mode= {string.Join(" | ", CardShowNames.ColorModes)}; travel= {string.Join(" | ", CardShowNames.Travels.Keys)}.");
         text.AppendLine($"- down=[...] and up=[...], at most {CardShowNames.MostEffects} each. For going down: {Effects(CardEffectUseEnum.Down)}. For going up: {Effects(CardEffectUseEnum.Up)}. " +
                         $"Either way: {Effects(CardEffectUseEnum.Both)}.");
         text.AppendLine($"- shape= (badge, liquid) and icon=: {Names(CardShowNames.Figures.Keys)}.");
+    }
+
+    /// <summary>v0.59: the game's own effects, each made of one of the app's.</summary>
+    private static void OwnEffects(StringBuilder text)
+    {
+        static string Ids(bool onValue) => string.Join(", ", Effects.EffectCatalog.All.Where(e => e.OnValue == onValue).Select(e => e.Id));
+        text.AppendLine("## The game's own effects: effects({\"fireball\": {...}}) (looks only)");
+        text.AppendLine($"- Each by its id (small letters, digits and _): \"looks\" is the effect of the app it is made of ({Ids(true)}; for show_animation also {Ids(false)}). " +
+                        "Optional: \"name\", \"color\", \"sound\", \"text\" ({amount} and formulas work), \"speed\" (\"slow\", \"fast\"). A step names it by its id: effect=fireball.");
     }
 
     /// <summary>v0.57: the look with its sounds, and the names a sound may have.</summary>
@@ -122,7 +136,10 @@ public static class CodeReference
     {
         var line = CodeNames.Of(parameter) + "=";
         if (parameter.Options.Count > 0) line += " " + string.Join(" | ", parameter.Options.Select(CodeNames.Of));
-        if (parameter.Picker is { } picker) line += picker switch { ParameterPickers.Color => " \"#c0392b\"", ParameterPickers.Icon => " \"skull\"", _ => " \"thunder\"" };
+        if (parameter.Picker is { } picker) line += picker switch { ParameterPickers.Color => " \"#c0392b\"", ParameterPickers.Icon => " \"skull\"",
+            ParameterPickers.Effect => $" {string.Join(" | ", Effects.EffectCatalog.All.Where(e => e.OnValue).Select(e => e.Id))}",
+            ParameterPickers.Animation => $" {string.Join(" | ", Effects.EffectCatalog.All.OrderBy(e => e.OnValue).Select(e => e.Id))}",
+            ParameterPickers.Ends => $" {string.Join(" | ", Effects.EffectCatalog.Endings.Select(e => e.Id))}", _ => " \"thunder\"" };
         if (parameter.CodeWords.Count > 0) line += " a number | " + string.Join(" | ", parameter.CodeWords.Values);
         if (parameter.Default != null)
         {

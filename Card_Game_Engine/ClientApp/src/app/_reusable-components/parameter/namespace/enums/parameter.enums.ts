@@ -48,5 +48,10 @@ export enum ActionParameterEnum {
   Winners = 45,
   WinningTeams = 46,
   NoWinner = 47,
+  /** The variable a step changes (Set Variable, Add To Variable). */
+  Variable = 12,
+  /** v0.59: a step's effect, and the animation of Show Animation. */
+  Effect = 50,
+  Animation = 55,
 }
 

@@ -15,9 +15,9 @@ import {LibraryPart} from "../../../shared/card-values/library";
 import {HEIGHT, WIDTH} from "../../../shared/card-values/look";
 import {LOOKS, aboutLook} from "../../../shared/card-values/looks";
 import {
-  CardShow, ColorMode, Higher, LEVEL_WORDS, LONGEST_WORD, MOST_VALUES, PALETTES, PLACES, Palette, Place, Seat, ShowSettings, ShownValue, WHEN_NOT_NORMAL
+  CardShow, ColorMode, Higher, LEVEL_WORDS, LONGEST_WORD, MOST_STATES, MOST_VALUES, PALETTES, PLACES, Palette, Place, Seat, ShowSettings, ShownValue, WHEN_NOT_NORMAL
 } from "../../../shared/card-values/model";
-import {RANGES, ReadyShow, Spot, lookAt, readyShow, settingsOf, spotOf, standing, withSettings} from "../../../shared/card-values/settings";
+import {RANGES, ReadyShow, Spot, isLook, lookAt, readyShow, settingsOf, spotOf, standing, withSettings} from "../../../shared/card-values/settings";
 import {FormulaInkDirective} from "../../../shared/directives/formula-ink.directive";
 import {GameFiles} from "../../../shared/files/file-rules";
 import {NOTHING_BEHIND} from "../../../_reusable-components/card/card-visuals";
@@ -25,6 +25,10 @@ import {CardShowsResult} from "../../../shared/services/game-check.service";
 import {TableLook, TableLookDirective} from "../../../shared/table-look/table-look.directive";
 import {FigurePickComponent} from "./figure-pick/figure-pick.component";
 import {LookLibraryComponent, LookLibraryData} from "./look-library/look-library.component";
+
+/** The text has these words, not as the beginning of a longer name (this.Fire in this.Firepower). */
+const nameStands = (text: string, words: string): boolean =>
+  text.split(words).slice(1).some(rest => !/^[\p{L}\p{N}_]/u.test(rest));
 
 /** A deck card as the Deck page draws it. */
 interface DeckView {
@@ -121,12 +125,21 @@ export class CardShowsComponent {
   readonly look = computed(() => this.settings() ? LOOKS[this.settings()!.look] : null);
   readonly source = computed(() => this.selected() ? this.sourceOf(this.selected()!) : null);
 
+  /** The value players may not see that keeps it off the cards: the one it shows, or for a state one its formulas read. */
+  readonly unseen = computed(() => {
+    const show = this.selected(), from = this.source();
+    if (from && !from.seen) return from;
+    if (!show || !this.isState(show)) return null;
+    const read = `${show.value} ${show.when ?? ''}`.toLowerCase();
+    return this.sources().find(one => !one.seen && nameStands(read, one.formula.toLowerCase())) ?? null;
+  });
+
   // ---- its settings, in four parts: one at a time, with the card always in view
 
   readonly part = signal<Part>('shows');
   readonly parts = computed(() => ([
     {id: 'shows', name: 'What it shows'}, {id: 'look', name: 'Look'}, {id: 'place', name: 'Place'}, {id: 'change', name: 'When it changes'},
-  ] as { id: Part, name: string }[]).filter(({id}) => !(id === 'place' && this.look()?.whole && !this.look()?.places) && !(id === 'change' && this.isYesNo())));
+  ] as { id: Part, name: string }[]).filter(({id}) => !(id === 'place' && this.look()?.whole && !this.look()?.places) && !(id === 'change' && this.isYesNo()) && !(id !== 'shows' && this.look()?.state)));
   /** The part being looked at; the first one where the value has no such part. */
   readonly shownPart = computed<Part>(() => this.parts().some(({id}) => id === this.part()) ? this.part() : 'shows');
   readonly partName = computed(() => this.parts().find(({id}) => id === this.shownPart())!.name);
@@ -150,7 +163,11 @@ export class CardShowsComponent {
 
   readonly ready = computed<ReadyShow[]>(() => this.list().map(show => readyShow({show, name: this.nameOf(show)})));
   /** What it shows now, tried or as the game starts; also what is hidden then, because it is being made here. */
-  private readonly values = computed(() => this.list().map(show => this.tried()[show.id] ?? this.startOf(show)));
+  private readonly values = computed(() => this.list().map(show => {
+    const value = this.tried()[show.id] ?? this.startOf(show);
+    // (of the states only the one being made: a card that is all of them at once can't be read)
+    return this.isState(show) && show !== this.selected() ? {...value, text: 'No'} : value;
+  }));
   readonly view = computed(() => ({
     ...(this.cards()[this.deckIndex()] ?? {value: 0, suit: 0, name: 'Card', face: 'none'}), isFaceUp: true, id: -1 - this.deckIndex(), shows: this.values(),
   }));
@@ -159,12 +176,12 @@ export class CardShowsComponent {
   readonly under = computed(() => (this.view().behind || this.background()) === NOTHING_BEHIND ? this.table() : null);
 
   /** The part of the card each value takes; one that uses the whole card lies under the others and takes none. */
-  private readonly taken = computed(() => this.ready().flatMap((ready, i) => ready.look.whole && !ready.look.places ? [] : [{
+  private readonly taken = computed(() => this.ready().flatMap((ready, i) => ready.look.state || ready.look.whole && !ready.look.places ? [] : [{
     id: ready.id, name: ready.name, whole: !!ready.look.whole, spot: this.spot(ready, this.values()[i]),
   }]));
 
   /** What can be taken hold of on the big card. */
-  readonly handles = computed(() => this.taken().flatMap(({id, name, whole, spot}) => {
+  readonly handles = computed(() => this.look()?.state ? [] : this.taken().flatMap(({id, name, whole, spot}) => {
     if (whole) return [];
     return [{
       id, name, spot, left: (spot.x - spot.w / 2) / WIDTH * 100, top: (spot.y - spot.h / 2) / HEIGHT * 100,
@@ -178,9 +195,14 @@ export class CardShowsComponent {
     if (!show) return [];
     const notes: string[] = [];
     const problem = this.facts()?.problems[show.id];
+    if (this.isState(show)) {
+      if (!show.value.trim() && !show.when?.trim()) notes.push('Write while what is true a card looks like this, like this.Frozen > 0.');
+      else if (this.list().filter(s => this.isState(s)).indexOf(show) >= MOST_STATES) notes.push(`A card shows ${MOST_STATES} states at most: this one is left out.`);
+      return problem ? [...notes, problem] : notes;
+    }
     if (!show.value.trim()) notes.push('Write what it shows first: a formula about the card, like this.Attack + 1.');
     if (problem) notes.push(problem);
-    if (this.list().indexOf(show) >= MOST_VALUES) notes.push(`A card shows ${MOST_VALUES} values at most: this one is left out.`);
+    if (this.list().filter(s => !this.isState(s)).indexOf(show) >= MOST_VALUES) notes.push(`A card shows ${MOST_VALUES} values at most: this one is left out.`);
     const mine = this.taken().find(t => t.id === show.id);
     for (const other of this.taken())
       if (mine && other.id !== show.id && covered(mine.spot, other.spot) > 0.2) notes.push(`It lies on ${other.name}. ${mine.whole ? 'Give it another place' : 'Drag one of them away'}.`);
@@ -189,8 +211,16 @@ export class CardShowsComponent {
   readonly hiddenAtStart = computed(() => !!this.selected() && !!this.facts()?.hidden[this.deckIndex()]?.includes(this.selected()!.id));
 
   nameOf(show: CardShow): string {
-    return show.name?.trim() || this.sourceOf(show)?.name || show.value.trim() || 'A formula';
+    return show.name?.trim() || this.sourceOf(show)?.name || show.value.trim() || (this.isState(show) ? LOOKS[show.look!].name : 'A formula');
   }
+
+  /** v0.59: it shows no value but what the card is just now (frozen). */
+  isState(show: CardShow): boolean {
+    return isLook(show.look) && !!LOOKS[show.look].state;
+  }
+
+  readonly full = computed(() => this.list().filter(show => !this.isState(show)).length >= MOST_VALUES);
+  readonly fullOfStates = computed(() => this.list().filter(show => this.isState(show)).length >= MOST_STATES);
 
   private sourceOf(show: CardShow): ShowSource | null {
     const formula = show.value.trim().toLowerCase();
@@ -200,7 +230,7 @@ export class CardShowsComponent {
   /** What a value starts with on the card being tried: the engine's answer, or the best guess until it is there. */
   private startOf(show: CardShow): ShownValue {
     const known = this.facts()?.cards[this.deckIndex()]?.find(v => v.id === show.id);
-    const value = known ?? this.guess(show, this.sourceOf(show));
+    const value: ShownValue = this.isState(show) ? {id: show.id, number: null, text: 'Yes', normal: null, full: null} : known ?? this.guess(show, this.sourceOf(show));
     // A yes/no is only drawn while it is yes: here it is always seen, or it could not be placed
     return value.text === 'No' ? {...value, text: 'Yes'} : value;
   }
@@ -261,8 +291,21 @@ export class CardShowsComponent {
   /** What is not on the card yet. */
   readonly free = computed(() => this.sources().filter(source => !this.list().some(show => this.sourceOf(show) === source)));
 
+  /** A state: its look first, then while what is true. A yes/no of the cards is the likely one. */
+  addState() {
+    if (this.fullOfStates()) return;
+    const id = Math.max(0, ...this.list().map(show => show.id)) + 1, known = this.sources().find(source => source.kind === 'yes');
+    const show: CardShow = {id, value: '', look: 'iced', when: known?.formula ?? ''};
+    this.library('state', show, {id, number: null, text: 'Yes', normal: null, full: null}, 'What can a card be?', picked => {
+      this.list.update(list => [...list, picked]);
+      this.select(id);
+      this.part.set('shows');
+      this.done();
+    });
+  }
+
   add(source: ShowSource | null) {
-    if (this.list().length >= MOST_VALUES) return;
+    if (this.full()) return;
     const id = Math.max(0, ...this.list().map(show => show.id)) + 1;
     const show: CardShow = {id, value: source?.formula ?? ''};
     const value = this.guess(show, source ?? FORMULA);
@@ -303,9 +346,10 @@ export class CardShowsComponent {
   change(part: LibraryPart) {
     const show = this.selected();
     if (!show) return;
+    if (part === 'look' && this.isState(show)) part = 'state';
     const name = this.nameOf(show);
     const title = {
-      look: `How should ${name} look?`, travel: `How does ${name} change?`, down: `When ${name} goes down`, up: `When ${name} goes up`,
+      look: `How should ${name} look?`, state: 'What can a card be?', travel: `How does ${name} change?`, down: `When ${name} goes down`, up: `When ${name} goes up`,
     }[part];
     const value = this.startOf(show);
     this.library(part, show, value, title, picked => {

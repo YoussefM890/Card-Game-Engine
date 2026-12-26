@@ -12,7 +12,7 @@
 
   @if (selectedParameter?.picker && !isFormula) {
     <!-- v0.57: one of a list (a sound, an icon, a color): the list is the box itself -->
-    <app-look-pick (picked)="valueControl.setValue($event)" [kind]="selectedParameter.picker" [matTooltip]="selectedParameter.description"
+    <app-look-pick (picked)="valueControl.setValue($event)" [amount]="amount" [kind]="selectedParameter.picker" [matTooltip]="selectedParameter.description"
                    [value]="valueControl.value ?? ''" [whenLeftOut]="selectedParameter.whenLeftOut" class="value-field">
       <app-formula-switch (switched)="toggleFormula()" [formula]="false" [writeTip]="formulaTip" class="suffix-btn"/>
     </app-look-pick>
@@ -23,7 +23,7 @@
       @switch (selectedParameter.type) {
         @case (types.Text) {
           <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput
-                 [placeholder]="selectedParameter.picker ? formulaExample : selectedParameter.description || 'Value...'"
+                 [placeholder]="selectedParameter.picker ? formulaExample : selectedParameter.key === 'effectText' ? 'Blocked, or {amount}' : selectedParameter.description || 'Value...'"
                  [matTooltip]="selectedParameter.description">
           @if (selectedParameter.oneCell) {
             <!-- v0.53: a box of one cell has the board button too: a click on a cell picks it and closes the board -->
@@ -33,7 +33,7 @@
             </button>
           }
           @if (selectedParameter.picker; as kind) {
-            <app-look-pick (picked)="insertPicked($event)" [insert]="true" [kind]="kind" [whenLeftOut]="selectedParameter.whenLeftOut" matSuffix></app-look-pick>
+            <app-look-pick (picked)="insertPicked($event)" [amount]="amount" [insert]="true" [kind]="kind" [whenLeftOut]="selectedParameter.whenLeftOut" matSuffix></app-look-pick>
           }
         }
         @case (types.Select) {
@@ -67,8 +67,9 @@
         @case (types.Positions) {
           <!-- Kept as typed: cell numbers, Cards or Cell variables (game.Taken, game.Pile, from(game.Played)) or a formula -->
           <!-- v0.50: a formula field like the others (colours, the list, Go to, missing names); it had none before -->
-          <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Cells, or a Cards variable like game.Taken"
-                 matTooltip="Cell numbers (8, 9), Cards variables (game.Taken or game.Played, game.Taken), a Cell variable (game.Pile) or from(game.Played)">
+          <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput
+                 [matTooltip]="selectedParameter.takesPlayers ? selectedParameter.description : 'Cell numbers (8, 9), Cards variables (game.Taken or game.Played, game.Taken), a Cell variable (game.Pile) or from(game.Played)'"
+                 [placeholder]="selectedParameter.takesPlayers ? 'A card, a cell or a player, like game.Attacker' : 'Cells, or a Cards variable like game.Taken'">
           <button (click)="openPositionsSelectorModal($event)" class="suffix-btn" mat-icon-button matSuffix>
             <mat-icon>grid_on</mat-icon>
           </button>

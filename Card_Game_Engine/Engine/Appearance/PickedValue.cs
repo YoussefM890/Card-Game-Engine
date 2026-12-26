@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Card_Game_Engine.Engine.CardShows;
+using Card_Game_Engine.Engine.Effects;
 using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Files;
 
@@ -50,13 +51,33 @@ public static partial class PickedValue
     /// <summary>A name as a formula writes it: in quotes when it is more than one plain word ("card.place", "#c0392b").</summary>
     public static string InFormula(string name) => PlainWord().IsMatch(name) ? name : $"\"{name}\"";
 
+    /// <summary>
+    /// The app's own word of a list (its picker), written as the app writes it, whatever its capitals: Hit is hit. Null: none of
+    /// its words. A formula gives such words too, and a game may have a choice or a player of the same name.
+    /// </summary>
+    public static string? AppWord(string? picker, string name) => (picker switch
+    {
+        ParameterPickers.Icon => CardShowNames.Figures.Keys,
+        ParameterPickers.Sound => SoundCatalog.All.Select(s => s.Id),
+        ParameterPickers.Effect or ParameterPickers.Animation => EffectCatalog.All.Select(k => k.Id),
+        ParameterPickers.Ends => EffectCatalog.Endings.Select(e => e.Id),
+        ParameterPickers.Color => Enumerable.Empty<string>(),
+        _ => null,
+    })?.Append(None).FirstOrDefault(word => string.Equals(word, name.Trim(), StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Every name a list has, with what people read for it: what a formula field offers.</summary>
-    public static IEnumerable<(string Name, string Note)> Names(string picker, IReadOnlyDictionary<string, GameFile>? files) => picker switch
+    public static IEnumerable<(string Name, string Note)> Names(string picker, IReadOnlyDictionary<string, GameFile>? files,
+        IReadOnlyDictionary<string, GameEffect>? effects = null) => picker switch
     {
         ParameterPickers.Icon => CardShowNames.Figures.Select(f => (f.Key, $"icon: {f.Value.ToLowerInvariant()}")).Append((None, "no icon")),
         ParameterPickers.Sound => (files ?? new Dictionary<string, GameFile>()).Where(f => f.Value?.Kind == GameFiles.Sound).Select(f => (f.Key, "a sound of the game"))
             .Concat(SoundCatalog.Extra.Concat(SoundCatalog.Events).Select(s => (s.Id, $"the app's sound: {s.Name.ToLowerInvariant()}")))
             .Append((None, "no sound")),
+        ParameterPickers.Effect or ParameterPickers.Animation => (effects ?? new Dictionary<string, GameEffect>()).Where(e => e.Value != null)
+            .Select(e => (e.Key, $"the game's own effect: {e.Value.Name ?? e.Key}"))
+            .Concat(EffectCatalog.All.Where(k => k.OnValue || picker == ParameterPickers.Animation).Select(k => (k.Id, $"effect: {k.Text.ToLowerInvariant()}")))
+            .Append((None, "no effect")),
+        ParameterPickers.Ends => EffectCatalog.Endings.Select(e => (e.Id, e.Text.ToLowerInvariant())),
         _ => new[] { (None, "the usual color") },
     };
 }

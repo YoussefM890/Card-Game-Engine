@@ -51,6 +51,16 @@ public abstract class GameWalker
     /// </summary>
     protected VariableDefinition? ValueOf { get; private set; }
 
+    /// <summary>v0.59: the list a picked setting takes one of ("sound", "effect"); null while anything else is read.</summary>
+    protected string? Takes { get; private set; }
+
+    /// <summary>
+    /// Whether a word of the formula being read (compared with nothing) is the app's own word of the list it gives one of, as hit in
+    /// if(game.Strong, hit, none): not a choice or a player of the game that is called the same.
+    /// </summary>
+    protected bool IsOfTheList(Expressions.NameAt name) =>
+        Takes != null && name.Kind == Expressions.NameKindEnum.Word && name.About == null && Appearance.PickedValue.AppWord(Takes, name.Name) != null;
+
     /// <summary>The names the formula being read may use as they are: a function's inputs and names.</summary>
     protected IReadOnlyList<string> Locals { get; private set; } = Array.Empty<string>();
 
@@ -152,6 +162,13 @@ public abstract class GameWalker
     protected virtual void Cells(JsonObject holder, string key)
     {
     }
+
+    /// <summary>v0.59: where an effect comes from or goes to: as <see cref="Cells"/>, and players too ("game.Attacker", "me", "Seat 2, 14").</summary>
+    protected virtual void Spots(JsonObject holder, string key) => Cells(holder, key);
+
+    /// <summary>A part of such a setting that is one of the players: "me", a name, an id below 0.</summary>
+    protected bool IsPerson(string part) => part.Trim() is { Length: > 0 } word &&
+        (word.StartsWith('-') && int.TryParse(word, out _) || PlayerList.Any(p => OneName.SameWords(p.Role, word)));
 
     /// <summary>A formula, or a plain value (a count, a choice, a player's name).</summary>
     protected virtual void Formula(JsonObject holder, string key)
@@ -310,6 +327,16 @@ public abstract class GameWalker
                 Visit(show, $"/cardShows/{index}", "when", name, Formula);
         }
 
+        // v0.59: the game's own effects
+        foreach (var (id, effect) in (Game["effects"] as JsonObject)?.ToList() ?? new())
+        {
+            if (effect is not JsonObject own) continue;
+            var (name, at) = ($"The effect \"{(Text(own["name"]) is { Length: > 0 } called ? called : id)}\"", $"/effects/{Escape(id)}");
+            Visit(own, at, "text", $"{name}: Words", Message);
+            Visit(own, at, "color", $"{name}: Color", Picked);
+            Visit(own, at, "sound", $"{name}: Sound", Picked);
+        }
+
         foreach (var (test, index) in Indexed(Game["tests"]))
         {
             var name = Text(test["name"]) is { Length: > 0 } testName ? $"Test \"{testName}\"" : $"Test {index + 1}";
@@ -361,6 +388,7 @@ public abstract class GameWalker
             var name = Text(cell["label"]) is { Length: > 0 } label ? $"Cell {id} ({label})" : $"Cell {id}";
             Visit(cell, $"/grid/{Escape(key)}", "visibleTo", $"{name}: visible to", Players);
             Visit(cell, $"/grid/{Escape(key)}", "visibleToTeams", $"{name}: visible to sides", Teams);
+            Visit(cell, $"/grid/{Escape(key)}", "shownWhen", $"{name}: shown while", Formula);
         }
     }
 
@@ -477,7 +505,8 @@ public abstract class GameWalker
             var variableId = Int(variable) ?? (int.TryParse(Text(variable), out var parsed) ? parsed : int.MinValue);
             var definitionOf = VariablesById.GetValueOrDefault(variableId);
 
-            if (parameter.NamesCells || definitionOf?.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell)
+            if (parameter.TakesPlayers) Visit(setting, pointer, "value", where, Spots);
+            else if (parameter.NamesCells || definitionOf?.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell)
                 Visit(setting, pointer, "value", where, Cells);
             // (v0.53: a Variable box may hold a formula giving a variable: lane.Damage)
             else if (parameter.OptionSource == OptionSources.Variables)
@@ -489,7 +518,11 @@ public abstract class GameWalker
             else if (parameter.Type == ParameterTypeEnum.Filter)
                 Visit(setting, pointer, "value", where, Filter);
             else if (parameter.Picker != null)
+            {
+                Takes = parameter.Picker;
                 Visit(setting, pointer, "value", where, Picked);
+                Takes = null;
+            }
             else if (parameter.Holds == ParameterHoldsEnum.Message)
                 Visit(setting, pointer, "value", where, Message);
             else if (parameter.Type is ParameterTypeEnum.Text or ParameterTypeEnum.Formula or ParameterTypeEnum.VariableValue)
