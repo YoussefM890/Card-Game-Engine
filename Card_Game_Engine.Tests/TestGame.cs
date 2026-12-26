@@ -16,8 +16,10 @@ public class TestGame
 
     public Room Room { get; } = new("test");
 
-    public TestGame(string gameJson)
+    /// <param name="wall">v0.60: a clock moved by hand, for games with timers.</param>
+    public TestGame(string gameJson, Func<DateTime>? wall = null)
     {
+        if (wall != null) Room.UseClock(wall);
         var game = JsonSerializer.Deserialize<global::CreateGame>(gameJson, Json)!;
         var problems = Room.LoadGame(game);
         Assert.Empty(problems);

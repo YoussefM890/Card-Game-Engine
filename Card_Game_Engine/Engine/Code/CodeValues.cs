@@ -22,7 +22,13 @@ internal sealed class CodeValues : GameWalker
     /// <summary>The code for each place, by its JSON pointer.</summary>
     public Dictionary<string, string> Code { get; } = new(StringComparer.Ordinal);
 
-    public CodeValues(JsonObject game, GameNames names) : base(game) => _names = names;
+    private readonly Lazy<List<Timers.TimerDefinition>> _timers;
+
+    public CodeValues(JsonObject game, GameNames names) : base(game)
+    {
+        _names = names;
+        _timers = new(() => game["timers"]?.Deserialize<List<Timers.TimerDefinition>>(CodeWriter.Web) ?? new());
+    }
 
     private FormulaCode F => _names.Formulas;
 
@@ -101,9 +107,22 @@ internal sealed class CodeValues : GameWalker
         if (id is { } found && VariablesById.GetValueOrDefault(found) is { } variable) Code[Pointer] = CodeWriter.Owned(variable);
     }
 
+    protected override void Timer(JsonObject holder, string key)
+    {
+        var named = CodeWriter.Text(holder[key]) ?? CodeWriter.Int(holder[key])?.ToString(CultureInfo.InvariantCulture);
+        if (_timers.Value.FirstOrDefault(t => t.Is(named)) is { } timer) Code[Pointer] = CodeWriter.Owned(timer);
+    }
+
     protected override void Players(JsonObject holder, string key) => People(holder, key, _names.Players);
 
     protected override void Teams(JsonObject holder, string key) => People(holder, key, _names.Teams);
+
+    protected override void Choices(JsonObject holder, string key)
+    {
+        if (CodeWriter.Text(holder[key]) is not { } text || text.Trim().Length == 0) return;
+        var parts = Parts(text).Select(p => Expression.LooksLikeFormula(p.Part.Trim()) ? FormulaCode(p.Part.Trim()) : CodeWriter.Str(p.Part.Trim())).ToList();
+        Code[Pointer] = parts.Count == 1 ? parts[0] : "[" + string.Join(", ", parts) + "]";
+    }
 
     protected override void Button(JsonObject holder, string key)
     {
@@ -197,6 +216,7 @@ internal sealed class CodeValues : GameWalker
         try
         {
             var python = Expression.ToPython(text, F, isCell);
+            if (python.Contains('\n')) return null; // (a line break inside a text in quotes: no text of Python's goes over two lines)
             var back = Expression.FromPython(python, F, isCell);
             return Same(back) == Same(text) ? python : null;
         }

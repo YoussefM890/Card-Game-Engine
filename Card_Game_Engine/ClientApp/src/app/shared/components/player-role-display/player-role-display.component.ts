@@ -10,6 +10,8 @@ import {MatCardModule} from "@angular/material/card";
 import {MatIconModule} from "@angular/material/icon";
 import {MatChipsModule} from "@angular/material/chips";
 import {MatTooltipModule} from "@angular/material/tooltip";
+import {ClockFaceComponent} from "../../../play-game/table-clocks/clock-face.component";
+import {TableClocksService} from "../../../play-game/table-clocks/table-clocks.service";
 import {Game, UserPlayerAssignment} from "../../../play-game/namespace/classes/game";
 
 @Component({
@@ -19,6 +21,7 @@ import {Game, UserPlayerAssignment} from "../../../play-game/namespace/classes/g
     MatIconModule,
     MatChipsModule,
     MatTooltipModule,
+    ClockFaceComponent,
   ],
   templateUrl: './player-role-display.component.html',
   styleUrls: ['./player-role-display.component.scss', './player-role-display-panels.scss']
@@ -30,6 +33,8 @@ export class PlayerRoleDisplayComponent implements OnInit, OnDestroy {
   /** v0.40: the players, the game's shared variables, or both (the table shows them as two panels). */
   readonly part = input<'all' | 'players' | 'variables'>('all');
   private panels = inject(TablePanelsService);
+  /** v0.60: the timers that are shown at their player. */
+  readonly clocks = inject(TableClocksService);
   private roomState = toSignal(this.signalrService.roomState$);
 
   constructor() {

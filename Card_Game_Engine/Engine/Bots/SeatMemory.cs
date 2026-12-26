@@ -1,3 +1,4 @@
+using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.Global.Classes;
 
 namespace Card_Game_Engine.Engine.Bots;
@@ -25,6 +26,11 @@ public sealed class SeatMemory
     private readonly Dictionary<int, int> _seatBit;
     private Entry[] _cards;
 
+    /// <summary>v0.59: who chose which cards for a variable (its id and owner), and from which. Never changed in place: copies share them.</summary>
+    private Dictionary<(int Variable, int Owner), Choice> _choices = new();
+
+    private sealed record Choice(int By, string Value, IReadOnlyList<OfferedCard> From);
+
     public SeatMemory(Room room)
     {
         _seatBit = room.Players.Take(32).Select((p, i) => (p.Id, i)).ToDictionary(x => x.Id, x => x.i);
@@ -32,7 +38,7 @@ public sealed class SeatMemory
         Look(room);
     }
 
-    private SeatMemory(SeatMemory other) => (_seatBit, _cards) = (other._seatBit, (Entry[])other._cards.Clone());
+    private SeatMemory(SeatMemory other) => (_seatBit, _cards, _choices) = (other._seatBit, (Entry[])other._cards.Clone(), new(other._choices));
 
     public SeatMemory Copy() => new(this);
 
@@ -47,6 +53,16 @@ public sealed class SeatMemory
         foreach (var player in players)
             if (_seatBit.TryGetValue(player, out var bit)) _cards[cardId].Known |= 1u << bit;
     }
+
+    /// <summary>v0.59: a player chose one of these cards for a variable.</summary>
+    public void Chose(int variable, int owner, int by, string value, IEnumerable<OfferedCard> from) => _choices[(variable, owner)] = new(by, value, from.ToList());
+
+    /// <summary>
+    /// The cards a variable's value was chosen from, when somebody else than this seat chose it and nothing set it since: a seat
+    /// that may not read the variable can tell no more than that it is one of them. Null: nobody chose it.
+    /// </summary>
+    public IReadOnlyList<OfferedCard>? ChosenFrom(int variable, int owner, string value, int seat) =>
+        _choices.TryGetValue((variable, owner), out var choice) && choice.By != seat && choice.Value == value ? choice.From : null;
 
     /// <summary>Starts again from what every seat is shown now.</summary>
     private void Look(Room room)

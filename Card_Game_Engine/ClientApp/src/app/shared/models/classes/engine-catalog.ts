@@ -105,4 +105,5 @@ export const OptionSources = {
   PlayersOrMe: 'playersOrMe',
   Teams: 'teams',
   Variables: 'variables',
+  Timers: 'timers',
 } as const;

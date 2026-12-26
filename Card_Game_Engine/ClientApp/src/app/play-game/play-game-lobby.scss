@@ -168,6 +168,8 @@
 }
 
 .win-card {
+  // (the card has the app's colors, not the table's: its bold words too)
+  --table-accent: var(--accent);
   position: relative;
   min-width: min(380px, calc(100% - 32px));
   max-width: calc(100% - 32px);
@@ -190,7 +192,15 @@
   .win-text {
     margin: 0 0 20px;
     font-size: 17px;
-    opacity: 0.85;
+    line-height: 1.4;
+    color: color-mix(in srgb, var(--text) 85%, transparent);
+
+    // Several lines read left-aligned, in a block that is itself centred (as a big title's)
+    &.multi {
+      width: fit-content;
+      margin-inline: auto;
+      text-align: left;
+    }
   }
 
   .win-actions {

@@ -122,7 +122,7 @@ public static class SeatOptions
 
     private static List<SeatOption> Answers(Room room, Question question, int seat, Random random)
     {
-        if (room.GetVariable(question.VariableId) is not { } def) return new();
+        if (question.Def(room, seat) is not { } def) return new();
         if (question.Cards != null) // v0.59: one of the cards
         {
             var cards = CardChoice.Values(question);

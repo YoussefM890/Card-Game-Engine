@@ -4,4 +4,7 @@ export enum ActionEnum {
   // 4 and 5 (AddScore, SetScore) are retired: scores are variables now.
   SetVariable = 6,
   ChangeVariable = 7,
+  /** v0.60 */
+  StartTimer = 30,
+  ChangeTimer = 31,
 }

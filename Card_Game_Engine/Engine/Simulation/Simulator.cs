@@ -26,8 +26,12 @@ namespace Card_Game_Engine.Engine.Simulation;
 /// a seat in seat order ("easy,hard"). Null: Easy, at random. Bots that think ahead are far slower: fewer games fit in
 /// the time.
 /// </param>
+/// <param name="TimeRunsOut">
+/// v0.60: now and then the next timer ends before a bot acts, so what a game does when somebody is too slow is played
+/// too. (No time passes while bots play: without this a timer only ends when nobody can do anything.)
+/// </param>
 public record SimulationOptions(int Games = 200, int MaxMoves = 2000, int TimeLimitSeconds = 60, bool VaryOptions = false, int? Seed = null,
-    string? Bots = null);
+    string? Bots = null, bool TimeRunsOut = true);
 
 /// <summary>
 /// Simulate: plays a game many times on the server only, with a random bot in every seat, no animations, pauses or
@@ -41,6 +45,9 @@ public static class Simulator
 
     /// <summary>Log lines kept per game, for the examples of stuck games and failed tests.</summary>
     private const int LogLinesPerGame = 40;
+
+    /// <summary>v0.60: one move in so many, somebody is too slow (<see cref="SimulationOptions.TimeRunsOut"/>).</summary>
+    private const int TooSlowOneIn = 25;
 
     public static SimulationReport Run(global::CreateGame game, SimulationOptions options, CancellationToken cancel = default)
     {
@@ -73,7 +80,7 @@ public static class Simulator
             }, i =>
             {
                 var copy = JsonSerializer.Deserialize<global::CreateGame>(json, Json)!;
-                results.Add(PlayOne(i + 1, copy, tests, maxMoves, options.VaryOptions, timeout.Token, options.Seed, thinking));
+                results.Add(PlayOne(i + 1, copy, tests, maxMoves, options.VaryOptions, timeout.Token, options.Seed, thinking, options.TimeRunsOut));
             });
         }
         catch (OperationCanceledException)
@@ -86,7 +93,8 @@ public static class Simulator
     }
 
     private static GameResult PlayOne(int number, global::CreateGame game, List<GameTest> tests, int maxMoves,
-        bool varyOptions, CancellationToken cancel, int? seed = null, ThinkingBots? thinking = null)
+        bool varyOptions, CancellationToken cancel, int? seed = null, ThinkingBots? thinking = null,
+        bool timeRunsOut = true)
     {
         var result = new GameResult(number, tests.Count);
         var room = new Room($"sim-{number}") { Log = new GameLog(LogLinesPerGame), Observer = result };
@@ -116,8 +124,25 @@ public static class Simulator
                     break;
                 }
 
+                // v0.60: somebody is too slow (chance is only drawn while a timer runs, so other games play as before)
+                // (with a rule for a moment before the end, half of the time only that long)
+                if (timeRunsOut && room.Timers.Next != null && room.Random.Next(TooSlowOneIn) == 0 &&
+                    room.RuleService.EndNextTimer(toAnEnd: room.RuleService.NextMoment() == null || room.Random.Next(2) == 0))
+                {
+                    result.Moves++;
+                    AfterEvent(room, result, tests, result.Moves);
+                    continue;
+                }
+
                 // Seats take turns like Auto bots do: the next seat after the last one to act that has something to do.
                 var (seat, intention) = thinking?.Next(room, last, cancel) ?? NextSeat(room, last);
+                if (intention == null && room.RuleService.EndNextTimer()) // v0.60: everybody waits for a timer
+                {
+                    result.Moves++;
+                    AfterEvent(room, result, tests, result.Moves);
+                    continue;
+                }
+
                 if (intention == null)
                 {
                     result.Outcome = GameOutcomeEnum.Stuck;
@@ -125,6 +150,7 @@ public static class Simulator
                 }
 
                 var problem = BotService.Perform(room, seat, intention);
+                room.RuleService.TellTimerEnds(); // v0.60: a time that was over while the rules waited for this answer
                 last = seat;
                 if (problem != null)
                 {

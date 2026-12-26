@@ -270,14 +270,14 @@ public class BotEdgesTests
     public void A_guessed_card_brings_along_what_is_behind_it()
     {
         var room = Started(Loud);
-        room.Grid[0].Cards[0].Behind = "none";
-        var behind = room.Grid[0].Cards.ToDictionary(c => c.Id, c => c.Behind);
+        (room.Grid[0].Cards[0].Behind, room.Grid[0].Cards[0].ShowName) = ("none", false);
+        var behind = room.Grid[0].Cards.ToDictionary(c => c.Id, c => (c.Behind, c.ShowName));
         var pretend = new PretendGame(room, new Random(1));
         for (var i = 0; i < 10; i++)
         {
             GameState.Capture(room).Restore(pretend.Room);
             Guess.Deal(pretend.Room, -1, null, new Random(i));
-            Assert.All(pretend.Room.Grid[0].Cards, c => Assert.Equal(behind[c.Id], c.Behind));
+            Assert.All(pretend.Room.Grid[0].Cards, c => Assert.Equal(behind[c.Id], (c.Behind, c.ShowName)));
         }
     }
 }

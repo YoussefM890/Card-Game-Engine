@@ -163,6 +163,28 @@ public class NameTests(ITestOutputHelper output)
         Assert.Contains("tables.Seats.at(0).Score", Plain(result.Game));
     }
 
+    /// <summary>Renaming the player North made the side "North-South" of a table's cell "Up-South": it was read as North minus South.</summary>
+    [Fact]
+    public void A_name_with_a_dash_is_one_name_and_no_subtraction()
+    {
+        var game = Parsed("""
+            {"players": [{"id": -1, "role": "North", "teamId": 1}, {"id": -2, "role": "South", "teamId": 1}], "teams": [{"id": 1, "name": "North-South"}],
+             "variables": [{"id": 1, "name": "Speed", "type": 2, "scope": 0, "initialValue": "1", "options": [{"id": 1, "name": "Half"}, {"id": 2, "name": "Half-way"}, {"id": 3, "name": "12"}]}],
+             "tables": [{"id": 1, "name": "Seats", "columns": [{"name": "Side", "type": "team"}], "rows": [{"id": 1, "Side": "North-South"}]}],
+             "rules": [{"triggers": [{"id": 1, "parameters": []}], "actions": [{"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "Half-way"}]}]}]}
+            """);
+        var player = NameChanges.Rename(game, NameKinds.Player, "North", "Up");
+        Assert.Empty(player.Problems);
+        Assert.Equal("North-South", player.Game!["tables"]![0]!["rows"]![0]!["Side"]!.ToString());
+        var side = NameChanges.Rename(game, NameKinds.Team, "North-South", "Us");
+        Assert.Equal("Us", side.Game!["tables"]![0]!["rows"]![0]!["Side"]!.ToString());
+        string Set(JsonObject of) => of["rules"]![0]!["actions"]![0]!["parameters"]![1]!["value"]!.ToString();
+        Assert.Equal("Half-way", Set(NameChanges.Rename(game, NameKinds.Choice, "Half", "Slow", "Speed").Game!));
+        Assert.Equal("Even", Set(NameChanges.Rename(game, NameKinds.Choice, "Half-way", "Even", "Speed").Game!));
+        // A rule may set it to a number a formula gives: a person decides
+        Assert.Contains("is also a number", NameChanges.Rename(game, NameKinds.Choice, "12", "Dozen", "Speed").Unsure.Single());
+    }
+
     [Fact]
     public void A_name_that_is_taken_is_refused()
     {
@@ -302,7 +324,11 @@ public class NameTests(ITestOutputHelper output)
         // v0.49: a choice that was also a variable's name (a Phase "Turn" and game.Turn) is warned about; with every name
         // made unique that warning is gone, by design
         static bool SharedWord(GameCheck c) => c.Message.Contains("is also the name of");
-        Assert.Equal(before.Where(c => !SharedWord(c)).Select(c => c.Severity).OrderBy(s => s), after.Select(c => c.Severity).OrderBy(s => s));
+        // v0.60: a called suit or color with another name than the cards' own no longer matches them: the rename said so
+        // (Unsure), and the checker says it about a function that compares the two
+        bool ToldBefore(GameCheck c) => unsure > 0 && c.Message.Contains("is not a choice of variable");
+        var expected = before.Where(c => !SharedWord(c)).Select(c => c.Severity).OrderBy(s => s).ToList();
+        Assert.Equal(expected, after.Where(c => !ToldBefore(c)).Select(c => c.Severity).OrderBy(s => s));
 
         // The bots play the game with the renames that need no person: a word that is also another thing's name
         // may be copied from one to the other by name (a variable takes a card's suit), and a person decides those
@@ -314,6 +340,7 @@ public class NameTests(ITestOutputHelper output)
         }
 
         changed = safe.Deserialize<global::CreateGame>(Json)!;
+        Assert.Equal(expected, GameChecker.Check(changed).Where(c => !SharedWord(c)).Select(c => c.Severity).OrderBy(s => s));
         // A fixed seed (v0.53): see CellMovesTests.A_shuffled_Library_game_plays_the_same_and_shuffles_back
         var games = name == "rummy-51" ? 1 : 10;
         var report = Simulator.Run(changed, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true, Seed: 3));

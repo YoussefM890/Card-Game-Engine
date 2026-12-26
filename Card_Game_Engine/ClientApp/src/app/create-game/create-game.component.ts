@@ -83,7 +83,7 @@ import {RulesBoardComponent} from "./rules-board/rules-board.component";
 import {UnappliedDialogComponent} from "./unapplied-dialog.component";
 import {builderPictures, picturesFrom} from "../_reusable-components/card/card-visuals";
 import {toGamePictures} from "./namespace/classes/card-pictures";
-import {copyRuleFormGroup, createRuleFormGroup, setFunctions, setTables} from "./import-rules/game-json";
+import {copyRuleFormGroup, createRuleFormGroup, setFunctions, setTables, setTimers} from "./import-rules/game-json";
 import {EditFunctionsComponent, EditFunctionsData, EditFunctionsResult} from "./edit-functions/edit-functions.component";
 import {EditTablesComponent, EditTablesData, EditTablesResult} from "./edit-tables/edit-tables.component";
 import {countTableUses} from "./namespace/classes/game-table";
@@ -92,12 +92,13 @@ import {NameChange} from "../shared/services/game-variants.service";
 import {renamesBetween} from "./namespace/classes/name-changes";
 import {MissingNameComponent} from "./missing-name/missing-name.component";
 import {MissingNameService} from "../shared/services/missing-name.service";
+import {EditTimersComponent, EditTimersData, EditTimersResult} from "./edit-timers/edit-timers.component";
 import {BuilderNames} from "./missing-name/builder-names";
 import {dropApprovedTags} from "./namespace/classes/name-creators";
 
 /** The builder's pages, in menu order. */
 export type BuilderSection =
-  'board' | 'deck' | 'players' | 'variables' | 'tables' | 'functions' | 'permissions' | 'rules' | 'buttons' | 'features' | 'look' |
+  'board' | 'deck' | 'players' | 'variables' | 'tables' | 'functions' | 'permissions' | 'rules' | 'buttons' | 'timers' | 'features' | 'look' |
   'about' | 'test' | 'checks' | 'map' | 'import';
 
 interface SectionLink {
@@ -205,6 +206,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     functions: EditFunctionsComponent,
     permissions: EditPermissionsComponent,
     buttons: AddEditManualTriggerComponent,
+    timers: EditTimersComponent,
     features: EditModulesComponent,
     test: TestGameComponent,
     checks: GameChecksDialogComponent,
@@ -239,7 +241,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** The pages with an Apply and Discard bar (the ones that keep edits until Apply). */
-  readonly applyPages: BuilderSection[] = ['players', 'variables', 'tables', 'functions', 'permissions', 'buttons', 'features'];
+  readonly applyPages: BuilderSection[] = ['players', 'variables', 'tables', 'functions', 'permissions', 'buttons', 'timers', 'features'];
   /** The current page has edits that were not applied. */
   sectionDirty = false;
   /** v0.49: the current page has a name another thing of the game has: Apply waits until it is changed. */
@@ -339,6 +341,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         return `${parts[0].replace(/s$/, '')}:${parts[1]}`;
       case 'manualTriggers':
         return `button:${parts[1]}`;
+      case 'timers':
+        return `timer:${parts[1]}`;
       case 'permissions':
         return `permission:${parts[2]}`;
       case 'grid':
@@ -650,6 +654,11 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
           variables: this.gameForm.get('variables').value ?? [],
         };
         break;
+      case 'timers': {
+        const draft = this.gameForm.value;
+        this.sectionData = {timers: draft.timers ?? [], rules: draft.rules ?? [], labels: this.cellLabels} as EditTimersData;
+        break;
+      }
       case 'features':
         combineLatest([this.catalogService.catalog$, this.catalogService.usedModules$]).pipe(take(1))
           .subscribe(([catalog, used]) => {
@@ -705,7 +714,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   /** v0.49: drops the made-for-you tag of what the page changed (compared with the game as applied). */
   private approveChanged(section: BuilderSection, result: any) {
     const lists: Partial<Record<BuilderSection, string>> = {
-      variables: 'variables', tables: 'tables', functions: 'functions', buttons: 'manualTriggers',
+      variables: 'variables', tables: 'tables', functions: 'functions', buttons: 'manualTriggers', timers: 'timers',
     };
     if (section === 'players') {
       dropApprovedTags(this.gameForm.value, {players: result?.players ?? [], teams: result?.teams ?? []},
@@ -729,6 +738,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         return renamesBetween({variables: game.variables}, {variables: (result as EditVariablesResult).variables});
       case 'players':
         return renamesBetween({players: game.players, teams: game.teams}, {players: result.players, teams: result.teams});
+      case 'timers':
+        return renamesBetween({timers: game.timers}, {timers: (result as EditTimersResult).timers});
       case 'tables':
         return (result as EditTablesResult).renamed ?? [];
       case 'functions':
@@ -802,6 +813,9 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         recreateFormArray(this.manualTriggersArray, r.manualTriggers);
         break;
       }
+      case 'timers':
+        setTimers(this.gameForm, this.fb, (result as EditTimersResult).timers);
+        break;
       case 'features':
         this.gameForm.get('modules').setValue((result as EditModulesResult).modules);
         this.gameForm.get('allowUndo').setValue((result as EditModulesResult).allowUndo);
@@ -881,6 +895,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     make.push(
       {id: 'rules', label: 'Rules', icon: 'rule', count: String(this.rules.length)},
       {id: 'buttons', label: 'Player actions', icon: 'touch_app', count: String(this.manualTriggersArray.length)},
+      {id: 'timers', label: 'Timers', icon: 'timer', count: String((draft.timers ?? []).length)},
       {id: 'features', label: 'Features', icon: 'extension', count: `${modules} on`},
     );
     return [
@@ -1293,7 +1308,7 @@ export function sectionOfPlace(pointer: string, game?: any): BuilderSection | nu
   if (first === 'variables' && Number(game?.variables?.[Number(index)]?.scope) === VariableScopeEnum.Card) return 'deck';
   const pages: Record<string, BuilderSection> = {
     botGoal: 'features', rules: 'rules', manualTriggers: 'buttons', permissions: 'permissions', variables: 'variables', tests: 'test',
-    functions: 'functions', tables: 'tables', grid: 'board', startingPosition: 'board', players: 'players', teams: 'players',
+    functions: 'functions', timers: 'timers', tables: 'tables', grid: 'board', startingPosition: 'board', players: 'players', teams: 'players',
     cardColumns: 'deck', startingDeck: 'deck', cardShows: 'deck', pictures: 'deck', effects: 'rules',
   };
   return pages[first ?? ''] ?? null;

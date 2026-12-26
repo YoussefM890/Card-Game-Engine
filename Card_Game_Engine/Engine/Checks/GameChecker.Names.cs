@@ -24,7 +24,7 @@ public static partial class GameChecker
         // Rank, Suit and Color are the game's words for them, renamed on the Deck page)
         // (tables and columns are said by CheckTables, with their table)
         // (a game variable is never read from every item of a list, so count or first may be its name)
-        foreach (var holder in holders.Where(h => h.Kind is NameKinds.Variable or NameKinds.Function))
+        foreach (var holder in holders.Where(h => h.Kind is NameKinds.Variable or NameKinds.Function or NameKinds.Timer))
             if (Expressions.Expression.NameProblem(holder.Name, holder is { Kind: NameKinds.Variable, Scoped: true }) is { } problem)
                 checks.Add(new(CheckSeverityEnum.Error, $"{Capital(holder.Called)}: {problem}", holder.At));
 

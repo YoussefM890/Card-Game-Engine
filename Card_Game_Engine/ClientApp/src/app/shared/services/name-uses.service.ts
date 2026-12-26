@@ -128,6 +128,9 @@ export class NameUsesService {
       return things.find(t => t.kind === 'variable' && t.id != null && t.id === found.id)
         ?? things.find(t => t.kind === 'variable' && sameName(t.name, found.name));
     };
+    /** v0.60: a timer read like a variable: game.Turn_Clock, me.Clock when each player has one. */
+    const timer = (each: boolean) =>
+      (game.timers ?? []).some((t: any) => sameName(t?.name, name) && !!t?.each === each) ? things.find(t => t.kind === 'timer' && sameName(t.name, name)) : undefined;
     const column = (table?: string) =>
       things.find(t => t.kind === 'column' && sameName(t.name, name) && (table == null || sameName(t.of, table)));
     const subject = subjectOf(game, things, text, dot, 0, rowTable);
@@ -135,11 +138,11 @@ export class NameUsesService {
       case 'card':
         return variable(CARD_SCOPE);
       case 'player':
-        return variable(PLAYER_SCOPE) ?? column() ?? variable();
+        return variable(PLAYER_SCOPE) ?? timer(true) ?? column() ?? variable();
       case 'team':
         return variable(TEAM_SCOPE) ?? column() ?? variable();
       case 'game':
-        return variable(GAME_SCOPE) ?? variable();
+        return variable(GAME_SCOPE) ?? timer(false) ?? variable();
       // v0.50: a name after a list is every item's (game.players.Score, tables.Seats.Hand)
       case 'players':
         return variable(PLAYER_SCOPE) ?? column();
@@ -154,6 +157,11 @@ export class NameUsesService {
       default:
         return variable() ?? column();
     }
+  }
+
+  /** v0.60: the game's timers. */
+  timers(): { name: string, each?: boolean }[] {
+    return (this.game().timers ?? []).filter((t: any) => t?.name?.trim());
   }
 
   // ---- v0.49: one name, one thing
@@ -183,7 +191,7 @@ const GAME_SCOPE = 0, PLAYER_SCOPE = 1, TEAM_SCOPE = 2, CARD_SCOPE = 3;
 
 /** What a formula's value before a dot is, as far as `memberOf` needs to know. */
 interface DotSubject {
-  is: 'card' | 'cards' | 'cell' | 'cells' | 'player' | 'players' | 'team' | 'teams' | 'row' | 'table' | 'tables' | 'game';
+  is: 'timer' | 'card' | 'cards' | 'cell' | 'cells' | 'player' | 'players' | 'team' | 'teams' | 'row' | 'table' | 'tables' | 'game';
   /** A table's or a row's table, when known. */
   table?: string;
 }
@@ -307,11 +315,11 @@ function stepOf(game: any, subject: DotSubject, piece: string): DotSubject | nul
     case 'tables':
       return (game.tables ?? []).some((t: any) => sameName(t?.name, piece)) ? {is: 'table', table: piece} : null;
     case 'player':
-      return scoped(PLAYER_SCOPE) ?? columnSubject(game, piece) ?? (lower === 'team' ? {is: 'team'} : null);
+      return scoped(PLAYER_SCOPE) ?? timerSubject(game, piece, true) ?? columnSubject(game, piece) ?? (lower === 'team' ? {is: 'team'} : null);
     case 'team':
       return scoped(TEAM_SCOPE) ?? columnSubject(game, piece);
     case 'game':
-      return lower === 'players' ? {is: 'players'} : lower === 'teams' ? {is: 'teams'} : scoped(GAME_SCOPE);
+      return lower === 'players' ? {is: 'players'} : lower === 'teams' ? {is: 'teams'} : scoped(GAME_SCOPE) ?? timerSubject(game, piece, false);
     case 'table':
       // tables.Seats.at(0), .first: one of its rows; tables.Seats.Hand: every row's
       return ['first', 'last', 'at', 'random'].includes(lower) ? {is: 'row', table: subject.table} : columnSubject(game, piece, subject.table);
@@ -321,6 +329,10 @@ function stepOf(game: any, subject: DotSubject, piece: string): DotSubject | nul
       return null;
   }
 }
+
+/** v0.60: one of the game's timers (each: one of those every player has). */
+const timerSubject = (game: any, name: string, each: boolean): DotSubject | null =>
+  (game.timers ?? []).some((t: any) => sameName(t?.name, name) && !!t?.each === each) ? {is: 'timer'} : null;
 
 /** What a table's column holds (its table when given, else any table's column of that name). */
 function columnSubject(game: any, name: string, table?: string): DotSubject | null {

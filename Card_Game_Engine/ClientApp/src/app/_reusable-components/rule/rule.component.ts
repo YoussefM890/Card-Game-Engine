@@ -137,9 +137,13 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   get summary(): string {
     const labels = cellLabelsOf(this.signalr.createGameForm?.value?.grid);
     const whens = (this.triggers.value as any[])
-      .map(t => renderSentence(this.triggerDefinitions[t.id], t.parameters ?? [], labels, true, this.signalr.createGameForm?.value))
-      .filter(Boolean);
-    const parts = [whens.length ? 'When ' + lowerFirst(whens.join(' or ')) : 'No trigger yet'];
+      .map(t => ({
+        words: renderSentence(this.triggerDefinitions[t.id], t.parameters ?? [], labels, true, this.signalr.createGameForm?.value),
+        named: this.triggerDefinitions[t.id]?.sentence?.startsWith('{'), // it begins with a name of the game's ("Turn_Clock ends"), which stays as written
+      }))
+      .filter(w => w.words);
+    const said = whens.map(w => w.words).join(' or ');
+    const parts = [whens.length ? 'When ' + (whens[0].named ? said : lowerFirst(said)) : 'No trigger yet'];
     const actions = stepsOf(this.actions.value).length;
     const inner = innerRulesOf(this.actions.value).length;
     parts.push(`${actions} ${actions === 1 ? 'action' : 'actions'}`);

@@ -30,6 +30,9 @@ public enum MessageStyleEnum
     /// Without a speaker (nobody acted and none was given) it is sent as a toast.
     /// </summary>
     Bubble = 4,
+
+    /// <summary>v0.60: one line right across the table for a moment, in its own color ("Bea's turn", "Double points"). Never over a splash: they take turns.</summary>
+    Strip = 5,
 }
 
 /// <summary>
@@ -43,6 +46,9 @@ public record GameMessage(string? Title, string Text, MessageStyleEnum Style, Li
 {
     /// <summary>v0.57: its own color, drawing and sound (null: as every message).</summary>
     public MessageLook? Look { get; init; }
+
+    /// <summary>v0.60: a vote that is over, with who voted what (null: a message with words).</summary>
+    public Running.VoteShown? Vote { get; init; }
 }
 
 /// <summary>A message's own color (#rrggbb), drawing (<see cref="CardShows.CardShowNames.Figures"/>) and sound; null: as every message.</summary>
@@ -56,8 +62,9 @@ public class ShowMessageAction : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.ShowMessage, Key = "showMessage", Display = "Show Message", Sentence = "Show[ “{title}”:] “{text}”[ to {players}][ to {teams}][ to {player}][ said by {speaker}]",
-        Description = "Shows a message to players: a small toast, a banner, a big title (game over), a splash in the middle of the table " +
+        Id = (int)ActionEnum.ShowMessage, Key = "showMessage", Display = "Show Message", OnlyTells = true, Sentence = "Show[ “{title}”:] “{text}”[ to {players}][ to {teams}][ to {player}][ said by {speaker}]",
+        Description = "Shows a message to players: a small toast, a banner, a big title (game over), a splash in the middle of the table, " +
+                      "a strip right across it " +
                       "or a speech bubble at a player's seat. " +
                       "Text in {braces} is a formula, e.g. {game.Current} wins with {game.Current.Score} points.",
         Parameters = new List<ParameterDefinition>
@@ -83,6 +90,7 @@ public class ShowMessageAction : IActionHandler
                     new("2", "Big title", "Centred and large, stays until closed (game over, you won)"),
                     new("3", "Big, in the middle", "Big text in the middle of the table for a moment, then it goes away (new round, your turn, well done)"),
                     new("4", "Speech bubble", "A bubble at a player's seat for a moment, as if that player said it (Last card!, I pass)"),
+                    new("5", "Strip across the table", "One line right across the table for a moment, in the color you pick ({game.Turn}'s turn, Double points!)") { Key = "strip" },
                 },
             },
             new()
@@ -268,14 +276,18 @@ public class ShowMessageAction : IActionHandler
         return own ? name : Appearance.PickedValue.AppWord(picker, name) ?? name;
     }
 
+    private static string AsRead(ExprValue value, ExpressionContext context) =>
+        value.Def is { } def ? VariableValues.DisplayWritten(def, value.ToString(), context.Room.Players) : value.ToString();
+
     /// <summary>A formula's value as players read it.</summary>
     private static string Said(string formula, ExpressionContext context, string step)
     {
         try
         {
             var value = Expression.Evaluate(formula, context);
-            if (value.Def is { } def)
-                return VariableValues.DisplayWritten(def, value.ToString(), context.Room.Players);
+            if (value.Kind == ValueKind.List && value.Items != null && value.Number == null) // (players by name, not by id)
+                return string.Join(", ", value.Items.Select(i => AsRead(i, context)));
+            if (value.Def != null) return AsRead(value, context);
             // A bare player id (from "me") reads as the player's name.
             if (string.Equals(formula, "me", StringComparison.OrdinalIgnoreCase) &&
                 context.Room.Players.FirstOrDefault(p => p.Id.ToString() == value.ToString()) is { } player)

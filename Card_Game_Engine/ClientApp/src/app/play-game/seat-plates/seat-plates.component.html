@@ -7,6 +7,9 @@
       @if (plate.score !== null) {
         <span [attr.data-variable-id]="plate.scoreOf" class="plate-score">{{ plate.score }}</span>
       }
+      @for (clock of clocks.of(plate.playerId); track clock.key) {
+        <app-clock-face [clock]="clock" [limit]="besideHand(plate) ? BESIDE : null" [turned]="besideHand(plate)" in="plate"></app-clock-face>
+      }
     </div>
   }
 }

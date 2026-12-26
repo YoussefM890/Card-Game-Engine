@@ -22,7 +22,7 @@ import {nameTakenProblem} from '../../../shared/functions/names-rule';
  */
 
 /** What a builder page is called in the address (create-game's BuilderSection, kept as text here). */
-export type CreatorPage = 'variables' | 'tables' | 'functions' | 'buttons' | 'players' | 'deck';
+export type CreatorPage = 'variables' | 'tables' | 'functions' | 'buttons' | 'timers' | 'players' | 'deck';
 
 /** One field of the small form, drawn by one form for every kind. */
 export interface CreatorField {
@@ -145,6 +145,11 @@ export function blankButton(name: string, firstPlayer?: number | null): any {
     name, description: null, visibleTo: firstPlayer != null ? [firstPlayer] : [], availableWhen: '', shownWhen: '',
     whenUnavailable: ButtonWhenUnavailableEnum.GreyOut, botsPress: ButtonBotsPressEnum.AnyTime,
   };
+}
+
+/** v0.60: a new timer as the Timers page's "Add" makes it: 30 seconds, one for the game, in the turn bar. */
+export function blankTimer(name: string): any {
+  return {name, time: '30'};
 }
 
 /** The draft laid over the kind's blank: the engine's guess wins, the page's defaults fill the rest. */
@@ -391,6 +396,35 @@ const BUTTON: NameCreator = {
   words: () => 'a player action',
 };
 
+/** v0.60: a timer, made from the list of a step or of "Runs when". */
+const TIMER: NameCreator = {
+  kind: 'timer', label: 'timer', page: 'timers', pageTitle: 'Timers',
+  offers: {here: true, page: true, auto: false},
+  blank: name => blankTimer(name),
+  fields: () => [
+    {key: 'name', label: 'Name', kind: 'text', required: true, hint: 'One word: Turn_Clock'},
+    {key: 'time', label: 'How long', kind: 'formula', required: true, hint: 'Seconds: a number or a formula'},
+    {key: 'each', label: 'Whose', kind: 'choice', options: [{value: '', display: 'One for the game'}, {value: 'each', display: 'Each player has one'}]},
+  ],
+  problem(draft, game) {
+    if (!String(draft?.time ?? '').trim()) return 'Say how many seconds it runs.';
+    return ruleProblem(draft, game, '/timers/-');
+  },
+  add(game, draft, _of, ids) {
+    const {each, ...rest} = draft;
+    const item = {...rest, ...(each ? {each: true} : {}), time: String(draft.time).trim(), id: draft.id ?? ids('timers')};
+    (game.timers ??= []).push(item);
+    return {pointer: `/timers/${game.timers.length - 1}`, item};
+  },
+  find(game, item) {
+    const list = game?.timers ?? [];
+    const index = list.findIndex((t: any) => item.id != null ? t?.id === item.id : same(t?.name, item.name));
+    return index < 0 ? null : {list, index};
+  },
+  essence: t => [clean(t?.name), String(t?.time ?? '').trim(), !!t?.each, t?.place ?? null, t?.look ?? null],
+  words: () => 'a timer',
+};
+
 /** Players and sides are never made where they are typed (a new seat needs its cards on the board, PO). */
 /**
  * Seats and sides are never made from a formula (a seat needs its place and cards): only the Players page makes
@@ -420,7 +454,7 @@ const TEAM: NameCreator = {
 /** Every kind the builder can offer for a missing name, by the engine's NameKinds string. */
 export const NAME_CREATORS: Record<string, NameCreator> = {
   variable: VARIABLE, choice: CHOICE, column: COLUMN, function: FUNCTION, table: TABLE, button: BUTTON,
-  player: PLAYER, team: TEAM,
+  player: PLAYER, team: TEAM, timer: TIMER,
 };
 
 /** The lists of a game file the made-for-you tag can be on, with the kind each holds (choices and columns inside). */

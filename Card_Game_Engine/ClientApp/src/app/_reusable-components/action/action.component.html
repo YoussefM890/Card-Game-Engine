@@ -12,14 +12,18 @@
     @if (asksWhoWon) {
       <app-who-won [definitions]="definitions" [parameters]="parametersArray"></app-who-won>
     }
+    @if (asksVote) {
+      <app-vote-settings [definitions]="definitions" [step]="actionForm()" part="on"></app-vote-settings>
+    }
     @for (paramCtrl of parametersArray.controls; track paramCtrl.value.id; let i = $index) {
-      @if (!isLook(paramCtrl) && !(asksWhoWon && askedByWhoWon(paramCtrl.value.id))) {
+      @if (!isLook(paramCtrl) && !hasItsOwnPlace(paramCtrl.value.id)) {
       <div class="param-item" [class.not-used]="!!notUsed[i]">
         <div class="param-row">
           <app-parameter class="flex-grow-1"
                          [parameterForm]="convertToFormGroup(paramCtrl)"
                          [availableParameters]="parameters[i]"
                          [siblings]="parametersArray"
+                         [newStart]="asksVote ? voteResult : null"
                          (parameterChange)="updateParameters()"
           ></app-parameter>
           <button (click)="removeParameter(i)" class="remove-param-btn" title="Remove">
@@ -30,8 +34,15 @@
           <!-- v0.53: a box that does not apply (any more): greyed, with why and a one-click remove -->
           <p class="not-used-note">{{ why }}. <button (click)="removeParameter(i)" type="button">Remove it</button></p>
         }
+        @if (paramCtrl.value.id === BACK) {
+          <!-- v0.59: a Back button that can never show is said here -->
+          <app-setting-check [setting]="BACK"></app-setting-check>
+        }
       </div>
       }
+    }
+    @if (asksVote) {
+      <app-vote-settings [definitions]="definitions" [step]="actionForm()"></app-vote-settings>
     }
   </div>
     @if (optionsLeft) {

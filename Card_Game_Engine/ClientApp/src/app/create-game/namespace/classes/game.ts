@@ -12,6 +12,7 @@ import {GameTest} from "./game-test";
 import {CardColumnSettings} from "./card-columns";
 import {GamePictureSettings} from "./card-pictures";
 import {CardShow} from "../../../shared/card-values/model";
+import {TimerDefinition} from "../../../shared/table-value/timers";
 
 export class Game {
   rules: Rule[]
@@ -54,6 +55,8 @@ export class Game {
   tables?: any[]
   /** The game's own functions (v0.47): none = no field. */
   functions?: any[]
+  /** The game's timers (v0.60): none = no field. */
+  timers?: TimerDefinition[]
 
   constructor(
     rules: Rule[],

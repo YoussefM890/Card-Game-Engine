@@ -27,6 +27,9 @@ public class CreateGame
     /// </summary>
     public List<Card_Game_Engine.Engine.Tables.GameTable>? Tables { get; set; }
 
+    /// <summary>v0.60: the game's timers, that rules start, pause and stop. See Engine/Timers.</summary>
+    public List<Card_Game_Engine.Engine.Timers.TimerDefinition>? Timers { get; set; }
+
     /// <summary>
     /// Functions of the game's own (v0.47): a question written once and asked in any formula, with typed inputs
     /// and a typed answer. See Engine/Expressions/GameFunction.

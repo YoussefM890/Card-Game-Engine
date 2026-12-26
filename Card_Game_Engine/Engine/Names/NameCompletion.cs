@@ -152,6 +152,7 @@ public static class NameCompletion
         FormulaKind.Team => "team",
         FormulaKind.Cell => "cell",
         FormulaKind.Card => "card",
+        FormulaKind.Timer => "timer",
         FormulaKind.Row => type.Of == null ? null : "row:" + type.Of,
         // v0.53: a player's, side's or card's variable from a Variable column goes on to .of(...) (whose value)
         FormulaKind.Variable => "variable",
@@ -253,6 +254,7 @@ public static class NameCompletion
         {
             Players = playerList.Select(p => p.Role?.Trim() ?? "").Where(n => n.Length > 0).ToList(),
             Teams = teamList.Select(t => t.Name?.Trim() ?? "").Where(n => n.Length > 0).ToList(),
+            Timers = Read<List<Card_Game_Engine.Engine.Timers.TimerDefinition>>(game, "timers") ?? new(),
         };
     }
 
@@ -312,6 +314,7 @@ public static class NameCompletion
             case "game":
                 return schema.Variables.Where(v => v.Scope == VariableScopeEnum.Game)
                     .Select(v => new Completion(v.Name.Trim(), "game", $"the game's variable, {Words(v)}") { Thing = "variable" })
+                    .Concat(schema.Timers.Where(t => !t.Each && t.Name.Trim().Length > 0).Select(t => new Completion(t.Name.Trim(), "game", "the game's timer") { Thing = "timer" })) // v0.60
                     .Concat(FormulaWords.In(WordGroup.Game).Where(w => w.Word != "teams" || teams.Count > 0)
                         .Select(w => new Completion(w.Word, "list", w.Note)))
                     .ToList();
@@ -378,6 +381,9 @@ public static class NameCompletion
                 // v0.53: a player's, side's or card's variable read from a Variable column: .of(...) says whose value
                 if (FormulaWords.Of("of", WordGroup.Row) is { } of) found.Add(new Completion(of.Word, "word", of.Note, true));
                 break;
+            case FormulaKind.Timer: // v0.60
+                found.AddRange(FormulaWords.In(WordGroup.Timer).Select(w => new Completion(w.Word, "word", w.Note)));
+                break;
             case FormulaKind.Card:
             case FormulaKind.Cell:
             case FormulaKind.Player:
@@ -399,6 +405,8 @@ public static class NameCompletion
             var whose = def.Scope switch { VariableScopeEnum.Card => "card", VariableScopeEnum.Team => "side", _ => "player" };
             return new(name, of == FormulaKind.Card ? "card" : "player", $"the {whose} variable, {Words(def)}") { Thing = "variable" };
         }
+        if (of == FormulaKind.Player && schema.Timers.Any(t => t.Each && Same(t.Name, name)))
+            return new(name, "player", "the player's own timer") { Thing = "timer" };
         if (of == FormulaKind.Card && schema.Variable(name) is { } own && own.Scope == VariableScopeEnum.Card)
             return new(name, "card", $"the card's own, {Words(own)}") { Thing = "variable" };
         // What every card has (Rank, Suit, Color, or the deck's own columns): a card's value
@@ -734,6 +742,7 @@ public static class NameCompletion
         protected override void Message(JsonObject holder, string key) => Rewrite(holder, key, t => MapMessage(t, Fixed));
         protected override void Players(JsonObject holder, string key) => List(holder, key);
         protected override void Teams(JsonObject holder, string key) => List(holder, key);
+        protected override void Choices(JsonObject holder, string key) => List(holder, key);
         protected override void Numbers(JsonObject holder, string key) => List(holder, key);
 
         private void List(JsonObject holder, string key)

@@ -22,7 +22,7 @@ public sealed class GameNames
         "step", "trigger", "when", "for_each", "rule", "finish_first", "remove", "rename", "always", "never", "sometimes",
         "at_end", "measure", "otherwise", "at_the_same_time",
         "Player", "Team", "Cell", "Deck", "Card", "standard_52", "PlayerAction", "Pick", "Move", "Table", "Column", "Option",
-        "Number", "YesNo", "Choice", "PlayerList", "Cards", "Visibility", "Function",
+        "Number", "YesNo", "Choice", "PlayerList", "Cards", "Visibility", "Function", "Timer",
         "me", "everyone", "nobody", "anyone", "owner", "player", "card", "team", "this", "here", "row", "tables", "all_players",
         "all_teams", "moved", "changed", "lambda", "len", "any", "all", "sum", "max", "min", "list", "sorted", "set", "tuple",
         "print", "range", "self", "Yes", "No",

@@ -23,6 +23,7 @@ export function renamesBetween(before: {
   variables?: { id: number, name: string, options?: { id: number, name: string }[] }[],
   players?: { id: number, role: string }[],
   teams?: { id: number, name: string }[],
+  timers?: { id: number, name: string }[],
 }, after: typeof before): NameChange[] {
   const first: NameChange[] = [];
   const then: NameChange[] = [];
@@ -43,6 +44,10 @@ export function renamesBetween(before: {
   for (const old of before.teams ?? []) {
     const now = (after.teams ?? []).find(t => t.id === old.id);
     if (now && differs(old.name, now.name)) then.push({kind: 'team', from: trimmed(old.name), to: trimmed(now.name)});
+  }
+  for (const old of before.timers ?? []) {
+    const now = (after.timers ?? []).find(t => t.id === old.id);
+    if (now && differs(old.name, now.name)) then.push({kind: 'timer', from: trimmed(old.name), to: trimmed(now.name)});
   }
   return [...first, ...then];
 }

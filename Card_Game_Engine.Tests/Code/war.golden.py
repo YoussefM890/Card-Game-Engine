@@ -1,5 +1,5 @@
 game("War", modules=["variables"])
-look(theme="felt", table="walnut", card_back="felt-gold", card_face="four-colour")
+look(theme="felt", table="campaign", card_back="felt-gold", card_face="four-colour", music="march")
 
 # ---- Players
 Player_1 = Player("Bottom player", team=None)
@@ -44,8 +44,16 @@ def shuffle_and_deal_26_cards():
 @when(Battle, finish_first=True)
 def battle():
     "Battle: both turn over their top card, then hold them up for a moment"
-    move_cards(P1_Deck, P1_Battle, visibility=visible)
-    move_cards(P2_Deck, P2_Battle, visibility=visible)
+    if cards(P1_Battle) > 0:
+        "The last cards of a war slam down"
+        with at_the_same_time():
+            move_cards(P1_Deck, P1_Battle, visibility=visible, lands=slams_down)
+            move_cards(P2_Deck, P2_Battle, visibility=visible, lands=slams_down)
+    else:
+        "An ordinary battle: both turn over their top card"
+        with at_the_same_time():
+            move_cards(P1_Deck, P1_Battle, visibility=visible)
+            move_cards(P2_Deck, P2_Battle, visibility=visible)
     pause(1.2)
     game.Cards_up = Yes
 
@@ -54,25 +62,35 @@ def compare_the_top_cards():
     "Compare the top cards"
     if P1_Battle.top.Strength > P2_Battle.top.Strength:
         "Player 1 has the stronger card"
-        show_message(f"{P1_Battle.top.Name} beats {P2_Battle.top.Name}: Player 1 takes the cards")
-        move_cards(P2_Battle, P1_Won_cards, count=all)
-        move_cards(P1_Battle, P1_Won_cards, count=all)
+        if cards(P2_Battle, P1_Battle) > 2:
+            "After a war one card picks up the whole pile"
+            show_message(f"Player 1 wins the war: {cards(P2_Battle, P1_Battle)} cards", sound="none")
+            move_cards(from_positions=[P2_Battle, P1_Battle], to_position=P1_Won_cards, count=all, travels=picks_up)
+        else:
+            "An ordinary battle"
+            move_cards(from_positions=[P2_Battle, P1_Battle], to_position=P1_Won_cards, count=all)
         Player_1.Cards_Left = cards(P1_Deck, P1_Won_cards)
         Player_2.Cards_Left = cards(P2_Deck, P2_Won_cards)
         game.Cards_up = No
     elif P2_Battle.top.Strength > P1_Battle.top.Strength:
         "Player 2 has the stronger card"
-        show_message(f"{P2_Battle.top.Name} beats {P1_Battle.top.Name}: Player 2 takes the cards")
-        move_cards(P2_Battle, P2_Won_cards, count=all)
-        move_cards(P1_Battle, P2_Won_cards, count=all)
+        if cards(P2_Battle, P1_Battle) > 2:
+            "After a war one card picks up the whole pile"
+            show_message(f"Player 2 wins the war: {cards(P2_Battle, P1_Battle)} cards", sound="none")
+            move_cards(from_positions=[P2_Battle, P1_Battle], to_position=P2_Won_cards, count=all, travels=picks_up)
+        else:
+            "An ordinary battle"
+            move_cards(from_positions=[P2_Battle, P1_Battle], to_position=P2_Won_cards, count=all)
         Player_1.Cards_Left = cards(P1_Deck, P1_Won_cards)
         Player_2.Cards_Left = cards(P2_Deck, P2_Won_cards)
         game.Cards_up = No
     elif P1_Battle.top.Strength == P2_Battle.top.Strength:
         "Same strength: war"
-        show_message(f"Two {P1_Battle.top.Rank}s: 3 cards each go face down, then battle again", title="War!", style=big_in_the_middle)
-        move_cards(P1_Deck, P1_Battle, count=3, visibility=hidden)
-        move_cards(P2_Deck, P2_Battle, count=3, visibility=hidden)
+        show_message(f"War! Two {P1_Battle.top.Rank}s", style=strip, color="#a5342a", icon="swords", sound="drumroll")
+        with at_the_same_time():
+            move_cards(P1_Deck, P1_Battle, count=3, visibility=hidden)
+            move_cards(P2_Deck, P2_Battle, count=3, visibility=hidden)
+        pause(1.6)
         game.Cards_up = No
 
 @when(cards(P1_Deck) == 0 and cards(P1_Won_cards) > 0)
@@ -104,3 +122,13 @@ def both_ran_out():
 
 # ---- Checks Simulate runs after every move
 always("Every card is somewhere", cards(P2_Deck, P2_Battle, P2_Won_cards, P1_Won_cards, P1_Battle, P1_Deck) == 52)
+
+# ---- The game's own pictures
+pictures(fit="stretch", back="back", items={"back": "assets/cards/backs/war.webp"})
+
+# ---- The game's own files
+files({"campaign": {"name": "Campaign map", "kind": "picture", "type": "image/webp", "size": 87218, "hash": "e611a563cf586ea63ff6023e298d06c6a596e98836a619bf58027a3f789bb0b9", "src": "assets/game-files/library/campaign.webp", "seconds": None, "volume": None, "moment": None}, "march": {"name": "Slow march", "kind": "music", "type": "audio/mp4", "size": 579831, "hash": "c163de850d6aacfe9cda7e6965e9efe3a6705e59ef40ff7d28886a4ec880f4e0", "src": "assets/game-files/library/march.m4a", "seconds": 53.5, "volume": 60, "moment": None}})
+
+extra("description", "The classic battle for two: the higher card takes both, and two equal cards mean war.")
+
+extra("howToPlay", "**The goal**\nWin all the cards.\n\n**A battle**\nPress `Battle`: both players turn over their top card, and the higher card takes both. An Ace is the highest.\n\n**War**\nTwo equal cards? Three cards each go face down. Press `Battle` again: the higher new card takes the whole pile. Equal again? One more war.\n\n**When your deck runs out**\nThe cards you won are shuffled and become your new deck.\n\n**The end**\nIf you can't turn a card over, you lose.")

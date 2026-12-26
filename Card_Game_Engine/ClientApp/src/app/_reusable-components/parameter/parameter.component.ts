@@ -37,6 +37,8 @@ import {isPickedName, namesPicked, pickedInFormula} from "../../shared/functions
 const MESSAGE_KEYS = new Set(['text', 'title', 'question', 'message', 'prompt', 'label']);
 /** The value of a list's last row "+ New variable…" (never a variable's id). */
 const NEW_VARIABLE = '\u0001new-variable';
+/** v0.60: the same for a list of timers. */
+const NEW_TIMER = '\u0001new-timer';
 
 @Component({
   selector: 'app-parameter',
@@ -63,12 +65,15 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   private missingNames = inject(MissingNameService);
   private host = inject(ElementRef<HTMLElement>);
   readonly newVariable = NEW_VARIABLE;
+  readonly newTimer = NEW_TIMER;
 
   protected readonly Array = Array;
   readonly parameterForm = input<FormGroup>(undefined);
   readonly availableParameters = input<Parameter[]>([]);
   /** The other parameters of the same trigger/action (a VariableValue reads its variable from them). */
   readonly siblings = input<FormArray | null>(null);
+  /** v0.60: what "+ New variable…" starts from, where the step knows better than the list's first type. */
+  readonly newStart = input<any>(null);
   /**
    * v0.58: the setting is named beside it already (the question "Who won?", a row of the Looks panel): only its value shows,
    * with this as the hint.
@@ -356,6 +361,7 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
         const variable = variables.find(v => String(v.id) === String(value));
         return named(['variable'], variable?.name ?? text);
       }
+      if (this.selectedParameter.optionSource === 'timers') return named(['timer'], text);
       return named(['variable', 'table', 'function', 'button', 'player', 'team'], text);
     }
     if (type === ParameterValueTypeEnum.VariableValue && !this.isFormula) {
@@ -425,15 +431,17 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
    * and the new variable is picked once it is made.
    */
   onSelectValue(value: unknown) {
-    if (value !== NEW_VARIABLE) return;
+    if (value !== NEW_VARIABLE && value !== NEW_TIMER) return;
     this.valueControl.setValue(this.pickedBefore ?? null);
+    const at = (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('.value-field') ?? this.host.nativeElement;
+    if (value === NEW_TIMER) return this.missingNames.openNew('timer', at, {}, created => this.valueControl.setValue(created.item.id));
     const types = this.selectedParameter?.variableTypes ?? [];
     const scopes = this.selectedParameter?.variableScopes ?? [];
     const start: any = {};
     if (types.length) start.type = types[0];
     if (scopes.length) start.scope = scopes[0];
-    const anchor = (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('.value-field') ?? this.host.nativeElement;
-    this.missingNames.openNew('variable', anchor, start, created => this.valueControl.setValue(created.item.id));
+    Object.assign(start, this.newStart() ?? {});
+    this.missingNames.openNew('variable', at, start, created => this.valueControl.setValue(created.item.id));
   }
 
   /** Goes to where the picked thing is defined; Back returns to this rule. */

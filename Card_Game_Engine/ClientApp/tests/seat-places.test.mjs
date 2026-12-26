@@ -60,7 +60,7 @@ const games = readdirSync(library).filter(f => f.endsWith('.json') && f !== 'ind
 
 /** Each Library game's seats, by the players' numbers; null: no hands of their own. */
 const EXPECTED = {
-  'beggar-my-neighbour.json': 'bottom top',
+  'beggar-my-neighbour.json': null, // since v0.60 nobody sees the cards of a pile, as in War
   'blackjack.json': null,
   'chkobba.json': 'bottom top',
   'crazy-eights.json': 'bottom left top right',

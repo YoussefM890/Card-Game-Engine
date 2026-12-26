@@ -138,6 +138,7 @@ export function optionSources(draft: any): Record<string, SelectOption[]> {
     // Each variable option remembers its type and scope, so pickers can list only the ones they work with
     [OptionSources.Variables]: (draft?.variables ?? []).map((v: any) =>
       Object.assign(new SelectOption(v.id, v.name), {variableType: v.type, variableScope: v.scope})),
+    [OptionSources.Timers]: (draft?.timers ?? []).map((t: any) => new SelectOption(t.id, t.name)),
   };
 }
 

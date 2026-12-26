@@ -280,8 +280,23 @@ public class CodeChangesTests
     public void A_whole_game_keeps_the_game_s_own_files()
     {
         var file = War;
+        file.Remove("files"); // (its own tune)
+        file.Remove("appearance");
+        var code = Code(file);
         file["files"] = JsonNode.Parse("""{"meadow": {"kind": "picture", "name": "Meadow"}}""");
-        Assert.True(JsonNode.DeepEquals(file["files"], Ok(Change(file, Code(War)))["files"]));
+        Assert.True(JsonNode.DeepEquals(file["files"], Ok(Change(file, code))["files"]));
+    }
+
+    /// <summary>A line break inside a formula's own text ({if(..., "\nNil!", "")}, the Library's Spades) broke the code over two lines.</summary>
+    [Fact]
+    public void A_line_break_inside_a_formula_s_text_comes_back()
+    {
+        var said = "message(\"Round{if(1 = 1, \\\"\\nWar!\\\", \\\"\\\")}\")";
+        var game = Ok(Change(War, $"@when(game_starts)\ndef hello():\n    show_message({said})"));
+        Assert.Contains("\nWar!", game["rules"]!.AsArray()[^1]!["actions"]![0]!["parameters"]![0]!["value"]!.ToString());
+        var code = Code(game);
+        Assert.Contains(said, code);
+        Assert.Equal(code, Code(Ok(Change(game, code))));
     }
 
     /// <summary>v0.59: the words, color and sound of an own effect may be formulas: Python in code, the engine's in the file.</summary>
@@ -432,6 +447,8 @@ public class CodeChangesTests
         Assert.True(back.Ok, string.Join("\n", back.Problems));
         Kept(back.Game, "written and read back");
         var plain = (JsonObject)War.DeepClone(); // what the AI is shown: without them
+        plain.Remove("description");
+        plain.Remove("howToPlay");
         Kept(CodeChanges.Apply(war, "game.Battles = Number(0)").File, "a change");
         Kept(CodeChanges.Apply(war, CodeWriter.Write(plain, new CodeWriteOptions { Pictures = false, WaysToPlay = false })).File, "the whole game sent back");
     }

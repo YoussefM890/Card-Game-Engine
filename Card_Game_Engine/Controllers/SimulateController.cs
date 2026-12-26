@@ -7,7 +7,7 @@ namespace Card_Game_Engine.Controllers;
 /// <summary>
 /// Simulate (builder Test page): plays the game many times with random bots on the server and returns the report.
 /// Body: the game, as Save &amp; play sends it (its <c>tests</c> included). Query: games, maxMoves, timeLimit, vary
-/// (v0.41: Vary the options), bots (v0.58: easy, medium or hard; one a seat with commas). The options picked on the Test page come as the options' starting values.
+/// (v0.41: Vary the options), bots (v0.58: easy, medium or hard; one a seat with commas), timeRunsOut (v0.60: now and then somebody is too slow). The options picked on the Test page come as the options' starting values.
 /// </summary>
 [Route("api/[controller]")]
 public class SimulateController : ControllerBase
@@ -19,7 +19,8 @@ public class SimulateController : ControllerBase
 
     [HttpPost]
     public async Task<IActionResult> Post([FromQuery] int games = 200, [FromQuery] int maxMoves = 2000,
-        [FromQuery] int timeLimit = 60, [FromQuery] bool vary = false, [FromQuery] string? variant = null, [FromQuery] string? bots = null)
+        [FromQuery] int timeLimit = 60, [FromQuery] bool vary = false, [FromQuery] string? variant = null, [FromQuery] string? bots = null,
+        [FromQuery] bool timeRunsOut = true)
     {
         CreateGame? game;
         try
@@ -46,7 +47,7 @@ public class SimulateController : ControllerBase
             return Conflict(new { error = "Another simulation is running. Try again when it's done." });
         try
         {
-            var options = new SimulationOptions(games, maxMoves, timeLimit, vary, Bots: bots);
+            var options = new SimulationOptions(games, maxMoves, timeLimit, vary, Bots: bots, TimeRunsOut: timeRunsOut);
             var report = await Task.Run(() => Simulator.Run(game, options, HttpContext.RequestAborted));
             return Ok(report);
         }

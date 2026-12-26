@@ -4,6 +4,8 @@ import {CardComponent} from '../../_reusable-components/card/card.component';
 import {ThemeService} from '../../shared/services/theme.service';
 import {MessageTextComponent} from '../game-messages/message-text.component';
 import {OfferedCard, QuestionView} from '../namespace/classes/game';
+import {ClockFaceComponent} from '../table-clocks/clock-face.component';
+import {TableClock} from '../table-clocks/table-clocks.service';
 
 const RATIO = 4 / 3, GAP = 14;
 /** Never smaller than a finger can tell apart; with more cards than fit like this the list scrolls. */
@@ -18,7 +20,7 @@ const SHOWN = 8;
  */
 @Component({
   selector: 'app-choose-card',
-  imports: [CardComponent, MatIcon, MessageTextComponent],
+  imports: [CardComponent, ClockFaceComponent, MatIcon, MessageTextComponent],
   templateUrl: './choose-card.component.html',
   styleUrl: './choose-card.component.scss',
 })
@@ -29,8 +31,12 @@ export class ChooseCardComponent {
   readonly board = input<HTMLElement | null>(null);
   /** Cards are still on their way: nothing can be taken yet. */
   readonly busy = input(false);
+  /** v0.60: the timer that limits it. */
+  readonly clock = input<TableClock | null>(null);
   /** The number of the card taken, from 1. */
   readonly chosen = output<string>();
+  /** The player goes back (the question lets them). */
+  readonly back = output<void>();
 
   protected readonly asked = computed(() => !!this.question().field);
   protected readonly cards = computed(() => this.question().cards ?? []);
@@ -54,6 +60,11 @@ export class ChooseCardComponent {
       best = Math.max(best, Math.min((width - GAP * (columns - 1)) / columns, (height - GAP * (rows - 1)) / rows / RATIO));
     }
     return Math.floor(Math.min(WIDEST, Math.max(SMALLEST, best)));
+  });
+  /** Rows of about as many cards (5 and 4, not 6 and 3), so that they keep clear of the table's buttons in the corner. */
+  protected readonly inARow = computed(() => {
+    const n = this.cards().length, fit = Math.max(1, Math.floor((this.size().width + GAP) / (this.cardWidth() + GAP)));
+    return Math.ceil(n / Math.ceil(n / fit)) || 1;
   });
 
   constructor() {

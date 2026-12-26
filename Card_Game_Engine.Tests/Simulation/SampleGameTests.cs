@@ -27,6 +27,7 @@ public class SampleGameTests
     [InlineData("v0.53-three-ropes.json")]
     [InlineData("v0.54-lighthouse.json")]
     [InlineData("v0.59-frostfire-duel.json")]
+    [InlineData("v0.60-last-train.json")]
     public void A_sample_checks_clean_and_every_bot_game_ends(string file)
     {
         var json = Sample(file);

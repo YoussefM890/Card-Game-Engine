@@ -10,4 +10,10 @@ public enum TriggerEnum
     Variable = 7,
     Condition = 8,
     SeatChanges = 9,
+
+    /// <summary>v0.60: a timer's time is over.</summary>
+    TimerEnds = 12,
+
+    /// <summary>v0.60: a timer has so much time left.</summary>
+    TimeLeft = 13,
 }

@@ -258,6 +258,9 @@ public enum ValueKind
     /// .of(player) says whose value (<see cref="ExprValue.Thing"/>).
     /// </summary>
     Variable,
+
+    /// <summary>v0.60: a timer (game.Turn_Clock, me.Clock): what is asked of it comes after its dot.</summary>
+    Timer,
 }
 
 /// <summary>
@@ -305,6 +308,11 @@ public class ExprValue
 
     public static ExprValue OfRow(Tables.TableRowRef row) => new() { Kind = ValueKind.Row, Row = row };
 
+    /// <summary>v0.60: the timer this value is, and the player whose it is (0: the game's); null: no timer.</summary>
+    public (Timers.TimerDefinition Timer, int Owner)? Timer { get; private init; }
+
+    public static ExprValue OfTimer(Timers.TimerDefinition timer, int? owner) => new() { Kind = ValueKind.Timer, Timer = (timer, owner ?? 0), Text = timer.Name };
+
     /// <summary>
     /// v0.53: the variable this value is, when it was read from a Variable column (lane.Damage): what a step's
     /// Variable box changes. A game variable's value carries it; a player's, side's or card's variable is only that
@@ -325,6 +333,8 @@ public class ExprValue
 
     /// <summary>v0.53: what to write where a variable is read without saying whose.</summary>
     private string Whose() => Tables.VariableColumns.SayWhose(Thing!);
+
+    private string TimerSays() => $"{Text!.Trim()} is a timer: say what of it: .left (seconds), .running (yes/no) or .player.";
 
     public static ExprValue OfList(IReadOnlyList<ExprValue> items, FormulaType? itemType = null) =>
         new() { Kind = ValueKind.List, _items = items, ItemType = itemType };
@@ -357,6 +367,7 @@ public class ExprValue
         ValueKind.Cell => FormulaType.Cell,
         ValueKind.Team => FormulaType.Team,
         ValueKind.Row => FormulaType.RowOf(Row?.Table.Name),
+        ValueKind.Timer => FormulaType.Timer,
         ValueKind.Variable => FormulaType.VariableOf(Tables.VariableKind.Of(Thing!)),
         _ => IsPlayer ? FormulaType.Player
             : Def?.Type == VariableTypeEnum.PlayerList ? FormulaType.ListOf(FormulaType.Player)
@@ -373,6 +384,7 @@ public class ExprValue
         ValueKind.List => Type.Words,
         ValueKind.Cell => Number == null ? "no cell" : $"cell {ToString()}",
         ValueKind.Row => $"row {Row!.Index + 1} of {Row.Table.Name.Trim()}",
+        ValueKind.Timer => $"a timer ({Text!.Trim()})",
         ValueKind.Variable => $"{Tables.VariableKind.Of(Thing!).Words} variable ({Thing!.Name.Trim()})",
         _ => Number != null || Bool != null ? ToString() : $"\"{ToString()}\"",
     };
@@ -400,6 +412,7 @@ public class ExprValue
         if (Kind == ValueKind.Row) throw new ExpressionException("A row is not a number: say which of its columns, e.g. row.Score.");
         if (Kind == ValueKind.List) throw new ExpressionException("A list is not a number: say what of it, e.g. list.count.");
         if (Kind == ValueKind.Variable) throw new ExpressionException(Whose());
+        if (Kind == ValueKind.Timer) throw new ExpressionException(TimerSays());
         if (Kind == ValueKind.Cell) throw new NothingYetException("There is no cell there (a cell was needed, and nothing was found).");
         return IsNothing ? 0 : PlainNumber();
     }
@@ -413,6 +426,7 @@ public class ExprValue
 
     public bool AsBool() =>
         Kind == ValueKind.Variable ? throw new ExpressionException(Whose())
+        : Kind == ValueKind.Timer ? throw new ExpressionException(TimerSays())
         : Kind is ValueKind.Card or ValueKind.List
             ? throw new ExpressionException($"{(Kind == ValueKind.Card ? "A card" : "A list")} is not yes/no: ask something of it, e.g. {(Kind == ValueKind.Card ? "card.rank = 7" : "list.count > 0")}.")
             : Bool ?? (Number is { } n ? n != 0
@@ -1354,6 +1368,8 @@ public static partial class Expression
             var b = _right.Evaluate(context);
             if (OnlyTyped(a) || OnlyTyped(b))
             {
+                foreach (var side in new[] { a, b })
+                    if (side.Kind == ValueKind.Timer) side.AsNumber(); // v0.60: (says what to ask of it)
                 if (_op is not ("=" or "<>"))
                     throw new ExpressionException($"{_op} compares numbers: say what of the {(a.Kind == ValueKind.List || b.Kind == ValueKind.List ? "list, e.g. list.count" : "card, e.g. card.rank")}.");
                 return ExprValue.Of(Same(a, b, context) == (_op == "="));
@@ -1382,6 +1398,8 @@ public static partial class Expression
             {
                 if (one.Kind == FormulaKind.Card && other.Kind is not (FormulaKind.Card or FormulaKind.Unknown))
                     env.Problems.Add($"\"{_op}\" compares a card with {other.Words}: say what of the card, e.g. card.rank.");
+                else if (one.Kind == FormulaKind.Timer)
+                    env.Problems.Add($"\"{_op}\" compares a timer: say what of it, e.g. game.Turn_Clock.left < 10.");
                 else if (one.Kind == FormulaKind.List && node is not Reference && other.Kind is not (FormulaKind.List or FormulaKind.Unknown))
                     env.Problems.Add($"\"{_op}\" compares {one.Words} with {other.Words}: ask something of the list, e.g. list.count or list.has(...).");
             }
@@ -1474,12 +1492,17 @@ public static partial class Expression
         public override ExprValue Evaluate(ExpressionContext context)
         {
             if (Variable(context) is not { } def)
+            {
+                if (Owner == null && Timers.TimerDefinition.Named(context.Room.TimerDefinitions, Name) is { } timer) // v0.60
+                    return timer.Each ? throw new ExpressionException(EachHasOne(timer)) : ExprValue.OfTimer(timer, null);
                 throw new ExpressionException(context.Room.Tables.Find(Name) is { } column
                     ? $"game.{Name}: {column.Column.Name} is a column of {column.Table.Name}: write tables.{column.Table.Name}.{column.Column.Name} " +
                       $"(every row), me.{column.Column.Name} or row.{column.Column.Name}."
                     : context.Room.Columns.Find(Name) is { } card ? $"game.{Name}: {card.Name} belongs to each card: write this.{card.Name} or cell(17).top.{card.Name}."
                     : CardBuiltIns.Find(Name) != null ? $"This game switched the card variable {Name} off."
                     : $"There is no variable named \"{Name}\".");
+            }
+
             if (Owner == null && def.Scope != VariableScopeEnum.Game) throw new ExpressionException(NotOfTheGame(def));
 
             // Cards and Cell variables stand where a cell number goes: cards(game.Taken), Move Cards to game.Pile
@@ -1494,6 +1517,10 @@ public static partial class Expression
                          ?? throw new ExpressionException($"{def.Name} has no value for that owner.");
             return ExprValue.OfVariable(def, stored);
         }
+
+        /// <summary>v0.60: game.Clock where every player has one: how to write it.</summary>
+        public static string EachHasOne(Timers.TimerDefinition timer) =>
+            $"game.{timer.Name.Trim()}: every player has that timer: say whose, e.g. me.{timer.Name.Trim()}.left or game.Turn.{timer.Name.Trim()}.left.";
 
         /// <summary>game.Score where Score belongs to each player, side or card: how to write it.</summary>
         public static string NotOfTheGame(VariableDefinition def) => def.Scope switch

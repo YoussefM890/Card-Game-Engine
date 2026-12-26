@@ -15,7 +15,7 @@ public class WhoWonTests
 
     private static global::CreateGame Library(string id, Action<global::CreateGame>? change = null)
     {
-        var game = JsonSerializer.Deserialize<global::CreateGame>(File.ReadAllText(Path.Combine(Simulation.LibraryGamesTests.Folder(), id + ".json")), Json)!;
+        var game = JsonSerializer.Deserialize<global::CreateGame>(File.ReadAllText(BotGames.FileOf(id)), Json)!;
         change?.Invoke(game);
         return game;
     }
@@ -109,7 +109,7 @@ public class WhoWonTests
     [Fact]
     public void Simulate_with_thinking_bots_shows_that_they_play_better_and_a_seed_gives_the_same_games()
     {
-        SimulationReport Run() => Simulator.Run(Library("crazy-eights"), new SimulationOptions(16, 3000, 600, Seed: 5, Bots: "medium,easy,easy,easy"));
+        SimulationReport Run() => Simulator.Run(Library(BotGames.AnyDraw), new SimulationOptions(16, 3000, 600, Seed: 5, Bots: "medium,easy,easy,easy"));
         var (first, second) = (Run(), Run());
         Assert.Equal(16, first.Finished);
         Assert.True(first.Wins.Seats[0].Won >= 8, $"Medium won {first.Wins.Seats[0].Won} of 16 against three Easy bots.");

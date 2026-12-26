@@ -35,10 +35,15 @@ public class GameBroadcaster
         var acting = ActingPlayers(room);
         var objects = room.Users.Select(user => (user.Id, Game: Build(room, user.Id, withMotions: true, acting))).ToList();
         // People watch these moves play out; bots wait until everyone has seen what they were sent (see BotService).
-        var watchMs = objects.Select(o => MotionTiming.EstimateMs(o.Game.Motions, o.Game.Steps, room.Appearance?.AnimationSpeed))
+        // v0.60: each player at the speed they chose for themselves, else their time to think would pass while cards still move
+        var watchMs = objects.Select(o => MotionTiming.EstimateMs(o.Game.Motions, o.Game.Steps, room.MoveSpeedOf(o.Id)))
             .DefaultIfEmpty(0).Max();
-        var start = room.AnimationBusyUntil > DateTime.UtcNow ? room.AnimationBusyUntil : DateTime.UtcNow;
+        var now = room.Timers.Time.Wall;
+        var start = room.AnimationBusyUntil > now ? room.AnimationBusyUntil : now;
         room.AnimationBusyUntil = start.AddMilliseconds(watchMs);
+        // v0.60: the timers go on once these moves are seen
+        RoomClocks.Pace(room, acting);
+        foreach (var (userId, game) in objects) game.Clocks = Card_Game_Engine.Engine.Timers.ClockView.Of(room, room.GetPlayerIdForUser(userId));
         room.PendingMotions.Clear();
         room.Table.Sent();
         foreach (var (userId, game) in objects)
@@ -81,6 +86,7 @@ public class GameBroadcaster
                     {
                         title = message.Title, text = message.Text, style = (int)message.Style, step = message.Step,
                         speakerId = message.SpeakerId, color = message.Look?.Color, icon = message.Look?.Icon, sound = message.Look?.Sound,
+                        vote = message.Vote is not { } vote ? null : new { question = vote.Question, result = vote.Result?.ToString().ToLowerInvariant(), yes = vote.Yes, no = vote.No, votes = vote.Votes, outcome = vote.Outcome },
                     });
             }
         }
@@ -250,6 +256,8 @@ public class GameBroadcaster
             VariantsLabel = room.GameFile?.VariantsLabel,
             HasHowToPlay = room.HowToPlay != null,
             Question = QuestionFor(room, playerId),
+            Timers = Card_Game_Engine.Engine.Timers.TimerView.Of(room),
+            Clocks = Card_Game_Engine.Engine.Timers.ClockView.Of(room, playerId),
             AllowUndo = room.AllowUndo,
             CanUndo = room.AllowUndo && room.LastUndo is { } undo && !room.IsDebugPaused
                       && (undo.UserId == userId || room.GetUser(userId)?.IsRoomOwner == true)
@@ -281,14 +289,22 @@ public class GameBroadcaster
     private static QuestionView? QuestionFor(Room room, int? viewer)
     {
         if (room.RuleService.Asking is not { } question) return null;
-        var def = room.GetVariable(question.VariableId);
+        var def = viewer is { } who ? question.Def(room, who) : null;
         var names = question.Waiting.Select(p => room.GetPlayer(p)?.Role ?? $"Player {p}").ToList();
-        var waiting = $"Waiting for {string.Join(", ", names)}: {question.Text}";
+        // v0.59: what is asked next can tell what was answered: not before the player can't take it back any more
+        var kept = room.RuleService.KeepsFrom(viewer);
+        var waiting = $"Waiting for {string.Join(", ", names)}" + (kept ? "" : $": {question.Text}");
         var field = def != null && viewer is { } me && question.Waiting.Contains(me)
-            ? question.Cards != null ? Card_Game_Engine.Engine.Variables.CardChoice.Field(question, def, question.Defaults.GetValueOrDefault(me, ""))
+            ? question.Cards != null ? Card_Game_Engine.Engine.Variables.CardChoice.Field(def)
                 : Card_Game_Engine.Engine.Variables.Asking.Field(def, question.Defaults.GetValueOrDefault(me, ""), room.Players)
             : null;
-        return new QuestionView(question.Text, field, waiting, Card_Game_Engine.Engine.Variables.CardChoice.View(room, question, viewer));
+        return new QuestionView(kept ? "" : question.Text, field, waiting, kept ? null : Card_Game_Engine.Engine.Variables.CardChoice.View(room, question, viewer),
+            question.Number, question.TimerId, question.Vote != null)
+        {
+            Votes = question.Vote?.Shown(room, over: false),
+            VoteOn = question.Vote is { On: not Card_Game_Engine.Engine.Running.VoteOnEnum.YesOrNo and var on } ? on.ToString().ToLowerInvariant() : null,
+            Back = room.RuleService.MayGoBack(viewer),
+        };
     }
 
     private static List<UserPlayerAssignmentDto> UserAssignments(Room room)

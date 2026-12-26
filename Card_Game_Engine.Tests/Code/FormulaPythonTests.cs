@@ -186,7 +186,8 @@ public class FormulaPythonTests
         switch (element.ValueKind)
         {
             case JsonValueKind.Object:
-                foreach (var property in element.EnumerateObject()) Collect(property.Value, texts);
+                // (the game's look holds names of looks: the card back felt-gold is no "felt minus Gold")
+                foreach (var property in element.EnumerateObject().Where(p => p.Name != "appearance")) Collect(property.Value, texts);
                 break;
             case JsonValueKind.Array:
                 foreach (var item in element.EnumerateArray()) Collect(item, texts);

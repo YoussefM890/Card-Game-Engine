@@ -103,6 +103,7 @@ export function namesHeld(game: any): NameHolder[] {
       add(c?.name, `/tables/${i}/columns/${j}`, 'the column', table ? ` of ${table}` : '', false, keyed));
   });
   (game?.functions ?? []).forEach((f: any, i: number) => add(f?.name, `/functions/${i}`, 'the function'));
+  (game?.timers ?? []).forEach((t: any, i: number) => add(t?.name, `/timers/${i}`, 'the timer')); // v0.60: game.Turn_Clock
   return held;
 }
 
@@ -126,7 +127,7 @@ export function nameTakenBy(game: any, name: unknown, place?: string | null, sco
   const holder = namesHeld(game).find(h => h.at !== place && sameName(h.name, name)
     && !(COLUMNS_MAY_REPEAT_ACROSS_TABLES && table !== undefined && isColumn(h.at)
       && !h.at.startsWith(`/tables/${table}/columns/`))
-    && !(SCOPED_VARIABLES_MAY_SHARE_A_COLUMNS_NAME && (table !== undefined && !isColumn(h.at) && !/^\/(tables|functions)\//.test(h.at)
+    && !(SCOPED_VARIABLES_MAY_SHARE_A_COLUMNS_NAME && (table !== undefined && !isColumn(h.at) && !/^\/(tables|functions|timers)\//.test(h.at)
       || myScope !== null && isColumn(h.at)) && !(meByOwner && h.byOwner)));
   return holder?.words ?? null;
 }

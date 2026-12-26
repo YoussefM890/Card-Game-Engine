@@ -50,6 +50,10 @@ public static class CodeReference
         text.AppendLine($"- Variables: game.X / player.X / team.X / card.X = {string.Join(", ", CodeWriter.TypeNames.Values.Select(v => v == "Choice" ? "Choice(\"a\", \"b\", start=\"a\")" : v + "(start)"))}; " +
                         "settings: " + string.Join(", ", Properties(typeof(VariableDefinition), "id", "name", "type", "scope", "initialValue", "options", "visibility", "exceptions")
                             .Append("seen_by").Append("exceptions")) + ".");
+        text.AppendLine($"- Timers: game.X / player.X (one each player has) = {CodeReader.TimerWord}(seconds, ...): " +
+                        string.Join(", ", Properties(typeof(Timers.TimerDefinition), "id", "name", "time", "each")) + ". " +
+                        $"place= {string.Join(" | ", Timers.TimerPlaces.All.Select(CardShowNames.InCode))}, or cell=Deck; look= {string.Join(", ", Timers.TimerLooks.All.Select(l => CardShowNames.InCode(l.Id)))}; " +
+                        "last= how many seconds are the last ones (5), with last_color=, last_pulse=, last_sound=.");
         text.AppendLine("- Checks Simulate runs: " + string.Join(", ", Enum.GetValues<Simulation.GameTestKindEnum>().Select(k => $"{CodeNames.Of(k)}(\"what\", formula)")) + ".");
 
         text.AppendLine();

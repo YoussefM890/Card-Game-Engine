@@ -20,6 +20,8 @@ export class TableWidgetComponent {
   readonly id = input.required<WidgetId>();
   readonly title = input.required<string>();
   readonly template = input.required<TemplateRef<unknown>>();
+  /** It brings its own look (the turn bar): no card, title or background here. */
+  readonly bare = input(false);
   readonly grab = output<PointerEvent>();
   readonly resize = output<PointerEvent>();
 

@@ -32,12 +32,16 @@ public class BotService
     /// <summary>What the bots of each room are thinking about, cancelled whenever the room changes.</summary>
     private readonly Dictionary<string, CancellationTokenSource> _thinking = new();
 
+    /// <summary>v0.60: the rooms' timers.</summary>
+    private readonly RoomClocks _clocks;
+
     private readonly object _sync = new();
 
     public BotService(RoomsService rooms, GameBroadcaster broadcast)
     {
         _rooms = rooms;
         _broadcast = broadcast;
+        _clocks = new RoomClocks(rooms, Publish);
     }
 
     /// <summary>
@@ -49,13 +53,17 @@ public class BotService
     {
         // A question asked of a seat only a bot plays (a bot added while the rules wait): it answers now.
         room.RuleService.TellSeatChanges(); // v0.58: a player left, came back, or a bot plays on
+        room.RuleService.VoteWithoutWhoLeft(); // v0.60
         room.RuleService.AnswerBots();
         room.RuleService.TellSeatChanges();
+        room.RuleService.TellTimerEnds(); // v0.60: a time that was over while the rules waited
         foreach (var bot in room.Bots)
         {
             bot.Thinking = false;
             bot.Wait = 0;
-            if (!BotLevels.Get(bot.Level).TakesTime) bot.Intention = Pick(room, bot);
+            if (!BotLevels.Get(bot.Level).TakesTime)
+                bot.Intention = room.RuleService.PeopleVote && room.RuleService.Asking!.Waiting.Contains(bot.PlayerId) &&
+                                room.GetUserIdForPlayer(bot.PlayerId) == null ? Answers : Pick(room, bot);
             else (bot.Intention, bot.Thinking) = (null, bot.Mode != BotModeEnum.Paused && HasSomethingToDo(room, bot));
         }
 
@@ -64,6 +72,7 @@ public class BotService
         await _broadcast.BotPanel(room, Panel(room));
         await _broadcast.Debug(room);
         ScheduleNext(room, StartThinking(room));
+        _clocks.Plan(room);
     }
 
     /// <summary>A thinking bot's turn, or a question it is asked (a seat with a person on it answers for itself).</summary>
@@ -137,7 +146,7 @@ public class BotService
             if (room.Judge is { IsCompletedSuccessfully: true } judge && judge.Result.CountsProblem is { } problem)
                 room.ReportRuleProblem($"What counts for bots ({string.Join("; ", room.BotGoal)})", problem);
             bot.Intention = choice ?? (room.IsAsking ? null : Pick(room, bot));
-            if (room.IsAsking && choice == null) bot.Intention = new BotIntention(BotIntentionKindEnum.Answer, "Answer the question");
+            if (room.IsAsking && choice == null) bot.Intention = Answers;
             await _broadcast.BotPanel(room, Panel(room));
             return bot.Intention;
         }
@@ -168,7 +177,7 @@ public class BotService
     public static string? Perform(Room room, int playerId, BotIntention intention)
     {
         if (intention.Kind == BotIntentionKindEnum.Answer)
-            return room.RuleService.Answer(playerId, intention.Answer ?? room.RuleService.Asking?.Defaults.GetValueOrDefault(playerId));
+            return room.RuleService.Answer(playerId, intention.Answer ?? room.RuleService.UsualAnswer(playerId));
         if (room.IsPaused) return room.IsAsking ? "The game waits for an answer." : "The rules are paused in the debugger.";
         var userId = BotSeat.UserIdFor(playerId);
         if (intention.Kind == BotIntentionKindEnum.Move)
@@ -350,16 +359,41 @@ public class BotService
     /// <summary>How many times its usual delay a bot waits longer when what it means to do would surely make things worse.</summary>
     private const double LongestWait = 8;
 
+    /// <summary>v0.60: so many milliseconds before a timer ends an Auto bot acts at the latest.</summary>
+    private const double BeforeTheEnd = 500;
+
+    /// <summary>v0.60: so long the bots leave a vote to the people it still waits for, before they give their own.</summary>
+    private static readonly TimeSpan PeopleFirst = TimeSpan.FromSeconds(8);
+
+    /// <summary>
+    /// How long a bot waits before it acts: its own delay, and until people have seen the last moves play out on their boards.
+    /// v0.60, while a timer runs: it acts before the time is over, however slow it was set (once it is over, it doesn't hurry any
+    /// more), and never the moment the cards lie still: time stands while they move, so the clock would never go on.
+    /// </summary>
+    public static TimeSpan WaitOf(Room room, BotSeat bot)
+    {
+        var delay = TimeSpan.FromSeconds(Math.Clamp(bot.DelaySeconds, 0.2, 60));
+        if (room.RuleService.PeopleVote) delay += PeopleFirst;
+        var watching = room.AnimationBusyUntil - room.Timers.Time.Wall;
+        if (RoomClocks.NextEnd(room) == null) return watching > delay ? watching : delay;
+        if (RoomClocks.NextEnd(room, bot.PlayerId) is > 0 and var end) delay = TimeSpan.FromMilliseconds(Math.Clamp(end - BeforeTheEnd, 200, delay.TotalMilliseconds));
+        var still = watching + TimeSpan.FromMilliseconds(200);
+        return still > delay ? still : delay;
+    }
+
     /// <param name="bots">The Auto bots with something to do, the next to act first.</param>
     private async Task RunAutoTurn(Room room, IReadOnlyList<BotSeat> bots, Dictionary<int, Task<BotIntention?>> thoughts, CancellationToken cancel)
     {
+        if (room.IsAsking)
+        {
+            await AnswerTogether(room, bots, thoughts, cancel);
+            return;
+        }
+
         var playerId = bots[0].PlayerId;
         try
         {
-            // A bot also waits until people have seen the last moves play out on their boards.
-            var delay = TimeSpan.FromSeconds(Math.Clamp(bots[0].DelaySeconds, 0.2, 60));
-            var watching = room.AnimationBusyUntil - DateTime.UtcNow;
-            await Task.Delay(watching > delay ? watching : delay, cancel);
+            await Task.Delay(WaitOf(room, bots[0]), cancel);
             if (thoughts.TryGetValue(playerId, out var thought)) await thought.WaitAsync(cancel); // (it thinks while the others watch)
             if (bots[0].Wait > 0)
             {
@@ -368,7 +402,9 @@ public class BotService
                 await Task.WhenAll(thoughts.Values).WaitAsync(cancel);
                 var goes = BotSeat.WhoGoes(bots);
                 playerId = goes.PlayerId;
-                await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(goes.DelaySeconds * LongestWait * goes.Wait, 0, 60)), cancel);
+                var longer = Math.Clamp(goes.DelaySeconds * LongestWait * goes.Wait, 0, 60) * 1000;
+                if (RoomClocks.NextEnd(room, goes.PlayerId) is > 0 and var last) longer = Math.Min(longer, Math.Max(0, last - BeforeTheEnd));
+                await Task.Delay(TimeSpan.FromMilliseconds(longer), cancel);
             }
 
             await room.Gate.WaitAsync(cancel);
@@ -383,7 +419,7 @@ public class BotService
             // The room may have closed, or changed in a way that cancelled this turn.
             if (cancel.IsCancellationRequested || _rooms.GetRoomById(room.Id) != room) return;
             var bot = room.GetBot(playerId);
-            if (bot is not { Mode: BotModeEnum.Auto } || room.IsDebugPaused || (room.IsAsking && bot.Intention?.Kind != BotIntentionKindEnum.Answer)) return;
+            if (bot is not { Mode: BotModeEnum.Auto } || room.IsDebugPaused || room.IsAsking) return;
 
             var problem = Act(room, bot);
             if (problem != null) Console.WriteLine($"Bot {playerId} skipped its turn: {problem}");
@@ -399,4 +435,59 @@ public class BotService
             room.Gate.Release();
         }
     }
+
+    /// <summary>
+    /// v0.60: a question for several is answered by all bots whose delay is over, in one go: one after the other, each would
+    /// think and wait afresh, and with a time limit the last ones would never answer. Shortly before the time is over those that
+    /// still think take the usual answer.
+    /// </summary>
+    private async Task AnswerTogether(Room room, IReadOnlyList<BotSeat> bots, Dictionary<int, Task<BotIntention?>> thoughts, CancellationToken cancel)
+    {
+        var number = room.RuleService.Asking?.Number;
+        var first = bots.MinBy(b => b.DelaySeconds)!;
+        var wait = WaitOf(room, first);
+        var now = bots.Where(b => WaitOf(room, b) <= wait).ToList();
+        var late = RoomClocks.NextEnd(room, first.PlayerId) is { } end
+            ? TimeSpan.FromMilliseconds(Math.Max(0, end - BeforeTheEnd / 2))
+            : Timeout.InfiniteTimeSpan;
+        try
+        {
+            var over = Task.Delay(late, cancel);
+            await Task.Delay(wait, cancel);
+            await Task.WhenAny(Task.WhenAll(now.Select(b => (Task)thoughts.GetValueOrDefault(b.PlayerId, Task.FromResult<BotIntention?>(null)))), over);
+            await room.Gate.WaitAsync(cancel);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        try
+        {
+            if (cancel.IsCancellationRequested || _rooms.GetRoomById(room.Id) != room || room.IsDebugPaused) return;
+            foreach (var bot in now)
+            {
+                // (a vote is over as soon as nothing can change it, and the next question is another one)
+                if (room.RuleService.Asking is not { } question || question.Number != number || !question.Waiting.Contains(bot.PlayerId)) continue;
+                if (room.GetBot(bot.PlayerId) != bot || bot.Mode != BotModeEnum.Auto) continue;
+                if (bot.Intention?.Kind != BotIntentionKindEnum.Answer) bot.Intention = Answers;
+                var problem = Act(room, bot);
+                if (problem != null) Console.WriteLine($"Bot {bot.PlayerId} skipped its answer: {problem}");
+                else room.AutoBotMovesInARow++;
+            }
+
+            await Publish(room);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Bots in room {room.Id} couldn't answer: {e}");
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+    }
+
+    /// <summary>The usual answer (what is picked for the seat).</summary>
+    private static readonly BotIntention Answers = new(BotIntentionKindEnum.Answer, "Answer the question");
 }

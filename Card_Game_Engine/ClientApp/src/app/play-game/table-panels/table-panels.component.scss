@@ -188,6 +188,11 @@ app-table-widget {
     max-height: 100%;
   }
 
+  // The turn bar: as wide as its words, up to the table
+  &[data-widget='turn']:not(.sized) {
+    max-width: min(560px, 100%);
+  }
+
   &.live {
     z-index: 1;
   }

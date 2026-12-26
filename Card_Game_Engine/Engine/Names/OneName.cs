@@ -58,7 +58,7 @@ public static class OneName
 
     /// <summary>The kinds that share the one set of names.</summary>
     public static readonly IReadOnlySet<string> SharedKinds = new HashSet<string>
-        { NameKinds.Variable, NameKinds.Function, NameKinds.Table, NameKinds.Column };
+        { NameKinds.Variable, NameKinds.Function, NameKinds.Table, NameKinds.Column, NameKinds.Timer };
 
     /// <summary>A name as names are compared: lower case, without spaces and _ ("Point_Value" is "pointvalue").</summary>
     public static string Key(string? name) => Regex.Replace(name ?? "", @"[\s_]+", "").ToLowerInvariant();
@@ -103,7 +103,7 @@ public static class OneName
 
     /// <summary>Every thing whose name is one of the game's names, in the order a reader meets them.</summary>
     public static List<NameHolder> Holders(IReadOnlyList<VariableDefinition>? variables, IReadOnlyList<GameFunction>? functions,
-        IReadOnlyList<GameTable>? tables, CardColumns cards)
+        IReadOnlyList<GameTable>? tables, CardColumns cards, IReadOnlyList<Card_Game_Engine.Engine.Timers.TimerDefinition>? timers = null)
     {
         var holders = new List<NameHolder>();
         // The cards' own first: every game has them, so the game's thing is the one to rename. Only those switched on,
@@ -127,6 +127,9 @@ public static class OneName
         foreach (var (function, f) in (functions ?? Array.Empty<GameFunction>()).Select((x, i) => (x, i)))
             if ((function.Name ?? "").Trim().Length > 0)
                 holders.Add(new(NameKinds.Function, function.Name!.Trim(), null, $"/functions/{f}", $"the function {function.Name.Trim()}"));
+        foreach (var (timer, t) in (timers ?? Array.Empty<Card_Game_Engine.Engine.Timers.TimerDefinition>()).Select((x, i) => (x, i))) // v0.60
+            if ((timer.Name ?? "").Trim().Length > 0)
+                holders.Add(new(NameKinds.Timer, timer.Name!.Trim(), null, $"/timers/{t}", $"the timer {timer.Name.Trim()}"));
         return holders;
     }
 
@@ -182,7 +185,7 @@ public static class OneName
     {
         var variables = Read<List<VariableDefinition>>(game, "variables");
         var cards = new CardColumns(Read<CardColumnSettings>(game, "cardColumns"));
-        return (Holders(variables, Read<List<GameFunction>>(game, "functions"), Read<List<GameTable>>(game, "tables"), cards),
+        return (Holders(variables, Read<List<GameFunction>>(game, "functions"), Read<List<GameTable>>(game, "tables"), cards, Read<List<Card_Game_Engine.Engine.Timers.TimerDefinition>>(game, "timers")),
             Words(variables, cards, Read<List<Player>>(game, "players"), Read<List<Team>>(game, "teams")));
     }
 
@@ -190,7 +193,7 @@ public static class OneName
     public static (List<NameHolder> Holders, List<NameHolder> Words) Of(CreateGame game)
     {
         var cards = new CardColumns(game.CardColumns);
-        return (Holders(game.Variables, game.Functions, game.Tables, cards), Words(game.Variables, cards, game.Players, game.Teams));
+        return (Holders(game.Variables, game.Functions, game.Tables, cards, game.Timers), Words(game.Variables, cards, game.Players, game.Teams));
     }
 
     // ------------------------------------------------------------------ the rule
@@ -240,6 +243,7 @@ public static class OneName
             : Regex.IsMatch(place, @"^/variables/\d+/options/") ? NameKinds.Choice
             : place.StartsWith("/tables/", StringComparison.Ordinal) ? NameKinds.Table
             : place.StartsWith("/functions/", StringComparison.Ordinal) ? NameKinds.Function
+            : place.StartsWith("/timers/", StringComparison.Ordinal) ? NameKinds.Timer
             : place.StartsWith("/players/", StringComparison.Ordinal) ? NameKinds.Player
             : place.StartsWith("/teams/", StringComparison.Ordinal) ? NameKinds.Team
             : NameKinds.Variable;

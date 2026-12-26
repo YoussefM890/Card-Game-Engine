@@ -210,6 +210,32 @@
                     "value": "1"
                   }
                 ]
+              },
+              {
+                "id": 30,
+                "parameters": [
+                  {
+                    "id": 70,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 31,
+                "parameters": [
+                  {
+                    "id": 70,
+                    "value": "1"
+                  },
+                  {
+                    "id": 71,
+                    "value": "add"
+                  },
+                  {
+                    "id": 20,
+                    "value": "20"
+                  }
+                ]
               }
             ]
           }
@@ -270,6 +296,32 @@
                   {
                     "id": 19,
                     "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 30,
+                "parameters": [
+                  {
+                    "id": 70,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 31,
+                "parameters": [
+                  {
+                    "id": 70,
+                    "value": "1"
+                  },
+                  {
+                    "id": 71,
+                    "value": "add"
+                  },
+                  {
+                    "id": 20,
+                    "value": "20"
                   }
                 ]
               }
@@ -334,6 +386,32 @@
                     "value": "1"
                   }
                 ]
+              },
+              {
+                "id": 30,
+                "parameters": [
+                  {
+                    "id": 70,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 31,
+                "parameters": [
+                  {
+                    "id": 70,
+                    "value": "1"
+                  },
+                  {
+                    "id": 71,
+                    "value": "add"
+                  },
+                  {
+                    "id": 20,
+                    "value": "20"
+                  }
+                ]
               }
             ]
           }
@@ -354,6 +432,15 @@
               }
             ],
             "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Nobody passes cards this round."
+                  }
+                ]
+              },
               {
                 "id": 6,
                 "parameters": [
@@ -427,6 +514,19 @@
       ],
       "actions": [
         {
+          "id": 31,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            },
+            {
+              "id": 71,
+              "value": "stop"
+            }
+          ]
+        },
+        {
           "id": 11,
           "parameters": []
         },
@@ -461,6 +561,29 @@
             "actions": [
               {
                 "each": "Seats",
+                "actions": [
+                  {
+                    "id": 10,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "{row.Player} gave you: {row.Give.cards}"
+                      },
+                      {
+                        "id": 10,
+                        "value": "row.next.Player"
+                      },
+                      {
+                        "id": 42,
+                        "value": "none"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "each": "Seats",
+                "atOnce": true,
                 "actions": [
                   {
                     "id": 2,
@@ -517,6 +640,29 @@
                 "each": "Seats",
                 "actions": [
                   {
+                    "id": 10,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "{row.Player} gave you: {row.Give.cards}"
+                      },
+                      {
+                        "id": 10,
+                        "value": "row.next(3).Player"
+                      },
+                      {
+                        "id": 42,
+                        "value": "none"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "each": "Seats",
+                "atOnce": true,
+                "actions": [
+                  {
                     "id": 2,
                     "parameters": [
                       {
@@ -569,6 +715,29 @@
             "actions": [
               {
                 "each": "Seats",
+                "actions": [
+                  {
+                    "id": 10,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "{row.Player} gave you: {row.Give.cards}"
+                      },
+                      {
+                        "id": 10,
+                        "value": "row.next(2).Player"
+                      },
+                      {
+                        "id": 42,
+                        "value": "none"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "each": "Seats",
+                "atOnce": true,
                 "actions": [
                   {
                     "id": 2,
@@ -772,15 +941,23 @@
                 "parameters": [
                   {
                     "id": 9,
-                    "value": "Lead hearts from now on"
-                  },
-                  {
-                    "id": 18,
-                    "value": "Hearts are broken"
+                    "value": "Hearts are broken!"
                   },
                   {
                     "id": 19,
-                    "value": "3"
+                    "value": "5"
+                  },
+                  {
+                    "id": 40,
+                    "value": "#a3182d"
+                  },
+                  {
+                    "id": 41,
+                    "value": "heart"
+                  },
+                  {
+                    "id": 42,
+                    "value": "glass_1"
                   }
                 ]
               }
@@ -879,7 +1056,7 @@
           "parameters": [
             {
               "id": 20,
-              "value": "2"
+              "value": "1.2"
             }
           ]
         },
@@ -920,21 +1097,104 @@
                     ]
                   },
                   {
-                    "id": 2,
-                    "parameters": [
-                      {
-                        "id": 7,
-                        "value": "tables.Seats.Spot"
-                      },
-                      {
-                        "id": 2,
-                        "value": "row.Won"
-                      },
-                      {
-                        "id": 0,
-                        "value": "0"
-                      }
-                    ]
+                    "rule": {
+                      "description": "With the Queen of Spades: the pile slams down, and everybody reads who has her",
+                      "finishFirst": false,
+                      "triggers": [
+                        {
+                          "id": 8,
+                          "parameters": [
+                            {
+                              "id": 13,
+                              "value": "total(c => c.Points, tables.Seats.Spot) >= 13"
+                            }
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "id": 2,
+                          "parameters": [
+                            {
+                              "id": 7,
+                              "value": "row.Spot, row.next.Spot, row.next(2).Spot, row.next(3).Spot"
+                            },
+                            {
+                              "id": 2,
+                              "value": "row.Won"
+                            },
+                            {
+                              "id": 0,
+                              "value": "0"
+                            },
+                            {
+                              "id": 32,
+                              "value": "2"
+                            },
+                            {
+                              "id": 33,
+                              "value": "2"
+                            }
+                          ]
+                        },
+                        {
+                          "id": 10,
+                          "parameters": [
+                            {
+                              "id": 9,
+                              "value": "{row.Player} takes the Queen of Spades!"
+                            },
+                            {
+                              "id": 19,
+                              "value": "5"
+                            },
+                            {
+                              "id": 40,
+                              "value": "#33264d"
+                            },
+                            {
+                              "id": 41,
+                              "value": "dagger"
+                            },
+                            {
+                              "id": 42,
+                              "value": "none"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "rule": {
+                      "description": "The winning card picks up the others",
+                      "finishFirst": false,
+                      "triggers": [],
+                      "actions": [
+                        {
+                          "id": 2,
+                          "parameters": [
+                            {
+                              "id": 7,
+                              "value": "row.Spot, row.next.Spot, row.next(2).Spot, row.next(3).Spot"
+                            },
+                            {
+                              "id": 2,
+                              "value": "row.Won"
+                            },
+                            {
+                              "id": 0,
+                              "value": "0"
+                            },
+                            {
+                              "id": 32,
+                              "value": "2"
+                            }
+                          ]
+                        }
+                      ],
+                      "otherwise": true
+                    }
                   },
                   {
                     "id": 6,
@@ -979,6 +1239,203 @@
       ]
     },
     {
+      "description": "The turn clock goes to the player whose turn it is",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Playing"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 19,
+              "value": "2"
+            },
+            {
+              "id": 11,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 19,
+              "value": "7"
+            },
+            {
+              "id": 11,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "Only while cards are played",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 30,
+                "parameters": [
+                  {
+                    "id": 70,
+                    "value": "1"
+                  },
+                  {
+                    "id": 16,
+                    "value": "game.Turn"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "description": "Time is over: the game plays for who is too slow",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "Passing: the 3 highest cards",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Pass"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "each": "Seats",
+                "where": "row.Given = 0",
+                "actions": [
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 1,
+                        "value": "row.Hand"
+                      },
+                      {
+                        "id": 2,
+                        "value": "row.Give"
+                      },
+                      {
+                        "id": 0,
+                        "value": "3"
+                      },
+                      {
+                        "id": 23,
+                        "value": "row.Hand.cards.sort(c => 0 - c.Strength).take(3).has(this)"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 10,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "Time is over: the game chose 3 cards for you."
+                      },
+                      {
+                        "id": 10,
+                        "value": "row.Player"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Playing: the lowest card that is allowed",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Turn} ran out of time"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Turn.Hand"
+                  },
+                  {
+                    "id": 2,
+                    "value": "game.Turn.Spot"
+                  },
+                  {
+                    "id": 23,
+                    "value": "game.Turn.Hand.cards.where(c => mayPlay(c, game.Turn.Hand)).sort(c => c.Strength).take(1).has(this)"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
+        }
+      ]
+    },
+    {
       "description": "13 tricks played: count the round",
       "finishFirst": false,
       "triggers": [
@@ -993,6 +1450,19 @@
         }
       ],
       "actions": [
+        {
+          "id": 31,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            },
+            {
+              "id": 71,
+              "value": "stop"
+            }
+          ]
+        },
         {
           "id": 6,
           "parameters": [
@@ -1043,6 +1513,44 @@
                 ],
                 "actions": [
                   {
+                    "id": 10,
+                    "parameters": [
+                      {
+                        "id": 18,
+                        "value": "{row.Player} shot the moon!"
+                      },
+                      {
+                        "id": 9,
+                        "value": "All 26 points: 26 for everyone else"
+                      },
+                      {
+                        "id": 19,
+                        "value": "3"
+                      },
+                      {
+                        "id": 40,
+                        "value": "#e6d48a"
+                      },
+                      {
+                        "id": 41,
+                        "value": "moon"
+                      },
+                      {
+                        "id": 42,
+                        "value": "magic"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 11,
+                    "parameters": [
+                      {
+                        "id": 20,
+                        "value": "2"
+                      }
+                    ]
+                  },
+                  {
                     "id": 7,
                     "parameters": [
                       {
@@ -1056,23 +1564,35 @@
                       {
                         "id": 10,
                         "value": "row.next.Player,row.next(2).Player,row.next(3).Player"
+                      },
+                      {
+                        "id": 50,
+                        "value": "projectile"
+                      },
+                      {
+                        "id": 51,
+                        "value": "row.Player"
+                      },
+                      {
+                        "id": 53,
+                        "value": "+26"
+                      },
+                      {
+                        "id": 40,
+                        "value": "#e6d48a"
+                      },
+                      {
+                        "id": 42,
+                        "value": "whoosh"
                       }
                     ]
                   },
                   {
-                    "id": 10,
+                    "id": 11,
                     "parameters": [
                       {
-                        "id": 9,
-                        "value": "{row.Player} took every point: 26 to everyone else!"
-                      },
-                      {
-                        "id": 18,
-                        "value": "Shot the moon"
-                      },
-                      {
-                        "id": 19,
-                        "value": "2"
+                        "id": 20,
+                        "value": "1.5"
                       }
                     ]
                   },
@@ -1166,53 +1686,8 @@
       ],
       "actions": [
         {
-          "id": 11,
-          "parameters": []
-        },
-        {
-          "each": "Seats",
-          "actions": [
-            {
-              "rule": {
-                "description": "Game over with the lowest score",
-                "finishFirst": false,
-                "triggers": [
-                  {
-                    "id": 8,
-                    "parameters": [
-                      {
-                        "id": 13,
-                        "value": "max(game.players.Score) >= 100 and row.Player.Score = min(game.players.Score)"
-                      }
-                    ]
-                  }
-                ],
-                "actions": [
-                  {
-                    "id": 12,
-                    "parameters": [
-                      {
-                        "id": 18,
-                        "value": "{row.Player} wins!"
-                      },
-                      {
-                        "id": 9,
-                        "value": "Lowest score wins. South {South.Score} | West {West.Score} | North {North.Score} | East {East.Score}"
-                      },
-                      {
-                        "id": 45,
-                        "value": "row.Player"
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        {
           "rule": {
-            "description": "Next round",
+            "description": "Someone has 100: the lowest score wins, also when two share it",
             "finishFirst": false,
             "triggers": [
               {
@@ -1220,12 +1695,63 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "max(game.players.Score) < 100"
+                    "value": "max(game.players.Score) >= 100"
                   }
                 ]
               }
             ],
             "actions": [
+              {
+                "id": 11,
+                "parameters": []
+              },
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "{if(game.players.where(p => p.Score = min(game.players.Score)).count > 1, \"A shared win!\", if(South.Score = min(game.players.Score), \"South wins!\", if(West.Score = min(game.players.Score), \"West wins!\", if(North.Score = min(game.players.Score), \"North wins!\", \"East wins!\"))))}"
+                  },
+                  {
+                    "id": 9,
+                    "value": "The lowest score wins. South {South.Score}, West {West.Score}, North {North.Score}, East {East.Score}."
+                  },
+                  {
+                    "id": 45,
+                    "value": "game.players.where(p => p.Score = min(game.players.Score))"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Next round, when everybody has read the scores",
+            "finishFirst": false,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 15,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "16"
+                  },
+                  {
+                    "id": 29,
+                    "value": "every"
+                  },
+                  {
+                    "id": 27,
+                    "value": "**Round {game.Round}**{if(max(game.players.Taken) = 26, \": the moon was shot\", \"\")}\n**South**: +{South.Round_Points}, now {South.Score}\n**West**: +{West.Round_Points}, now {West.Score}\n**North**: +{North.Round_Points}, now {North.Score}\n**East**: +{East.Round_Points}, now {East.Score}"
+                  },
+                  {
+                    "id": 72,
+                    "value": "2"
+                  }
+                ]
+              },
               {
                 "id": 2,
                 "parameters": [
@@ -1265,7 +1791,8 @@
                   }
                 ]
               }
-            ]
+            ],
+            "otherwise": true
           }
         }
       ]
@@ -1856,6 +2383,38 @@
           "value": "1"
         }
       ]
+    },
+    {
+      "id": 16,
+      "name": "Score_Read",
+      "type": 2,
+      "scope": 1,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Continue"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "timers": [
+    {
+      "id": 1,
+      "name": "Turn_Clock",
+      "shownAs": "Turn clock",
+      "time": "0"
+    },
+    {
+      "id": 2,
+      "name": "Reading_Clock",
+      "time": "20",
+      "hostSets": false
     }
   ],
   "permissions": {
@@ -1871,10 +2430,11 @@
           "row.Hand"
         ],
         "direction": 0,
-        "when": "game.Phase = Playing and game.Turn = me and cards(row.Spot) = 0 and (game.Lead_Suit = None or this.Suit = game.Lead_Suit or suit(row.Hand, game.Lead_Suit) = 0) and (game.Lead_Suit <> None or game.Hearts_Broken = Yes or this.Suit <> Hearts or suit(row.Hand, Hearts) = cards(row.Hand)) and (game.Trick > 1 or game.Lead_Suit <> None or (this.Rank = 2 and this.Suit = Clubs))",
+        "when": "game.Phase = Playing and game.Turn = me and cards(row.Spot) = 0 and mayPlay(this, row.Hand)",
         "visibilities": [],
         "description": "Play a card that follows suit",
-        "each": "Seats"
+        "each": "Seats",
+        "reason": "{if(game.Lead_Suit <> None, \"Follow suit\", if(game.Trick = 1, \"The 2 of Clubs leads\", \"Hearts are not broken yet\"))}"
       },
       {
         "effect": 0,
@@ -1896,12 +2456,41 @@
     ]
   },
   "name": "Hearts",
+  "howToPlay": "## The goal\nFour players, each alone. Points are bad: the lowest score wins. The game ends when somebody has 100.\n\n## A round\n- Everybody gets 13 cards.\n- **Pass 3 cards**: tap them in your hand, then confirm. Round 1 to the left, round 2 to the right, round 3 across, round 4 nobody passes. Then it starts again.\n- Whoever has the **2 of Clubs** leads it.\n\n## Tricks\n- Play a card of the suit that was led. You have none? Play any card.\n- The highest card of the suit that was led takes the trick, Ace high. Who takes it leads the next one.\n- **Hearts are broken** when the first heart is played on another suit. Before that nobody may lead a heart, unless hearts are all they have.\n\n## Points\n- Each heart: 1 point. The **Queen of Spades**: 13 points.\n- **Shooting the moon**: take all 26 points of a round. Then you get none and everyone else gets 26.",
   "appearance": {
-    "theme": null,
-    "table": null,
-    "cardBack": null,
+    "theme": "felt",
+    "table": "rose",
+    "cardBack": "burgundy",
     "cardFace": null,
-    "animationSpeed": null
+    "animationSpeed": null,
+    "music": "lounge"
+  },
+  "pictures": {
+    "fit": "stretch",
+    "back": "back",
+    "items": {
+      "back": "assets/cards/backs/hearts.webp"
+    }
+  },
+  "files": {
+    "rose": {
+      "name": "Rose velvet",
+      "kind": "picture",
+      "type": "image/webp",
+      "hash": "f5c305fcce18b30f2a1496b2039161a12eea2b0394ec8d5ccfe4b758c769b460",
+      "size": 85804,
+      "src": "assets/game-files/library/rose.webp"
+    },
+    "lounge": {
+      "name": "Late lounge",
+      "kind": "music",
+      "type": "audio/mp4",
+      "hash": "f144b22119d6f02e8387ec8265680dbf79b9fd8f27f70f155711765e75ce5c0c",
+      "size": 588804,
+      "volume": 60,
+      "seconds": 58.0,
+      "src": "assets/game-files/library/lounge.m4a"
+    }
   },
   "allowUndo": false,
   "tests": [
@@ -1995,7 +2584,8 @@
       "mergeTo": 11,
       "layout": "row",
       "take": null,
-      "outline": "always"
+      "outline": "always",
+      "shownWhen": "game.Phase = Pass"
     },
     "12": {
       "id": 12,
@@ -2029,7 +2619,8 @@
       "mergeTo": 29,
       "layout": "row",
       "take": null,
-      "outline": "always"
+      "outline": "always",
+      "shownWhen": "game.Phase = Pass"
     },
     "16": {
       "id": 16,
@@ -2068,7 +2659,8 @@
       "mergeTo": 33,
       "layout": "row",
       "take": null,
-      "outline": "always"
+      "outline": "always",
+      "shownWhen": "game.Phase = Pass"
     },
     "23": {
       "id": 23,
@@ -2147,7 +2739,8 @@
       "mergeTo": 39,
       "layout": "row",
       "take": null,
-      "outline": "always"
+      "outline": "always",
+      "shownWhen": "game.Phase = Pass"
     },
     "40": {
       "id": 40,
@@ -2227,6 +2820,11 @@
           "name": "Given",
           "type": "number",
           "formula": "cards(row.Give)"
+        },
+        {
+          "name": "Round_Points",
+          "type": "number",
+          "formula": "if(max(game.players.Taken) = 26, if(row.Player.Taken = 26, 0, 26), row.Player.Taken)"
         }
       ],
       "rows": [
@@ -2263,6 +2861,24 @@
           "Give": 19
         }
       ]
+    }
+  ],
+  "functions": [
+    {
+      "id": 1,
+      "name": "mayPlay",
+      "description": "Whether a card of this hand may be played now: follow suit, no heart led before hearts are broken, the 2 of Clubs first",
+      "inputs": [
+        {
+          "name": "card",
+          "type": "card"
+        },
+        {
+          "name": "hand",
+          "type": "cell"
+        }
+      ],
+      "formula": "(game.Lead_Suit = None or card.Suit = game.Lead_Suit or suit(hand, game.Lead_Suit) = 0) and (game.Lead_Suit <> None or game.Hearts_Broken = Yes or card.Suit <> Hearts or suit(hand, Hearts) = cards(hand)) and (game.Trick > 1 or game.Lead_Suit <> None or (card.Rank = 2 and card.Suit = Clubs))"
     }
   ]
 }

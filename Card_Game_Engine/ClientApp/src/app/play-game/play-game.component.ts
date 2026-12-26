@@ -5,7 +5,7 @@ import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, O
 import {GameMessagesComponent} from "./game-messages/game-messages.component";
 import {GridComponent} from "../_reusable-components/grid/grid.component";
 
-import {NgStyle} from "@angular/common";
+import {NgStyle, NgTemplateOutlet} from "@angular/common";
 import {CdkDragDrop, moveItemInArray} from "@angular/cdk/drag-drop";
 import {MatTooltip} from "@angular/material/tooltip";
 import {play_game} from "./play-game.namespace";
@@ -56,15 +56,23 @@ import {TablePanelsService} from "../shared/services/table-panels.service";
 import {VariableScopeEnum, VariableValue} from "../create-game/namespace/classes/variable";
 import {AskFieldComponent} from "./ask-field/ask-field.component";
 import {ChooseCardComponent} from "./choose-card/choose-card.component";
+import {ClockFaceComponent} from "./table-clocks/clock-face.component";
+import {TableClocksService} from "./table-clocks/table-clocks.service";
+import {plateGrowth} from "../shared/table-value/draw-timer";
+import {TableSpotComponent} from "../shared/table-value/table-spot.component";
+import {timerTimes} from "../shared/table-value/timer-times";
 import {MessageTextComponent} from "./game-messages/message-text.component";
+import {parseMessageText} from "./game-messages/message-text";
 import {SeatPlatesComponent} from "./seat-plates/seat-plates.component";
 import {LobbySeatsComponent} from "./lobby-seats/lobby-seats.component";
 import {SeatSettingsComponent} from "./seat-settings/seat-settings.component";
 import {WaitingForComponent} from "./waiting-for/waiting-for.component";
+import {VoteListComponent} from "./vote-list/vote-list.component";
+import {seatName} from "./vote-list/votes";
 import {EndWinnersComponent} from "./end-winners/end-winners.component";
 import {EndingComponent} from "./ending/ending.component";
 import {Ending} from "./ending/ending";
-import {AskField, QuestionView} from "./namespace/classes/game";
+import {AskChoice, AskField, QuestionView} from "./namespace/classes/game";
 
 /** The board glides to a new size this long. */
 const BOARD_GLIDE_MS = 260;
@@ -133,10 +141,12 @@ const EARLY_TAP_MS = 800;
     LobbySeatsComponent,
     SeatSettingsComponent,
     WaitingForComponent,
+    VoteListComponent,
     EndWinnersComponent,
     EndingComponent,
     GridComponent,
     NgStyle,
+    NgTemplateOutlet,
     MatTooltip,
     NavComponent,
     MatIcon,
@@ -148,6 +158,8 @@ const EARLY_TAP_MS = 800;
     AskFieldComponent,
     ChooseCardComponent,
     MessageTextComponent,
+    ClockFaceComponent,
+    TableSpotComponent,
   ],
   templateUrl: './play-game.component.html',
   styleUrls: ['./play-game.component.scss', './play-game-panels.scss', './play-game-asking.scss', './play-game-phone.scss', './play-game-lobby.scss']
@@ -168,6 +180,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private installer = inject(InstallService);
   /** v0.40: full screen and where the panels sit (the player's own choice). */
   readonly panels = inject(TablePanelsService);
+  /** v0.60: the game's timers. */
+  readonly clocks = inject(TableClocksService);
 
   private userInfoSubscription: Subscription;
   game: Game;
@@ -353,6 +367,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   /** Updates waiting for the board to finish animating the one before (played in order, never cut short). */
   private queue: Game[] = [];
+  /** The page was left. */
+  private gone = false;
   /** Cards are moving: the board and buttons wait. */
   animating = false;
   /** Far behind (a reconnect, a hidden tab): the next update is shown at once, without its moves. */
@@ -375,6 +391,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       const names = this.look?.cellNames;
       this.look = look;
       if (look.cellNames !== names) this.positionGrid(); // rows keep room for names only where they are drawn
+      this.tellSpeed();
     });
   }
 
@@ -396,6 +413,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnInit(): void {
+    this.clocks.whenAnswerIsDue = () => this.answerInTime();
     picturesFrom.set('room'); // the table shows the room's game, whatever the builder holds
     this.sound.table(true);
     prepareFire();
@@ -418,7 +436,12 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnDestroy(): void {
+    // What waits is not shown any more, and what plays ends here (else its end would start the table's clocks again)
+    this.gone = true;
+    this.queue = [];
     this.cancelHintTimer();
+    this.clocks.show(null);
+    this.clocks.whenAnswerIsDue = null;
     this.drag.destroy();
     this.motionPlayer.finish();
     this.sound.table(false);
@@ -439,7 +462,21 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.userInfoSubscription = this.signalrService.userInfo$.subscribe(userInfo => {
       if (!userInfo) return;
       this.userInfo = userInfo;
+      this.tellSpeed();
     });
+  }
+
+  /** The room and speed told last. */
+  private toldSpeed = '';
+
+  /** v0.60: the server waits with the timers until everybody saw the cards move: it knows how fast they do on this screen. */
+  private tellSpeed() {
+    if (!this.userInfo?.roomId) return;
+    const speed = this.themeService.playerChoice.animationSpeed ?? null;
+    const told = `${this.userInfo.roomId} ${speed}`;
+    if (told === this.toldSpeed) return;
+    this.toldSpeed = told;
+    this.signalrService.setMoveSpeed(speed);
   }
 
   /** The player closed the win card to look at the final table (it comes back with the next game's end). */
@@ -494,6 +531,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.signalrService.setOption(variableId, value);
   }
 
+  /** Whether End Game's text takes several lines (it then reads left-aligned, as a big title's). */
+  multiLine = (text: string): boolean => parseMessageText(text).length > 1;
+
   /** After the game ended: back to the lobby to change the options (host). */
   changeOptions() {
     this.winCardHidden = true;
@@ -506,7 +546,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   /** Keeps the player's pick while the same question stays open; a new question starts from its default. */
   private applyQuestion(question: QuestionView | null) {
-    const key = question?.field ? JSON.stringify(question.field) + question.text : '';
+    const key = question?.field ? `${question.number} ${JSON.stringify(question.field)}${question.text}` : '';
     if (key === this.answerFrom) return;
     this.answerFrom = key;
     this.answerField = question?.field ? {...question.field} : null;
@@ -523,14 +563,59 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.answerField) this.answerField = {...this.answerField, value};
   }
 
-  /** v0.59: the card asked for, by its number among those shown. */
+  /** v0.59: this player chooses a card: they come up big, and the turn bar says nothing meanwhile. */
+  get choosesACard(): boolean {
+    return !!this.game?.question?.cards && !!this.game.question.field;
+  }
+
+  /** The card asked for, by its number among those shown. */
   chooseCard(nth: string) {
-    this.signalrService.answer(nth);
+    this.signalrService.answer(nth, this.game?.question?.number ?? null);
+  }
+
+  /** v0.59: the player changed their mind (a question with a Back button). */
+  goBack() {
+    this.signalrService.goBack(this.game?.question?.number ?? null);
   }
 
   sendAnswer() {
     if (!this.answerField) return;
-    this.signalrService.answer(this.answerField.value);
+    this.signalrService.answer(this.answerField.value, this.game?.question?.number ?? null);
+  }
+
+  /**
+   * v0.60: this player's time for the question is up, and they didn't press OK: what they picked counts, not the default.
+   * (A number being typed is picked once its box is left.)
+   */
+  private answerInTime() {
+    const typing = this.document.activeElement as HTMLElement | null;
+    if (typing?.closest('.question-card')) typing.blur();
+    const field = this.answerField;
+    if (field && field.value !== this.game?.question?.field?.value) this.sendAnswer();
+  }
+
+  /** A player to vote for, as the table calls them. */
+  votedName(seat: string): string {
+    return seatName(this.game, Number(seat), this.mySeat, 'Myself');
+  }
+
+  /** Who voted for a choice so far, where each vote is shown at once: said on its button. */
+  votersOf(question: QuestionView, choice: AskChoice): string {
+    return (question.votes ?? []).filter(vote => question.voteOn === 'player' ? String(vote.chosen) === choice.value : vote.choice === choice.label)
+      .map(vote => seatName(this.game, vote.player, this.mySeat)).join(', ');
+  }
+
+  /** A vote is answered with one press. */
+  vote(value: string) {
+    this.pickAnswer(value);
+    this.sendAnswer();
+  }
+
+  /** v0.60: the timers whose time the host sets in the lobby. */
+  timerTimes: ReturnType<typeof timerTimes> = [];
+
+  setTimerTime(timerId: number, seconds: string) {
+    this.signalrService.setTimerTime(timerId, Number(seconds));
   }
 
   startGame() {
@@ -634,7 +719,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const roomBefore = wrap?.style.cssText;
     if (wrap) {
       // Seat plates take the strips of the hands' names (and keep them whatever the choice of names is)
-      const strip = this.showPlates ? PLATE_STRIP : NAME_STRIP;
+      const strip = this.showPlates ? PLATE_STRIP + Math.ceil(plateGrowth(this.game?.timers)) : NAME_STRIP;
       const outside = namesOutside(this.grid, this.rows, this.cols, names, this.showPlates);
       const room = (on: boolean, size: number) => on ? `${size}px` : '0px';
       wrap.style.setProperty('--strip-top', room(outside.top, strip));
@@ -1345,6 +1430,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
     if (animate) {
       this.animating = true;
+      this.clocks.hold(gameObject);
       this.tellMoving();
       this.clearHint();
       this.selectedCellId = null;
@@ -1360,13 +1446,16 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       // Cards the player already picked for an action stay lifted while others move (the server keeps the
       // pick); dropping them here and lifting them again after the moves made them flicker.
       this.chosen = this.chosenOf(gameObject.picking ?? null);
+      // v0.60: a question that has its answer leaves before the cards move, not after: they would fly behind its card
+      if (this.game?.question && this.game.question.number !== gameObject.question?.number) {
+        this.game = {...this.game, question: null};
+        this.applyQuestion(null);
+      }
       // v0.50: the first Start. The lobby is on screen, not the table, so the deal had no board to fly over and the
       // cards just appeared dealt (Restart animated, as the table was already there). The table is shown first, with
       // the cards as the lobby had them (the deck), and the deal plays over it.
       const tableIsNew = !!gameObject.started && !this.game!.started;
       if (tableIsNew) this.game = {...this.game!, started: true};
-      // v0.59: an answered question goes before what follows from the answer plays, not after it
-      if (this.game?.question) this.game = {...this.game, question: null};
       const numbers = [...motions, ...steps].map(m => m.step);
       this.clock.set(Math.min(...numbers) - 1);
       this.openCells(gameObject, this.clock.reachedStep);
@@ -1385,6 +1474,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
           this.clock.set(step);
           if (this.openCells(gameObject, step)) this.zone.run(() => this.cdr.detectChanges());
         }));
+      if (this.gone) return;
       this.settle(() => {
         this.clock.set(Math.max(...numbers));
         this.cdr.detectChanges();
@@ -1467,6 +1557,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const couldAct = this.turnState === 'yours';
     const sawItRunning = !!this.game && !this.game.ended;
     this.game = gameObject;
+    this.clocks.show(gameObject);
+    this.timerTimes = timerTimes(gameObject.timers);
     this.panels.playing.set(gameObject.name ?? '');
     this.panels.gameFills.set(gameObject.board?.fill !== false);
     this.panels.gameOn.set(!!gameObject.started);
@@ -1521,6 +1613,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     }
     // Board settings and cell names may differ from the last game (unchanged sizes are kept as they are)
     this.positionGrid();
+    // v0.60: a board that is drawn only now (the game starts): the room for its names is kept around it once it stands
+    if (gameObject.started && !this.boardEl) setTimeout(() => this.positionGrid());
   }
 
   /**

@@ -25,12 +25,13 @@
                 class="grip grip-top" type="button"><span></span></button>
       }
 
-      <!-- Copies of Players and Variables on the table, apart from the side panel (which keeps its own) -->
+      <!-- Copies of Players and Variables on the table, apart from the side panel (which keeps its own); the turn bar, moved -->
       <div class="widget-layer">
         @for (w of widgets(); track w.id) {
           @let at = place(w.id);
           @let size = sizeOf(w.id);
           <app-table-widget (grab)="grab(w.id, $event)" (resize)="resize(w.id, $event)" [attr.data-widget]="w.id"
+                            [bare]="!!w.bare"
                             [class.arranging]="panels.arranging()" [class.live]="live()?.id === w.id" [class.sized]="!!size" [id]="w.id"
                             [style.height.px]="size?.h" [style.left.%]="at.x * 100" [style.top.%]="at.y * 100"
                             [style.transform]="'translate(' + (-at.x * 100) + '%, ' + (-at.y * 100) + '%)'"
@@ -110,10 +111,17 @@
         @if (offered().length) {
           <div class="menu-heading">On the table</div>
           @for (w of offered(); track w.id) {
-            <button (click)="toggleWidget($event, w.id)" mat-menu-item>
-              <mat-icon>{{ panels.widget(w.id).shown ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
-              <span>{{ w.title }}</span>
-            </button>
+            @if (w.bare) {
+              <button (click)="moveTurnBar()" mat-menu-item>
+                <mat-icon>{{ panels.widget(w.id).shown ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+                <span>{{ w.title }}{{ panels.widget(w.id).shown ? ', where I put it' : ': move it…' }}</span>
+              </button>
+            } @else {
+              <button (click)="toggleWidget($event, w.id)" mat-menu-item>
+                <mat-icon>{{ panels.widget(w.id).shown ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+                <span>{{ w.title }}</span>
+              </button>
+            }
           }
           @if (widgets().length) {
             <button (click)="toggleArrange()" mat-menu-item>

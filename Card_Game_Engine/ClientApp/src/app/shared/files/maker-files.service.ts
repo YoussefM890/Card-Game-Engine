@@ -115,6 +115,8 @@ export class MakerFilesService {
     // v0.59: and the game's own effects
     for (const effect of Object.values<any>(form.effects ?? {}))
       for (const name of new Set(namesPicked(effect.sound))) names.set(name, (names.get(name) ?? 0) + 1);
+    // v0.60: what a timer's last seconds sound like
+    for (const timer of form.timers ?? []) if (timer?.lastSound) names.set(timer.lastSound, (names.get(timer.lastSound) ?? 0) + 1);
     return names;
   }
 

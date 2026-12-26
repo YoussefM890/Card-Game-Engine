@@ -1,4 +1,4 @@
-# CGE game guide for AI (v0.59)
+# CGE game guide for AI (v0.60)
 
 You build card games for the Card Game Engine (CGE) as one JSON object. This guide is short on purpose: read all of
 it. The ENGINE CATALOG after it is generated from the engine and is the authority on every trigger, action and
@@ -367,6 +367,8 @@ choice, player or team (`game.Phase = Bidding`), `yes`/`no`; quote one with spac
 - A Seat Changes Hands (9): during the game a player left, came back, or a bot plays on for them; 48 only one of them
   (`left`, `back`, `bot`); `me` = that seat's player. Rarely needed: the game waits for that seat's turn and tells
   everyone what happened by itself (no message for it). Use it where all play at once (everyone not ready again).
+- Timer Ends (12): 70 which timer: its time is over (2.15); `me` = the player it ran for.
+- Timer Has Time Left (13): 70 which timer, 87 how much is left, 88 `percent` (of its time; left out: seconds); `me` as above.
 - Inner rules (`{"rule": {...}}` in a rule's `"actions"`) are branches of that moment, checked where the list
   reaches them. They never wait for something later (rule 15).
 - Game Start and buttons only start top-level rules, never inner ones.
@@ -386,10 +388,11 @@ Common actions (full list and every parameter in the catalog):
 | Set Variable | 6 | 12 variable, 9 value or formula, 10 players, 13 teams; a card variable: 5 on cards, 23 which cards |
 | Add To Variable | 7 | 12 variable, 9 amount (formula ok), 10 players, 13 teams; a card variable: 5 on cards, 23 which cards |
 | Advance Variable | 8 | 12 variable (next turn / next phase / +1), 9 steps, 14 order (a Player list) |
-| Show Message | 10 | 9 text (`{formula}` parts), 18 title, 19 style (0 toast, 1 banner (empty text clears it), 2 big title, 3 splash: big text in the middle for a moment, 4 speech bubble at a player's seat), 30 said by (speech bubble only: a player's name, `me` or a formula like `game.Current`; empty = the player who pressed or moved; with nobody it is shown as a toast), 40 color, 41 icon, 42 sound (2.13) |
+| Show Message | 10 | 9 text (`{formula}` parts), 18 title, 19 style (0 toast, 1 banner (empty text clears it), 2 big title, 3 splash: big text in the middle for a moment, 4 speech bubble at a player's seat, 5 strip: one line right across the table for a moment), 30 said by (speech bubble only: a player's name, `me` or a formula like `game.Current`; empty = the player who pressed or moved; with nobody it is shown as a toast), 40 color, 41 icon, 42 sound (2.13) |
 | Play Sound | 20 | 42 sound: a name (2.13); who hears it as in Show Message (left out: everyone) |
 | Show Animation | 25 | 55 what (`arrow`, `pulse`, `screen_shake`, `in_front`), 56 on what, 51 from (2.14) |
 | Pause | 11 | 20 seconds (players see the table before it changes) |
+| Start Timer, Change Timer, Call a Vote | 30, 31, 32 | clocks and votes: 2.15 |
 | End Game | 12 | 18 title, 9 text: the win card. Who won, one of: 45 players (ids, `me`, or a formula giving players: `game.Winner`, `game.players.where(p => p.Score = max(game.players.Score))`), 46 teams, 47 `draw` or `nobody`. 59 what fills the screen: left out, confetti for who won and a calm light for the others; `fireworks`, `calm`, `none` |
 
 **How cards move is done for you** (deal, draw, take a trick, shuffle, turn): write nothing for it. Where the user asks
@@ -435,7 +438,12 @@ answer), 16 who answers (a player formula; empty = the player who pressed or mov
 giving cards: `me.Hand`, `"4, 7"`, `game.Drawn`). They come up big, one tap takes one, and the variable holds it:
 `{"id": 15, "parameters": {"12": "8", "58": "row.Other", "16": "me", "27": "Who burns?"}}`, then steps use `game.Chosen`.
 Cards that lie face down to the player show their backs, unless 11 names the players who see their faces for this
-question; from a face-up pile the player sees every card, the others its top one. No cards there: nobody is asked and the variable is empty. Don't use the variable of a pick for it.
+question; from a face-up pile the player sees every card, the others its top one. No cards there: nobody is asked and the variable is empty. 28 empty: the first of them is the default. Don't use the variable of a pick for it.
+
+**A way back**: 60 `"yes"` gives the question a Back button, for a player who pressed a button and changes their mind: the
+table is as before the button, and it is still their move; from a second question it leads to the one before. It shows only
+while nobody could have seen anything of it: put the questions first, before every step that moves, shows, says or
+shuffles something. Not with 29 `"every"`. Never build a "cancel" choice or button for this.
 
 **A round's scores the table waits on.** To show a result and go on only when every player has read it, Ask every
 player (29 `"every"`) a per-player Choice variable with ONE option, e.g. `Continue` (`"type": 2, "scope": 1,
@@ -866,6 +874,60 @@ contact, on a card or on a player's score. Only looks: rules and values are the 
   `"50": "fireball"`. `text` and `speed` work there too.
 - An effect is for the moments that count, not for every point that is added. For a card that stays frozen or poisoned
   write no effect that is taken away later: that is a state (2.12).
+
+## 2.15 Time and votes (optional: when the user asks for a time limit, a fast game, a vote)
+
+A **timer** is a clock on the table. It only counts down; rules start it, and a rule says what its end does (or a moment before it).
+
+```json
+"timers": [{"id": 1, "name": "Turn_Clock", "time": "30"},
+           {"id": 2, "name": "Time_Bank", "time": "300", "each": true}],
+"rules": [
+  {"description": "The clock goes to the player whose turn it is",
+   "triggers": [{"id": 0}, {"id": 7, "parameters": {"19": "1", "11": "2"}}],
+   "actions": [{"id": 30, "parameters": {"70": "1", "16": "game.Turn"}}]},
+  {"description": "Time is over: the turn passes",
+   "triggers": [{"id": 12, "parameters": {"70": "1"}}],
+   "actions": [{"id": 10, "parameters": {"9": "{me.name} ran out of time"}}, {"id": 8, "parameters": {"12": "1"}}]},
+  {"description": "A warning before it",
+   "triggers": [{"id": 13, "parameters": {"70": "1", "87": "10"}}],
+   "actions": [{"id": 10, "parameters": {"9": "10 seconds, {me.name}!"}}]}]
+```
+
+- `time` is seconds (a number or a formula). `"each": true`: every player has one, shown at their name (a chess clock).
+- Start Timer (30): 70 timer, 16 player it runs for (a formula), 20 other seconds, only this once. One that runs starts
+  again from the beginning. Change Timer (31): 70 timer, 71 `pause`, `continue`, `stop` (it goes away, its end does
+  nothing) or `add` with 20 seconds (below 0: takes time away); 16 whose, for one each player has (empty: everybody's).
+- **At its end do what lets the game go on**: the move a slow player would make anyway (pass, draw a card, play the first
+  card allowed), never nothing.
+- **A moment before the end**: Timer Has Time Left (13): `"87": "10"` ten seconds, `"87": "50", "88": "percent"` half of its
+  time. Never a second hidden timer for it: that one doesn't stand still or get more time with the first. It must be less
+  than the timer's time, and 0 is its end (12). It runs again when the timer got more time and comes down to it again.
+- **Never wait for time with a condition** (`game.Turn_Clock.left = 0`, `< 10`): rules are not looked at because time passes;
+  use Timer Ends (12) or Timer Has Time Left (13). In actions and inner rules you may read `game.Turn_Clock.left` (whole seconds, 0 when it isn't
+  started), `.running` and `.player`; a player's: `me.Time_Bank.left`.
+- **A chess clock**: at the start, Start Timer without a player (everybody's), then Change Timer `pause`; when the turn has
+  passed, `pause` for all and `continue` with 16 `game.Turn`; its end: `me` lost on time.
+- Time stands still by itself while cards move and while the game is paused, and stops at the end of the game.
+- **A question with a time limit**: Ask (15) with 72 the timer. When the time is over the default (28) counts and the rule
+  goes on; no rule for the end is needed. A timer that runs already goes on, else the question starts it. In a game with
+  a turn clock give every Ask a limit, or the clock's end waits for the answer.
+- Where and how: left out, it is a ring in the turn bar (a player's: at the player). `"place"`: `turn bar`, `middle`, `cell`
+  (with `"cell": 24`), `player`, `hidden`; `"look"`: `ring`, `hourglass`, `bar`, `fuse`, `digital`, ... (the looks of 2.12 that
+  are not about the card). Its last 5 seconds are red and tick (`"last": 10`, `"lastSound": "none"`); a `hidden` one is
+  silent too, but with a `lastSound` of its own. The host may choose another time before the start (`"hostSets": false`: not); `"time": "0"` = no limit until the host switches it on.
+- **A vote**: Call a Vote (32) asks everyone yes or no and waits; the next action reads the result. 27 question, 12 the
+  result: a Yes/No variable of the game, or a Choice with Open (its start), Passed, Declined and Tie. 73 passes with `most`
+  (more yes than no) or `all`. 78 as many yes as no: `declined`, `passed`, or `tie` (the result is Tie, only in such a Choice:
+  an inner rule on `game.Vote = Tie` says what happens; with two players one no is a tie). 77 who reads who voted what:
+  `no` (nobody), `after` (everybody, once it is over), `live` (everybody, at once). Who pressed the button for it counts as a yes (74 `no`: is asked too); 75 who doesn't answer: `nothing`, `no`, `yes`; 10, 13, 16 who votes;
+  72 a time limit: then the votes given so far decide. Everybody is told the result by itself (76 `no`: not).
+  **On own choices or a player**: the variable says it (79 isn't needed). A Choice with them and Tie (Attack, Hide, Tie;
+  start it at Tie) or a Player variable: the most votes win, and it then holds that choice or player; after a tie Tie, or
+  nobody (`game.Thief = ""`). 73 `all`: everybody has to vote for the same one. 80 what nobody can vote for, with commas:
+  `Hide`; for players `me` (nobody votes for themselves), `game.players.where(p => p.Out)`. 74, 75, 78 are only for yes or no.
+  After a no the button can be pressed again at once, and bots do: let it be usable only while `game.Vote = Open`, and set
+  the variable back to Open where a new vote is fine (a new round, a new turn).
 
 ---
 

@@ -158,7 +158,7 @@ public static partial class Expression
     }
 
     /// <summary>A card, or a list that is nothing but a list (a Cards variable still compares as it did).</summary>
-    private static bool OnlyTyped(ExprValue value) => value.Kind is ValueKind.Card or ValueKind.Row or ValueKind.Variable || value is { Kind: ValueKind.List, Number: null };
+    private static bool OnlyTyped(ExprValue value) => value.Kind is ValueKind.Card or ValueKind.Row or ValueKind.Variable or ValueKind.Timer || value is { Kind: ValueKind.List, Number: null };
 
     /// <summary>Two values are the same one: the same card, lists with the same items in order, else as = says.</summary>
     private static bool Same(ExprValue a, ExprValue b, ExpressionContext context)
@@ -355,6 +355,7 @@ public static partial class Expression
                 ValueKind.Cell => OfCell(on, context),
                 ValueKind.Team => OfTeam(on, context),
                 ValueKind.Row => OfRow(on, context),
+                ValueKind.Timer => OfTimer(on, context), // v0.60
                 _ when on.IsPlayer => OfPlayer(on, context),
                 // v0.50: a player's or a side's name before a dot (North.Score, "Seat 1".Score)
                 _ when on is { Kind: ValueKind.Plain, Def: null, Number: null, Bool: null, Text: { Length: > 0 } text } && Named(text, context) is { } named =>
@@ -651,10 +652,27 @@ public static partial class Expression
                     : ExprValue.Nothing(FormulaType.Team);
             if (who == null) throw new NothingYetException($".{_name}: there is no player there to ask it of.");
             if (def != null) return Reference.Of(def.Name, id).Evaluate(context);
+            if (Timers.TimerDefinition.Named(context.Room.TimerDefinitions, _name) is { } timer) // v0.60
+                return timer.Each ? ExprValue.OfTimer(timer, who.Id) : throw new ExpressionException($".{_name}: that timer is the game's (one for everybody): write game.{timer.Name.Trim()}.");
             return Keyed(context, id, ColumnTypeEnum.Player, ColumnTypeEnum.Players)
                    ?? throw new ExpressionException($"A player has no \".{_name}\". A player has: name, team, next, previous" +
                                                     Names(context, VariableScopeEnum.Player, VariableScopeEnum.Team) +
                                                     KeyedNames(context, ColumnTypeEnum.Player, ColumnTypeEnum.Players) + ".");
+        }
+
+        /// <summary>v0.60: what a timer tells: the whole seconds left (not started: 0), whether it runs, and the player it runs for.</summary>
+        private ExprValue OfTimer(ExprValue value, ExpressionContext context)
+        {
+            Nothing();
+            var (timer, owner) = value.Timer!.Value;
+            var running = Timers.RunningTimers.Of(context.State.Timers, timer.Id, timer.Each ? owner : null);
+            return _key switch
+            {
+                "left" => ExprValue.Of(running == null ? 0 : Math.Ceiling(running.LeftAt(context.Room.Timers.Time.Now) / 1000)),
+                "running" => ExprValue.Of(running?.Runs == true),
+                "player" => running?.For is { } player ? ExprValue.OfPlayer(player) : ExprValue.Nothing(FormulaType.Player),
+                _ => throw new ExpressionException($"A timer has no \".{_name}\". A timer has: {Timers.TimerDefinition.Has}."),
+            };
         }
 
         private ExprValue OfTeam(ExprValue team, ExpressionContext context)

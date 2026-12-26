@@ -28,6 +28,7 @@ public static class GuideSections
         new("card-values", "## 2.12 ", "values drawn on the cards (health, attack, a cost, a counter), and cards that look frozen, poisoned or used: cardShows"),
         new("look-and-sound", "## 2.13 ", "a table color, sounds, music, and a color, icon or sound on a message"),
         new("effects", "## 2.14 ", "what a change looks like: an attack, a fireball, a heal, an arrow, a card in front; a game's own effects"),
+        new("time", "## 2.15 ", "timers (a turn clock, a chess clock, a time limit for a question) and votes"),
         new("trick-taking", "## Recipe A", "recipe: trick-taking games (bidding, trump, teams)"),
         new("capture", "## Recipe B", "recipe: capture games (Chkobba, Casino)"),
         new("shedding", "## Recipe C", "recipe: shedding and collecting games (Crazy Eights, Go Fish)"),
@@ -94,6 +95,7 @@ public static class GuideSections
         if (Regex.IsMatch(text, @"""cardShows""\s*:\s*\[\s*\{|\bOn the card, value ")) keys.Add("card-values");
         if (Regex.IsMatch(text, @"\b(sounds?|music|background|table colou?r|colou?r of the table)\b|Look & sound|""appearance""\s*:", RegexOptions.IgnoreCase)) keys.Add("look-and-sound");
         if (Regex.IsMatch(text, @"""effects""\s*:\s*\{|\banimat(e|ed|ions?)\b|\bShow Animation\b|\b(fireball|projectile)s?\b", RegexOptions.IgnoreCase)) keys.Add("effects");
+        if (Regex.IsMatch(text, @"""timers""\s*:\s*\[\s*\{|\b(timers?|time limits?|countdown|(turn|chess|game) clocks?|hourglass|\d+ seconds|votes?|voting)\b", RegexOptions.IgnoreCase)) keys.Add("time");
         return OnDemand.Select(s => s.Key).Where(keys.Contains).ToList();
     }
 

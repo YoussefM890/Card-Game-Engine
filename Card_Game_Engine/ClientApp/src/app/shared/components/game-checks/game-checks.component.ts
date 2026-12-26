@@ -203,7 +203,7 @@ export interface CheckGroup {
 
 /** The builder's pages in their menu order: groups of one page follow it (rules by their number). */
 const PAGE_ORDER = ['grid', 'startingPosition', 'startingDeck', 'cardColumns', 'cardShows', 'players', 'teams', 'variables', 'tables',
-  'functions', 'permissions', 'rules', 'manualTriggers', 'tests'];
+  'functions', 'permissions', 'rules', 'manualTriggers', 'timers', 'effects', 'files', 'botGoal', 'tests'];
 
 /** v0.51: findings in groups by place, groups with errors first, then in the menu's order; a group's errors first. */
 export function groupChecks(checks: GameCheck[], game: any): CheckGroup[] {
@@ -248,6 +248,10 @@ function groupTitle(page: string | undefined, index: number | null, game: any): 
     case 'tables': return index == null ? 'Tables' : named('Table', game?.tables?.[index]?.name);
     case 'variables': return 'Variables';
     case 'functions': return 'Functions';
+    case 'timers': return 'Timers';
+    case 'effects': return 'Effects';
+    case 'files': return 'Files';
+    case 'botGoal': return 'Bots';
     case 'permissions': return 'Move permissions';
     case 'grid': case 'startingPosition': return 'Board';
     case 'players': case 'teams': return 'Players & teams';

@@ -18,7 +18,7 @@ public static partial class GameChecker
     internal static bool ReadsMe(string? formula) =>
         !string.IsNullOrWhiteSpace(formula) && MeWord.IsMatch(Regex.Replace(formula, "\"[^\"]*\"", "\"\""));
 
-    private const string NobodyActs = "but nobody acts here (no button, player action or Card Moved starts this rule or a rule it is inside), " +
+    private const string NobodyActs = "but nobody acts here (no button, player action, Card Moved, change of a seat or timer starts this rule or a rule it is inside), " +
                                       "so \"me\" is nobody: name the player.";
 
     private const string NobodyActsYet = "but who acts is known only once the rule runs, not in what starts it, so \"me\" is nobody here: " +
@@ -39,6 +39,7 @@ public static partial class GameChecker
                 foreach (var setting in trigger.Parameters ?? new())
                 {
                     if (!ReadsMe(setting.Value) || IsPlainValue(c, trigger, setting)) continue;
+                    if (setting.Id == (int)TriggerParameterEnum.TimeLeft) continue; // v0.60: the player the timer runs for
                     var name = setting.Id == (int)TriggerParameterEnum.Condition
                         ? "its condition"
                         : $"its setting \"{definition.Parameters.FirstOrDefault(p => p.Id == setting.Id)?.Display ?? $"{setting.Id}"}\"";

@@ -194,21 +194,4 @@ public sealed class Rehearsal
 
         return _stage;
     }
-
-    /// <summary>Tells whether chance was asked.</summary>
-    private sealed class ChanceWatch : Random
-    {
-        public bool Used { get; set; }
-
-        public override int Next() => Note(base.Next());
-        public override int Next(int maxValue) => Note(base.Next(maxValue));
-        public override int Next(int minValue, int maxValue) => Note(base.Next(minValue, maxValue));
-        public override double NextDouble() => Note(base.NextDouble());
-
-        private T Note<T>(T value)
-        {
-            Used = true;
-            return value;
-        }
-    }
 }

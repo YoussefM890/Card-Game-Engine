@@ -20,13 +20,13 @@ namespace Card_Game_Engine.Engine.Bots;
 public sealed class Guess
 {
     /// <summary>What makes a card that card; the rest of it (who may see it) belongs to the place it lies in.</summary>
-    private readonly record struct Face(int Id, int Value, int Suit, string Name, string Picture, string? Behind, string? Info,
+    private readonly record struct Face(int Id, int Value, int Suit, string Name, string Picture, string? Behind, bool? ShowName, string? Info,
         Dictionary<int, string> Pinned, bool Playable)
     {
-        public static Face Of(Card c) => new(c.Id, c.FaceValue, c.Suit, c.Name, c.Face, c.Behind, c.Info, c.PinnedValues, c.IsPlayable);
+        public static Face Of(Card c) => new(c.Id, c.FaceValue, c.Suit, c.Name, c.Face, c.Behind, c.ShowName, c.Info, c.PinnedValues, c.IsPlayable);
 
-        public void PutOn(Card c) => (c.Id, c.FaceValue, c.Suit, c.Name, c.Face, c.Behind, c.Info, c.PinnedValues, c.IsPlayable) =
-            (Id, Value, Suit, Name, Picture, Behind, Info, Pinned, Playable);
+        public void PutOn(Card c) => (c.Id, c.FaceValue, c.Suit, c.Name, c.Face, c.Behind, c.ShowName, c.Info, c.PinnedValues, c.IsPlayable) =
+            (Id, Value, Suit, Name, Picture, Behind, ShowName, Info, Pinned, Playable);
     }
 
     /// <summary>For the place of each hidden card: which card lies there in this guess.</summary>
@@ -101,8 +101,8 @@ public sealed class Guess
         foreach (var (place, face) in faces) guess._now[place.Id] = face;
         foreach (var (place, face) in faces) face.PutOn(place);
 
-        guess.Values(room, seat, random);
-        guess.Run(room, seat, memory);
+        guess.Values(room, seat, memory, random);
+        guess.Run(room, seat, memory, random);
         return guess;
     }
 
@@ -115,7 +115,7 @@ public sealed class Guess
         }
     }
 
-    private void Values(Room room, int seat, Random random)
+    private void Values(Room room, int seat, SeatMemory? memory, Random random)
     {
         foreach (var def in room.Variables)
         {
@@ -123,12 +123,14 @@ public sealed class Guess
             var owners = VariableStore.OwnersOf(def, room.Players, room.Teams);
             if (def.Type == VariableTypeEnum.Cards)
             {
-                if (_now.Count == 0) continue;
                 foreach (var owner in owners)
                 {
-                    var cards = CardLists.Read(room.VariableValues.Get(def.Id, owner));
-                    if (cards.Count > 0)
-                        room.VariableValues.Set(def.Id, owner, CardLists.Store(cards.Select(c => c with { CardId = Of(c.CardId) })));
+                    if (room.VariableValues.Get(def.Id, owner) is not { } value || CardLists.Read(value) is not { Count: > 0 } cards) continue;
+                    // v0.59: another player chose them, and this seat may not read which: any of those offered
+                    if (memory?.ChosenFrom(def.Id, owner, value, seat) is { } offered && !Sees(seat, owner))
+                        cards = cards.Zip(offered.OrderBy(_ => random.Next()), (_, card) => new PickedCard(card.CardId, card.Cell)).ToList();
+                    else if (_now.Count == 0) continue;
+                    room.VariableValues.Set(def.Id, owner, CardLists.Store(cards.Select(c => c with { CardId = Of(c.CardId) })));
                 }
 
                 continue;
@@ -165,8 +167,12 @@ public sealed class Guess
     /// Rules that wait in the middle (for an answer) keep the table from before, to see what changed, the cards that
     /// moved and the ones a player picked: those tell the hidden cards too, so they get the same guess.
     /// </summary>
-    private void Run(Room room, int seat, SeatMemory? memory)
+    private void Run(Room room, int seat, SeatMemory? memory, Random random)
     {
+        // v0.60: how the others voted, nobody knows before the vote is over (but where each vote is shown at once)
+        if (room.RuleService.Asking?.Vote is { Seen: not VotesSeenEnum.AtOnce } vote)
+            foreach (var other in vote.Given.Keys.Where(p => p != seat).ToList()) vote.Given[other] = vote.On == VoteOnEnum.YesOrNo ? random.Next(2) == 0 ? "true" : "false" : vote.Choices[other][random.Next(vote.Choices[other].Count)];
+
         if (_now.Count == 0 || room.RuleService.Current is not { } run) return;
         var tables = new Dictionary<GameSnapshot, GameSnapshot>(ReferenceEqualityComparer.Instance);
         GameSnapshot? Table(GameSnapshot? old)
@@ -177,7 +183,7 @@ public sealed class Guess
             foreach (var card in grid.SelectMany(cell => cell.Cards))
                 if (_now.TryGetValue(card.Id, out var face))
                     face.PutOn(card);
-            return tables[old] = new GameSnapshot(grid, old.Players, old.Variables);
+            return tables[old] = new GameSnapshot(grid, old.Players, old.Variables, old.Timers);
         }
 
         var live = room.Grid.SelectMany(cell => cell.Cards).ToDictionary(c => c.Id);

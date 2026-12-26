@@ -28,7 +28,7 @@
             },
             {
               "id": 8,
-              "value": "43,7,1,13"
+              "value": "tables.Seats.Hand"
             },
             {
               "id": 0,
@@ -54,7 +54,7 @@
           "parameters": [
             {
               "id": 5,
-              "value": "1,7,13,43"
+              "value": "tables.Seats.Hand"
             },
             {
               "id": 24,
@@ -95,12 +95,78 @@
       ]
     },
     {
+      "description": "The clock runs for the player whose turn it is (only when the host set a time)",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Playing"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 19,
+              "value": "2"
+            },
+            {
+              "id": 11,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "Still playing",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 30,
+                "parameters": [
+                  {
+                    "id": 70,
+                    "value": "1"
+                  },
+                  {
+                    "id": 16,
+                    "value": "game.Turn"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "description": "A card is played on the discard",
       "finishFirst": false,
       "triggers": [
         {
           "id": 1,
           "parameters": [
+            {
+              "id": 1,
+              "value": "tables.Seats.Hand"
+            },
             {
               "id": 2,
               "value": "16"
@@ -110,8 +176,34 @@
       ],
       "actions": [
         {
+          "id": 31,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            },
+            {
+              "id": 71,
+              "value": "stop"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
           "rule": {
-            "description": "An 8: the player calls a suit",
+            "description": "The last card: this player wins",
             "finishFirst": false,
             "triggers": [
               {
@@ -119,7 +211,61 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "game.Phase = Playing and cell(16).top.Rank = 8"
+                    "value": "cards(game.Turn.Hand) = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  }
+                ]
+              },
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "{game.Turn} wins!"
+                  },
+                  {
+                    "id": 9,
+                    "value": "First to play every card."
+                  },
+                  {
+                    "id": 45,
+                    "value": "game.Turn"
+                  },
+                  {
+                    "id": 59,
+                    "value": "fireworks"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "An 8: the player calls a suit",
+            "finishFirst": false,
+            "otherwise": true,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cell(16).top.Rank = 8"
                   }
                 ]
               }
@@ -145,17 +291,8 @@
           "rule": {
             "description": "Any other card: its suit counts, next player",
             "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Phase = Playing and cell(16).top.Rank <> 8"
-                  }
-                ]
-              }
-            ],
+            "otherwise": true,
+            "triggers": [],
             "actions": [
               {
                 "id": 6,
@@ -171,6 +308,50 @@
                 ]
               },
               {
+                "rule": {
+                  "description": "One card left: everybody sees it",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "cards(game.Turn.Hand) = 1"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 25,
+                      "parameters": [
+                        {
+                          "id": 55,
+                          "value": "pulse"
+                        },
+                        {
+                          "id": 56,
+                          "value": "game.Turn.Hand"
+                        },
+                        {
+                          "id": 53,
+                          "value": "Last card!"
+                        },
+                        {
+                          "id": 40,
+                          "value": "#ffbe0b"
+                        },
+                        {
+                          "id": 42,
+                          "value": "bell"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
                 "id": 6,
                 "parameters": [
                   {
@@ -183,7 +364,7 @@
                   },
                   {
                     "id": 10,
-                    "value": "me"
+                    "value": "game.Turn"
                   }
                 ]
               },
@@ -196,202 +377,36 @@
                   }
                 ]
               }
-            ],
-            "otherwise": true
-          }
-        }
-      ]
-    },
-    {
-      "description": "Draw a card",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": -1,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "4"
-            },
-            {
-              "id": 9,
-              "value": "Yes"
-            },
-            {
-              "id": 10,
-              "value": "me"
-            }
-          ]
-        },
-        {
-          "rule": {
-            "description": "Seat 1 draws",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Turn = Seat 1"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "0"
-                  },
-                  {
-                    "id": 2,
-                    "value": "43"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "rule": {
-            "description": "Seat 2 draws",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Turn = Seat 2"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "0"
-                  },
-                  {
-                    "id": 2,
-                    "value": "7"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "rule": {
-            "description": "Seat 3 draws",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Turn = Seat 3"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "0"
-                  },
-                  {
-                    "id": 2,
-                    "value": "1"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "rule": {
-            "description": "Seat 4 draws",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Turn = Seat 4"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "0"
-                  },
-                  {
-                    "id": 2,
-                    "value": "13"
-                  }
-                ]
-              }
             ]
           }
         }
       ]
     },
     {
-      "description": "Pass",
+      "description": "The player who calls has 15 seconds",
       "finishFirst": false,
       "triggers": [
-        {
-          "id": -2,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "4"
-            },
-            {
-              "id": 9,
-              "value": "No"
-            },
-            {
-              "id": 10,
-              "value": "me"
-            }
-          ]
-        },
         {
           "id": 8,
           "parameters": [
             {
-              "id": 12,
+              "id": 13,
+              "value": "game.Phase = Calling"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 30,
+          "parameters": [
+            {
+              "id": 70,
               "value": "2"
+            },
+            {
+              "id": 16,
+              "value": "game.Turn"
             }
           ]
         }
@@ -429,50 +444,7 @@
             },
             {
               "id": 9,
-              "value": "Playing"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "4"
-            },
-            {
-              "id": 9,
-              "value": "No"
-            },
-            {
-              "id": 10,
-              "value": "me"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Hearts!"
-            },
-            {
-              "id": 19,
-              "value": "4"
-            },
-            {
-              "id": 30,
-              "value": "game.Turn"
-            }
-          ]
-        },
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "2"
+              "value": "Suit called"
             }
           ]
         }
@@ -510,50 +482,7 @@
             },
             {
               "id": 9,
-              "value": "Playing"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "4"
-            },
-            {
-              "id": 9,
-              "value": "No"
-            },
-            {
-              "id": 10,
-              "value": "me"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Diamonds!"
-            },
-            {
-              "id": 19,
-              "value": "4"
-            },
-            {
-              "id": 30,
-              "value": "game.Turn"
-            }
-          ]
-        },
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "2"
+              "value": "Suit called"
             }
           ]
         }
@@ -591,50 +520,7 @@
             },
             {
               "id": 9,
-              "value": "Playing"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "4"
-            },
-            {
-              "id": 9,
-              "value": "No"
-            },
-            {
-              "id": 10,
-              "value": "me"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Clubs!"
-            },
-            {
-              "id": 19,
-              "value": "4"
-            },
-            {
-              "id": 30,
-              "value": "game.Turn"
-            }
-          ]
-        },
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "2"
+              "value": "Suit called"
             }
           ]
         }
@@ -672,9 +558,219 @@
             },
             {
               "id": 9,
-              "value": "Playing"
+              "value": "Suit called"
             }
           ]
+        }
+      ]
+    },
+    {
+      "description": "Nobody called in time: the 8's own suit counts",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "Still waiting for the call",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Calling"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "3"
+                  },
+                  {
+                    "id": 9,
+                    "value": "cell(16).top.Suit"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Suit called"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "description": "A suit was called: the 8 shows it to everyone, next player",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = \"Suit called\""
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 31,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "2"
+            },
+            {
+              "id": 71,
+              "value": "stop"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "6"
+            },
+            {
+              "id": 5,
+              "value": "cell(16).top"
+            },
+            {
+              "id": 9,
+              "value": "game.Current_Suit"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "It was the second to last card",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(game.Turn.Hand) = 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "atOnce": true,
+                "actions": [
+                  {
+                    "id": 25,
+                    "parameters": [
+                      {
+                        "id": 55,
+                        "value": "pulse"
+                      },
+                      {
+                        "id": 56,
+                        "value": "cell(16).top"
+                      },
+                      {
+                        "id": 53,
+                        "value": "{game.Current_Suit}!"
+                      },
+                      {
+                        "id": 40,
+                        "value": "if(game.Current_Suit = Hearts or game.Current_Suit = Diamonds, \"#ff4d5e\", \"#ffffff\")"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 25,
+                    "parameters": [
+                      {
+                        "id": 55,
+                        "value": "pulse"
+                      },
+                      {
+                        "id": 56,
+                        "value": "game.Turn.Hand"
+                      },
+                      {
+                        "id": 53,
+                        "value": "Last card!"
+                      },
+                      {
+                        "id": 40,
+                        "value": "#ffbe0b"
+                      },
+                      {
+                        "id": 42,
+                        "value": "bell"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Else",
+            "finishFirst": false,
+            "otherwise": true,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 25,
+                "parameters": [
+                  {
+                    "id": 55,
+                    "value": "pulse"
+                  },
+                  {
+                    "id": 56,
+                    "value": "cell(16).top"
+                  },
+                  {
+                    "id": 53,
+                    "value": "{game.Current_Suit}!"
+                  },
+                  {
+                    "id": 40,
+                    "value": "if(game.Current_Suit = Hearts or game.Current_Suit = Diamonds, \"#ff4d5e\", \"#ffffff\")"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
           "id": 6,
@@ -689,23 +785,6 @@
             },
             {
               "id": 10,
-              "value": "me"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Spades!"
-            },
-            {
-              "id": 19,
-              "value": "4"
-            },
-            {
-              "id": 30,
               "value": "game.Turn"
             }
           ]
@@ -718,6 +797,325 @@
               "value": "2"
             }
           ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Playing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Draw a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "Yes"
+            },
+            {
+              "id": 10,
+              "value": "game.Turn"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "0"
+            },
+            {
+              "id": 2,
+              "value": "game.Turn.Hand"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "game.Turn.Hand"
+            },
+            {
+              "id": 24,
+              "value": "this.Suit"
+            },
+            {
+              "id": 25,
+              "value": "this.Rank"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Pass",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "Nothing to play and nothing to draw",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "not game.Turn.Can_Play and cards(0) = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            },
+            {
+              "id": 10,
+              "value": "game.Turn"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Too slow: a card from the draw pile, and the turn is over",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "Still this turn",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing and game.Turn = me"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "rule": {
+                  "description": "No card drawn yet",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "me.Drew = No and cards(0) > 0"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "atOnce": true,
+                      "actions": [
+                        {
+                          "id": 25,
+                          "parameters": [
+                            {
+                              "id": 55,
+                              "value": "pulse"
+                            },
+                            {
+                              "id": 56,
+                              "value": "me.Hand"
+                            },
+                            {
+                              "id": 53,
+                              "value": "Too slow!"
+                            },
+                            {
+                              "id": 40,
+                              "value": "#c9c3f5"
+                            }
+                          ]
+                        },
+                        {
+                          "id": 2,
+                          "parameters": [
+                            {
+                              "id": 1,
+                              "value": "0"
+                            },
+                            {
+                              "id": 2,
+                              "value": "me.Hand"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": 13,
+                      "parameters": [
+                        {
+                          "id": 5,
+                          "value": "me.Hand"
+                        },
+                        {
+                          "id": 24,
+                          "value": "this.Suit"
+                        },
+                        {
+                          "id": 25,
+                          "value": "this.Rank"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": {
+                  "description": "Else",
+                  "finishFirst": false,
+                  "otherwise": true,
+                  "triggers": [],
+                  "actions": [
+                    {
+                      "id": 25,
+                      "parameters": [
+                        {
+                          "id": 55,
+                          "value": "pulse"
+                        },
+                        {
+                          "id": 56,
+                          "value": "me.Hand"
+                        },
+                        {
+                          "id": 53,
+                          "value": "Too slow!"
+                        },
+                        {
+                          "id": 40,
+                          "value": "#c9c3f5"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "4"
+                  },
+                  {
+                    "id": 9,
+                    "value": "No"
+                  },
+                  {
+                    "id": 10,
+                    "value": "game.Turn"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -758,6 +1156,19 @@
           ]
         },
         {
+          "id": 16,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "6"
+            }
+          ]
+        },
+        {
           "id": 3,
           "parameters": [
             {
@@ -769,7 +1180,7 @@
       ]
     },
     {
-      "description": "Seat 1 wins",
+      "description": "Nobody can play and nothing is left to draw: a draw",
       "finishFirst": false,
       "triggers": [
         {
@@ -777,7 +1188,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(43) = 0 and (game.Phase = Playing or game.Phase = Calling)"
+              "value": "game.Stuck_In_A_Row >= 4 and game.Phase <> Over"
             }
           ]
         }
@@ -801,156 +1212,15 @@
           "parameters": [
             {
               "id": 18,
-              "value": "Seat 1 wins!"
+              "value": "A draw"
             },
             {
               "id": 9,
-              "value": "First to play every card."
+              "value": "Nobody can play a card and there is nothing left to draw."
             },
             {
-              "id": 45,
-              "value": "-1"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Seat 2 wins",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "cards(7) = 0 and (game.Phase = Playing or game.Phase = Calling)"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            },
-            {
-              "id": 9,
-              "value": "Over"
-            }
-          ]
-        },
-        {
-          "id": 12,
-          "parameters": [
-            {
-              "id": 18,
-              "value": "Seat 2 wins!"
-            },
-            {
-              "id": 9,
-              "value": "First to play every card."
-            },
-            {
-              "id": 45,
-              "value": "-2"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Seat 3 wins",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "cards(1) = 0 and (game.Phase = Playing or game.Phase = Calling)"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            },
-            {
-              "id": 9,
-              "value": "Over"
-            }
-          ]
-        },
-        {
-          "id": 12,
-          "parameters": [
-            {
-              "id": 18,
-              "value": "Seat 3 wins!"
-            },
-            {
-              "id": 9,
-              "value": "First to play every card."
-            },
-            {
-              "id": 45,
-              "value": "-3"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Seat 4 wins",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "cards(13) = 0 and (game.Phase = Playing or game.Phase = Calling)"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            },
-            {
-              "id": 9,
-              "value": "Over"
-            }
-          ]
-        },
-        {
-          "id": 12,
-          "parameters": [
-            {
-              "id": 18,
-              "value": "Seat 4 wins!"
-            },
-            {
-              "id": 9,
-              "value": "First to play every card."
-            },
-            {
-              "id": 45,
-              "value": "-4"
+              "id": 47,
+              "value": "draw"
             }
           ]
         }
@@ -1182,8 +1452,9 @@
         -4
       ],
       "availableWhen": "game.Phase = Playing and game.Turn = me and me.Drew = No and cards(0) > 0",
-      "shownWhen": "",
-      "whenUnavailable": 0
+      "shownWhen": "game.Phase <> Calling or game.Turn <> me",
+      "whenUnavailable": 0,
+      "botsPress": 1
     },
     {
       "id": -2,
@@ -1196,13 +1467,14 @@
         -4
       ],
       "availableWhen": "game.Phase = Playing and game.Turn = me and (me.Drew = Yes or cards(0) = 0)",
-      "shownWhen": "",
-      "whenUnavailable": 0
+      "shownWhen": "game.Phase <> Calling or game.Turn <> me",
+      "whenUnavailable": 0,
+      "botsPress": 1
     },
     {
       "id": -3,
-      "name": "Hearts",
-      "description": "Call Hearts after playing an 8",
+      "name": "♥ Hearts",
+      "description": "Call Hearts: the next player must follow it",
       "visibleTo": [
         -1,
         -2,
@@ -1215,8 +1487,8 @@
     },
     {
       "id": -4,
-      "name": "Diamonds",
-      "description": "Call Diamonds after playing an 8",
+      "name": "♦ Diamonds",
+      "description": "Call Diamonds: the next player must follow it",
       "visibleTo": [
         -1,
         -2,
@@ -1229,8 +1501,8 @@
     },
     {
       "id": -5,
-      "name": "Clubs",
-      "description": "Call Clubs after playing an 8",
+      "name": "♣ Clubs",
+      "description": "Call Clubs: the next player must follow it",
       "visibleTo": [
         -1,
         -2,
@@ -1243,8 +1515,8 @@
     },
     {
       "id": -6,
-      "name": "Spades",
-      "description": "Call Spades after playing an 8",
+      "name": "♠ Spades",
+      "description": "Call Spades: the next player must follow it",
       "visibleTo": [
         -1,
         -2,
@@ -1314,6 +1586,10 @@
         {
           "id": 4,
           "name": "Over"
+        },
+        {
+          "id": 5,
+          "name": "Suit called"
         }
       ],
       "visibility": {
@@ -1342,12 +1618,8 @@
       "name": "Current_Suit",
       "type": 2,
       "scope": 0,
-      "initialValue": "1",
+      "initialValue": "2",
       "options": [
-        {
-          "id": 1,
-          "name": "None"
-        },
         {
           "id": 2,
           "name": "Hearts"
@@ -1385,6 +1657,174 @@
         "playerIds": [],
         "teamIds": []
       }
+    },
+    {
+      "id": 5,
+      "name": "Stuck_In_A_Row",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Called",
+      "type": 2,
+      "scope": 3,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "None"
+        },
+        {
+          "id": 2,
+          "name": "Hearts"
+        },
+        {
+          "id": 3,
+          "name": "Diamonds"
+        },
+        {
+          "id": 4,
+          "name": "Clubs"
+        },
+        {
+          "id": 5,
+          "name": "Spades"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "shownAs": "Called suit"
+    }
+  ],
+  "timers": [
+    {
+      "id": 1,
+      "name": "Turn_Clock",
+      "shownAs": "Turn clock",
+      "time": "0"
+    },
+    {
+      "id": 2,
+      "name": "Suit_Clock",
+      "shownAs": "Suit clock",
+      "time": "15",
+      "hostSets": false
+    }
+  ],
+  "cardShows": [
+    {
+      "id": 1,
+      "value": "1",
+      "name": "Follow this card",
+      "full": "1",
+      "when": "this = cell(16).top and this.Called <> Hearts and this.Called <> Diamonds",
+      "look": "frame",
+      "strength": 1,
+      "colors": [
+        "#ffd166",
+        "#ffd166",
+        "#ffd166"
+      ],
+      "number": false
+    },
+    {
+      "id": 3,
+      "value": "1",
+      "name": "Follow this card",
+      "full": "1",
+      "when": "this = cell(16).top and (this.Called = Hearts or this.Called = Diamonds)",
+      "look": "frame",
+      "strength": 1,
+      "colors": [
+        "#ff4d5e",
+        "#ff4d5e",
+        "#ff4d5e"
+      ],
+      "number": false
+    },
+    {
+      "id": 2,
+      "value": "if(this.Called = Hearts, \"♥\", if(this.Called = Diamonds, \"♦\", if(this.Called = Clubs, \"♣\", \"♠\")))",
+      "name": "Called suit",
+      "when": "this = cell(16).top and this.Called <> None",
+      "look": "badge",
+      "at": "center",
+      "size": 2.8,
+      "shape": "circle",
+      "colors": [
+        "#1b1b2b",
+        "#1b1b2b",
+        "#1b1b2b"
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "id": 1,
+      "name": "Seats",
+      "key": "Player",
+      "columns": [
+        {
+          "name": "Player",
+          "type": "player"
+        },
+        {
+          "name": "Hand",
+          "type": "cell"
+        },
+        {
+          "name": "Can_Play",
+          "type": "yesNo",
+          "formula": "row.Hand.cards.any(c => fits(c))"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Player": "Seat 1",
+          "Hand": 43
+        },
+        {
+          "id": 2,
+          "Player": "Seat 2",
+          "Hand": 7
+        },
+        {
+          "id": 3,
+          "Player": "Seat 3",
+          "Hand": 1
+        },
+        {
+          "id": 4,
+          "Player": "Seat 4",
+          "Hand": 13
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "id": 1,
+      "name": "fits",
+      "description": "The card may be played now: the suit that counts, the same rank as the top card, or an 8",
+      "inputs": [
+        {
+          "name": "c",
+          "type": "card"
+        }
+      ],
+      "formula": "c.Rank = 8 or c.Suit = game.Current_Suit or c.Rank = cell(16).top.Rank"
     }
   ],
   "permissions": {
@@ -1393,58 +1833,18 @@
       {
         "effect": 0,
         "playerIds": [
-          -1
+          "row.Player"
         ],
         "teamIds": [],
         "cells": [
-          43
+          "row.Hand"
         ],
         "direction": 0,
-        "when": "game.Phase = Playing and game.Turn = me and (this.Rank = 8 or this.Suit = game.Current_Suit or this.Rank = cell(16).top.Rank)",
+        "when": "game.Phase = Playing and game.Turn = me and fits(this)",
         "visibilities": [],
-        "description": "Seat 1: play a card that matches (or an 8)"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          7
-        ],
-        "direction": 0,
-        "when": "game.Phase = Playing and game.Turn = me and (this.Rank = 8 or this.Suit = game.Current_Suit or this.Rank = cell(16).top.Rank)",
-        "visibilities": [],
-        "description": "Seat 2: play a card that matches (or an 8)"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -3
-        ],
-        "teamIds": [],
-        "cells": [
-          1
-        ],
-        "direction": 0,
-        "when": "game.Phase = Playing and game.Turn = me and (this.Rank = 8 or this.Suit = game.Current_Suit or this.Rank = cell(16).top.Rank)",
-        "visibilities": [],
-        "description": "Seat 3: play a card that matches (or an 8)"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -4
-        ],
-        "teamIds": [],
-        "cells": [
-          13
-        ],
-        "direction": 0,
-        "when": "game.Phase = Playing and game.Turn = me and (this.Rank = 8 or this.Suit = game.Current_Suit or this.Rank = cell(16).top.Rank)",
-        "visibilities": [],
-        "description": "Seat 4: play a card that matches (or an 8)"
+        "description": "Play a card that matches (or an 8)",
+        "each": "Seats",
+        "reason": "Needs {game.Current_Suit}{if(cell(16).top.Rank = 8, \"\", if(cell(16).top.Rank = Ace, \", an \", \", a \"))}{if(cell(16).top.Rank = 8, \"\", cell(16).top.Rank)} or an 8"
       },
       {
         "effect": 0,
@@ -1468,12 +1868,14 @@
     ]
   },
   "name": "Crazy Eights",
+  "howToPlay": "## The goal\nBe the first with no cards left.\n\n## Your turn\n- Play one card on the middle pile: the **same suit** or the **same rank** as the card with the bright frame.\n- Can't or won't play? Press **Draw** for one card. Then play a card that fits, or press **Pass**.\n\n## Eights are crazy\n- An **8** can be played on anything.\n- Whoever plays it **calls a suit**. The 8 shows it in the middle, and the next player must follow that suit or play another 8.\n\n## The clock\n- You have 15 seconds to call a suit. After that the 8 counts as its own suit.\n- The host can set a **Turn clock** before the game. Whoever is too slow draws a card, and the turn is over.",
   "appearance": {
-    "theme": null,
-    "table": null,
-    "cardBack": null,
+    "theme": "arcade",
+    "table": "funhouse",
+    "cardBack": "sunburst",
     "cardFace": null,
-    "animationSpeed": null
+    "animationSpeed": null,
+    "music": "playful"
   },
   "allowUndo": false,
   "tests": [
@@ -1485,7 +1887,12 @@
     {
       "name": "Every card is somewhere",
       "kind": 0,
-      "formula": "cards(43, 7, 1, 13, 0, 16) = 52"
+      "formula": "cards(tables.Seats.Hand) + cards(0, 16) = 52"
+    },
+    {
+      "name": "The suit that counts is the top card's, or the one that was called",
+      "kind": 0,
+      "formula": "game.Phase <> Playing or cell(16).top.Suit = game.Current_Suit or cell(16).top.Called = game.Current_Suit"
     }
   ],
   "grid": {
@@ -1696,5 +2103,33 @@
       "visibleToTeams": [],
       "unused": true
     }
-  }
+  },
+  "pictures": {
+    "fit": "stretch",
+    "back": "back",
+    "items": {
+      "back": "assets/cards/backs/crazy-eights.webp"
+    }
+  },
+  "files": {
+    "funhouse": {
+      "name": "Funhouse",
+      "kind": "picture",
+      "type": "image/webp",
+      "hash": "695e8d87e59b37b3510312d5bc2894faa3dadf51ffb6bd4ca3443b759e5ccc99",
+      "size": 87234,
+      "src": "assets/game-files/library/funhouse.webp"
+    },
+    "playful": {
+      "name": "Light feet",
+      "kind": "music",
+      "type": "audio/mp4",
+      "hash": "88cf22c48d4a92f7edb7cd24bf6a9a86e0204413078394eb2ee7732740ce51d6",
+      "size": 585791,
+      "volume": 60,
+      "seconds": 55.7,
+      "src": "assets/game-files/library/playful.m4a"
+    }
+  },
+  "botGoal": "0 - cards(me.Hand)"
 }

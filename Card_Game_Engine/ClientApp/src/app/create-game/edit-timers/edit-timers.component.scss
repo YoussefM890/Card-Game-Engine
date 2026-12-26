@@ -1,0 +1,391 @@
+:host {
+  display: block;
+}
+
+.timers-body {
+  padding: 12px 20px 16px;
+  font-size: 14px;
+}
+
+.intro {
+  max-width: 80ch;
+  margin: 0 0 12px;
+  opacity: 0.75;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+code {
+  font-family: var(--mono-font, monospace);
+  font-size: 13px;
+}
+
+mat-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0.8;
+}
+
+.timer-card {
+  margin: 0 0 14px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+// A text field: its frame is on the box around it where a formula's colored copy is placed in it
+.name, .field {
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+
+.name {
+  width: 14em;
+  min-width: 0;
+  padding: 7px 9px;
+  color: inherit;
+  font: 600 15px var(--font-body);
+}
+
+.field {
+  position: relative;
+  display: inline-flex;
+  flex: 0 1 300px;
+  width: 300px;
+  min-width: 0;
+
+  &.short {
+    flex-basis: 72px;
+    width: 72px;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 7px 9px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: 14px var(--font-body);
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.round {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.problem {
+  margin: 4px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.never {
+  display: block;
+}
+
+.maker {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.stage {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+// (not "table": Bootstrap has rules for that)
+.felt {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: 170px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(120% 130% at 50% 40%, #2b4c5e, #16293a);
+  color: #fff;
+
+  &.unseen {
+    opacity: 0.35;
+  }
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  > .label {
+    flex: 0 0 74px;
+    padding-top: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  input[type=range] {
+    flex: 0 1 260px;
+    min-width: 0;
+    height: 34px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+}
+
+.grow {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.seconds {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.amount {
+  align-self: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chips, .lasts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lasts {
+  gap: 10px;
+}
+
+.pick-box {
+  flex: 0 1 210px;
+  min-width: 170px;
+}
+
+.chip, .palette, .look {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-1);
+  color: var(--text);
+
+  &:hover {
+    border-color: var(--accent);
+  }
+
+  &[aria-pressed=true] {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 18%, var(--surface-1));
+    font-weight: 600;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  font-size: 13px;
+
+  &.missing {
+    border-color: var(--warn, #c0392b);
+  }
+}
+
+.palette {
+  display: inline-flex;
+  overflow: hidden;
+  height: 34px;
+  padding: 4px;
+  border-radius: 17px;
+
+  span {
+    width: 14px;
+    height: 100%;
+
+    &:first-child {
+      border-radius: 12px 0 0 12px;
+    }
+
+    &:last-child {
+      border-radius: 0 12px 12px 0;
+    }
+  }
+}
+
+.own-color {
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+.look {
+  display: grid;
+  grid-template-rows: 66px auto;
+  justify-items: center;
+  gap: 4px;
+  padding: 0 0 6px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+
+  app-timer-sample {
+    align-self: stretch;
+    justify-content: center;
+    width: 100%;
+    background: #1d3445;
+  }
+}
+
+.end {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 13px;
+}
+
+.add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background: transparent;
+
+  &.strong {
+    font-weight: 600;
+  }
+}
+
+.foot {
+  max-width: 90ch;
+  margin-top: 12px;
+}
+
+@media (max-width: 760px) {
+  .timers-body {
+    padding: 10px 12px 12px;
+  }
+
+  .name {
+    flex: 1 1 100%;
+  }
+
+  .maker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .felt {
+    height: 150px;
+  }
+
+  .line {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+
+    > .label {
+      flex-basis: 100%;
+      padding-top: 0;
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  .chip, .palette, .own-color, .pill {
+    min-height: 40px;
+  }
+
+  .round {
+    width: 40px;
+    height: 40px;
+  }
+}

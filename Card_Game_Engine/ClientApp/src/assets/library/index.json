@@ -172,7 +172,7 @@
     "id": "mau",
     "file": "mau.json",
     "title": "Mau",
-    "description": "A fast shedding game for four, played with its own cards: four colours of 0 to 9, Skip, Turn Around and Draw Two, plus Wild and Wild Draw Four. Play a card of the colour to follow or with the same number or symbol, or a wild card any time. With nothing to play you draw a card by yourself: play it if it fits, or your turn is over. You may also draw instead of playing. Call Mau! when you're down to one card before someone catches you. First with no cards wins.",
+    "description": "A fast shedding game for four, played with its own cards: four colors of 0 to 9, Skip, Turn Around and Draw Two, plus Wild and Wild Draw Four. Play a card of the color to follow or with the same number or symbol, or a wild card any time. With nothing to play you draw a card by yourself: play it if it fits, or your turn is over. You may also draw instead of playing. Call Mau! when you're down to one card before someone catches you. First with no cards wins.",
     "players": 4,
     "teams": 0,
     "tags": [
@@ -249,7 +249,7 @@
     "id": "in-sync",
     "file": "in-sync.json",
     "title": "In Sync",
-    "description": "A silent team game for two to four (the host picks 2, 3 or 4 players in the lobby), with its own 100 cards numbered 1 to 100. Level 1 deals one card each, level 2 two, and so on. Without turns and without talking, lay all your cards on one pile in rising order: you may only play your own lowest card (double tap or double click it, or drag it to the pile), whenever it feels like the moment. Everyone presses Ready before play opens (an empty hand is ready by itself); Stop brings you back to Ready at no cost. A card played while a lower one is still held costs a Life, and the cards skipped go out. Two numbers in a row played by different players make a Wave and earn a Shell, and so does a level without a mistake; spend a Shell on Low tide to show each hand's next card. Win together at the goal level. The host chooses at the start: Count (up, or Ebb from 100 down), Mistakes (Easy, Hard: a level down, Very hard: back to level 1), Goal (level 8, 10, 15 or the full climb) and Lives.",
+    "description": "A silent team game for two to four (the host picks 2, 3 or 4 players in the lobby), with its own 100 cards numbered 1 to 100. Level 1 deals one card each, level 2 two, and so on. Without turns and without talking, lay all your cards on one pile in rising order: you may only play your own lowest card (double tap or double click it, or drag it to the pile), whenever it feels like the moment. Everyone presses Ready before play opens (an empty hand is ready by itself); Stop brings you back to Ready at no cost. A card played while a lower one is still held costs a Life, and the cards skipped go out. Two numbers in a row played by different players make a Wave and earn a Shell, and so does a level without a mistake; spend a Shell on Low tide to show each hand's next card (the team votes once each time play opens: whoever asks counts as a yes, and as many yes as no leaves the Shell where it is). Win together at the goal level. The host chooses at the start: Count (up, or Ebb from 100 down), Mistakes (Easy, Hard: a level down, Very hard: back to level 1), Goal (level 8, 10, 15 or the full climb) and Lives.",
     "players": 2,
     "playersMax": 4,
     "teams": 0,

@@ -36,6 +36,15 @@
   }
 }
 
+// v0.60: what is written there never comes
+.never-note {
+  max-width: 440px;
+  margin: 2px 0 6px;
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .not-used-note {
   margin: 2px 0 0;
   color: var(--text-muted);

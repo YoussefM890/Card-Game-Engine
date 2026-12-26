@@ -61,6 +61,9 @@
               <!-- v0.49: make the variable from here (the same small form as for a name typed in a formula) -->
               <mat-option [value]="newVariable" class="new-row">+ New variable…</mat-option>
             }
+            @if (selectedParameter.optionSource === 'timers') {
+              <mat-option [value]="newTimer" class="new-row">+ New timer…</mat-option>
+            }
           </mat-select>
           }
         }

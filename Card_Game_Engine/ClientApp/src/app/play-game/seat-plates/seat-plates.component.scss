@@ -63,6 +63,16 @@
   padding: 10px 3px;
 }
 
+// v0.60: a clock takes the room of the padding too, so the plate stays as slim as it can
+.plate app-clock-face {
+  margin-block: -3px;
+}
+
+.plate.left app-clock-face, .plate.right app-clock-face {
+  margin-block: 0;
+  margin-inline: -2px;
+}
+
 .plate.left {
   transform: translate(-100%, -50%) rotate(180deg);
 }
@@ -85,6 +95,11 @@
     font-size: 11.5px;
     gap: 4px;
     padding: 2px 7px;
+  }
+
+  // v0.60: a clock doesn't take the name's room
+  .plate:has(app-clock-face) {
+    max-inline-size: 140px;
   }
 
   .plate.left, .plate.right {

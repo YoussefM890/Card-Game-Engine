@@ -1,0 +1,121 @@
+// v0.60: the questions of Call a Vote, every answer in sight
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.name {
+  flex: 0 0 140px;
+  padding-left: 16px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chip, .steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--surface-1);
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+
+  &:hover {
+    border-color: var(--accent);
+  }
+
+  &[aria-pressed=true] {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 18%, var(--surface-1));
+    font-weight: 600;
+  }
+
+  // (one of the last two choices: a vote needs them)
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.written {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 460px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.needs {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--text);
+  font-size: 13px;
+
+  button {
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+.steps {
+  align-self: flex-start;
+  margin-left: 16px;
+  border-style: dashed;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: var(--accent);
+  }
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .name {
+    flex-basis: 100%;
+    padding-left: 2px;
+  }
+
+  .steps {
+    margin-left: 0;
+  }
+
+  .chip, .steps, .written {
+    min-height: 40px;
+  }
+
+  .needs {
+    padding-left: 2px;
+  }
+}

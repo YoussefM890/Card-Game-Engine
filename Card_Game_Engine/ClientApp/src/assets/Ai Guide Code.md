@@ -1,4 +1,4 @@
-# CGE game guide for AI, code form (v0.59)
+# CGE game guide for AI, code form (v0.60)
 
 You write card games for the Card Game Engine (CGE) as **Python-looking code**. The engine never runs it: it reads
 it with its own reader and turns it into the game the builder shows. Write ordinary Python spelling; what each line
@@ -182,6 +182,7 @@ board(rows=7, columns=7)                       the board, then one line per cell
 deck = standard_52(starts_at=Stock)            the cards
 hand_moves = [Move(...), ...]                  who may move cards by hand
 game.Phase = Choice(...)                       variables, each on its owner
+game.Turn_Clock = Timer(30)                    a clock that rules start (optional, 2.17)
 on_card(this.Health, look=liquid)              values drawn on the cards (optional)
 look(table="#2b5d3a", music=march)              how it looks and sounds (optional, 2.15)
 effects({"fireball": {...}})                    effects of the game's own (optional, 2.16)
@@ -353,6 +354,8 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
   - `seat_changes(what=the_player_left)`: during the game a player left (`a_person_is_back`, `a_bot_plays_on`; no
     `what`: any of them); `me` is that seat's player. Rarely needed: the game waits for that seat's turn and tells
     everyone what happened by itself (no message for it). Use it where all play at once (everyone not ready again).
+  - `timer_ends(game.Turn_Clock)`: the time of a timer is over (2.17); `me` is the player it ran for.
+  - `time_left(game.Turn_Clock, 10)`: it has 10 seconds left; `time_left(game.Turn_Clock, 50, unit=percent)`: half of its time.
   - `game_starts` and buttons only start a rule: an `if` inside a rule never waits for one.
 - **Steps** are calls named in the CODE REFERENCE, required settings first, the others by name. The common ones:
 
@@ -365,12 +368,13 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
 | set a variable | `game.Round = 1`, `me.Score += 5`, `South.Bid = 0`, `row.Player.Score -= 1`, `all_players.Passed = No`, `all_teams.Tricks = 0`; other shapes `set_variable(player.Score, value=0, players=[South, North])`, `add_to_variable(team.Score, value=10, teams=game.Turn.team)` |
 | next | `advance_variable(game.Turn)` (next player, next choice, +1), `steps=2`, `order=game.Turn_order` |
 | a list | `change_player_list(game.Turn_order, operation=remove, player=row.Player)` (also `add_at_the_end`, `reverse`, `shuffle`, `empty`) |
-| say | `show_message("Your turn")`; `title=`, `style=banner` (an empty text clears it), `big_title`, `big_in_the_middle` (a splash), `speech_bubble` with `speaker=game.Turn`; its own `color="#c0392b"`, `icon=skull`, `sound=thunder` (2.15) |
+| say | `show_message("Your turn")`; `title=`, `style=banner` (an empty text clears it), `big_title`, `big_in_the_middle` (a splash), `strip` (one line right across the table for a moment: "Bea's turn"), `speech_bubble` with `speaker=game.Turn`; its own `color="#c0392b"`, `icon=skull`, `sound=thunder` (2.15) |
 | looks | `leaves=`, `travels=`, `lands=` on `move_cards` (below) |
 | an effect | `add_to_variable(card.Health, at_positions=game.Target, value=-3, effect=attack, attacker=game.Attacker)`; `show_animation(in_front, targets=Spell)` (2.16) |
 | a sound | `play_sound(thunder)`, `play_sound(coin, players=me)` (2.15) |
 | wait | `pause(1.5)` so players see the table before it changes |
 | ask | `ask(game.Trump, player=game.Turn, question="Choose trump")` (below) |
+| time, votes | `start_timer(game.Turn_Clock, player=game.Turn)`, `change_timer(...)`, `vote(game.Go_On, "Another round?")` (2.17) |
 | end | `end_game(title="North wins!", text=f"{North.Score} points", winners=North)`; also `winners=row.Player`, `winners=game.players.where(lambda p: p.Score == max(game.players.Score))`, `winning_teams=NS`, `no_winner=a_draw` or `nobody`. `ending=` what fills the screen: left out, confetti for who won and a calm light for the others; `fireworks`, `a_calm_light`, `nothing` |
 
 - **How cards move is done for you**: dealing, drawing, taking a trick, shuffling and turning all have their own
@@ -391,7 +395,11 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
 - **Choose one of these cards**: `ask` with a Cards variable and `cards=` (cells, Cards variables or a list of cards). They
   come up big, one tap takes one: `ask(game.Chosen, cards=row.Other, player=me, question="Who burns?")`, then steps use
   `game.Chosen`. Cards face down to the player show their backs, unless `visible_to=` names who sees their faces for this
-  question; from a face-up pile the player sees every card, the others its top one. No cards there: nobody is asked and the variable is empty. Don't use the variable of a `Pick` for it.
+  question; from a face-up pile the player sees every card, the others its top one. No cards there: nobody is asked and the variable is empty. Without `default=` it is the first of them. Don't use the variable of a `Pick` for it.
+- **A way back**: `back=yes` gives the question a Back button, for a player who pressed a button and changes their mind: the
+  table is as before the button, and it is still their move; from a second question it leads to the one before. It shows only
+  while nobody could have seen anything of it: put the questions first, before every step that moves, shows, says or
+  shuffles something. Not with `every_player`. Never build a "cancel" choice or button for this.
 - **A round's scores the table waits on**: ask every player a one-choice player variable; a one-choice question
   shows only a button named after the choice. Texts (also of `end_game`) may have several lines (`\n`, the first line of a question is
   its heading) and `**bold**` words:
@@ -705,6 +713,68 @@ effects({"fireball": {"name": "Fireball", "looks": "projectile", "color": "#ff6a
   `speed` are optional. Every step that names it changes with it.
 - An effect is for the moments that count, not for every point that is added. For a card that stays frozen or poisoned
   write no effect that is taken away later: that is a state (2.14).
+
+## 2.17 Time and votes (optional: when the user asks for a time limit, a fast game, a vote)
+
+A **timer** is a clock on the table. It only counts down; rules start it, and a rule says what its end does (or a moment before it).
+
+```python
+game.Turn_Clock = Timer(30)                 # one clock, shown beside whose turn it is
+player.Time_Bank = Timer(300)               # every player has one, shown at their name (a chess clock)
+game.Go_On = YesNo(No)
+
+@when(game_starts, variable(variable=game.Turn, trigger_behavior=whenever_it_changes))
+def next_clock():
+    "The clock goes to the player whose turn it is"
+    start_timer(game.Turn_Clock, player=game.Turn)
+
+@when(timer_ends(game.Turn_Clock))
+def too_slow():
+    "Time is over: the turn passes"
+    show_message(f"{me.name} ran out of time")
+    advance_variable(game.Turn)
+
+@when(time_left(game.Turn_Clock, 10))
+def hurry():
+    "A warning before it"
+    show_message(f"10 seconds, {me.name}!")
+```
+
+- `start_timer` on one that runs starts it again from the beginning, for the player named now. `seconds=` gives another
+  time once. `change_timer(game.Turn_Clock, pause)`, `go_on`, `stop` (it goes away, its end does nothing) and
+  `add, seconds=5` (below 0: takes time away).
+- **At its end do what lets the game go on**: the move a slow player would make anyway (pass, draw a card, play the first
+  card allowed), never nothing.
+- **A moment before the end**: `time_left(game.Turn_Clock, 10)` ten seconds, `time_left(game.Turn_Clock, 50, unit=percent)`
+  half of its time. Never a second hidden timer for it: that one doesn't stand still or get more time with the first. It must be
+  less than the timer's time, and 0 is `timer_ends`. It runs again when the timer got more time and comes down to it again.
+- **Never wait for time with a condition** (`@when(game.Turn_Clock.left == 0)`, `< 10`): rules are not looked at because time
+  passes; use `timer_ends` or `time_left`. In steps and ifs you may read `game.Turn_Clock.left` (whole seconds, 0 when it isn't started),
+  `.running` and `.player`: `me.Score += game.Turn_Clock.left` for a fast answer; a player's: `me.Time_Bank.left`.
+- **A chess clock**: at the start `start_timer(player.Time_Bank)` (everybody's) and `change_timer(player.Time_Bank, pause)`;
+  when the turn has passed, `change_timer(player.Time_Bank, pause)` and `change_timer(player.Time_Bank, go_on, player=game.Turn)`;
+  its end: `me` lost on time.
+- Time stands still by itself while cards move and while the game is paused, and stops at the end of the game.
+- **A question with a time limit**: `ask(game.Trump, player=game.Turn, timer=game.Turn_Clock)`. When the time is over the
+  `default=` counts and the rule goes on; no rule for the end is needed. A timer that runs already goes on, else the
+  question starts it. In a game with a turn clock give every `ask` a limit, or the clock's end waits for the answer.
+- Where and how: left out, it is a ring in the turn bar (a player's: at the player). `place=middle` with
+  `look=hourglass` for a moment everyone watches, `cell=Deck` on a cell, `place=hidden` for a surprise (silent
+  too, but with a `last_sound` of its own). Its last 5 seconds are red and tick (`last=10`, `last_sound=none`). The host may choose another time before the start (`host_sets=False`: not); 0 seconds = no limit until the host switches it on.
+- **A vote**: `vote(game.Go_On, "Another round?")` asks everyone yes or no and waits; the next line reads the result:
+  `if game.Go_On:`. The result goes into a YesNo of the game, or a `Choice("Open", "Passed", "Declined", "Tie")`. It passes with
+  more yes than no (`passes=every_vote`: all of them). As many yes as no: `tie=declined`, `tie=passed`, or `tie=tie`: the result
+  is Tie, only in such a Choice, and `elif game.Vote == Tie:` says what happens (with two players one no is a tie).
+  `show_votes=after`: everybody reads who voted what once it is over, `live`: at once (left out: nobody). Who pressed the button for it counts as a yes (`caller_says_yes=no`: is asked too);
+  `player=`, `teams=` who votes; `timer=` as for `ask`, then the votes given so far decide. Everybody is told the result by
+  itself (no message for it).
+  **On own choices or a player**: the variable says it. `game.Plan = Choice("Attack", "Hide", "Tie", start="Tie")` or
+  `game.Thief = Player()`, then `vote(game.Thief, "Who is the thief?", leave_out=me)`: the most votes win, and the variable then
+  holds that choice or player; after a tie `"Tie"`, or nobody (`game.Thief == ""`). `passes=every_vote`: everybody has to vote for the
+  same one. `leave_out=` what nobody can vote for: `"Hide"`, `me` (nobody votes for themselves), or a list
+  `[me, game.players.where(lambda p: p.Out)]`. `tie=` and `caller_says_yes=` are only for yes or no.
+  After a no the button can be pressed again at once, and bots do: give it
+  `available_when=game.Vote == "Open"`, and set the variable back to `"Open"` where a new vote is fine (a new round, a new turn).
 
 ---
 

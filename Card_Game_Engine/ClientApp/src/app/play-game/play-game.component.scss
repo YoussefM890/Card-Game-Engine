@@ -99,6 +99,30 @@
   }
 }
 
+// v0.60: a clock in it takes the room of its padding, so a bigger one never makes it reach the top seat's name
+.turn-banner app-clock-face {
+  max-width: 100%;
+  margin-block: -8px;
+}
+
+// v0.60: moved by the player (table-panels draws it): no place of its own, on every screen
+:host .turn-banner.moved {
+  position: static;
+  width: auto;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 18px;
+  border-radius: 26px;
+  white-space: normal;
+  animation: none;
+}
+
 @keyframes banner-in {
   from {
     opacity: 0;
@@ -380,6 +404,10 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 2px;
+
+    app-clock-face {
+      margin-block: -3px 0;
+    }
     padding: 8px 10px;
     border-radius: 14px;
     white-space: normal;

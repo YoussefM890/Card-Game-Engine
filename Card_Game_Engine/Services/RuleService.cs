@@ -74,7 +74,8 @@ public partial class RuleService
             startBefore = GameSnapshot.CopyOf(_room);
         }
 
-        var run = new RunState(BySeat(userId), eventText ?? EventText(trigger, userId)) { StartBefore = startBefore };
+        var run = new RunState(BySeat(userId), eventText ?? EventText(trigger, userId)) { StartBefore = startBefore, Pressed = trigger < 0, WayBack = StartOfWayBack(userId) };
+        using var watch = WatchWayBack(run, _room.ManualTriggers.FirstOrDefault(t => t.Id == trigger));
 
         // Rule by rule, each rule's list in order. Its inner rules are checked when they are reached (v0.52), as an
         // event check: "on change" conditions count as changed.
@@ -100,7 +101,8 @@ public partial class RuleService
         BeforeEvent(userId);
         var what = eventText != null ? "" : Card_Game_Engine.Engine.Picks.PickEngine.Describe(_room, picks);
         var run = new RunState(BySeat(userId), eventText ?? $"{Sentences.Who(_room, userId)}: \"{action.Name}\"" +
-            (what.Length > 0 ? $" with {what}" : "")) { Picks = picks };
+            (what.Length > 0 ? $" with {what}" : "")) { Picks = picks, Pressed = true, WayBack = StartOfWayBack(userId) };
+        using var watch = WatchWayBack(run, action);
 
         // The picks must be readable while the inner rules are decided, before anything runs
         Current = run;
@@ -121,7 +123,8 @@ public partial class RuleService
     {
         BeforeEvent(userId);
         var run = new RunState(BySeat(userId), eventText ?? $"{Sentences.Who(_room, userId)}: " +
-            string.Join("; ", actions.Select(a => Sentences.Describe(a, _room))));
+            string.Join("; ", actions.Select(a => Sentences.Describe(a, _room)))) { WayBack = StartOfWayBack(userId) };
+        using var watch = WatchWayBack(run);
         run.Queue.AddRange(actions.Select(a => new QueuedAction(a, null)));
         Start(run);
     }
@@ -130,6 +133,7 @@ public partial class RuleService
     public bool Step()
     {
         if (Current is not { } run || run.Question != null) return false;
+        using var watch = WatchWayBack(run);
         Drive(run, singleStep: true, resuming: true);
         return true;
     }
@@ -139,6 +143,7 @@ public partial class RuleService
     {
         if (Current is not { } run || run.Question != null) return false;
         run.RunToEnd = true;
+        using var watch = WatchWayBack(run);
         Drive(run, singleStep: false, resuming: true);
         return true;
     }
@@ -174,13 +179,13 @@ public partial class RuleService
         Current = run;
         _room.Log.Event(run.EventText);
         _room.NameLastUndo(run.EventText);
-        if (run.Queue.Count == 0 && !_room.IsPretend)
+        if (run.Queue.Count == 0 && !_room.IsPretend && !OnlyToFirstMove)
             Console.WriteLine($"Room {_room.Id}: nothing to run for \"{run.EventText}\".");
 
         ExpandFront(run);
 
         // Step mode stops as soon as an event starts, so the host sees everything it queued.
-        if (_room.Debugger is { Mode: DebugModeEnum.Step } debugger && run.Queue.Count > 0)
+        if (_room.Debugger is { Mode: DebugModeEnum.Step } debugger && run.Queue.Count > 0 && !run.OnlyTells)
         {
             debugger.PauseReason = "Step";
             _room.Log.Pause($"Paused: {run.EventText}");
@@ -202,7 +207,7 @@ public partial class RuleService
             // v0.52: an inner rule or a block at the front is decided now, everything above it has run
             if (run.Question == null) ExpandFront(run);
             if (run.Queue.Count == 0) break;
-            var debugger = _room.Debugger;
+            var debugger = run.OnlyTells ? null : _room.Debugger;
             if (debugger != null)
             {
                 if (singleStep && ran == 1) return;
@@ -227,7 +232,12 @@ public partial class RuleService
             if (run.Question != null)
             {
                 AnswerBots(run);
-                if (run.Question != null) return;
+                AnswerLate(run); // v0.60: its time was over before it was asked
+                if (run.Question != null)
+                {
+                    if (run.WayBack is { } way && OthersNotice(way)) run.WayBack = null; // v0.59
+                    return;
+                }
             }
 
             if (debugger != null && !singleStep && run.Queue.Count > 0 && debugger.WatchHit(_room, before))
@@ -243,6 +253,7 @@ public partial class RuleService
     private void Finish(RunState run)
     {
         Current = null;
+        if (run.WayBack is not { Answered: false }) ForgetTimeUsed(run); // (nothing came of it, nothing was answered: not yet)
         TrapDetector.AfterGameStart(_room, run);
     }
 
@@ -306,8 +317,11 @@ public partial class RuleService
         _room.Log.ActionRun(next.Action, next.Rule);
         _room.Observer?.ActionRun(next.Action, next.Rule);
         var endedBefore = _room.Ended;
+        var valuesBefore = run.WayBack == null ? null : _room.VariableValues.Frozen();
         _room.Table.Before();
         ExecuteAction(next, run.UserId);
+        if (run.WayBack is { } way && !KeepsWayBack(run, way, next, valuesBefore!)) run.WayBack = null; // v0.59
+        if (run.WayBack == null) ForgetTimeUsed(run);
         _room.Table.After(_room.MotionStep);
         _room.Memory?.Follow(_room);
         if (OnlyToFirstMove && _room.PendingMotions.Count > 0) return true; // (what the move sets off isn't asked for)
@@ -330,7 +344,7 @@ public partial class RuleService
         run.Group = null;
         run.GroupBefore = null;
 
-        QueueTriggered(run, before);
+        if (!run.OnlyTells) QueueTriggered(run, before);
         return true;
     }
 
@@ -343,6 +357,7 @@ public partial class RuleService
         var secret = watch is { Seen: true };
         foreach (var rule in _room.Rules)
         {
+            if (watch is { RuleByRule: true }) watch.Asked(secret);
             // v0.51: once for each occasion (each player whose Score changed), each with what happened
             foreach (var happened in Occasions(rule, context))
             foreach (var triggered in ActionsOf(rule, context, FamilyGroup(rule, families), run, happened))
@@ -361,22 +376,32 @@ public partial class RuleService
     public void Ask(Question question)
     {
         if (Current is not { } run) throw new InvalidOperationException("Ask: no rules are running.");
+        // v0.60: a vote nobody is asked in, or whose result is clear already
+        if (question.Vote is { } vote && !vote.Open(question.Waiting))
+        {
+            Count(question);
+            return;
+        }
+
         if (question.Waiting.Count == 0) return;
+        BeginLimit(question); // (a time that can't be worked out: the step fails as a whole, nobody is asked)
         run.Question = question;
-        var def = _room.GetVariable(question.VariableId);
-        _room.Log.Pause($"Waiting for {string.Join(", ", question.Waiting.Select(PlayerName))} to choose " +
-                        $"{def?.Name ?? "a value"}");
+        question.Number = ++_room.QuestionNumber;
+        _room.Log.Pause($"Waiting for {string.Join(", ", question.Waiting.Select(PlayerName))} to " +
+                        (question.Vote != null ? "vote" : $"choose {_room.GetVariable(question.VariableId)?.Name ?? "a value"}"));
     }
 
     /// <summary>
     /// A player answers the question: the value is checked, stored, and once nobody is left to answer the rules carry
     /// on with the next action. Null on success, else why not (the player is asked again).
     /// </summary>
-    public string? Answer(int playerId, string? text)
+    /// <param name="number">v0.60: the question it answers (null: the one asked now). A late answer to an earlier one is left out.</param>
+    public string? Answer(int playerId, string? text, int? number = null)
     {
-        if (Current is not { Question: { } question } run) return "Nobody is being asked anything right now.";
-        if (!question.Waiting.Contains(playerId)) return "You aren't being asked anything right now.";
-        if (_room.GetVariable(question.VariableId) is not { } def)
+        if (Current is not { Question: { } question } run) return number != null ? null : "Nobody is being asked anything right now.";
+        if (number != null && number != question.Number) return null;
+        if (!question.Waiting.Contains(playerId)) return number != null ? null : "You aren't being asked anything right now.";
+        if (question.Def(_room, playerId) is not { } def)
         {
             question.Waiting.Clear();
         }
@@ -393,7 +418,12 @@ public partial class RuleService
                 return e.Message;
             }
 
+            run.WayBack = BackToThis(run, question, playerId); // v0.59
+            using var watch = WatchWayBack(run);
             Store(run, question, def, playerId, value);
+            AnswerBots(run);
+            if (run.Question == null) Drive(run, singleStep: false, resuming: false);
+            return null;
         }
 
         AnswerBots(run);
@@ -403,7 +433,7 @@ public partial class RuleService
 
     /// <summary>
     /// Bots answer the question now, for every asked seat a bot plays with no person on it (a seat whose player
-    /// left and got a bot too): the default, or a random allowed value in Simulate's Vary the options. Then, if
+    /// left and got a bot too): the default, or a random allowed value in Simulate's Vary the options and in its votes. Then, if
     /// nobody is left, the rules carry on.
     /// </summary>
     public void AnswerBots()
@@ -413,29 +443,50 @@ public partial class RuleService
         if (run.Question == null) Drive(run, singleStep: false, resuming: false);
     }
 
+    /// <summary>
+    /// v0.60: a vote still waits for a person. Bots leave them the first word for a while: several quick bots would decide it
+    /// before anybody has read the question.
+    /// </summary>
+    public bool PeopleVote => !_room.IsPretend && _room.Observer == null &&
+        Asking is { Vote: not null } question && question.Waiting.Any(p => _room.GetUserIdForPlayer(p) != null);
+
+    /// <summary>
+    /// What a bot answers that doesn't think about it: what is picked for the seat. (v0.60: in a vote an Easy bot says yes, so the
+    /// game goes on; among choices or players it has no favourite.)
+    /// </summary>
+    public string? UsualAnswer(int player) =>
+        Asking is not { } question ? null
+        : question.Vote is { On: not VoteOnEnum.YesOrNo } && question.Def(_room, player) is { } def
+            ? Card_Game_Engine.Engine.Variables.Asking.RandomValue(def, _room.Players, _room.Random)
+            : question.Defaults.GetValueOrDefault(player);
+
     private void AnswerBots(RunState run)
     {
         if (run.Question is not { } question) return;
-        var def = _room.GetVariable(question.VariableId);
         foreach (var player in question.Waiting.ToList())
         {
+            var def = question.Def(_room, player);
+            if (run.Question != question) return; // v0.60: a vote is over as soon as nothing can change it
             if (_room.GetBot(player) is not { } bot || _room.GetUserIdForPlayer(player) != null) continue;
             if (bot.ThinksAboutAnswers && !_room.IsPretend) continue; // v0.58: it answers when it has thought
+            if (bot.Mode == BotModeEnum.Auto && PeopleVote) continue; // v0.60: BotService has it answer after them
+            run.WayBack = null; // (v0.59: not the player's own answer)
             if (def == null)
             {
                 question.Waiting.Remove(player);
                 continue;
             }
 
-            var value = question.Defaults.GetValueOrDefault(player, "");
+            var value = UsualAnswer(player) ?? "";
             if (question.Cards is { } cards) // v0.59: one of the cards
             {
                 if (_room.BotsAnswerAtRandom) value = (_room.Random.Next(cards.Count) + 1).ToString();
-                Store(run, question, def, player, Card_Game_Engine.Engine.Variables.CardChoice.Check(question, value));
+                Store(run, question, def, player, Card_Game_Engine.Engine.Variables.CardChoice.Nearest(_room, question, value));
                 continue;
             }
 
-            if (_room.BotsAnswerAtRandom &&
+            // (v0.60: a vote in Simulate goes both ways, so both are tried; nor does a bot that thinks know what another will vote)
+            if ((_room.BotsAnswerAtRandom || question.Vote != null && (_room.Observer != null || _room.IsPretend)) &&
                 Card_Game_Engine.Engine.Variables.Asking.RandomValue(def, _room.Players, _room.Random) is { } random)
                 value = random;
             if (!Card_Game_Engine.Engine.Variables.Asking.Allowed(def, value, _room.Players))
@@ -446,21 +497,32 @@ public partial class RuleService
         if (question.Waiting.Count == 0) run.Question = null;
     }
 
-    /// <summary>Stores one answer and queues the rules it sets off (they run once everyone answered).</summary>
+    /// <summary>Stores one answer and queues the rules it sets off (they run once everyone answered). Null: no vote was given.</summary>
     private void Store(RunState run, Question question, Card_Game_Engine.Engine.Variables.VariableDefinition def,
-        int playerId, string value)
+        int playerId, string? value)
     {
         _room.Debugger?.Save(_room);
         var before = GameSnapshot.CopyOf(_room);
-        _room.VariableValues.Set(def.Id,
-            question.EachOwn ? playerId : Card_Game_Engine.Engine.Variables.VariableStore.GameOwner, value);
-        question.Waiting.Remove(playerId);
-        // An answer each player gives for themselves may be secret (a bid): the log says only that they answered.
-        // (nor which card was taken: it may lie face down)
-        _room.Log.Event(question.EachOwn || question.Cards != null
-            ? $"{PlayerName(playerId)} answered \"{question.Text}\""
-            : $"{PlayerName(playerId)} chose {Card_Game_Engine.Engine.Variables.VariableValues.Display(def, value, _room.Players)} " +
-              $"for {def.Name}");
+        if (question.Vote != null)
+        {
+            Cast(run, question, playerId, value);
+            if (question.Waiting.Count == 0) Count(question);
+        }
+        else
+        {
+            var owner = question.EachOwn ? playerId : Card_Game_Engine.Engine.Variables.VariableStore.GameOwner;
+            _room.VariableValues.Set(def.Id, owner, value!);
+            if (question.Cards != null) _room.Memory?.Chose(def.Id, owner, playerId, _room.VariableValues.Get(def.Id, owner)!, question.Cards);
+            question.Waiting.Remove(playerId);
+            // An answer each player gives for themselves may be secret (a bid): the log says only that they answered
+            // (nor which card was taken: it may lie face down).
+            _room.Log.Event(question.EachOwn || question.Cards != null
+                ? $"{PlayerName(playerId)} answered \"{question.Text}\""
+                : $"{PlayerName(playerId)} chose {Card_Game_Engine.Engine.Variables.VariableValues.Display(def, value!, _room.Players)} " +
+                  $"for {def.Name}");
+        }
+
+        EndLimit(question, question.Waiting.Count == 0 ? null : playerId);
         if (question.Waiting.Count == 0) run.Question = null;
 
         // Inside a "finish first" rule the change is checked with the rest of the rule, at its end.

@@ -346,6 +346,12 @@ export class MissingNameService {
     this.checkTaken();
   }
 
+  /** Makes a thing at once, where a button said which (no form). False: it couldn't be made. */
+  async make(kind: string, draft: any, of: string | null = null): Promise<boolean> {
+    if (!this.host) return false;
+    return !('problem' in await this.host.create(kind, draftOver(NAME_CREATORS[kind], draft, this.host.context()), of, false));
+  }
+
   /** The form's field changed: its kind keeps the draft sensible (and shows other fields). */
   changed(key: string) {
     const form = this.form();
@@ -366,7 +372,7 @@ export class MissingNameService {
     const game = this.host?.namesGame();
     const table = (game?.tables ?? []).findIndex((t: any) => sameName(t?.name, form.of));
     const place: Record<string, string> = {
-      variable: '/variables/-', table: '/tables/-', function: '/functions/-', column: `/tables/${table}/columns/-`,
+      variable: '/variables/-', table: '/tables/-', function: '/functions/-', timer: '/timers/-', column: `/tables/${table}/columns/-`,
     };
     const at = place[form.creator.kind];
     return at && String(form.draft?.name ?? '').trim() ? nameTakenProblem(game, form.draft.name, at, form.draft?.scope) : null;

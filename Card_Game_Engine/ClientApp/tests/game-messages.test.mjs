@@ -1,4 +1,5 @@
-// What stays on the table when another game begins (src/app/play-game/game-messages): nothing. The component runs here without
+// What stays on the table when another game begins (src/app/play-game/game-messages): nothing; and the offer to play the
+// game's music, which gives way to all of it. The component runs here without
 // a screen: its services are stand-ins, and only what it keeps to show is looked at. Run: npm test
 import {strict as assert} from 'node:assert';
 import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
@@ -21,6 +22,7 @@ const made = await build({
     export {Injector, NgZone, ElementRef, DestroyRef, runInInjectionContext, ɵINJECTOR_SCOPE as SCOPE, ɵChangeDetectionScheduler as Scheduler} from '@angular/core';
     export {Subject, BehaviorSubject} from 'rxjs';
     export {GameMessagesComponent} from ${at('play-game/game-messages/game-messages.component.ts')};
+    export {hidesNothing} from ${at('play-game/game-messages/toast-place.ts')};
     export {AnimationClockService} from ${at('play-game/namespace/animation-clock.service.ts')};
     export {MessageStyleEnum} from ${at('shared/models/classes/game-message.ts')};
     export {SignalRService} from 'signalr.service';
@@ -35,14 +37,14 @@ const ng = await import(pathToFileURL(file)).finally(() => rmSync(folder, {recur
 globalThis.requestAnimationFrame ??= () => 0;
 
 /** The messages of a table that plays `game`, and how to send it another game or a message. */
-function table(game, t) {
+function table(game, t, music = {offerMusic: () => false, musicAsked() {}}) {
   const game$ = new ng.BehaviorSubject(game), gameMessage$ = new ng.Subject(), gone = [];
   const element = {parentElement: null, querySelector: () => null};
   const injector = ng.Injector.create({providers: [
     {provide: ng.SCOPE, useValue: 'root'},
     {provide: ng.Scheduler, useValue: {notify() {}, runningTick: false}},
     {provide: ng.SignalRService, useValue: {game$, gameMessage$}},
-    {provide: ng.SoundService, useValue: {play() {}, playNamed: () => true}},
+    {provide: ng.SoundService, useValue: {play() {}, playNamed: () => true, ...music}},
     {provide: ng.TablePanelsService, useValue: {}},
     {provide: ng.NgZone, useValue: {run: work => work()}},
     {provide: ng.ElementRef, useValue: new ng.ElementRef(element)},
@@ -55,7 +57,7 @@ function table(game, t) {
     say: (style, text, more = {}) => gameMessage$.next({style, text, ...more})};
 }
 
-const {Toast, Title, Banner, Splash, Bubble} = ng.MessageStyleEnum;
+const {Toast, Title, Banner, Splash, Strip, Bubble} = ng.MessageStyleEnum;
 const vote = {question: 'A new round?', result: 'passed', yes: 1, no: 0, votes: [{player: 1, yes: true}]};
 const onShow = shown => ({banner: shown.banner?.text ?? null, title: shown.title?.text ?? null, splash: shown.splash?.text ?? null,
   toasts: shown.toasts.map(toast => toast.text), bubbles: shown.bubbles.length});
@@ -63,7 +65,7 @@ const nothing = {banner: null, title: null, splash: null, toasts: [], bubbles: 0
 
 /** Every kind of message at once, more than fit, and one the board has not reached. */
 function fill({shown, clock, say}) {
-  say(Banner, 'Pass 3 cards'); say(Title, 'Round 1'); say(Splash, 'The vote', {vote}); say(Splash, 'Later');
+  say(Banner, 'Pass 3 cards'); say(Title, 'Round 1'); say(Splash, 'The vote', {vote}); say(Splash, 'Later'); say(Strip, 'Your turn');
   for (const text of ['One', 'Two', 'Three']) say(Toast, text);
   shown.bubbles = [{id: 1, playerId: 1, text: 'Hello', leaving: false, tail: 'up'}];
   clock.set(4);
@@ -97,4 +99,51 @@ test('the new game says its own things, which come after it', t => {
   at.say(Banner, 'Choose a colour'); at.say(Splash, 'Round 1'); at.say(Toast, 'Your turn');
   at.update({gameNumber: 4, started: true});
   assert.deepEqual(onShow(at.shown), {...nothing, banner: 'Choose a colour', splash: 'Round 1', toasts: ['Your turn']});
+});
+
+/** A table whose tune this player was not asked about. */
+const withTune = (t, game = {gameNumber: 3, started: true}) => {
+  let wanted = true, asked = 0;
+  const at = table(game, t, {offerMusic: () => wanted, musicAsked: () => { asked++; wanted = false; }, playMusic: () => { wanted = false; }});
+  return {...at, asked: () => asked};
+};
+
+test('the music is offered at a running game only, not in the lobby or after the end', t => {
+  assert.equal(withTune(t).shown.offer, true);
+  assert.equal(withTune(t, {gameNumber: 3, started: false}).shown.offer, false);
+  assert.equal(withTune(t, {gameNumber: 3, started: true, ended: true}).shown.offer, false);
+  const at = withTune(t);
+  at.update({gameNumber: 3, started: true, ended: true});
+  assert.equal(at.shown.offer, false);
+});
+
+test('the offer gives way to every message and comes back when the table is quiet', t => {
+  for (const style of [Toast, Title, Splash, Strip]) {
+    const at = withTune(t);
+    at.say(style, 'Only you see this');
+    assert.equal(at.shown.offer, false);
+    at.update({gameNumber: 3, started: true}); // (a move does not bring it back while that is read)
+    assert.equal(at.shown.offer, false);
+    if (style !== Toast) continue;
+    at.shown.closeToast(at.shown.toasts[0]);
+    assert.deepEqual([at.shown.offer, at.asked()], [true, 0]);
+  }
+});
+
+test('taken or shown for its whole time, it is not made again', t => {
+  const at = withTune(t);
+  at.shown.takeOffer();
+  at.update({gameNumber: 3, started: true});
+  assert.equal(at.shown.offer, false);
+  const seen = withTune(t);
+  seen.shown.offerSince = Date.now() - 9000; // (on screen for 9 of its 10 seconds)
+  seen.say(Toast, 'Your turn');
+  seen.shown.closeToast(seen.shown.toasts[0]);
+  assert.deepEqual([seen.shown.offer, seen.asked()], [false, 1]);
+});
+
+test('it may stand only where it covers nothing', () => {
+  const pill = {left: 12, top: 5, right: 200, bottom: 49}, below = {left: 0, top: 49, right: 400, bottom: 90};
+  assert.equal(ng.hidesNothing(pill, [below, null, {left: 208, top: 5, right: 400, bottom: 49}]), true);
+  assert.equal(ng.hidesNothing(pill, [below, {left: 150, top: 40, right: 230, bottom: 120}]), false);
 });

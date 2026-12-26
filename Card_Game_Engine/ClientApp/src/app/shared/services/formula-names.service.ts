@@ -9,7 +9,7 @@ import {FormulaNames, formulaNamesOf} from "../functions/formula-parts";
 @Injectable({providedIn: 'root'})
 export class FormulaNamesService {
   private signalr = inject(SignalRService);
-  private static readonly PARTS = ['variables', 'cardColumns', 'tables', 'functions', 'players', 'teams'] as const;
+  private static readonly PARTS = ['variables', 'cardColumns', 'tables', 'functions', 'timers', 'players', 'teams'] as const;
   private memo: { parts: unknown[], names: FormulaNames } | null = null;
 
   get names(): FormulaNames {

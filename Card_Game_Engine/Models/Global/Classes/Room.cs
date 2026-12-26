@@ -295,9 +295,10 @@ public class Room
             Rules = Rules, _rulePaths = _rulePaths, _ruleNumbers = _ruleNumbers,
             Players = Players, ManualTriggers = ManualTriggers, Modules = Modules, Teams = Teams, Variables = Variables,
             Columns = Columns, Permissions = Permissions, Functions = Functions, FormulaNames = FormulaNames,
-            GameName = GameName, Appearance = Appearance, Board = Board, SavedGame = SavedGame,
+            GameName = GameName, Appearance = Appearance, Board = Board, SavedGame = SavedGame, TimerDefinitions = TimerDefinitions,
         };
         foreach (var (id, value) in Options) pretend.Options[id] = value;
+        foreach (var (id, value) in TimerTimes) pretend.TimerTimes[id] = value;
         foreach (var player in Players) pretend.Bots.Add(new BotSeat(player.Id));
         pretend.Tables = new Card_Game_Engine.Engine.Tables.GameTables(Tables.All, pretend);
         pretend.CardContainerService.SizeOf(CardContainerService);
@@ -340,6 +341,12 @@ public class Room
         while (_undo.Count > UndoLimit) _undo.RemoveFirst();
     }
 
+    /// <summary>v0.59: the move or button press saved with this state was taken back another way (a question's Back).</summary>
+    internal void ForgetUndo(GameState state)
+    {
+        if (_undo.Last is { } last && ReferenceEquals(last.Value.State, state)) _undo.RemoveLast();
+    }
+
     /// <summary>Names the move or button press just saved (once its event text is known).</summary>
     internal void NameLastUndo(string text)
     {
@@ -364,6 +371,73 @@ public class Room
         Log.Event($"{Sentences.Who(this, userId)} undid: {entry.Text}");
         return null;
     }
+
+    // ---- Timers (v0.60) ----
+
+    /// <summary>The timers that were started, and the room's time they run on: it passes only while the game goes on (Services/RoomClocks).</summary>
+    public Card_Game_Engine.Engine.Timers.RunningTimers Timers { get; private set; } = new(new Card_Game_Engine.Engine.Timers.GameTime());
+
+    /// <summary>Another clock under the room's time (tests move one by hand).</summary>
+    public void UseClock(Func<DateTime> wall) => Timers = new(new Card_Game_Engine.Engine.Timers.GameTime(wall));
+
+    /// <summary>The loaded game's timers.</summary>
+    public IReadOnlyList<Card_Game_Engine.Engine.Timers.TimerDefinition> TimerDefinitions { get; private set; } =
+        Array.Empty<Card_Game_Engine.Engine.Timers.TimerDefinition>();
+
+    public Card_Game_Engine.Engine.Timers.TimerDefinition? Timer(int id) => TimerDefinitions.FirstOrDefault(t => t.Id == id);
+
+    /// <summary>
+    /// How long the host lets a timer run, in seconds, by its id (0: no limit, it is never started). Kept as the options are.
+    /// </summary>
+    public Dictionary<int, double> TimerTimes { get; } = new();
+
+    /// <summary>Whether only the steps that start a timer say how long it runs (<see cref="Card_Game_Engine.Engine.Actions.TimerActionParams.StepsSayTheTime"/>).</summary>
+    public bool StepsSayTheTime(Card_Game_Engine.Engine.Timers.TimerDefinition timer) => (_timedBySteps ??= TimerDefinitions
+        .Where(t => Card_Game_Engine.Engine.Actions.TimerActionParams.StepsSayTheTime(t, Rules.SelectMany(RuleItems.AllSteps))).Select(t => t.Id).ToHashSet()).Contains(timer.Id);
+
+    /// <summary>The timers it is so for (null: not worked out yet for these rules).</summary>
+    private HashSet<int>? _timedBySteps;
+
+    /// <summary>
+    /// Whether the host finds a timer among the options in the lobby. Where only the steps say how long it runs, all they can
+    /// choose is no limit: nothing at all for one that has none (0).
+    /// </summary>
+    public bool HostMaySet(Card_Game_Engine.Engine.Timers.TimerDefinition timer) => timer.HostMaySet && !(timer.PlainSeconds == 0 && StepsSayTheTime(timer));
+
+    /// <summary>The number the last question had (<see cref="Question.Number"/>).</summary>
+    public int QuestionNumber { get; set; }
+
+    /// <summary>The host changes how long a timer runs (before the game starts or after it ended). Null, or why not.</summary>
+    public string? SetTimerTime(int timerId, double seconds)
+    {
+        if (Started && !Ended) return "The time can only be changed before the game starts.";
+        if (Timer(timerId) is not { } timer || !HostMaySet(timer)) return "The time of that timer can't be changed.";
+        if (double.IsNaN(seconds) || seconds < 0 || seconds > Card_Game_Engine.Engine.Timers.TimerDefinition.MostSeconds)
+            return $"{timer.Shown}: choose a time up to 24 hours, or no limit.";
+        if (seconds != 0 && seconds != timer.PlainSeconds && StepsSayTheTime(timer))
+            return $"{timer.Shown}: the game says how long it runs each time it starts. Choose that, or no limit.";
+        if (seconds == timer.PlainSeconds) TimerTimes.Remove(timerId);
+        else TimerTimes[timerId] = seconds;
+        return null;
+    }
+
+    /// <summary>How long a timer runs when it is started now: this once, as the host set it, or as the game says. 0: it isn't started.</summary>
+    /// <param name="once">Another time for this start (a number or a formula; empty: none).</param>
+    public double SecondsOf(Card_Game_Engine.Engine.Timers.TimerDefinition timer, string? once, ExpressionContext formulas)
+    {
+        double? byHost = timer.HostMaySet && TimerTimes.TryGetValue(timer.Id, out var chosen) ? chosen : null;
+        if (byHost == 0) return 0;
+        if (!string.IsNullOrWhiteSpace(once)) return Expression.Evaluate(once, formulas).AsNumber();
+        if ((byHost ?? timer.PlainSeconds) is { } plain) return plain;
+        if (string.IsNullOrWhiteSpace(timer.Time)) throw new ArgumentException($"{timer.Shown}: how long it runs isn't said.");
+        return Expression.Evaluate(timer.Time, formulas).AsNumber();
+    }
+
+    /// <summary>v0.58's kept seat: the player left the running game, and no bot plays on for them.</summary>
+    public bool HasLeft(int playerId) => Seats.Of(playerId) is { ByBot: false } && GetBot(playerId) == null && GetUserIdForPlayer(playerId) == null;
+
+    /// <summary>v0.60: nobody can answer for this seat: its player left, or nobody ever sat there. (A room without any people, a pretend one, has no such seats.)</summary>
+    public bool NobodyPlays(int playerId) => HasLeft(playerId) || (UserPlayerAssociations.Count > 0 && GetBot(playerId) == null && GetUserIdForPlayer(playerId) == null);
 
     // ---- Rule paths ----
 
@@ -598,6 +672,7 @@ public class Room
         if (SavedGame != null && (createGame.Name ?? "").Trim() != (SavedGame.Name ?? "").Trim())
         {
             Options.Clear();
+            TimerTimes.Clear();
             SeatsOpenByHost = null;
         }
 
@@ -617,8 +692,7 @@ public class Room
 
         GameNumber++;
         PendingMotions.Clear();
-        Table.Forget();
-        AnimationBusyUntil = DateTime.MinValue;
+        Table.Forget(); // (AnimationBusyUntil stays: the browsers still play what they were sent, then this)
 
         Players = createGame.Players;
         Seats.Only(Players.Select(p => p.Id));
@@ -639,7 +713,10 @@ public class Room
         _undo.Clear();
         Log.Clear();
         Debugger?.ClearHistory();
-        RuleService.Current = null;
+        RuleService.StartOver();
+        Timers.Clear();
+        TimerDefinitions = createGame.Timers?.ToList() ?? new List<Card_Game_Engine.Engine.Timers.TimerDefinition>();
+        _timedBySteps = null;
         Memory = null;
         Opening = null;
         Judge = null;
@@ -984,6 +1061,7 @@ public class Room
     /// </summary>
     public List<VariableValueDto> GetScores(int? viewer, VariableStore? then = null, HashSet<(int Variable, int Owner)>? only = null)
     {
+        if (StillReads(viewer) is { } still) then = still;
         var result = new List<VariableValueDto>();
         foreach (var def in Variables)
         {
@@ -1138,6 +1216,10 @@ public class Room
     /// </summary>
     public static int ShownPlaces(GridItem cell) =>
         Math.Min(cell.Cards.Count, CellLayouts.ShowsSeveral(cell.Layout) ? CellLayouts.ShownCount(cell.Layout) : 1);
+
+    /// <summary>v0.60: how fast cards move for this person: a player's own choice, else the game's (who only watches keeps nobody waiting).</summary>
+    public string? MoveSpeedOf(string userId) =>
+        GetPlayerIdForUser(userId) != null && GetUser(userId)?.MoveSpeed is { } own ? own : Appearance?.AnimationSpeed;
 
     /// <summary>Whether this player (null = a spectator) sees the card face up where it lies.</summary>
     public bool CanSee(Card card, GridItem cell, int? playerId) => DetermineCardVisibility(card, cell, playerId);
@@ -1311,13 +1393,25 @@ public class Room
         }
     }
 
+    /// <summary>v0.59: some question of the game has a Back button.</summary>
+    public bool AsksWithBack { get; private set; }
+
+    /// <summary>
+    /// v0.59: the values as they were before a button or move that its player may still take back: until then the others don't
+    /// read what the player answered. Null: this viewer (null = a spectator) reads them as they are.
+    /// </summary>
+    private VariableStore? StillReads(int? viewer) =>
+        RuleService.Current is { WayBack: { } way } && RuleService.MayGoBack(way.Player) && viewer != way.Player ? way.Start.Values : null;
+
     public void UpdateRules(List<Rule> newRules)
     {
         // (a new list, never the old one changed: bots may still be playing pretend games by the old rules)
         Rules = new List<Rule>(newRules);
+        _timedBySteps = null;
         _rulePaths = AllRules().ToDictionary(r => r.Rule, r => r.Path,
             (IEqualityComparer<Rule>)ReferenceEqualityComparer.Instance);
         KeepRuleRows();
+        AsksWithBack = Rules.SelectMany(RuleItems.AllSteps).Any(Card_Game_Engine.Engine.Actions.AskAction.HasBack);
         _ruleNumbers = FileNumbers(Rules, "").ToDictionary(r => r.Rule, r => r.Number,
             (IEqualityComparer<Rule>)ReferenceEqualityComparer.Instance);
     }

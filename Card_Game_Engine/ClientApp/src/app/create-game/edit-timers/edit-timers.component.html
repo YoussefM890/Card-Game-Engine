@@ -1,0 +1,210 @@
+<app-dialog-header icon="timer" title="Timers"></app-dialog-header>
+
+<div class="timers-body">
+  <p class="intro">
+    A timer is a clock on the table. A rule starts it (the step Start Timer), and other rules run when its time is over
+    (Runs when: its name ends) or when it has so much left. With no such rule it only shows the time.
+  </p>
+
+  @if (!timers.length) {
+    <div class="empty">
+      <mat-icon>timer</mat-icon>
+      <p>This game has no timer yet. Start from one of these, then change it.</p>
+    </div>
+  }
+
+  @for (timer of timers; track timer; let i = $index) {
+    <section [attr.aria-label]="timer.name || 'New timer'" [attr.data-focus]="'timer:' + i" class="timer-card">
+      <div class="head">
+        <input [(ngModel)]="timer.name" [ngModelOptions]="{standalone: true}" appNameForm aria-label="Name of the timer" class="name" placeholder="Turn_Clock"
+               spellcheck="false">
+        <app-used-in [name]="timer.name" [thingId]="timer.id" kind="timer"></app-used-in>
+        <span class="spacer"></span>
+        <button (click)="duplicate(timer)" aria-label="Duplicate the timer" class="round" matTooltip="Duplicate" type="button"><mat-icon>content_copy</mat-icon></button>
+        <button (click)="move(timer, -1)" [disabled]="i === 0" aria-label="Move up" class="round" matTooltip="Move up" type="button"><mat-icon>arrow_upward</mat-icon></button>
+        <button (click)="move(timer, 1)" [disabled]="i === timers.length - 1" aria-label="Move down" class="round" matTooltip="Move down" type="button">
+          <mat-icon>arrow_downward</mat-icon></button>
+        <button (click)="remove(timer)" aria-label="Remove the timer" class="round" matTooltip="Remove the timer" type="button"><mat-icon>delete</mat-icon></button>
+      </div>
+      @if (nameProblem(timer); as problem) {
+        <p class="problem">{{ problem }}</p>
+      }
+
+      <div class="maker">
+        <div class="stage">
+          <div [class.unseen]="placeOf(timer) === 'hidden'" class="felt">
+            <app-timer-stage [in]="roomOf(timer)" [length]="lengthOf(timer)" [look]="print(timer)" [timer]="timer"></app-timer-stage>
+          </div>
+          @if (placeOf(timer) === 'hidden') {
+            <p class="hint">Nobody sees or hears it. (As the time limit of a question, whoever is asked sees it there.)</p>
+          } @else {
+            <p class="hint">Beside a card, as big as on the table.{{ still ? '' : ' Its long part is shown quickly, its last seconds as they are.' }}</p>
+          }
+        </div>
+
+        <div class="settings">
+          <div class="line">
+            <label [for]="'time-' + timer.id" class="label">How long</label>
+            <div class="grow">
+              <span class="seconds">
+                <span class="field"><input [(ngModel)]="timer.time" [id]="'time-' + timer.id" [ngModelOptions]="{standalone: true}" appFormulaInk inkTakes="number"
+                                           placeholder="30" spellcheck="false"></span>
+                seconds
+              </span>
+              <p class="hint">{{ timeSays(timer) }}</p>
+              @if (seconds(timer) !== null && !(seconds(timer) === 0 && bySteps(timer))) {
+                <mat-checkbox (change)="timer.hostSets = $event.checked ? null : false" [checked]="timer.hostSets !== false"
+                              [matTooltip]="bySteps(timer) ? 'Among the game\'s options, before it starts' : 'Among the game\'s options, before it starts: another time, or no limit'">
+                  {{ bySteps(timer) ? 'The host can choose to play without a limit' : 'The host can choose another time' }}
+                </mat-checkbox>
+              }
+            </div>
+          </div>
+
+          <div class="line">
+            <span class="label">Whose</span>
+            <div aria-label="Whose" class="chips" role="group">
+              <button (click)="setEach(timer, false)" [attr.aria-pressed]="!timer.each" class="chip" type="button">One for the game</button>
+              <button (click)="setEach(timer, true)" [attr.aria-pressed]="!!timer.each" class="chip" matTooltip="As on a chess clock: every player's runs, stands still and ends by itself"
+                      type="button">Each player has one</button>
+            </div>
+          </div>
+
+          <div class="line">
+            <span class="label">Where</span>
+            <div class="grow">
+              <div aria-label="Where" class="chips" role="group">
+                @for (place of placesFor(timer); track place.id) {
+                  <button (click)="setPlace(timer, place.id)" [attr.aria-pressed]="placeOf(timer) === place.id" class="chip" type="button">{{ place.name }}</button>
+                }
+                @if (placeOf(timer) === 'cell') {
+                  <button (click)="pickCell(timer)" [class.missing]="timer.cell == null" class="chip pick" type="button"><mat-icon>grid_on</mat-icon>{{ cellSays(timer) }}</button>
+                }
+              </div>
+              <p class="hint">{{ placeSays(timer) }}</p>
+            </div>
+          </div>
+
+          @if (placeOf(timer) !== 'hidden') {
+            <div class="line">
+              <span class="label">Looks like</span>
+              <button (click)="choosing = choosing === timer ? null : timer" [attr.aria-expanded]="choosing === timer" class="chip pick" type="button">
+                {{ lookName(timer) }}<mat-icon>{{ choosing === timer ? 'expand_less' : 'expand_more' }}</mat-icon>
+              </button>
+            </div>
+            @if (choosing === timer) {
+              <div class="looks">
+                @for (look of looks; track look.id) {
+                  <button (click)="setLook(timer, look.id)" [attr.aria-pressed]="lookOf(timer) === look.id" [matTooltip]="look.about" class="look" type="button">
+                    <app-timer-sample [h]="52" [length]="lengthOf(timer)" [timer]="{id: 0, name: '', look: look.id, colors: timer.colors}" [w]="92"></app-timer-sample>
+                    <span>{{ look.name }}</span>
+                  </button>
+                }
+              </div>
+            }
+            @if (has(timer, 'shape')) {
+              <app-figure-pick (pick)="timer.shape = $event" [current]="settingsOf(timer).shape" name="Icon"></app-figure-pick>
+            }
+            @if (has(timer, 'icon')) {
+              <app-figure-pick (pick)="timer.icon = $event" [current]="settingsOf(timer).icon" name="Icon"></app-figure-pick>
+            }
+            @if (!isColorless(timer)) {
+              <div class="line">
+                <span class="label">Colors</span>
+                <div class="chips">
+                  <button (click)="timer.colors = null" [attr.aria-pressed]="!timer.colors" class="chip" type="button">Usual</button>
+                  @for (palette of palettes; track palette.name) {
+                    <button (click)="timer.colors = palette.colors.slice()" [attr.aria-label]="palette.name" [attr.aria-pressed]="isPalette(timer, palette.colors)"
+                            [matTooltip]="palette.name" class="palette" type="button">
+                      @for (color of palette.colors; track $index) {
+                        <span [style.background]="color"></span>
+                      }
+                    </button>
+                  }
+                  @for (color of settingsOf(timer).colors; track $index) {
+                    <input #tint (input)="setColor(timer, $index, tint.value)" [attr.aria-label]="['Full', 'Half', 'Empty'][$index]"
+                           [matTooltip]="['Full', 'Half', 'Empty'][$index]" [value]="color" class="own-color" type="color">
+                  }
+                </div>
+              </div>
+            }
+            <div class="line">
+              <label [for]="'size-' + timer.id" class="label">Size</label>
+              <div class="grow">
+                <span class="seconds">
+                  <input #size (input)="timer.size = +size.value" [id]="'size-' + timer.id" [max]="mostOf(timer)" [min]="sizes.least" [value]="sizeOf(timer)" step="0.1" type="range">
+                  <span class="amount">{{ sizeOf(timer) * 100 | number: '1.0-0' }}%</span>
+                </span>
+                @if (mostOf(timer) < sizes.most) {
+                  <p class="hint">At most {{ mostOf(timer) * 100 | number: '1.0-0' }}% here: there is little room. In the middle or on a cell it can be bigger.</p>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="line">
+            <label [for]="'last-' + timer.id" class="label">Its last</label>
+            <div class="grow">
+              <span class="seconds">
+                <span class="field short"><input #last (change)="setLast(timer, last.value)" [id]="'last-' + timer.id" [placeholder]="usualLast" [value]="timer.last ?? ''" min="0"
+                                                 type="number"></span>
+                seconds {{ timer.last === 0 ? 'are like the others' : 'stand out:' }}
+              </span>
+              @if (timer.last !== 0) {
+                <div class="lasts">
+                  @if (placeOf(timer) !== 'hidden') {
+                    <app-look-pick (picked)="timer.lastColor = $event || null" [value]="timer.lastColor ?? ''" class="pick-box" kind="color" whenLeftOut="Red"></app-look-pick>
+                    <mat-checkbox (change)="timer.lastPulse = $event.checked ? null : false" [checked]="timer.lastPulse !== false">It beats</mat-checkbox>
+                  }
+                  <app-look-pick (picked)="timer.lastSound = $event || null" [value]="timer.lastSound ?? ''" [whenLeftOut]="placeOf(timer) === 'hidden' ? 'No sound' : 'Tick'" class="pick-box"
+                                 kind="sound"></app-look-pick>
+                </div>
+                <p class="hint">{{ lastSays(timer) }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="line">
+            <label [for]="'shown-' + timer.id" class="label">Shown as</label>
+            <span class="field"><input [(ngModel)]="timer.shownAs" [id]="'shown-' + timer.id" [ngModelOptions]="{standalone: true}" maxlength="40"
+                                       placeholder="What players read, if not its name"></span>
+          </div>
+
+          @let rules = endsIn(timer);
+          @let moments = momentsOf(timer);
+          <p [class.none]="!rules" class="end">
+            <mat-icon>{{ rules ? 'bolt' : 'info' }}</mat-icon>
+            <span>
+              @if (rules) {
+                When it ends, {{ rules === 1 ? 'one rule runs' : rules + ' rules run' }}.
+              } @else {
+                No rule runs when it ends. On the Rules page, add one and choose "{{ timer.name || 'This timer' }} ends" as what it runs when. A question that has it as its
+                time limit needs no rule.
+              }
+              @if (moments.come) {
+                Before that, rules run with {{ moments.come }}.
+              }
+              @for (why of moments.never; track why) {
+                <span class="problem never">{{ why }}</span>
+              }
+              @if (!moments.come && !moments.never.length) {
+                For something before that, like a warning, choose "{{ timer.name || 'This timer' }} has so much time left".
+              }
+            </span>
+          </p>
+        </div>
+      </div>
+    </section>
+  }
+
+  <div class="add-row">
+    <button (click)="add()" class="pill strong" type="button"><mat-icon>add</mat-icon> New timer</button>
+    @for (example of examples; track example.name) {
+      <button (click)="add(example.timer)" [matTooltip]="example.about" class="pill" type="button"><mat-icon>add</mat-icon> {{ example.name }}</button>
+    }
+  </div>
+  <p class="hint foot">
+    Formulas read a timer by its name: <code>game.Turn_Clock.left</code> is the seconds left, <code>game.Turn_Clock.running</code> whether it runs; one that each
+    player has is read from the player, <code>me.Time_Bank.left</code>. Its time stands still while cards move and while the game is paused.
+  </p>
+</div>

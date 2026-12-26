@@ -123,19 +123,7 @@ public static partial class GameChecker
     private static void CheckShownNumbers(Context c, List<CardShow> shows, Func<int, string> title, List<GameCheck> checks)
     {
         if (c.Game.StartingDeck.Count == 0) return;
-        CardShowsResult result;
-        try
-        {
-            // a game of its own: loading it writes on it
-            var copy = JsonSerializer.Deserialize<global::CreateGame>(JsonSerializer.Serialize(c.File, FileJson), FileJson)!;
-            for (var i = 0; i < copy.CardShows!.Count; i++) copy.CardShows[i].Id = i + 1; // a file written by hand may give none
-            result = CardShowReport.For(copy);
-        }
-        catch (Exception e) when (e is not OutOfMemoryException)
-        {
-            return; // a game that doesn't load is told about elsewhere
-        }
-
+        if (ShownAtTheStart(c) is not { } result) return; // a game that doesn't load is told about elsewhere
         for (var i = 0; i < shows.Count; i++)
         {
             var show = shows[i];

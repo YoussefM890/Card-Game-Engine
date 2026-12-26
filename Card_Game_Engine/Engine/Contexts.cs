@@ -10,23 +10,28 @@ namespace Card_Game_Engine.Engine;
 /// </summary>
 public class GameSnapshot
 {
-    public GameSnapshot(List<GridItem> grid, List<Player> players, VariableStore variables)
+    public GameSnapshot(List<GridItem> grid, List<Player> players, VariableStore variables, IReadOnlyList<Timers.RunningTimer> timers)
     {
         Grid = grid;
         Players = players;
         Variables = variables;
+        Timers = timers;
     }
 
     public List<GridItem> Grid { get; }
     public List<Player> Players { get; }
     public VariableStore Variables { get; }
 
+    /// <summary>v0.60: the timers that were started. Time that passes changes none of them, so only a step makes a difference.</summary>
+    public IReadOnlyList<Timers.RunningTimer> Timers { get; }
+
     /// <summary>The live room state (not a copy). Use <see cref="CopyOf"/> to freeze it.</summary>
-    public static GameSnapshot LiveOf(Room room) => new(room.Grid, room.Players, room.VariableValues);
+    public static GameSnapshot LiveOf(Room room) => new(room.Grid, room.Players, room.VariableValues, room.Timers.All);
 
     /// <summary>The room state as it is now, taken before an action runs, to compare with: nothing in it may be changed.</summary>
     public static GameSnapshot CopyOf(Room room) =>
-        new(room.CardContainerService.Frozen(), room.PlayerService.DeepCopy(), room.VariableValues.Frozen());
+        new(room.CardContainerService.Frozen(), room.PlayerService.DeepCopy(), room.VariableValues.Frozen(),
+            room.Timers.All.Count == 0 ? Array.Empty<Timers.RunningTimer>() : room.Timers.All.ToArray());
 }
 
 /// <summary>What a trigger handler gets: the state before and after the action being checked.</summary>

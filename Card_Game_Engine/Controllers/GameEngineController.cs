@@ -459,6 +459,24 @@ public class GameEngineController : Hub
         });
     }
 
+    /// <summary>v0.60: how fast cards move on the caller's own screen (null: as each game says), so timers wait until they saw them.</summary>
+    public void SetMoveSpeed(string? speed)
+    {
+        if (_roomsService.GetRoomByUserId(Me)?.GetUser(Me) is { } user)
+            user.MoveSpeed = Card_Game_Engine.Engine.Appearance.AppearanceCatalog.AnimationSpeeds.Any(s => s.Id == speed) ? speed : null;
+    }
+
+    /// <summary>v0.60: the host sets how long a timer runs (0: no limit), in the lobby or after the game ended.</summary>
+    public async Task SetTimerTime(int timerId, double seconds)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            var problem = room.SetTimerTime(timerId, seconds);
+            await PublishGame(room);
+            return problem;
+        });
+    }
+
     /// <summary>The host picks one of the game's variants in the lobby (v0.43): the room is set up for it.</summary>
     public async Task SetVariant(string? variantId)
     {
@@ -490,7 +508,8 @@ public class GameEngineController : Hub
     }
 
     /// <summary>A player answers the question the rules wait on (the Ask action).</summary>
-    public async Task Answer(string? value)
+    /// <param name="question">v0.60: the number of the question it answers: a late answer never answers the next one.</param>
+    public async Task Answer(string? value, int? question)
     {
         var room = _roomsService.GetRoomByUserId(Me);
         if (room == null) return;
@@ -499,7 +518,30 @@ public class GameEngineController : Hub
         try
         {
             var playerId = room.GetPlayerIdForUser(Me);
-            problem = playerId == null ? "Only a player can answer." : room.RuleService.Answer(playerId.Value, value);
+            problem = playerId == null ? "Only a player can answer." : room.RuleService.Answer(playerId.Value, value, question);
+            if (problem == null) BotService.PersonActed(room);
+            await PublishGame(room);
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+
+        if (problem != null)
+            await Clients.Caller.SendAsync("ReceiveAlert", new Alert(problem, AlertTypeEnum.Warning));
+    }
+
+    /// <summary>v0.59: a player goes back from the question the rules wait on, when it lets them (its Back button).</summary>
+    /// <param name="question">The number of the question it is for.</param>
+    public async Task GoBack(int? question)
+    {
+        var room = _roomsService.GetRoomByUserId(Me);
+        if (room == null) return;
+        string? problem;
+        await room.Gate.WaitAsync();
+        try
+        {
+            problem = room.GetPlayerIdForUser(Me) is { } player ? room.RuleService.GoBack(player, question) : "Only a player can go back.";
             if (problem == null) BotService.PersonActed(room);
             await PublishGame(room);
         }

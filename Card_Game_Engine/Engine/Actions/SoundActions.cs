@@ -17,7 +17,7 @@ public class PlaySoundAction : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.PlaySound, Key = "playSound", Display = "Play Sound",
+        Id = (int)ActionEnum.PlaySound, Key = "playSound", Display = "Play Sound", OnlyTells = true,
         Sentence = "Play “{sound}”[ for {players}][ for {teams}][ for {player}]",
         Description = "Plays a sound: one of the game's own (added under Look & sound) or one of the app's. Players who turned sounds off hear nothing.",
         Required = new() { new[] { (int)P.Sound } },

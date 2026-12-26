@@ -46,8 +46,17 @@ public sealed class PretendGame
                 break;
             }
 
-            if (next == null) break;
-            BotService.Do(Room, _seats[index], next);
+            // v0.60: nobody can do anything until a timer ends
+            if (next == null)
+            {
+                if (!Room.RuleService.EndNextTimer()) break;
+            }
+            else
+            {
+                BotService.Do(Room, _seats[index], next);
+                Room.RuleService.TellTimerEnds();
+            }
+
             moves++;
             Room.PendingMotions.Clear();
             after?.Invoke(moves);
@@ -61,8 +70,11 @@ public sealed class PretendGame
     public bool Try(int seat, SeatOption option, Guess guess)
     {
         Moves++;
-        if (option.Answer is { } answer) return Room.RuleService.Answer(seat, answer) == null;
-        return BotService.Perform(Room, seat, guess.Of(option.Intention!)) == null;
+        var done = option.Answer is { } answer
+            ? Room.RuleService.Answer(seat, answer) == null
+            : BotService.Perform(Room, seat, guess.Of(option.Intention!)) == null;
+        Room.RuleService.TellTimerEnds(); // v0.60
+        return done;
     }
 
     /// <summary>A whole game from its start (the state just before Game Start).</summary>

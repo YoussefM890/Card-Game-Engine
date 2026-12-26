@@ -17,12 +17,12 @@ namespace Card_Game_Engine.Engine.Actions;
 /// </summary>
 public class AskAction : IActionHandler
 {
-    public const string EveryPlayer = "every";
+    public const string EveryPlayer = "every", WithBack = "yes", WithoutBack = "no";
 
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.Ask, Key = "ask", Display = "Ask",
-        Sentence = "Ask[ {player}][ {answeredBy}] to choose {variable}[ from {cards}][, faces shown to {visibleTo}][: \"{question}\"][, default {default}]",
+        Sentence = "Ask[ {player}][ {answeredBy}] to choose {variable}[ from {cards}][, faces shown to {visibleTo}][: \"{question}\"][, default {default}][, {back}]",
         Required = new() { new[] { (int)P.Variable } },
         Description = "Asks a player (or every player) to choose a value: a colour, a trump, a bid. The rules " +
                       "wait for the answer, then carry on with the next action. Number, Yes/No, Choice or Player " +
@@ -83,10 +83,24 @@ public class AskAction : IActionHandler
                 Id = (int)P.Default, Key = "default", Display = "Default", Type = ParameterTypeEnum.VariableValue,
                 DependsOn = (int)P.Variable,
                 Description = "The value shown picked, and what bots answer: a value or a formula (this.Colour or " +
-                              "game.Pile.first.Rank). Empty: the variable's value now.",
+                              "game.Pile.first.Rank). Empty: the variable's value now (with cards to choose from: the first of them; " +
+                              "with a Back button and a value the player can't read: the variable's starting value).",
+            },
+            TimerActionParams.Limit, // v0.60
+            new()
+            {
+                Id = (int)P.Back, Key = "back", Display = "Back button", Type = ParameterTypeEnum.Select, Default = WithoutBack,
+                Description = "The player can change their mind: Back takes back their last answer, or the button or move that led to the question, and it is their move again. " +
+                              "It shows as long as nothing else has happened since then: no card moved or turned up, no message, nothing the others saw.",
+                Options = new() { new(WithoutBack, "without a Back button") { Key = WithoutBack }, new(WithBack, "with a Back button") { Key = WithBack } },
+                CannotBeUsedWith = new() { (int)P.AnsweredBy },
             },
         },
     };
+
+    /// <summary>v0.59: a question with a Back button.</summary>
+    public static bool HasBack(Action step) => step.Id == (int)ActionEnum.Ask &&
+        RetrievalUtils.GetStringParameterValue(step.Parameters, P.Back)?.Trim().ToLowerInvariant() == WithBack;
 
     public void Execute(Action action, ActionContext context)
     {
@@ -112,7 +126,8 @@ public class AskAction : IActionHandler
         {
             var owner = def.Scope == VariableScopeEnum.Player ? player : VariableStore.GameOwner;
             var wanted = string.IsNullOrWhiteSpace(rawDefault)
-                ? room.VariableValues.Get(def.Id, owner)
+                // (a value the player can't read would be told by a question they may leave again)
+                ? HasBack(action) && !room.SeesVariable(def, owner, player) ? VariableValues.Initial(def, room.Players) : room.VariableValues.Get(def.Id, owner)
                 : Expression.ValueFor(def, rawDefault, new ExpressionContext(room, GameSnapshot.LiveOf(room), player));
             defaults[player] = Asking.Nearest(def, wanted, room.Players);
         }
@@ -123,8 +138,10 @@ public class AskAction : IActionHandler
             VariableId = def.Id,
             Text = string.IsNullOrWhiteSpace(question) ? def.Name : ShowMessageAction.Fill(question, formulas),
             EachOwn = def.Scope == VariableScopeEnum.Player,
+            Back = HasBack(action), Step = action,
             Waiting = asked,
             Defaults = defaults,
+            TimerId = TimerActionParams.LimitOf(action, room, "Ask"),
         });
     }
 
@@ -159,7 +176,9 @@ public class AskAction : IActionHandler
             VariableId = def.Id, Text = string.IsNullOrWhiteSpace(text) ? "Choose a card" : ShowMessageAction.Fill(text, formulas), Waiting = asked,
             Cards = cards, CardsTold = Card_Game_Engine.Engine.Effects.EffectSpots.IsTold(from, null),
             FacesFor = VariableActionParams.PlayerIds(RetrievalUtils.GetStringParameterValue(action.Parameters, P.VisibleTo), room, context)?.ToHashSet() ?? new(),
+            Back = HasBack(action), Step = action,
             Defaults = asked.ToDictionary(p => p, First),
+            TimerId = TimerActionParams.LimitOf(action, room, "Ask"),
         };
         CardChoice.Learn(room, question);
         room.RuleService.Ask(question);

@@ -241,7 +241,19 @@
           "parameters": [
             {
               "id": 9,
-              "value": "{row.Player} has no cards left: safe this round."
+              "value": "I'm safe!"
+            },
+            {
+              "id": 19,
+              "value": "4"
+            },
+            {
+              "id": 30,
+              "value": "row.Player"
+            },
+            {
+              "id": 42,
+              "value": "none"
             }
           ]
         },
@@ -344,6 +356,19 @@
             {
               "id": 9,
               "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 31,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            },
+            {
+              "id": 71,
+              "value": "stop"
             }
           ]
         },
@@ -456,19 +481,27 @@
           ]
         },
         {
-          "id": 10,
+          "id": 25,
           "parameters": [
             {
-              "id": 9,
-              "value": "{game.Loser} is left with the Queen and loses a life ({game.Loser.Lives} left)."
+              "id": 55,
+              "value": "in_front"
             },
             {
-              "id": 18,
-              "value": "Old Maid"
+              "id": 56,
+              "value": "game.Last_card"
             },
             {
-              "id": 19,
-              "value": "3"
+              "id": 53,
+              "value": "{game.Loser} has the Old Maid!"
+            },
+            {
+              "id": 42,
+              "value": "drum"
+            },
+            {
+              "id": 54,
+              "value": "slow"
             }
           ]
         },
@@ -477,7 +510,7 @@
           "parameters": [
             {
               "id": 20,
-              "value": "3"
+              "value": "1.5"
             }
           ]
         },
@@ -547,6 +580,19 @@
               }
             ],
             "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Loser} loses a life ({game.Loser.Lives} left)"
+                  },
+                  {
+                    "id": 42,
+                    "value": "none"
+                  }
+                ]
+              },
               {
                 "id": 8,
                 "parameters": [
@@ -631,6 +677,19 @@
         }
       ],
       "actions": [
+        {
+          "id": 31,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            },
+            {
+              "id": 71,
+              "value": "stop"
+            }
+          ]
+        },
         {
           "id": 10,
           "parameters": [
@@ -1044,12 +1103,7 @@
       "actions": [
         {
           "id": 11,
-          "parameters": [
-            {
-              "id": 20,
-              "value": "2"
-            }
-          ]
+          "parameters": []
         },
         {
           "id": 2,
@@ -1286,6 +1340,378 @@
         }
       ],
       "id": 26
+    },
+    {
+      "description": "The turn clock starts: for everybody while they throw pairs, then for the one who offers or takes",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Get ready"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Offering"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Taking"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Alone"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "Everybody throws their pairs",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Get ready"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 30,
+                "parameters": [
+                  {
+                    "id": 70,
+                    "value": "1"
+                  }
+                ]
+              }
+            ],
+            "id": 30
+          }
+        },
+        {
+          "rule": {
+            "description": "A card is offered",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Offering"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 30,
+                "parameters": [
+                  {
+                    "id": 70,
+                    "value": "1"
+                  },
+                  {
+                    "id": 16,
+                    "value": "game.Giver"
+                  }
+                ]
+              }
+            ],
+            "id": 31
+          }
+        },
+        {
+          "rule": {
+            "description": "A card is taken, or the last pairs are thrown",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Taking or game.Phase = Alone"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 30,
+                "parameters": [
+                  {
+                    "id": 70,
+                    "value": "1"
+                  },
+                  {
+                    "id": 16,
+                    "value": "game.Taker"
+                  }
+                ]
+              }
+            ],
+            "id": 32
+          }
+        }
+      ],
+      "id": 29
+    },
+    {
+      "description": "Time is over: the game does it for them",
+      "finishFirst": true,
+      "triggers": [
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "Getting ready: everybody is ready (pairs can still be thrown later)",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Get ready"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "7"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  },
+                  {
+                    "id": 10,
+                    "value": "game.players"
+                  }
+                ]
+              }
+            ],
+            "id": 34
+          }
+        },
+        {
+          "rule": {
+            "description": "Offering: a card of their hand goes on offer",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Offering"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Giver.Hand.cards.take(1)"
+                  },
+                  {
+                    "id": 2,
+                    "value": "game.Giver.Offer"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Taking"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true,
+            "id": 35
+          }
+        },
+        {
+          "rule": {
+            "description": "Taking: the offered card",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Taking"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Giver.Offer"
+                  },
+                  {
+                    "id": 2,
+                    "value": "game.Taker.Hand"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Advance"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true,
+            "id": 36
+          }
+        },
+        {
+          "rule": {
+            "description": "The last pairs are thrown",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Alone"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "rule": {
+                  "description": "Three Queens: two of them are a pair",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "rank(game.Taker.Hand, Queen) = 3"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 2,
+                      "parameters": [
+                        {
+                          "id": 1,
+                          "value": "game.Taker.Hand.cards.where(c => c.Rank = Queen).take(2)"
+                        },
+                        {
+                          "id": 2,
+                          "value": "9"
+                        },
+                        {
+                          "id": 0,
+                          "value": "0"
+                        }
+                      ]
+                    }
+                  ],
+                  "id": 38
+                }
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Taker.Hand"
+                  },
+                  {
+                    "id": 2,
+                    "value": "9"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  },
+                  {
+                    "id": 23,
+                    "value": "this.Rank != Queen"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true,
+            "id": 37
+          }
+        }
+      ],
+      "id": 33
     }
   ],
   "width": 7,
@@ -1896,12 +2322,42 @@
     "entries": []
   },
   "name": "Old Maid",
+  "description": "Throw away pairs, take cards from each other, and don't be left with the last Queen.",
+  "howToPlay": "**The goal**\nOne Queen is missing from the deck, so one Queen never finds a partner. Don't be the one who holds her at the end!\n\n**First: throw your pairs**\nAll cards are dealt. Click a card, then another of the same rank: the pair goes to the middle. Press `Ready` when you have no more pairs. You can throw a pair later too, at any time.\n\n**Then: take a card**\n- The player before you double-clicks a card of their hand: it is offered to you, face down.\n- On your turn, double-click the offered card to take it, or any other card of that player's hand.\n- Does it make a pair with one of yours? Throw it.\n- Then the next player takes a card from you.\n\n**Safe**\nWhoever has no cards left is safe in this round.\n\n**The end of a round**\nThe last card left is a Queen: the Old Maid. Everybody sees who holds her, and that player loses a life.\n\n**The end**\nEveryone starts with 5 lives. The first player without lives is the Old Maid, and all others win.\n\n**The turn clock**\nThe host can switch it on in the lobby. If you are too slow, the game offers or takes a card for you.",
   "appearance": {
-    "theme": null,
-    "table": null,
-    "cardBack": null,
+    "theme": "paper",
+    "table": "parlor",
+    "cardBack": "burgundy",
     "cardFace": null,
-    "animationSpeed": null
+    "animationSpeed": null,
+    "music": "calm"
+  },
+  "pictures": {
+    "fit": "stretch",
+    "back": "back",
+    "items": {
+      "back": "assets/cards/backs/old-maid.webp"
+    }
+  },
+  "files": {
+    "parlor": {
+      "name": "Old parlor",
+      "kind": "picture",
+      "type": "image/webp",
+      "hash": "b7b39b51f91359e0a3eb5ec552e67e4ad500abe5471095909dc3a66f40b7a89d",
+      "size": 87752,
+      "src": "assets/game-files/library/parlor.webp"
+    },
+    "calm": {
+      "name": "Quiet afternoon",
+      "kind": "music",
+      "type": "audio/mp4",
+      "hash": "cdf551c2656cd81a8f29a579b7f031cc31f3f21e4c100f55930f59b5bcdca06b",
+      "size": 585226,
+      "volume": 60,
+      "seconds": 60.2,
+      "src": "assets/game-files/library/calm.m4a"
+    }
   },
   "allowUndo": false,
   "tests": [
@@ -2184,6 +2640,15 @@
       ]
     }
   ],
+  "timers": [
+    {
+      "id": 1,
+      "name": "Turn_Clock",
+      "shownAs": "Turn clock",
+      "time": "0"
+    }
+  ],
+  "botGoal": "me.Lives * 20 - cards(me.Hand) - 5 * mod(rank(me.Hand, Queen), 2)",
   "variantsLabel": "Players",
   "baseName": "3 players",
   "variants": [

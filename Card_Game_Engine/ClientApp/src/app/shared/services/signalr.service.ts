@@ -209,9 +209,24 @@ export class SignalRService {
     this.hubConnection.invoke('BackToLobby');
   }
 
-  /** Answers the question the rules wait on (Ask). */
-  public answer(value: string) {
-    this.hubConnection.invoke('Answer', value);
+  /** Answers the question the rules wait on (Ask); its number, so an answer that comes late never answers the next one. */
+  public answer(value: string, question: number | null) {
+    this.hubConnection.invoke('Answer', value, question);
+  }
+
+  /** v0.59: back from this question: to the one before it, or to the table as it was before the button or move that led here. */
+  public goBack(question: number | null) {
+    this.hubConnection.invoke('GoBack', question);
+  }
+
+  /** v0.60: how fast cards move on this screen when the player chose it (null: as the game says): timers wait until they were seen. */
+  public setMoveSpeed(speed: string | null) {
+    this.hubConnection.invoke('SetMoveSpeed', speed);
+  }
+
+  /** v0.60: the host says in the lobby how long a timer runs (seconds; 0: no limit). */
+  public setTimerTime(timerId: number, seconds: number) {
+    this.hubConnection.invoke('SetTimerTime', timerId, seconds);
   }
 
   /** Play again / Restart (host only): the saved game is set up again and started. */
@@ -684,6 +699,7 @@ export class SignalRService {
 
   private receiveGameObjectListener = () => {
     this.hubConnection.on('ReceiveGameObject', (gameObject: PlayGame) => {
+      gameObject.receivedAt = Date.now();
       console.log('Received game object:', gameObject);
       gameObject.built = {columns: gameObject.width, rows: gameObject.height};
       // Transform grid based on player's perspective

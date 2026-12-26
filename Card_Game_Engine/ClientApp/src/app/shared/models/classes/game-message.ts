@@ -10,6 +10,8 @@ export enum MessageStyleEnum {
   Splash = 3,
   /** A speech bubble at a player's seat for a moment, as if that player said it (the message's speakerId). */
   Bubble = 4,
+  /** v0.60: one line right across the table for a moment, in its own color. */
+  Strip = 5,
 }
 
 /** A message a rule sent to this player (Show Message action, SignalR "ReceiveGameMessage"). */
@@ -25,6 +27,30 @@ export interface GameMessage {
   color?: string | null;
   icon?: string | null;
   sound?: string | null;
+  /** v0.60: a vote that is over, where players may read who voted what. */
+  vote?: VoteShown | null;
+}
+
+/** v0.60: what a player voted: yes or no, or the choice they took (nothing: no vote, or not yet). */
+export interface VoteGiven {
+  player: number;
+  yes: boolean | null;
+  choice?: string | null;
+  /** The choice is this player. */
+  chosen?: number | null;
+  /** Their choice won. */
+  won?: boolean;
+}
+
+/** v0.60: a vote that is over (result null: the game's own rules say it). */
+export interface VoteShown {
+  question: string;
+  result: 'passed' | 'declined' | 'tie' | null;
+  yes: number;
+  no: number;
+  votes: VoteGiven[];
+  /** A vote on own choices or players: what came out ("Hide", "A tie"). */
+  outcome?: string | null;
 }
 
 /** v0.57: a sound a rule plays, by its name (a file of the game's or one of the app's). */

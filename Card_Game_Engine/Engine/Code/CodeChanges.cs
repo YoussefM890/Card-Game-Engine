@@ -673,7 +673,10 @@ public static class CodeChanges
         NameChangeResult? VariableRename(string identifier)
         {
             var found = (game.Variables ?? new()).FirstOrDefault(v => GameNames.Identifier(v.Name) == identifier || v.Name == identifier);
-            return found == null ? null : NameChanges.Rename(work, NameKinds.Variable, found.Name, Spoken(found.Name));
+            if (found != null) return NameChanges.Rename(work, NameKinds.Variable, found.Name, Spoken(found.Name));
+            // v0.60: a timer is named on its owner too
+            return (game.Timers ?? new()).FirstOrDefault(t => GameNames.Identifier(t.Name) == identifier || t.Name == identifier) is { } timer
+                ? NameChanges.Rename(work, NameKinds.Timer, timer.Name, Spoken(timer.Name)) : null;
         }
 
         if (done == null)

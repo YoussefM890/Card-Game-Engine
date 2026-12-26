@@ -79,6 +79,8 @@ public sealed class FormulaPlaces : GameWalker
 
     protected override void Teams(JsonObject holder, string key) => List(holder, key);
 
+    protected override void Choices(JsonObject holder, string key) => List(holder, key);
+
     protected override void Numbers(JsonObject holder, string key) => List(holder, key);
 
     /// <summary>A list written as a list (["me.Hand", 43]) or as one text with commas.</summary>

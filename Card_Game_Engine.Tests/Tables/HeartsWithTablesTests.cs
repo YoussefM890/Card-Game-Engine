@@ -8,8 +8,8 @@ using Xunit.Abstractions;
 namespace Card_Game_Engine.Tests.Tables;
 
 /// <summary>
-/// The proof on a whole game (v0.45): the Library's Hearts has every part that used to be written once per seat
-/// written once for each row of a Seats table. It opens out into as many rules, buttons and permission lines as
+/// The proof on a whole game (v0.45): the Library's Hearts of that time (hearts-with-tables.json; the Library's has other
+/// rules since v0.60) has every part that used to be written once per seat written once for each row of a Seats table. It opens out into as many rules, buttons and permission lines as
 /// the Hearts written seat by seat had (hearts-seat-by-seat.json, the Library's file before v0.45), the checker
 /// finds no error in it, and bots finish every game of it.
 /// </summary>
@@ -24,7 +24,7 @@ public class HeartsWithTablesTests
 
     private static global::CreateGame Read(string path) => JsonSerializer.Deserialize<global::CreateGame>(File.ReadAllText(path), Json)!;
 
-    private static global::CreateGame WithTables() => Read(Path.Combine(Folder(), "..", "..", "Card_Game_Engine", "ClientApp", "src", "assets", "library", "hearts.json"));
+    private static global::CreateGame WithTables() => Read(Path.Combine(Folder(), "hearts-with-tables.json"));
 
     private static global::CreateGame Library() => Read(Path.Combine(Folder(), "hearts-seat-by-seat.json"));
 

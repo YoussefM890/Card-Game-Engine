@@ -27,6 +27,9 @@ public enum FormulaKind
     /// (<see cref="FormulaType.Of"/>: player, side or card; <see cref="FormulaType.Item"/>: what its value is).
     /// </summary>
     Variable,
+
+    /// <summary>v0.60: one of the game's timers (game.Turn_Clock): what is asked of it comes after its dot.</summary>
+    Timer,
 }
 
 /// <summary>
@@ -49,6 +52,7 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
     public static readonly FormulaType Team = new(FormulaKind.Team);
     public static readonly FormulaType Cell = new(FormulaKind.Cell);
     public static readonly FormulaType Card = new(FormulaKind.Card);
+    public static readonly FormulaType Timer = new(FormulaKind.Timer);
 
     public static FormulaType ChoiceOf(string? variable) => new(FormulaKind.Choice, string.IsNullOrWhiteSpace(variable) ? null : variable.Trim());
     public static FormulaType ListOf(FormulaType item) => new(FormulaKind.List, null, item);
@@ -127,6 +131,7 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
         FormulaKind.Team => "a team",
         FormulaKind.Cell => "a cell",
         FormulaKind.Card => "a card",
+        FormulaKind.Timer => "a timer",
         FormulaKind.List => $"a list of {(Item ?? Unknown).Plural}",
         FormulaKind.Row => Of == null ? "a row" : $"a row of {Of}",
         FormulaKind.Variable => $"a {Of}'s variable (holding {(Item ?? Unknown).Words})",
@@ -143,6 +148,7 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
         FormulaKind.Team => "teams",
         FormulaKind.Cell => "cells",
         FormulaKind.Card => "cards",
+        FormulaKind.Timer => "timers",
         FormulaKind.List => $"lists of {(Item ?? Unknown).Plural}",
         FormulaKind.Row => Of == null ? "rows" : $"rows of {Of}",
         FormulaKind.Variable => $"{Of}s' variables",
@@ -157,8 +163,8 @@ public sealed record FormulaType(FormulaKind Kind, string? Of = null, FormulaTyp
     public bool Takes(FormulaType given)
     {
         if (Kind == FormulaKind.Unknown || given.Kind == FormulaKind.Unknown) return true;
-        if (given.Kind is FormulaKind.Card or FormulaKind.List or FormulaKind.Row or FormulaKind.Variable ||
-            Kind is FormulaKind.Card or FormulaKind.List or FormulaKind.Row or FormulaKind.Variable)
+        if (given.Kind is FormulaKind.Card or FormulaKind.List or FormulaKind.Row or FormulaKind.Variable or FormulaKind.Timer ||
+            Kind is FormulaKind.Card or FormulaKind.List or FormulaKind.Row or FormulaKind.Variable or FormulaKind.Timer)
             return Kind == given.Kind && (Kind != FormulaKind.List || (Item ?? Unknown).Takes(given.Item ?? Unknown)) &&
                    (Kind != FormulaKind.Row || Of == null || given.Of == null || string.Equals(Of, given.Of, StringComparison.OrdinalIgnoreCase));
         if (Kind == given.Kind)

@@ -24,6 +24,13 @@ public enum TriggerParameterEnum
     Variable = 19,
     Team = 20,
     SeatChange = 48,
+
+    /// <summary>v0.60: which timer's end.</summary>
+    Timer = 70,
+
+    /// <summary>v0.60: how much time a timer has left, in seconds or percent (TimeUnit).</summary>
+    TimeLeft = 87,
+    TimeUnit = 88,
 }
 
 public enum ActionParameterEnum
@@ -99,4 +106,26 @@ public enum ActionParameterEnum
 
     /// <summary>v0.59: End Game: what fills the screen at the end.</summary>
     Ending = 59,
+
+    /// <summary>v0.59: Ask: the question has a Back button.</summary>
+    Back = 60,
+
+    // v0.60: timers and votes
+    Timer = 70,
+    TimerChange = 71,
+
+    /// <summary>Ask, Call a Vote: the timer that limits the question.</summary>
+    TimeLimit = 72,
+    Passes = 73,
+    CallerSaysYes = 74,
+    NoAnswer = 75,
+    SayResult = 76,
+    ShowVotes = 77,
+    Tie = 78,
+
+    /// <summary>Call a Vote: yes or no, own choices, or a player.</summary>
+    VoteOn = 79,
+
+    /// <summary>Call a Vote: the choices or players nobody can vote for.</summary>
+    LeaveOut = 80,
 }

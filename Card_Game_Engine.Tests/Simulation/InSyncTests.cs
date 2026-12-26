@@ -236,7 +236,7 @@ public class InSyncTests
         game.Set("Level", "2");
         BothReady(game);
 
-        game.Room.RuleService.FireTriggerIfFound(LowTide, User(South));
+        game.Room.RuleService.FireTriggerIfFound(LowTide, User(South)); // (a bot that doesn't think says yes)
         Assert.Equal("0", game.Shown("Shells"));
         Assert.Equal("Yes", game.Shown("Low_Tide"));
 
@@ -248,5 +248,29 @@ public class InSyncTests
         Play(game, North); // 42: a Wave, and a clean level
         Assert.Equal("3", game.Shown("Shells"));
         Assert.Equal("3", game.Shown("Level"));
+    }
+
+    /// <summary>v0.60: whoever presses Low tide says yes, the others are asked; one yes and one no is a tie, and the Shell stays.</summary>
+    [Theory]
+    [InlineData("true", "Passed", "0", "Yes", "Low tide! A Shell is spent.")]
+    [InlineData("false", "Tie", "1", "No", "As many yes as no: the Shell stays")]
+    public void Low_tide_is_a_vote_that_everybody_reads(string answer, string result, string shells, string lowTide, string said)
+    {
+        var game = Dealt();
+        game.Room.Bots.Clear(); // the seats answer for themselves
+        game.Room.PendingMessages.Clear();
+
+        game.Room.RuleService.FireTriggerIfFound(LowTide, SeatUser.IdFor(South));
+        Assert.Equal(new[] { North }, game.Room.RuleService.Asking!.Waiting);
+        Assert.Null(game.Room.RuleService.Asking.Vote!.Shown(game.Room, over: false)); // who said what: once it is over
+        Assert.Null(game.Room.RuleService.Answer(North, answer));
+
+        Assert.Equal(result, game.Shown("Tide_Vote"));
+        Assert.Equal(shells, game.Shown("Shells"));
+        Assert.Equal(lowTide, game.Shown("Low_Tide"));
+        Assert.Equal("Play", game.Shown("Phase"));
+        var votes = Assert.Single(game.Room.PendingMessages, m => m.Vote != null).Vote!.Votes;
+        Assert.Equal(new bool?[] { true, answer == "true" }, votes.Select(v => v.Yes));
+        Assert.Contains(game.Room.PendingMessages, m => m.Text == said);
     }
 }

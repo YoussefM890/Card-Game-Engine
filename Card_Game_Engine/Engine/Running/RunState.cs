@@ -37,6 +37,18 @@ public sealed class RunState
 
     public string EventText { get; }
 
+    /// <summary>v0.60: a player pressed a button for it (or finished a player action): what follows is what they called for.</summary>
+    public bool Pressed { get; init; }
+
+    /// <summary>
+    /// v0.60: rules that only show or play something, run while others wait for an answer (a timer's moment): nothing changes, so
+    /// nothing is set off, and the debugger doesn't stop in them.
+    /// </summary>
+    public bool OnlyTells { get; init; }
+
+    /// <summary>v0.60: a timer started it (its end, or a moment before it), not somebody who plays.</summary>
+    public bool ByTimer { get; init; }
+
     public List<QueuedAction> Queue { get; private init; } = new();
 
     /// <summary>
@@ -85,6 +97,9 @@ public sealed class RunState
     /// <summary>An Ask action stopped the rules here (v0.41): they carry on once every asked player answered.</summary>
     public Question? Question { get; set; }
 
+    /// <summary>v0.59: how a question's Back leads back from here (null: it can't, or not any more).</summary>
+    public WayBack? WayBack { get; set; }
+
     public RunState Copy() => new(UserId, EventText)
     {
         Queue = new List<QueuedAction>(Queue),
@@ -96,9 +111,13 @@ public sealed class RunState
         Executed = Executed,
         Fired = new HashSet<Rule>(Fired, ReferenceEqualityComparer.Instance),
         StartBefore = StartBefore,
+        Pressed = Pressed,
+        OnlyTells = OnlyTells,
+        ByTimer = ByTimer,
         Picks = Picks,
         RunToEnd = RunToEnd,
         Question = Question?.Copy(),
+        WayBack = WayBack,
     };
 }
 
@@ -108,6 +127,27 @@ public sealed class RunState
 /// </summary>
 public sealed class Question
 {
+    /// <summary>v0.60: its number in the room, sent back with an answer: a late one never answers the next question.</summary>
+    public int Number { get; set; }
+
+    /// <summary>v0.60: the timer that limits it (null: the game waits as long as it takes).</summary>
+    public int? TimerId { get; init; }
+
+    /// <summary>v0.60: what the question did to its timer, by the player whose it is (0: the game's).</summary>
+    public Dictionary<int, LimitEnum> Limits { get; init; } = new();
+
+    /// <summary>v0.60: a vote: everybody answers, and it keeps the answers itself.</summary>
+    public Vote? Vote { get; init; }
+
+    /// <summary>v0.59: it has a Back button (<see cref="Running.WayBack"/> says when).</summary>
+    public bool Back { get; init; }
+
+    /// <summary>The step that asks: its time limit doesn't start afresh for somebody who went back and comes again.</summary>
+    public Action? Step { get; init; }
+
+    /// <summary>What a player is asked for: the variable (null: the game has it no more), or in a vote what they may vote.</summary>
+    public Card_Game_Engine.Engine.Variables.VariableDefinition? Def(Room room, int player) => Vote != null ? Vote.Asks(room, player) : room.GetVariable(VariableId);
+
     public required int VariableId { get; init; }
     public required string Text { get; init; }
 
@@ -134,7 +174,15 @@ public sealed class Question
         Cards = Cards == null ? null : new(Cards), FacesFor = new(FacesFor), CardsTold = CardsTold,
         VariableId = VariableId, Text = Text, EachOwn = EachOwn, Waiting = new List<int>(Waiting),
         Defaults = new Dictionary<int, string>(Defaults),
+        Number = Number, Back = Back, Step = Step, TimerId = TimerId, Limits = new Dictionary<int, LimitEnum>(Limits), Vote = Vote?.Copy(),
     };
+}
+
+/// <summary>v0.60: a question found its timer not started, or paused.</summary>
+public enum LimitEnum
+{
+    Started,
+    Continued,
 }
 
 /// <summary>What Simulate (or any other watcher) wants to know while rules run. All optional.</summary>

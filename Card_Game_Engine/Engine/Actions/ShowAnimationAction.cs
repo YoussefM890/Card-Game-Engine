@@ -14,7 +14,7 @@ public class ShowAnimationAction : IActionHandler
 {
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.ShowAnimation, Key = "showAnimation", Display = "Show Animation",
+        Id = (int)ActionEnum.ShowAnimation, Key = "showAnimation", Display = "Show Animation", OnlyTells = true,
         Sentence = "Show {animation}[ from {attacker}][ on {targets}][ to {visibleTo}]",
         Description = "Shows something on the table while nothing changes: an arrow, a pulse, a shaking table, a card in front. " +
                       "For a step that changes a value, use its own effect instead (its Looks), so that the number changes at the contact.",

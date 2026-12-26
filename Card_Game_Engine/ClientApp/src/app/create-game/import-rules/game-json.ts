@@ -238,6 +238,8 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   setTables(form, fb, data.tables);
   // v0.47: the game's own functions, kept the same way (none = no field)
   setFunctions(form, fb, data.functions);
+  // v0.60: the game's timers, kept the same way
+  setTimers(form, fb, data.timers);
   // v0.43: the game's variants travel with it (each holds only what differs from the game)
   if (!sameGame) {
     form.get('variants')?.setValue(Array.isArray(data.variants) ? data.variants.filter(v => v && typeof v.id === 'string' && v.id) : []);
@@ -264,6 +266,18 @@ export function setFunctions(form: FormGroup, fb: FormBuilder, functions: any) {
     if (control) control.setValue(copy); else form.addControl('functions', fb.control(copy));
   } else if (control) {
     form.removeControl('functions');
+  }
+}
+
+/** v0.60: the game's timers live in one control that exists only while the game has timers. */
+export function setTimers(form: FormGroup, fb: FormBuilder, timers: any) {
+  const has = Array.isArray(timers) && timers.length > 0;
+  const control = form.get('timers');
+  if (has) {
+    const copy = JSON.parse(JSON.stringify(timers));
+    if (control) control.setValue(copy); else form.addControl('timers', fb.control(copy));
+  } else if (control) {
+    form.removeControl('timers');
   }
 }
 

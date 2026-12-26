@@ -35,6 +35,9 @@ public static class OptionSources
     public const string PlayersOrMe = "playersOrMe";
     public const string Teams = "teams";
     public const string Variables = "variables";
+
+    /// <summary>v0.60: the game's timers.</summary>
+    public const string Timers = "timers";
 }
 
 /// <summary>
@@ -181,6 +184,10 @@ public record ParameterDefinition
     /// <summary>v0.59: a cards-or-cells setting that takes players too (me, game.Current): where an effect comes from or goes to.</summary>
     public bool TakesPlayers { get; init; }
 
+    /// <summary>v0.60: a value of the variable (Type VariableValue) that may be several: choices, or players, with commas between.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool SeveralValues { get; init; }
+
     /// <summary>Id of another parameter of the same trigger/action this one depends on (e.g. its variable).</summary>
     public int? DependsOn { get; init; }
 
@@ -264,4 +271,9 @@ public record TriggerDefinition : ElementDefinition
     public List<Card_Game_Engine.Engine.Running.GivenWord> Gives { get; init; } = new();
 }
 
-public record ActionDefinition : ElementDefinition;
+public record ActionDefinition : ElementDefinition
+{
+    /// <summary>v0.60: it only shows or plays something for people: nothing in the game changes, so it may run while a question is open.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool OnlyTells { get; init; }
+}

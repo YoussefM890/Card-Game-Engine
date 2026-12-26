@@ -203,6 +203,11 @@ public abstract class GameWalker
     {
     }
 
+    /// <summary>v0.60: choices of <see cref="ValueOf"/>: ids, names and formulas giving one, with commas between.</summary>
+    protected virtual void Choices(JsonObject holder, string key)
+    {
+    }
+
     /// <summary>Sides (teams): ids, names and formulas, as <see cref="Players"/>.</summary>
     protected virtual void Teams(JsonObject holder, string key)
     {
@@ -210,6 +215,11 @@ public abstract class GameWalker
 
     /// <summary>A rule's trigger that is one of the game's buttons (holder[key] is its id).</summary>
     protected virtual void Button(JsonObject holder, string key)
+    {
+    }
+
+    /// <summary>v0.60: one of the game's timers (holder[key] is its id, or its name).</summary>
+    protected virtual void Timer(JsonObject holder, string key)
     {
     }
 
@@ -315,6 +325,13 @@ public abstract class GameWalker
                 Visit(exception, $"{at}/exceptions/{e}", "when", $"{name}: exception", Formula);
                 Visit(exception, $"{at}/exceptions/{e}", "value", $"{name}: exception", Formula, definition);
             }
+        }
+
+        foreach (var (timer, index) in Indexed(Game["timers"])) // v0.60
+        {
+            var name = $"Timer \"{Text(timer["name"])}\"";
+            Visit(timer, $"/timers/{index}", "time", $"{name}: how long", Formula);
+            Visit(timer, $"/timers/{index}", "cell", $"{name}: cell", Number);
         }
 
         // v0.55: the values drawn on the cards
@@ -506,11 +523,15 @@ public abstract class GameWalker
             var definitionOf = VariablesById.GetValueOrDefault(variableId);
 
             if (parameter.TakesPlayers) Visit(setting, pointer, "value", where, Spots);
+            else if (parameter.SeveralValues) // v0.60: what nobody can vote for
+                Visit(setting, pointer, "value", where, definitionOf?.Type == VariableTypeEnum.Player ? Players : Choices, definitionOf);
             else if (parameter.NamesCells || definitionOf?.Type is VariableTypeEnum.Cards or VariableTypeEnum.Cell)
                 Visit(setting, pointer, "value", where, Cells);
             // (v0.53: a Variable box may hold a formula giving a variable: lane.Damage)
             else if (parameter.OptionSource == OptionSources.Variables)
                 Visit(setting, pointer, "value", where, Int(setting["value"]) != null || int.TryParse(Text(setting["value"])?.Trim(), out _) ? VariableId : Formula);
+            else if (parameter.OptionSource == OptionSources.Timers)
+                Visit(setting, pointer, "value", where, Timer);
             else if (parameter.OptionSource is OptionSources.Players or OptionSources.PlayersOrMe)
                 Visit(setting, pointer, "value", where, Players);
             else if (parameter.OptionSource == OptionSources.Teams)

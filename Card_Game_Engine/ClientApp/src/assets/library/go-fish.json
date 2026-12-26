@@ -28,7 +28,7 @@
             },
             {
               "id": 8,
-              "value": "36,0,6"
+              "value": "tables.Seats.Hand"
             },
             {
               "id": 0,
@@ -41,7 +41,7 @@
           "parameters": [
             {
               "id": 5,
-              "value": "0,6,36"
+              "value": "tables.Seats.Hand"
             },
             {
               "id": 24,
@@ -65,19 +65,19 @@
       ]
     },
     {
-      "description": "Seat 1 asks Seat 2",
-      "finishFirst": false,
+      "description": "A player asks another for a rank: their card lies on the other hand for a moment",
+      "finishFirst": true,
       "triggers": [
         {
           "id": 1,
           "parameters": [
             {
               "id": 1,
-              "value": "36"
+              "value": "tables.Seats.Hand"
             },
             {
               "id": 2,
-              "value": "0"
+              "value": "tables.Seats.Hand"
             }
           ]
         }
@@ -85,7 +85,7 @@
       "actions": [
         {
           "rule": {
-            "description": "Only while asking (not when the cards go back)",
+            "description": "Only while asking (not when cards are handed over)",
             "finishFirst": false,
             "triggers": [
               {
@@ -93,94 +93,12 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "game.Phase = Asking and game.Turn = Seat 1"
+                    "value": "game.Phase = Asking"
                   }
                 ]
               }
             ],
             "actions": [
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "3"
-                  },
-                  {
-                    "id": 9,
-                    "value": "cell(0).top.Rank"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "4"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Seat 2"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "0"
-                  },
-                  {
-                    "id": 2,
-                    "value": "36"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "5"
-                  },
-                  {
-                    "id": 9,
-                    "value": "rank(0, game.Asked_For)"
-                  }
-                ]
-              },
-              {
-                "id": 10,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Seat 1 asks Seat 2 for {game.Asked_For}s"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "0"
-                  },
-                  {
-                    "id": 2,
-                    "value": "36"
-                  },
-                  {
-                    "id": 0,
-                    "value": "0"
-                  },
-                  {
-                    "id": 23,
-                    "value": "this.Rank = game.Asked_For"
-                  }
-                ]
-              },
               {
                 "id": 6,
                 "parameters": [
@@ -193,47 +111,7 @@
                     "value": "Answering"
                   }
                 ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "description": "Seat 1 asks Seat 3",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "36"
-            },
-            {
-              "id": 2,
-              "value": "6"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "rule": {
-            "description": "Only while asking (not when the cards go back)",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Phase = Asking and game.Turn = Seat 1"
-                  }
-                ]
-              }
-            ],
-            "actions": [
+              },
               {
                 "id": 6,
                 "parameters": [
@@ -243,7 +121,7 @@
                   },
                   {
                     "id": 9,
-                    "value": "cell(6).top.Rank"
+                    "value": "moved.first.Rank"
                   }
                 ]
               },
@@ -256,20 +134,7 @@
                   },
                   {
                     "id": 9,
-                    "value": "Seat 3"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "6"
-                  },
-                  {
-                    "id": 2,
-                    "value": "36"
+                    "value": "tables.Seats.find(Hand = moved.first.cell).Player"
                   }
                 ]
               },
@@ -282,7 +147,7 @@
                   },
                   {
                     "id": 9,
-                    "value": "rank(6, game.Asked_For)"
+                    "value": "rank(game.Asked.Hand, game.Asked_For) - 1"
                   }
                 ]
               },
@@ -291,672 +156,242 @@
                 "parameters": [
                   {
                     "id": 9,
-                    "value": "Seat 1 asks Seat 3 for {game.Asked_For}s"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "6"
+                    "value": "Any {game.Asked_For}s, {game.Asked}?"
                   },
                   {
-                    "id": 2,
-                    "value": "36"
-                  },
-                  {
-                    "id": 0,
-                    "value": "0"
-                  },
-                  {
-                    "id": 23,
-                    "value": "this.Rank = game.Asked_For"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Answering"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "description": "Seat 2 asks Seat 1",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "0"
-            },
-            {
-              "id": 2,
-              "value": "36"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "rule": {
-            "description": "Only while asking (not when the cards go back)",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Phase = Asking and game.Turn = Seat 2"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "3"
-                  },
-                  {
-                    "id": 9,
-                    "value": "cell(36).top.Rank"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
+                    "id": 19,
                     "value": "4"
                   },
                   {
-                    "id": 9,
-                    "value": "Seat 1"
+                    "id": 30,
+                    "value": "game.Turn"
+                  },
+                  {
+                    "id": 42,
+                    "value": "none"
                   }
                 ]
               },
               {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "36"
-                  },
-                  {
-                    "id": 2,
-                    "value": "0"
-                  }
-                ]
+                "rule": {
+                  "description": "They have some: all of them go to the asker, who asks again",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.Given > 0"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 10,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "Yes, {game.Given}!"
+                        },
+                        {
+                          "id": 19,
+                          "value": "4"
+                        },
+                        {
+                          "id": 30,
+                          "value": "game.Asked"
+                        },
+                        {
+                          "id": 42,
+                          "value": "none"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 2,
+                      "parameters": [
+                        {
+                          "id": 1,
+                          "value": "game.Asked.Hand"
+                        },
+                        {
+                          "id": 2,
+                          "value": "game.Turn.Hand"
+                        },
+                        {
+                          "id": 0,
+                          "value": "0"
+                        },
+                        {
+                          "id": 23,
+                          "value": "this.Rank = game.Asked_For"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "1"
+                        },
+                        {
+                          "id": 9,
+                          "value": "Asking"
+                        }
+                      ]
+                    }
+                  ]
+                }
               },
               {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "5"
-                  },
-                  {
-                    "id": 9,
-                    "value": "rank(36, game.Asked_For)"
-                  }
-                ]
+                "rule": {
+                  "description": "They have none, and the pond is empty: the next player",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "cards(9) = 0"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 10,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "No. Empty pond!"
+                        },
+                        {
+                          "id": 19,
+                          "value": "4"
+                        },
+                        {
+                          "id": 30,
+                          "value": "game.Asked"
+                        },
+                        {
+                          "id": 42,
+                          "value": "none"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 2,
+                      "parameters": [
+                        {
+                          "id": 1,
+                          "value": "game.Asked.Hand"
+                        },
+                        {
+                          "id": 2,
+                          "value": "game.Turn.Hand"
+                        },
+                        {
+                          "id": 0,
+                          "value": "0"
+                        },
+                        {
+                          "id": 23,
+                          "value": "this.Rank = game.Asked_For"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "1"
+                        },
+                        {
+                          "id": 9,
+                          "value": "Next"
+                        }
+                      ]
+                    }
+                  ],
+                  "otherwise": true
+                }
               },
               {
-                "id": 10,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Seat 2 asks Seat 1 for {game.Asked_For}s"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "36"
-                  },
-                  {
-                    "id": 2,
-                    "value": "0"
-                  },
-                  {
-                    "id": 0,
-                    "value": "0"
-                  },
-                  {
-                    "id": 23,
-                    "value": "this.Rank = game.Asked_For"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Answering"
-                  }
-                ]
+                "rule": {
+                  "description": "They have none: go fish",
+                  "finishFirst": false,
+                  "triggers": [],
+                  "actions": [
+                    {
+                      "id": 10,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "Go fish!"
+                        },
+                        {
+                          "id": 19,
+                          "value": "4"
+                        },
+                        {
+                          "id": 30,
+                          "value": "game.Asked"
+                        },
+                        {
+                          "id": 40,
+                          "value": "#2f7fa8"
+                        },
+                        {
+                          "id": 42,
+                          "value": "splash"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 2,
+                      "parameters": [
+                        {
+                          "id": 1,
+                          "value": "game.Asked.Hand"
+                        },
+                        {
+                          "id": 2,
+                          "value": "game.Turn.Hand"
+                        },
+                        {
+                          "id": 0,
+                          "value": "0"
+                        },
+                        {
+                          "id": 23,
+                          "value": "this.Rank = game.Asked_For"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "1"
+                        },
+                        {
+                          "id": 9,
+                          "value": "Fishing"
+                        }
+                      ]
+                    }
+                  ],
+                  "otherwise": true
+                }
               }
             ]
           }
-        }
-      ]
-    },
-    {
-      "description": "Seat 2 asks Seat 3",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "0"
-            },
-            {
-              "id": 2,
-              "value": "6"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "rule": {
-            "description": "Only while asking (not when the cards go back)",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Phase = Asking and game.Turn = Seat 2"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "3"
-                  },
-                  {
-                    "id": 9,
-                    "value": "cell(6).top.Rank"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "4"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Seat 3"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "6"
-                  },
-                  {
-                    "id": 2,
-                    "value": "0"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "5"
-                  },
-                  {
-                    "id": 9,
-                    "value": "rank(6, game.Asked_For)"
-                  }
-                ]
-              },
-              {
-                "id": 10,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Seat 2 asks Seat 3 for {game.Asked_For}s"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "6"
-                  },
-                  {
-                    "id": 2,
-                    "value": "0"
-                  },
-                  {
-                    "id": 0,
-                    "value": "0"
-                  },
-                  {
-                    "id": 23,
-                    "value": "this.Rank = game.Asked_For"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Answering"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "description": "Seat 3 asks Seat 1",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "6"
-            },
-            {
-              "id": 2,
-              "value": "36"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "rule": {
-            "description": "Only while asking (not when the cards go back)",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Phase = Asking and game.Turn = Seat 3"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "3"
-                  },
-                  {
-                    "id": 9,
-                    "value": "cell(36).top.Rank"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "4"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Seat 1"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "36"
-                  },
-                  {
-                    "id": 2,
-                    "value": "6"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "5"
-                  },
-                  {
-                    "id": 9,
-                    "value": "rank(36, game.Asked_For)"
-                  }
-                ]
-              },
-              {
-                "id": 10,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Seat 3 asks Seat 1 for {game.Asked_For}s"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "36"
-                  },
-                  {
-                    "id": 2,
-                    "value": "6"
-                  },
-                  {
-                    "id": 0,
-                    "value": "0"
-                  },
-                  {
-                    "id": 23,
-                    "value": "this.Rank = game.Asked_For"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Answering"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "description": "Seat 3 asks Seat 2",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "6"
-            },
-            {
-              "id": 2,
-              "value": "0"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "rule": {
-            "description": "Only while asking (not when the cards go back)",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Phase = Asking and game.Turn = Seat 3"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "3"
-                  },
-                  {
-                    "id": 9,
-                    "value": "cell(0).top.Rank"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "4"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Seat 2"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "0"
-                  },
-                  {
-                    "id": 2,
-                    "value": "6"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "5"
-                  },
-                  {
-                    "id": 9,
-                    "value": "rank(0, game.Asked_For)"
-                  }
-                ]
-              },
-              {
-                "id": 10,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Seat 3 asks Seat 2 for {game.Asked_For}s"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "0"
-                  },
-                  {
-                    "id": 2,
-                    "value": "6"
-                  },
-                  {
-                    "id": 0,
-                    "value": "0"
-                  },
-                  {
-                    "id": 23,
-                    "value": "this.Rank = game.Asked_For"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Answering"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "description": "They had some: the asker asks again",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "game.Phase = Answering and game.Given > 0"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "{game.Asked} hands over {game.Given}. {game.Turn} asks again."
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            },
-            {
-              "id": 9,
-              "value": "Asking"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "They had none: go fish",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "game.Phase = Answering and game.Given = 0"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 10,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Go fish!"
-            },
-            {
-              "id": 19,
-              "value": "4"
-            },
-            {
-              "id": 30,
-              "value": "game.Asked"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            },
-            {
-              "id": 9,
-              "value": "Fishing"
-            }
-          ]
         }
       ]
     },
@@ -977,7 +412,7 @@
       "actions": [
         {
           "rule": {
-            "description": "Seat 1 fished the rank they asked for: another turn",
+            "description": "It is the rank they asked for: another turn",
             "finishFirst": false,
             "triggers": [
               {
@@ -985,7 +420,7 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "game.Phase = Fishing and game.Turn = Seat 1 and cell(36).top.Rank = game.Asked_For"
+                    "value": "game.Phase = Fishing and moved.first.Rank = game.Asked_For"
                   }
                 ]
               }
@@ -996,7 +431,27 @@
                 "parameters": [
                   {
                     "id": 9,
-                    "value": "Seat 1 fished a {game.Asked_For}! Another turn."
+                    "value": "Lucky catch!"
+                  },
+                  {
+                    "id": 19,
+                    "value": "4"
+                  },
+                  {
+                    "id": 30,
+                    "value": "game.Turn"
+                  },
+                  {
+                    "id": 40,
+                    "value": "#d9a441"
+                  },
+                  {
+                    "id": 41,
+                    "value": "star"
+                  },
+                  {
+                    "id": 42,
+                    "value": "bell"
                   }
                 ]
               },
@@ -1018,7 +473,7 @@
         },
         {
           "rule": {
-            "description": "Seat 2 fished the rank they asked for: another turn",
+            "description": "Something else: the next player",
             "finishFirst": false,
             "triggers": [
               {
@@ -1026,89 +481,7 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "game.Phase = Fishing and game.Turn = Seat 2 and cell(0).top.Rank = game.Asked_For"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 10,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Seat 2 fished a {game.Asked_For}! Another turn."
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Asking"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "rule": {
-            "description": "Seat 3 fished the rank they asked for: another turn",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Phase = Fishing and game.Turn = Seat 3 and cell(6).top.Rank = game.Asked_For"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 10,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Seat 3 fished a {game.Asked_For}! Another turn."
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Asking"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "rule": {
-            "description": "Seat 1 fished something else: next player",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Phase = Fishing and game.Turn = Seat 1 and cell(36).top.Rank <> game.Asked_For"
+                    "value": "game.Phase = Fishing"
                   }
                 ]
               }
@@ -1123,121 +496,40 @@
                   },
                   {
                     "id": 9,
-                    "value": "Asking"
-                  }
-                ]
-              },
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "2"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "rule": {
-            "description": "Seat 2 fished something else: next player",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Phase = Fishing and game.Turn = Seat 2 and cell(0).top.Rank <> game.Asked_For"
+                    "value": "Next"
                   }
                 ]
               }
             ],
-            "actions": [
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Asking"
-                  }
-                ]
-              },
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "2"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "rule": {
-            "description": "Seat 3 fished something else: next player",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Phase = Fishing and game.Turn = Seat 3 and cell(6).top.Rank <> game.Asked_For"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Asking"
-                  }
-                ]
-              },
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "2"
-                  }
-                ]
-              }
-            ]
+            "otherwise": true
           }
         }
       ]
     },
     {
-      "description": "The pond is empty: no fishing, next player",
-      "finishFirst": false,
+      "description": "The next player's turn",
+      "finishFirst": true,
       "triggers": [
         {
           "id": 8,
           "parameters": [
             {
               "id": 13,
-              "value": "game.Phase = Fishing and cards(9) = 0"
+              "value": "game.Phase = Next"
             }
           ]
         }
       ],
       "actions": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        },
         {
           "id": 6,
           "parameters": [
@@ -1250,20 +542,11 @@
               "value": "Asking"
             }
           ]
-        },
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
         }
       ]
     },
     {
-      "description": "Seat 1 has no cards: they take one from the pond",
+      "description": "No cards in hand: they take one from the pond",
       "finishFirst": false,
       "triggers": [
         {
@@ -1271,7 +554,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "game.Phase = Asking and game.Turn = Seat 1 and cards(36) = 0 and cards(9) > 0"
+              "value": "game.Phase = Asking and cards(game.Turn.Hand) = 0 and cards(9) > 0"
             }
           ]
         }
@@ -1286,14 +569,14 @@
             },
             {
               "id": 2,
-              "value": "36"
+              "value": "game.Turn.Hand"
             }
           ]
         }
       ]
     },
     {
-      "description": "Seat 1 has no cards and the pond is empty: next player",
+      "description": "No cards in hand and the pond is empty: the next player",
       "finishFirst": false,
       "triggers": [
         {
@@ -1301,322 +584,120 @@
           "parameters": [
             {
               "id": 13,
-              "value": "game.Phase = Asking and game.Turn = Seat 1 and cards(36) = 0 and cards(9) = 0 and cards(30, 8, 12) < 52"
+              "value": "game.Phase = Asking and cards(game.Turn.Hand) = 0 and cards(9) = 0 and cards(tables.Seats.Shelf) < 52"
             }
           ]
         }
       ],
       "actions": [
         {
-          "id": 8,
+          "id": 6,
           "parameters": [
             {
               "id": 12,
-              "value": "2"
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Next"
             }
           ]
         }
       ]
     },
     {
-      "description": "Seat 1 gets cards: every book (all 4 of a rank) goes down",
+      "description": "A book (all 4 of a rank) is shown to everybody and goes down",
       "finishFirst": false,
       "triggers": [
         {
           "id": 1,
           "parameters": [
             {
-              "id": 0,
-              "value": "0"
+              "id": 2,
+              "value": "row.Hand"
             },
             {
-              "id": 2,
-              "value": "36"
+              "id": 0,
+              "value": "0"
             }
           ]
         }
       ],
       "actions": [
         {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "36"
-            },
-            {
-              "id": 2,
-              "value": "30"
-            },
-            {
-              "id": 0,
-              "value": "0"
-            },
-            {
-              "id": 23,
-              "value": "rank(36, this.Rank) = 4"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "6"
-            },
-            {
-              "id": 9,
-              "value": "cards(30) / 4"
-            },
-            {
-              "id": 10,
-              "value": "Seat 1"
-            }
-          ]
+          "rule": {
+            "description": "Four of a rank",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "row.Hand.cards.any(c => rank(row.Hand, c.Rank) = 4)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "row.Hand"
+                  },
+                  {
+                    "id": 2,
+                    "value": "row.Shelf"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  },
+                  {
+                    "id": 23,
+                    "value": "rank(row.Hand, this.Rank) = 4"
+                  },
+                  {
+                    "id": 32,
+                    "value": "3"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  },
+                  {
+                    "id": 9,
+                    "value": "cards(row.Shelf) / 4"
+                  },
+                  {
+                    "id": 10,
+                    "value": "row.Player"
+                  }
+                ]
+              }
+            ]
+          }
         }
-      ]
+      ],
+      "each": "Seats"
     },
     {
-      "description": "Seat 2 has no cards: they take one from the pond",
-      "finishFirst": false,
+      "description": "All books are down: the most books win",
+      "finishFirst": true,
       "triggers": [
         {
           "id": 8,
           "parameters": [
             {
               "id": 13,
-              "value": "game.Phase = Asking and game.Turn = Seat 2 and cards(0) = 0 and cards(9) > 0"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "9"
-            },
-            {
-              "id": 2,
-              "value": "0"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Seat 2 has no cards and the pond is empty: next player",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "game.Phase = Asking and game.Turn = Seat 2 and cards(0) = 0 and cards(9) = 0 and cards(30, 8, 12) < 52"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Seat 2 gets cards: every book (all 4 of a rank) goes down",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 0,
-              "value": "0"
-            },
-            {
-              "id": 2,
-              "value": "0"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "0"
-            },
-            {
-              "id": 2,
-              "value": "8"
-            },
-            {
-              "id": 0,
-              "value": "0"
-            },
-            {
-              "id": 23,
-              "value": "rank(0, this.Rank) = 4"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "6"
-            },
-            {
-              "id": 9,
-              "value": "cards(8) / 4"
-            },
-            {
-              "id": 10,
-              "value": "Seat 2"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Seat 3 has no cards: they take one from the pond",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "game.Phase = Asking and game.Turn = Seat 3 and cards(6) = 0 and cards(9) > 0"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "9"
-            },
-            {
-              "id": 2,
-              "value": "6"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Seat 3 has no cards and the pond is empty: next player",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "game.Phase = Asking and game.Turn = Seat 3 and cards(6) = 0 and cards(9) = 0 and cards(30, 8, 12) < 52"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Seat 3 gets cards: every book (all 4 of a rank) goes down",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 1,
-          "parameters": [
-            {
-              "id": 0,
-              "value": "0"
-            },
-            {
-              "id": 2,
-              "value": "6"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "6"
-            },
-            {
-              "id": 2,
-              "value": "12"
-            },
-            {
-              "id": 0,
-              "value": "0"
-            },
-            {
-              "id": 23,
-              "value": "rank(6, this.Rank) = 4"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "6"
-            },
-            {
-              "id": 9,
-              "value": "cards(12) / 4"
-            },
-            {
-              "id": 10,
-              "value": "Seat 3"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "All books are down: Seat 1 has the most",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "cards(30, 8, 12) = 52 and game.Phase <> Over and cards(30) > cards(8) and cards(30) > cards(12)"
+              "value": "cards(tables.Seats.Shelf) = 52"
             }
           ]
         }
@@ -1636,26 +717,72 @@
           ]
         },
         {
-          "id": 12,
-          "parameters": [
-            {
-              "id": 18,
-              "value": "Seat 1 wins!"
-            },
-            {
-              "id": 9,
-              "value": "Seat 1 has the most books: {Seat 1.Books}."
-            },
-            {
-              "id": 45,
-              "value": "-1"
-            }
-          ]
+          "rule": {
+            "description": "One player has the most",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "count(game.players.where(p => p.Books = max(game.players.Books))) = 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "{game.players.where(p => p.Books = max(game.players.Books)).first} wins!"
+                  },
+                  {
+                    "id": 9,
+                    "value": "The most books: {max(game.players.Books)}."
+                  },
+                  {
+                    "id": 45,
+                    "value": "game.players.where(p => p.Books = max(game.players.Books))"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Two players share the most",
+            "finishFirst": false,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "A tie!"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Two players have {max(game.players.Books)} books each."
+                  },
+                  {
+                    "id": 45,
+                    "value": "game.players.where(p => p.Books = max(game.players.Books))"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
         }
       ]
     },
     {
-      "description": "All books are down: Seat 2 has the most",
+      "description": "The turn clock starts for each question and for each fishing",
       "finishFirst": false,
       "triggers": [
         {
@@ -1663,135 +790,115 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(30, 8, 12) = 52 and game.Phase <> Over and cards(8) > cards(30) and cards(8) > cards(12)"
+              "value": "game.Phase = Asking"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Fishing"
             }
           ]
         }
       ],
       "actions": [
         {
-          "id": 6,
+          "id": 30,
           "parameters": [
             {
-              "id": 12,
+              "id": 70,
               "value": "1"
             },
             {
-              "id": 9,
-              "value": "Over"
-            }
-          ]
-        },
-        {
-          "id": 12,
-          "parameters": [
-            {
-              "id": 18,
-              "value": "Seat 2 wins!"
-            },
-            {
-              "id": 9,
-              "value": "Seat 2 has the most books: {Seat 2.Books}."
-            },
-            {
-              "id": 45,
-              "value": "-2"
+              "id": 16,
+              "value": "game.Turn"
             }
           ]
         }
       ]
     },
     {
-      "description": "All books are down: Seat 3 has the most",
+      "description": "Time is over: the game fishes or asks for them",
       "finishFirst": false,
       "triggers": [
         {
-          "id": 8,
+          "id": 12,
           "parameters": [
             {
-              "id": 13,
-              "value": "cards(30, 8, 12) = 52 and game.Phase <> Over and cards(12) > cards(30) and cards(12) > cards(8)"
+              "id": 70,
+              "value": "1"
             }
           ]
         }
       ],
       "actions": [
         {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            },
-            {
-              "id": 9,
-              "value": "Over"
-            }
-          ]
+          "rule": {
+            "description": "They were fishing: a card from the pond",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Fishing"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "9"
+                  },
+                  {
+                    "id": 2,
+                    "value": "game.Turn.Hand"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "id": 12,
-          "parameters": [
-            {
-              "id": 18,
-              "value": "Seat 3 wins!"
-            },
-            {
-              "id": 9,
-              "value": "Seat 3 has the most books: {Seat 3.Books}."
-            },
-            {
-              "id": 45,
-              "value": "-3"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "All books are down: a tie for the most",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "cards(30, 8, 12) = 52 and game.Phase <> Over and ((cards(30) = cards(8) and cards(30) >= cards(12)) or (cards(30) = cards(12) and cards(30) >= cards(8)) or (cards(8) = cards(12) and cards(8) >= cards(30)))"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            },
-            {
-              "id": 9,
-              "value": "Over"
-            }
-          ]
-        },
-        {
-          "id": 12,
-          "parameters": [
-            {
-              "id": 18,
-              "value": "A tie!"
-            },
-            {
-              "id": 9,
-              "value": "Two players share the most books."
-            },
-            {
-              "id": 45,
-              "value": "game.players.where(p => p.Books = game.players.Books.max)"
-            }
-          ]
+          "rule": {
+            "description": "They were asking: their last card asks a player who has cards",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Asking and cards(game.Turn.Hand) > 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Turn.Hand"
+                  },
+                  {
+                    "id": 2,
+                    "value": "if(cards(game.Turn.next.Hand) > 0, game.Turn.next.Hand, game.Turn.previous.Hand)"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
         }
       ]
     }
@@ -2065,6 +1172,10 @@
         {
           "id": 5,
           "name": "Over"
+        },
+        {
+          "id": 6,
+          "name": "Next"
         }
       ],
       "visibility": {
@@ -2208,143 +1319,52 @@
       {
         "effect": 0,
         "playerIds": [
-          -1
+          "row.Player"
         ],
         "teamIds": [],
         "cells": [
-          36
+          "row.Hand"
         ],
         "direction": 0,
         "when": "game.Phase = Asking and game.Turn = me",
         "visibilities": [],
-        "description": "Seat 1: pick a card of the rank to ask for"
+        "description": "Pick a card of the rank to ask for",
+        "each": "Seats"
       },
       {
         "effect": 0,
         "playerIds": [
-          -1
+          "row.Player"
         ],
         "teamIds": [],
         "cells": [
-          0,
-          6
+          "row.next.Hand",
+          "row.previous.Hand"
         ],
         "direction": 1,
         "when": "game.Phase = Asking and game.Turn = me",
         "visibilities": [
           1
         ],
-        "description": "Seat 1: ask a player by dropping it on their hand"
+        "description": "Ask a player by dropping it on their hand",
+        "each": "Seats"
       },
       {
         "effect": 0,
         "playerIds": [
-          -1
+          "row.Player"
         ],
         "teamIds": [],
         "cells": [
-          36
+          "row.Hand"
         ],
         "direction": 1,
         "when": "game.Phase = Fishing and game.Turn = me",
         "visibilities": [
           1
         ],
-        "description": "Seat 1: the fished card"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          0
-        ],
-        "direction": 0,
-        "when": "game.Phase = Asking and game.Turn = me",
-        "visibilities": [],
-        "description": "Seat 2: pick a card of the rank to ask for"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          36,
-          6
-        ],
-        "direction": 1,
-        "when": "game.Phase = Asking and game.Turn = me",
-        "visibilities": [
-          1
-        ],
-        "description": "Seat 2: ask a player by dropping it on their hand"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          0
-        ],
-        "direction": 1,
-        "when": "game.Phase = Fishing and game.Turn = me",
-        "visibilities": [
-          1
-        ],
-        "description": "Seat 2: the fished card"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -3
-        ],
-        "teamIds": [],
-        "cells": [
-          6
-        ],
-        "direction": 0,
-        "when": "game.Phase = Asking and game.Turn = me",
-        "visibilities": [],
-        "description": "Seat 3: pick a card of the rank to ask for"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -3
-        ],
-        "teamIds": [],
-        "cells": [
-          36,
-          0
-        ],
-        "direction": 1,
-        "when": "game.Phase = Asking and game.Turn = me",
-        "visibilities": [
-          1
-        ],
-        "description": "Seat 3: ask a player by dropping it on their hand"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -3
-        ],
-        "teamIds": [],
-        "cells": [
-          6
-        ],
-        "direction": 1,
-        "when": "game.Phase = Fishing and game.Turn = me",
-        "visibilities": [
-          1
-        ],
-        "description": "Seat 3: the fished card"
+        "description": "The fished card",
+        "each": "Seats"
       },
       {
         "effect": 0,
@@ -2365,12 +1385,42 @@
     ]
   },
   "name": "Go Fish",
+  "description": "Three players ask each other for cards and collect books: all 4 cards of a rank.",
+  "howToPlay": "**The goal**\nCollect the most books. A book is all 4 cards of a rank, like the four 7s.\n\n**Your turn**\nDrop one of your cards on another player's hand: you ask them for that rank. You get your card back at once.\n- **They have some**: you get all of them, and you ask again.\n- **They have none**: go fish! Take a card from the pond. Is it the rank you asked for? Then you ask again. If not, the next player goes on.\n\n**Books**\nAs soon as you have all 4 cards of a rank, everybody sees them and they go down in front of you.\n\n**No cards left**\nOn your turn you take a card from the pond. Is the pond empty? Then the others play on without you.\n\n**The end**\nThe game is over when all 13 books are down. The most books win.\n\n**The turn clock**\nThe host can switch it on in the lobby. If you are too slow, the game asks or fishes for you.",
   "appearance": {
-    "theme": null,
-    "table": null,
-    "cardBack": null,
+    "theme": "paper",
+    "table": "lake",
+    "cardBack": "felt-gold",
     "cardFace": null,
-    "animationSpeed": null
+    "animationSpeed": null,
+    "music": "calm"
+  },
+  "pictures": {
+    "fit": "stretch",
+    "back": "back",
+    "items": {
+      "back": "assets/cards/backs/go-fish.webp"
+    }
+  },
+  "files": {
+    "lake": {
+      "name": "Dark lake",
+      "kind": "picture",
+      "type": "image/webp",
+      "hash": "de326b66cd0eebfa2145430b76ae2bbc3e7048ce316ab100df07f3f805aab44c",
+      "size": 72474,
+      "src": "assets/game-files/library/lake.webp"
+    },
+    "calm": {
+      "name": "Quiet afternoon",
+      "kind": "music",
+      "type": "audio/mp4",
+      "hash": "cdf551c2656cd81a8f29a579b7f031cc31f3f21e4c100f55930f59b5bcdca06b",
+      "size": 585226,
+      "volume": 60,
+      "seconds": 60.2,
+      "src": "assets/game-files/library/calm.m4a"
+    }
   },
   "allowUndo": false,
   "tests": [
@@ -2382,7 +1432,7 @@
     {
       "name": "Every card is somewhere",
       "kind": 0,
-      "formula": "cards(36, 0, 6, 30, 8, 12, 9) = 52"
+      "formula": "cards(tables.Seats.Hand, tables.Seats.Shelf, 9) = 52"
     },
     {
       "name": "Books are whole",
@@ -2412,7 +1462,8 @@
       "unused": false,
       "mergeTo": 28,
       "layout": "fan",
-      "take": "any"
+      "take": "any",
+      "reorder": true
     },
     "1": {
       "id": 1,
@@ -2460,7 +1511,8 @@
       "unused": false,
       "mergeTo": 34,
       "layout": "fan",
-      "take": "any"
+      "take": "any",
+      "reorder": true
     },
     "8": {
       "id": 8,
@@ -2534,7 +1586,8 @@
       "unused": false,
       "mergeTo": 40,
       "layout": "fan",
-      "take": "any"
+      "take": "any",
+      "reorder": true
     },
     "41": {
       "id": 41,
@@ -2543,5 +1596,55 @@
       "visibleToTeams": [],
       "unused": true
     }
-  }
+  },
+  "tables": [
+    {
+      "id": 1,
+      "name": "Seats",
+      "key": "Player",
+      "columns": [
+        {
+          "name": "Player",
+          "type": "player"
+        },
+        {
+          "name": "Hand",
+          "type": "cell"
+        },
+        {
+          "name": "Shelf",
+          "type": "cell"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Player": "Seat 1",
+          "Hand": 36,
+          "Shelf": 30
+        },
+        {
+          "id": 2,
+          "Player": "Seat 2",
+          "Hand": 0,
+          "Shelf": 8
+        },
+        {
+          "id": 3,
+          "Player": "Seat 3",
+          "Hand": 6,
+          "Shelf": 12
+        }
+      ]
+    }
+  ],
+  "timers": [
+    {
+      "id": 1,
+      "name": "Turn_Clock",
+      "shownAs": "Turn clock",
+      "time": "0"
+    }
+  ],
+  "botGoal": "me.Books * 16 + me.Hand.cards.sum(c => rank(me.Hand, c.Rank))"
 }

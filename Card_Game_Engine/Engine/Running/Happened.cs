@@ -98,6 +98,8 @@ public sealed record RuleWords(bool Moved, FormulaType? Changed)
             if (trigger.Id < 0) acts = true; // a button or a player action
             if (trigger.Id == (int)Card_Game_Engine.Models.Global.Enums.TriggerEnum.CardMoved) moved = acts = true;
             if (trigger.Id == (int)Card_Game_Engine.Models.Global.Enums.TriggerEnum.SeatChanges) acts = true; // v0.58: the seat's player is me
+            if (trigger.Id == (int)Card_Game_Engine.Models.Global.Enums.TriggerEnum.TimerEnds) acts = true; // v0.60: the player it ran for is me
+            if (trigger.Id == (int)Card_Game_Engine.Models.Global.Enums.TriggerEnum.TimeLeft) acts = true; // v0.60: the player it runs for is me
             if (trigger.Id != (int)Card_Game_Engine.Models.Global.Enums.TriggerEnum.Variable) continue;
             string? Value(Card_Game_Engine.Models.Global.Enums.TriggerParameterEnum id) =>
                 trigger.Parameters?.FirstOrDefault(p => p.Id == (int)id)?.Value?.Trim();

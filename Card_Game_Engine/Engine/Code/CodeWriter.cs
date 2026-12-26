@@ -46,7 +46,7 @@ public sealed record CodeWriteOptions
 /// Names come from the engine (<see cref="CodeNames"/>: the catalog, the classes' property names in snake_case)
 /// and the game (<see cref="GameNames"/>); a property is left out when it has its class's default.
 /// </summary>
-public sealed class CodeWriter
+public sealed partial class CodeWriter
 {
     internal static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
@@ -97,6 +97,7 @@ public sealed class CodeWriter
         Deck();
         HandMoves();
         Variables();
+        Timers();
         OnTheCards();
         Tables();
         Functions();
@@ -627,8 +628,10 @@ public sealed class CodeWriter
             if (!string.IsNullOrEmpty(initial))
             {
                 var definition = variable.Deserialize<VariableDefinition>(Web)!;
-                var option = definition.Options.FirstOrDefault(o => string.Equals(o.Name, initial.Trim(), StringComparison.OrdinalIgnoreCase))
-                             ?? definition.Options.FirstOrDefault(o => o.Id.ToString(CultureInfo.InvariantCulture) == initial.Trim())
+                var byNumber = definition.Options.FirstOrDefault(o => o.Id.ToString(CultureInfo.InvariantCulture) == initial.Trim());
+                var option = (definition.Scope != VariableScopeEnum.Card ? byNumber : null) // (as VariableValues.Start reads it)
+                             ?? definition.Options.FirstOrDefault(o => string.Equals(o.Name, initial.Trim(), StringComparison.OrdinalIgnoreCase))
+                             ?? byNumber
                              ?? definition.Options.FirstOrDefault();
                 args.Add($"start={(option != null ? Str(option.Name) : Str(initial))}");
             }

@@ -7,7 +7,8 @@ export interface Box { left: number, top: number, right: number, bottom: number 
  * - beside: a computer, the room at the bar's left;
  * - above: a phone upright, the corner row over the bar (one message at a time);
  * - under: a phone on its side, the column the bar stands in;
- * - free: no bar (the game ended): the top of the table, as wide as it is.
+ * - free: no bar (the game ended, or the player moved it): the top of the table, as wide as it is; while the player has the
+ *   bar elsewhere, on a phone upright under the corner buttons, which reach its middle.
  */
 export interface ToastLane { spot: 'beside' | 'above' | 'under' | 'free', box: Box }
 
@@ -23,9 +24,11 @@ const NARROWEST = 130;
  * @param bar The turn bar.
  * @param taken What a message must not cover: cards, cells, names and plates.
  * @param corner The buttons in the table's top right corner.
+ * @param moved The player has the bar elsewhere on the table.
  */
-export function toastLane(table: { width: number, height: number }, bar: Box | null, taken: Box[], corner: Box | null): ToastLane {
-  if (!bar) return {spot: 'free', box: {left: RIM, top: 30, right: table.width - RIM, bottom: table.height - RIM}};
+export function toastLane(table: { width: number, height: number }, bar: Box | null, taken: Box[], corner: Box | null, moved = false): ToastLane {
+  const upright = table.width < 600 && table.height > table.width;
+  if (!bar) return {spot: 'free', box: {left: RIM, top: moved && upright && corner ? corner.bottom + GAP : 30, right: table.width - RIM, bottom: table.height - RIM}};
 
   // A phone on its side: the bar is a small column at the left
   if (bar.right < table.width * 0.3 && bar.left < 30) {
@@ -75,6 +78,11 @@ export function topOverBar(bar: Box, taken: Box[], height: number, lane: ToastLa
   const top = Math.max(4, Math.min((bar.top + bar.bottom - height) / 2, floor - height));
   const under = lane.spot === 'above' && corner ? corner.bottom + 3 : top;
   return under > top && under + height <= floor ? under : top;
+}
+
+/** Whether something may stand there that has no right to cover anything: no card, cell, plate, bar or button. */
+export function hidesNothing(box: Box, others: (Box | null)[]): boolean {
+  return others.every(other => !other || !cross(box, other));
 }
 
 /** Whether two boxes share any room. */

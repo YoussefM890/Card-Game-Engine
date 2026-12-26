@@ -1,0 +1,97 @@
+// v0.60: who voted what: names with a thumb, in the ink of what they stand on
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+}
+
+.vote {
+  --vote: currentColor;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 3px 5px 3px 12px;
+  border: 1px solid color-mix(in srgb, var(--vote) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vote) 14%, transparent);
+  font: 600 calc(15px * var(--text-scale, 1)) / 1.3 var(--font-body, inherit);
+
+  &.yes {
+    --vote: #2f9e5b;
+  }
+
+  &.no {
+    --vote: #d64545;
+  }
+}
+
+// A choice, how many votes it got and whose: the names may take several lines
+.choice {
+  padding-right: 12px;
+  border-radius: 15px;
+
+  .name {
+    flex: none;
+    font-weight: 700;
+  }
+
+  .who {
+    min-width: 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    opacity: 0.9;
+  }
+
+  &.won {
+    --vote: #2f9e5b;
+  }
+
+  &.idle {
+    border-style: dashed;
+  }
+}
+
+.count {
+  flex: none;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--vote) 30%, transparent);
+  text-align: center;
+
+  .won & {
+    background: var(--vote);
+    color: #fff;
+  }
+}
+
+.name {
+  min-width: 0;
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+mat-icon, .none {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+mat-icon {
+  font-size: 15px;
+  line-height: 24px;
+  background: var(--vote);
+  color: #fff;
+}
+
+.none {
+  opacity: 0.75;
+}

@@ -1,0 +1,56 @@
+// A timer on the table (v0.60)
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  transition: opacity 200ms ease;
+}
+
+svg {
+  display: block;
+  flex: none;
+  max-width: 100%; // (the turn bar of a phone on its side is narrow)
+  overflow: visible;
+  font-family: var(--font-body, sans-serif);
+  font-weight: 800;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+
+:host(.pale) {
+  opacity: 0.5;
+}
+
+:host(.last) svg {
+  animation: last-seconds 1s ease-in-out infinite;
+}
+
+.clock-label {
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 12px/1.2 var(--font-display, inherit);
+}
+
+@keyframes last-seconds {
+  0%, 60%, 100% {
+    transform: scale(1);
+  }
+
+  15% {
+    transform: scale(1.14);
+  }
+}
+
+:host-context(body.reduce-motion) svg {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.last) svg {
+    animation: none;
+  }
+}

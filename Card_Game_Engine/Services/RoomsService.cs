@@ -163,6 +163,9 @@ public class RoomsService
         return room == null ? new List<User>() : room.Users.Where(user => user.Id != userId).ToList();
     }
 
+    /// <summary>v0.60: a room was closed (its host left, or nobody was left).</summary>
+    public event Action<Room>? Closed;
+
     /// <summary>Removes one person; the room closes when the host leaves or nobody is left. True if it closed.</summary>
     private bool Remove(Room room, User user)
     {
@@ -173,6 +176,7 @@ public class RoomsService
         room.RemoveUser(user);
         if (!user.IsRoomOwner && room.Users.Count > 0) return false;
         _rooms.TryRemove(room.Id, out _);
+        Closed?.Invoke(room);
         return true;
     }
 

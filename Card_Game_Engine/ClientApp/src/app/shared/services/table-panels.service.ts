@@ -42,10 +42,15 @@ export interface PanelLook {
  * Players and Variables can also be shown on the table itself, as copies beside the side panel (which keeps them
  * too: PO, 2026-12-09). Each copy is placed, sized and styled by the player.
  */
-export type WidgetId = 'players' | 'variables';
-export const WIDGETS: { id: WidgetId, title: string }[] = [
+export type WidgetId = 'players' | 'variables' | 'turn';
+/**
+ * `bare` (v0.60): it brings its own look, so it has no card, no title and no background of its own; and it is moved, not
+ * copied: while it is here the table doesn't show it at its usual place.
+ */
+export const WIDGETS: { id: WidgetId, title: string, bare?: boolean }[] = [
   {id: 'players', title: 'Players'},
   {id: 'variables', title: 'Variables'},
+  {id: 'turn', title: 'Turn bar', bare: true},
 ];
 
 /**
@@ -62,15 +67,15 @@ export interface WidgetLook {
 }
 
 /** Where a copy first appears: Players at the top left, Variables under the corner buttons on the right. */
-const WIDGET_START: Record<WidgetId, { x: number, y: number }> = {players: {x: 0, y: 0}, variables: {x: 1, y: 0.1}};
+const WIDGET_START: Record<WidgetId, { x: number, y: number }> = {players: {x: 0, y: 0}, variables: {x: 1, y: 0.1}, turn: {x: 0.5, y: 0.03}};
 
 /**
  * v0.42: on a phone a copy first appears where it covers neither the turn banner (top centre), the corner buttons (top
  * right) nor the action buttons (the bottom row upright, the right column on its side): low at the edges.
  */
 const PHONE_WIDGET_START: Record<'upright' | 'side', Record<WidgetId, { x: number, y: number }>> = {
-  upright: {players: {x: 0, y: 1}, variables: {x: 1, y: 1}},
-  side: {players: {x: 0, y: 0.45}, variables: {x: 0, y: 1}},
+  upright: {players: {x: 0, y: 1}, variables: {x: 1, y: 1}, turn: {x: 0.5, y: 0.08}},
+  side: {players: {x: 0, y: 0.45}, variables: {x: 0, y: 1}, turn: {x: 0.5, y: 0.03}},
 };
 
 export interface ShapeSettings {
@@ -331,10 +336,13 @@ export class TablePanelsService {
     this.change({widgets});
   }
 
-  /** The copies back to where, how big and how they first appear (still shown). */
+  /** v0.60: the player put the turn bar somewhere else: the table doesn't show it at its usual place. */
+  readonly turnBarMoved = computed(() => !!this.current().widgets.turn?.shown);
+
+  /** The copies back to where, how big and how they first appear (still shown); the turn bar back to its usual place. */
   resetWidgets(): void {
     const widgets: Partial<Record<WidgetId, WidgetLook>> = {};
-    for (const {id} of WIDGETS) if (this.widget(id).shown) widgets[id] = {shown: true};
+    for (const {id, bare} of WIDGETS) if (!bare && this.widget(id).shown) widgets[id] = {shown: true};
     this.change({widgets});
   }
 

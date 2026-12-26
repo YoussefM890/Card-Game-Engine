@@ -1,7 +1,7 @@
 {
   "rules": [
     {
-      "description": "Game Start: initialise variables",
+      "description": "Shuffle and deal 26 cards each",
       "finishFirst": false,
       "triggers": [
         {
@@ -11,303 +11,80 @@
       ],
       "actions": [
         {
-          "id": 6,
+          "id": 3,
           "parameters": [
             {
-              "id": 9,
-              "value": "Player 1"
-            },
-            {
-              "id": 12,
-              "value": "1"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Flipping"
-            },
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "0"
-            },
-            {
-              "id": 12,
+              "id": 5,
               "value": "3"
             }
           ]
         },
         {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "3"
+            },
+            {
+              "id": 8,
+              "value": "7,1"
+            },
+            {
+              "id": 0,
+              "value": "26"
+            }
+          ]
+        },
+        {
+          "each": "Seats",
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "cards(row.Pile, row.Won)"
+                },
+                {
+                  "id": 10,
+                  "value": "row.Player"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": 6,
           "parameters": [
             {
-              "id": 9,
-              "value": "Player 1"
+              "id": 12,
+              "value": "2"
             },
             {
-              "id": 12,
-              "value": "4"
+              "id": 9,
+              "value": "Waiting"
             }
           ]
         }
       ]
     },
     {
-      "description": "Deal: shuffle and deal 26 cards each",
+      "description": "A button is pressed or the pile is tapped: the top card is turned",
       "finishFirst": false,
       "triggers": [
         {
           "id": -1,
           "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 2,
-              "value": "4"
-            },
-            {
-              "id": 7,
-              "value": "7,1"
-            }
-          ]
         },
-        {
-          "id": 3,
-          "parameters": [
-            {
-              "id": 5,
-              "value": "4"
-            }
-          ]
-        },
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 0,
-              "value": "26"
-            },
-            {
-              "id": 1,
-              "value": "4"
-            },
-            {
-              "id": 2,
-              "value": "8"
-            }
-          ]
-        },
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 0,
-              "value": "26"
-            },
-            {
-              "id": 1,
-              "value": "4"
-            },
-            {
-              "id": 2,
-              "value": "0"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Player 1"
-            },
-            {
-              "id": 12,
-              "value": "1"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Flipping"
-            },
-            {
-              "id": 12,
-              "value": "2"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "0"
-            },
-            {
-              "id": 12,
-              "value": "3"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Player 1"
-            },
-            {
-              "id": 12,
-              "value": "4"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Send to Central: the play card goes to the central pile",
-      "finishFirst": false,
-      "triggers": [
         {
           "id": -2,
           "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 2,
-              "value": "4"
-            },
-            {
-              "id": 7,
-              "value": "7,1"
-            }
-          ]
         },
-        {
-          "rule": {
-            "description": "A Jack, Queen, King or Ace: the other player pays 1, 2, 3 or 4 cards",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "cell(4).top.Rank = Ace or cell(4).top.Rank > 10"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "game.Turn"
-                  },
-                  {
-                    "id": 12,
-                    "value": "4"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "if(cell(4).top.Rank = Ace, 4, cell(4).top.Rank - 10)"
-                  },
-                  {
-                    "id": 12,
-                    "value": "3"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Penalty"
-                  },
-                  {
-                    "id": 12,
-                    "value": "2"
-                  }
-                ]
-              },
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  }
-                ]
-              },
-              {
-                "id": 10,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Penalty for {game.Turn}! Cards to pay: {game.Penalty_Left}"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "rule": {
-            "description": "A plain card: the other player flips next",
-            "finishFirst": false,
-            "otherwise": true,
-            "triggers": [],
-            "actions": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "description": "Pay Penalty Card: the top card of the pile goes to the central pile",
-      "finishFirst": false,
-      "triggers": [
         {
           "id": -3,
           "parameters": []
@@ -315,21 +92,95 @@
       ],
       "actions": [
         {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            },
+            {
+              "id": 9,
+              "value": "Turning"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The pile is empty: the cards won are shuffled and become the new pile",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "cards(row.Pile) = 0 and cards(row.Won) > 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
           "id": 2,
           "parameters": [
             {
-              "id": 2,
-              "value": "4"
+              "id": 1,
+              "value": "row.Won"
             },
             {
-              "id": 7,
-              "value": "8,0"
+              "id": 2,
+              "value": "row.Pile"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "row.Pile"
+            }
+          ]
+        }
+      ],
+      "each": "Seats"
+    },
+    {
+      "description": "The top card goes to the middle",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Turning and cards(game.Turn.Pile) > 0"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            },
+            {
+              "id": 9,
+              "value": "Landing"
             }
           ]
         },
         {
           "rule": {
-            "description": "A Jack, Queen, King or Ace: the other player pays 1, 2, 3 or 4 cards",
+            "description": "A Jack, Queen, King or Ace lands hard: now the other player pays 1, 2, 3 or 4 cards",
             "finishFirst": false,
             "triggers": [
               {
@@ -337,48 +188,57 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "cell(4).top.Rank = Ace or cell(4).top.Rank > 10"
+                    "value": "game.Turn.Pile.top.Asks > 0"
                   }
                 ]
               }
             ],
             "actions": [
               {
+                "atOnce": true,
+                "actions": [
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "3"
+                      },
+                      {
+                        "id": 9,
+                        "value": "game.Turn.Pile.top.Asks"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 1,
+                        "value": "game.Turn.Pile"
+                      },
+                      {
+                        "id": 2,
+                        "value": "3"
+                      },
+                      {
+                        "id": 33,
+                        "value": "2"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
                 "id": 6,
                 "parameters": [
-                  {
-                    "id": 9,
-                    "value": "game.Turn"
-                  },
                   {
                     "id": 12,
                     "value": "4"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "if(cell(4).top.Rank = Ace, 4, cell(4).top.Rank - 10)"
                   },
                   {
-                    "id": 12,
-                    "value": "3"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
                     "id": 9,
-                    "value": "Penalty"
-                  },
-                  {
-                    "id": 12,
-                    "value": "2"
+                    "value": "game.Turn"
                   }
                 ]
               },
@@ -392,11 +252,15 @@
                 ]
               },
               {
-                "id": 10,
+                "id": 6,
                 "parameters": [
                   {
+                    "id": 12,
+                    "value": "2"
+                  },
+                  {
                     "id": 9,
-                    "value": "Penalty for {game.Turn}! Cards to pay: {game.Penalty_Left}"
+                    "value": "Waiting"
                   }
                 ]
               }
@@ -405,57 +269,242 @@
         },
         {
           "rule": {
-            "description": "A plain card: one less to pay",
+            "description": "A plain card while paying: one less to pay",
             "finishFirst": false,
-            "otherwise": true,
-            "triggers": [],
-            "actions": [
+            "triggers": [
               {
-                "id": 7,
+                "id": 8,
                 "parameters": [
                   {
-                    "id": 9,
-                    "value": "-1"
-                  },
-                  {
-                    "id": 12,
-                    "value": "3"
+                    "id": 13,
+                    "value": "game.Penalty_Left > 0"
                   }
                 ]
               }
-            ]
+            ],
+            "actions": [
+              {
+                "atOnce": true,
+                "actions": [
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "3"
+                      },
+                      {
+                        "id": 9,
+                        "value": "-1"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 1,
+                        "value": "game.Turn.Pile"
+                      },
+                      {
+                        "id": 2,
+                        "value": "3"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "rule": {
+                  "description": "More to pay: the next card follows by itself",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.Penalty_Left > 0"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 11,
+                      "parameters": [
+                        {
+                          "id": 20,
+                          "value": "0.2"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "2"
+                        },
+                        {
+                          "id": 9,
+                          "value": "Turning"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": {
+                  "description": "All paid, and only plain cards",
+                  "finishFirst": false,
+                  "triggers": [],
+                  "actions": [
+                    {
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "2"
+                        },
+                        {
+                          "id": 9,
+                          "value": "Taking"
+                        }
+                      ]
+                    }
+                  ],
+                  "otherwise": true
+                }
+              }
+            ],
+            "otherwise": true
           }
+        },
+        {
+          "rule": {
+            "description": "A plain card: the other player's turn",
+            "finishFirst": false,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Turn.Pile"
+                  },
+                  {
+                    "id": 2,
+                    "value": "3"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "2"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Waiting"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
+        },
+        {
+          "each": "Seats",
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "cards(row.Pile, row.Won)"
+                },
+                {
+                  "id": 10,
+                  "value": "row.Player"
+                }
+              ]
+            }
+          ]
         }
       ]
     },
     {
-      "description": "Take Central Pile: Penalty Owner takes the whole central pile under their pile and turns the next card",
+      "description": "All paid: the pile goes to whoever asked for the cards, who turns the next card",
       "finishFirst": false,
       "triggers": [
         {
-          "id": -4,
-          "parameters": []
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Taking"
+            }
+          ]
         }
       ],
       "actions": [
         {
-          "id": 3,
+          "id": 11,
           "parameters": [
             {
-              "id": 5,
-              "value": "4"
+              "id": 20,
+              "value": "0.4"
             }
           ]
         },
         {
-          "id": 6,
+          "id": 10,
           "parameters": [
             {
               "id": 9,
-              "value": "Flipping"
+              "value": "{game.Penalty_Owner} takes the pile: {cards(3)} cards"
             },
             {
-              "id": 12,
+              "id": 42,
+              "value": "none"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "3"
+            },
+            {
+              "id": 2,
+              "value": "game.Penalty_Owner.Won"
+            },
+            {
+              "id": 0,
+              "value": "0"
+            },
+            {
+              "id": 32,
               "value": "2"
             }
           ]
@@ -464,126 +513,54 @@
           "id": 6,
           "parameters": [
             {
-              "id": 9,
-              "value": "0"
+              "id": 12,
+              "value": "1"
             },
+            {
+              "id": 9,
+              "value": "game.Penalty_Owner"
+            }
+          ]
+        },
+        {
+          "each": "Seats",
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "5"
+                },
+                {
+                  "id": 9,
+                  "value": "cards(row.Pile, row.Won)"
+                },
+                {
+                  "id": 10,
+                  "value": "row.Player"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
             {
               "id": 12,
-              "value": "3"
-            }
-          ]
-        },
-        {
-          "rule": {
-            "description": "Penalty Owner is Player 1: take pile to P1, who turns the next card",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Penalty_Owner = Player 1"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 0,
-                    "value": "0"
-                  },
-                  {
-                    "id": 1,
-                    "value": "4"
-                  },
-                  {
-                    "id": 2,
-                    "value": "8"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Player 1"
-                  },
-                  {
-                    "id": 12,
-                    "value": "1"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "rule": {
-            "description": "Penalty Owner is Player 2: take pile to P2, who turns the next card",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Penalty_Owner = Player 2"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 0,
-                    "value": "0"
-                  },
-                  {
-                    "id": 1,
-                    "value": "4"
-                  },
-                  {
-                    "id": 2,
-                    "value": "0"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Player 2"
-                  },
-                  {
-                    "id": 12,
-                    "value": "1"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "id": 10,
-          "parameters": [
+              "value": "2"
+            },
             {
               "id": 9,
-              "value": "{game.Turn} takes the pile and turns the next card"
+              "value": "Waiting"
             }
           ]
         }
       ]
     },
     {
-      "description": "Player 1 runs out of cards: Player 2 wins",
+      "description": "No card left to play: the other player wins",
       "finishFirst": false,
       "triggers": [
         {
@@ -591,7 +568,7 @@
           "parameters": [
             {
               "id": 13,
-              "value": "cards(8) = 0 and cards(7) = 0"
+              "value": "game.Turn = row.Player and (game.Phase = Waiting or game.Phase = Turning) and cards(row.Pile, row.Won) = 0"
             }
           ]
         }
@@ -601,54 +578,21 @@
           "id": 12,
           "parameters": [
             {
-              "id": 9,
-              "value": "Player 1 ran out of cards. Player 2 wins Beggar-My-Neighbour!"
+              "id": 18,
+              "value": "{row.next.Player} wins!"
             },
             {
-              "id": 18,
-              "value": "Player 2 Wins!"
+              "id": 9,
+              "value": "{row.Player} has no card left to play."
             },
             {
               "id": 45,
-              "value": "-2"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Player 2 runs out of cards: Player 1 wins",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "cards(0) = 0 and cards(1) = 0"
+              "value": "row.next.Player"
             }
           ]
         }
       ],
-      "actions": [
-        {
-          "id": 12,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "Player 2 ran out of cards. Player 1 wins Beggar-My-Neighbour!"
-            },
-            {
-              "id": 18,
-              "value": "Player 1 Wins!"
-            },
-            {
-              "id": 45,
-              "value": "-1"
-            }
-          ]
-        }
-      ]
+      "each": "Seats"
     }
   ],
   "width": 3,
@@ -863,55 +807,54 @@
       "suit": 4
     }
   ],
-  "startingPosition": 4,
+  "startingPosition": 3,
   "manualTriggers": [
     {
       "id": -1,
-      "name": "Deal",
-      "description": "Shuffle and deal 26 cards to each player",
+      "name": "Turn a card",
+      "description": "The top card of your pile goes to the middle",
       "visibleTo": [
         -1,
         -2
       ],
-      "availableWhen": "cards(8) = 0 and cards(0) = 0",
-      "shownWhen": "",
+      "availableWhen": "game.Turn = me and game.Phase = Waiting",
+      "shownWhen": "game.Penalty_Left = 0",
       "whenUnavailable": 0
     },
     {
       "id": -2,
-      "name": "Send to Central",
-      "description": "Move your face-up play card onto the central pile",
+      "name": "Pay",
+      "description": "Your cards go to the middle one by one, until all are paid or a Jack, Queen, King or Ace comes",
       "visibleTo": [
         -1,
         -2
       ],
-      "availableWhen": "game.Turn = me and game.Phase = Flipping and (cards(7) > 0 or cards(1) > 0)",
-      "shownWhen": "",
+      "availableWhen": "game.Turn = me and game.Phase = Waiting",
+      "shownWhen": "game.Penalty_Left > 0",
       "whenUnavailable": 0
     },
     {
       "id": -3,
-      "name": "Pay Penalty Card",
-      "description": "Pay one penalty card onto the central pile",
+      "name": "Tap your pile",
+      "description": "The same as the button",
       "visibleTo": [
         -1,
         -2
       ],
-      "availableWhen": "game.Phase = Penalty and game.Turn = me and game.Penalty_Left > 0",
+      "availableWhen": "game.Turn = me and game.Phase = Waiting",
       "shownWhen": "",
-      "whenUnavailable": 0
-    },
-    {
-      "id": -4,
-      "name": "Take Central Pile",
-      "description": "All penalty cards were plain: take the central pile under your pile, then turn the next card",
-      "visibleTo": [
-        -1,
-        -2
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 6,
+          "from": [
+            "me.Pile"
+          ],
+          "prompt": "Tap your pile"
+        }
       ],
-      "availableWhen": "game.Penalty_Left = 0 and game.Phase = Penalty and game.Penalty_Owner = me",
-      "shownWhen": "",
-      "whenUnavailable": 0
+      "botsPress": 1
     }
   ],
   "players": [
@@ -956,21 +899,31 @@
       "name": "Phase",
       "type": 2,
       "scope": 0,
-      "initialValue": "1",
+      "initialValue": "3",
       "options": [
         {
           "id": 1,
-          "name": "Flipping"
+          "name": "Waiting"
         },
         {
           "id": 2,
-          "name": "Penalty"
+          "name": "Turning"
+        },
+        {
+          "id": 3,
+          "name": "Dealing"
+        },
+        {
+          "id": 4,
+          "name": "Taking"
+        },
+        {
+          "id": 5,
+          "name": "Landing"
         }
       ],
       "visibility": {
-        "audiences": [
-          0
-        ],
+        "audiences": [],
         "playerIds": [],
         "teamIds": []
       }
@@ -978,6 +931,7 @@
     {
       "id": 3,
       "name": "Penalty_Left",
+      "shownAs": "Cards to pay",
       "type": 0,
       "scope": 0,
       "initialValue": "0",
@@ -997,6 +951,66 @@
       "scope": 0,
       "initialValue": "-1",
       "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": []
+    },
+    {
+      "id": 5,
+      "name": "Cards_Left",
+      "shownAs": "Cards",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": []
+    },
+    {
+      "id": 6,
+      "name": "Turned",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": []
+    },
+    {
+      "id": 7,
+      "name": "Asks",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "0",
+      "exceptions": [
+        {
+          "when": "this.Rank = Jack",
+          "value": "1"
+        },
+        {
+          "when": "this.Rank = Queen",
+          "value": "2"
+        },
+        {
+          "when": "this.Rank = King",
+          "value": "3"
+        },
+        {
+          "when": "this.Rank = Ace",
+          "value": "4"
+        }
+      ],
+      "visibility": {
         "audiences": [
           0
         ],
@@ -1008,145 +1022,170 @@
   ],
   "permissions": {
     "denyByDefault": true,
-    "entries": [
-      {
-        "effect": 0,
-        "playerIds": [
-          -1
-        ],
-        "teamIds": [],
-        "cells": [
-          8
-        ],
-        "direction": 0,
-        "when": "game.Turn = me and game.Phase = Flipping and cards(7) = 0",
-        "visibilities": [],
-        "description": "P1 flips from their pile on their turn"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -1
-        ],
-        "teamIds": [],
-        "cells": [
-          7
-        ],
-        "direction": 1,
-        "when": "game.Turn = me and game.Phase = Flipping and cards(7) = 0",
-        "visibilities": [
-          2
-        ],
-        "description": "P1 drops onto their play area face up"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          0
-        ],
-        "direction": 0,
-        "when": "game.Turn = me and game.Phase = Flipping and cards(1) = 0",
-        "visibilities": [],
-        "description": "P2 flips from their pile on their turn"
-      },
-      {
-        "effect": 0,
-        "playerIds": [
-          -2
-        ],
-        "teamIds": [],
-        "cells": [
-          1
-        ],
-        "direction": 1,
-        "when": "game.Turn = me and game.Phase = Flipping and cards(1) = 0",
-        "visibilities": [
-          2
-        ],
-        "description": "P2 drops onto their play area face up"
-      }
-    ]
+    "entries": []
   },
   "name": "Beggar-my-neighbour",
-  "appearance": {},
+  "description": "Two players turn over their cards one by one. A Jack, Queen, King or Ace makes the other one pay.",
+  "howToPlay": "**The goal**\nMake the other player run out of cards.\n\n**Your turn**\nTap your pile, or press `Turn a card`: your top card goes to the middle. A card from 2 to 10 does nothing, and the other player goes on.\n\n**Pay!**\nThese cards make the other player pay:\n- **Jack**: 1 card\n- **Queen**: 2 cards\n- **King**: 3 cards\n- **Ace**: 4 cards\n\nTap your pile or press `Pay`: your cards go to the middle one by one, and the red number shows how many are left to pay. If a Jack, Queen, King or Ace comes, you stop, and the other player must pay for that one.\n\n**Taking the pile**\nAll paid, and only cards from 2 to 10? Then whoever asked takes all the cards in the middle and turns the next card. When your pile is empty, the cards you won are shuffled and become your new pile.\n\n**The end**\nIf you must play a card and have none left, you lose.",
+  "appearance": {
+    "theme": "paper",
+    "table": "street",
+    "cardBack": "burgundy",
+    "music": "playful"
+  },
+  "pictures": {
+    "fit": "stretch",
+    "back": "back",
+    "items": {
+      "back": "assets/cards/backs/beggar-my-neighbour.webp"
+    }
+  },
+  "files": {
+    "street": {
+      "name": "Cobbles at night",
+      "kind": "picture",
+      "type": "image/webp",
+      "hash": "20396f9979de30f95c2fb5952bb0be2e9dd81d6332d4e654ceb2cacd487b8cc8",
+      "size": 87720,
+      "src": "assets/game-files/library/street.webp"
+    },
+    "playful": {
+      "name": "Light feet",
+      "kind": "music",
+      "type": "audio/mp4",
+      "hash": "88cf22c48d4a92f7edb7cd24bf6a9a86e0204413078394eb2ee7732740ce51d6",
+      "size": 585791,
+      "volume": 60,
+      "seconds": 55.7,
+      "src": "assets/game-files/library/playful.m4a"
+    }
+  },
   "allowUndo": false,
-  "tests": [],
+  "tests": [
+    {
+      "name": "Every card is somewhere",
+      "kind": 0,
+      "formula": "cards(3, tables.Seats.Pile, tables.Seats.Won) = 52"
+    },
+    {
+      "name": "Never more than 4 cards to pay",
+      "kind": 1,
+      "formula": "game.Penalty_Left > 4 or game.Penalty_Left < 0"
+    }
+  ],
   "grid": {
     "0": {
-      "visibility": 4,
-      "visibleTo": [
-        -2
-      ],
-      "label": "Player 2 pile",
       "id": 0,
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "mergeTo": null
+      "unused": true
     },
     "1": {
-      "visibility": 2,
-      "label": "Player 2 play",
+      "visibility": 3,
+      "label": "Player 2 pile",
       "id": 1,
       "visibleTo": [],
       "visibleToTeams": [],
       "mergeTo": null
     },
     "2": {
+      "visibility": 3,
+      "label": "Player 2 won cards",
       "id": 2,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "3": {
-      "id": 3,
-      "visibility": 3,
-      "visibleTo": [],
-      "visibleToTeams": [],
-      "unused": true
-    },
-    "4": {
-      "visibility": 2,
-      "label": "Central pile",
-      "id": 4,
       "visibleTo": [],
       "visibleToTeams": [],
       "mergeTo": null
     },
-    "5": {
-      "id": 5,
-      "visibility": 3,
+    "3": {
+      "visibility": 2,
+      "label": "Middle",
+      "id": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "unused": true
+      "mergeTo": 5,
+      "layout": "scatter"
     },
     "6": {
-      "id": 6,
       "visibility": 3,
+      "label": "Player 1 won cards",
+      "id": 6,
       "visibleTo": [],
       "visibleToTeams": [],
-      "unused": true
+      "mergeTo": null
     },
     "7": {
-      "visibility": 2,
-      "label": "Player 1 play",
+      "visibility": 3,
+      "label": "Player 1 pile",
       "id": 7,
       "visibleTo": [],
       "visibleToTeams": [],
       "mergeTo": null
     },
     "8": {
-      "visibility": 4,
-      "visibleTo": [
-        -1
-      ],
-      "label": "Player 1 pile",
       "id": 8,
+      "visibility": 3,
+      "visibleTo": [],
       "visibleToTeams": [],
-      "mergeTo": null
+      "unused": true
     }
-  }
+  },
+  "cardShows": [
+    {
+      "id": 1,
+      "value": "game.Penalty_Left",
+      "name": "Cards to pay",
+      "look": "badge",
+      "shape": "circle",
+      "at": "center",
+      "size": 1.6,
+      "travel": "instant",
+      "duration": 0,
+      "colors": [
+        "#c0392b",
+        "#c0392b",
+        "#c0392b"
+      ],
+      "when": "game.Penalty_Left > 0 and this.cell = 3 and cell(3).top = this"
+    }
+  ],
+  "tables": [
+    {
+      "id": 1,
+      "name": "Seats",
+      "key": "Player",
+      "columns": [
+        {
+          "name": "Player",
+          "type": "player"
+        },
+        {
+          "name": "Pile",
+          "type": "cell"
+        },
+        {
+          "name": "Won",
+          "type": "cell"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Player": "Player 1",
+          "Pile": 7,
+          "Won": 6
+        },
+        {
+          "id": 2,
+          "Player": "Player 2",
+          "Pile": 1,
+          "Won": 2
+        }
+      ]
+    }
+  ],
+  "safeChecks": [
+    "Player 1 has no cell only they can see. If they hold a hand, make those cells visible to Player 1 (Specific). Ignore this for games where players don't see their own cards.",
+    "Player 2 has no cell only they can see. If they hold a hand, make those cells visible to Player 2 (Specific). Ignore this for games where players don't see their own cards."
+  ]
 }

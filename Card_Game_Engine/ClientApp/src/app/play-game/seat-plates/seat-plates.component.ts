@@ -2,6 +2,8 @@ import {Component, DestroyRef, ElementRef, afterNextRender, computed, effect, in
 import {Game} from "../namespace/classes/game";
 import {GridItem} from "../namespace/classes/grid-item";
 import {plateNames} from "../../_reusable-components/grid/cell-names";
+import {ClockFaceComponent} from "../table-clocks/clock-face.component";
+import {TableClocksService} from "../table-clocks/table-clocks.service";
 import {VariableScopeEnum} from "../../create-game/namespace/classes/variable";
 
 /** Where a plate stands, relative to its player's cells: the outer side of the table. */
@@ -38,6 +40,7 @@ const GAP = 5, GAP_SIDE = 8;
  */
 @Component({
   selector: 'app-seat-plates',
+  imports: [ClockFaceComponent],
   templateUrl: './seat-plates.component.html',
   styleUrl: './seat-plates.component.scss',
 })
@@ -53,6 +56,8 @@ export class SeatPlatesComponent {
 
   private host = inject(ElementRef<HTMLElement>);
   private destroyRef = inject(DestroyRef);
+  /** v0.60: the timers that are shown at their player. */
+  readonly clocks = inject(TableClocksService);
   private spots = signal(new Map<number, Spot>());
 
   /** The plates this table shows: one per player who owns a hand, in the order the cells come. */
@@ -90,6 +95,8 @@ export class SeatPlatesComponent {
   });
 
   constructor() {
+    effect(() => this.clocks.plates.set(this.plates().map(p => p.playerId)));
+    this.destroyRef.onDestroy(() => this.clocks.plates.set([]));
     effect(() => {
       this.plates();
       this.layoutKey();
@@ -143,6 +150,13 @@ export class SeatPlatesComponent {
       return !!o && Math.abs(o.x - s.x) < 0.5 && Math.abs(o.y - s.y) < 0.5 && Math.abs(o.span - s.span) < 0.5;
     });
     if (!same) this.spots.set(next);
+  }
+
+  /** v0.60: the most a clock takes on a plate beside a hand: the strip there is as wide as a plate, no more. */
+  readonly BESIDE = {w: 64, h: 22};
+
+  besideHand(plate: Plate): boolean {
+    return plate.side === 'left' || plate.side === 'right';
   }
 
   spot(plate: Plate): Spot | null {

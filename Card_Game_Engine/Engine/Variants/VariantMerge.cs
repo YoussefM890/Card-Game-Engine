@@ -71,10 +71,12 @@ public static class VariantMerge
         ["functions"] = "function",
         // v0.55: a variant changes one value shown on the cards
         ["cardShows"] = "value on the cards",
+        // v0.60: a variant changes one of the game's timers (a quick game: 10 seconds a turn)
+        ["timers"] = "timer",
     };
 
     /// <summary>The lists whose parts get an id when they have none (the others always had one).</summary>
-    private static readonly string[] NeedIds = { "tests", "permissions.entries", "functions", "cardShows" };
+    private static readonly string[] NeedIds = { "tests", "permissions.entries", "functions", "cardShows", "timers" };
 
     private const string Remove = "remove", After = "after", Was = "was", Start = "start", Order = "Order";
 
@@ -740,6 +742,7 @@ public static class VariantMerge
         ["tables"] = typeof(Card_Game_Engine.Engine.Tables.GameTable), ["tables.rows"] = typeof(Card_Game_Engine.Engine.Tables.TableRow),
         ["functions"] = typeof(Card_Game_Engine.Engine.Expressions.GameFunction),
         ["cardShows"] = typeof(Card_Game_Engine.Engine.CardShows.CardShow),
+        ["timers"] = typeof(Card_Game_Engine.Engine.Timers.TimerDefinition),
     };
 
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);

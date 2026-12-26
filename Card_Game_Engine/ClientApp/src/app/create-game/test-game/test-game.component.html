@@ -103,6 +103,15 @@
         </button>
       }
     </div>
+    @if (hasTimers) {
+      <!-- v0.60: simulated games don't wait, so without this no timer would ever end -->
+      <div class="sim-options">
+        <label class="vary" matTooltip="Simulated games don't wait, so time never runs out by itself. With this, a timer ends early about once in 25 moves.">
+          <input [(ngModel)]="timeRunsOut" [disabled]="running" type="checkbox">
+          <span>Now and then somebody is too slow (a timer ends)</span>
+        </label>
+      </div>
+    }
     @if (options.length) {
       <!-- v0.41: the game's options, as the host would choose them, or a different draw for every game -->
       <div class="sim-options">

@@ -72,7 +72,7 @@ public static partial class GameChecker
                     .Append((function.Formula, At: $"{at}/formula"));
                 foreach (var (formula, place) in formulas)
                 foreach (var variable in Expression.Check(formula, c.FormulaNames, c.Schema.FunctionNames, locals.Select(l => l.Name)))
-                    if (!c.VariableNames.Contains(variable.ToLowerInvariant()) && !c.ColumnNames.Contains(variable.ToLowerInvariant()))
+                    if (!c.VariableNames.Contains(variable.ToLowerInvariant()) && !c.ColumnNames.Contains(variable.ToLowerInvariant()) && !IsTimer(c.Game, variable))
                         checks.Add(new(CheckSeverityEnum.Error, $"{title}: formula \"{formula}\" uses game.{variable}, which is not a variable of the game." +
                                                                 Names.CloseNames.DidYouMean(variable, (c.Game.Variables ?? new())
                                                                     .Where(v => v.Scope == VariableScopeEnum.Game).Select(v => v.Name.Trim())), place));

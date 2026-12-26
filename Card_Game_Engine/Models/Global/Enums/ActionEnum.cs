@@ -21,4 +21,9 @@ public enum ActionEnum
 
     /// <summary>v0.59 (its numbers: 25 to 29).</summary>
     ShowAnimation = 25,
+
+    // v0.60
+    StartTimer = 30,
+    ChangeTimer = 31,
+    CallVote = 32,
 }

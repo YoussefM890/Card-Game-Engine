@@ -58,6 +58,9 @@
           @for (variable of getPlayerVariables(assignment); track variable.variableId) {
             <span [attr.data-variable-id]="variable.variableId" class="player-variable">{{ variable.name }}: {{ variable.display }}</span>
           }
+          @for (clock of clocks.of(assignment.playerId); track clock.key) {
+            <app-clock-face [clock]="clock" in="list"></app-clock-face>
+          }
         </div>
       </div>
     }

@@ -14,6 +14,7 @@ export function ruleWordsOf(triggers: { id?: any, parameters?: { id?: any, value
     if (id < 0) words.add('acts'); // v0.54: a button or player action: someone acts, so "me" means them
     if (id === TriggerEnum.CardMoved) words.add('moved');
     if (id === TriggerEnum.SeatChanges) words.add('acts'); // v0.58: "me" is the player of that seat
+    if (id === TriggerEnum.TimerEnds || id === TriggerEnum.TimeLeft) words.add('acts'); // v0.60: "me" is the player the timer ran for
     if (id !== TriggerEnum.Variable) continue;
     const valueOf = (p: number) => String((trigger.parameters ?? []).find(x => Number(x?.id) === p)?.value ?? '').trim();
     if (valueOf(TriggerParameterEnum.TriggerBehavior) === '1') continue; // Continuous: nothing "changed"

@@ -20,6 +20,11 @@ export enum TriggerParameterEnum {
   Players = 18,
   Variable = 19,
   Team = 20,
+  /** v0.60: which timer's end. */
+  Timer = 70,
+  /** v0.60: how much time it has left, in seconds or percent. */
+  TimeLeft = 87,
+  TimeUnit = 88,
 }
 
 export enum ActionParameterEnum {
@@ -42,6 +47,11 @@ export enum ActionParameterEnum {
   By = 24,
   ThenBy = 25,
   Direction = 26,
+  /** v0.60: Start Timer's other time, Change Timer's time to add. */
+  Seconds = 20,
+  Timer = 70,
+  TimerChange = 71,
+  TimeLimit = 72,
   /** v0.56: the place in the other cell a card dragged there was dropped at. */
   Place = 37,
   /** v0.58: who won, on End Game (only one of the three). */
@@ -53,5 +63,15 @@ export enum ActionParameterEnum {
   /** v0.59: a step's effect, and the animation of Show Animation. */
   Effect = 50,
   Animation = 55,
+  /** v0.59: a question's Back button. */
+  Back = 60,
+  /** v0.60: how a vote is counted, and who sees the votes. */
+  Passes = 73,
+  CallerSaysYes = 74,
+  NoAnswer = 75,
+  ShowVotes = 77,
+  Tie = 78,
+  VoteOn = 79,
+  LeaveOut = 80,
 }
 

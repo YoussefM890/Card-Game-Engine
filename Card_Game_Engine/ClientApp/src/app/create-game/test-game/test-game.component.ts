@@ -54,7 +54,7 @@ interface Bin {
 }
 
 /** What the last run asked for, for the next one (its report is kept in SimulateRunsService). */
-let lastSettings = {games: 200, maxMoves: 2000, vary: false, level: 'easy'};
+let lastSettings = {games: 200, maxMoves: 2000, vary: false, level: 'easy', timeRunsOut: true};
 
 /**
  * The builder's Test page (v0.31): the creator's tests (formulas checked during Simulate) and Simulate itself,
@@ -91,6 +91,9 @@ export class TestGameComponent implements OnDestroy {
   maxMoves = lastSettings.maxMoves;
   /** v0.41: each simulated game draws its own options (and bots answer questions at random). */
   vary = lastSettings.vary;
+  /** v0.60: in a game with timers, somebody is too slow now and then. */
+  timeRunsOut = lastSettings.timeRunsOut;
+  readonly hasTimers = !!this.data.game?.timers?.length;
   /** v0.58: who plays: random bots, or ones that think ahead. */
   level = lastSettings.level;
   readonly levels = toSignal(inject(CatalogService).catalog$.pipe(map(c => c.botLevels ?? [])), {initialValue: []});
@@ -211,7 +214,7 @@ export class TestGameComponent implements OnDestroy {
   async run() {
     this.running = true;
     this.error = null;
-    lastSettings = {games: this.games, maxMoves: this.maxMoves, vary: this.vary, level: this.level};
+    lastSettings = {games: this.games, maxMoves: this.maxMoves, vary: this.vary, level: this.level, timeRunsOut: this.timeRunsOut};
     this.seconds = 0;
     const clock = setInterval(() => this.seconds++, 1000);
     const tests = this.tests.filter(t => t.formula.trim());
@@ -223,7 +226,7 @@ export class TestGameComponent implements OnDestroy {
       // (the game as it is played: What counts, on this page, may be changed while the run goes on)
       const [at, options, played] = [new Date(), this.optionsInWords(), this.now];
       const report = await this.simulate.run({...this.data.game, variables, tests},
-        {games: this.games, maxMoves: this.maxMoves, vary: this.vary, bots: this.level, timeLimit: this.thinks ? 180 : 60});
+        {games: this.games, maxMoves: this.maxMoves, vary: this.vary, timeRunsOut: this.timeRunsOut, bots: this.level, timeLimit: this.thinks ? 180 : 60});
       this.kept.add({
         at, report, options, bots: this.levels().find(l => l.key === lastSettings.level)?.name ?? '', maxMoves: lastSettings.maxMoves,
         game: played.name, way: played.way, print: played.print,

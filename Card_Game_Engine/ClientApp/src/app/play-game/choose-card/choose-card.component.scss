@@ -35,6 +35,11 @@
   text-align: center;
 }
 
+.ways {
+  display: flex;
+  gap: 10px;
+}
+
 .look, .back {
   display: inline-flex;
   align-items: center;
@@ -81,7 +86,9 @@
   align-content: safe center;
   justify-content: center;
   gap: 14px;
+  max-width: calc(var(--row) * (var(--w) + 14px));
   min-height: 100%;
+  margin-inline: auto;
 }
 
 .one {

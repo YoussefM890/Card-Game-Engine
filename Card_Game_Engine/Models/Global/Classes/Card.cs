@@ -85,7 +85,8 @@ public class Card
     /// <summary>Whether a copy still is what <see cref="Copy"/> would make now.</summary>
     public bool Same(Card other) =>
         Id == other.Id && Visibility == other.Visibility && FaceValue == other.FaceValue && Suit == other.Suit &&
-        IsPlayable == other.IsPlayable && Name == other.Name && Face == other.Face && Behind == other.Behind && Info == other.Info &&
+        IsPlayable == other.IsPlayable && Name == other.Name && Face == other.Face && Behind == other.Behind &&
+        ShowName == other.ShowName && Info == other.Info &&
         ReferenceEquals(Shows, other.Shows) && ReferenceEquals(PinnedValues, other.PinnedValues) &&
         GridItem.Same(VisibleTo, other.VisibleTo) && GridItem.Same(VisibleToTeams, other.VisibleToTeams);
 }

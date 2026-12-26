@@ -18,6 +18,7 @@ const GROUPS: { group: WordGroup, label: string, kind: string }[] = [
   {group: 'side', label: 'A side', kind: 'after a side'},
   {group: 'row', label: 'A table row', kind: 'after a table row'},
   {group: 'list', label: 'A list', kind: 'after a list'},
+  {group: 'timer', label: 'A timer', kind: 'after a timer'},
   {group: 'function', label: 'Functions', kind: 'function'},
   {group: 'sign', label: 'Signs', kind: 'sign'},
 ];

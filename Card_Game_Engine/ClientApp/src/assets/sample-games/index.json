@@ -1,5 +1,11 @@
 [
   {
+    "file": "v0.60-last-train.json",
+    "version": "v0.60",
+    "title": "Last Train: clocks, a question with a time limit, and a vote",
+    "description": "Three players, one train to catch: get rid of your cards by suit or rank. Load it, press Save & play, then Play against bots. You have 15 seconds a turn: wait, and a strip crosses the table, you take a card and the turn passes. Play an 8 and choose the suit before the hourglass runs out. When somebody is out of cards the train leaves and everybody votes: one more? In the lobby set Clock to For the whole round: now each of you has a clock of your own, as in chess, and whoever runs out misses the train. There you can also give yourselves more time, or No limit. On the table, open the menu in the corner and choose Turn bar: move it… In the builder, open Timers to change how the clocks look and what their last seconds do, and in Rules see Turn_Clock ends, Start Timer, Change Timer, Call a Vote and the messages with the style Strip across the table."
+  },
+  {
     "file": "v0.59-frostfire-duel.json",
     "version": "v0.59",
     "title": "Frostfire Duel: attacks, spells and cards that freeze",

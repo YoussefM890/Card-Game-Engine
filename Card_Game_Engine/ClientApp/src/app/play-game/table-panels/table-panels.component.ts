@@ -14,7 +14,8 @@ import {SignalRService} from '../../shared/services/signalr.service';
 /** One panel's content, written where the play screen has its data: `<ng-template tablePanel="log" title="...">`. */
 @Directive({selector: 'ng-template[tablePanel]'})
 export class TablePanelDirective {
-  readonly id = input.required<PanelId>({alias: 'tablePanel'});
+  /** (An id only WIDGETS has, like the turn bar: it is no panel, it can only be put on the table.) */
+  readonly id = input.required<PanelId | WidgetId>({alias: 'tablePanel'});
   readonly title = input.required<string>();
   readonly template = inject(TemplateRef);
 }
@@ -82,10 +83,9 @@ export class TablePanelsComponent implements OnDestroy {
   private readonly written = contentChildren(TablePanelDirective);
 
   /** The side panel: every panel the play screen has now, in their usual order. */
-  readonly flow = computed(() => [...this.written()]
-    .sort((a, b) => PANEL_ORDER.indexOf(a.id()) - PANEL_ORDER.indexOf(b.id())));
+  readonly flow = computed(() => PANEL_ORDER.map(id => this.written().find(p => p.id() === id)).filter(p => !!p));
 
-  /** Players and Variables (when the game has variables): what can be put on the table. */
+  /** Players, Variables (when the game has variables) and the turn bar: what can be put on the table. */
   readonly offered = computed(() => WIDGETS
     .map(w => ({...w, template: this.written().find(d => d.id() === w.id)?.template}))
     .filter(w => !!w.template));
@@ -162,6 +162,13 @@ export class TablePanelsComponent implements OnDestroy {
   toggleWidget(event: Event, id: WidgetId) {
     event.stopPropagation();
     this.panels.setWidget(id, {shown: !this.panels.widget(id).shown});
+  }
+
+  /** v0.60: the turn bar is ticked to be moved: arranging starts at once. Taken off, it is back at its usual place. */
+  moveTurnBar() {
+    const shown = !this.panels.widget('turn').shown;
+    this.panels.setWidget('turn', {shown});
+    if (shown && !this.panels.arranging()) this.toggleArrange();
   }
 
   toggleSnap(event: Event) {

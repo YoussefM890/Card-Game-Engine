@@ -20,6 +20,9 @@ import {SignalRService} from "../../shared/services/signalr.service";
 import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
 import {LooksComponent} from "../looks/looks.component";
 import {askedByWhoWon, WhoWonComponent} from "./who-won/who-won.component";
+import {VoteSettingsComponent} from "./vote-settings/vote-settings.component";
+import {askedByVote, ONLY_YES_NO, VOTE_RESULTS, voteOnOf} from "./vote-settings/vote-step";
+import {SettingCheckComponent} from "./setting-check.component";
 import {keepSameList, notUsedWith, onlyApplying, pickedVariable} from "../_namespace/not-used";
 
 const NO_PARAMETERS: Parameter[] = [];
@@ -34,6 +37,8 @@ const NO_PARAMETERS: Parameter[] = [];
     ClampedSentenceComponent,
     LooksComponent,
     WhoWonComponent,
+    VoteSettingsComponent,
+    SettingCheckComponent,
     MatIcon,
   ],
   templateUrl: './action.component.html',
@@ -74,13 +79,28 @@ export class ActionComponent implements OnInit {
     return this.definitions.some(p => p.id === ActionParameterEnum.Winners);
   }
 
-  readonly askedByWhoWon = askedByWhoWon;
+  /** v0.60: a step that calls a vote asks how it is counted, and who sees the votes, in the open. */
+  get asksVote(): boolean {
+    return this.definitions.some(p => p.id === ActionParameterEnum.ShowVotes);
+  }
+
+  /** What "+ New variable…" starts with for the vote's result. */
+  get voteResult(): any {
+    return VOTE_RESULTS[voteOnOf(this.parametersArray.value, this.signalr.createGameForm?.value?.variables)];
+  }
+
+  readonly BACK = ActionParameterEnum.Back;
+
+  /** Whether the step asks a setting at a place of its own (Who won?, the vote's questions): it is no option in the list then. */
+  hasItsOwnPlace(parameterId: unknown): boolean {
+    return this.asksWhoWon && askedByWhoWon(parameterId) || this.asksVote && askedByVote(parameterId);
+  }
 
   /** End Game's title and text are all "+ Option" has there: with both filled in it would only add an empty row. */
   get optionsLeft(): boolean {
     if (!this.asksWhoWon) return true;
     const used = new Set<number>(this.parametersArray.value.map((p: any) => Number(p.id)));
-    return this.definitions.some(p => !askedByWhoWon(p.id) && !used.has(Number(p.id)));
+    return this.definitions.some(p => !this.hasItsOwnPlace(p.id) && !used.has(Number(p.id)));
   }
 
   get parametersArray() {
@@ -132,10 +152,12 @@ export class ActionComponent implements OnInit {
     const form = this.signalr.createGameForm?.value;
     const picked = variableId == null ? null : pickedVariable(
       this.parametersArray.value.find((p: any) => p.id === variableId)?.value, form?.variables ?? [], form?.tables ?? []);
+    // v0.60: a vote on own choices or a player has no yes or no to say more about
+    const idle: unknown[] = this.asksVote && voteOnOf(this.parametersArray.value, form?.variables) !== 'yesno' ? ONLY_YES_NO : [];
     for (let i = 0; i < this.parametersArray.length; i++) {
       const parameterId = this.parametersArray.at(i).value.id;
       const offered = onlyApplying(getAvailableParameters(definitions, usedParameters), picked, parameterId);
-      next.push(keepSameList(before[i], this.asksWhoWon ? offered.filter(p => !askedByWhoWon(p.id)) : offered));
+      next.push(keepSameList(before[i], this.asksWhoWon || this.asksVote ? offered.filter(p => !this.hasItsOwnPlace(p.id) && (!idle.includes(p.id) || p.id === parameterId)) : offered));
       const own = definitions?.find(p => p.id === parameterId);
       notUsed.push(own && parameterId != null ? notUsedWith(own, picked) : null);
       if (parameterId != null) usedParameters.add(parameterId);

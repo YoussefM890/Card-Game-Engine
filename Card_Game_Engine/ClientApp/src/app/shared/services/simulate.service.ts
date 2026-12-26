@@ -112,6 +112,8 @@ export interface SimulateOptions {
   timeLimit?: number;
   /** v0.41: each game draws its own options, and bots answer questions at random. */
   vary?: boolean;
+  /** v0.60: now and then somebody is too slow, so timers end too (as usual: yes). */
+  timeRunsOut?: boolean;
   /** v0.58: how well the bots play (a level's key; none: at random). */
   bots?: string;
 }
@@ -132,6 +134,7 @@ export class SimulateService {
       maxMoves: String(options.maxMoves),
       timeLimit: String(options.timeLimit ?? 60),
       vary: String(!!options.vary),
+      ...(options.timeRunsOut === false ? {timeRunsOut: 'false'} : {}),
       ...(options.bots ? {bots: options.bots} : {}),
     });
     let response: Response;

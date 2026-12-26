@@ -116,82 +116,13 @@
       ]
     },
     {
-      "description": "Player 1 captures",
+      "description": "A capture",
       "finishFirst": false,
       "triggers": [
         {
           "id": -1,
           "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "game.Played"
-            },
-            {
-              "id": 2,
-              "value": "8"
-            }
-          ]
         },
-        {
-          "id": 11,
-          "parameters": [
-            {
-              "id": 20,
-              "value": "0.7"
-            }
-          ]
-        },
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 7,
-              "value": "game.Played, game.Taken"
-            },
-            {
-              "id": 2,
-              "value": "27"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "4"
-            },
-            {
-              "id": 9,
-              "value": "-1"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            },
-            {
-              "id": 9,
-              "value": "Took"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Player 2 captures",
-      "finishFirst": false,
-      "triggers": [
         {
           "id": -3,
           "parameters": []
@@ -199,41 +130,6 @@
       ],
       "actions": [
         {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "game.Played"
-            },
-            {
-              "id": 2,
-              "value": "8"
-            }
-          ]
-        },
-        {
-          "id": 11,
-          "parameters": [
-            {
-              "id": 20,
-              "value": "0.7"
-            }
-          ]
-        },
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 7,
-              "value": "game.Played, game.Taken"
-            },
-            {
-              "id": 2,
-              "value": "0"
-            }
-          ]
-        },
-        {
           "id": 6,
           "parameters": [
             {
@@ -242,47 +138,201 @@
             },
             {
               "id": 9,
-              "value": "-2"
+              "value": "me"
             }
           ]
         },
         {
-          "id": 6,
-          "parameters": [
-            {
-              "id": 12,
-              "value": "1"
-            },
-            {
-              "id": 9,
-              "value": "Took"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Player 1 throws a card",
-      "finishFirst": false,
-      "triggers": [
+          "rule": {
+            "description": "It clears the table: a Chkobba (not with the last card of a round)",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(8) = cards(game.Taken) and (cards(7) > 0 or cards(2, 23) > 1)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Played"
+                  },
+                  {
+                    "id": 2,
+                    "value": "8"
+                  },
+                  {
+                    "id": 33,
+                    "value": "2"
+                  },
+                  {
+                    "id": 42,
+                    "value": "slam_2"
+                  }
+                ]
+              },
+              {
+                "id": 25,
+                "parameters": [
+                  {
+                    "id": 55,
+                    "value": "in_front"
+                  },
+                  {
+                    "id": 56,
+                    "value": "game.Played"
+                  },
+                  {
+                    "id": 53,
+                    "value": "Chkobba!"
+                  },
+                  {
+                    "id": 40,
+                    "value": "#f2c14e"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  },
+                  {
+                    "id": 10,
+                    "value": "me"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 7,
+                    "value": "game.Played, game.Taken"
+                  },
+                  {
+                    "id": 2,
+                    "value": "me.Won"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  }
+                ]
+              }
+            ]
+          }
+        },
         {
-          "id": -2,
-          "parameters": []
-        }
-      ],
-      "actions": [
-        {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "game.Played"
-            },
-            {
-              "id": 2,
-              "value": "8"
-            }
-          ]
+          "rule": {
+            "description": "Any other capture: the card played picks up the cards it takes",
+            "finishFirst": false,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Played"
+                  },
+                  {
+                    "id": 2,
+                    "value": "8"
+                  }
+                ]
+              },
+              {
+                "id": 11,
+                "parameters": [
+                  {
+                    "id": 20,
+                    "value": "0.3"
+                  }
+                ]
+              },
+              {
+                "rule": {
+                  "description": "The 7 of Diamonds is worth a point: everybody hears it",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.Played.any(c => c.Rank = 7 and c.Suit = Diamonds) or game.Taken.any(c => c.Rank = 7 and c.Suit = Diamonds)"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 10,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "The 7 of Diamonds!"
+                        },
+                        {
+                          "id": 19,
+                          "value": "4"
+                        },
+                        {
+                          "id": 30,
+                          "value": "me"
+                        },
+                        {
+                          "id": 40,
+                          "value": "#d8432f"
+                        },
+                        {
+                          "id": 41,
+                          "value": "gem"
+                        },
+                        {
+                          "id": 42,
+                          "value": "coin"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 7,
+                    "value": "game.Played, game.Taken"
+                  },
+                  {
+                    "id": 2,
+                    "value": "me.Won"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  },
+                  {
+                    "id": 32,
+                    "value": "2"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
         },
         {
           "id": 6,
@@ -300,9 +350,13 @@
       ]
     },
     {
-      "description": "Player 2 throws a card",
+      "description": "A card is laid on the table",
       "finishFirst": false,
       "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        },
         {
           "id": -4,
           "parameters": []
@@ -334,179 +388,6 @@
               "value": "Next"
             }
           ]
-        }
-      ]
-    },
-    {
-      "description": "After a capture",
-      "finishFirst": false,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "game.Phase = Took"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "rule": {
-            "description": "Player 1 cleared the table: Chkobba",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Turn = Player 1 and cards(8) = 0 and (cards(7) > 0 or not cards(23, 2) = 0)"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 7,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "6"
-                  },
-                  {
-                    "id": 10,
-                    "value": "-1"
-                  }
-                ]
-              },
-              {
-                "id": 10,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Chkobba!"
-                  },
-                  {
-                    "id": 19,
-                    "value": "4"
-                  },
-                  {
-                    "id": 30,
-                    "value": "Player 1"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Next"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "rule": {
-            "description": "Player 2 cleared the table: Chkobba",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Turn = Player 2 and cards(8) = 0 and (cards(7) > 0 or not cards(23, 2) = 0)"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 7,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "6"
-                  },
-                  {
-                    "id": 10,
-                    "value": "-2"
-                  }
-                ]
-              },
-              {
-                "id": 10,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "Chkobba!"
-                  },
-                  {
-                    "id": 19,
-                    "value": "4"
-                  },
-                  {
-                    "id": 30,
-                    "value": "Player 2"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Next"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "rule": {
-            "description": "No Chkobba",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "cards(8) > 0 or (cards(7) = 0 and cards(23, 2) = 0)"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Next"
-                  }
-                ]
-              }
-            ]
-          }
         }
       ]
     },
@@ -676,6 +557,115 @@
       ]
     },
     {
+      "description": "The turn clock goes to the player whose turn it is",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Playing"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 30,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            },
+            {
+              "id": 16,
+              "value": "game.Turn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Time is over: the lowest card goes on the table (the 7 of Diamonds only as the last one)",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "Only while somebody has to play",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Turn} ran out of time"
+                  },
+                  {
+                    "id": 42,
+                    "value": "none"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Turn.Hand"
+                  },
+                  {
+                    "id": 2,
+                    "value": "8"
+                  },
+                  {
+                    "id": 23,
+                    "value": "game.Turn.Hand.cards.sort(c => c.Rank + 10 * (c.Rank = 7 and c.Suit = Diamonds)).take(1).has(this)"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Next"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "description": "Round end: what is left on the table goes to the player who captured last",
       "finishFirst": false,
       "triggers": [
@@ -691,8 +681,21 @@
       ],
       "actions": [
         {
+          "id": 31,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            },
+            {
+              "id": 71,
+              "value": "stop"
+            }
+          ]
+        },
+        {
           "rule": {
-            "description": "Player 1 captured last",
+            "description": "Cards are left",
             "finishFirst": false,
             "triggers": [
               {
@@ -700,12 +703,25 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "game.Last_Capture = Player 1"
+                    "value": "cards(8) > 0"
                   }
                 ]
               }
             ],
             "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "{game.Last_Capture} captured last and takes the rest"
+                  },
+                  {
+                    "id": 42,
+                    "value": "none"
+                  }
+                ]
+              },
               {
                 "id": 11,
                 "parameters": [
@@ -724,24 +740,11 @@
                   },
                   {
                     "id": 2,
-                    "value": "27"
+                    "value": "game.Last_Capture.Won"
                   },
                   {
                     "id": 0,
                     "value": "0"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Scoring"
                   }
                 ]
               }
@@ -749,62 +752,17 @@
           }
         },
         {
-          "rule": {
-            "description": "Player 2 captured last",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "game.Last_Capture = Player 2"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 11,
-                "parameters": [
-                  {
-                    "id": 20,
-                    "value": "0.6"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "8"
-                  },
-                  {
-                    "id": 2,
-                    "value": "0"
-                  },
-                  {
-                    "id": 0,
-                    "value": "0"
-                  }
-                ]
-              },
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 12,
-                    "value": "1"
-                  },
-                  {
-                    "id": 9,
-                    "value": "Scoring"
-                  }
-                ]
-              }
-            ]
-          }
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Scoring"
+            }
+          ]
         }
       ]
     },
@@ -900,11 +858,15 @@
             },
             {
               "id": 27,
-              "value": "**Round {game.Round}**\n**Player 1**: {cards(27)} cards, {suit(27, Diamonds)} diamonds, {rank(27, 7)} sevens, {Player 1.Chkobbas} Chkobba: +{Player 1.Round_Points}\n**Player 2**: {cards(0)} cards, {suit(0, Diamonds)} diamonds, {rank(0, 7)} sevens, {Player 2.Chkobbas} Chkobba: +{Player 2.Round_Points}"
+              "value": "**Round {game.Round}**\nMost cards: **{ahead(cards(27), cards(0))}** ({max(cards(27), cards(0))} to {min(cards(27), cards(0))})\nMost diamonds: **{ahead(suit(27, Diamonds), suit(0, Diamonds))}** ({max(suit(27, Diamonds), suit(0, Diamonds))} to {min(suit(27, Diamonds), suit(0, Diamonds))})\n7 of Diamonds: **{ahead(total(c => c.Rank = 7 and c.Suit = Diamonds, 27), total(c => c.Rank = 7 and c.Suit = Diamonds, 0))}**\n{if(rank(27, 7) = rank(0, 7), \"Sevens equal, most sixes\", \"Most sevens\")}: **{ahead(if(rank(27, 7) = rank(0, 7), rank(27, 6), rank(27, 7)), if(rank(27, 7) = rank(0, 7), rank(0, 6), rank(0, 7)))}** ({max(if(rank(27, 7) = rank(0, 7), rank(27, 6), rank(27, 7)), if(rank(27, 7) = rank(0, 7), rank(0, 6), rank(0, 7)))} to {min(if(rank(27, 7) = rank(0, 7), rank(27, 6), rank(27, 7)), if(rank(27, 7) = rank(0, 7), rank(0, 6), rank(0, 7)))})\nChkobbas: Player 1 **+{\"Player 1\".Chkobbas}**, Player 2 **+{\"Player 2\".Chkobbas}**\n**Player 1** +{\"Player 1\".Round_Points}, now **{\"Player 1\".Score}**\n**Player 2** +{\"Player 2\".Round_Points}, now **{\"Player 2\".Score}**"
             },
             {
               "id": 29,
               "value": "every"
+            },
+            {
+              "id": 72,
+              "value": "2"
             }
           ]
         },
@@ -1519,10 +1481,6 @@
           "name": "Playing"
         },
         {
-          "id": 4,
-          "name": "Took"
-        },
-        {
           "id": 5,
           "name": "Next"
         },
@@ -1712,6 +1670,20 @@
       }
     }
   ],
+  "timers": [
+    {
+      "id": 1,
+      "name": "Turn_Clock",
+      "shownAs": "Turn clock",
+      "time": "0"
+    },
+    {
+      "id": 2,
+      "name": "Reading_Clock",
+      "time": "25",
+      "hostSets": false
+    }
+  ],
   "permissions": {
     "denyByDefault": true,
     "entries": []
@@ -1725,12 +1697,35 @@
     "total(c => c.Rank = 7 and c.Suit = Diamonds, if(me = Player 1, 27, 0))"
   ],
   "name": "Chkobba",
+  "description": "The Tunisian capture game for two. Take cards from the table with the cards in your hand, and clear the table for a Chkobba.",
+  "howToPlay": "## The goal\nTwo players, 40 cards. The first with 21 points who is also ahead wins.\n\n## What cards count\nAce 1, 2 to 7 their number, Queen 8, Jack 9, King 10.\n\n## Your turn\nPlay one card of your hand:\n- **Take**: tap your card, then a table card that counts the same. There is none? Then tap table cards that add up to it: a Queen (8) takes a 5 and a 3.\n- **Lay down**: double-tap your card and it stays on the table.\n\nThe card you play and the cards it takes go to your pile. When both hands are empty, both players get three more cards.\n\n## Chkobba!\nTake the last card off the table and you have a **Chkobba**: one point. The very last card of a round doesn't count for it.\n\n## The end of a round\nWho took cards last gets what is left on the table. Then each of these is one point:\n- the most cards\n- the most diamonds\n- the 7 of Diamonds\n- the most sevens (the same number of sevens: the most sixes)\n- every Chkobba\n\nThe same number of cards or diamonds: nobody gets the point.\n\n## The turn clock\nThe host can switch it on in the lobby. If you are too slow, the game lays your lowest card on the table.",
   "appearance": {
-    "theme": null,
-    "table": null,
-    "cardBack": null,
+    "theme": "felt",
+    "table": "cafe",
+    "cardBack": "burgundy",
     "cardFace": null,
-    "animationSpeed": null
+    "animationSpeed": null,
+    "music": "cafe_tune"
+  },
+  "files": {
+    "cafe": {
+      "name": "Blue tiles",
+      "kind": "picture",
+      "type": "image/webp",
+      "hash": "8840b8ff87f0c28953ea4fa20b2ec58614b3b94fd3f0193dbd6163b66ca7ce8f",
+      "size": 87254,
+      "src": "assets/game-files/library/cafe.webp"
+    },
+    "cafe_tune": {
+      "name": "Corner cafe",
+      "kind": "music",
+      "type": "audio/mp4",
+      "hash": "671fd2cc359f3a32ce1c136fc510826a26e12f36b923bf248d3eb8868fa4da77",
+      "size": 587903,
+      "volume": 60,
+      "seconds": 62.7,
+      "src": "assets/game-files/library/cafe.m4a"
+    }
   },
   "allowUndo": false,
   "tests": [
@@ -1898,6 +1893,59 @@
       "take": null
     }
   },
+  "tables": [
+    {
+      "id": 1,
+      "name": "Seats",
+      "key": "Player",
+      "columns": [
+        {
+          "name": "Player",
+          "type": "player"
+        },
+        {
+          "name": "Hand",
+          "type": "cell"
+        },
+        {
+          "name": "Won",
+          "type": "cell"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Player": "Player 1",
+          "Hand": 23,
+          "Won": 27
+        },
+        {
+          "id": 2,
+          "Player": "Player 2",
+          "Hand": 2,
+          "Won": 0
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "id": 1,
+      "name": "ahead",
+      "description": "Who has more: Player 1 (the first number), Player 2 or nobody",
+      "inputs": [
+        {
+          "name": "one",
+          "type": "number"
+        },
+        {
+          "name": "two",
+          "type": "number"
+        }
+      ],
+      "formula": "if(one > two, \"Player 1\", if(two > one, \"Player 2\", \"nobody\"))"
+    }
+  ],
   "cardColumns": {
     "rank": {
       "options": [

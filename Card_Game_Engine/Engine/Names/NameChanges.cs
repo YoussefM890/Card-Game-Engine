@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
 using Card_Game_Engine.Engine.Expressions;
+using Card_Game_Engine.Engine.Running;
 using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.Global.Enums;
 
 namespace Card_Game_Engine.Engine.Names;
 
@@ -79,9 +81,10 @@ public static class NameChanges
         {
             NameKinds.Variable => "variables",
             NameKinds.Function => "functions",
+            NameKinds.Timer => "timers",
             _ => null,
         };
-        if (list == null) return new(null, new() { $"Only variables and functions can be duplicated here (rules and buttons have their own Duplicate)." }, new(), 0);
+        if (list == null) return new(null, new() { $"Only variables, functions and timers can be duplicated here (rules and buttons have their own Duplicate)." }, new(), 0);
         if (Refused(file, kind, null, to, null, out var problem)) return new(null, new() { problem }, new(), 0);
 
         var game = (JsonObject)file.DeepClone();
@@ -98,7 +101,7 @@ public static class NameChanges
         copy.Remove("madeForYou");
         foreach (var option in (copy["options"] as JsonArray ?? new JsonArray()).OfType<JsonObject>()) option.Remove("madeForYou");
         var ids = items.OfType<JsonObject>().Select(i => i["id"] is JsonValue v && v.TryGetValue<int>(out var n) ? n : (int?)null).OfType<int>().ToList();
-        if (copy.ContainsKey("id") || kind == NameKinds.Variable) copy["id"] = ids.Count == 0 ? 1 : ids.Max() + 1;
+        if (copy.ContainsKey("id") || kind is NameKinds.Variable or NameKinds.Timer) copy["id"] = ids.Count == 0 ? 1 : ids.Max() + 1;
         items.Insert(index + 1, copy);
         return new(game, new(), new(), 0);
     }
@@ -116,7 +119,7 @@ public static class NameChanges
         else if (kind == NameKinds.Function && Expression.BuiltInFunctions.Contains(to, StringComparer.OrdinalIgnoreCase))
             problem = $"{to}() is one of the functions every game has: pick another name.";
         else if (kind is NameKinds.Cell or NameKinds.Button or not (NameKinds.Variable or NameKinds.Function or NameKinds.Table or
-                     NameKinds.Column or NameKinds.Choice or NameKinds.Player or NameKinds.Team))
+                     NameKinds.Column or NameKinds.Choice or NameKinds.Player or NameKinds.Team or NameKinds.Timer))
             problem = kind == NameKinds.Button ? "A button is named in its own settings; rules keep it by its id." : $"A {kind} can't be renamed here.";
         if (problem.Length > 0) return true;
 
@@ -127,6 +130,8 @@ public static class NameChanges
             problem = $"There is no {kind} named \"{from}\"{(of != null ? $" in \"{of}\"" : "")}.";
         else if ((from == null || !string.Equals(from, to, StringComparison.OrdinalIgnoreCase)) && things.Any(t => t.Kind == kind && Same(t, to)))
             problem = $"There is already a {kind} named \"{to}\"{(of != null ? $" in \"{of}\"" : "")}.";
+        else if (kind == NameKinds.Choice && from != null && !string.Equals(from, to, StringComparison.OrdinalIgnoreCase) && VoteWrites(game, from, of) is { } vote)
+            problem = $"A vote puts its result into {vote} as the choice \"{from}\", so this choice must keep its name.";
         else if (OneName.SharedKinds.Contains(kind))
         {
             // v0.49, one name one thing: no other kind may have it either (the thing being renamed itself aside)
@@ -141,6 +146,36 @@ public static class NameChanges
         }
 
         return problem.Length > 0;
+    }
+
+    /// <summary>
+    /// v0.60: the variable a vote writes its result into with this choice (Passed, Declined, Tie: found by their names), or null.
+    /// A vote on own choices keeps what won by its id: there only Tie is found by its name.
+    /// </summary>
+    private static string? VoteWrites(JsonObject game, string choice, string? of)
+    {
+        if (!Enum.GetNames<VoteResultEnum>().Contains(choice, StringComparer.OrdinalIgnoreCase)) return null;
+        var tie = string.Equals(choice, nameof(VoteResultEnum.Tie), StringComparison.OrdinalIgnoreCase);
+        var into = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void Look(JsonNode? node)
+        {
+            if (node is JsonArray list) foreach (var item in list) Look(item);
+            if (node is not JsonObject part) return;
+            if (part["parameters"] is JsonArray settings && part["id"]?.ToString() == ((int)ActionEnum.CallVote).ToString())
+            {
+                string? Of(ActionParameterEnum what) =>
+                    settings.OfType<JsonObject>().FirstOrDefault(s => s["id"]?.ToString() == ((int)what).ToString())?["value"]?.ToString().Trim();
+                if (tie || Actions.VoteAction.OnOf(Of(ActionParameterEnum.VoteOn)) is null or VoteOnEnum.YesOrNo) into.Add(Of(ActionParameterEnum.Variable) ?? "");
+            }
+
+            foreach (var (_, inner) in part) Look(inner);
+        }
+
+        Look(game["rules"]);
+        return (game["variables"] as JsonArray)?.OfType<JsonObject>()
+            .Where(v => into.Contains(v["id"]?.ToString() ?? "") || into.Contains(v["name"]?.ToString().Trim() ?? ""))
+            .Select(v => v["name"]?.ToString().Trim())
+            .FirstOrDefault(name => of == null || string.Equals(name, of.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Rewrites every place that names one thing.</summary>
@@ -184,6 +219,9 @@ public static class NameChanges
             if (others.Count > 0)
                 Unsure.Add($"\"{from}\" is also {string.Join(" and ", others)}: where the game compares or copies one with the " +
                            "other by name, they no longer match; rename that one the same way, or keep the old name");
+            // A rule may set the variable to a number a formula gives (a bid of 3 is the choice "3"): no name is written there
+            else if (kind == NameKinds.Choice && int.TryParse(from.Trim(), out _))
+                Unsure.Add($"\"{from}\" is also a number: where a formula gives that number, the choice is no longer found; keep the old name then");
             _columnIsOnlyOne = TableList.Count(t => t.Column(from) != null) == 1;
         }
 
@@ -230,6 +268,10 @@ public static class NameChanges
                     // A game variable is only ever game.X: .First after a list is the list's own word, not it
                     case NameKinds.Variable when (name.Kind == NameKindEnum.Reference || name is { Kind: NameKindEnum.Member, Column: null } && IsVariable(name.Name))
                                                  && Is(name.Name):
+                        edits.Add((name.Start, name.End, _to));
+                        break;
+                    // v0.60: game.Clock, or me.Clock for one each player has
+                    case NameKinds.Timer when (name.Kind == NameKindEnum.Reference || name is { Kind: NameKindEnum.Member, Column: null }) && Is(name.Name):
                         edits.Add((name.Start, name.End, _to));
                         break;
                     case NameKinds.Function when name.Kind == NameKindEnum.Call && Is(name.Name):
@@ -310,7 +352,7 @@ public static class NameChanges
         }
 
         protected override void Formula(JsonObject holder, string key) =>
-            Rewrite(holder, key, text => Expression.LooksLikeFormula(text) ? InFormula(text) : Plain(text));
+            Rewrite(holder, key, text => Expression.LooksLikeFormula(text) && !IsChoice(text) ? InFormula(text) : Plain(text));
 
         protected override void Cells(JsonObject holder, string key) =>
             Rewrite(holder, key, text => MapParts(text, part => int.TryParse(part, out _) ? part : InFormula(part)));
@@ -340,6 +382,20 @@ public static class NameChanges
 
         protected override void Teams(JsonObject holder, string key) => People(holder, key, NameKinds.Team);
 
+        protected override void Choices(JsonObject holder, string key) =>
+            Rewrite(holder, key, text => MapParts(text, part => Expression.LooksLikeFormula(part) && !IsChoice(part) ? InFormula(part) : Plain(part)));
+
+        /// <summary>The whole text is a choice of the variable it is a value of, as the engine reads it first: "Half-way" is no
+        /// subtraction there, and renaming the choice "Half" leaves it alone.</summary>
+        private bool IsChoice(string text) =>
+            ValueOf is { Type: VariableTypeEnum.Enum } variable &&
+            variable.Options.Any(o => string.Equals(o.Name.Trim(), text.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>The same for a player or a side: the side "North-South" is not North minus South.</summary>
+        private bool IsSomebody(string text) =>
+            TeamList.Select(t => t.Name).Concat(PlayerList.Select(p => p.Role))
+                .Any(name => string.Equals((name ?? "").Trim(), text.Trim(), StringComparison.OrdinalIgnoreCase));
+
         protected override void Spots(JsonObject holder, string key) => People(holder, key, NameKinds.Player);
 
         private void People(JsonObject holder, string key, string kind)
@@ -354,7 +410,7 @@ public static class NameChanges
                     return _to;
                 }
 
-                return Expression.LooksLikeFormula(part) ? InFormula(part) : part;
+                return Expression.LooksLikeFormula(part) && !IsSomebody(part) ? InFormula(part) : part;
             }
 
             if (holder[key] is JsonArray list)
@@ -370,6 +426,14 @@ public static class NameChanges
             {
                 Rewrite(holder, key, text => MapParts(text, Part));
             }
+        }
+
+        /// <summary>v0.60: a step written with the timer's name instead of its id.</summary>
+        protected override void Timer(JsonObject holder, string key)
+        {
+            if (_kind != NameKinds.Timer || Text(holder[key]) is not { } name || !Is(name)) return;
+            holder[key] = _to;
+            Changed++;
         }
 
         protected override void Each(JsonObject holder, string key)
@@ -389,6 +453,9 @@ public static class NameChanges
             {
                 case NameKinds.Variable:
                     foreach (var variable in Objects(Game["variables"]).Where(v => Named(v, _from))) variable["name"] = _to;
+                    break;
+                case NameKinds.Timer:
+                    foreach (var timer in Objects(Game["timers"]).Where(t => Named(t, _from))) timer["name"] = _to;
                     break;
                 case NameKinds.Function:
                     foreach (var function in Objects(Game["functions"]).Where(f => Named(f, _from))) function["name"] = _to;

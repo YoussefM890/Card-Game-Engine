@@ -22,8 +22,12 @@
       @for (trigger of triggers; track trigger.id) {
         <mat-option [value]="trigger.id">{{ trigger.display }}</mat-option>
       }
+      @for (timer of timers; track timer.value) {
+        <mat-option [value]="timer.value">{{ timer.display }}</mat-option>
+      }
       <!-- v0.49: a player action made from here (the same small form as for a name typed in a formula) -->
       <mat-option [value]="newButton" class="new-row">+ New player action…</mat-option>
+      <mat-option [value]="newTimer" class="new-row">+ New timer…</mat-option>
     </mat-select>
   </mat-form-field>
   <div class="parameters" formArrayName="parameters">
@@ -43,6 +47,10 @@
         @if (notUsed[i]; as why) {
           <!-- v0.53: a box that does not apply (with Whenever It Changes): greyed, with why and a one-click remove -->
           <p class="not-used-note">{{ why }}. <button (click)="removeParameter(i)" type="button">Remove it</button></p>
+        }
+        @if (isTimeLeft(paramCtrl.value.id) && neverNote) {
+          <!-- v0.60: more time than the timer has, 0 or 100 percent: said under the box while it is written -->
+          <p class="never-note">{{ neverNote }}</p>
         }
       </div>
     }

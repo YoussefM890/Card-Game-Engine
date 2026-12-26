@@ -121,7 +121,7 @@ public class BotThinkingTests
         const int games = 12;
         Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = 4 }, g =>
         {
-            var room = BotGames.Start("crazy-eights", 100 + g);
+            var room = BotGames.Start(BotGames.AnyDraw, 100 + g);
             var judge = Judge.Practise(room, null, new[] { "0 - cards(me.Hand)" }, TimeSpan.Zero, new Random(1), default);
             var (thinker, last, random) = (room.Players[g % room.Players.Count].Id, -1, new Random(g));
             for (var move = 0; move < 3000 && !room.Ended; move++)

@@ -1,16 +1,29 @@
 @if (asked()) {
   @if (away()) {
     <button (click)="away.set(false)" class="back" type="button">
-      <mat-icon>style</mat-icon><app-message-text [text]="question().text"></app-message-text>
+      @if (clock(); as clock) {
+        <app-clock-face [clock]="clock"></app-clock-face>
+      } @else {
+        <mat-icon>style</mat-icon>
+      }
+      <app-message-text [text]="question().text"></app-message-text>
     </button>
   } @else {
     <div [attr.aria-label]="question().text" class="over" role="dialog">
       <div class="head">
+        @if (clock(); as clock) {
+          <app-clock-face [clock]="clock"></app-clock-face>
+        }
         <div class="text"><app-message-text [text]="question().text"></app-message-text></div>
-        <button (click)="away.set(true)" class="look" type="button"><mat-icon>visibility</mat-icon>See the table</button>
+        <div class="ways">
+          @if (question().back) {
+            <button (click)="back.emit()" [disabled]="busy() || taken() !== null" class="look" type="button"><mat-icon>arrow_back</mat-icon>Back</button>
+          }
+          <button (click)="away.set(true)" class="look" type="button"><mat-icon>visibility</mat-icon>See the table</button>
+        </div>
       </div>
       <div #room class="room">
-        <div [class.taken]="taken() !== null" [style.--w.px]="cardWidth()" class="cards">
+        <div [class.taken]="taken() !== null" [style.--row]="inARow()" [style.--w.px]="cardWidth()" class="cards">
           @for (one of cards(); track $index) {
             <button #one (click)="take($index)" [attr.aria-label]="one.card.isFaceUp ? null : 'Face-down card ' + ($index + 1)" [class.this]="taken() === $index"
                     [disabled]="busy()" class="one" type="button">
@@ -23,6 +36,9 @@
   }
 } @else {
   <div [attr.aria-label]="question().text" class="others" role="status">
+    @if (clock(); as clock) {
+      <app-clock-face [clock]="clock" in="question"></app-clock-face>
+    }
     <p>{{ question().waiting }}</p>
     <div class="small">
       @for (one of few(); track $index) {

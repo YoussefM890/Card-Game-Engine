@@ -25,6 +25,8 @@ import {OptionSources} from "../../shared/models/classes/engine-catalog";
 import {everyStep} from "../rule/namespace/rule-items";
 import {keepSameList, notUsedWith, onlyApplying, pickedVariable} from "../_namespace/not-used";
 import {ActionEnum} from "../action/namespace/enums/action.enum";
+import {SECONDS, timeLeftOf, timerNamed, usualLeft, whyNever} from "../../shared/table-value/time-left";
+import {TimerDefinition} from "../../shared/table-value/timers";
 
 /** v0.53: the Variable trigger's comparisons: not used with "Whenever It Changes". */
 const COMPARISONS: number[] = [TriggerParameterEnum.EqualTo, TriggerParameterEnum.NotEqualTo,
@@ -35,6 +37,8 @@ const CONTINUOUS = '1';
 
 /** The value of the list's last row "+ New player action…" (never a trigger's id: those are numbers). */
 const NEW_BUTTON = 'new-player-action';
+/** v0.60: the end of one of the game's timers, by its name ("timer:3"), so much time left of it ("left:3"), and a new timer. */
+const TIMER = 'timer:', LEFT = 'left:', NEW_TIMER = 'new-timer';
 
 @Component({
   selector: 'app-trigger',
@@ -59,6 +63,7 @@ export class TriggerComponent implements OnInit {
   private catalog = inject(CatalogService);
   private host: HTMLElement = inject(ElementRef).nativeElement;
   readonly newButton = NEW_BUTTON;
+  readonly newTimer = NEW_TIMER;
   /** The trigger before the list was opened ("+ New player action…" puts it back while its form is open). */
   private triggerBefore: unknown = null;
 
@@ -77,6 +82,47 @@ export class TriggerComponent implements OnInit {
    * Continuous trigger watches. Null for an inner rule (only top-level rules are checked after every action).
    */
   readonly ruleActions = input<AbstractControl | null>(null);
+
+  /**
+   * v0.60: each timer's end stands in the list by its name, like the player actions; picked, it is Timer Ends with that timer.
+   * A moment before it too: picked, it is Timer Has Time Left with that timer and 10 seconds, to change.
+   */
+  get timers(): { value: string, display: string }[] {
+    return this.gameTimers.filter(t => t?.name?.trim()).flatMap(t => [
+      {value: TIMER + t.id, display: `${t.name.trim()} ends (Timer)`},
+      {value: LEFT + t.id, display: `${t.name.trim()} has so much time left (Timer)`},
+    ]);
+  }
+
+  private get gameTimers(): TimerDefinition[] {
+    return this.signalr.createGameForm?.value?.timers ?? [];
+  }
+
+  private runWhenTimerEnds(timer: string | number) {
+    this.runWhen(TriggerEnum.TimerEnds, [[TriggerParameterEnum.Timer, timer]]);
+  }
+
+  private runWithTimeLeft(timer: string | number) {
+    this.runWhen(TriggerEnum.TimeLeft, [[TriggerParameterEnum.Timer, timer],
+      [TriggerParameterEnum.TimeLeft, usualLeft(timerNamed(this.gameTimers, String(timer)))], [TriggerParameterEnum.TimeUnit, SECONDS]]);
+  }
+
+  private runWhen(trigger: TriggerEnum, settings: [TriggerParameterEnum, string | number][]) {
+    this.triggerForm().get('id')!.setValue(trigger);
+    clearFormArray(this.parametersArray);
+    for (const [id, value] of settings)
+      this.parametersArray.push(this.fb.group({id: [id, Validators.required], value: [value, Validators.required]}));
+    this.updateParameters();
+  }
+
+  isTimeLeft = (id: any) => Number(id) === TriggerParameterEnum.TimeLeft;
+
+  /** v0.60: a moment the picked timer never comes down to (more than it has, 0, 100 percent): said here at once, as the checker does. */
+  get neverNote(): string | null {
+    const moment = timeLeftOf(this.triggerForm()?.value);
+    const timer = moment && timerNamed(this.gameTimers, moment.timer);
+    return timer ? whyNever(timer, moment, this.signalr.createGameForm?.value?.rules ?? []) : null;
+  }
 
   convertToFormGroup(control: AbstractControl): FormGroup {
     return control as FormGroup;
@@ -136,6 +182,8 @@ export class TriggerComponent implements OnInit {
     const id = Number(this.triggerForm()?.value?.id);
     if (id === TriggerEnum.CardMoved) return [{word: 'me', note: 'the player who moved them'}];
     if (id === TriggerEnum.SeatChanges) return [{word: 'me', note: 'the player of that seat'}];
+    if (id === TriggerEnum.TimerEnds) return [{word: 'me', note: 'the player the timer ran for'}];
+    if (id === TriggerEnum.TimeLeft) return [{word: 'me', note: 'the player the timer runs for'}];
     if (!(id < 0)) return [];
     const game = this.signalr.createGameForm?.value;
     const manual = (game?.manualTriggers ?? []).find((t: any) => Number(t?.id) === id);
@@ -260,6 +308,16 @@ export class TriggerComponent implements OnInit {
       });
       return;
     }
+    if (id?.value === NEW_TIMER) {
+      id.setValue(this.triggerBefore ?? null);
+      const anchor = this.host.querySelector<HTMLElement>('.trigger-select') ?? this.host;
+      this.missingNames.openNew('timer', anchor, {}, created => this.runWhenTimerEnds(created.item.id));
+      return;
+    }
+    if (String(id?.value).startsWith(TIMER)) return this.runWhenTimerEnds(Number(id.value.slice(TIMER.length)));
+    if (Number(id?.value) === TriggerEnum.TimerEnds) return this.runWhenTimerEnds('');
+    if (String(id?.value).startsWith(LEFT)) return this.runWithTimeLeft(Number(id.value.slice(LEFT.length)));
+    if (Number(id?.value) === TriggerEnum.TimeLeft) return this.runWithTimeLeft('');
     clearFormArray(this.parametersArray);
     this.updateParameters();
   }

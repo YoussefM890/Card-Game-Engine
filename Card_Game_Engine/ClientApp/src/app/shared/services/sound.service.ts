@@ -248,6 +248,13 @@ export class SoundService {
   /** The game has a tune of its own and this player was never asked: "Play it?" (not while the app is muted). */
   readonly askMusic = computed(() => this.atTable() && !!this.tune() && !this.musicOn() && this.tunes()[this.tune()!.key] === undefined && !this.settings().muted);
 
+  /** Tunes this visit's player was already asked about, whatever they answered: the lobby asks, the table only who never saw it. */
+  private readonly ASKED_KEY = 'cge-tunes-asked';
+  private asked = signal<string[]>(this.readAsked());
+  /** Somebody who came to a running game: the table offers the tune, for a moment and where nothing lies (game-messages). */
+  readonly offerMusic = computed(() => this.askMusic() && !this.asked().includes(this.tune()!.key));
+  readonly playsMusic = computed(() => this.musicOn() && !this.settings().muted);
+
   constructor() {
     // A browser lets a page make sound only after the person has clicked or typed on it.
     const unlock = () => {
@@ -298,6 +305,18 @@ export class SoundService {
     else if (on) this.change({muted: false});
     // Asked with a click or a tap, so the browser lets the page make sound now
     if (on) this.audio()?.resume().then(() => this.syncMusic(), () => undefined);
+  }
+
+  /** The player saw the question about this game's tune: the table doesn't bring it up again while this tab is open. */
+  musicAsked() {
+    const key = this.tune()?.key;
+    if (!key || this.asked().includes(key)) return;
+    this.asked.update(known => [...known, key]);
+    try {
+      sessionStorage.setItem(this.ASKED_KEY, JSON.stringify(this.asked()));
+    } catch {
+      // A closed store: it holds until the page is left.
+    }
   }
 
   /** Changes some of the player's choices. */
@@ -657,6 +676,15 @@ export class SoundService {
       level.linearRampToValueAtTime(0, context.currentTime + MUSIC_FADE_OUT);
       const music = this.music;
       this.musicStop = setTimeout(() => music.pause(), MUSIC_FADE_OUT * 1000 + 50);
+    }
+  }
+
+  private readAsked(): string[] {
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(this.ASKED_KEY) ?? 'null');
+      return Array.isArray(stored) ? stored : [];
+    } catch {
+      return [];
     }
   }
 

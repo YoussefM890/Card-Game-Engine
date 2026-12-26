@@ -33,7 +33,7 @@ public sealed record CodeReadResult(JsonObject Game, List<CodeProblem> Problems)
 /// message) is put where it goes and worked out afterwards by <see cref="GameWalker"/>, the one list of such
 /// places, so the reader and the writer never disagree on what a place holds.
 /// </summary>
-public sealed class CodeReader
+public sealed partial class CodeReader
 {
     private readonly PyParser _parser;
     private readonly List<CodeProblem> _problems = new();
@@ -105,6 +105,7 @@ public sealed class CodeReader
                 {
                     PyAssign { Target: PyName, Value: PyCall { Name: "Team" or "Player" or "Table" or "PlayerAction" } c } => (c.Name!, c),
                     PyAssign { Target: PyAttr, Value: PyCall c } when IsVariable(statement) => ("variable", c),
+                    PyAssign { Value: PyCall c } when IsTimer(statement) => ("timer", c), // v0.60
                     PyExprStmt { Value: PyCall { Name: "on_card" } c } => ("on_card", c),
                     PyDef d when !IsRule(d) => ("function", d.Decorators.OfType<PyCall>().FirstOrDefault(c => c.Name == "function")),
                     _ => ("", null),
@@ -176,7 +177,7 @@ public sealed class CodeReader
             s => IsAssignOf(s, "Team"),
             s => IsAssignOf(s, "Player"),
             s => IsAssignOf(s, "Cell"),
-            s => IsCall(s, "card_columns") || IsVariable(s) || IsAssignOf(s, "Table") || IsCall(s, "look") || IsCall(s, "extra"),
+            s => IsCall(s, "card_columns") || IsVariable(s) || IsTimer(s) || IsAssignOf(s, "Table") || IsCall(s, "look") || IsCall(s, "extra"),
             s => s is PyDef def && !IsRule(def),
             s => !(s is PyDef def2 && IsRule(def2)),
             s => s is PyDef def3 && IsRule(def3),
@@ -471,6 +472,9 @@ public sealed class CodeReader
                 return;
             case PyName { Id: "hand_moves" }:
                 HandMoves(assign.Value);
+                return;
+            case PyAttr { Value: PyName owner } attr when IsTimer(assign): // v0.60
+                ReadTimer(owner.Id, attr.Name, (PyCall)assign.Value, assign.Line);
                 return;
             case PyAttr { Value: PyName owner } attr when owner.Id is "game" or "player" or "team" or "card":
                 Variable(owner.Id, attr.Name, assign.Value, assign.Line);
@@ -902,7 +906,7 @@ public sealed class CodeReader
     private void Variable(string owner, string identifier, PyNode value, int line)
     {
         if (value is not PyCall call || call.Name == null || !CodeWriter.TypeNames.ContainsValue(call.Name))
-            throw Refuse(value, $"{owner}.{identifier} is made with its kind: Number(0), YesNo(No), Choice(\"a\", \"b\"), Player(...), PlayerList(...), Cards(...), Cell(...)");
+            throw Refuse(value, $"{owner}.{identifier} is made with its kind: Number(0), YesNo(No), Choice(\"a\", \"b\"), Player(...), PlayerList(...), Cards(...), Cell(...), or Timer(30)");
         var scope = (VariableScopeEnum)System.Enum.Parse(typeof(VariableScopeEnum), owner, ignoreCase: true);
         var type = CodeWriter.TypeNames.First(t => t.Value == call.Name).Key;
         var variable = new JsonObject();
@@ -957,7 +961,7 @@ public sealed class CodeReader
             }
         }
 
-        if (_variables.Any(v => v.Scope == scope && (v.Name == name || v.Identifier == identifier)))
+        if (_variables.Any(v => v.Scope == scope && (v.Name == name || v.Identifier == identifier)) || _timers.Any(t => t.Identifier == identifier))
             throw Refuse(line, $"{owner}.{identifier} is made twice");
         variable["id"] = id = _ids.Take("variable", id, HasId(call));
         variable["name"] = name;
@@ -1601,9 +1605,9 @@ public sealed class CodeReader
         {
             var found = _variables.Where(v => v.Scope is VariableScopeEnum.Player or VariableScopeEnum.Team && (v.Identifier == target.Name || v.Name == target.Name)).ToList();
             if (found.Count == 0)
-                throw Refuse(target, _variables.Any(v => v.Identifier == target.Name)
+                throw Refuse(target, NotAVariable(target.Name) ?? (_variables.Any(v => v.Identifier == target.Name)
                     ? $"{target.Name} is not a player's or a side's variable: write {CodeNames.Of(_variables.First(v => v.Identifier == target.Name).Scope)}.{target.Name}"
-                    : $"{target.Name} is not a variable: make it at the top (player.{target.Name} = Number(0)) and set it here");
+                    : $"{target.Name} is not a variable: make it at the top (player.{target.Name} = Number(0)) and set it here"));
             variable = found[0];
         }
 
@@ -1628,9 +1632,9 @@ public sealed class CodeReader
         var found = _variables.FirstOrDefault(v => v.Scope == scope && (v.Identifier == name || v.Name == name));
         if (found.Name != null) return found;
         var elsewhere = _variables.FirstOrDefault(v => v.Identifier == name || v.Name == name);
-        throw Refuse(at, elsewhere.Name != null
+        throw Refuse(at, NotAVariable(name) ?? (elsewhere.Name != null
             ? $"{name} is a {CodeNames.Of(elsewhere.Scope)} variable: write {CodeNames.Of(elsewhere.Scope)}.{name}"
-            : $"{CodeNames.Of(scope)}.{name} is not made: add {CodeNames.Of(scope)}.{name} = Number(0) (or YesNo, Choice...) at the top");
+            : $"{CodeNames.Of(scope)}.{name} is not made: add {CodeNames.Of(scope)}.{name} = Number(0) (or YesNo, Choice...) at the top"));
     }
 
     private JsonObject Step(PyCall call)
@@ -1674,6 +1678,7 @@ public sealed class CodeReader
             if (value is PyName word && parameter.CodeWords.FirstOrDefault(w => w.Value == word.Id) is { Key: { } meant })
                 setting["value"] = meant; // count=all
             else if (parameter.OptionSource == OptionSources.Variables && IsVariable(value)) setting["value"] = VariableId(value).ToString(CultureInfo.InvariantCulture);
+            else if (parameter.OptionSource == OptionSources.Timers) setting["value"] = TimerId(value); // v0.60
             else if (OptionValue(parameter, value) is { } option) setting["value"] = option;
             else if (parameter.Picker != null && value is PyName picked) setting["value"] = picked.Id; // v0.57: icon=skull, sound=none
             else Later(setting, "value", value, asText: true);
@@ -1920,6 +1925,8 @@ public sealed class CodeReader
 
         protected override void Teams(JsonObject holder, string key) => Work(holder, key, p => reader.PeopleValue(p, reader._teams, reader._teamList, "name"));
 
+        protected override void Choices(JsonObject holder, string key) => Work(holder, key, p => reader.ChoicesValue(p.Node));
+
         protected override void Each(JsonObject holder, string key) => Work(holder, key, p => reader.TableName(p.Node));
 
         protected override void Filter(JsonObject holder, string key) => Work(holder, key, p => reader.FormulaValue(p));
@@ -2094,6 +2101,11 @@ public sealed class CodeReader
         return new JsonArray(parts.ToArray());
     }
 
+    /// <summary>v0.60: one choice, or a list of them: "Open", ["Open", "Trade"]; a formula giving one stays a formula.</summary>
+    private JsonNode? ChoicesValue(PyNode node) =>
+        string.Join(", ", (node is PyList or PyTuple ? Items(node) : new List<PyNode> { node })
+            .Select(item => item is PyConst { Kind: PyConstKind.Str } text ? text.Value : CodeWriter.Text(FormulaNow(item)) ?? ""));
+
     /// <summary>Players or sides: their names in code, numbers, "me" and formulas, or a list of them.</summary>
     private JsonNode? PeopleValue(Pending pending, Dictionary<string, int> ids, JsonArray made, string nameKey)
     {
@@ -2142,6 +2154,7 @@ public sealed class CodeReader
         ordered["modules"] = new JsonArray(modules.Select(m => (JsonNode?)m).ToArray());
         if (teams) Put("teams", _teamList);
         if (_variableList.Count > 0) Put("variables", _variableList);
+        if (_timerList.Count > 0) Put("timers", _timerList);
         if (_showList.Count > 0) Put("cardShows", _showList);
         if (_tableList.Count > 0) Put("tables", _tableList);
         if (_functionList.Count > 0) Put("functions", _functionList);

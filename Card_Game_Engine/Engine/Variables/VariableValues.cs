@@ -58,12 +58,19 @@ public static class VariableValues
         }
     }
 
+    /// <summary>What <see cref="VariableDefinition.InitialValue"/> says, or throws as <see cref="Parse"/> does. The builder keeps
+    /// a choice's start as its number, so the number goes first here: a bid of the choices ?, Nil, 1, 2 that starts at "?"
+    /// is kept as "1" and must not start at the bid 1.</summary>
+    public static string Start(VariableDefinition def, IReadOnlyList<Player> players) =>
+        def.Type == VariableTypeEnum.Enum && def.Scope != VariableScopeEnum.Card && def.InitialValue?.Trim() is { Length: > 0 } id
+        && VariableLookup.Of(def).IndexOf(id) >= 0 ? id : Parse(def, def.InitialValue, players);
+
     /// <summary>The value a variable starts with (its initial value, or its type's default).</summary>
     public static string Initial(VariableDefinition def, IReadOnlyList<Player> players)
     {
         try
         {
-            return Parse(def, def.InitialValue, players);
+            return Start(def, players);
         }
         catch (ArgumentException e)
         {
@@ -223,6 +230,10 @@ public class VariableStore
 
     /// <summary>v0.58: a copy to look back at and never to change: the same one until a value is set.</summary>
     public VariableStore Frozen() => _frozen ??= DeepCopy();
+
+    /// <summary>Which values are not what they were in <paramref name="before"/>.</summary>
+    public IEnumerable<(int Variable, int Owner)> ChangedSince(VariableStore before) => ReferenceEquals(this, before) ? Array.Empty<(int, int)>()
+        : _values.Keys.Union(before._values.Keys).Where(at => _values.GetValueOrDefault(at) != before._values.GetValueOrDefault(at));
 
     /// <summary>The owners a variable has a value for: the game, each player, or each team.</summary>
     public static List<int> OwnersOf(VariableDefinition def, IReadOnlyList<Player> players, IReadOnlyList<Team> teams) =>

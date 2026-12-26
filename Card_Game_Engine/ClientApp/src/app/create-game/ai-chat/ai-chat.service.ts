@@ -646,7 +646,7 @@ export class AiChatService {
 }
 
 /** v0.50: the guide's sections sent on demand: the server's GuideSections.OnDemand keys (GuideSectionsTests compares them). */
-const GUIDE_KEYS = ['own-cards', 'variants', 'tables', 'functions', 'card-values', 'look-and-sound', 'effects', 'trick-taking', 'capture', 'shedding'];
+const GUIDE_KEYS = ['own-cards', 'variants', 'tables', 'functions', 'card-values', 'look-and-sound', 'effects', 'time', 'trick-taking', 'capture', 'shedding'];
 
 /** v0.50: the guide sections a reply asks for in a ```guide block (the server's GuideSections.AskedIn). */
 export function guideAsked(reply: string): string[] {
@@ -664,6 +664,12 @@ export function guideUsed(text: string, written = false): string[] {
   if (/"cardColumns"\s*:|"cards"\s*:\s*\[\s*\{/.test(text)) used.push('own-cards');
   if (/"variants"\s*:\s*\[\s*\{|"variant"\s*:/.test(text) || (!written && /\bway to play\b|\bVariant "/i.test(text))) used.push('variants');
   if (/"tables"\s*:\s*\[\s*\{|\btables\s*\.\s*\w|\brow\s*\.\s*\w/.test(text) || (!written && /Table "/.test(text))) used.push('tables');
+  if (/"timers"\s*:\s*\[\s*\{/.test(text) ||
+    (!written && /\b(timers?|time limits?|countdown|(turn|chess|game) clocks?|hourglass|\d+ seconds|votes?|voting)\b/i.test(text))) used.push('time');
+  if (/"effects"\s*:\s*\{/.test(text) || (!written && /\banimat(e|ed|ions?)\b|\bShow Animation\b|\b(fireball|projectile)s?\b/i.test(text))) used.push('effects');
+  // (the server sends these by themselves; a look in a game the AI wrote needs no page read again)
+  if (!written && /\b(sounds?|music|background|table colou?r|colou?r of the table)\b|Look & sound|"appearance"\s*:/i.test(text)) used.push('look-and-sound');
+  if (!written && /"cardShows"\s*:\s*\[\s*\{|\bOn the card, value /.test(text)) used.push('card-values');
   if (/"functions"\s*:\s*\[\s*\{/.test(text) || (!written && /\bFunction \w+\(/.test(text))) used.push('functions');
   return used;
 }

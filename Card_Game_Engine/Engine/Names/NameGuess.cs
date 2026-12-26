@@ -72,6 +72,7 @@ public sealed class NameGuess
     private readonly List<Player> _players;
     private readonly List<Team> _teams;
     private readonly List<string> _buttons;
+    private readonly List<Card_Game_Engine.Engine.Timers.TimerDefinition> _timers;
     private readonly IReadOnlyList<string> _multiWord;
 
     private NameGuess(JsonObject game, string? takes, IEnumerable<string>? locals, string? table)
@@ -91,6 +92,7 @@ public sealed class NameGuess
         _teams = (Read<List<Team>>(game, "teams") ?? new()).Where(t => !t.Solo).ToList();
         _buttons = (game["manualTriggers"] as JsonArray ?? new JsonArray()).OfType<JsonObject>()
             .Select(b => b["name"] is JsonValue v && v.TryGetValue<string>(out var n) ? n : null).OfType<string>().ToList();
+        _timers = Read<List<Card_Game_Engine.Engine.Timers.TimerDefinition>>(game, "timers") ?? new();
         _multiWord = Expression.MultiWordNames(_players, _teams, _variables.Concat(_cards.All));
     }
 
@@ -243,6 +245,9 @@ public sealed class NameGuess
     /// <summary>A variable by name: the game's own, else a card's own (Rank, Suit... by the game's name or the standard one).</summary>
     private VariableDefinition? Variable(string name) => _variables.FirstOrDefault(v => Same(v.Name, name)) ?? _cards.Find(name);
 
+    /// <summary>v0.60: a timer's name (what may come after its own dot the checker says).</summary>
+    private bool IsTimer(string name) => _timers.Any(t => Same(t.Name, name));
+
     private GameTable? Table(string name) => _tables.FirstOrDefault(t => Same(t.Name, name));
 
     /// <summary>The columns a name means: "Seats.Hand" (that table's), or "Hand" (every table that has one).</summary>
@@ -272,6 +277,7 @@ public sealed class NameGuess
             yield return (NameKinds.Choice, variable.Name.Trim());
         if (PlayerNamed(name) != null) yield return (NameKinds.Player, null);
         if (_teams.Any(t => OneName.SameWords(t.Name, name))) yield return (NameKinds.Team, null);
+        if (IsTimer(name)) yield return (NameKinds.Timer, null);
         if (_buttons.Any(b => Same(b, name))) yield return (NameKinds.Button, null);
     }
 
@@ -298,6 +304,7 @@ public sealed class NameGuess
             NameKinds.Column => $"{n} is a column of {of}: write row.{n}, me.{n} or tables.{of}.{n}",
             NameKinds.Function => $"{n} is a function: write {n}(...)",
             NameKinds.Table => $"{n} is a table: write tables.{n}.{Table(n)!.Columns.FirstOrDefault()?.Name.Trim() ?? "column"}",
+            NameKinds.Timer => $"{n} is a timer: write game.{n}.left, or me.{n}.left for one each player has",
             NameKinds.Choice => $"{n} is a choice of {of}: write it on its own, e.g. game.{of} = {n}",
             NameKinds.Player => $"{n} is a player: write it on its own, or before a dot ({n}.Score)",
             NameKinds.Team => $"{n} is a side: write it on its own, or before a dot ({n}.Score)",
@@ -318,13 +325,15 @@ public sealed class NameGuess
     private MissingName? Reference(string piece, NameAt name)
     {
         var written = name.Name;
+        if (IsTimer(written)) return null; // v0.60
         if (Variable(written) != null) return null; // another's (me.X) is the checker's to say: it is no missing name
         var other = OtherKind(written, NameKinds.Variable);
         var (types, told) = Evidence(piece, ChainStart(piece, name.Start), name.End);
         var candidates = new List<NameCandidate>();
         if (other == null && Legal(written)) candidates.Add(VariableCandidate(written, types, told, VariableScopeEnum.Game));
         var near = CloseNames.Nearest(written, _variables.Where(v => v.Scope == VariableScopeEnum.Game)
-            .Select(v => new CloseName(NameKinds.Variable, v.Name.Trim(), null)), c => c.Name);
+            .Select(v => new CloseName(NameKinds.Variable, v.Name.Trim(), null))
+            .Concat(_timers.Where(t => !t.Each).Select(t => new CloseName(NameKinds.Timer, t.Name.Trim(), null))), c => c.Name);
         return new(written, name.Start, name.End, "reference", near, other, Sure(candidates, near));
     }
 
@@ -384,6 +393,11 @@ public sealed class NameGuess
         if (Expression.BuiltInMembers.Contains(written) || written is "top" or "next" or "previous") return null;
         // What comes before the dot says whose it is; what comes around the whole says its type
         var dot = PrevToken(piece, name.Start);
+        // v0.60: a timer, or one of its words after it (left in game.Turn_Clock.left; after a mistyped timer too: that name is the missing one)
+        if (IsTimer(written)) return null;
+        if (dot is { Text: "." } && PrevToken(piece, dot.Start) is { Kind: 'w' } before &&
+            (IsTimer(before.Text) || (_timers.Count > 0 && Variable(before.Text) == null && Columns(before.Text).Count == 0 && FormulaWords.Of(written, WordGroup.Timer) != null)))
+            return null;
         var whose = dot is { Text: "." } ? WhoseBefore(piece, dot.Start) : (Scope: VariableScopeEnum.Player, Told: false, Table: (GameTable?)null);
         // v0.50: after a function's input (cards.count, hand.first.Rank) what is there depends on what the input holds:
         // the checker reads it with the function's types, the field doesn't guess
@@ -879,6 +893,7 @@ public sealed class NameGuess
                 ? $"a table with the column{(columns.Count > 1 ? "s" : "")} {string.Join(", ", columns)}"
                 : "a table",
             NameKinds.Button => "a button",
+            NameKinds.Timer => "a timer",
             NameKinds.Player => "a player",
             NameKinds.Team => "a side",
             _ => $"a {kind}",

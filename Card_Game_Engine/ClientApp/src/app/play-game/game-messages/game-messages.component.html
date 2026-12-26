@@ -24,6 +24,13 @@
       <span><app-message-text [text]="toast.text"></app-message-text></span>
     </div>
   }
+  @if (offer) {
+    <!-- v0.57: somebody who came to a running game hears of its music, only while the messages' place is free -->
+    <button (click)="takeOffer()" class="msg-toast music-offer" style="visibility: hidden" type="button">
+      <mat-icon aria-hidden="true">music_note</mat-icon>
+      <span>Play the music</span>
+    </button>
+  }
 </div>
 
 @for (bubble of bubbles; track bubble.id) {
@@ -33,7 +40,31 @@
   </div>
 }
 
-@if (splash) {
+@if (splash && isStrip(splash)) {
+  <!-- v0.60: one line right across the table -->
+  <div [class.aside]="asking()" [class.leaving]="splashLeaving" [style.--strip-color]="splash.color" [style.color]="stripInk(splash)" class="strip" role="status">
+    <app-message-icon [name]="splash.icon"></app-message-icon>
+    <p class="strip-text">
+      @if (splash.title) {
+        <strong><app-message-text [text]="splash.title"></app-message-text></strong>
+      }
+      <app-message-text [text]="splash.text"></app-message-text>
+    </p>
+  </div>
+} @else if (splash?.vote; as vote) {
+  <!-- v0.60: a vote is over, and everybody reads who voted what -->
+  <div [class.leaving]="splashLeaving" class="splash" role="status">
+    <div class="splash-band vote-band">
+      <div class="splash-sub"><app-message-text [text]="vote.question"></app-message-text></div>
+      @if (vote.result) {
+        <div [attr.data-result]="vote.result" class="splash-main">{{ resultWords[vote.result] }}</div>
+      } @else if (outcomeOf(vote); as outcome) {
+        <div [attr.data-result]="outcome.won ? 'passed' : null" class="splash-main">{{ outcome.text }}</div>
+      }
+      <app-vote-list [choices]="onChoices(vote)" [game]="lastGame" [mySeat]="mySeat()" [votes]="vote.votes"></app-vote-list>
+    </div>
+  </div>
+} @else if (splash) {
   <div [class.leaving]="splashLeaving" [class.tinted]="splash.color" [style.--msg-tint]="splash.color" class="splash" role="status">
     <div class="splash-band">
       <app-message-icon [name]="splash.icon"></app-message-icon>

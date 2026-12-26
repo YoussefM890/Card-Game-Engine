@@ -96,38 +96,119 @@
       ],
       "actions": [
         {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "14"
-            },
-            {
-              "id": 2,
-              "value": "11"
-            },
-            {
-              "id": 4,
-              "value": "2"
-            }
-          ]
+          "rule": {
+            "description": "The last cards of a war slam down",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(11) > 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "atOnce": true,
+                "actions": [
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 1,
+                        "value": "14"
+                      },
+                      {
+                        "id": 2,
+                        "value": "11"
+                      },
+                      {
+                        "id": 4,
+                        "value": "2"
+                      },
+                      {
+                        "id": 33,
+                        "value": "2"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 1,
+                        "value": "0"
+                      },
+                      {
+                        "id": 2,
+                        "value": "1"
+                      },
+                      {
+                        "id": 4,
+                        "value": "2"
+                      },
+                      {
+                        "id": 33,
+                        "value": "2"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
-          "id": 2,
-          "parameters": [
-            {
-              "id": 1,
-              "value": "0"
-            },
-            {
-              "id": 2,
-              "value": "1"
-            },
-            {
-              "id": 4,
-              "value": "2"
-            }
-          ]
+          "rule": {
+            "description": "An ordinary battle: both turn over their top card",
+            "finishFirst": false,
+            "triggers": [],
+            "actions": [
+              {
+                "atOnce": true,
+                "actions": [
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 1,
+                        "value": "14"
+                      },
+                      {
+                        "id": 2,
+                        "value": "11"
+                      },
+                      {
+                        "id": 4,
+                        "value": "2"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 1,
+                        "value": "0"
+                      },
+                      {
+                        "id": 2,
+                        "value": "1"
+                      },
+                      {
+                        "id": 4,
+                        "value": "2"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
         },
         {
           "id": 11,
@@ -185,51 +266,84 @@
             ],
             "actions": [
               {
-                "id": 10,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "{cell(11).top.Name} beats {cell(1).top.Name}: Player 1 takes the cards"
-                  },
-                  {
-                    "id": 19,
-                    "value": "0"
-                  }
-                ]
+                "rule": {
+                  "description": "After a war one card picks up the whole pile",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "cards(1, 11) > 2"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 10,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "Player 1 wins the war: {cards(1, 11)} cards"
+                        },
+                        {
+                          "id": 42,
+                          "value": "none"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 2,
+                      "parameters": [
+                        {
+                          "id": 7,
+                          "value": "1, 11"
+                        },
+                        {
+                          "id": 2,
+                          "value": "10"
+                        },
+                        {
+                          "id": 0,
+                          "value": "0"
+                        },
+                        {
+                          "id": 32,
+                          "value": "2"
+                        }
+                      ]
+                    }
+                  ]
+                }
               },
               {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "1"
-                  },
-                  {
-                    "id": 2,
-                    "value": "10"
-                  },
-                  {
-                    "id": 0,
-                    "value": "0"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "11"
-                  },
-                  {
-                    "id": 2,
-                    "value": "10"
-                  },
-                  {
-                    "id": 0,
-                    "value": "0"
-                  }
-                ]
+                "rule": {
+                  "description": "An ordinary battle",
+                  "finishFirst": false,
+                  "triggers": [],
+                  "actions": [
+                    {
+                      "id": 2,
+                      "parameters": [
+                        {
+                          "id": 7,
+                          "value": "1, 11"
+                        },
+                        {
+                          "id": 2,
+                          "value": "10"
+                        },
+                        {
+                          "id": 0,
+                          "value": "0"
+                        }
+                      ]
+                    }
+                  ],
+                  "otherwise": true
+                }
               },
               {
                 "id": 6,
@@ -298,51 +412,84 @@
             ],
             "actions": [
               {
-                "id": 10,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "{cell(1).top.Name} beats {cell(11).top.Name}: Player 2 takes the cards"
-                  },
-                  {
-                    "id": 19,
-                    "value": "0"
-                  }
-                ]
+                "rule": {
+                  "description": "After a war one card picks up the whole pile",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "cards(1, 11) > 2"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 10,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "Player 2 wins the war: {cards(1, 11)} cards"
+                        },
+                        {
+                          "id": 42,
+                          "value": "none"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 2,
+                      "parameters": [
+                        {
+                          "id": 7,
+                          "value": "1, 11"
+                        },
+                        {
+                          "id": 2,
+                          "value": "4"
+                        },
+                        {
+                          "id": 0,
+                          "value": "0"
+                        },
+                        {
+                          "id": 32,
+                          "value": "2"
+                        }
+                      ]
+                    }
+                  ]
+                }
               },
               {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "1"
-                  },
-                  {
-                    "id": 2,
-                    "value": "4"
-                  },
-                  {
-                    "id": 0,
-                    "value": "0"
-                  }
-                ]
-              },
-              {
-                "id": 2,
-                "parameters": [
-                  {
-                    "id": 1,
-                    "value": "11"
-                  },
-                  {
-                    "id": 2,
-                    "value": "4"
-                  },
-                  {
-                    "id": 0,
-                    "value": "0"
-                  }
-                ]
+                "rule": {
+                  "description": "An ordinary battle",
+                  "finishFirst": false,
+                  "triggers": [],
+                  "actions": [
+                    {
+                      "id": 2,
+                      "parameters": [
+                        {
+                          "id": 7,
+                          "value": "1, 11"
+                        },
+                        {
+                          "id": 2,
+                          "value": "4"
+                        },
+                        {
+                          "id": 0,
+                          "value": "0"
+                        }
+                      ]
+                    }
+                  ],
+                  "otherwise": true
+                }
               },
               {
                 "id": 6,
@@ -416,57 +563,79 @@
                 "parameters": [
                   {
                     "id": 9,
-                    "value": "Two {cell(11).top.Rank}s: 3 cards each go face down, then battle again"
-                  },
-                  {
-                    "id": 18,
-                    "value": "War!"
+                    "value": "War! Two {cell(11).top.Rank}s"
                   },
                   {
                     "id": 19,
-                    "value": "3"
+                    "value": "5"
+                  },
+                  {
+                    "id": 40,
+                    "value": "#a5342a"
+                  },
+                  {
+                    "id": 41,
+                    "value": "swords"
+                  },
+                  {
+                    "id": 42,
+                    "value": "drumroll"
                   }
                 ]
               },
               {
-                "id": 2,
-                "parameters": [
+                "atOnce": true,
+                "actions": [
                   {
-                    "id": 1,
-                    "value": "14"
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 1,
+                        "value": "14"
+                      },
+                      {
+                        "id": 2,
+                        "value": "11"
+                      },
+                      {
+                        "id": 0,
+                        "value": "3"
+                      },
+                      {
+                        "id": 4,
+                        "value": "3"
+                      }
+                    ]
                   },
                   {
                     "id": 2,
-                    "value": "11"
-                  },
-                  {
-                    "id": 0,
-                    "value": "3"
-                  },
-                  {
-                    "id": 4,
-                    "value": "3"
+                    "parameters": [
+                      {
+                        "id": 1,
+                        "value": "0"
+                      },
+                      {
+                        "id": 2,
+                        "value": "1"
+                      },
+                      {
+                        "id": 0,
+                        "value": "3"
+                      },
+                      {
+                        "id": 4,
+                        "value": "3"
+                      }
+                    ]
                   }
                 ]
               },
               {
-                "id": 2,
+                "id": 11,
                 "parameters": [
                   {
-                    "id": 1,
-                    "value": "0"
-                  },
-                  {
-                    "id": 2,
-                    "value": "1"
-                  },
-                  {
-                    "id": 0,
-                    "value": "3"
-                  },
-                  {
-                    "id": 4,
-                    "value": "3"
+                    "id": 20,
+                    "value": "1.6"
                   }
                 ]
               },
@@ -986,12 +1155,42 @@
     "entries": []
   },
   "name": "War",
+  "description": "The classic battle for two: the higher card takes both, and two equal cards mean war.",
+  "howToPlay": "**The goal**\nWin all the cards.\n\n**A battle**\nPress `Battle`: both players turn over their top card, and the higher card takes both. An Ace is the highest.\n\n**War**\nTwo equal cards? Three cards each go face down. Press `Battle` again: the higher new card takes the whole pile. Equal again? One more war.\n\n**When your deck runs out**\nThe cards you won are shuffled and become your new deck.\n\n**The end**\nIf you can't turn a card over, you lose.",
   "appearance": {
     "theme": "felt",
-    "table": "walnut",
+    "table": "campaign",
     "cardBack": "felt-gold",
     "cardFace": "four-colour",
-    "animationSpeed": null
+    "animationSpeed": null,
+    "music": "march"
+  },
+  "pictures": {
+    "fit": "stretch",
+    "back": "back",
+    "items": {
+      "back": "assets/cards/backs/war.webp"
+    }
+  },
+  "files": {
+    "campaign": {
+      "name": "Campaign map",
+      "kind": "picture",
+      "type": "image/webp",
+      "hash": "e611a563cf586ea63ff6023e298d06c6a596e98836a619bf58027a3f789bb0b9",
+      "size": 87218,
+      "src": "assets/game-files/library/campaign.webp"
+    },
+    "march": {
+      "name": "Slow march",
+      "kind": "music",
+      "type": "audio/mp4",
+      "hash": "c163de850d6aacfe9cda7e6965e9efe3a6705e59ef40ff7d28886a4ec880f4e0",
+      "size": 579831,
+      "volume": 60,
+      "seconds": 53.5,
+      "src": "assets/game-files/library/march.m4a"
+    }
   },
   "allowUndo": false,
   "tests": [

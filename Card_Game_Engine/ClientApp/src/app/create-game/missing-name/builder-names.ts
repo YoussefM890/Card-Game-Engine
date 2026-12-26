@@ -1,6 +1,6 @@
 import {FormBuilder, FormGroup} from '@angular/forms';
 import {recreateFormArray} from '../../shared/functions/global';
-import {setFunctions, setTables} from '../import-rules/game-json';
+import {setFunctions, setTables, setTimers} from '../import-rules/game-json';
 import {GameVariantsService} from '../../shared/services/game-variants.service';
 import {Created, MissingNameService, NameCreatorHost, ReturnPlace} from '../../shared/services/missing-name.service';
 import {CreatorContext, IdSource, NAME_CREATORS, taggedThings, withoutTag} from '../namespace/classes/name-creators';
@@ -38,7 +38,7 @@ export interface BuilderAccess {
 /** Which list of the game file a kind's things are kept in (choices and columns inside variables and tables). */
 const LIST_OF: Record<string, string> = {
   variable: 'variables', choice: 'variables', column: 'tables', table: 'tables', function: 'functions',
-  button: 'manualTriggers', player: 'players', team: 'teams',
+  button: 'manualTriggers', player: 'players', team: 'teams', timer: 'timers',
 };
 
 /**
@@ -223,6 +223,8 @@ export class BuilderNames implements NameCreatorHost {
         return `/tables/${index}`;
       case 'button':
         return `/manualTriggers/${index}`;
+      case 'timer':
+        return `/timers/${index}`;
       case 'permission':
         return `/permissions/entries/${index}`;
       case 'test':
@@ -297,6 +299,8 @@ export class BuilderNames implements NameCreatorHost {
         return at('tables')?.name ? `the table ${at('tables').name}` : 'the table';
       case 'button':
         return at('manualTriggers')?.name ? `"${at('manualTriggers').name}"` : 'the player action';
+      case 'timer':
+        return at('timers')?.name ? `the timer ${at('timers').name}` : 'the timer';
       case 'variable': {
         const variable = (game?.variables ?? []).find((v: any) => String(v?.id) === index);
         return variable?.name ? `the variable ${variable.name}` : 'the variable';
@@ -326,6 +330,9 @@ export class BuilderNames implements NameCreatorHost {
           break;
         case 'functions':
           setFunctions(form, this.builder.fb, game.functions);
+          break;
+        case 'timers':
+          setTimers(form, this.builder.fb, game.timers);
           break;
         case 'manualTriggers':
           recreateFormArray(form.get('manualTriggers') as any, (game.manualTriggers ?? []).map((b: any) => withoutUndefined(b)));

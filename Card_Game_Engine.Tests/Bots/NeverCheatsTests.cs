@@ -38,6 +38,39 @@ public class NeverCheatsTests
             return thought;
         });
 
+    /// <summary>
+    /// v0.59: another player chose one of their hidden cards. Kept in a variable this seat may not read, it guesses any of those
+    /// offered; one everybody may read says which card it is, as if it was said aloud.
+    /// </summary>
+    [Theory]
+    [InlineData("[]", 2)]
+    [InlineData("[0]", 1)]
+    public void Which_card_another_player_chose_is_guessed_unless_it_may_read_it(string seenBy, int places)
+    {
+        var game = new TestGame(Effects.EffectTests.Small.ReplaceLineEndings("\n").Replace("\"name\": \"Attacker\"", $"\"visibility\": {{\"audiences\": {seenBy}}}, \"name\": \"Attacker\""));
+        var room = game.Room;
+        room.Started = true;
+        room.RuleService.ProcessActions(new() { Effects.EffectTests.Do(ActionEnum.MoveCard, (ActionParameterEnum.FromPosition, "3"), (ActionParameterEnum.ToPosition, "1"), (ActionParameterEnum.CardCount, "2")) });
+        room.Memory = new SeatMemory(room);
+        room.RuleService.ProcessActions(new() { Effects.EffectTests.Do(ActionEnum.Ask, (ActionParameterEnum.Variable, "4"), (ActionParameterEnum.Cards, "1"), (ActionParameterEnum.Player, "Seat 2")) });
+        var chosen = room.Grid[1].Cards[1].Id;
+        Assert.Null(room.RuleService.Answer(-2, $"{chosen}"));
+        Assert.False(room.IsAsking);
+        var guessed = Enumerable.Range(0, 40).Select(seed =>
+        {
+            var now = GameState.Capture(room);
+            var other = room.Pretend(new Random(seed));
+            now.Restore(other);
+            Guess.Deal(other, -1, now.Memory, new Random(seed));
+            var card = Card_Game_Engine.Engine.Variables.CardLists.Read(other.VariableValues.Get(4, 0)).Single();
+            Assert.Equal(1, card.From);
+            return other.Grid[1].Cards.FindIndex(c => c.Id == card.CardId);
+        }).ToHashSet();
+        Assert.Equal(places, guessed.Count);
+        Assert.Contains(1, guessed);
+        Assert.DoesNotContain(-1, guessed);
+    }
+
     private readonly List<double> _waits = new();
 
     private void Compare(string id, string goal, int every, Func<Room, GameState, int, Judge, Thought> think)
@@ -104,9 +137,21 @@ public static class BotGames
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
+    /// <summary>
+    /// Crazy Eights as it was before the Library's told its bots to draw only when no card fits (v0.60): Easy bots draw at
+    /// random there, so how well a bot thinks shows in a few games. In the Library's own, luck decides more.
+    /// </summary>
+    public const string AnyDraw = "crazy-eights-any-draw";
+
+    /// <summary>The Library's game of that name, or a game these tests keep themselves.</summary>
+    public static string FileOf(string id) =>
+        id == AnyDraw ? Path.Combine(Here(), id + ".json") : Path.Combine(Simulation.LibraryGamesTests.Folder(), id + ".json");
+
+    private static string Here([System.Runtime.CompilerServices.CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
+
     public static Room Start(string id, int seed)
     {
-        var file = Path.Combine(Simulation.LibraryGamesTests.Folder(), id + ".json");
+        var file = FileOf(id);
         var room = new Room("bots") { Observer = new Nobody(), KeepsMemory = true, Random = new Random(seed) };
         Assert.Empty(room.LoadGame(JsonSerializer.Deserialize<global::CreateGame>(File.ReadAllText(file), Json)!));
         room.AllowUndo = false;

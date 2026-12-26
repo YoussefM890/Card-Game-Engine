@@ -123,6 +123,10 @@ public class GameObject
     /// <summary>v0.41: the question the rules wait on (Ask), as this viewer sees it; null when there is none.</summary>
     public QuestionView? Question { get; set; }
 
+    /// <summary>v0.60: the game's timers (how each looks and where it is), and the ones that were started, as they are now.</summary>
+    public List<Card_Game_Engine.Engine.Timers.TimerView> Timers { get; set; } = new();
+    public List<Card_Game_Engine.Engine.Timers.ClockView> Clocks { get; set; } = new();
+
     /// <summary>The game allows undo (game setting).</summary>
     public bool AllowUndo { get; set; }
 
@@ -161,6 +165,22 @@ public record VariableValueDto(
 /// hasn't answered yet (null otherwise), and who the table is waiting for.
 /// </summary>
 /// <param name="Cards">v0.59: the cards to choose from, as this viewer may see them (null: another value is asked for).</param>
+/// <param name="Number">v0.60: sent back with the answer, so a late one never answers the next question.</param>
+/// <param name="TimerId">v0.60: the timer that limits it.</param>
+/// <param name="Vote">v0.60: a vote.</param>
 public sealed record QuestionView(string Text, Card_Game_Engine.Engine.Variables.AskField? Field, string Waiting,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    List<Card_Game_Engine.Engine.Variables.OfferedCardView>? Cards = null);
+    List<Card_Game_Engine.Engine.Variables.OfferedCardView>? Cards = null,
+    int Number = 0, int? TimerId = null, bool Vote = false)
+{
+    /// <summary>v0.60: what the vote is on when it is no yes or no: "choices" or "player".</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? VoteOn { get; init; }
+
+    /// <summary>v0.60: who voted what so far (nothing: not yet), when the vote shows it at once.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<Card_Game_Engine.Engine.Running.VoteGiven>? Votes { get; init; }
+
+    /// <summary>v0.59: this viewer may go back from it.</summary>
+    public bool Back { get; init; }
+}

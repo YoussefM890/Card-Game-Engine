@@ -1,3 +1,4 @@
+import {ClockView, TimerView} from "../../../shared/table-value/timers";
 import {BoardSettings} from "../../../shared/functions/board-size";
 import {GridItem} from "./grid-item";
 import {ManualTrigger} from "../../../create-game/namespace/classes/manual-trigger";
@@ -11,6 +12,7 @@ import {PickingView} from "./picking";
 import {Refusal} from "./early-move";
 import {EffectName} from "../../../shared/effects/library";
 import {Ends} from "../../../shared/effects/timing";
+import {VoteGiven} from "../../../shared/models/classes/game-message";
 
 export enum CardMotionKind {
   Move = 0,
@@ -145,6 +147,12 @@ export interface QuestionView {
   text: string;
   field: AskField | null;
   waiting: string;
+  number?: number; // v0.60: sent back with the answer
+  timerId?: number | null; // v0.60: the timer that limits it
+  vote?: boolean; // v0.60: a vote
+  voteOn?: 'choices' | 'player' | null; // v0.60: a vote on own choices or players (left out: yes or no)
+  votes?: VoteGiven[] | null; // v0.60: who voted what so far, where each vote is shown at once
+  back?: boolean; // v0.59: this player may go back from it
   /** v0.59: a card is asked for: the cards to choose from, as this viewer may see them. */
   cards?: OfferedCard[] | null;
 }
@@ -195,6 +203,9 @@ export class Game {
   variantsLabel?: string | null // what the choice is called ("Players")
   hasHowToPlay?: boolean // v0.54: the game says how it is played (the words are asked for when opened)
   question?: QuestionView | null // v0.41: the question the rules wait on (Ask), as this viewer sees it
+  timers?: TimerView[] // v0.60: the game's timers
+  clocks?: ClockView[] // v0.60: the started ones, with what was left when this was sent
+  receivedAt?: number // v0.60: when this update came in (this device's clock)
 
   constructor(grid: GridItem[] = [], players: Player[] = [], width: number = 0, height: number = 0) {
     this.grid = grid;

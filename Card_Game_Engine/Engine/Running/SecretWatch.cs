@@ -26,11 +26,12 @@ public sealed partial class SecretWatch : IDisposable
     private readonly SecretWatch? _before;
 
     /// <summary>Values this player can't read but knows (variable id, owner).</summary>
-    private readonly HashSet<(int, int)> _known = new();
+    private readonly HashSet<(int, int)> _known;
 
-    public SecretWatch(Room room, int player)
+    /// <param name="known">What they know already; what they learn is added (null: nothing yet).</param>
+    public SecretWatch(Room room, int player, HashSet<(int, int)>? known = null)
     {
-        (_room, _player, _before) = (room, player, _now);
+        (_room, _player, _before, _known) = (room, player, _now, known ?? new());
         _now = this;
     }
 
@@ -41,6 +42,15 @@ public sealed partial class SecretWatch : IDisposable
 
     /// <summary>Something this player can't see was looked at.</summary>
     public bool Seen { get; private set; }
+
+    /// <summary>
+    /// v0.59: of the rules an action sets off only those that looked at something secret themselves count (else also every one
+    /// after the first that did: which move is seen first hangs on them all).
+    /// </summary>
+    public bool RuleByRule { get; init; }
+
+    /// <summary>v0.59: only these values count, whoever may read them (variable, owner), and nothing else.</summary>
+    public IReadOnlySet<(int, int)>? Only { get; init; }
 
     /// <summary>What runs now hangs on something secret looked at before.</summary>
     public void See() => Seen = true;
@@ -59,13 +69,13 @@ public sealed partial class SecretWatch : IDisposable
     /// <summary>A card variable of a card is read: hidden from players, it is a secret on a card face up too.</summary>
     public void Card(Card card, VariableDefinition def)
     {
-        if (!_room.Columns.ShownToPlayers(def)) Seen = true;
+        if (Only == null && !_room.Columns.ShownToPlayers(def)) Seen = true;
         Card(card.Id);
     }
 
     private void Card(int id)
     {
-        if (Seen) return;
+        if (Seen || Only != null) return;
         foreach (var cell in _room.Grid)
         {
             var place = cell.Cards.FindIndex(c => c.Id == id);
@@ -114,6 +124,12 @@ public sealed partial class SecretWatch : IDisposable
     /// <summary>A variable's value is read.</summary>
     public void Variable(int id, int owner)
     {
+        if (Only != null)
+        {
+            Seen |= Only.Contains((id, owner));
+            return;
+        }
+
         if (Seen || _known.Contains((id, owner)) || _room.GetVariable(id) is not { } def) return;
         if (def.Scope == VariableScopeEnum.Card)
         {

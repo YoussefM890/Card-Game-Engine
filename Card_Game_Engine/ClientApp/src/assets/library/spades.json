@@ -1,11 +1,11 @@
 {
   "rules": [
     {
-      "description": "Deal: collect, shuffle and deal 13 cards to each player",
+      "description": "Game start: the first deal",
       "finishFirst": false,
       "triggers": [
         {
-          "id": -1,
+          "id": 0,
           "parameters": []
         }
       ],
@@ -15,14 +15,31 @@
           "parameters": [
             {
               "id": 9,
-              "value": "Bidding"
+              "value": "Dealing"
             },
             {
               "id": 12,
               "value": "1"
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "description": "Deal: collect, shuffle and deal 13 cards to each player",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Dealing"
+            }
+          ]
+        }
+      ],
+      "actions": [
         {
           "id": 6,
           "parameters": [
@@ -218,7 +235,7 @@
           "parameters": [
             {
               "id": 9,
-              "value": "-4"
+              "value": "game.Dealer"
             },
             {
               "id": 12,
@@ -232,6 +249,32 @@
             {
               "id": 12,
               "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "?"
+            },
+            {
+              "id": 12,
+              "value": "20"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Bidding"
+            },
+            {
+              "id": 12,
+              "value": "1"
             }
           ]
         }
@@ -314,8 +357,94 @@
                     "value": "15"
                   }
                 ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Nil"
+                  },
+                  {
+                    "id": 10,
+                    "value": "me"
+                  },
+                  {
+                    "id": 12,
+                    "value": "20"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Nil!"
+                  },
+                  {
+                    "id": 19,
+                    "value": "4"
+                  },
+                  {
+                    "id": 30,
+                    "value": "me"
+                  },
+                  {
+                    "id": 42,
+                    "value": "none"
+                  }
+                ]
               }
             ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Any other bid is said aloud",
+            "finishFirst": false,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "row.Tricks"
+                  },
+                  {
+                    "id": 10,
+                    "value": "me"
+                  },
+                  {
+                    "id": 12,
+                    "value": "20"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "I bid {row.Tricks}"
+                  },
+                  {
+                    "id": 19,
+                    "value": "4"
+                  },
+                  {
+                    "id": 30,
+                    "value": "me"
+                  },
+                  {
+                    "id": 42,
+                    "value": "none"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
           }
         }
       ],
@@ -355,6 +484,15 @@
                   "value": "row.Team"
                 }
               ]
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "2"
             }
           ]
         },
@@ -430,7 +568,7 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "game.Cards_Played > 0 and row.Spot.top.Suit = Spades"
+                    "value": "game.Cards_Played > 0 and row.Spot.top.Suit = Spades and game.Spades_Broken = No"
                   }
                 ]
               }
@@ -446,6 +584,31 @@
                   {
                     "id": 12,
                     "value": "5"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Spades are broken!"
+                  },
+                  {
+                    "id": 19,
+                    "value": "5"
+                  },
+                  {
+                    "id": 40,
+                    "value": "#1f4468"
+                  },
+                  {
+                    "id": 41,
+                    "value": "swords"
+                  },
+                  {
+                    "id": 42,
+                    "value": "glass_1"
                   }
                 ]
               }
@@ -531,7 +694,7 @@
           "parameters": [
             {
               "id": 20,
-              "value": "2"
+              "value": "1.2"
             }
           ]
         },
@@ -559,29 +722,83 @@
           "where": "row.Player = game.Turn",
           "actions": [
             {
-              "id": 2,
-              "parameters": [
-                {
-                  "id": 0,
-                  "value": "0"
-                },
-                {
-                  "id": 2,
-                  "value": "row.Won"
-                },
-                {
-                  "id": 7,
-                  "value": "tables.Seats.Spot"
-                }
-              ]
+              "rule": {
+                "description": "A spade beats an Ace: the pile slams down",
+                "finishFirst": false,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "row.Spot.top.Suit = Spades and game.Lead_Suit <> Spades and total(c => c.Rank = Ace and c.Suit = game.Lead_Suit, tables.Seats.Spot) > 0"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 0,
+                        "value": "0"
+                      },
+                      {
+                        "id": 2,
+                        "value": "row.Won"
+                      },
+                      {
+                        "id": 7,
+                        "value": "row.Spot, row.next.Spot, row.next(2).Spot, row.next(3).Spot"
+                      },
+                      {
+                        "id": 32,
+                        "value": "2"
+                      },
+                      {
+                        "id": 33,
+                        "value": "2"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "rule": {
+                "description": "The winning card picks up the others",
+                "finishFirst": false,
+                "triggers": [],
+                "actions": [
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 0,
+                        "value": "0"
+                      },
+                      {
+                        "id": 2,
+                        "value": "row.Won"
+                      },
+                      {
+                        "id": 7,
+                        "value": "row.Spot, row.next.Spot, row.next(2).Spot, row.next(3).Spot"
+                      },
+                      {
+                        "id": 32,
+                        "value": "2"
+                      }
+                    ]
+                  }
+                ],
+                "otherwise": true
+              }
             },
             {
               "id": 7,
               "parameters": [
-                {
-                  "id": 9,
-                  "value": "1"
-                },
                 {
                   "id": 10,
                   "value": "row.Player"
@@ -595,10 +812,6 @@
             {
               "id": 7,
               "parameters": [
-                {
-                  "id": 9,
-                  "value": "1"
-                },
                 {
                   "id": 12,
                   "value": "14"
@@ -643,8 +856,291 @@
                   "value": "7"
                 }
               ]
+            },
+            {
+              "rule": {
+                "description": "The first trick of somebody who bid nil",
+                "finishFirst": false,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "row.Player.Nil_Bid = Yes and row.Player.Tricks_Won = 1"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 10,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "{row.Player} took a trick: the nil is broken!"
+                      },
+                      {
+                        "id": 19,
+                        "value": "5"
+                      },
+                      {
+                        "id": 40,
+                        "value": "#8c2f2a"
+                      },
+                      {
+                        "id": 41,
+                        "value": "bolt"
+                      },
+                      {
+                        "id": 42,
+                        "value": "drum"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ]
+        }
+      ]
+    },
+    {
+      "description": "The turn clock goes to the player whose turn it is",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Bidding"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Playing"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 19,
+              "value": "2"
+            },
+            {
+              "id": 11,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 19,
+              "value": "7"
+            },
+            {
+              "id": 11,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "Only while players bid or play",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Bidding or game.Phase = Playing"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 30,
+                "parameters": [
+                  {
+                    "id": 70,
+                    "value": "1"
+                  },
+                  {
+                    "id": 16,
+                    "value": "game.Turn"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "description": "Time is over: the game plays for who is too slow",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "{game.Turn} ran out of time"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "Bidding: a trick for each Ace and King, at least 1",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Bidding"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "max(1, game.Turn.Hand.cards.count(c => c.Rank = Ace or c.Rank = King))"
+                  },
+                  {
+                    "id": 10,
+                    "value": "game.Turn"
+                  },
+                  {
+                    "id": 12,
+                    "value": "8"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "game.Turn.Bid"
+                  },
+                  {
+                    "id": 10,
+                    "value": "game.Turn"
+                  },
+                  {
+                    "id": 12,
+                    "value": "20"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "I bid {game.Turn.Bid}"
+                  },
+                  {
+                    "id": 19,
+                    "value": "4"
+                  },
+                  {
+                    "id": 30,
+                    "value": "game.Turn"
+                  },
+                  {
+                    "id": 42,
+                    "value": "none"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  }
+                ]
+              },
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Playing: the lowest card that is allowed",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Turn.Hand"
+                  },
+                  {
+                    "id": 2,
+                    "value": "game.Turn.Spot"
+                  },
+                  {
+                    "id": 23,
+                    "value": "game.Turn.Hand.cards.where(c => mayPlay(c, game.Turn.Hand)).sort(c => cardPower(c)).take(1).has(this)"
+                  }
+                ]
+              }
+            ],
+            "otherwise": true
+          }
         }
       ]
     },
@@ -664,6 +1160,19 @@
       ],
       "actions": [
         {
+          "id": 31,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            },
+            {
+              "id": 71,
+              "value": "stop"
+            }
+          ]
+        },
+        {
           "id": 6,
           "parameters": [
             {
@@ -679,7 +1188,7 @@
       ]
     },
     {
-      "description": "Scoring: bids made or failed, and nil bids",
+      "description": "Scoring: bids made or failed, nil bids, bags",
       "finishFirst": true,
       "triggers": [
         {
@@ -693,6 +1202,28 @@
         }
       ],
       "actions": [
+        {
+          "each": "Sides",
+          "actions": [
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "row.Team.Score"
+                },
+                {
+                  "id": 12,
+                  "value": "16"
+                },
+                {
+                  "id": 13,
+                  "value": "row.Team"
+                }
+              ]
+            }
+          ]
+        },
         {
           "each": "Sides",
           "actions": [
@@ -875,106 +1406,61 @@
           ]
         },
         {
-          "rule": {
-            "description": "Then the bags are checked",
-            "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "1 = 1"
-                  }
-                ]
-              }
-            ],
-            "actions": [
-              {
-                "id": 6,
-                "parameters": [
-                  {
-                    "id": 9,
-                    "value": "BagCheck"
-                  },
-                  {
-                    "id": 12,
-                    "value": "1"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "description": "10 bags cost 100",
-      "finishFirst": true,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
+          "each": "Sides",
+          "actions": [
             {
-              "id": 13,
-              "value": "game.Phase = BagCheck and row.Team.Bags >= 10"
-            }
-          ]
-        }
-      ],
-      "actions": [
-        {
-          "id": 7,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "-100"
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "100 * (row.Team.Bags / 10)"
+                },
+                {
+                  "id": 12,
+                  "value": "17"
+                },
+                {
+                  "id": 13,
+                  "value": "row.Team"
+                }
+              ]
             },
             {
-              "id": 12,
-              "value": "11"
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "0 - row.Team.Bag_Cost"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                },
+                {
+                  "id": 13,
+                  "value": "row.Team"
+                }
+              ]
             },
             {
-              "id": 13,
-              "value": "row.Team"
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "mod(row.Team.Bags, 10)"
+                },
+                {
+                  "id": 12,
+                  "value": "12"
+                },
+                {
+                  "id": 13,
+                  "value": "row.Team"
+                }
+              ]
             }
           ]
         },
-        {
-          "id": 7,
-          "parameters": [
-            {
-              "id": 9,
-              "value": "-10"
-            },
-            {
-              "id": 12,
-              "value": "12"
-            },
-            {
-              "id": 13,
-              "value": "row.Team"
-            }
-          ]
-        }
-      ],
-      "each": "Sides"
-    },
-    {
-      "description": "BagCheck done: move to RoundOver",
-      "finishFirst": true,
-      "triggers": [
-        {
-          "id": 8,
-          "parameters": [
-            {
-              "id": 13,
-              "value": "game.Phase = BagCheck and NS.Bags < 10 and EW.Bags < 10"
-            }
-          ]
-        }
-      ],
-      "actions": [
         {
           "id": 6,
           "parameters": [
@@ -991,7 +1477,7 @@
       ]
     },
     {
-      "description": "Round over: check for game winner or redeal",
+      "description": "Round over: a team has won, or the next round",
       "finishFirst": true,
       "triggers": [
         {
@@ -1007,7 +1493,7 @@
       "actions": [
         {
           "rule": {
-            "description": "NS wins game (250 points, or EW fell to -200)",
+            "description": "A team has 250, or one fell to -200: the higher score wins",
             "finishFirst": false,
             "triggers": [
               {
@@ -1015,26 +1501,36 @@
                 "parameters": [
                   {
                     "id": 13,
-                    "value": "(NS.Score >= 250 or EW.Score <= -200) and NS.Score >= EW.Score"
+                    "value": "(max(game.teams.Score) >= 250 or min(game.teams.Score) <= -200) and \"North-South\".Score <> \"East-West\".Score"
                   }
                 ]
               }
             ],
             "actions": [
               {
-                "id": 12,
-                "parameters": [
+                "id": 11,
+                "parameters": []
+              },
+              {
+                "each": "Sides",
+                "where": "row.Team.Score = max(game.teams.Score)",
+                "actions": [
                   {
-                    "id": 9,
-                    "value": "NS {NS.Score} - EW {EW.Score}"
-                  },
-                  {
-                    "id": 18,
-                    "value": "NS Wins!"
-                  },
-                  {
-                    "id": 46,
-                    "value": "1"
+                    "id": 12,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "Last round: North-South bid {\"North-South\".Team_Bid} and took {\"North-South\".Team_Tricks}, East-West bid {\"East-West\".Team_Bid} and took {\"East-West\".Team_Tricks}. The score: North-South {\"North-South\".Score}, East-West {\"East-West\".Score}."
+                      },
+                      {
+                        "id": 18,
+                        "value": "{row.Team} wins!"
+                      },
+                      {
+                        "id": 46,
+                        "value": "row.Team"
+                      }
+                    ]
                   }
                 ]
               }
@@ -1043,56 +1539,40 @@
         },
         {
           "rule": {
-            "description": "EW wins game (250 points, or NS fell to -200)",
+            "description": "Next round, when everybody has read the scores: the next dealer",
             "finishFirst": false,
-            "triggers": [
-              {
-                "id": 8,
-                "parameters": [
-                  {
-                    "id": 13,
-                    "value": "(EW.Score >= 250 or NS.Score <= -200) and EW.Score > NS.Score"
-                  }
-                ]
-              }
-            ],
+            "triggers": [],
             "actions": [
               {
-                "id": 12,
+                "id": 15,
                 "parameters": [
                   {
-                    "id": 9,
-                    "value": "EW {EW.Score} - NS {NS.Score}"
+                    "id": 12,
+                    "value": "18"
                   },
                   {
-                    "id": 18,
-                    "value": "EW Wins!"
+                    "id": 29,
+                    "value": "every"
                   },
                   {
-                    "id": 46,
+                    "id": 27,
+                    "value": "**Round {game.Round}**\n**North-South: {if(\"North-South\".Score >= \"North-South\".Score_Before, \"+\", \"\")}{\"North-South\".Score - \"North-South\".Score_Before}**\nBid {\"North-South\".Team_Bid}, took {\"North-South\".Team_Tricks}{if(South.Nil_Bid, if(South.Tricks_Won = 0, \"\nSouth made nil: +100\", \"\nSouth broke nil: -100\"), \"\")}{if(North.Nil_Bid, if(North.Tricks_Won = 0, \"\nNorth made nil: +100\", \"\nNorth broke nil: -100\"), \"\")}{if(\"North-South\".Bag_Cost > 0, \"\n10 bags: -100\", \"\")}\nScore {\"North-South\".Score}\n**East-West: {if(\"East-West\".Score >= \"East-West\".Score_Before, \"+\", \"\")}{\"East-West\".Score - \"East-West\".Score_Before}**\nBid {\"East-West\".Team_Bid}, took {\"East-West\".Team_Tricks}{if(East.Nil_Bid, if(East.Tricks_Won = 0, \"\nEast made nil: +100\", \"\nEast broke nil: -100\"), \"\")}{if(West.Nil_Bid, if(West.Tricks_Won = 0, \"\nWest made nil: +100\", \"\nWest broke nil: -100\"), \"\")}{if(\"East-West\".Bag_Cost > 0, \"\n10 bags: -100\", \"\")}\nScore {\"East-West\".Score}"
+                  },
+                  {
+                    "id": 72,
                     "value": "2"
                   }
                 ]
-              }
-            ]
-          }
-        },
-        {
-          "rule": {
-            "description": "No winner: advance dealer and redeal",
-            "finishFirst": false,
-            "triggers": [
+              },
               {
-                "id": 8,
+                "id": 7,
                 "parameters": [
                   {
-                    "id": 13,
-                    "value": "NS.Score < 250 and EW.Score < 250 and NS.Score > -200 and EW.Score > -200"
+                    "id": 12,
+                    "value": "19"
                   }
                 ]
-              }
-            ],
-            "actions": [
+              },
               {
                 "id": 8,
                 "parameters": [
@@ -1107,7 +1587,7 @@
                 "parameters": [
                   {
                     "id": 9,
-                    "value": "Waiting"
+                    "value": "Dealing"
                   },
                   {
                     "id": 12,
@@ -1115,7 +1595,8 @@
                   }
                 ]
               }
-            ]
+            ],
+            "otherwise": true
           }
         }
       ]
@@ -1336,23 +1817,9 @@
   "startingPosition": 24,
   "manualTriggers": [
     {
-      "id": -1,
-      "name": "Deal",
-      "description": "Shuffle and deal 13 cards each",
-      "visibleTo": [
-        -1,
-        -2,
-        -3,
-        -4
-      ],
-      "availableWhen": "game.Phase = Waiting or game.Phase = RoundOver",
-      "shownWhen": "",
-      "whenUnavailable": 0
-    },
-    {
       "id": -2,
-      "name": "Bid {row.Tricks}",
-      "description": "Say you will take {row.Tricks} tricks (0 is a nil bid)",
+      "name": "Bid {if(row.Tricks = 0, \"Nil\", row.Tricks)}",
+      "description": "{if(row.Tricks = 0, \"Say you will take no trick at all\", \"Say how many tricks you will take\")}",
       "visibleTo": [
         -1,
         -2,
@@ -1368,29 +1835,29 @@
   "players": [
     {
       "id": -1,
-      "role": "Seat 1",
-      "description": "South",
+      "role": "South",
+      "description": "Plays with North",
       "perspective": 1,
       "teamId": 1
     },
     {
       "id": -2,
-      "role": "Seat 2",
-      "description": "East",
+      "role": "East",
+      "description": "Plays with West",
       "perspective": 4,
       "teamId": 2
     },
     {
       "id": -3,
-      "role": "Seat 3",
-      "description": "North",
+      "role": "North",
+      "description": "Plays with South",
       "perspective": 2,
       "teamId": 1
     },
     {
       "id": -4,
-      "role": "Seat 4",
-      "description": "West",
+      "role": "West",
+      "description": "Plays with East",
       "perspective": 3,
       "teamId": 2
     }
@@ -1403,12 +1870,12 @@
   "teams": [
     {
       "id": 1,
-      "name": "NS",
+      "name": "North-South",
       "solo": false
     },
     {
       "id": 2,
-      "name": "EW",
+      "name": "East-West",
       "solo": false
     }
   ],
@@ -1418,11 +1885,15 @@
       "name": "Phase",
       "type": 2,
       "scope": 0,
-      "initialValue": "1",
+      "initialValue": "5",
       "options": [
         {
-          "id": 1,
+          "id": 5,
           "name": "Waiting"
+        },
+        {
+          "id": 1,
+          "name": "Dealing"
         },
         {
           "id": 2,
@@ -1435,10 +1906,6 @@
         {
           "id": 4,
           "name": "Scoring"
-        },
-        {
-          "id": 5,
-          "name": "BagCheck"
         },
         {
           "id": 6,
@@ -1459,9 +1926,7 @@
       "initialValue": "-1",
       "options": [],
       "visibility": {
-        "audiences": [
-          0
-        ],
+        "audiences": [],
         "playerIds": [],
         "teamIds": []
       }
@@ -1471,7 +1936,7 @@
       "name": "Dealer",
       "type": 3,
       "scope": 0,
-      "initialValue": "-1",
+      "initialValue": "-4",
       "options": [],
       "visibility": {
         "audiences": [
@@ -1551,6 +2016,81 @@
       "initialValue": "0",
       "options": [],
       "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 20,
+      "name": "Bid_Said",
+      "shownAs": "Bid",
+      "type": 2,
+      "scope": 1,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "?"
+        },
+        {
+          "id": 2,
+          "name": "Nil"
+        },
+        {
+          "id": 3,
+          "name": "1"
+        },
+        {
+          "id": 4,
+          "name": "2"
+        },
+        {
+          "id": 5,
+          "name": "3"
+        },
+        {
+          "id": 6,
+          "name": "4"
+        },
+        {
+          "id": 7,
+          "name": "5"
+        },
+        {
+          "id": 8,
+          "name": "6"
+        },
+        {
+          "id": 9,
+          "name": "7"
+        },
+        {
+          "id": 10,
+          "name": "8"
+        },
+        {
+          "id": 11,
+          "name": "9"
+        },
+        {
+          "id": 12,
+          "name": "10"
+        },
+        {
+          "id": 13,
+          "name": "11"
+        },
+        {
+          "id": 14,
+          "name": "12"
+        },
+        {
+          "id": 15,
+          "name": "13"
+        }
+      ],
+      "visibility": {
         "audiences": [
           0
         ],
@@ -1566,9 +2106,7 @@
       "initialValue": "0",
       "options": [],
       "visibility": {
-        "audiences": [
-          1
-        ],
+        "audiences": [],
         "playerIds": [],
         "teamIds": []
       }
@@ -1582,11 +2120,12 @@
       "options": [],
       "visibility": {
         "audiences": [
-          1
+          0
         ],
         "playerIds": [],
         "teamIds": []
-      }
+      },
+      "shownAs": "Tricks"
     },
     {
       "id": 10,
@@ -1654,7 +2193,9 @@
       "initialValue": "0",
       "options": [],
       "visibility": {
-        "audiences": [],
+        "audiences": [
+          0
+        ],
         "playerIds": [],
         "teamIds": []
       }
@@ -1667,12 +2208,81 @@
       "initialValue": "No",
       "options": [],
       "visibility": {
-        "audiences": [
-          1
-        ],
+        "audiences": [],
         "playerIds": [],
         "teamIds": []
       }
+    },
+    {
+      "id": 16,
+      "name": "Score_Before",
+      "type": 0,
+      "scope": 2,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 17,
+      "name": "Bag_Cost",
+      "type": 0,
+      "scope": 2,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 18,
+      "name": "Score_Read",
+      "type": 2,
+      "scope": 1,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Continue"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 19,
+      "name": "Round",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "timers": [
+    {
+      "id": 1,
+      "name": "Turn_Clock",
+      "shownAs": "Turn clock",
+      "time": "0"
+    },
+    {
+      "id": 2,
+      "name": "Reading_Clock",
+      "time": "20",
+      "hostSets": false
     }
   ],
   "permissions": {
@@ -1688,10 +2298,11 @@
           "row.Hand"
         ],
         "direction": 0,
-        "when": "game.Phase = Playing and game.Turn = me and cards(row.Spot) = 0 and (game.Lead_Suit = None or this.Suit = game.Lead_Suit or suit(row.Hand, game.Lead_Suit) = 0) and (game.Lead_Suit <> None or this.Suit <> Spades or game.Spades_Broken = Yes or suit(row.Hand, Spades) = cards(row.Hand))",
+        "when": "game.Phase = Playing and game.Turn = me and cards(row.Spot) = 0 and mayPlay(this, row.Hand)",
         "visibilities": [],
         "description": "Play a card that follows suit",
-        "each": "Seats"
+        "each": "Seats",
+        "reason": "{if(game.Lead_Suit <> None, \"Follow suit\", \"Spades are not broken yet\")}"
       },
       {
         "effect": 0,
@@ -1713,12 +2324,41 @@
     ]
   },
   "name": "Spades",
+  "howToPlay": "## The goal\nTwo teams of two: North and South against East and West. The first team with 250 points wins. A team that falls to -200 loses.\n\n## A round\n- Everybody gets 13 cards.\n- **Bid**: say how many tricks you will take. The bids of two partners are added up.\n- The player after the dealer bids first and leads the first trick.\n\n## Tricks\n- Play a card of the suit that was led. You have none? Play any card.\n- **Spades beat every other suit.** The highest spade takes the trick. Without a spade, the highest card of the suit that was led takes it, Ace high.\n- Who takes the trick leads the next one. Nobody may lead a spade before spades are broken: a spade was played on another suit. Only spades left? Then you may.\n\n## The score\n- Your team made its bid: 10 points for each trick you bid, and 1 for each trick more (a **bag**).\n- Your team took fewer: you lose 10 points for each trick you bid.\n- **10 bags** cost 100 points.\n- **Nil** is a bid of 0. Take no trick at all: 100 points for your team. Take one or more: 100 points less. Your partner's bid counts as usual.",
   "appearance": {
-    "theme": null,
-    "table": null,
-    "cardBack": null,
+    "theme": "felt",
+    "table": "study",
+    "cardBack": "burgundy",
     "cardFace": null,
-    "animationSpeed": null
+    "animationSpeed": null,
+    "music": "lounge"
+  },
+  "pictures": {
+    "fit": "stretch",
+    "back": "back",
+    "items": {
+      "back": "assets/cards/backs/spades.webp"
+    }
+  },
+  "files": {
+    "study": {
+      "name": "Blue leather",
+      "kind": "picture",
+      "type": "image/webp",
+      "hash": "5f65fc426994fe25df9b36896229eb05be9d54e04cbe156710126e281712b9aa",
+      "size": 87878,
+      "src": "assets/game-files/library/study.webp"
+    },
+    "lounge": {
+      "name": "Late lounge",
+      "kind": "music",
+      "type": "audio/mp4",
+      "hash": "f144b22119d6f02e8387ec8265680dbf79b9fd8f27f70f155711765e75ce5c0c",
+      "size": 588804,
+      "volume": 60,
+      "seconds": 58.0,
+      "src": "assets/game-files/library/lounge.m4a"
+    }
   },
   "allowUndo": false,
   "tests": [
@@ -1749,7 +2389,7 @@
         -3
       ],
       "visibleToTeams": [],
-      "label": "Seat 3 hand",
+      "label": "North hand",
       "unused": false,
       "mergeTo": 5,
       "layout": "fan",
@@ -1760,7 +2400,7 @@
       "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "EW tricks",
+      "label": "East-West tricks",
       "unused": false,
       "mergeTo": null
     },
@@ -1771,7 +2411,7 @@
         -4
       ],
       "visibleToTeams": [],
-      "label": "Seat 4 hand",
+      "label": "West hand",
       "unused": false,
       "mergeTo": 35,
       "layout": "fan",
@@ -1819,7 +2459,7 @@
         -2
       ],
       "visibleToTeams": [],
-      "label": "Seat 2 hand",
+      "label": "East hand",
       "unused": false,
       "mergeTo": 41,
       "layout": "fan",
@@ -1844,7 +2484,7 @@
       "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 3 slot",
+      "label": "North card",
       "unused": false,
       "mergeTo": null
     },
@@ -1874,7 +2514,7 @@
       "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 4 slot",
+      "label": "West card",
       "unused": false,
       "mergeTo": null
     },
@@ -1883,7 +2523,7 @@
       "visibility": 3,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Draw deck",
+      "label": "Deck",
       "unused": false,
       "mergeTo": null
     },
@@ -1892,7 +2532,7 @@
       "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 2 slot",
+      "label": "East card",
       "unused": false,
       "mergeTo": null
     },
@@ -1922,7 +2562,7 @@
       "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "Seat 1 slot",
+      "label": "South card",
       "unused": false,
       "mergeTo": null
     },
@@ -1980,7 +2620,7 @@
       "visibility": 2,
       "visibleTo": [],
       "visibleToTeams": [],
-      "label": "NS tricks",
+      "label": "North-South tricks",
       "unused": false,
       "mergeTo": null
     },
@@ -1991,7 +2631,7 @@
         -1
       ],
       "visibleToTeams": [],
-      "label": "Seat 1 hand",
+      "label": "South hand",
       "unused": false,
       "mergeTo": 47,
       "layout": "fan",
@@ -2040,32 +2680,32 @@
       "rows": [
         {
           "id": 1,
-          "Player": "Seat 1",
-          "Team": "NS",
+          "Player": "South",
+          "Team": "North-South",
           "Hand": 43,
           "Spot": 31,
           "Won": 42
         },
         {
           "id": 2,
-          "Player": "Seat 2",
-          "Team": "EW",
+          "Player": "East",
+          "Team": "East-West",
           "Hand": 13,
           "Spot": 25,
           "Won": 6
         },
         {
           "id": 3,
-          "Player": "Seat 3",
-          "Team": "NS",
+          "Player": "North",
+          "Team": "North-South",
           "Hand": 1,
           "Spot": 17,
           "Won": 42
         },
         {
           "id": 4,
-          "Player": "Seat 4",
-          "Team": "EW",
+          "Player": "West",
+          "Team": "East-West",
           "Hand": 7,
           "Spot": 23,
           "Won": 6
@@ -2085,11 +2725,11 @@
       "rows": [
         {
           "id": 1,
-          "Team": "NS"
+          "Team": "North-South"
         },
         {
           "id": 2,
-          "Team": "EW"
+          "Team": "East-West"
         }
       ]
     },
@@ -2161,6 +2801,36 @@
           "Tricks": 13
         }
       ]
+    }
+  ],
+  "functions": [
+    {
+      "id": 1,
+      "name": "mayPlay",
+      "description": "Whether a card of this hand may be played now: follow suit, no spade led before spades are broken",
+      "inputs": [
+        {
+          "name": "card",
+          "type": "card"
+        },
+        {
+          "name": "hand",
+          "type": "cell"
+        }
+      ],
+      "formula": "(game.Lead_Suit = None or card.Suit = game.Lead_Suit or suit(hand, game.Lead_Suit) = 0) and (game.Lead_Suit <> None or card.Suit <> Spades or game.Spades_Broken = Yes or suit(hand, Spades) = cards(hand))"
+    },
+    {
+      "id": 2,
+      "name": "cardPower",
+      "description": "How strong a card is: Ace high, and every spade above the other suits",
+      "inputs": [
+        {
+          "name": "card",
+          "type": "card"
+        }
+      ],
+      "formula": "mod(card.Rank + 11, 13) + 13 * (card.Suit = Spades)"
     }
   ]
 }

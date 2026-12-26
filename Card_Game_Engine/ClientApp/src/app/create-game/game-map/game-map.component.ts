@@ -86,7 +86,7 @@ export class GameMapComponent implements OnInit {
   private findMade(nodes: GameMapNode[]): Map<string, NamedThing> {
     this.uses.things();
     const made = new Map<string, NamedThing>();
-    const start: Record<string, string> = {game: 'game', player: 'me', team: 'me.team', card: 'this', tables: 'tables'};
+    const start: Record<string, string> = {game: 'game', player: 'me', team: 'me.team', card: 'this', timer: this.timer, tables: 'tables'};
     for (const node of nodes) {
       const row = node.id.startsWith('row:') ? node.id.slice(4) : null;
       const before = row ? 'row' : start[node.id];
@@ -99,6 +99,13 @@ export class GameMapComponent implements OnInit {
       }
     }
     return made;
+  }
+
+  /** v0.60: how a formula reaches a timer: any of the game's, else one each player has. */
+  private get timer(): string {
+    const timers = this.uses.timers();
+    const one = timers.find(t => !t.each) ?? timers[0];
+    return one ? `${one.each ? 'me' : 'game'}.${one.name.trim()}` : '';
   }
 
   title(id: string | null): string {

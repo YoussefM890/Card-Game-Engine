@@ -13,6 +13,7 @@ export interface TryCard {
   name: string;
   face?: string | null;
   behind?: string | null;
+  showName?: boolean | null;
   isFaceUp: boolean;
 }
 
@@ -63,7 +64,7 @@ export class MakerEffectsService {
       const name = cardNameOf(card, columns), key = `${name}|${card.face ?? ''}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      found.push({value: card.value, suit: card.suit, name, face: card.face, behind: card.behind, isFaceUp: true});
+      found.push({value: card.value, suit: card.suit, name, face: card.face, behind: card.behind, showName: card.showName, isFaceUp: true});
       if (found.length === count) return found;
     }
     for (let i = 0; found.length < count; i++) found.push(found.length > 1 ? found[i % found.length] : {value: 1 + i, suit: 1 + i % 4, name: 'Card', isFaceUp: true});

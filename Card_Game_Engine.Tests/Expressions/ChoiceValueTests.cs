@@ -132,6 +132,36 @@ public class ChoiceValueTests
         Assert.True(game.Eval("cell(1).top.Rank = game.Asked_For").AsBool());
     }
 
+    /// <summary>The builder keeps a choice's start as its number: "?" is number 1, and the bid began at the choice called "1".</summary>
+    [Theory]
+    [InlineData("1", "?")]
+    [InlineData("3", "1")]
+    [InlineData("Nil", "Nil")]
+    public void A_choice_starts_at_the_one_the_builder_kept(string kept, string starts)
+    {
+        var bid = new Card_Game_Engine.Engine.Variables.VariableDefinition
+        {
+            Id = 1, Name = "Bid", Type = Card_Game_Engine.Engine.Variables.VariableTypeEnum.Enum, InitialValue = kept,
+            Options = new() { new() { Id = 1, Name = "?" }, new() { Id = 2, Name = "Nil" }, new() { Id = 3, Name = "1" }, new() { Id = 4, Name = "2" } },
+        };
+        var players = new List<Card_Game_Engine.Models.Global.Classes.Player>();
+        Assert.Equal(starts, Card_Game_Engine.Engine.Variables.VariableValues.Display(bid,
+            Card_Game_Engine.Engine.Variables.VariableValues.Initial(bid, players), players));
+    }
+
+    /// <summary>Two winners read "-2, -3 win!": a list of players was written by their ids.</summary>
+    [Fact]
+    public void A_text_names_the_players_of_a_list()
+    {
+        var game = NewGame();
+        var context = new Card_Game_Engine.Engine.Expressions.ExpressionContext(game.Room,
+            Card_Game_Engine.Engine.GameSnapshot.LiveOf(game.Room));
+        Assert.Equal($"{string.Join(", ", game.Room.Players.Select(p => p.Role))} win!",
+            Card_Game_Engine.Engine.Actions.ShowMessageAction.Fill("{game.players} win!", context));
+        Assert.Equal($"{game.Room.Players[0].Role} wins!",
+            Card_Game_Engine.Engine.Actions.ShowMessageAction.Fill("{game.players.where(p => p = game.players.first)} wins!", context));
+    }
+
     /// <summary>A text or a line of the game log said "Jack" for a 7: the choice's name was taken for another one's number.</summary>
     [Theory]
     [InlineData("7 of Diamonds", "7")]

@@ -24,6 +24,34 @@
     padding: 4px 8px;
   }
 
+  // The turn bar brings its own look; its tools hang under it, so it stays where it is while it is moved
+  &.bare {
+    padding: 0;
+    background: none;
+    color: inherit;
+    text-shadow: none;
+
+    .widget-body {
+      overflow: visible;
+    }
+
+    // (the bar may be as bright as the handle)
+    .resize-handle {
+      border: 2px solid var(--accent);
+      background: var(--surface-1);
+    }
+
+    .widget-tools {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 50%;
+      margin: 0;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+  }
+
   &.arranging {
     cursor: move;
     touch-action: none;
@@ -70,6 +98,11 @@
     min-width: 50px;
     accent-color: var(--accent);
   }
+}
+
+.tools-name {
+  padding: 0 4px;
+  font: 600 12px var(--font-body);
 }
 
 .tool-btn {

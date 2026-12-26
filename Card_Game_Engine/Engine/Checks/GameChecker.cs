@@ -125,6 +125,7 @@ public static partial class GameChecker
         CheckTogether(context, checks); // v0.56
         CheckWhoWon(context, checks); // v0.58
         CheckBotGoal(context, checks); // v0.58
+        CheckTimers(context, checks); // v0.60
         var words = context.AllRuleWords();
         var around = context.AllRuleWords(around: true);
         foreach (var (rule, path, picks) in context.AllRulesWithPicks())
@@ -141,6 +142,7 @@ public static partial class GameChecker
         context.InRule = false;
         context.Words = Card_Game_Engine.Engine.Running.RuleWords.None;
         CheckAsking(context, checks);
+        CheckWayBack(context, checks);
         CheckInnerEvents(context, checks);
         CheckContinuousLoops(context, checks);
         CheckRuleLoops(context, checks); // v0.52
@@ -569,7 +571,7 @@ public static partial class GameChecker
             string start;
             try
             {
-                start = VariableValues.Parse(v, v.InitialValue, players);
+                start = VariableValues.Start(v, players);
             }
             catch (ArgumentException)
             {
@@ -926,7 +928,7 @@ public static partial class GameChecker
             }
 
             var value = parameter.Value?.Trim() ?? "";
-            if (def.Default != null && value == def.Default)
+            if (def.Default != null && value == def.Default && (definition.Key, def.Key) != ("timeLeft", "unit")) // (v0.60: "10 seconds": a unit is said)
                 c.DefaultValues.Add(string.Join(" ", name.Split(' ').Take(2))); // "Rule 3.1"
 
             // v0.56: a choice there isn't (the engine then does what it does without the setting). End Game's "no one won" says
@@ -980,6 +982,8 @@ public static partial class GameChecker
                 continue;
             }
 
+            if (def.SeveralValues) continue; // v0.60: what nobody can vote for (GameChecker.Timers.cs, CheckVotes)
+
             var swaps = definition.Id == (int)ActionEnum.SwapCards && def.NamesCells;
             if (swaps || def.Key.Contains("position", StringComparison.OrdinalIgnoreCase))
             {
@@ -1010,7 +1014,7 @@ public static partial class GameChecker
             var playerListValue = definition.Key == "setVariable" && def.Key == "value" &&
                                   c.StepVariables(c.VariableBox(parameters)).Any(v => v.Type == VariableTypeEnum.PlayerList);
             var isFormula = def.Key is "condition" ||
-                            (def.Type == ParameterTypeEnum.VariableValue || def.Key is "value" or "steps" or "player" or "cardCount")
+                            (def.Type == ParameterTypeEnum.VariableValue || def.Key is "value" or "steps" or "player" or "cardCount" || (def.Key == "seconds" && definition.Key is "startTimer" or "changeTimer") || (def.Key == "left" && definition.Key == "timeLeft"))
                             && Expression.LooksLikeFormula(value);
             if (playerListValue)
                 foreach (var part in PickCells.Parts(value).Where(Expression.LooksLikeFormula))
@@ -1023,7 +1027,7 @@ public static partial class GameChecker
             // Show Message: the {formula} parts of the text and title.
             // (v0.57: a color, an icon or a sound: Checks/GameChecker.Look.cs)
             if (def.Picker != null) CheckPicked(c, name, definition, def, value, checks);
-            if (def.Key is "text" or "title" || def.Picker != null && Appearance.PickedValue.WithoutBraces(value) == value)
+            if (def.Key is "text" or "title" || (def.Key == "question" && definition.Key == "vote") || def.Picker != null && Appearance.PickedValue.WithoutBraces(value) == value)
                 foreach (System.Text.RegularExpressions.Match m in
                          System.Text.RegularExpressions.Regex.Matches(value, @"\{([^{}]*)\}"))
                     if (m.Groups[1].Value.Trim().Length > 0)
@@ -1123,7 +1127,7 @@ public static partial class GameChecker
         {
             foreach (var variable in Expression.Check(formula, c.FormulaNames, c.Schema.FunctionNames))
             {
-                if (!c.VariableNames.Contains(variable.ToLowerInvariant()) && !c.ColumnNames.Contains(variable.ToLowerInvariant()))
+                if (!c.VariableNames.Contains(variable.ToLowerInvariant()) && !c.ColumnNames.Contains(variable.ToLowerInvariant()) && !IsTimer(c.Game, variable))
                     checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\" uses game.{variable}, which is not a variable of the game." +
                                                             Names.CloseNames.DidYouMean(variable, (c.Game.Variables ?? new()).Where(v => v.Scope == VariableScopeEnum.Game).Select(v => v.Name.Trim())),
                         c.PlaceOf(formula)));

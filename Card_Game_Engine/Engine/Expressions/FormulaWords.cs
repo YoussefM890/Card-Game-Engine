@@ -24,6 +24,9 @@ public enum WordGroup
     /// <summary>After a side's dot (name, players).</summary>
     Side,
 
+    /// <summary>v0.60: after a timer's dot (left, running, player).</summary>
+    Timer,
+
     /// <summary>After a table row's dot (next, previous; the columns are the game's own).</summary>
     Row,
 
@@ -132,6 +135,12 @@ public static class FormulaWords
             "after a player", "me.next.Score"),
         new("previous", WordGroup.Player, "the player before, in seating order",
             "The player seated before, going round to the last before the first.", "after a player", "game.Turn.previous"),
+        new("left", WordGroup.Timer, "how many seconds are left", "The whole seconds a timer has left (0: its time is over, or it isn't started).",
+            "after a timer", "game.Turn_Clock.left"),
+        new("running", WordGroup.Timer, "whether it runs", "Yes while the timer runs; no when it is paused, over or not started.",
+            "after a timer", "game.Turn_Clock.running"),
+        new("player", WordGroup.Timer, "the player it runs for", "The player the timer was started for, or nobody.",
+            "after a timer", "game.Turn_Clock.player"),
         new("players", WordGroup.Side, "the side's players", "Every player of the side, as a list.", "after a side", "me.team.players"),
         new("next", WordGroup.Row, "the next row, going round (next(2): two further)",
             "The next row of the table, going round to the first after the last; next(2) is two further.", "after a table's row", "row.next.Hand"),

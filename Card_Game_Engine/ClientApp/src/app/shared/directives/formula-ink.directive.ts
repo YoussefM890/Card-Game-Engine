@@ -41,8 +41,9 @@ interface EngineSpan {
 const AFTER_DOT: Record<string, WordGroup[]> = {
   game: ['game'], cell: ['cell'], card: ['card'], player: ['player'], team: ['side'], row: ['row'],
   table: ['list', 'row'], tables: [], cards: ['list'], cells: ['list'], players: ['list'], teams: ['list'],
+  timer: ['timer'],
 };
-const DOTTED: WordGroup[] = ['game', 'cell', 'card', 'player', 'side', 'row', 'list'];
+const DOTTED: WordGroup[] = ['game', 'cell', 'card', 'player', 'side', 'row', 'list', 'timer'];
 
 @Directive({selector: 'input[appFormulaInk]'})
 export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
@@ -1008,6 +1009,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       case 'choice': return {hint: thing.of ? `a choice of ${thing.of}` : 'a choice'};
       case 'player': return {hint: 'a player'};
       case 'team': return {hint: 'a team'};
+      case 'timer': return {hint: "the game's timer"};
     }
     const info = this.names.names.owners.get(thing.name.trim().toLowerCase());
     return info ? {owner: info.owner, hint: info.hint} : null;

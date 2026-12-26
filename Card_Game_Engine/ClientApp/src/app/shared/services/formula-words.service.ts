@@ -7,7 +7,7 @@ import {LANGUAGE_WORDS, LIST_WORDS} from "../functions/names-rule";
 import {SUBJECT_WORDS} from "../functions/formula-parts";
 
 /** Where a word of the formula language is written (the engine's WordGroup). */
-export type WordGroup = 'start' | 'game' | 'rule' | 'cell' | 'card' | 'player' | 'side' | 'row' | 'list' | 'function' | 'sign';
+export type WordGroup = 'start' | 'game' | 'rule' | 'cell' | 'card' | 'player' | 'side' | 'row' | 'list' | 'timer' | 'function' | 'sign';
 
 /** One word of the formula language, as the engine lists it (GET api/names/words, v0.51). */
 export interface FormulaWord {
@@ -67,7 +67,7 @@ export class FormulaWordsService {
   about(word: string, afterDot: boolean): FormulaWord | undefined {
     const key = word.trim().toLowerCase();
     if (!key) return undefined;
-    const dotted: WordGroup[] = ['game', 'cell', 'card', 'player', 'side', 'row', 'list'];
+    const dotted: WordGroup[] = ['game', 'cell', 'card', 'player', 'side', 'row', 'list', 'timer'];
     return this.latest.find(w => w.word.toLowerCase() === key && dotted.includes(w.group) === afterDot);
   }
 

@@ -27,7 +27,11 @@ public sealed class FormulaSchema
         {
             Players = (game.Players ?? new()).Select(p => p.Role?.Trim() ?? "").Where(n => n.Length > 0).ToList(),
             Teams = (game.Teams ?? new()).Select(t => t.Name?.Trim() ?? "").Where(n => n.Length > 0).ToList(),
+            Timers = game.Timers ?? new(),
         };
+
+    /// <summary>v0.60: the game's timers (game.Turn_Clock.left, me.Clock.left).</summary>
+    public IReadOnlyList<Card_Game_Engine.Engine.Timers.TimerDefinition> Timers { get; init; } = Array.Empty<Card_Game_Engine.Engine.Timers.TimerDefinition>();
 
     /// <summary>The players' names (v0.50: North.Score), when known.</summary>
     public IReadOnlyList<string> Players { get; init; } = Array.Empty<string>();
@@ -110,7 +114,8 @@ public sealed class FormulaSchema
         {
             FormulaKind.Card => _columns.All.Select(c => c.Name).Concat(Own(VariableScopeEnum.Card)).Append("cell"),
             FormulaKind.Cell => new[] { "cards", "top", "count" }.Concat(Columns(ColumnTypeEnum.Cell, ColumnTypeEnum.Cells)),
-            FormulaKind.Player => new[] { "name", "team", "next", "previous" }.Concat(Own(VariableScopeEnum.Player, VariableScopeEnum.Team)).Concat(Columns(ColumnTypeEnum.Player, ColumnTypeEnum.Players)),
+            FormulaKind.Timer => Card_Game_Engine.Engine.Timers.TimerDefinition.Has.Split(", "), // v0.60
+            FormulaKind.Player => new[] { "name", "team", "next", "previous" }.Concat(Timers.Where(t => t.Each).Select(t => t.Name.Trim())).Concat(Own(VariableScopeEnum.Player, VariableScopeEnum.Team)).Concat(Columns(ColumnTypeEnum.Player, ColumnTypeEnum.Players)),
             FormulaKind.Team => new[] { "name", "players" }.Concat(Own(VariableScopeEnum.Team)).Concat(Columns(ColumnTypeEnum.Team)),
             _ => Array.Empty<string>(),
         });
@@ -422,6 +427,12 @@ public static partial class Expression
         {
             if (Schema.Variables.FirstOrDefault(v => string.Equals(v.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase)) is not { } def)
             {
+                if (Card_Game_Engine.Engine.Timers.TimerDefinition.Named(Schema.Timers, name) is { } timer) // v0.60
+                {
+                    if (timer.Each) Problems.Add(Reference.EachHasOne(timer));
+                    return FormulaType.Timer;
+                }
+
                 // Not there at all: Check() names it (with "Did you mean"); a column or a card's variable is said here
                 if (Schema.Column(name) is { } column && Schema.Tables.FirstOrDefault(t => t.Columns.Contains(column)) is { } table)
                     Problems.Add($"game.{name}: {column.Name.Trim()} is a column of {table.Name.Trim()}: write tables.{table.Name.Trim()}.{column.Name.Trim()} " +
@@ -476,17 +487,17 @@ public static partial class Expression
         public void NeedsNumber(Node node, string by)
         {
             var type = node.Infer(this);
-            if (type.Kind is FormulaKind.Card or FormulaKind.Team or FormulaKind.Row || (type.Kind == FormulaKind.List && node is not Reference))
+            if (type.Kind is FormulaKind.Card or FormulaKind.Team or FormulaKind.Row or FormulaKind.Timer || (type.Kind == FormulaKind.List && node is not Reference))
                 Problems.Add($"\"{by}\" needs a number, and it is given {type.Words}: say what of it, e.g. " +
-                             $"{(type.Kind == FormulaKind.List ? "list.count" : type.Kind == FormulaKind.Card ? "card.rank" : type.Kind == FormulaKind.Row ? "row.Score" : "team.Score")}.");
+                             $"{(type.Kind == FormulaKind.Timer ? "game.Turn_Clock.left" : type.Kind == FormulaKind.List ? "list.count" : type.Kind == FormulaKind.Card ? "card.rank" : type.Kind == FormulaKind.Row ? "row.Score" : "team.Score")}.");
         }
 
         public void NeedsYesNo(Node node, string by)
         {
             var type = node.Infer(this);
-            if (type.Kind is FormulaKind.Card or FormulaKind.Row || (type.Kind == FormulaKind.List && node is not Reference))
+            if (type.Kind is FormulaKind.Card or FormulaKind.Row or FormulaKind.Timer || (type.Kind == FormulaKind.List && node is not Reference))
                 Problems.Add($"\"{by}\" needs yes/no, and it is given {type.Words}: ask something of it, e.g. " +
-                             $"{(type.Kind == FormulaKind.List ? "list.count > 0" : "card.rank = 7")}.");
+                             $"{(type.Kind == FormulaKind.Timer ? "game.Turn_Clock.running" : type.Kind == FormulaKind.List ? "list.count > 0" : "card.rank = 7")}.");
         }
 
         /// <summary>One of the game's own functions asked: the right number of values, each of a type its input takes.</summary>
@@ -599,6 +610,7 @@ public static partial class Expression
                     return Schema.Owned(name, VariableScopeEnum.Player, VariableScopeEnum.Team) is { } ofPlayer ? DefType(ofPlayer)
                         : key == "name" ? FormulaType.Text
                         : key == "team" ? FormulaType.Team
+                        : Schema.Timers.FirstOrDefault(t => t.Each && string.Equals(t.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase)) != null ? FormulaType.Timer // v0.60
                         : Schema.Keyed(name, ColumnTypeEnum.Player, ColumnTypeEnum.Players) is { } playerColumn ? Column(playerColumn)
                         : No("A player");
                 case FormulaKind.Team:
@@ -607,6 +619,8 @@ public static partial class Expression
                         : key == "players" ? FormulaType.ListOf(FormulaType.Player)
                         : Schema.Keyed(name, ColumnTypeEnum.Team) is { } teamColumn ? Column(teamColumn)
                         : No("A team");
+                case FormulaKind.Timer: // v0.60
+                    return key switch { "left" => FormulaType.Number, "running" => FormulaType.YesNo, "player" => FormulaType.Player, _ => No("A timer") };
                 case FormulaKind.Row:
                 {
                     if (of.Of == null || Schema.Table(of.Of) is not { } table) return FormulaType.Unknown;

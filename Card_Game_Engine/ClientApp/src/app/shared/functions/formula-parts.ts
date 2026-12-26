@@ -73,7 +73,7 @@ export function ownerHint(owner: NameOwner, table?: string | null, team = false)
 }
 
 export function formulaNamesOf(game: {
-  variables?: any[] | null, cardColumns?: any, tables?: any[] | null, functions?: any[] | null,
+  variables?: any[] | null, cardColumns?: any, tables?: any[] | null, functions?: any[] | null, timers?: any[] | null,
   players?: any[] | null, teams?: any[] | null
 } | null | undefined): FormulaNames {
   const names: FormulaNames = {
@@ -118,6 +118,15 @@ export function formulaNamesOf(game: {
       const choice = String(option?.name ?? '').trim();
       if (choice) names.choices.add(choice);
     }
+  }
+  // v0.60: a timer is read like a variable: game.Turn_Clock, or me.Clock when each player has one
+  for (const timer of game?.timers ?? []) {
+    const name = String(timer?.name ?? '').trim().toLowerCase();
+    if (!name || names.owners.has(name)) continue;
+    const info: NameInfo = timer.each ? {owner: 'player', hint: "a player's timer"} : {owner: 'game', hint: "the game's timer"};
+    names.variables.add(name);
+    names.owners.set(name, info);
+    (timer.each ? names.ownerVariables : names.gameVariables).set(name, info);
   }
   for (const fn of game?.functions ?? []) {
     const name = String(fn?.name ?? '').trim().toLowerCase();

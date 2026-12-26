@@ -1,0 +1,2268 @@
+{
+  "rules": [
+    {
+      "description": "Game start: first deal",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Dealing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Deal 13 each and sort the hands",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Dealing"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "3"
+            },
+            {
+              "id": 9,
+              "value": "None"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "7"
+            },
+            {
+              "id": 9,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 10,
+              "value": "-1,-2,-3,-4"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "24"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "24"
+            },
+            {
+              "id": 8,
+              "value": "tables.Seats.Hand"
+            },
+            {
+              "id": 0,
+              "value": "13"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "tables.Seats.Hand"
+            },
+            {
+              "id": 24,
+              "value": "this.Suit_Order"
+            },
+            {
+              "id": 25,
+              "value": "this.Strength"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "Round 1: pass left",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "mod(game.Round, 4) = 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "12"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Left"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Pass"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Pass 3 cards to the left: pick them in your hand."
+                  },
+                  {
+                    "id": 18,
+                    "value": "Passing"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Round 2: pass right",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "mod(game.Round, 4) = 2"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "12"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Right"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Pass"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Pass 3 cards to the right: pick them in your hand."
+                  },
+                  {
+                    "id": 18,
+                    "value": "Passing"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Round 3: pass across",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "mod(game.Round, 4) = 3"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "12"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Across"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Pass"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Pass 3 cards across the table: pick them in your hand."
+                  },
+                  {
+                    "id": 18,
+                    "value": "Passing"
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Every 4th round: nobody passes",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "mod(game.Round, 4) = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "12"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Nobody"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Leading"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "description": "Has chosen: the 3 cards wait in the pass spot",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "game.Chosen"
+            },
+            {
+              "id": 2,
+              "value": "row.Give"
+            }
+          ]
+        }
+      ],
+      "each": "Seats"
+    },
+    {
+      "description": "Everyone has chosen 3 cards: they change hands together",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Pass and min(tables.Seats.Given) = 3"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 11,
+          "parameters": []
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": ""
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "Pass left",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Passing = Left"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "each": "Seats",
+                "actions": [
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 1,
+                        "value": "row.Give"
+                      },
+                      {
+                        "id": 2,
+                        "value": "row.next.Hand"
+                      },
+                      {
+                        "id": 0,
+                        "value": "0"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Leading"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Pass right",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Passing = Right"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "each": "Seats",
+                "actions": [
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 1,
+                        "value": "row.Give"
+                      },
+                      {
+                        "id": 2,
+                        "value": "row.next(3).Hand"
+                      },
+                      {
+                        "id": 0,
+                        "value": "0"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Leading"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Pass across",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Passing = Across"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "each": "Seats",
+                "actions": [
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 1,
+                        "value": "row.Give"
+                      },
+                      {
+                        "id": 2,
+                        "value": "row.next(2).Hand"
+                      },
+                      {
+                        "id": 0,
+                        "value": "0"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Leading"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "description": "Sort the hands; the 2 of Clubs leads",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Leading"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "tables.Seats.Hand"
+            },
+            {
+              "id": 24,
+              "value": "this.Suit_Order"
+            },
+            {
+              "id": 25,
+              "value": "this.Strength"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Playing"
+            }
+          ]
+        },
+        {
+          "each": "Seats",
+          "actions": [
+            {
+              "rule": {
+                "description": "Holds the 2 of Clubs",
+                "finishFirst": false,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "total(c => c.Two_Of_Clubs, row.Hand) > 0"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "2"
+                      },
+                      {
+                        "id": 9,
+                        "value": "row.Player"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Plays a card",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 1,
+          "parameters": [
+            {
+              "id": 2,
+              "value": "row.Spot"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "description": "First card of the trick sets the suit to follow",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Cards_Played = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "3"
+                  },
+                  {
+                    "id": 9,
+                    "value": "row.Spot.top.Suit"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "A heart breaks hearts",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "row.Spot.top.Suit = Hearts and game.Hearts_Broken = No"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "5"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Lead hearts from now on"
+                  },
+                  {
+                    "id": 18,
+                    "value": "Hearts are broken"
+                  },
+                  {
+                    "id": 19,
+                    "value": "3"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Next player",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Cards_Played < 3"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Count the card",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Phase = Playing"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "4"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "each": "Seats"
+    },
+    {
+      "description": "Four cards played: the highest card of the suit led takes the trick",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Playing and game.Cards_Played = 4"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "each": "Seats",
+          "actions": [
+            {
+              "rule": {
+                "description": "Takes the trick",
+                "finishFirst": false,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "row.Power > row.next.Power and row.Power > row.next(2).Power and row.Power > row.next(3).Power"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "11"
+                      },
+                      {
+                        "id": 9,
+                        "value": "total(c => c.Points, tables.Seats.Spot)"
+                      },
+                      {
+                        "id": 10,
+                        "value": "row.Player"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 2,
+                    "parameters": [
+                      {
+                        "id": 7,
+                        "value": "tables.Seats.Spot"
+                      },
+                      {
+                        "id": 2,
+                        "value": "row.Won"
+                      },
+                      {
+                        "id": 0,
+                        "value": "0"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "3"
+                      },
+                      {
+                        "id": 9,
+                        "value": "None"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "2"
+                      },
+                      {
+                        "id": 9,
+                        "value": "row.Player"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "7"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "13 tricks played: count the round",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Playing and game.Trick = 14"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Scoring"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Scoring: points taken are added, unless someone shot the moon",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Scoring"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "each": "Seats",
+          "actions": [
+            {
+              "rule": {
+                "description": "Shot the moon: 26 to everyone else",
+                "finishFirst": false,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "row.Player.Taken = 26"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "6"
+                      },
+                      {
+                        "id": 9,
+                        "value": "26"
+                      },
+                      {
+                        "id": 10,
+                        "value": "row.next.Player,row.next(2).Player,row.next(3).Player"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 10,
+                    "parameters": [
+                      {
+                        "id": 9,
+                        "value": "{row.Player} took every point: 26 to everyone else!"
+                      },
+                      {
+                        "id": 18,
+                        "value": "Shot the moon"
+                      },
+                      {
+                        "id": 19,
+                        "value": "2"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "1"
+                      },
+                      {
+                        "id": 9,
+                        "value": "Round over"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "Nobody shot the moon",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "max(game.players.Taken) < 26"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "each": "Seats",
+                "actions": [
+                  {
+                    "id": 7,
+                    "parameters": [
+                      {
+                        "id": 12,
+                        "value": "6"
+                      },
+                      {
+                        "id": 9,
+                        "value": "row.Player.Taken"
+                      },
+                      {
+                        "id": 10,
+                        "value": "row.Player"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Round over"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "description": "Round over: someone at 100 ends the game, else the next round",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Round over"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 11,
+          "parameters": []
+        },
+        {
+          "each": "Seats",
+          "actions": [
+            {
+              "rule": {
+                "description": "Game over with the lowest score",
+                "finishFirst": false,
+                "triggers": [
+                  {
+                    "id": 8,
+                    "parameters": [
+                      {
+                        "id": 13,
+                        "value": "max(game.players.Score) >= 100 and row.Player.Score = min(game.players.Score)"
+                      }
+                    ]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": 12,
+                    "parameters": [
+                      {
+                        "id": 18,
+                        "value": "{row.Player} wins!"
+                      },
+                      {
+                        "id": 9,
+                        "value": "Lowest score wins. South {South.Score} | West {West.Score} | North {North.Score} | East {East.Score}"
+                      },
+                      {
+                        "id": 45,
+                        "value": "row.Player"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "Next round",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "max(game.players.Score) < 100"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 7,
+                    "value": "tables.Seats.Won, tables.Seats.Hand, tables.Seats.Spot, tables.Seats.Give"
+                  },
+                  {
+                    "id": 2,
+                    "value": "24"
+                  },
+                  {
+                    "id": 0,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "10"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Dealing"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "width": 7,
+  "height": 7,
+  "startingDeck": [
+    {
+      "value": 1,
+      "suit": 1
+    },
+    {
+      "value": 2,
+      "suit": 1
+    },
+    {
+      "value": 3,
+      "suit": 1
+    },
+    {
+      "value": 4,
+      "suit": 1
+    },
+    {
+      "value": 5,
+      "suit": 1
+    },
+    {
+      "value": 6,
+      "suit": 1
+    },
+    {
+      "value": 7,
+      "suit": 1
+    },
+    {
+      "value": 8,
+      "suit": 1
+    },
+    {
+      "value": 9,
+      "suit": 1
+    },
+    {
+      "value": 10,
+      "suit": 1
+    },
+    {
+      "value": 11,
+      "suit": 1
+    },
+    {
+      "value": 12,
+      "suit": 1
+    },
+    {
+      "value": 13,
+      "suit": 1
+    },
+    {
+      "value": 1,
+      "suit": 2
+    },
+    {
+      "value": 2,
+      "suit": 2
+    },
+    {
+      "value": 3,
+      "suit": 2
+    },
+    {
+      "value": 4,
+      "suit": 2
+    },
+    {
+      "value": 5,
+      "suit": 2
+    },
+    {
+      "value": 6,
+      "suit": 2
+    },
+    {
+      "value": 7,
+      "suit": 2
+    },
+    {
+      "value": 8,
+      "suit": 2
+    },
+    {
+      "value": 9,
+      "suit": 2
+    },
+    {
+      "value": 10,
+      "suit": 2
+    },
+    {
+      "value": 11,
+      "suit": 2
+    },
+    {
+      "value": 12,
+      "suit": 2
+    },
+    {
+      "value": 13,
+      "suit": 2
+    },
+    {
+      "value": 1,
+      "suit": 3
+    },
+    {
+      "value": 2,
+      "suit": 3
+    },
+    {
+      "value": 3,
+      "suit": 3
+    },
+    {
+      "value": 4,
+      "suit": 3
+    },
+    {
+      "value": 5,
+      "suit": 3
+    },
+    {
+      "value": 6,
+      "suit": 3
+    },
+    {
+      "value": 7,
+      "suit": 3
+    },
+    {
+      "value": 8,
+      "suit": 3
+    },
+    {
+      "value": 9,
+      "suit": 3
+    },
+    {
+      "value": 10,
+      "suit": 3
+    },
+    {
+      "value": 11,
+      "suit": 3
+    },
+    {
+      "value": 12,
+      "suit": 3
+    },
+    {
+      "value": 13,
+      "suit": 3
+    },
+    {
+      "value": 1,
+      "suit": 4
+    },
+    {
+      "value": 2,
+      "suit": 4
+    },
+    {
+      "value": 3,
+      "suit": 4
+    },
+    {
+      "value": 4,
+      "suit": 4
+    },
+    {
+      "value": 5,
+      "suit": 4
+    },
+    {
+      "value": 6,
+      "suit": 4
+    },
+    {
+      "value": 7,
+      "suit": 4
+    },
+    {
+      "value": 8,
+      "suit": 4
+    },
+    {
+      "value": 9,
+      "suit": 4
+    },
+    {
+      "value": 10,
+      "suit": 4
+    },
+    {
+      "value": 11,
+      "suit": 4
+    },
+    {
+      "value": 12,
+      "suit": 4
+    },
+    {
+      "value": 13,
+      "suit": 4
+    }
+  ],
+  "startingPosition": 24,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Pass 3 cards",
+      "description": "Pick the 3 cards you pass, then press this",
+      "visibleTo": [
+        "row.Player"
+      ],
+      "availableWhen": "game.Phase = Pass and cards(row.Give) = 0",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 15,
+          "from": [
+            "row.Hand"
+          ],
+          "min": 3,
+          "max": 3,
+          "prompt": "Pick 3 cards to pass ({game.Passing})"
+        }
+      ],
+      "alwaysConfirm": true,
+      "each": "Seats"
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "South",
+      "description": "Seat 1",
+      "perspective": 1,
+      "teamId": -1
+    },
+    {
+      "id": -2,
+      "role": "West",
+      "description": "Seat 2",
+      "perspective": 3,
+      "teamId": -2
+    },
+    {
+      "id": -3,
+      "role": "North",
+      "description": "Seat 3",
+      "perspective": 2,
+      "teamId": -3
+    },
+    {
+      "id": -4,
+      "role": "East",
+      "description": "Seat 4",
+      "perspective": 4,
+      "teamId": -4
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [
+        {
+          "id": 1,
+          "name": "Waiting"
+        },
+        {
+          "id": 2,
+          "name": "Dealing"
+        },
+        {
+          "id": 3,
+          "name": "Pass"
+        },
+        {
+          "id": 4,
+          "name": "Leading"
+        },
+        {
+          "id": 5,
+          "name": "Playing"
+        },
+        {
+          "id": 6,
+          "name": "Scoring"
+        },
+        {
+          "id": 7,
+          "name": "Round over"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Turn",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Lead_Suit",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "None"
+        },
+        {
+          "id": 2,
+          "name": "Hearts"
+        },
+        {
+          "id": 3,
+          "name": "Diamonds"
+        },
+        {
+          "id": 4,
+          "name": "Clubs"
+        },
+        {
+          "id": 5,
+          "name": "Spades"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "Cards_Played",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 5,
+      "name": "Hearts_Broken",
+      "type": 1,
+      "scope": 0,
+      "initialValue": "No",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Score",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 7,
+      "name": "Trick",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 8,
+      "name": "Strength",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "this.Rank",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "exceptions": [
+        {
+          "when": "this.Rank = Ace",
+          "value": "14"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Points",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "exceptions": [
+        {
+          "when": "this.Suit = Hearts",
+          "value": "1"
+        },
+        {
+          "when": "this.Rank = Queen and this.Suit = Spades",
+          "value": "13"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Round",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 11,
+      "name": "Taken",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 12,
+      "name": "Passing",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Left"
+        },
+        {
+          "id": 2,
+          "name": "Right"
+        },
+        {
+          "id": 3,
+          "name": "Across"
+        },
+        {
+          "id": 4,
+          "name": "Nobody"
+        }
+      ],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 13,
+      "name": "Suit_Order",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "1",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "exceptions": [
+        {
+          "when": "this.Suit = Hearts",
+          "value": "2"
+        },
+        {
+          "when": "this.Suit = Clubs",
+          "value": "3"
+        },
+        {
+          "when": "this.Suit = Diamonds",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Chosen",
+      "type": 5,
+      "scope": 0,
+      "initialValue": "",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 14,
+      "name": "Two_Of_Clubs",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "exceptions": [
+        {
+          "when": "this.Rank = 2 and this.Suit = Clubs",
+          "value": "1"
+        }
+      ]
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": [
+      {
+        "effect": 0,
+        "playerIds": [
+          "row.Player"
+        ],
+        "teamIds": [],
+        "cells": [
+          "row.Hand"
+        ],
+        "direction": 0,
+        "when": "game.Phase = Playing and game.Turn = me and cards(row.Spot) = 0 and (game.Lead_Suit = None or this.Suit = game.Lead_Suit or suit(row.Hand, game.Lead_Suit) = 0) and (game.Lead_Suit <> None or game.Hearts_Broken = Yes or this.Suit <> Hearts or suit(row.Hand, Hearts) = cards(row.Hand)) and (game.Trick > 1 or game.Lead_Suit <> None or (this.Rank = 2 and this.Suit = Clubs))",
+        "visibilities": [],
+        "description": "Play a card that follows suit",
+        "each": "Seats"
+      },
+      {
+        "effect": 0,
+        "playerIds": [
+          "row.Player"
+        ],
+        "teamIds": [],
+        "cells": [
+          "row.Spot"
+        ],
+        "direction": 1,
+        "when": "game.Phase = Playing and game.Turn = me and cards(row.Spot) = 0",
+        "visibilities": [
+          2
+        ],
+        "description": "Play onto your spot",
+        "each": "Seats"
+      }
+    ]
+  },
+  "name": "Hearts",
+  "appearance": {
+    "theme": null,
+    "table": null,
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "allowUndo": false,
+  "tests": [
+    {
+      "name": "Someone reaches 100",
+      "kind": 3,
+      "formula": "max(game.players.Score) >= 100"
+    },
+    {
+      "name": "Every card is somewhere",
+      "kind": 0,
+      "formula": "cards(24, tables.Seats.Hand, tables.Seats.Spot, tables.Seats.Give, tables.Seats.Won) = 52"
+    },
+    {
+      "name": "A round is worth 26 points or a moon",
+      "kind": 0,
+      "formula": "sum(game.players.Taken) <= 26"
+    },
+    {
+      "name": "A hand is never more than 13 cards",
+      "kind": 0,
+      "formula": "cards(row.Hand) <= 13",
+      "each": "Seats"
+    }
+  ],
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "West tricks",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "1": {
+      "id": 1,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "North hand",
+      "unused": false,
+      "mergeTo": 5,
+      "layout": "fan",
+      "take": "any"
+    },
+    "6": {
+      "id": 6,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "North tricks",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "7": {
+      "id": 7,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "West hand",
+      "unused": false,
+      "mergeTo": 35,
+      "layout": "fan",
+      "take": "any"
+    },
+    "8": {
+      "id": 8,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "9": {
+      "id": 9,
+      "visibility": 4,
+      "visibleTo": [
+        -3
+      ],
+      "visibleToTeams": [],
+      "label": "North pass",
+      "unused": false,
+      "mergeTo": 11,
+      "layout": "row",
+      "take": null,
+      "outline": "always"
+    },
+    "12": {
+      "id": 12,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "13": {
+      "id": 13,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "East hand",
+      "unused": false,
+      "mergeTo": 41,
+      "layout": "fan",
+      "take": "any"
+    },
+    "15": {
+      "id": 15,
+      "visibility": 4,
+      "visibleTo": [
+        -2
+      ],
+      "visibleToTeams": [],
+      "label": "West pass",
+      "unused": false,
+      "mergeTo": 29,
+      "layout": "row",
+      "take": null,
+      "outline": "always"
+    },
+    "16": {
+      "id": 16,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "17": {
+      "id": 17,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "North card",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "18": {
+      "id": 18,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "19": {
+      "id": 19,
+      "visibility": 4,
+      "visibleTo": [
+        -4
+      ],
+      "visibleToTeams": [],
+      "label": "East pass",
+      "unused": false,
+      "mergeTo": 33,
+      "layout": "row",
+      "take": null,
+      "outline": "always"
+    },
+    "23": {
+      "id": 23,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "West card",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "24": {
+      "id": 24,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "Deck",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "25": {
+      "id": 25,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "East card",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "30": {
+      "id": 30,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "31": {
+      "id": 31,
+      "visibility": 2,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "South card",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "32": {
+      "id": 32,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "36": {
+      "id": 36,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "37": {
+      "id": 37,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "South pass",
+      "unused": false,
+      "mergeTo": 39,
+      "layout": "row",
+      "take": null,
+      "outline": "always"
+    },
+    "40": {
+      "id": 40,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "42": {
+      "id": 42,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "South tricks",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    },
+    "43": {
+      "id": 43,
+      "visibility": 4,
+      "visibleTo": [
+        -1
+      ],
+      "visibleToTeams": [],
+      "label": "South hand",
+      "unused": false,
+      "mergeTo": 47,
+      "layout": "fan",
+      "take": "any"
+    },
+    "48": {
+      "id": 48,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "label": "East tricks",
+      "unused": false,
+      "mergeTo": null,
+      "layout": null,
+      "take": null
+    }
+  },
+  "tables": [
+    {
+      "id": 1,
+      "name": "Seats",
+      "key": "Player",
+      "columns": [
+        {
+          "name": "Player",
+          "type": "player"
+        },
+        {
+          "name": "Hand",
+          "type": "cell"
+        },
+        {
+          "name": "Spot",
+          "type": "cell"
+        },
+        {
+          "name": "Won",
+          "type": "cell"
+        },
+        {
+          "name": "Give",
+          "type": "cell"
+        },
+        {
+          "name": "Power",
+          "type": "number",
+          "formula": "row.Spot.top.Strength * (row.Spot.top.Suit = game.Lead_Suit)"
+        },
+        {
+          "name": "Given",
+          "type": "number",
+          "formula": "cards(row.Give)"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Player": "South",
+          "Hand": 43,
+          "Spot": 31,
+          "Won": 42,
+          "Give": 37
+        },
+        {
+          "id": 2,
+          "Player": "West",
+          "Hand": 7,
+          "Spot": 23,
+          "Won": 0,
+          "Give": 15
+        },
+        {
+          "id": 3,
+          "Player": "North",
+          "Hand": 1,
+          "Spot": 17,
+          "Won": 6,
+          "Give": 9
+        },
+        {
+          "id": 4,
+          "Player": "East",
+          "Hand": 13,
+          "Spot": 25,
+          "Won": 48,
+          "Give": 19
+        }
+      ]
+    }
+  ]
+}

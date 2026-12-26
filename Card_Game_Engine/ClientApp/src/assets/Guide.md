@@ -495,10 +495,29 @@ A preview shows your choices. `Theme's choice` leaves a row to the default. `Pap
 
 **Music**
 
-- `Your own tune` (MP3, M4A or WAV, 5 MB at most: about 5 minutes as an MP3), `The app's tune`, or `No music`. The tune starts again when it ends. Each player is asked once, when they come to the table, whether to play it: it never starts by itself.
+- `Your own tune` (MP3, M4A or WAV, 5 MB at most: about 5 minutes as an MP3), `The app's tune`, or `No music`. The tune starts again when it ends. The lobby asks each player whether to play it: it never starts by itself. Who comes to a running game sees a small `Play the music` button for a few seconds, where no card lies.
 - Only add music you may share.
 
 Your files are kept in this browser with the game and travel in a downloaded game file. While a room is open the server holds them for the others, and forgets them when the room closes. A game holds 40 files and 12 MB at most.
+
+### Timers
+
+Click `Timers` in the builder menu (under "Make the rules") to give your game a clock: a time for each turn, a chess clock, a time limit for a question. A timer is only a clock on the table; your rules start it, and your rules say what happens when its time is over.
+
+- **Three to start from**: a clock for each turn, a chess clock, a time to answer. Add one and change it, or start with `New timer`.
+- **How long**: seconds, a number or a formula (`game.Round * 10`). 0 means no limit: the clock doesn't start. With `The host can choose another time` the host finds it among the options in the lobby, with `No limit` too. So a clock with 0 seconds is one the host can switch on. When every `Start Timer` step says its own seconds, this time isn't used: then all the host can choose is `No limit`, and nothing for a clock with 0 seconds.
+- **Whose**: `One for the game`, or `Each player has one`: every player's runs, stands still and ends by itself, as on a chess clock.
+- **Where**: in the turn bar ("Your move"), big in the middle of the table, on a cell you pick, at its player's name, or not shown (a surprise). One that isn't shown makes no sound either, unless you pick one for its last seconds; as the time limit of a question it is seen and heard there.
+- **Looks like**: a ring, an hourglass, a bar and more, with its colors and its size. The picture at the left plays it for you beside a card, both to scale: the long part quickly, the last seconds as they are. In the turn bar and at a player's name there is less room, so it can't get as big there.
+- **Its last 5 seconds** stand out: their own color, a beat, and a tick that only the player it runs for hears. Set another number (0: like the others), another color or another sound.
+
+**In the rules**: `Start Timer` starts it for a player, and starting one that runs starts it again, so "the clock goes to the next player" is one step. `Change Timer` pauses it, lets it go on, adds time or stops it. What happens at its end is a rule that runs when `<its name> ends`; in it, `me` is the player the timer ran for. Do there what lets the game go on: draw a card, pass the turn on.
+
+**Before its end**: a rule can also run when a timer has so much time left. Choose `<its name> has so much time left` in what the rule runs when; it starts with 10 seconds, and you can change the number or count in percent of its time (50 is half). For a warning, give the rule the steps `Play Sound` (tick) and `Show Message`. You need no second timer for it: when the timer is paused or gets more time, the moment moves with it. The Timers page lists the moments of each timer, and says when one can never come.
+
+- **Time stands still** while cards move, while the game is paused, and while it waits for a player who left. After the end of the game the clocks stop.
+- **In formulas**: `game.Turn_Clock.left` is the seconds left, `game.Turn_Clock.running` whether it runs, `me.Time_Bank.left` the time of the player's own. Don't wait for `left = 0` or `left < 10` in a condition: rules aren't looked at because time passes. Use `<its name> ends` or `<its name> has so much time left`.
+- **Test games** don't wait: when nobody can do anything, the next timer goes on at once to its next moment or its end. `Now and then somebody is too slow` on the Test page (on from the start) lets a time run out by chance, so the rule for it is tested too.
 
 ### Player Actions (Buttons and Card Clicks)
 
@@ -688,6 +707,8 @@ Within each rule, triggers and actions can also be managed:
     - **Game Start**: Triggered when the game begins.
     - **Card Moved**: Triggered when a card is moved.
     - **A Seat Changes Hands**: Triggered during the game when a player leaves, comes back, or a bot plays on for them.
+    - **Timer Ends**: Triggered when the time of one of your timers is over.
+    - **Timer Has Time Left**: Triggered when one of your timers has so much time left (10 seconds, half of its time).
     - **Deck Card Count**: Triggered based on the number of cards in specific positions.
     - **Variable**: Triggered when a variable meets a comparison (=, <>, <, >).
     - **Condition**: Triggered when a formula is true, e.g. `max(game.players.Score) >= 21`.
@@ -706,8 +727,12 @@ Within each rule, triggers and actions can also be managed:
     - **Add To Variable**: Add an amount to a number variable (e.g. points to a Score).
     - **Advance Variable**: Move to the next player, the next phase, or +1.
     - **Change List**: Reverse, rotate, shuffle or empty a player list or a Cards variable, or remove/add a player or a card.
+    - **Ask**: Let a player (or everyone) choose a value or a card; the rules wait for the answer.
+    - **Call a Vote**: Everybody answers yes or no, picks one of your own choices, or a player; a variable holds the result.
+    - **Start Timer** and **Change Timer**: Let one of your timers run, pause it, give it more time or stop it.
+    - **Show Message**, **Play Sound** and **Show Animation**: Tell or show players something while nothing on the table changes.
     - **Pause**: Hold the board still so players can see what just happened.
-    - **End Game**: End the game with a win card for everyone (e.g. "Victory!" / "{game.Winner} wins"); buttons and moves stop. **Who won?** says it to the game: players, a team, a draw or nobody. The win card shows it, Simulate counts it, and Medium and Hard bots play for it.
+    - **End Game**: End the game with a win card for everyone (e.g. "Victory!" / "{game.Winner} wins"); buttons and moves stop. Its text can have several lines and `**bold**` words, as every message. **Who won?** says it to the game: players, a team, a draw or nobody. The win card shows it, Simulate counts it, and Medium and Hard bots play for it.
 
 ### Using Inner Rules
 
@@ -774,6 +799,25 @@ Within each rule, triggers and actions can also be managed:
     - **What happened** (optional): the player left, a person is back, or a bot plays on. Empty: any of the three.
 - `me` is the player of that seat.
 - The game waits at an empty seat by itself, and tells everyone who left, who is back and that a bot plays on. So most games need no rule for it, and none for a message. Use it when more must happen: in a game where everyone plays at once, set everybody to "not ready" again; let who is back have new cards.
+
+### A Timer Ends
+
+- **Parameter**:
+    - **Timer**: which one. In the list of what a rule runs when, every timer of the game stands by its own name: `Turn_Clock ends`.
+- `me` is the player the timer ran for (nobody, when it was started for nobody).
+- When a time ends while a question is open, the rule waits until the question has its answer. If the rules started or stopped that timer again meanwhile, its old end is forgotten.
+
+### A Timer Has Time Left
+
+- **Parameters**:
+    - **Timer**: which one. In the list of what a rule runs when, every timer of the game stands by its own name: `Turn_Clock has so much time left`.
+    - **How much is left**: a number or a formula (`game.Round * 5`), less than the timer's whole time. For 0, use the end of the timer.
+    - **Counted in**: seconds, or percent of its time: 50 is half of it. The time the host chose counts, and so does time that was added.
+- `me` is the player the timer runs for (nobody, when it was started for nobody).
+- **Paused** the timer doesn't come to it. When it goes on, it does.
+- **More time**: a timer that gets time added after that moment comes down to it a second time, and the rule runs again. A timer started with less time than that never comes to it.
+- **Time taken away**: when a step takes so much that the timer jumps over the moment, the rule still runs. If the time is over with it, the rules for the moments run first, then the one for its end.
+- **While a question is open**, a rule that only shows or plays something (Show Message, Play Sound, Show Animation) runs at once, so a warning comes in time. One that changes the game waits for the answer, like the rule for the timer's end.
 
 ### Formula Trigger
 
@@ -939,7 +983,7 @@ A step that changes a value (Set Variable, Add To Variable) can show an effect: 
 - **Parameters**:
     - **Message text**: what players see. Parts in {braces} are formulas, e.g. `{game.Current} wins with {game.Current.Score} points`.
     - **Title** (optional): a heading above the message.
-    - **Style**: **Toast** (small, fades away), **Banner** (a slim ribbon at the top of the board until the next banner or until closed; a banner with no text clears it), **Big title** (centred, stays until closed), **Big, in the middle** (very big text in the middle of the table for a moment, then it goes away: new round, your turn, well done), or **Speech bubble** (a small bubble at a player's seat for a moment, as if that player said it: "Mau!", "Blue!"). Toasts take turns: two show at a time and the rest wait.
+    - **Style**: **Toast** (small, fades away), **Banner** (a slim ribbon at the top of the board until the next banner or until closed; a banner with no text clears it), **Big title** (centred, stays until closed), **Big, in the middle** (very big text in the middle of the table for a moment, then it goes away: new round, your turn, well done), **Strip across the table** (one line right across the table for a moment, filled with the color you pick: "Bea's turn", "Double points!"), or **Speech bubble** (a small bubble at a player's seat for a moment, as if that player said it: "Mau!", "Blue!"). Toasts take turns: two show at a time and the rest wait.
     - **Said by** (Speech bubble only): the player who says it: a name, `me`, or a formula like `game.Current`. Empty: the player who pressed or moved. With no seat on the table it shows as a toast "Name: text".
     - **Color**, **Icon**, **Sound** (optional): the message's own, behind the **Look & sound: usual** chip beside `+ Option`, which then says what you chose. The color is its edge and its drawing (the words stay readable), the icon one of the app's drawings, the sound one of yours or the app's, or `No sound` to keep it quiet. Each box is the list to pick from; left as it is, the message has the usual color, no icon and the usual message sound (`Back to usual` empties all three). The `ƒ` button in the box writes a formula instead, which gives a name of the list: `if(me.Lives = 0, skull, none)`.
     - **Formatting** (every style): a new line in the text starts a new line on screen (so does typing `\n`), and `**words**` between two pairs of stars are shown bold. Nothing else.
@@ -975,11 +1019,53 @@ A step that changes a value (Set Variable, Add To Variable) can show an effect: 
     - **Answered by**: that player, or **every player** (only for a variable of each player: each one answers for themselves).
     - **Question**: the text they see, with `{formulas}` like Show Message (e.g. `Choose the colour to play next`).
     - **Default**: the value bots answer and the field starts at (the variable's own value when empty).
-- **Choose one of these cards**: with a Cards variable of the game, **Cards to choose from** says which (cells, Cards variables or a formula that gives cards). They come up big in front of the player, who taps one; `See the table` puts them away for a moment. The variable then holds the card for the next steps. The other players see the cards small, as they may see them. A card that lies face down to the player shows its back, unless **Who sees their faces** names them. From a pile that lies face up the player sees all the cards, the others only the top one. No card there: nobody is asked and the variable is empty.
+    - **Time limit** (optional): one of your timers. When its time is over the default counts and the rules go on. What somebody has picked by then counts, also without `OK`. If the timer already runs (a turn clock), it goes on and is the limit; else the question starts it.
+    - **Back button** (optional): the player may change their mind. `Back` leaves the table as it was before their button or move, and it is still their move; from a second question it leads to the one before.
+- **When Back shows**: only to the player whose button or move led to the question, and only while nobody could have seen anything of it. A step before the question that moves a card, shows a message, changes a value the others read or uses chance takes it away, and so does a hidden card that was shown to somebody. An answer is final too when the others would see it on their table: a cell or button that comes up because of it, a number on a card. So put the questions first and the other steps after them. The builder says under the setting when Back can never show. Clocks go on while the player thinks, and Back gives no time back. Bots don't use it.
+- **Choose one of these cards**: with a Cards variable of the game, **Cards to choose from** says which (cells, Cards variables or a formula that gives cards). They come up big in front of the player, who taps one; `See the table` puts them away for a moment. The variable then holds the card for the next steps. The other players see the cards small, as they may see them. A card that lies face down to the player shows its back, unless **Who sees their faces** names them. From a pile that lies face up the player sees all the cards, the others only the top one. No card there: nobody is asked and the variable is empty. With a **Time limit** the default counts when the time is over: the card a formula gives, or the first of them.
 - The rules stop here until the answer comes: the asked player gets the question on the table and clicks `OK`, the others see "Waiting for North: ...", and nobody can move or press buttons. Then the rest of the rule runs, with the answer in the variable. A value that isn't allowed is refused (a number keeps its limits from the Variables page).
 - Bots answer at once with the default. A seat nobody plays waits until the host puts a bot in it.
 - **A round's scores that wait for everyone**: ask **every player** a Choice variable (one of each player) that has a single choice, e.g. `Continue`, and write the scores as the question. A question with one choice shows no field, only a button with the choice's name; the question may have several lines and `**bold**` words like a message (its first line is the heading). The game goes on when every player pressed it (Chkobba does this at the end of a round).
 - **Example**: a wild card asks its player for the next colour: `Ask game.Turn to choose Colour: "Choose the colour to play next"`.
+
+### Call a Vote
+
+- **Parameters**:
+    - **They vote on**: `yes or no`, `own choices` (Attack, Hide, Trade) or `a player` ("Who is the thief?"). Everybody gets one button for each answer.
+    - **Question**: what everybody reads (`One more round?`).
+    - **The result goes into**: the variable of the game that the next steps read. The builder makes a fitting one when you have none.
+        - Yes or no: a Yes / No variable (Yes: it passed), or a Choice variable with the choices `Passed`, `Declined` and `Tie`.
+        - Own choices: a Choice variable with your choices and `Tie`. It holds the choice that won.
+        - A player: a Player variable. It holds the player who won, and nobody after a tie (`game.Thief = ""`).
+    - **They can vote for** (own choices or a player): click a choice to take it off the list; for players `everybody`, `everybody but themselves`, or `not some players`: names, `me` (the one who votes) or a formula like `game.players.where(p => p.Out)`.
+    - **Asked** (optional): only these players or teams vote. Nobody chosen: everyone.
+    - **It is won with** (own choices or a player): `the most votes`, or `every vote` (all have to vote for the same one). As many votes for two of them, or no vote at all, is a tie.
+    - **It passes with** (yes or no): `more yes than no`, or `every vote` (one no declines it).
+    - **As many yes as no** (yes or no): `is declined`, `is passed`, or `is a result of its own: Tie`. For Tie the result needs a Choice variable that has it: if yours can't hold it, the builder makes one for you.
+    - **Who sees the votes**: `nobody` (players read only how many said yes and no), `everybody, once it is over`, or `everybody, at once` (each vote as it is given, so who votes later knows what the others said).
+    - **Who called it** (yes or no): the player who pressed the button for it `counts as a yes` and isn't asked, or `votes like the others`. When no button called it (a card was played, a time ended), everybody is asked.
+    - **Who doesn't answer** (yes or no): doesn't count, counts as a no, or counts as a yes. In the other votes they never count.
+    - **Time limit** (optional): one of your timers. When it ends, the votes given so far decide.
+    - **The result**: is told to everyone (`One more round? Passed (3 yes, 1 no)`, `What do we do? Hide (2 of 4)`), or your own rules tell it.
+- **What happens then**: `Add steps for Passed, Declined and Tie` (or for your own choices, or for who won and a tie) puts one IF for each result right after the vote, ready to be filled. An IF left empty does nothing.
+- The rules wait for the votes, and it is over as soon as no more vote can change it. Who wasn't needed any more is shown with a `–` or under `No vote`. Bots leave people the first word for a few seconds. An Easy bot says yes, or votes for anything it may; a Medium or Hard one looks for what is best for itself.
+- A button that calls a vote can be pressed again right after a no, by bots too. To allow one vote only, let the button be usable while the variable is `Open`, and set it back to `Open` when a new vote is fine (a new round).
+- With two players a yes and a no is already as many yes as no.
+
+### Start Timer
+
+- **Parameters**:
+    - **Timer**: one of the game's timers (see "Timers").
+    - **For player** (optional): who it runs for, e.g. `game.Turn`. Empty: for nobody; for a timer each player has: everybody's.
+    - **Another time** (optional): so many seconds this once.
+- One that already runs starts again from the beginning, for the player named now.
+
+### Change Timer
+
+- **Parameters**:
+    - **Timer** and **What**: `Pause`, `Continue`, `Add time to` (with the seconds; below 0 takes time away) or `Stop`: it goes away, and its end doesn't happen.
+    - **Of player**: for a timer each player has, whose. Empty: everybody's.
+- **A chess clock**: when the turn has passed, `Pause` everybody's, then `Continue` that of `game.Turn`.
 
 ---
 
@@ -1000,7 +1086,7 @@ A step that changes a value (Set Variable, Add To Variable) can show an effect: 
 ### Before Starting the Game
 
 1. **Go to Play**: Once your game setup is complete, click `Save & play` (or use the Build / Play switch in the top bar).
-   A game with variants shows them above the seats ("Players: 2 players, 3 players, 4 players"): the host picks one before the game starts and the seats change with it. Everyone sees the choice.
+   A game with variants shows them above the seats ("Players: 2 players, 3 players, 4 players"): the host picks one before the game starts and the seats change with it. Everyone sees the choice. A game with options or timers shows them there too: the host can pick another time for a clock, or `No limit`.
 2. **Open the Seats**: Before the deal, click `Seat players` in the middle of the table; afterwards, click `Seats` in the `Host` box on the right.
 3. **View Connected Users**: You'll see a list of all users connected to the room (shown as User 1, User 2, etc.).
 4. **Assign Users to Players**:
@@ -1118,7 +1204,7 @@ The board is drawn on a card table.
 - **When a rule doesn't work**: if a rule's formula, action or condition can't run while playing (e.g. a Move Cards with no target cell), it is skipped and the host sees a message once, saying which rule and why. The game goes on.
 - **Spectator Count**: The number of spectators is displayed in the interface.
 - **On a phone held on its side**: the table takes the whole screen, the banner stands at its left and the buttons at its right.
-- **A question**: when a rule asks you something (an **Ask** action), a card on the table shows the question and a field: pick or type your answer and click `OK`. The game waits for it; the other players see who it waits for.
+- **A question**: when a rule asks you something (an **Ask** action), a card on the table shows the question and a field: pick or type your answer and click `OK`. The game waits for it; the other players see who it waits for. Some questions have a `Back` button: the table is as before, and it is still your move.
 
 ### Full Screen and Panels
 
@@ -1132,7 +1218,7 @@ The buttons in the table's top right corner:
 - **Which variables you see**: `Choose` in the Variables panel puts a tick in front of every variable; untick the ones you don't need and click `Done`. `N hidden` shows them again when you want a look. The choice is yours alone and is kept on this browser for each game.
 - **Text size** (same menu): `Small`, `Normal`, `Large` or `Larger`. It changes how big the writing is in the panels, on the copies of Players and Variables on the table, and in the game's messages. A phone starts at `Small`.
 - **The top bar on a phone**: while a game is played the app's top bar is hidden, so the table has the whole screen. Pull it down with the grip at the top (a tap or a drag down); it lies over the table and goes away on a tap on the table, a drag up, or after you used one of its buttons. In the lobby it is always there.
-- **On the table**: tick `Players` or `Variables` in the same menu to also show a copy of them on the table itself (the side panel keeps its own). `Move and resize…` lets you drag a copy anywhere and size it from its corner; each copy has a `Background` slider (0% leaves only the text over the table), `Aa` for text only without a title, and `x` to take it off the table. `Snap to edges` lines copies up with the table's edges, its middle and each other. Outside arranging, clicks go through a copy to the cards under it. The arrow in a side panel's title folds it.
+- **On the table**: tick `Players` or `Variables` in the same menu to also show a copy of them on the table itself (the side panel keeps its own). `Move and resize…` lets you drag a copy anywhere and size it from its corner; each copy has a `Background` slider (0% leaves only the text over the table), `Aa` for text only without a title, and `x` to take it off the table. `Turn bar: move it…` takes the bar that says whose move it is ("Your move") away from the top and lets you put it anywhere; `x` or `Reset` puts it back. `Snap to edges` lines copies up with the table's edges, its middle and each other. Outside arranging, clicks go through a copy to the cards under it. The arrow in a side panel's title folds it.
 - Your choices are saved on this browser for every game, apart for a computer, a phone held upright and a phone on its side. The copies on the table appear when the game starts: in the lobby they would lie over the seats.
 - **Turn screen** (under `Screen` in the same menu, on an Android phone): turns the table upright or on its side without turning the phone, also when the phone's auto-rotate is off. The table goes to full screen for it; leaving full screen gives the screen back to the phone. If the screen doesn't turn, a line says so and the button stays, so you can try again. An iPhone's Safari gives a page no way to turn the screen: switch on auto-rotate and turn the phone.
 - **Fill the table** (under `Screen` in the same menu): the board uses the table's whole width and height, with your own hand bigger (see Table Size). Every player starts with the game's own setting and may switch it for their own screen. It is not saved: the next game starts from the game's setting again.
@@ -1194,7 +1280,7 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 - **Card back**: `Game's choice` shows the back the game was made with, which for a deck with its own design (Mau, Chkobba, In Sync) is that deck's own back. Pick one of the five backs and every face-down card at your table shows it instead, in every game. Only you see your pick.
 - **Cell names on the table**: `Always` (inside an empty cell, next to a cell that holds cards), `Empty cells only` or `Off`. Where the table shows no name, pointing at the cell with a mouse does.
 - **Sounds**: cards sliding and landing, a pile being shuffled, your turn, buttons, messages, a move that isn't allowed and the end of a game. A switch and a volume.
-- **Music**: one quiet tune that plays while you are at a table. Off until you switch it on; it has its own volume. A game with music of its own asks you once whether to play it; the switch changes your mind at any time.
+- **Music**: one quiet tune that plays while you are at a table. Off until you switch it on; it has its own volume. A game with music of its own asks you in the lobby whether to play it; the note button beside the sound button (on a phone in the ⋮ menu) or the switch changes your mind at any time.
 - The speaker button in the top bar mutes sounds and music at once and keeps your choices.
 - Your choices are saved on this browser and win over the game's look. `Use the game's look` clears them.
 

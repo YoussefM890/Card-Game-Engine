@@ -96,6 +96,22 @@ public class VariantMergeTests
     }
 
     [Fact]
+    public void A_variant_changes_one_of_the_games_timers_by_id()
+    {
+        var game = Parsed();
+        game["timers"] = JsonNode.Parse("""
+            [{ "id": 1, "name": "Turn_Clock", "time": "30" }, { "id": 2, "name": "Sand", "time": "60", "place": "cell", "cell": 0 }]
+            """);
+        game["variants"]![0]!["changes"]!["timers"] = JsonNode.Parse("""[{ "id": 1, "time": "10" }]""");
+
+        var result = VariantMerge.Resolve(game, "3p");
+
+        Assert.Empty(result.Problems);
+        var timers = result.Game!["timers"]!.AsArray();
+        Assert.Equal(new[] { "Turn_Clock 10", "Sand 60" }, timers.Select(t => $"{t!["name"]} {t["time"]}"));
+    }
+
+    [Fact]
     public void An_unknown_variant_is_a_problem()
     {
         Assert.Contains("no variant \"5p\"", VariantMerge.Resolve(Parsed(), "5p").Problems[0]);

@@ -124,6 +124,58 @@
   .question-wait {
     opacity: 0.85;
   }
+
+  // (its names stand side by side: as wide as they need, not half the table)
+  &.with-votes {
+    width: max-content;
+    max-width: min(480px, calc(100% - 32px));
+    max-height: calc(100% - 12px);
+    overflow-y: auto;
+
+    // (a phone on its side: little height, so more side by side)
+    @media (max-height: 480px) {
+      max-width: min(550px, calc(100% - 32px));
+    }
+  }
+
+  .question-votes {
+    margin-top: 12px;
+  }
+}
+
+// v0.60: a vote on own choices or players: up to eight and more, side by side where there is room
+.question-answer.vote-for {
+  .dock-btn {
+    flex: 0 1 auto;
+    justify-content: center;
+    min-width: 96px;
+    max-width: 100%;
+    height: auto;
+    min-height: 44px;
+    padding: 6px 16px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    flex-direction: column;
+    gap: 1px;
+
+    small {
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+  }
+
+  &.many {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    // (the card is as wide as what it holds, and a grid of its own accord takes one column)
+    width: 440px;
+    max-width: 100%;
+
+    @media (max-height: 480px) {
+      width: 510px;
+    }
+  }
 }
 
 .question-answer {
@@ -132,4 +184,14 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
+
+  // Back and OK stand side by side: big enough for a finger, also on a phone on its side
+  .question-ways {
+    display: flex;
+    gap: 10px;
+  }
+
+  .dock-btn {
+    min-height: 44px;
+  }
 }

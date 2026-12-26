@@ -18,8 +18,8 @@ public sealed record OfferedCardView(int Cell, int? Place, CardTransfer Card);
 public static class CardChoice
 {
     /// <summary>What the asked player's screen shows: the cards themselves (<see cref="View"/>), so no list of names.</summary>
-    public static AskField Field(Question question, VariableDefinition def, string value) =>
-        new() { VariableId = def.Id, Name = def.Shown, Kind = "cards", Value = value };
+    /// <remarks>The default isn't sent: a formula may have found it by what the player doesn't see.</remarks>
+    public static AskField Field(VariableDefinition def) => new() { VariableId = def.Id, Name = def.Shown, Kind = "cards", Value = "" };
 
     /// <summary>The answers there are: "1", "2", ... in the order the cards are shown.</summary>
     public static List<string> Values(Question question) =>
@@ -31,6 +31,14 @@ public static class CardChoice
         if (!int.TryParse(text?.Trim(), out var n) || n < 1 || n > question.Cards!.Count) throw new ArgumentException("Choose one of the cards.");
         var card = question.Cards[n - 1];
         return CardLists.Store(new[] { new PickedCard(card.CardId, card.Cell) });
+    }
+
+    /// <summary>v0.60: the value for somebody who gives no answer: their default, or while that card doesn't lie there any more the first that does.</summary>
+    public static string Nearest(Room room, Question question, string wanted)
+    {
+        bool There(OfferedCard offered) => room.Grid[offered.Cell].Cards.Any(c => c.Id == offered.CardId);
+        var at = int.TryParse(wanted, out var n) && n >= 1 && n <= question.Cards!.Count && There(question.Cards[n - 1]) ? n - 1 : question.Cards!.FindIndex(There);
+        return at < 0 ? "" : Check(question, (at + 1).ToString());
     }
 
     /// <summary>
@@ -66,6 +74,14 @@ public static class CardChoice
             if (place >= 0) memory.Learn(offered.CardId, room.Players.Where(p => Sees(room, question, cell, place, p.Id)).Select(p => p.Id));
         }
     }
+
+    /// <summary>Which player sees which of the cards for this question.</summary>
+    public static IEnumerable<(int Player, int Card)> ShownTo(Room room, Question question) => question.Cards!.SelectMany(offered =>
+    {
+        var cell = room.Grid[offered.Cell];
+        var place = cell.Cards.FindIndex(c => c.Id == offered.CardId);
+        return place < 0 ? Array.Empty<(int, int)>() : room.Players.Where(p => Sees(room, question, cell, place, p.Id)).Select(p => (p.Id, offered.CardId));
+    });
 
     private static bool Sees(Room room, Question question, GridItem cell, int place, int? viewer) =>
         viewer is { } me && question.FacesFor.Contains(me) ||

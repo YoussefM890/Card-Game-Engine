@@ -26,9 +26,12 @@ public static class NameKinds
     public const string Team = "team";
 
     public const string Button = "button";
+
+    /// <summary>v0.60: one of the game's timers.</summary>
+    public const string Timer = "timer";
     public const string Cell = "cell";
 
-    public static readonly string[] All = { Variable, Function, Table, Column, Choice, Player, Team, Button, Cell };
+    public static readonly string[] All = { Variable, Function, Table, Column, Choice, Player, Team, Button, Timer, Cell };
 
     /// <summary>Whose a variable is, in the words <see cref="NamedThing.Scope"/> and messages use: game, player, team or card.</summary>
     public static string ScopeOf(VariableScopeEnum scope) => scope switch
@@ -87,6 +90,8 @@ public sealed class NameUses : GameWalker
                 Add(NameKinds.Column, column.Name, table.Name.Trim(), null, $"/tables/{t}/columns/{c}");
         }
 
+        foreach (var (timer, t) in Indexed(Game["timers"]).Where(x => Text(x.Item["name"])?.Trim() is { Length: > 0 }))
+            Add(NameKinds.Timer, Text(timer["name"])!, null, Int(timer["id"]), $"/timers/{t}");
         foreach (var (player, p) in PlayerList.Select((x, i) => (x, i)))
             Add(NameKinds.Player, player.Role ?? $"Player {player.Id}", null, player.Id, $"/players/{p}");
         foreach (var (team, t) in TeamList.Select((x, i) => (x, i)))
@@ -175,7 +180,7 @@ public sealed class NameUses : GameWalker
             switch (name.Kind)
             {
                 case NameKindEnum.Reference:
-                    Used(Named(NameKinds.Variable, name.Name));
+                    Used(Named(NameKinds.Variable, name.Name) ?? Named(NameKinds.Timer, name.Name));
                     break;
                 case NameKindEnum.Table:
                     Used(Named(NameKinds.Table, name.Name));
@@ -193,6 +198,7 @@ public sealed class NameUses : GameWalker
                     else if (Named(NameKinds.Variable, name.Name) is { } variable && variable.Id is { } id &&
                         VariablesById.GetValueOrDefault(id)?.Scope != VariableScopeEnum.Game)
                         Used(variable);
+                    else if (Named(NameKinds.Timer, name.Name) is { } timer) Used(timer);
                     else
                         foreach (var column in AllNamed(NameKinds.Column, name.Name))
                             Used(column);
@@ -256,6 +262,12 @@ public sealed class NameUses : GameWalker
         if (id != null) Used(_byId.GetValueOrDefault((NameKinds.Variable, id.Value)));
     }
 
+    protected override void Timer(JsonObject holder, string key)
+    {
+        var id = Int(holder[key]) ?? (int.TryParse(Text(holder[key]), out var parsed) ? parsed : null);
+        Used(id != null ? _byId.GetValueOrDefault((NameKinds.Timer, id.Value)) : Named(NameKinds.Timer, Text(holder[key]) ?? ""));
+    }
+
     /// <summary>v0.53: a Variable column's cell uses the variable it names.</summary>
     protected override void VariableName(JsonObject holder, string key)
     {
@@ -265,6 +277,14 @@ public sealed class NameUses : GameWalker
     protected override void Players(JsonObject holder, string key) => People(holder, key, NameKinds.Player);
 
     protected override void Teams(JsonObject holder, string key) => People(holder, key, NameKinds.Team);
+
+    protected override void Choices(JsonObject holder, string key)
+    {
+        if (Text(holder[key]) is not { } text) return;
+        foreach (var (part, _) in Parts(text))
+            if (Expression.LooksLikeFormula(part.Trim())) InFormula(part.Trim());
+            else Plain(part.Trim());
+    }
 
     protected override void Spots(JsonObject holder, string key) => People(holder, key, NameKinds.Player);
 

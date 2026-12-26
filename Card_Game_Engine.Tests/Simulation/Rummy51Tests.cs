@@ -460,6 +460,8 @@ public class Rummy51Tests
         Click(game, Hand, "9 of Spades", doubleClick: true);
         Assert.Equal(100, Number(game, "South.Score"));
         Assert.Equal(0, Number(game, "East.Score"));
+        Assert.NotNull(game.Room.RuleService.Asking); // (the next round waits until everybody has read the scores)
+        foreach (var player in game.Room.Players) game.Room.RuleService.Answer(player.Id, "1");
         Assert.Equal(2, Number(game, "game.Round"));
         NoProblems(game);
     }

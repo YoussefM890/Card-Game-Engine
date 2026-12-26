@@ -10,7 +10,7 @@
     <main [appTableLook]="look" [inkInTheAir]="true" class="table-area">
       <div #tableEl (click)="onTableClick($event)" class="play-table">
         <!-- Messages rules send to this player (Show Message), over the board -->
-        <app-game-messages (ribbon)="onRibbon($event)"></app-game-messages>
+        <app-game-messages (ribbon)="onRibbon($event)" [asking]="!!game?.question" [mySeat]="mySeat"></app-game-messages>
         <!-- v0.58: a player left or lost the connection -->
         <app-waiting-for [game]="game" [host]="!!userInfo?.isRoomOwner"></app-waiting-for>
         @if (game?.ended && !winCardHidden) {
@@ -20,9 +20,10 @@
               <app-ending (over)="ending = null" [kind]="ending"></app-ending>
             }
             <div (click)="$event.stopPropagation()" aria-modal="true" class="win-card" role="alertdialog">
-              <h2 class="win-title">{{ game.endTitle || 'Game over' }}</h2>
+              <h2 class="win-title"><app-message-text [text]="game.endTitle || 'Game over'"></app-message-text></h2>
               @if (game.endText) {
-                <p class="win-text">{{ game.endText }}</p>
+                <!-- (its lines and bold words, as every message shows them) -->
+                <p [class.multi]="multiLine(game.endText)" class="win-text"><app-message-text [text]="game.endText"></app-message-text></p>
               }
               <app-end-winners [game]="game" [mySeat]="mySeat" [people]="people"></app-end-winners>
               <div class="win-actions">
@@ -31,7 +32,7 @@
                     <mat-icon>replay</mat-icon>
                     Play again
                   </button>
-                  @if (game.options?.length) {
+                  @if (game.options?.length || timerTimes.length) {
                     <button (click)="changeOptions()" class="dock-btn" type="button">
                       <mat-icon>tune</mat-icon>
                       Change options
@@ -58,37 +59,72 @@
         @if (grid.length > 0 && game?.started) {
           <!-- v0.42: after the end the last table stays behind the win card (never the lobby) -->
           @if (!(game?.ended && !winCardHidden)) {
+          @if (!panels.turnBarMoved()) {
           <div [class.waiting]="animating || turnState === 'waiting'" [class.watching]="turnState === 'watching'"
-               [class.picking]="drafting && !animating" [style.visibility]="game?.question?.cards && game?.question?.field ? 'hidden' : null" #turnBanner class="turn-banner" role="status">
-            <span class="turn-title">{{ turnTitle }}</span>
-            @if (turnDetail) {
-              <span class="turn-divider" aria-hidden="true"></span>
-              <span class="turn-detail">{{ turnDetail }}</span>
-            }
+               [class.picking]="drafting && !animating" [style.visibility]="choosesACard ? 'hidden' : null" #turnBanner class="turn-banner" role="status">
+            <ng-container [ngTemplateOutlet]="turnWords"></ng-container>
           </div>
+          }
 
           @if (game?.question?.cards) {
             <!-- v0.59: a card is asked for (Ask with cards) -->
-            <app-choose-card (chosen)="chooseCard($event)" [board]="boardEl" [busy]="animating" [question]="game!.question!"></app-choose-card>
+            <app-choose-card (back)="goBack()" (chosen)="chooseCard($event)" [board]="boardEl" [busy]="animating" [clock]="clocks.limit()" [question]="game!.question!"></app-choose-card>
           } @else if (game?.question; as question) {
             <!-- v0.41: the rules wait on a question (Ask): the asked player answers, the others wait -->
-            <div [attr.aria-label]="question.text" class="question-card" role="dialog">
+            <div [attr.aria-label]="question.text" [class.with-votes]="!!question.votes || !!question.voteOn && !!question.field" class="question-card" role="dialog">
+              @if (clocks.limit(); as limit) {
+                <!-- v0.60: how long there is to answer -->
+                <app-clock-face [clock]="limit" class="question-clock" in="question"></app-clock-face>
+              }
               @if (answerField) {
                 <div [class.list]="question.text.includes('\n')" class="question-text">
                   <app-message-text [text]="question.text"></app-message-text>
                 </div>
+                @if (question.voteOn) {
+                <!-- v0.60: a vote on own choices or players: each is a button -->
+                <div [class.many]="answerField.choices.length > 4" class="question-answer vote-for">
+                  @for (choice of answerField.choices; track choice.value) {
+                    <button (click)="vote(choice.value)" [disabled]="animating" class="dock-btn" type="button">
+                      <span>{{ question.voteOn === 'player' ? votedName(choice.value) : choice.label }}</span>
+                      @if (votersOf(question, choice); as who) { <small>{{ who }}</small> }
+                    </button>
+                  }
+                </div>
+                } @else if (question.vote) {
+                <!-- v0.60: a vote is one press -->
+                <div class="question-answer vote">
+                  <button (click)="vote('true')" [disabled]="animating" class="dock-btn primary" type="button">
+                    <mat-icon>thumb_up</mat-icon>
+                    Yes
+                  </button>
+                  <button (click)="vote('false')" [disabled]="animating" class="dock-btn" type="button">
+                    <mat-icon>thumb_down</mat-icon>
+                    No
+                  </button>
+                </div>
+                } @else {
                 <div class="question-answer">
                   <!-- One thing to choose is no choice: the button carries its name (a score list with "Continue") -->
                   @if (!onlyAnswer) {
                     <app-ask-field (changed)="pickAnswer($event)" [field]="answerField"></app-ask-field>
                   }
-                  <button (click)="sendAnswer()" [disabled]="animating" class="dock-btn primary" type="button">
-                    <mat-icon>check</mat-icon>
-                    {{ onlyAnswer ?? 'OK' }}
-                  </button>
+                  <div class="question-ways">
+                    @if (question.back) {
+                      <button (click)="goBack()" [disabled]="animating" class="dock-btn" type="button"><mat-icon>arrow_back</mat-icon>Back</button>
+                    }
+                    <button (click)="sendAnswer()" [disabled]="animating" class="dock-btn primary" type="button">
+                      <mat-icon>check</mat-icon>
+                      {{ onlyAnswer ?? 'OK' }}
+                    </button>
+                  </div>
                 </div>
+                }
               } @else {
                 <p class="question-wait">{{ question.waiting }}</p>
+              }
+              @if (question.voteOn && question.field ? null : question.votes; as votes) {
+                <!-- v0.60: this vote shows each vote as it is given -->
+                <app-vote-list [choices]="!!question.voteOn" [game]="game" [mySeat]="mySeat" [open]="true" [votes]="votes" class="question-votes"></app-vote-list>
               }
             </div>
           }
@@ -133,6 +169,20 @@
             @if (showPlates) {
               <app-seat-plates [cols]="cols" [game]="game" [grid]="grid" [layoutKey]="gridStyles" [mySeat]="mySeat" [rows]="rows"></app-seat-plates>
             }
+            @if (clocks.inMiddle(); as middle) {
+              @if (middle.length) {
+                <app-table-spot #spot [layoutKey]="gridStyles" [things]="middle.length">
+                  @for (clock of middle; track clock.key) {
+                    <app-clock-face [clock]="clock" [label]="clocks.whose(clock)" [limit]="spot.limit()" [room]="spot.room()" in="middle"></app-clock-face>
+                  }
+                </app-table-spot>
+              }
+            }
+            @for (clock of clocks.onCells(); track clock.key) {
+              <app-table-spot #spot [cell]="clock.view.timer.cell!" [layoutKey]="gridStyles">
+                <app-clock-face [clock]="clock" [limit]="spot.limit()" [room]="spot.room()" in="cell"></app-clock-face>
+              </app-table-spot>
+            }
           </div>
         } @else {
           <div class="lobby">
@@ -151,7 +201,7 @@
                   <h2>Waiting for the host</h2>
                   <p>{{ mySeatName ? 'You are ' + mySeatName + '. ' : '' }}The game starts when the host starts it.</p>
                 }
-                <app-music-ask class="in-line"></app-music-ask>
+                <app-music-ask></app-music-ask>
               </div>
               @if (game?.hasHowToPlay) {
                 <button (click)="openHowToPlay()" class="dock-btn lobby-how" type="button">
@@ -176,12 +226,12 @@
                 <!-- v0.42: the seats themselves: who sits where, with the actions to take or fill one -->
                 <app-lobby-seats [game]="game" [host]="!!userInfo?.isRoomOwner" [mySeat]="mySeat"></app-lobby-seats>
               }
-              @if (userInfo?.isRoomOwner || game?.options?.length) {
+              @if (userInfo?.isRoomOwner || game?.options?.length || timerTimes.length) {
                 <div class="lobby-part lobby-after">
                   @if (userInfo?.isRoomOwner && game?.players?.length) {
                     <app-seat-settings></app-seat-settings>
                   }
-                  @if (game?.options?.length) {
+                  @if (game?.options?.length || timerTimes.length) {
                     <!-- v0.41: the game's options; the host chooses, everyone else sees them change -->
                     <div aria-label="Options" class="lobby-options" role="group">
                       <h3>{{ userInfo?.isRoomOwner ? 'Choose the options' : 'Options' }}</h3>
@@ -189,6 +239,14 @@
                         <div class="lobby-option">
                           <span class="lobby-option-name">{{ option.name }}</span>
                           <app-ask-field (changed)="setOption(option.variableId, $event)" [field]="option"
+                                         [readonly]="!userInfo?.isRoomOwner"></app-ask-field>
+                        </div>
+                      }
+                      @for (timer of timerTimes; track timer.id) {
+                        <!-- v0.60: how long each timer runs -->
+                        <div class="lobby-option">
+                          <span class="lobby-option-name">{{ timer.field.name }}</span>
+                          <app-ask-field (changed)="setTimerTime(timer.id, $event)" [field]="timer.field"
                                          [readonly]="!userInfo?.isRoomOwner"></app-ask-field>
                         </div>
                       }
@@ -355,6 +413,26 @@
       <app-player-role-display [game]="game" part="players"></app-player-role-display>
     </ng-template>
 
+    <!-- v0.60: the turn bar, when the player moved it (table-panels draws it where they put it) -->
+    <ng-template #turnWords>
+      @for (clock of clocks.inBar(); track clock.key) {
+        <app-clock-face [clock]="clock" [label]="clocks.whose(clock)"></app-clock-face>
+      }
+      <span class="turn-title">{{ turnTitle }}</span>
+      @if (turnDetail) {
+        <span class="turn-divider" aria-hidden="true"></span>
+        <span class="turn-detail">{{ turnDetail }}</span>
+      }
+    </ng-template>
+    <ng-template tablePanel="turn" title="Turn bar">
+      @if (grid.length > 0 && !(game?.ended && !winCardHidden)) {
+        <div [class.waiting]="animating || turnState === 'waiting'" [class.watching]="turnState === 'watching'"
+             [class.picking]="drafting && !animating" [style.visibility]="choosesACard ? 'hidden' : null" class="turn-banner moved" role="status">
+          <ng-container [ngTemplateOutlet]="turnWords"></ng-container>
+        </div>
+      }
+    </ng-template>
+
     @if (hasSharedVariables) {
       <ng-template tablePanel="variables" title="Variables">
         <app-player-role-display [game]="game" part="variables"></app-player-role-display>
@@ -420,7 +498,3 @@
     </ng-template>
   </app-table-panels>
 </div>
-@if (grid.length > 0 && game?.started) {
-  <!-- v0.57: a game with a tune of its own asks each player once whether to play it (the lobby asks in its own lines) -->
-  <app-music-ask></app-music-ask>
-}

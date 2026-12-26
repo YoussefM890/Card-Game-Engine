@@ -122,6 +122,7 @@ public static class GameMap
         "team" => "Side",
         "cell" => "Cell",
         "card" => "Card",
+        "timer" => "Timer",
         _ when id.StartsWith("row:") => $"{id[4..]} row",
         _ when id.StartsWith("list:row:") => $"{id[9..]} table",
         "list:player" => "Players (a list)",
@@ -136,7 +137,7 @@ public static class GameMap
     {
         static int Rank(GameMapNode n, List<string> tables)
         {
-            var fixedOrder = new[] { "game", "player", "team", "cell", "card", "tables" };
+            var fixedOrder = new[] { "game", "player", "team", "cell", "card", "timer", "tables" };
             var at = Array.IndexOf(fixedOrder, n.Id);
             if (at >= 0) return at * 1000;
             var table = n.Kind switch { "row" => n.Id[4..], "table" => n.Id[9..], _ => null };
